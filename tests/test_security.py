@@ -438,17 +438,19 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
     def test_validator_rejects_duplicate_keys_oversize_depth_and_bad_plans(self) -> None:
         from challenges.registry import validator
 
-        with self.assertRaises(validator.ValidationError):
-            validator.load_json_strict('{"a": 1, "a": 2}')
+        with self.assertRaisesRegex(validator.ValidationError, r"Duplicate JSON object key"):
+            validator.load_json_strict(b'{"a": 1, "a": 2}')
 
-        with self.assertRaises(validator.ValidationError):
-            validator.load_json_strict('{"x": ' + '"' + ("a" * 70_000) + '"}', max_bytes=65_536)
+        with self.assertRaisesRegex(validator.ValidationError, r"exceeds byte limit"):
+            validator.load_json_strict(
+                b'{"x": "' + (b"a" * 70_000) + b'"}', max_bytes=65_536
+            )
 
-        with self.assertRaises(validator.ValidationError):
-            validator.load_json_strict("[" * 50 + "1" + "]" * 50, max_depth=12)
+        with self.assertRaisesRegex(validator.ValidationError, r"nesting depth"):
+            validator.load_json_strict(b"[" * 50 + b"1" + b"]" * 50, max_depth=12)
 
-        with self.assertRaises(validator.ValidationError):
-            validator.load_json_strict('{"x": NaN}')
+        with self.assertRaisesRegex(validator.ValidationError, r"Non-standard JSON"):
+            validator.load_json_strict(b'{"x": NaN}')
 
         # Negative tutorial cases must fail closed.
         with self.assertRaises(validator.ValidationError):
