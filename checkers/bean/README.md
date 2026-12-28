@@ -38,10 +38,12 @@ Because host Lean `4.14.0` does not match `v4.36.0` and the `lean/` Lake workspa
 
 ### Safe Bean (`.sbean` v1)
 
-Race to Zero also accepts bounded `.sbean` v1 files (see [`SBEAN_SPEC.md`](SBEAN_SPEC.md) and [`sbean.py`](sbean.py)) for both pure `#@kind bean` programs and safe `#@kind cbean` operator capsules (with mandatory non-empty `bwd_dag` on training races such as `A01`, `M02`, `C08`). Raw `.bean`, `.cbean`, `.gbean`, `.lean`, and `.cu` uploads remain strictly rejected.
+Race to Zero also accepts bounded `.sbean` v1 files (see [`SBEAN_SPEC.md`](SBEAN_SPEC.md) and [`sbean.py`](sbean.py)) for both pure `#@kind bean` programs (explicit positive AST allowlist `ALLOWED_BEAN_AST_NODES`) and safe `#@kind cbean` operator capsules (explicit positive JSON allowlist, mandatory non-empty `bwd_dag` whenever `challenges.contracts` sets `requires_backward: true`). Resource bounds are enforced by `analyze_sbean_resources()`, and `verify_sbean_strict()` executes pinned `bean_verify_strict` inside an isolated `python3 -I` subprocess only when `bean-lang==0.5.3`, `elan` `leanprover/lean4:v4.36.0`, and the pinned Bean `lean/` workspace are all available (failing closed with `status="unavailable"` otherwise). Raw `.bean`, `.cbean`, `.gbean`, `.lean`, and `.cu` uploads remain strictly rejected.
+
+Shared conformance fixtures live in `challenges/corpus/sbean/`.
 
 ```bash
-python3 -m checkers.bean.sbean check path/to/submission.sbean
+python3 -m checkers.bean.sbean check challenges/corpus/sbean/m03_candidate_48ops.sbean
 ```
 
 ### Explicitly Rejected Inputs

@@ -47,6 +47,9 @@ from tools.scoring import load_events_jsonl, replay_events
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REPO_REGISTRY = REPO_ROOT / "challenges" / "registry" / "problems.json"
 DEFAULT_HANDOFF_REGISTRY = Path("/data/RaceToZero/Race-to-Zero-Problems.json")
+DEFAULT_CONTRACTS_PATH = REPO_ROOT / "challenges" / "contracts" / "races.json"
+DEFAULT_COVERAGE_PATH = REPO_ROOT / "challenges" / "coverage" / "matrix.json"
+MAX_INLINE_SBEAN_BYTES = 8192
 DEFAULT_PROD_LEDGER = REPO_ROOT / "events" / "ledger.jsonl"
 DEFAULT_DEV_LEDGER = REPO_ROOT / "events" / "dev_fixtures.jsonl"
 DEFAULT_PUBLIC_DIR = REPO_ROOT / "snapshots" / "public"
@@ -97,8 +100,64 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "handoffs",
         "transparency",
         "agents",
+        "task_index",
+        "optimiser_discovery",
+        "performance_evidence",
+        "coverage_summary",
     }
 )
+
+DISCOVERY_LEVELS: list[dict[str, Any]] = [
+    {
+        "level": 0,
+        "name": "Implementation",
+        "artifact_kind": "schedule / .sbean cbean",
+        "record_rule": "Empirical timing only (T0-T3); never earns a formal work record.",
+    },
+    {
+        "level": 1,
+        "name": "Algorithm",
+        "artifact_kind": ".sbean bean/cbean or bounded JSON plan",
+        "record_rule": "Formally proved strict reduction via pinned Lean kernel earns a record.",
+    },
+    {
+        "level": 2,
+        "name": "Optimiser",
+        "artifact_kind": ".obean v1 (MetaBean profile)",
+        "record_rule": "Separate empirical NAUC tracks (eval-count vs wall-clock); never conflated with Level 1 records.",
+    },
+]
+
+OPTIMISER_DISCLAIMER = (
+    "Level 2 optimiser benchmarks measure empirical search efficiency on frozen suites "
+    "(separate eval-count and wall-clock tracks). They never earn Level 1 formal work "
+    "records or Level 0 GPU speed claims. Research-archive-only; zero auto-deployment."
+)
+
+PERFORMANCE_LEVELS_LEGEND: list[dict[str, str]] = [
+    {
+        "level": "T0",
+        "label": "Unmeasured / Pending / Disputed",
+        "meaning": "No verified independent operator measurement yet, or evidence is disputed/invalid.",
+    },
+    {
+        "level": "T1",
+        "label": "Single Independent Operator",
+        "meaning": "One approved independent organisation passed checks on a pinned hardware config.",
+    },
+    {
+        "level": "T2",
+        "label": "Two-Operator Replicated",
+        "meaning": "Two distinct approved organisations agree on the same hardware configuration.",
+    },
+    {
+        "level": "T3",
+        "label": "Multi-Org Replicated (3+)",
+        "meaning": "Three or more independent approved organisations agree with matching 95% CIs.",
+    },
+]
+
+DEV_FIXTURE_BANNER = "DEV FIXTURE — NOT REAL (ephemeral synthetic CPU demonstration)"
 
 EXACT_AGENTS_KEYS: frozenset[str] = frozenset(
     {
@@ -262,13 +321,126 @@ def _draft_blockers(fam: dict[str, Any]) -> list[str]:
     return blockers
 
 
-def _build_draft_families(raw_families: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _load_contracts_map(contracts_path: Path = DEFAULT_CONTRACTS_PATH) -> dict[str, dict[str, Any]]:
+    if not contracts_path.exists():
+        raise FileNotFoundError(f"Authoritative race contracts missing: {contracts_path}")
+    data = json.loads(contracts_path.read_text(encoding="utf-8"))
+    races = data.get("races")
+    if not isinstance(races, dict) or len(races) != 144:
+        raise RuntimeError(f"Unexpected contracts map in {contracts_path}")
+    return races
+
+
+def _load_coverage_matrix(
+    coverage_path: Path = DEFAULT_COVERAGE_PATH,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    if not coverage_path.exists():
+        raise FileNotFoundError(f"Challenge coverage matrix missing: {coverage_path}")
+    matrix = json.loads(coverage_path.read_text(encoding="utf-8"))
+    families = matrix.get("families")
+    if not isinstance(families, list) or len(families) != 144:
+        raise RuntimeError(f"Unexpected coverage matrix in {coverage_path}")
+    by_id = {str(row["race_id"]): row for row in families}
+    summary = {
+        "schema_version": matrix["schema_version"],
+        "family_count": int(matrix["family_count"]),
+        "total_case_count": int(matrix["total_case_count"]),
+        "by_level": dict(matrix["summary"]["by_maturity_level"]),
+        "by_domain": dict(matrix["summary"]["by_domain"]),
+        "counts": dict(matrix["summary"]["counts"]),
+        "maturity_rubric": dict(matrix["maturity_rubric"]),
+    }
+    return summary, by_id
+
+
+def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
+    if pkg_entry is None:
+        return {
+            "has_package": False,
+            "version": None,
+            "reference_sbean_path": None,
+            "reference_sbean_sha256": None,
+            "baseline_sbean_path": None,
+            "baseline_sbean_sha256": None,
+            "example_sbeans": [],
+        }
+
+    pkg_dir = Path(pkg_entry["path"])
+    rel_prefix = pkg_dir.relative_to(REPO_ROOT).as_posix()
+
+    def _inspect_sbean(filename: str) -> tuple[str | None, str | None, str | None]:
+        target = pkg_dir / filename
+        if not target.is_file():
+            return None, None, None
+        raw = target.read_bytes()
+        rel_path = f"{rel_prefix}/{filename}"
+        digest = _sha256_bytes(raw)
+        inline_text = (
+            raw.decode("utf-8") if len(raw) <= MAX_INLINE_SBEAN_BYTES else None
+        )
+        return rel_path, digest, inline_text
+
+    ref_path, ref_sha, ref_text = _inspect_sbean("reference.sbean")
+    base_path, base_sha, base_text = _inspect_sbean("baseline.sbean")
+
+    examples: list[dict[str, str]] = []
+    examples_dir = pkg_dir / "examples"
+    if examples_dir.is_dir():
+        for ex_file in sorted(examples_dir.glob("*.sbean")):
+            if ex_file.is_file():
+                ex_bytes = ex_file.read_bytes()
+                examples.append(
+                    {
+                        "name": ex_file.name,
+                        "path": f"{rel_prefix}/examples/{ex_file.name}",
+                        "sha256": _sha256_bytes(ex_bytes),
+                    }
+                )
+
+    info: dict[str, Any] = {
+        "has_package": True,
+        "version": str(pkg_entry["version"]),
+        "reference_sbean_path": ref_path,
+        "reference_sbean_sha256": ref_sha,
+        "baseline_sbean_path": base_path,
+        "baseline_sbean_sha256": base_sha,
+        "example_sbeans": examples,
+    }
+    if ref_text is not None:
+        info["reference_sbean_text"] = ref_text
+    if base_text is not None:
+        info["baseline_sbean_text"] = base_text
+    return info
+
+
+def _build_draft_families(
+    raw_families: list[dict[str, Any]],
+    contracts_by_id: dict[str, dict[str, Any]] | None = None,
+    coverage_by_id: dict[str, dict[str, Any]] | None = None,
+    packages_by_id: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    contracts = contracts_by_id if contracts_by_id is not None else _load_contracts_map()
+    if coverage_by_id is None:
+        _, coverage_by_id = _load_coverage_matrix()
+    if packages_by_id is None:
+        from challenges.packages import list_challenge_packages
+
+        packages_by_id = {
+            str(entry["race_id"]): entry for entry in list_challenge_packages()
+        }
+
     result: list[dict[str, Any]] = []
     for fam in raw_families:
+        fam_id = fam["id"]
+        if fam_id not in contracts:
+            raise RuntimeError(f"Missing authoritative contract for family {fam_id!r}")
+        if fam_id not in coverage_by_id:
+            raise RuntimeError(f"Missing coverage row for family {fam_id!r}")
+        cov = coverage_by_id[fam_id]
         # Never activate a race by copying any truthy draft flag.
         result.append(
             {
-                "id": fam["id"],
+                "id": fam_id,
                 "title": fam["title"],
                 "family": fam["family"],
                 "phase": fam["phase"],
@@ -283,9 +455,201 @@ def _build_draft_families(raw_families: list[dict[str, Any]]) -> list[dict[str, 
                 "reference_ids": list(fam.get("reference_ids", [])),
                 "status": "draft",
                 "blockers": _draft_blockers(fam),
+                "contract": contracts[fam_id],
+                "maturity_level": int(cov["maturity_level"]),
+                "maturity_label": str(cov["maturity_label"]),
+                "missing_primitives": list(cov.get("missing_primitives", [])),
+                "package_info": _build_package_info(packages_by_id.get(fam_id)),
             }
         )
     return result
+
+
+def _reference_optimisers_list() -> list[dict[str, Any]]:
+    from optimisers.library import list_optimisers
+
+    items: list[dict[str, Any]] = []
+    for cap in list_optimisers():
+        items.append(
+            {
+                "name": cap.name,
+                "family": cap.family,
+                "supported_spaces": list(cap.supported_spaces),
+                "requires_population": bool(cap.requires_population),
+                "requires_gradients": bool(cap.requires_gradients),
+                "supports_batch": bool(cap.supports_batch),
+                "supports_checkpoint": bool(cap.supports_checkpoint),
+                "availability": cap.availability,
+                "compute_notes": cap.compute_notes,
+                "is_fallback": bool(cap.is_fallback),
+            }
+        )
+    return items
+
+
+def _build_production_optimiser_discovery() -> dict[str, Any]:
+    return {
+        "fixture_mode": "production",
+        "banner": None,
+        "disclaimer": OPTIMISER_DISCLAIMER,
+        "levels": DISCOVERY_LEVELS,
+        "reference_optimisers": _reference_optimisers_list(),
+        "discoveries": [],
+        "convergence_curves": [],
+        "lineage": {"nodes": [], "edges": []},
+    }
+
+
+def _build_dev_optimiser_discovery() -> dict[str, Any]:
+    from optimisers import benchmarks, evaluator, library
+
+    n03_task = benchmarks.get_n03_optimiser_task()
+    curves: list[dict[str, Any]] = []
+    for opt_name in ("uniform_random", "local_search", "simulated_annealing"):
+        report = evaluator.evaluate_optimiser(
+            lambda space, seed, _name=opt_name: library.get_optimiser(_name, space, seed=seed),
+            [n03_task],
+            budget_evals=48,
+            wall_budget_s=5.0,
+            seeds=(11, 22, 33),
+            optimiser_name=opt_name,
+        )
+        # Omit volatile wall-clock durations so snapshot SHA-256 stays 100% deterministic.
+        curves.append(
+            {
+                "optimiser_name": opt_name,
+                "task_id": n03_task.task_id,
+                "suite_digest": report["suite_digest"],
+                "budget_evals": report["budget_evals"],
+                "seeds": list(report["seeds"]),
+                "mean_nauc": report["aggregate"]["mean_nauc"],
+                "median_nauc": report["aggregate"]["median_nauc"],
+                "mean_final_norm_score": report["aggregate"]["mean_final_norm_score"],
+                "best_verified_objective": report["per_family_results"]["N03"][
+                    "best_verified_objective"
+                ],
+                "points": [
+                    {"eval": int(pt[0]), "mean_norm_score": float(pt[2])}
+                    for pt in report["convergence_curve"]
+                ],
+                "is_fixture": True,
+            }
+        )
+
+    discoveries = [
+        {
+            "id": "fix-opt-001",
+            "name": "simulated_annealing [DEV FIXTURE]",
+            "parent_id": None,
+            "level": 2,
+            "track": "eval_count",
+            "task_id": n03_task.task_id,
+            "median_nauc": curves[2]["median_nauc"],
+            "status": "dev_fixture_only",
+            "is_fixture": True,
+        },
+        {
+            "id": "fix-opt-002",
+            "name": "local_search_baseline [DEV FIXTURE]",
+            "parent_id": "fix-opt-001",
+            "level": 2,
+            "track": "eval_count",
+            "task_id": n03_task.task_id,
+            "median_nauc": curves[1]["median_nauc"],
+            "status": "dev_fixture_only",
+            "is_fixture": True,
+        },
+    ]
+    lineage = {
+        "nodes": [
+            {"id": "seed-uniform-random", "label": "uniform_random (seed)", "level": 2, "is_fixture": True},
+            {"id": "fix-opt-001", "label": "simulated_annealing [DEV FIXTURE]", "level": 2, "is_fixture": True},
+            {"id": "fix-opt-002", "label": "local_search_baseline [DEV FIXTURE]", "level": 2, "is_fixture": True},
+        ],
+        "edges": [
+            {"from": "seed-uniform-random", "to": "fix-opt-001", "relation": "baseline_comparison"},
+            {"from": "fix-opt-001", "to": "fix-opt-002", "relation": "fixture_lineage"},
+        ],
+    }
+    return {
+        "fixture_mode": "development_only",
+        "banner": DEV_FIXTURE_BANNER,
+        "disclaimer": OPTIMISER_DISCLAIMER,
+        "levels": DISCOVERY_LEVELS,
+        "reference_optimisers": _reference_optimisers_list(),
+        "discoveries": discoveries,
+        "convergence_curves": curves,
+        "lineage": lineage,
+    }
+
+
+def _build_production_performance_evidence() -> dict[str, Any]:
+    from bench.scenarios import BENCHMARK_INTEGRITY_DISCLAIMER, FEDERATED_PROTOCOL_VERSION
+
+    return {
+        "fixture_mode": "production",
+        "banner": None,
+        "protocol_version": FEDERATED_PROTOCOL_VERSION,
+        "disclaimer": BENCHMARK_INTEGRITY_DISCLAIMER,
+        "levels_legend": PERFORMANCE_LEVELS_LEGEND,
+        "entries": [],
+        "hardware_boards": [],
+        "scenarios_summary": {},
+    }
+
+
+def _build_dev_performance_evidence() -> dict[str, Any]:
+    from bench.scenarios import (
+        BENCHMARK_INTEGRITY_DISCLAIMER,
+        FEDERATED_PROTOCOL_VERSION,
+        run_all_scenarios,
+    )
+
+    sim = run_all_scenarios()
+    scenarios = sim["scenarios"]
+    entries = [
+        {"scenario_id": key, **val, "is_fixture": True}
+        for key, val in sorted(scenarios.items())
+    ]
+    hw_reg = scenarios.get("9_hardware_specific_regression", {})
+    hardware_boards = [
+        {
+            "hardware_config": "H100-SXM5-80GB (bf16) [DEV FIXTURE]",
+            "evidence_level": hw_reg.get("h100_level", "T2"),
+            "outcome": hw_reg.get("h100_outcome", "reproducibly_faster"),
+            "work_record_awarded": False,
+            "is_fixture": True,
+        },
+        {
+            "hardware_config": "RTX-3090-24GB (bf16) [DEV FIXTURE]",
+            "evidence_level": hw_reg.get("rtx3090_level", "T2"),
+            "outcome": hw_reg.get("rtx3090_outcome", "reproducibly_slower"),
+            "work_record_awarded": False,
+            "is_fixture": True,
+        },
+    ]
+    return {
+        "fixture_mode": "development_only",
+        "banner": sim["banner"],
+        "protocol_version": FEDERATED_PROTOCOL_VERSION,
+        "disclaimer": BENCHMARK_INTEGRITY_DISCLAIMER,
+        "levels_legend": PERFORMANCE_LEVELS_LEGEND,
+        "entries": entries,
+        "hardware_boards": hardware_boards,
+        "scenarios_summary": scenarios,
+    }
+
+
+def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
+    from worker.selector import build_task_index_from_snapshot
+
+    task_index = build_task_index_from_snapshot(
+        snapshot,
+        snapshot_sha256=None,
+        generated_at=snapshot["generated_at"],
+    )
+    snapshot["task_index"] = task_index
+    return snapshot
 
 
 def _order_tutorials(raw_tutorials: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -378,8 +742,9 @@ def build_production_snapshot(
             f"Refusing to emit production snapshot from non-empty ledger ({len(events)} events) "
             "before competitive release gates are approved"
         )
+    coverage_summary, coverage_by_id = _load_coverage_matrix()
     tutorials = _order_tutorials(reg["tutorials"])
-    families = _build_draft_families(reg["families"])
+    families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     open_races: list[dict[str, Any]] = []
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -388,8 +753,8 @@ def build_production_snapshot(
         "intake_paused": True,
         "intake_status_message": (
             "Public competitive intake is paused while checkers, baselines, and "
-            "isolated hardware reviews are completed. Practice tutorials run locally "
-            "without signing in."
+            "isolated hardware reviews are completed. Browse all 144 draft challenges "
+            "and plain-text agent.txt briefs without signing in."
         ),
         "counts": _compute_counts(families, tutorials, open_races),
         "tutorials": tutorials,
@@ -425,7 +790,11 @@ def build_production_snapshot(
             "active_sessions": [],
             "roster": [],
         },
+        "optimiser_discovery": _build_production_optimiser_discovery(),
+        "performance_evidence": _build_production_performance_evidence(),
+        "coverage_summary": coverage_summary,
     }
+    _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
     return snapshot
 
@@ -447,8 +816,9 @@ def build_dev_fixtures_snapshot(
             )
 
     replay = replay_events(events)
+    coverage_summary, coverage_by_id = _load_coverage_matrix()
     tutorials = _order_tutorials(reg["tutorials"])
-    families = _build_draft_families(reg["families"])
+    families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     fam_by_id = {f["id"]: f for f in families}
 
     open_races: list[dict[str, Any]] = []
@@ -614,7 +984,11 @@ def build_dev_fixtures_snapshot(
         "handoffs": handoffs,
         "transparency": transparency_block,
         "agents": agents_block,
+        "optimiser_discovery": _build_dev_optimiser_discovery(),
+        "performance_evidence": _build_dev_performance_evidence(),
+        "coverage_summary": coverage_summary,
     }
+    _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="development_only")
     return snapshot
 
@@ -625,6 +999,7 @@ def _write_atomic(target: Path, data: bytes) -> None:
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, target)
     except Exception:
         if os.path.exists(tmp_name):
@@ -633,9 +1008,14 @@ def _write_atomic(target: Path, data: bytes) -> None:
 
 
 def write_snapshot_bundle(snapshot: dict[str, Any], out_dir: Path) -> str:
-    """Write deterministic snapshot.json and manifest.sha256, returning hex SHA-256."""
+    """Write deterministic compact snapshot.json and manifest.sha256, returning hex SHA-256.
+
+    Compact serialization keeps both public and dev-fixture bundles well under
+    the 1 MiB strict JSON loader limit even with 144 embedded contracts,
+    task_index, coverage_summary, optimiser_discovery, and performance_evidence.
+    """
     encoded = (
-        json.dumps(snapshot, indent=2, ensure_ascii=False, sort_keys=False) + "\n"
+        json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False, sort_keys=False) + "\n"
     ).encode("utf-8")
     digest = _sha256_bytes(encoded)
     _write_atomic(out_dir / "snapshot.json", encoded)

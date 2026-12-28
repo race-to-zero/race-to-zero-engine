@@ -1,0 +1,22 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "M01",
+  "version": "v1",
+  "activation_status": "draft",
+  "cases": [
+    {
+      "case_id": "M01-1",
+      "shape": {
+        "out": 4096,
+        "in": 4096
+      }
+    },
+    {
+      "case_id": "M01-2",
+      "shape": {
+        "out": 11008,
+        "in": 4096
+      }
+    }
+  ]
+}

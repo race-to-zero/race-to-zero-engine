@@ -1,0 +1,199 @@
+# Upstream Contributions — Bean & CuBeans Integration Tracker
+
+> **Governance notice:** This document tracks locally prepared upstream fixes and prioritised proposals for `Chokyotager/Bean` and `Chokyotager/CuBeans`. **No push, external issue, or pull request has been opened.** Production in Race to Zero remains strictly pinned to reviewed upstream releases (`bean-lang==0.5.3`, commit `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`; `cubeans==0.1.0a1`, commit `1e50b009b4e177789c77592bb48b115f80156b9e`). Cross-reference: [BEAN_REQUIREMENTS.md](BEAN_REQUIREMENTS.md).
+
+## 1. Scope & Repository Responsibility Boundary
+
+| Repository | Licence | Owns | Does NOT Own |
+|---|---|---|---|
+| `Chokyotager/Bean` (`main` @ `5460ec9`, tag `v0.5.3`) | MIT | Bean AST, parser, typechecker, `.cbean` / `.gbean` capsule compiler, `Bean.Verified` & `Bean.Verified.CBean` Lean 4 proofs, `verify_mega_hybrid_strict`, `verify_cbean_strict`, `verify_ml_strict`, `verify_alg_src_strict`, CUDA/Triton/CuTe/Pallas emitters | Race to Zero challenge contracts, GitHub intake, public leaderboards, federated GPU operator orchestration |
+| `Chokyotager/CuBeans` (`main` @ `1e50b00`, pushed `2026-12-25`) | MIT | *"Evolutionary optimiser for CUDA kernels"* — PT-EMC / evolutionary schedule search over CUDA kernels and Bean-generated candidates | Formal proof soundness, Lean kernel verification, task contracts, trusted execution policy |
+| `race-to-zero/open-algorithm-agents` | Apache-2.0 | Race contracts, `.sbean v1` positive allowlist gate, independent Lean task checkers, federated GPU verification & transparency ledger, pinned upstream dependency versions | Upstream compiler internals (general compiler bugs/features belong upstream via reviewed PRs) |
+
+**Upstream workflow policy:**
+1. Work strictly in an isolated clone outside both Race to Zero repositories (e.g., `/home/hilbert/.cache/rtz-upstream-work/Bean`).
+2. Reproduce every bug against upstream `main` before patching; record exact upstream SHA and check open issues/PRs first (verified `0` open issues and `0` open PRs on both `Chokyotager/Bean` and `Chokyotager/CuBeans` as of `2026-12-28`).
+3. Keep fixes minimal, general-purpose, and soundness-preserving — never silence a failed proof, skip hybrid verification, or weaken `extern_assumed_abi` trust boundaries.
+4. **Founder approval is mandatory before any `git push`, external issue, or PR.** Never auto-merge.
+5. Never upgrade Race to Zero's pinned `bean-lang==0.5.3` or `checkers/bean/upstream_pins.json` until an upstream fix is merged, released/pinned, and **every affected Race to Zero challenge is revalidated** under pinned Lean.
+
+---
+
+## 2. Upstream Tracking Table
+
+| Identified limitation | Affected challenges | Proposed solution | Responsible agent | Upstream branch | Pull request status | Review outcome | Integrated upstream revision |
+|---|---|---|---|---|---|---|---|
+| `verify_cbean_strict(..., verify_leaves_strict_v1=True)` crashes with `AttributeError: 'MegaHybridVerifyResult' object has no attribute 'tile_strict_v1_passed'` (`src/bean_cbean.py:1474`) | ~35+ training / multi-stage `.cbean` families incl. `A01`, `M02`, `F01`, `C08` | Add `tile_strict_v1_passed: bool = False` to `MegaHybridVerifyResult` (+ `to_dict()`) and compute it soundly inside `verify_mega_hybrid_strict(...)` from `verify_tiles_strict_v1`, `all_segments_passed`, and non-empty passing `per_tile_strict_v1` maps | Dedicated Upstream Integration Agent | `fix/cbean-strict-hybrid-attr` (local commit `e599c88` in `/home/hilbert/.cache/rtz-upstream-work/Bean`) | **Draft ready locally — NOT pushed / NOT opened** (awaiting founder approval) | Pending founder review | Not yet integrated (`main` @ `5460ec9` still affected) |
+| PyPI wheel `bean-lang==0.5.3` omits the `lean/` Lake workspace (`LEAN_DIR` missing) | All 144 families using `strict_v1` | Package `lean/` source or document/publish a matched versioned Lean archive with SHA-256 manifest in release assets | Unassigned (tracked in `BEAN_REQUIREMENTS.md` #2) | Not started | Backlog | N/A | N/A |
+| `verify_alg_src_strict` rejects `ParStmt` (`"Unsupported Alg stmt in strict_v1: ParStmt"`) | All `ParStmt` algorithmic kernels (currently routed to `verify_ml_strict` workaround) | Lower/verify bounded `ParStmt` inside `verify_alg_src_strict` or document `verify_ml_strict` as the canonical path with shared soundness theorem | Unassigned (`BEAN_REQUIREMENTS.md` #3) | Not started | Backlog | N/A | N/A |
+| Constant-shape integer-literal `par` bounds rejected by `bean_ast` (`par row in 0..4096`) | Constant-shape / decode kernels (`M01`, `M03`, etc.) | Support bounded integer-literal `par` ranges in parser/typechecker with explicit expanded-work cap | Unassigned (`BEAN_REQUIREMENTS.md` #5) | Not started | Backlog | N/A | N/A |
+| Lean 4 multi-GB virtual thread arenas trigger `EAGAIN` / `failed to create thread` under POSIX `RLIMIT_AS` (8 GiB), `RLIMIT_DATA` (4 GiB), `RLIMIT_NPROC` | All `strict_v1` deployments in sandboxed workers | Add upstream Lean invocation flag (`-j 1` / thread-count cap) and document tested cgroups/RSS/PID isolation profile | Unassigned (`BEAN_REQUIREMENTS.md` #6) | Not started | Backlog | N/A | N/A |
+| Verified floating-point / BF16 / softmax / LSE error bounds missing beyond real-arithmetic stubs | ~60–80 ML families (`A01`–`A08`, `F01`–`F05`, `D01`–`D08`, `B01`–`B06`, `Q01`–`Q08`) | Formalised IEEE/BF16 rounding & error-bound theorems in `Bean.Verified` (enabling separate versioned approximate races) | Unassigned (`BEAN_REQUIREMENTS.md` #7) | Not started | Backlog | N/A | N/A |
+| General sparse CSR/CSC/COO & cache-movement cost primitives missing | ~15–20 families (`N03`, sparse attention, graph algorithms) | Add typed sparse index/block-transfer primitives and verified memory-hierarchy cost accounting | Unassigned (`BEAN_REQUIREMENTS.md` #8) | Not started | Backlog | N/A | N/A |
+| `SortExpr` / `ScanSort` & bounded `WhileTileStmt` termination bridge incomplete for strict checking | ~15–20 families (`O02`, top-k, radix sort, adaptive sparse skipping, iterative solvers) | Expose verified termination/cost lemmas for `SortExpr` and constant-`max_iters` `WhileTileStmt` | Unassigned (`BEAN_REQUIREMENTS.md` #9) | Not started | Backlog | N/A | N/A |
+| Complex arithmetic / FFT primitives missing | ~6–10 families (spectral/FFT, RoPE/signal transforms) | Add native complex type or verified real/imag pair lowering + factorisation cost rules | Unassigned (`BEAN_REQUIREMENTS.md` #10) | Not started | Backlog | N/A | N/A |
+| Declarative zero-code data transforms & strict `ScheduleIR` schema missing (hosts rely on opaque `prepare_hook` / `custom_inits`) | All schedule & training families (`M01`, `M02`, `A01`) | Define side-effect-free declarative transform IR charged honestly to modelled work/memory cost | Unassigned (`BEAN_REQUIREMENTS.md` #11) | Not started | Backlog | N/A | N/A |
+| Stateful bounded ask/tell controller profile missing for `.obean` meta-optimisers | Cross-cutting (all 144 families) | Specify bounded stateful `.obean` v1 profile without requiring external Python expression AST interpreters | Unassigned (`BEAN_REQUIREMENTS.md` #12) | Not started | Backlog | N/A | N/A |
+| `Chokyotager/CuBeans` requires GPU/CUDA environment for discovery-time import (no CPU-only PT-EMC probe/package) | All 144 families during CPU-only reproducible optimiser comparisons | Optional CPU-only packaging extra exposing PT-EMC + MAP-Elites search interface without mandatory `torch`/`cuda` import | Unassigned (`BEAN_REQUIREMENTS.md` #13) | Not started | Backlog | N/A | N/A |
+| Stable `strict_v1` certificate receipt binding & content-addressed sub-DAG/lemma reuse | Cross-cutting (all 144 families; large multi-stage capsules like `M03-3` 64×128) | Standardise JSON receipt (canonical input SHA-256, Bean commit, Lean toolchain, axiom list) and hash-addressed sub-DAG lemma cache | Unassigned (`BEAN_REQUIREMENTS.md` #14–#15) | Not started | Backlog | N/A | N/A |
+
+---
+
+## 3. Review-Ready PR Draft — `Chokyotager/Bean` (`fix/cbean-strict-hybrid-attr`)
+
+- **Target repository:** `Chokyotager/Bean`
+- **Base branch / commit:** `main` @ `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` (`v0.5.3`)
+- **Local feature branch:** `fix/cbean-strict-hybrid-attr` @ `e599c88a7aed0ca7f4c9e008090788d3c0d7f7e1`
+- **Local working copy:** `/home/hilbert/.cache/rtz-upstream-work/Bean` (isolated outside Race to Zero repos; **not pushed**)
+- **Proposed PR Title:** `fix(cbean): expose tile_strict_v1_passed on MegaHybridVerifyResult`
+
+### Summary & Engineering Justification
+
+Calling `bean_cbean.verify_cbean_strict(..., verify_hybrid_plan=True, verify_leaves_strict_v1=True)` crashes in both `fwd` and `bwd` verification paths because `src/bean_cbean.py:1474` checks `hv.tile_strict_v1_passed`, while `MegaHybridVerifyResult` (`src/bean_mega_verify.py:5021`) does not define that field.
+
+Instead, `verify_mega_hybrid_strict(...)` already computes and stores per-segment leaf `strict_v1` outcomes under `segment_results[sid]["per_tile_strict_v1"]` and `segment_results[sid]["passed"]`. Because `verify_cbean_strict` catches `Exception`, the `AttributeError` silently degrades valid capsules to `passed=False`, `cert_tier="cbean_static_only"`, `hybrid_arena_verified=False`, and `leaves_strict_v1_verified=False`.
+
+This patch adds `tile_strict_v1_passed: bool = False` directly to `MegaHybridVerifyResult` (and its `to_dict()` output) and computes it strictly and soundly in `verify_mega_hybrid_strict(...)`:
+
+```python
+tile_strict_v1_passed = bool(
+    verify_tiles_strict_v1
+    and all_segments_passed
+    and bool(segment_results)
+    and all(
+        isinstance(seg, dict)
+        and seg.get("passed") is True
+        and isinstance(seg.get("per_tile_strict_v1"), dict)
+        and bool(seg["per_tile_strict_v1"])
+        and all(ok is True for ok in seg["per_tile_strict_v1"].values())
+        for seg in segment_results.values()
+    )
+)
+```
+
+### Minimal Reproducible Example
+
+Using Race to Zero's `SAMPLE_SBEAN_CBEAN` fixture (stripped of `#@` header lines) against the pinned Lean `v4.36.0` workspace:
+
+```bash
+BEAN_LEAN_DIR=/home/hilbert/.cache/rtz-bean-lean/5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7/lean \
+PYTHONPATH=/home/hilbert/.cache/rtz-upstream-work/Bean/src:/data/RaceToZero/repos/open-algorithm-agents \
+/home/hilbert/miniconda3/envs/racetozero/bin/python3 -c "
+import bean_cbean
+from checkers.bean.sbean import SAMPLE_SBEAN_CBEAN
+body = '\n'.join(ln for ln in SAMPLE_SBEAN_CBEAN.splitlines() if not ln.startswith('#@'))
+cap = bean_cbean.parse_cbean_text(body)
+rep = bean_cbean.verify_cbean_strict(
+    cap, {'B': 4, 'D': 8},
+    verify_lean=True, verify_hybrid_plan=True, verify_leaves_strict_v1=True
+)
+print('PASSED:', rep.passed)
+print('TIER:', rep.cert_tier)
+print('LEAN_OK:', rep.lean_verified)
+print('HYBRID_OK:', rep.hybrid_arena_verified)
+print('LEAVES_OK:', rep.leaves_strict_v1_verified)
+print('ERRORS:', rep.errors)
+"
+```
+
+**Before patch (`main` @ `5460ec9`):**
+```text
+PASSED: False
+TIER: cbean_static_only
+LEAN_OK: True
+HYBRID_OK: False
+LEAVES_OK: False
+ERRORS: ("[fwd hybrid] 'MegaHybridVerifyResult' object has no attribute 'tile_strict_v1_passed'", "[bwd hybrid] 'MegaHybridVerifyResult' object has no attribute 'tile_strict_v1_passed'")
+```
+
+**After patch (`fix/cbean-strict-hybrid-attr` @ `e599c88`):**
+```text
+PASSED: True
+TIER: cbean_full_strict_v1
+LEAN_OK: True
+HYBRID_OK: True
+LEAVES_OK: True
+ERRORS: ()
+```
+
+### Regression Test Output
+
+Added `TestV05CBeanCapsule.test_12_hybrid_result_tile_strict_v1_passed_contract` in `tests/test_v05_cbean_capsule.py` verifying:
+- Default `MegaHybridVerifyResult.tile_strict_v1_passed` is `False` and exposed in `to_dict()`.
+- Running `verify_cbean_strict(..., verify_leaves_strict_v1=False)` against real `verify_mega_hybrid_strict` leaves `leaves_strict_v1_verified=False` with no `AttributeError`.
+- `verify_cbean_strict(..., verify_leaves_strict_v1=True)` propagates both `False` and `True` cleanly without raising `AttributeError`.
+
+Command & result:
+```text
+cd /home/hilbert/.cache/rtz-upstream-work/Bean
+BEAN_LEAN_DIR=/home/hilbert/.cache/rtz-bean-lean/5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7/lean \
+PYTHONPATH=src \
+/home/hilbert/miniconda3/envs/racetozero/bin/python3 -m unittest tests/test_v05_cbean_capsule.py -v
+
+Ran 12 tests in 5.270s
+OK
+```
+
+### Backward Compatibility Assessment
+
+- `tile_strict_v1_passed: bool = False` has a safe default, so all existing positional and keyword callers constructing `MegaHybridVerifyResult` remain unchanged.
+- No existing field names, signatures, or return types in `bean_mega_verify.py` or `bean_cbean.py` were removed or narrowed.
+- `to_dict()` adds one boolean key (`"tile_strict_v1_passed"`). Existing Bean tests (`tests/test_v05_cbean_capsule.py`) pass `12/12`.
+
+### Formal Verification & Trust-Boundary Implications
+
+- **Fail-closed:** `tile_strict_v1_passed` is `False` whenever `verify_tiles_strict_v1=False`, `all_segments_passed=False`, `segment_results` is empty (e.g., pure-extern capsules with zero Bean leaf tiles), any segment lacks a non-empty `per_tile_strict_v1` mapping, or any single leaf tile fails `strict_v1`.
+- **No trust-boundary weakening:** `verify_mega_hybrid_strict` still sets `cert_tier = "extern_assumed_abi"` whenever any `MegaExternNode` is present (never `"target_validator_v1"`), and `verify_cbean_strict` preserves `ext_suffix = "+extern_assumed_abi"`.
+- **Unchanged Lean axioms & proofs:** Zero edits to `lean/` files, `Bean.Verified`, `Bean.Verified.CBean`, or `scripts/ci_lean_axiom_audit.py`.
+
+### Motivating Race to Zero Challenges
+
+- **Immediate unblocked families:** `A01` (causal SDPA training, `fwd` + `dQ`/`dK`/`dV`), `M02` (training GEMM, `fwd` + `dX`/`dW`), `F01`, `C08`, and all ~35+ multi-stage / training `.cbean` challenges requiring end-to-end `cbean_full_strict_v1` verification.
+- Note: `M02-2` still requires Complexity Class `M` tensor limits (see `BEAN_REQUIREMENTS.md` #4) and `M01` still requires constant-shape `par` support (`BEAN_REQUIREMENTS.md` #5).
+
+### `git diff` Summary
+
+```text
+ src/bean_mega_verify.py         | 16 +++++++++
+ tests/test_v05_cbean_capsule.py | 76 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 92 insertions(+)
+```
+
+### Founder Review / Push / PR Commands (Do NOT run automatically)
+
+```bash
+# 1. Inspect the exact local commit and diff
+git -C /home/hilbert/.cache/rtz-upstream-work/Bean show e599c88
+
+# 2. Fork Chokyotager/Bean (if not already forked) and add your fork remote
+gh repo fork Chokyotager/Bean --remote=false
+git -C /home/hilbert/.cache/rtz-upstream-work/Bean remote add fork https://github.com/<your-account>/Bean.git
+
+# 3. Push the single feature branch ONLY after founder sign-off
+git -C /home/hilbert/.cache/rtz-upstream-work/Bean push -u fork fix/cbean-strict-hybrid-attr
+
+# 4. Open PR on Chokyotager/Bean using the draft above
+gh pr create --repo Chokyotager/Bean --head <your-account>:fix/cbean-strict-hybrid-attr --base main \
+  --title "fix(cbean): expose tile_strict_v1_passed on MegaHybridVerifyResult"
+```
+
+After upstream merges and publishes a reviewed release, **do not auto-bump** — update `bean-lang` and `checkers/bean/upstream_pins.json` in a dedicated reviewed PR and revalidate all affected `.cbean` challenges under pinned Lean.
+
+---
+
+## 4. Prioritised Follow-Up Upstream Candidates
+
+Cross-referenced against [BEAN_REQUIREMENTS.md](BEAN_REQUIREMENTS.md):
+
+1. **Packaging (`Bean` #2):** Ship the `lean/` Lake workspace (or a pinned, SHA-256-indexed archive) alongside PyPI releases so `strict_v1` does not require a separate git clone.
+2. **Algorithmic verifier (`Bean` #3):** Align `verify_alg_src_strict` with `ParStmt` (currently bypassed via `verify_ml_strict` in Race to Zero's `sbean.py`).
+3. **Constant `par` bounds (`Bean` #5):** Support integer-literal bounds in `par row in 0..4096` for fixed-shape decode kernels such as `M01`.
+4. **Lean 4 resource isolation (`Bean` #6):** Document and support thread-count caps compatible with strict `RLIMIT_AS`, `RLIMIT_DATA`, and `RLIMIT_NPROC` sandboxes alongside cgroup RSS/PID ceilings.
+5. **Verified numerical error bounds (`Bean` #7):** Extend `FPRefinement` beyond real-arithmetic stubs to verified BF16 / softmax / LSE error bounds (~60–80 ML families).
+6. **Sparse & cache-cost primitives (`Bean` #8):** Add CSR/CSC/COO and block-transfer / row-permutation cost semantics (~15–20 families including `N03`).
+7. **Termination & sorting (`Bean` #9):** Add verified `SortExpr` / `ScanSort` and constant-`max_iters` `WhileTileStmt` termination bridges (~15–20 families including `O02`).
+8. **Complex / FFT primitives (`Bean` #10):** Native complex or verified real/imag transform primitives (~6–10 families).
+9. **Declarative transforms & strict `ScheduleIR` (`Bean` #11):** Replace opaque `prepare_hook` / `custom_inits` with side-effect-free, costed transforms.
+10. **Stateful `.obean` controller profile (`Bean` #12):** Enable bounded native stateful meta-optimiser strategies.
+11. **CuBeans CPU-only PT-EMC packaging (`CuBeans` #13):** Optional CPU-only discovery extra so PT-EMC + MAP-Elites can be benchmarked reproducibly without CUDA/torch at import time.
+12. **Certificate receipts & content-addressed sub-DAG reuse (`Bean` #14–#15):** Standardised canonical receipt schema and hash-addressed lemma reuse for larger multi-stage designs.

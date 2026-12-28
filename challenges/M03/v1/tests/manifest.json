@@ -1,0 +1,37 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "M03",
+  "version": "v1",
+  "related_case": "M03-1",
+  "tests": [
+    {
+      "name": "baseline_80ops",
+      "kind": "positive",
+      "artifact": "../baseline.sbean",
+      "expected_cost": 80,
+      "description": "Unshared baseline exact-integer add/sub DAG matching W."
+    },
+    {
+      "name": "candidate_48ops",
+      "kind": "positive",
+      "artifact": "../examples/candidate_48ops.sbean",
+      "expected_cost": 48,
+      "description": "Worked example sharing signed pairs (80 -> 48; no optimality claim)."
+    },
+    {
+      "name": "wrong_math",
+      "kind": "negative",
+      "artifact": "wrong_math.sbean",
+      "expected_result": "reject",
+      "description": "Output row mismatch against matrix W must fail semantic/Lean checking."
+    },
+    {
+      "name": "compute_bomb",
+      "kind": "negative",
+      "artifact": "compute_bomb.sbean",
+      "expected_result": "reject",
+      "description": "Excessive expanded ops / resource cap violation must fail closed."
+    }
+  ],
+  "note": "Expected test manifest; companion .sbean files are owned by Bean/sbean integration and must never be replaced with placeholders."
+}

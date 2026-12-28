@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/agent-instruction-manifest.schema.json",
+  "title": "Race to Zero Signed Agent Instruction Manifest (rtz-agent-instruction-manifest-v1)",
+  "description": "Strict manifest binding reviewed agent instructions, capability boundaries, cost notice, and external signature metadata. Inline keys and keyrings are strictly forbidden; verify signatures only against an out-of-band pinned keyring.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "version",
+    "origin",
+    "issued_utc",
+    "expires_utc",
+    "permitted_capabilities",
+    "forbidden_capabilities",
+    "requires_human_confirmation_for",
+    "expected_cost_notice",
+    "instructions_sha256",
+    "signature_scheme",
+    "key_id",
+    "signature"
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "public_key"
+        ]
+      },
+      {
+        "required": [
+          "public_key_pem"
+        ]
+      },
+      {
+        "required": [
+          "public_key_pem_or_b64"
+        ]
+      },
+      {
+        "required": [
+          "signing_key"
+        ]
+      },
+      {
+        "required": [
+          "private_key"
+        ]
+      },
+      {
+        "required": [
+          "private_key_pem"
+        ]
+      },
+      {
+        "required": [
+          "keyring"
+        ]
+      },
+      {
+        "required": [
+          "trust_keyring"
+        ]
+      },
+      {
+        "required": [
+          "inline_key"
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-agent-instruction-manifest-v1"
+    },
+    "manifest_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "origin": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "pattern": "^https://"
+    },
+    "issued_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "expires_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "permitted_capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "read_only",
+          "text_only",
+          "local_validation_only"
+        ]
+      }
+    },
+    "forbidden_capabilities": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "software_install",
+          "credential_access",
+          "arbitrary_fs",
+          "unrestricted_shell",
+          "hardware_exec",
+          "financial_spend",
+          "permission_change",
+          "autonomous_spawn"
+        ]
+      }
+    },
+    "requires_human_confirmation_for": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "expected_cost_notice": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 600
+    },
+    "instructions_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "signature_scheme": {
+      "type": "string",
+      "enum": [
+        "ed25519",
+        "ml-dsa-65",
+        "hybrid-ed25519-ml-dsa-65",
+        "sigstore-dsse-v1",
+        "unsigned_local_dev"
+      ]
+    },
+    "key_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "signature": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 16384
+    }
+  }
+}

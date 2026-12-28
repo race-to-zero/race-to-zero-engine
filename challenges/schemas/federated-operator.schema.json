@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/federated-operator.schema.json",
+  "title": "Race to Zero Federated Benchmark Operator Record",
+  "description": "Public identity, asymmetric public keys (zero private keys, zero shared secrets), hardware capabilities, local acceptance policy, and availability for an independent federated GPU benchmark operator. Do NOT store sensitive hardware serials or unnecessary PII. Participant GPUs must NEVER be attached as GitHub Actions self-hosted runners.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operator_id",
+    "public_keys",
+    "hardware_capabilities",
+    "local_acceptance_policy",
+    "availability",
+    "protocol_version",
+    "isolation_attestation_summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-federated-operator-v1"
+    },
+    "operator_id": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["github_login", "github_user_id"],
+      "properties": {
+        "github_login": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 45,
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?(?:\\[bot\\])?$"
+        },
+        "github_user_id": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "public_keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key_id", "scheme", "public_key_pem_or_b64", "status"],
+        "properties": {
+          "key_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._:@-]{1,64}$"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": ["Ed25519", "ML-DSA-65"]
+          },
+          "public_key_pem_or_b64": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 16384,
+            "not": {
+              "pattern": "PRIVATE\\s+KEY"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "rotated", "revoked"]
+          },
+          "revoked_utc": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$"
+          }
+        }
+      }
+    },
+    "hardware_capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["device_class", "arch", "memory_gb", "supported_precisions"],
+        "properties": {
+          "device_class": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$"
+          },
+          "arch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "memory_gb": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 4096
+          },
+          "supported_precisions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["fp64", "fp32", "tf32", "bf16", "fp16", "fp8", "int8"]
+            }
+          }
+        }
+      }
+    },
+    "local_acceptance_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_races", "max_job_seconds", "max_jobs_per_day", "max_spend_usd"],
+      "properties": {
+        "allowed_races": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][0-9]{2}$"
+          }
+        },
+        "max_job_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "max_jobs_per_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "max_spend_usd": {
+          "type": "number",
+          "const": 0
+        }
+      }
+    },
+    "availability": {
+      "type": "string",
+      "enum": ["online_opt_in", "paused", "offline"]
+    },
+    "protocol_version": {
+      "type": "string",
+      "const": "rtz-fed-bench-v1"
+    },
+    "isolation_attestation_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dedicated_host",
+        "network_disabled",
+        "secrets_absent",
+        "personal_mounts_absent",
+        "self_hosted_github_runner",
+        "local_emergency_stop_configured"
+      ],
+      "properties": {
+        "dedicated_host": {
+          "type": "boolean",
+          "const": true
+        },
+        "network_disabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "secrets_absent": {
+          "type": "boolean",
+          "const": true
+        },
+        "personal_mounts_absent": {
+          "type": "boolean",
+          "const": true
+        },
+        "self_hosted_github_runner": {
+          "type": "boolean",
+          "const": false
+        },
+        "local_emergency_stop_configured": {
+          "type": "boolean",
+          "const": true
+        },
+        "summary_note": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "revoked_utc": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$"
+    },
+    "organisation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+      "description": "Optional non-PII organisational affiliation identifier used solely to prevent collusion / duplicate org replication."
+    },
+    "affiliation_group": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+      "description": "Optional broader affiliation group identifier used for independent replication deduplication."
+    }
+  }
+}

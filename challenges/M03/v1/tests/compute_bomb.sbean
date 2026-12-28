@@ -1,0 +1,18 @@
+#@sbean version=1
+#@kind bean
+#@race M03
+#@spec_version 1
+#@parent none
+// M03 v1 NEGATIVE TEST (nested 1024^3 loops; must fail static resource analysis)
+bean m03_compute_bomb_v1(x: i32[B, 32]) -> (y: i32[B, 16]) {
+  par p in 0..B {
+    for i in 0..1024 {
+      for j in 0..1024 {
+        for k in 0..1024 {
+          let t = x[p, 0] + x[p, 1]
+          y[p, 0] := t
+        }
+      }
+    }
+  }
+}

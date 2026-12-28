@@ -1,0 +1,62 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "A01",
+  "version": "v1",
+  "activation_status": "draft",
+  "cases": [
+    {
+      "case_id": "A01-1",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 512,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-2",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 512,
+        "D": 128
+      }
+    },
+    {
+      "case_id": "A01-3",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 1024,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-4",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 1024,
+        "D": 128
+      }
+    },
+    {
+      "case_id": "A01-5",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 2048,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-6",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 2048,
+        "D": 128
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "M02"
+version = "v1"
+title = "GEMM training projection"
+domain = "ml"
+family = "Matrix kernels"
+activation_status = "draft"
+maturity_level = 1
+maturity_label = "SPECIFIED"
+target_maturity_level = 3
+blockers = ["Missing Lean soundness proof and .sbean reference/baseline covering Y, dX, dW temporary-tensor byte accounting and layout conversions.", "Scratch cap, launch budget, BF16/FP32 tolerances, and fixed PRNG seeds pending freeze.", "Non-triviality audit pending to check whether a dense baseline is already optimal under the byte-traffic metric.", "CuBeans specs/gemm/ (8 specs) needs direct checkout verification; gpu-mode/reference-kernels (gm) licence review required."]
+
+[spec]
+task = "Schedule X times transposed W, dX and dW jointly. Include required layout conversions."
+required_result = "BF16, no bias. Match Y, dX and dW with fixed strides."
+contract_ref = "challenges/contracts/races.json#/races/M02"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "bf16_io_fp32_accum_pending_freeze"
+exact_arithmetic = false
+error_bound = "pending_review (rtol/atol not yet frozen)"
+requires_backward = true
+required_gradients = ["dX", "dW"]
+notes = "Forward-only savings may never be advertised as training performance; fixed strides required for Y, dX, and dW."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["bean", "cbean"]
+rationale = "Training GEMM schedule and layout-conversion plans accepted as Bean or cbean capsules once checker and baseline are approved."
+
+[cost_metric]
+unit = "Temporary tensor bytes read and written under a scratch cap"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Temporary tensor bytes read and written under a scratch cap' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "unimplemented"
+lean_checker_module = ""
+unproved_obligations = ["No pinned Lean semantic checker or soundness proof exists for this family yet.", "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.", "Backward/gradient obligations must be formally specified and independently checked before opening.", "Modelled work-cost counter and non-triviality audit against the baseline are pending.", "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = ""
+baseline_spec = ""
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = ""

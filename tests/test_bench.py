@@ -19,6 +19,7 @@ from bench import (
     A01_N512_TILE64_EVALUATED_TILES,
     A01_N512_TILE64_FULL_SLOTS_PER_HEAD,
     A01_N512_VALID_CAUSAL_PAIRS_PER_HEAD,
+    BENCHMARK_INTEGRITY_DISCLAIMER,
     BenchmarkController,
     BudgetExhaustedError,
     ControllerConfig,
@@ -30,11 +31,17 @@ from bench import (
     DispatchDisabledError,
     EmergencyStopError,
     ExpectedBindings,
+    FEDERATED_PROTOCOL_VERSION,
+    FederationError,
+    FederationStopError,
     HostQuarantinedError,
     IsolationError,
     IsolationStatus,
+    LocalEmergencyStop,
     ManifestValidationError,
+    OPERATOR_SCHEMA_VERSION,
     OperatorApproval,
+    OperatorRegistry,
     PAIRED_BLOCKS,
     PairedBlock,
     ProtocolError,
@@ -44,6 +51,7 @@ from bench import (
     RevocationList,
     ShapeCase,
     WARMUP_RUNS,
+    build_device_leaderboard,
     check_complete_suite,
     check_gradients_and_outputs,
     check_held_out_separation,
@@ -52,16 +60,28 @@ from bench import (
     check_precision_and_layout,
     check_work_shift_anomaly,
     classify_outcome,
+    create_asymmetric_manifest,
+    create_federated_receipt,
     create_signed_manifest,
     evaluate_evidence_tier,
     evaluate_operator_run,
+    evaluate_replication_status,
     evaluate_shape_pairing,
     generate_paired_block_schedule,
     get_suite,
     list_suite_ids,
     summarize_gates,
     validate_run_metadata,
+    verify_asymmetric_manifest,
+    verify_federated_receipt,
     verify_manifest,
+)
+from transparency.signing import (
+    ALG_ED25519,
+    ALG_HYBRID,
+    ALG_ML_DSA_65,
+    generate_ed25519_keypair,
+    generate_ml_dsa_65_keypair,
 )
 
 # Synthetic test-only signing bytes (never a production key).
@@ -1038,6 +1058,331 @@ class TestController(unittest.TestCase):
         snap = ctrl.queue_snapshot(_NOW)
         self.assertEqual(len(snap.deferrals), 1)
         self.assertEqual(snap.deferrals[0].reason, "reserved_slot_protection")
+
+
+class TestFederatedBenchmarking(unittest.TestCase):
+    _SPEC_SHA = "1" * 64
+    _CAND_SHA = "2" * 64
+    _CAND_SLOW_SHA = "3" * 64
+    _EVID_SHA = "4" * 64
+    _ART_SHA = "5" * 64
+    _REF_SHA = "6" * 64
+
+    def _provision_operator(
+        self,
+        tmp: Path,
+        login: str,
+        user_id: int,
+        *,
+        device_class: str = "H100-SXM5-80GB",
+        arch: str = "sm_90",
+        memory_gb: float = 80.0,
+        precisions: list[str] | None = None,
+    ) -> dict[str, object]:
+        ed_priv, ed_pub = generate_ed25519_keypair(tmp, f"{login}-ed25519")
+        pq_priv, pq_pub = generate_ml_dsa_65_keypair(tmp, f"{login}-mldsa65")
+        record = {
+            "schema_version": OPERATOR_SCHEMA_VERSION,
+            "operator_id": {"github_login": login, "github_user_id": user_id},
+            "public_keys": [
+                {
+                    "key_id": f"{login}:ed25519-1",
+                    "scheme": ALG_ED25519,
+                    "public_key_pem_or_b64": ed_pub.read_text(encoding="utf-8"),
+                    "status": "active",
+                },
+                {
+                    "key_id": f"{login}:mldsa65-1",
+                    "scheme": ALG_ML_DSA_65,
+                    "public_key_pem_or_b64": pq_pub.read_text(encoding="utf-8"),
+                    "status": "active",
+                },
+            ],
+            "hardware_capabilities": [
+                {
+                    "device_class": device_class,
+                    "arch": arch,
+                    "memory_gb": memory_gb,
+                    "supported_precisions": precisions or ["bf16", "fp32"],
+                }
+            ],
+            "local_acceptance_policy": {
+                "allowed_races": ["A01", "M01", "M02"],
+                "max_job_seconds": 900,
+                "max_jobs_per_day": 8,
+                "max_spend_usd": 0,
+            },
+            "availability": "online_opt_in",
+            "protocol_version": FEDERATED_PROTOCOL_VERSION,
+            "isolation_attestation_summary": {
+                "dedicated_host": True,
+                "network_disabled": True,
+                "secrets_absent": True,
+                "personal_mounts_absent": True,
+                "self_hosted_github_runner": False,
+                "local_emergency_stop_configured": True,
+            },
+        }
+        return {
+            "record": record,
+            "operator_id": f"{login}:{user_id}",
+            "ed_priv": ed_priv,
+            "ed_key_id": f"{login}:ed25519-1",
+            "pq_priv": pq_priv,
+            "pq_key_id": f"{login}:mldsa65-1",
+        }
+
+    def _make_receipt(
+        self,
+        op: dict[str, object],
+        *,
+        receipt_id: str,
+        speedup: float = 1.25,
+        device_class: str = "H100-SXM5-80GB",
+        arch: str = "sm_90",
+        memory_gb: float = 80.0,
+        precision: str = "bf16",
+        candidate_sha: str | None = None,
+        correctness_passed: bool = True,
+        gradients_passed: bool = True,
+        proof_verified_reduction: bool = False,
+        work_cost_baseline: int | None = 147_456,
+        work_cost_candidate: int | None = 147_456,
+    ) -> dict[str, object]:
+        base = [10.0] * 10
+        cand = [10.0 / speedup] * 10
+        return create_federated_receipt(
+            receipt_id=receipt_id,
+            race_id="A01",
+            candidate_sha256=candidate_sha or self._CAND_SHA,
+            spec_version=1,
+            spec_sha256=self._SPEC_SHA,
+            verification_evidence_sha256=self._EVID_SHA,
+            artifact_sha256=self._ART_SHA,
+            compiler_and_dependency_versions={"pytorch": "2.6.0", "cuda": "12.6", "bean": "0.5.3"},
+            hardware_characteristics={
+                "device_class": device_class,
+                "arch": arch,
+                "memory_gb": memory_gb,
+                "driver_version": "550.90.07",
+            },
+            precision=precision,
+            reference_impl_id="torch.sdpa+bwd",
+            reference_impl_sha256=self._REF_SHA,
+            workload_definition={
+                "suite_id": "a01-causal-sdpa-bf16-v1",
+                "shape_cases": list(get_suite("A01").shape_case_ids),
+                "input_seed": 100101,
+                "includes_backward": True,
+            },
+            baseline_ms=base,
+            candidate_ms=cand,
+            ci_low=max(0.01, speedup - 0.02),
+            ci_high=speedup + 0.02,
+            correctness_passed=correctness_passed,
+            gradients_passed=gradients_passed,
+            operator_id=str(op["operator_id"]),
+            created_utc=_CREATED,
+            expires_utc=_EXPIRES,
+            key_id=str(op["ed_key_id"]),
+            private_key_path=op["ed_priv"],  # type: ignore[arg-type]
+            signature_scheme=ALG_HYBRID,
+            pq_private_key_path=op["pq_priv"],  # type: ignore[arg-type]
+            pq_key_id=str(op["pq_key_id"]),
+            work_cost_baseline=work_cost_baseline,
+            work_cost_candidate=work_cost_candidate,
+            proof_verified_reduction=proof_verified_reduction,
+        )
+
+    def test_hybrid_asymmetric_manifest_and_hmac_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            reg = OperatorRegistry()
+            op = self._provision_operator(tmp, "alice-gpu", 1001)
+            reg.register(op["record"])  # type: ignore[arg-type]
+            keyring = reg.export_public_keyring()
+            suite = get_suite("A01")
+
+            manifest = create_asymmetric_manifest(
+                job_id="job-hybrid-1",
+                race_id=suite.race_id,
+                spec_version=suite.spec_version,
+                canonical_plan_sha256=_PLAN_HASH,
+                proof_receipt_sha256=_PROOF_HASH,
+                artifact_sha256=_ARTIFACT_HASH,
+                compiler_version="lean-4.36.0+bean-0.5.3",
+                backend="cuda-bf16-strict",
+                suite_id=suite.suite_id,
+                shape_cases=suite.shape_case_ids,
+                input_seed=suite.input_seed,
+                device_class="H100-SXM5-80GB",
+                precision=suite.precision,
+                created_utc=_CREATED,
+                expires_utc=_EXPIRES,
+                operator_id=str(op["operator_id"]),
+                key_id=str(op["ed_key_id"]),
+                private_key_path=op["ed_priv"],  # type: ignore[arg-type]
+                algorithm=ALG_HYBRID,
+                pq_private_key_path=op["pq_priv"],  # type: ignore[arg-type]
+                pq_key_id=str(op["pq_key_id"]),
+                nonce="fed-nonce-01",
+            )
+            verified = verify_asymmetric_manifest(
+                json.dumps(manifest),
+                trusted_keyring=keyring,
+                require_federated_scheme=True,
+                now_utc=_NOW,
+                replay_registry=ReplayRegistry(),
+            )
+            self.assertEqual(verified.signature_scheme, ALG_HYBRID)
+            self.assertEqual(verified.pq_key_id, op["pq_key_id"])
+
+            # Tampering breaks hybrid verification.
+            tampered = copy.deepcopy(manifest)
+            tampered["input_seed"] = 999999
+            with self.assertRaises(ManifestValidationError):
+                verify_asymmetric_manifest(tampered, trusted_keyring=keyring, now_utc=_NOW)
+
+            # Shared-secret HMAC manifest unconditionally rejected!
+            legacy_hmac = _make_manifest()
+            with self.assertRaises(ManifestValidationError):
+                verify_asymmetric_manifest(legacy_hmac, trusted_keyring=keyring, now_utc=_NOW)
+
+            # Explicit scheme="hmac-sha256" also unconditionally rejected.
+            fake_hmac = copy.deepcopy(manifest)
+            fake_hmac["signature_scheme"] = "hmac-sha256"
+            with self.assertRaises(ManifestValidationError):
+                verify_asymmetric_manifest(fake_hmac, trusted_keyring=keyring, now_utc=_NOW)
+
+            # Embedded private key marker rejected in both manifest and operator record.
+            bad_manifest = copy.deepcopy(manifest)
+            bad_manifest["compiler_version"] = "-----BEGIN PRIVATE KEY-----"
+            with self.assertRaises(ManifestValidationError):
+                verify_asymmetric_manifest(bad_manifest, trusted_keyring=keyring, now_utc=_NOW)
+
+            bad_op = copy.deepcopy(op["record"])  # type: ignore[arg-type]
+            bad_op["operator_id"] = {"github_login": "eve-bad", "github_user_id": 9999}
+            bad_op["public_keys"][0]["key_id"] = "eve:ed25519-1"
+            bad_op["public_keys"][0]["public_key_pem_or_b64"] = "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----"
+            with self.assertRaises(FederationError):
+                reg.register(bad_op)
+
+    def test_replication_revocation_emergency_stop_and_leaderboards(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            reg = OperatorRegistry()
+            op_h100_a = self._provision_operator(tmp, "alice-h100", 101, device_class="H100-SXM5-80GB")
+            op_h100_b = self._provision_operator(tmp, "bob-h100", 102, device_class="H100-SXM5-80GB")
+            op_a100_c = self._provision_operator(
+                tmp, "carol-a100", 103, device_class="A100-SXM4-80GB", arch="sm_80"
+            )
+            for op in (op_h100_a, op_h100_b, op_a100_c):
+                reg.register(op["record"])  # type: ignore[arg-type]
+
+            # 0 receipts -> unmeasured
+            r0 = evaluate_replication_status([], reg, now_utc=_NOW)
+            self.assertEqual(r0["status"], "unmeasured")
+            self.assertEqual(r0["disclaimer"], BENCHMARK_INTEGRITY_DISCLAIMER)
+
+            rec_a = self._make_receipt(op_h100_a, receipt_id="rec-a", speedup=1.25)
+            self.assertEqual(rec_a["disclaimer"], BENCHMARK_INTEGRITY_DISCLAIMER)
+
+            # 1 operator -> provisional
+            r1 = evaluate_replication_status([rec_a], reg, now_utc=_NOW)
+            self.assertEqual(r1["status"], "provisional")
+            self.assertFalse(r1["work_record_awarded"])
+            self.assertEqual(r1["disclaimer"], BENCHMARK_INTEGRITY_DISCLAIMER)
+
+            # Mismatched GPU model (H100 + A100) must NOT count as replication!
+            rec_a100 = self._make_receipt(
+                op_a100_c,
+                receipt_id="rec-a100",
+                speedup=1.25,
+                device_class="A100-SXM4-80GB",
+                arch="sm_80",
+            )
+            r_mismatch = evaluate_replication_status([rec_a, rec_a100], reg, now_utc=_NOW)
+            self.assertEqual(r_mismatch["status"], "provisional")
+            self.assertEqual(r_mismatch["distinct_operators"], 1)
+            self.assertEqual(len(r_mismatch["non_matching_hardware_receipts"]), 1)
+
+            # 2 matching independent H100 operators agreeing -> reproduced!
+            rec_b_ok = self._make_receipt(op_h100_b, receipt_id="rec-b-ok", speedup=1.23)
+            r_repro = evaluate_replication_status([rec_a, rec_b_ok], reg, now_utc=_NOW)
+            self.assertEqual(r_repro["status"], "reproduced")
+            self.assertEqual(r_repro["distinct_operators"], 2)
+            self.assertFalse(r_repro["work_record_awarded"])
+
+            # 2 matching operators disagreeing -> disputed_quarantined (never pick faster!)
+            rec_b_disagree = self._make_receipt(op_h100_b, receipt_id="rec-b-bad", speedup=1.80)
+            r_dispute = evaluate_replication_status([rec_a, rec_b_disagree], reg, now_utc=_NOW)
+            self.assertEqual(r_dispute["status"], "disputed_quarantined")
+            self.assertTrue(r_dispute["quarantined"])
+            self.assertIsNone(r_dispute["median_speedup"])
+            self.assertIsNone(r_dispute["auto_selected_winner"])
+
+            # Correctness / gradient mismatch -> disputed_quarantined
+            rec_b_badgrad = self._make_receipt(
+                op_h100_b, receipt_id="rec-b-grad", speedup=1.24, gradients_passed=False
+            )
+            r_grad = evaluate_replication_status([rec_a, rec_b_badgrad], reg, now_utc=_NOW)
+            self.assertEqual(r_grad["status"], "disputed_quarantined")
+            self.assertTrue(r_grad["quarantined"])
+
+            # Device leaderboard separates H100 vs A100 and BF16 vs FP32, preserves slower proved reductions.
+            rec_fp32 = self._make_receipt(op_h100_a, receipt_id="rec-fp32", speedup=1.10, precision="fp32")
+            rec_slower_proved = self._make_receipt(
+                op_h100_a,
+                receipt_id="rec-slow-proved",
+                speedup=0.88,
+                candidate_sha=self._CAND_SLOW_SHA,
+                proof_verified_reduction=True,
+                work_cost_baseline=147_456,
+                work_cost_candidate=143_360,
+            )
+            board = build_device_leaderboard(
+                [rec_a, rec_b_ok, rec_a100, rec_fp32, rec_slower_proved],
+                reg,
+                now_utc=_NOW,
+            )
+            self.assertFalse(board["records_from_gpu_timing_allowed"])
+            self.assertEqual(board["disclaimer"], BENCHMARK_INTEGRITY_DISCLAIMER)
+            self.assertEqual(len(board["boards"]), 3)  # H100|bf16, H100|fp32, A100|bf16
+            h100_bf16 = board["boards"][f"H100-SXM5-80GB|bf16|{self._SPEC_SHA[:12]}"]
+            self.assertEqual(len(h100_bf16["entries"]), 2)
+            self.assertTrue(h100_bf16["entries"][1]["regression"])
+            self.assertTrue(h100_bf16["entries"][1]["proof_verified_reduction"])
+            self.assertFalse(h100_bf16["entries"][0]["work_record_awarded_by_timing"])
+
+            # Local emergency stop halts receipt verification cleanly.
+            stop = LocalEmergencyStop(tmp / "LOCAL_STOP")
+            stop.trigger("thermal_check")
+            with self.assertRaises(FederationStopError):
+                verify_federated_receipt(rec_a, reg, emergency_stop=stop, now_utc=_NOW)
+            with self.assertRaises(FederationStopError):
+                reg.check_local_policy_accepts_job("alice-h100:101", "A01", 60, emergency_stop=stop)
+
+            # Key and operator revocation rejects future receipts and records audit trail.
+            reg.revoke_key("bob-h100:102", "bob-h100:mldsa65-1", _NOW, reason="scheduled rotation")
+            with self.assertRaises(FederationError):
+                verify_federated_receipt(rec_b_ok, reg, now_utc=_NOW)
+            r_after_revoke = evaluate_replication_status([rec_a, rec_b_ok], reg, now_utc=_NOW)
+            self.assertEqual(r_after_revoke["status"], "provisional")
+            self.assertEqual(len(r_after_revoke["rejected_receipts"]), 1)
+
+            reg.revoke_operator("alice-h100:101", _NOW, reason="host retired")
+            with self.assertRaises(FederationError):
+                verify_federated_receipt(rec_a, reg, now_utc=_NOW)
+            self.assertEqual(len(reg.revocation_audit), 2)
+
+            # Schema rejects self-hosted runner attachment.
+            bad_runner = copy.deepcopy(op_a100_c["record"])  # type: ignore[arg-type]
+            bad_runner["operator_id"] = {"github_login": "bad-ci", "github_user_id": 2001}
+            bad_runner["public_keys"][0]["key_id"] = "bad-ci:ed25519-1"
+            bad_runner["public_keys"][1]["key_id"] = "bad-ci:mldsa65-1"
+            bad_runner["isolation_attestation_summary"]["self_hosted_github_runner"] = True
+            with self.assertRaises(FederationError):
+                reg.register(bad_runner)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,46 @@ These instructions apply throughout `/data/RaceToZero/repos/open-algorithm-agent
 
 > **Speed up every computer on the planet.**
 
+## Founding principles
+
+1. **Maximum Decentralisation** (see [`docs/ADR.md`](docs/ADR.md), ADR-009; [`docs/DECENTRALISED_ARCHITECTURE.md`](docs/DECENTRALISED_ARCHITECTURE.md); [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md)):
+   - GitHub (Git history, static Pages, read-only Actions, manual Issues, Releases for large immutable bundles) is the **only** mandatory infrastructure today—zero mandatory central server, database, scheduler, cloud GPU, or blockchain.
+   - All coordination is **pull-based** and outage-resilient (`ETag` / `If-None-Match`, compact `rtz-task-index-v1`, backoff, batched publication; no per-iteration issues/commits).
+   - Separate three independent modes: **`DISCOVER`** (permissionless), **`VERIFY`** (permissionless), and **`BENCHMARK`** (approved dedicated isolated hosts using asymmetric per-operator signing—**never** shared HMAC in federation, **never** public self-hosted GPU runners).
+   - Preserve forkability, independent mirrors, external checkpoint witnesses, and founder-disappearance continuity.
+2. **Maximum Expressiveness through The Bitter Lesson** (see [`docs/ADR.md`](docs/ADR.md), ADR-010):
+   - **Maximise mathematical freedom; minimise execution authority.** Every restriction on expressiveness is a potentially expensive design decision requiring explicit safety, decidability, or soundness justification.
+   - Prefer specifications over implementation recipes, composable primitives, search over handcrafted heuristics, independent measurement, and scalable verification.
+   - Separate **semantics** (`challenges/contracts/races.json`, `checkers/semantic.py`, Lean replay) from **syntax/implementation** (bounded JSON, `.sbean` v1 `bean` 28-node AST allowlist, safe `cbean` capsules).
+   - Track **10 independent verification dimensions** (`checkers/pipeline.py`: `format_and_syntax`, `structural_safety`, `resource_boundedness`, `mathematical_correctness`, `gradient_correctness`, `numerical_correctness`, `computational_cost_correctness`, `compiler_and_lowering_correctness`, `empirical_performance`, `independent_reproduction`)—never collapse them into a single `verified: true` flag.
+   - Keep portable verification bundles reproducible across hosts, preserve the Lean `4.14.0` (local pure-core) vs Lean `v4.36.0` (Bean `strict_v1`) split explicitly, and keep Lean 4 production workers isolated via cgroups/containers (not `RLIMIT_AS`/`RLIMIT_DATA`/`RLIMIT_NPROC`).
+3. **Three Levels of Discovery & Bounded MetaBean (`.obean` v1)** (see [`docs/ADR.md`](docs/ADR.md), ADR-011):
+   - Keep **Level 0** (implementation/schedule — timing only), **Level 1** (algorithm — `.sbean` v1 / JSON, Lean-proved work record), and **Level 2** (optimiser/MetaBean — `.obean` v1, empirical optimiser benchmark) strictly separate. Never conflate work records, GPU timings, and optimiser benchmarks.
+   - **`.obean` v1** is a compatible restricted Bean profile (NOT a new host language), kept separate from `.sbean` v1, exposing only a separately reviewed bounded `eval_objective` capability under hard eval/time/memory/seed caps.
+   - Benchmark optimisers fairly using **frozen NAUC normalisation**, separate **eval-count** vs **wall-clock** tracks, fresh held-out confirmation tasks, and strict anti-reward-hacking controls (no task-ID lookup, hidden side channels, uncharged evaluations, or cherry-picked seeds).
+   - **Bounded recursive self-improvement** writes candidates to a human-reviewed **research archive only**—never self-deploying, never mutating evaluators, resource limits, permissions, or keys. Lineage attribution forbids circular credit and unbounded recursive points.
+4. **Decentralised GPU Performance Verification (`T0–T3`)** (see [`docs/ADR.md`](docs/ADR.md), ADR-012; [`docs/GPU_ATTESTATION_AND_TIMING.md`](docs/GPU_ATTESTATION_AND_TIMING.md)):
+   - *“Contributors provide discoveries. Independent operators establish performance. Everyone can inspect the evidence.”*
+   - Reconstruct independently from canonical `.sbean` (10 steps; never run contributor binaries), key results strictly by exact hardware config (no pooling), run 9-workload calibration as **supplementary evidence only**, enforce distinct-organisation replication & post-freeze assignment, and gate scarce GPU time via the 6-stage progressive funnel.
+   - Report **`T0`** (unmeasured), **`T1`** (provisional single operator), **`T2`** (independently reproduced, distinct orgs), and **`T3`** (optional future hardware-attested + reproduced) alongside **8 independent flags**. Standard hardware attestation never proves elapsed-time integrity and never bypasses independent replication. Formal work records stay separate from empirical timing. Zero purchasing or external attestation service calls without founder approval.
+5. **Executable Challenge Specifications & Maturity Levels `0–5`** (see [`docs/ADR.md`](docs/ADR.md), ADR-013):
+   - *“SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST.”*
+   - Separate **mathematical specification**, **reference implementation**, and **optimisation objective**; separate **reference**, **frozen baseline**, and **verified incumbent**.
+   - Place promoted versioned specs under `challenges/<ID>/v1/`; track **Maturity Levels `0–5`** independently from operational `activation_status` (a Level 5 challenge still stays closed until explicit approval).
+   - Never create placeholder or fake `.sbean` files; record missing Bean/`.sbean` expressiveness honestly in `docs/BEAN_REQUIREMENTS.md` and keep offline research packages self-contained.
+6. **Upstream Bean & CuBeans Contributions Policy** (see [`docs/ADR.md`](docs/ADR.md), ADR-014):
+   - Keep boundaries clean: `Chokyotager/Bean` (language/semantics/compiler/verification/codegen), `Chokyotager/CuBeans` (kernel evolution/search/hardware optimisation/deployment), Race to Zero (challenges/discovery/independent evaluation/coordination/verification).
+   - Prepare upstream fixes in isolated working copies on dedicated feature branches with minimal repro, regression tests, backward compatibility, and verification impact notes, consolidated by a dedicated upstream integration agent and tracked in `docs/UPSTREAM_CONTRIBUTIONS.md`.
+   - Require **explicit founder approval before pushing or opening any upstream PR**. Never auto-merge, never weaken verification, keep production pinned to reviewed releases/revisions, and revalidate affected challenges before adopting upgrades.
+7. **Zero-Trust Architecture, 15 Non-Negotiable Invariants & T0–T5 Role Separation** (see [`docs/ADR.md`](docs/ADR.md), ADR-015; [`docs/TRUST_MODEL.md`](docs/TRUST_MODEL.md); [`docs/TRUSTED_COMPUTING_BASE.md`](docs/TRUSTED_COMPUTING_BASE.md); [`docs/RECOVERY.md`](docs/RECOVERY.md)):
+   - Enforce security via **isolation, independent verification, accounting, and separation of duties**—**never** by needlessly restricting `.sbean`/`.obean` mathematical expressiveness.
+   - Maintain the 15 invariants (no arbitrary code, no message permission override, immutable evaluators/scoring/measurement, no self-approval, no budget self-expansion, no public-activity privileged CI, compile ≠ proof, signature ≠ honest run, points ≠ privileges, missing evidence ≠ success, missing control disables op, no auto-update privilege expansion, no discovery mutating infrastructure).
+   - Keep **4-way verification** (Spec / Candidate / Translation / Empirical) and **T0–T5 role separation** explicit; handle failures via the 9 runbooks in `docs/RECOVERY.md` and keep code controls distinct from founder/org hardening tasks.
+8. **Security Takes Absolute Priority & Mandatory Stage 0–4 Release Gates** (see [`docs/ADR.md`](docs/ADR.md), ADR-016):
+   - Security supersedes **velocity, deadlines, convenience, performance, and feature completeness**.
+   - Enforce mandatory fail-closed release gates (`security/release_gates.py`) for **Stage 0** (static site), **Stage 1** (public intake), **Stage 2** (competitive races), **Stage 3** (GPU benchmarking), and **Stage 4** (optimiser promotion — research-archive-only).
+   - Independent security assurance has authority to **BLOCK**; **no self-approval**; unresolved critical/high findings block release; missing independent human review keeps affected functionality disabled; require explicit `docs/SECURITY_READINESS_ASSESSMENT.md` before any public launch.
+
 ## Two-repository architecture
 
 Race to Zero is split across two repositories under the `race-to-zero` GitHub organisation (see [`docs/ADR.md`](docs/ADR.md), ADR-001):
@@ -25,8 +65,8 @@ The original read-only handoff briefs live at `/data/RaceToZero/` (`Race-to-Zero
 
 | Area | Owns |
 |---|---|
-| `challenges/` | Imported draft registry (`Race-to-Zero-Problems.json`), immutable race specifications, schemas, baseline plans, tutorials, and negative/counterexample fixtures. Never activate a race by changing a draft flag alone. |
-| `checkers/` | Pinned Lean 4 checkers, soundness theorems, Bean adapters, and independent instance replay. No participant code, imports, or tactics. |
+| `challenges/` | Imported draft registry (`Race-to-Zero-Problems.json`), authoritative race contracts (`challenges/contracts/races.json`: 144 families, 35 requiring backward, `M01`/`E08` timing-only), shared `.sbean` v1 conformance corpus (`challenges/corpus/sbean/`), immutable specifications, schemas, baseline plans, tutorials, and negative fixtures. Never activate a race by changing a draft flag alone. |
+| `checkers/` | Pinned Lean `4.14.0` local checkers, Bean `v4.36.0` `strict_v1` adapter (`bean-lang==0.5.3`), `.sbean` v1 positive-allowlist validator (`sbean.py`), race semantics (`semantic.py`), and 10-dimension pipeline (`pipeline.py`). No participant code, imports, or tactics. |
 | `search/` | Optional algorithm and schedule search helpers (bounded random/local search, CuBeans PT-EMC adapter when verified). Record fallbacks honestly. |
 | `bench/` | Isolated build and device protocols, paired controls, raw measurement schemas, reference checks, and emergency stop procedure. No GPU/CUDA runs without operator approval. |
 | `events/` | Append-only reviewed decision events, identity/slot mappings, corrections, reversals, and signed evidence references. |

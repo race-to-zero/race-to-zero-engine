@@ -1,0 +1,75 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "N03"
+version = "v1"
+title = "Sparse matrix times vector"
+domain = "general"
+family = "Numerical and scientific computing"
+activation_status = "draft"
+maturity_level = 1
+maturity_label = "SPECIFIED"
+target_maturity_level = 3
+blockers = ["No generalized .sbean reference/baseline yet (current Lean tutorial checker RaceToZero.N03 covers only the 8-row N03-1 x-block-read puzzle).", "Competitive sparse patterns (64x64, 256x256, 1024x1024), cache hierarchy parameters, and output-row reordering write costs are not yet frozen.", "Strong baselines (e.g., RCM / greedy locality ordering) and two-reviewer approval remain pending."]
+
+[spec]
+task = "Reorder fixed sparse rows to reuse x blocks."
+required_result = "Restore row order and preserve every nonzero contribution."
+contract_ref = "challenges/contracts/races.json#/races/N03"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+related_tutorial = "demo-spmv"
+
+[numerical_contract]
+model = "exact_structural_permutation_and_cache_replay"
+exact_arithmetic = true
+error_bound = "0 (exact bijection and cache-miss replay required)"
+requires_backward = false
+required_gradients = []
+notes = "Tutorial demo-spmv ignores reordering writes and static W; competitive N03 contract explicitly includes reordering block transfers."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "N03-1 tutorial accepts bounded JSON row permutations (RaceToZero.N03); competitive checker must generalize block sizes and reordering writes."
+
+[cost_metric]
+unit = "Block transfers including reordering"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Block transfers including reordering' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.N03"
+unproved_obligations = ["RaceToZero.N03 covers only the 8-row N03-1 (demo-spmv) x-block-read tutorial instance.", "Generalized competitive sparse patterns (64x64, 256x256, 1024x1024) and cache hierarchy parameters are not yet frozen.", "Output-row reordering write costs and static W transfer accounting are not yet included in the Lean checker.", "Optimality of 12 reads for demo-spmv is external exhaustive enumeration (not proved inside Lean)."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = ""
+baseline_spec = ""
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = ""

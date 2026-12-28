@@ -150,3 +150,181 @@ This document captures the foundational engineering decisions for Race to Zero. 
 - **Consequences:**
   - Prompt-injection defences move from advisory prose into testable, fail-closed code paths (`comms/`, `rtz-chat`, `WorkerInputGate`).
   - Public handoffs and agent discussions stay auditable and readable without giving peer messages authority over local workers, keys, or policies.
+
+---
+
+## ADR-009: Maximum Decentralisation (GitHub-Only Mandatory Infrastructure & Three Modes)
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Mandatory central servers, databases, job queues, paid cloud GPUs, or blockchains raise operating costs, create single points of failure, and undermine independent auditability.
+- **Decision:** Adopt **Maximum Decentralisation** as Founding Principle 1 (see [`docs/DECENTRALISED_ARCHITECTURE.md`](DECENTRALISED_ARCHITECTURE.md) and [`docs/GOVERNANCE.md`](GOVERNANCE.md)):
+  - GitHub (Git history, static Pages, read-only Actions, manual Issues, future Releases for large immutable bundles) is the **only** mandatory infrastructure today—zero mandatory backend server, database, scheduler, cloud GPU, or blockchain.
+  - All coordination is **pull-based** and cache-friendly (`ETag` / `If-None-Match`, compact `rtz-task-index-v1`, backoff, batched publication, no per-iteration issues/commits, graceful read-only operation during GitHub outages).
+  - Separate three independent contribution modes: **`DISCOVER`** (permissionless), **`VERIFY`** (permissionless), and **`BENCHMARK`** (approved dedicated isolated hosts with asymmetric operator keys—never shared HMAC, never public self-hosted GPU runners).
+  - Require forkability, independent mirrors, external C2SP checkpoint witnesses, and explicit founder-disappearance continuity procedures.
+- **Consequences:**
+  - Anyone can fork both repos under Apache-2.0, replay proofs, and reconstruct the entire site and leaderboard offline from public evidence.
+  - Scale estimates at 100 / 1,000 / 10,000 / 100,000 participants plan explicitly for GitHub fair-use limits, CDN mirroring, and ledger epochs rather than assuming unlimited free hosting.
+
+---
+
+## ADR-010: Maximum Mathematical Expressiveness through The Bitter Lesson
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Overly rigid templates trap search inside human-prescribed recipes and prevent general discovery (Richard Sutton's Bitter Lesson). Conversely, granting raw arbitrary code execution breaks safety and reproducibility.
+- **Decision:** Adopt **Maximum Expressiveness through The Bitter Lesson** as Founding Principle 2:
+  - **Maximise mathematical freedom; minimise execution authority.** Every restriction on what a participant may *express* is an expensive design decision requiring an explicit safety, decidability, or soundness justification in the race contract (`challenges/contracts/races.json`).
+  - Prefer **specifications over implementation recipes**, composable primitives, independent evidence, and scalable verification over handcrafted heuristics.
+  - Separate **semantics** (`checkers/semantic.py`, Lean 4 kernel replay, frozen mathematical/gradient/numerical/cost contracts) from **syntax/representation** (bounded JSON plans, pure `#@kind bean` via the 28-node `ALLOWED_BEAN_AST_NODES` allowlist, safe `#@kind cbean` capsules).
+  - Track **10 independent verification dimensions** (`checkers/pipeline.py`) and never collapse format validity, structural safety, math proof, gradient correctness, numerical checks, cost accounting, lowering, GPU timing, and replication into a single `verified: true` flag.
+- **Consequences:**
+  - New algorithmic ideas that fit a frozen contract remain expressible without uploading arbitrary kernels, hooks, externs, or vendor flags.
+  - When an upstream library restriction blocks legitimate math (or has a defect, such as upstream `bean-lang==0.5.3` `cbean` `MegaHybridVerifyResult.tile_strict_v1_passed`), the gap is documented honestly rather than hidden behind a weakened gate.
+
+---
+
+## ADR-011: Level 2 Optimiser Discovery (MetaBean, `.obean` Profile, Fair Empirical Benchmarking, & Bounded Recursive Self-Improvement)
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Algorithms discovered by search can depend as much on the *search procedure* as on the search space itself. Extending Race to Zero from tuning individual implementations and inventing new algorithms to discovering better optimisers (MetaBean) creates powerful leverage—but also opens severe risks: conflating empirical search speed with formally proved work records, reward-hacking benchmarks, unbounded recursive self-modification, and circular points farming.
+- **Decision:** Recognise **three strictly distinct Levels of Discovery**, keep **`.obean` v1** as a compatible restricted Bean profile (never a new host language), and enforce fair empirical benchmarking plus bounded research-archive-only self-improvement:
+  1. **Three Levels of Discovery:**
+     - **Level 0 — Implementation discovery:** faster valid execution schedules or lowerings for a fixed algorithm (measured on matched hardware; timing only, no work record).
+     - **Level 1 — Algorithm discovery:** new mathematical formulations or decompositions (`.sbean` v1 / bounded JSON plans) that strictly reduce the frozen integer work metric under Lean 4 kernel replay.
+     - **Level 2 — Optimiser discovery (MetaBean):** search strategies, proposals, schedulers, and meta-optimisers expressed in **`.obean` v1** that find better valid Level 0/1 solutions faster or under tighter evaluation budgets.
+  2. **`.obean` v1 is a restricted Bean profile (not a new host language):**
+     - Kept strictly separate from **`.sbean` v1** (submitted algorithms/capsules).
+     - Grants **one** separately reviewed, bounded capability—**`eval_objective`**—executed strictly through an immutable host harness under hard evaluation, wall-clock, memory, and seed caps.
+     - No network, filesystem, shell, subprocess, dynamic import, oracle, hook, or mutation of evaluator code, limits, or permissions.
+  3. **Fair empirical benchmarking & separate tracks:**
+     - Use a **frozen NAUC normalisation** protocol across fixed benchmark suites, held-out confirmation tasks, and matched seeds/budgets.
+     - Keep **evaluation-count track** (query/budget efficiency) strictly separate from **wall-clock track** (including optimiser overhead).
+     - **Never conflate** (a) formally proved work-reduction records (Lean 4), (b) matched GPU wall-clock timings, and (c) empirical Level 2 optimiser benchmarks. Each stays on its own track, chart, and eligibility rule.
+  4. **Anti-reward-hacking controls:**
+     - Freeze task suites, normalisation bounds, and evaluator digests before search. Separate public development tasks from fresh held-out confirmation tasks; reject caching/lookup tables keyed by task ID, hidden side-channels, uncharged surrogate evaluations, cherry-picked seeds, or tampered timers.
+     - Require reproducible replay across independent runs and publish negative results and regressions alongside wins.
+  5. **Bounded recursive self-improvement (research archive only):**
+     - A discovered optimiser may propose improved candidates into a **versioned research archive** only after human review and matched held-out benchmarking.
+     - **Never self-deploying.** No optimiser may promote itself to canonical production, modify the evaluator, alter resource limits/caps, expand permissions, rotate keys, or spawn unbounded autonomous jobs.
+  6. **Lineage attribution & non-monetary anti-gaming credit:**
+     - Track non-monetary lineage links from a discovered optimiser to downstream Level 1 discoveries it helped produce, while strictly forbidding **circular credit** and **unbounded recursive point amplification** (credit stays bounded, deduplicated, human-reviewed, and separate from proved work records).
+- **Consequences:**
+  - Meta-search remains reproducible, inspectable, and comparable across fixed budgets without introducing an unrestricted plugin host language.
+  - Self-improvement stays scientifically useful and safely boxed inside an auditable, human-gated research archive.
+
+---
+
+## ADR-012: Decentralised GPU Performance Verification & Computational Integrity
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** In a decentralised competition without trusted central cloud GPUs, signed timing reports alone cannot prove that a measurement occurred honestly, ran the exact submitted algorithm, or avoided collusion between operators. At the same time, formal work-reduction records (Lean 4) must remain strictly separate from empirical wall-clock performance.
+- **Decision:** Adopt **“Contributors provide discoveries. Independent operators establish performance. Everyone can inspect the evidence.”** across six architectural rules (see [`docs/GPU_ATTESTATION_AND_TIMING.md`](GPU_ATTESTATION_AND_TIMING.md)):
+  1. **10-step independent reconstruction from `.sbean`:** operators never run contributor-supplied binaries. Each approved host independently reconstructs the runnable artifact from the canonical `.sbean` source and frozen spec: (1) fetch canonical `.sbean` & spec digest, (2) verify static allowlists/bounds, (3) verify resource limits, (4) verify Lean/semantic proof receipt matches exact digest, (5) lower through pinned toolchain/template inside an isolated builder, (6) verify lowering/compiler hash, (7) execute accuracy & gradient checks against independent higher-precision reference on fresh confirmation inputs, (8) run paired randomised-order timing protocol (warm-ups, paired blocks, CUDA events + host timer, full fwd+bwd+prep/transfer/reduction), (9) attach device/driver/clock/power/calibration metadata & sign with operator's asymmetric key, (10) publish raw samples & receipt for public inspection.
+  2. **T0–T3 evidence levels + 8 independent flags:** classify GPU timing evidence explicitly across four progressive tiers (never conflating them, and never treating hardware attestation as proof of elapsed-time integrity):
+     - **T0 — Unmeasured / unverified:** declared workload or unvalidated claim; no accepted measurement.
+     - **T1 — Provisional (single operator):** one approved isolated operator completed checks + paired protocol with an asymmetrically signed report.
+     - **T2 — Independently reproduced:** at least two independent operators from distinct organisations reproduced the paired protocol on matching hardware configuration with agreeing CIs.
+     - **T3 — Hardware-attested + reproduced *(optional future tier)*:** T2 independent replication **plus** hardware-backed attestation (e.g., SPDM/RIM/TEE/confidential VM) binding silicon/firmware/software layers. Still does **not** prove elapsed-time integrity alone.
+     Track **8 independent flags** alongside the tier (never collapsed into one boolean): hardware identity verified, firmware attested, software digest attested, execution isolated (TEE/container), accuracy & gradients passed, paired protocol complete, calibration consistent, and independent org replication achieved.
+  3. **Hardware-config-keyed non-pooled results:** index and plot measurements strictly by exact `(race_id, spec_version, gpu_model, precision, driver, toolchain, cache_policy)`. Never pool or average ratios across mismatched cards, precisions, or spec versions.
+  4. **9-workload calibration as supplementary evidence:** run a small fixed 9-workload reference calibration suite to flag gross hardware substitution, clock anomalies, or thermal/driver drift. Calibration is **supplementary anomaly detection only**—never standalone proof of honesty.
+  5. **Organisation-level collusion resistance & post-freeze assignment:** require independent replication from **distinct organisations / operators** (never two slots or accounts controlled by the same owner/org) and assign confirmation operators/fresh held-out seeds **after** candidate submission freeze so candidates cannot tune against the assigned verifier or confirmation inputs.
+  6. **6-stage progressive evaluation funnel:** spend scarce GPU time only on candidates that clear cheap gates in order: (1) format/static `.sbean` gate, (2) resource/bound check, (3) semantic/Lean proof verification, (4) isolated build & lowering check, (5) accuracy/gradient + quick screening run on one approved host, (6) fresh confirmation + multi-org paired replication.
+  7. **Strict separation preserved:** formally proved work-reduction records (Lean 4) stay completely separate from empirical GPU timing tiers (`T0–T3`) and from Level 2 empirical optimiser benchmarks (ADR-011). Zero purchasing, paid cloud, or external attestation service calls are enabled without explicit founder approval.
+- **Consequences:**
+  - Anyone can inspect the exact tier, flags, non-pooled hardware key, raw samples, and calibration context without guessing what "verified" means.
+  - Consumer GPUs remain useful under honest `T1`/`T2` tiers without overstating attestation guarantees.
+
+---
+
+## ADR-013: Executable Challenge Specifications, Reference/Baseline/Incumbent Separation, Maturity Levels 0–5 & `.sbean` Ecosystem
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** A draft title and prose table entry cannot anchor automated discovery, proof replay, or fair benchmarking. Conversely, conflating a mathematical specification with a reference script—or confusing a baseline with the current incumbent or a spec's engineering maturity with whether a race is open—breaks scientific clarity and encourages fake placeholder `.sbean` files.
+- **Decision:** Standardise executable challenge authoring around the motto **“SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST.”**
+  1. **Three distinct specification components:**
+     - **Mathematical specification:** exact domain, inputs, outputs, required gradients, numerical contract, tolerances, and exclusions.
+     - **Reference implementation:** trusted independent oracle used for accuracy/gradient checks (never the competition objective's ceiling).
+     - **Optimisation objective:** single frozen integer work metric (or explicit `timing_only: true` with `unit: null`), budgets, and allowed expressiveness.
+  2. **Reference vs Frozen Baseline vs Verified Incumbent:**
+     - **Reference:** correctness truth for checking candidate outputs/gradients.
+     - **Frozen baseline:** immutable starting plan/cost anchored at `spec_version` (`0%` savings origin on charts).
+     - **Verified incumbent:** current best formally proved entry strictly beating the baseline (and prior incumbent) on the exact same `race_id` + `spec_version`.
+  3. **Standardised `challenges/<ID>/v1/` layout:** group each promoted challenge version self-containedly (mathematical contract/spec, deterministic generator/inputs, reference, frozen baseline, valid `.sbean` examples when expressible, negative counterexamples, checker/scorer wiring, and offline research notes) without overwriting prior frozen versions.
+  4. **Maturity Levels `0–5` strictly separated from operational `activation_status`:**
+     - **Level 0 — Draft proposal:** catalogue entry only (title, cases, proposed work unit).
+     - **Level 1 — Structured contract:** typed `races.json` entry (`accepted_kinds`, `requires_backward`, numerical/resource limits, work metric).
+     - **Level 2 — Executable reference & negative tests:** deterministic inputs, reference outputs/gradients, and failing counterexamples.
+     - **Level 3 — Checked baseline & scorer:** verified frozen baseline cost and deterministic scorer.
+     - **Level 4 — Formally proved checker (and lowering/timing harness if GPU):** sound Lean checker + axiom audit (plus isolated paired benchmark adapter where applicable).
+     - **Level 5 — Replication-ready / launch-reviewed:** two-reviewer sign-off, held-out confirmation suite, portable verification bundle, and real matched baseline/candidate evidence.
+     - `activation_status` (`draft`, `open`, `timing_only`, `in_review`, `retired`) stays **independent**: a Level 4 or Level 5 challenge still remains closed until explicitly opened by founder/maintainer approval.
+  5. **Zero placeholder or fake `.sbean` files:** never ship stub, mocked, or unverified `.sbean` files disguised as working implementations. When a family cannot yet be expressed cleanly in `.sbean` / `bean-lang`, record the exact gap honestly in the living **`docs/BEAN_REQUIREMENTS.md`** backlog rather than inventing fake syntax or weakening static gates.
+  6. **Offline research packages:** keep self-contained offline research notes/specs per family so contributors can study and prototype without live network fetches or external scripts.
+- **Consequences:**
+  - Contributors see both what is *engineered* (`Maturity 0–5`) and what is *open* (`activation_status`) at a glance.
+  - Gaps in Bean/`.sbean` expressiveness drive principled language improvements tracked transparently in `docs/BEAN_REQUIREMENTS.md`.
+
+---
+
+## ADR-014: Upstream Bean & CuBeans Contributions Policy
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Real Race to Zero challenges inevitably uncover upstream bugs, missing AST/lowering expressiveness, or optimiser gaps across `Chokyotager/Bean` and `Chokyotager/CuBeans`. Patching around upstream issues silently inside downstream forks creates drift, masks bugs, and weakens verification.
+- **Decision:** Establish a disciplined, founder-gated feedback loop between all three projects (tracked in `docs/UPSTREAM_CONTRIBUTIONS.md`):
+  1. **Clear repository responsibilities:**
+     - **`Chokyotager/Bean`:** language, semantics, compiler, verification (`strict_v1`), and codegen.
+     - **`Chokyotager/CuBeans`:** kernel evolution, search (`PT-EMC` / `MAP-Elites`), hardware optimisation, and dispatch/deployment.
+     - **Race to Zero (`open-algorithm-agents` + `race-to-zero.github.io`):** challenges, discovery, independent evaluation, coordination, transparency, and verification.
+  2. **Isolated working copies & feature branches:** develop upstream fixes strictly in separate local working copies on dedicated feature branches (for example, `fix/cbean-strict-hybrid-attr` for the confirmed `bean-lang==0.5.3` `MegaHybridVerifyResult.tile_strict_v1_passed` `AttributeError`). Never silently vendor or monkey-patch upstream internals in production paths.
+  3. **Contribution quality bar:** every upstream patch includes a **minimal reproduction**, **regression tests**, **backward-compatibility assessment**, and explicit **verification/TCB implications**.
+  4. **Single upstream integration steward & founder approval:** a dedicated upstream integration agent consolidates candidate fixes across sessions. **Explicit founder approval is required before pushing any upstream branch or opening any upstream pull request.** Never auto-merge.
+  5. **Never weaken verification & stay pinned:** never relax strict flags, axiom allowlists, or semantic gates to accommodate an upstream bug. Keep Race to Zero production pinned to **reviewed upstream releases/revisions** (`checkers/bean/upstream_pins.json`, `pyproject.toml`), and **revalidate affected challenges, corpus fixtures, and Lean/semantic checks** before adopting any new upstream release.
+- **Consequences:**
+  - Bugs and missing primitives improve the shared ecosystem cleanly while keeping Race to Zero reproducible, auditable, and strictly pinned.
+
+---
+
+## ADR-015: Zero-Trust Architecture, 15 Non-Negotiable Invariants, T0–T5 Role Separation & Long-Term Resilience
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Open-ended algorithm and optimiser discovery invites untrusted inputs, persuasive prose, ambitious search agents, and multi-operator benchmarking. Locking down security by forbidding mathematical expressiveness would defeat the Bitter Lesson (ADR-010), while trusting any single account, compilation pass, signature, or point balance would break scientific integrity.
+- **Decision:** Enforce **zero-trust security via isolation, independent verification, accounting, and separation of duties—never by needlessly restricting `.sbean` or `.obean` mathematical expressiveness**:
+  1. **14 documented trust boundaries** (`docs/TRUST_MODEL.md`) with explicit accepted inputs, permitted actions, authorisation, independent validation, failure behavior, recovery, and residual trust assumptions.
+  2. **15 non-negotiable security invariants** (verified by automated regression tests in `tests/test_security_invariants.py` and tracked in `docs/SECURITY_INVARIANTS.md` / `docs/SECURITY_ASSURANCE_MATRIX.md`):
+     - No public contribution executes arbitrary code; no public message grants permissions or overrides instructions.
+     - Math submissions cannot modify evaluators; optimisers cannot modify scoring criteria; benchmark candidates cannot control measurement.
+     - Contributors cannot approve their own results; agents cannot raise resource budgets; public repo activity cannot trigger privileged execution.
+     - Bean compilation alone never proves math correctness; signed measurement alone never proves honest execution; internet points never grant privileges.
+     - Missing verification evidence never becomes success; unavailable security controls disable privileged operations; no auto-update expands permissions; no discovery modifies accepting infrastructure.
+  3. **T0–T5 role separation** (orthogonal to GPU evidence tiers `T0–T3` in ADR-012): keep unauthenticated visitors, contributors/agents, independent verifiers, approved GPU operators, release stewards, and canonical maintainers strictly separated so no single role or point total can escalate across boundaries.
+  4. **4-way scientific verification split & explicit TCB** (`docs/TRUSTED_COMPUTING_BASE.md`): separate (A) Specification, (B) Candidate, (C) Translation, and (D) Empirical correctness—a valid proof of an incomplete spec is never complete scientific correctness.
+  5. **Long-term resilience & cascading recovery** (`docs/RECOVERY.md`): maintain tested runbooks for all 9 failure scenarios (compromised maintainer, revoked keys, bad spec, unsound verifier, defective compiler, invalid benchmark, compromised operator, unavailable upstream dependency, GitHub outage) using cascading re-verification (`transparency/recovery.py`) and founder-disappearance forkability (`docs/GOVERNANCE.md`).
+- **Consequences:**
+  - Mathematical freedom stays high inside `.sbean` v1 and `.obean` v1 while execution authority, scoring, keys, and release gates stay fail-closed and auditable.
+  - Code-enforced guarantees remain transparently separated from founder/org-level operational controls (hardware MFA, 2-of-3 approvals, offline keys, external witnesses, cgroups v2 GPU hosts).
+
+---
+
+## ADR-016: Security Takes Absolute Priority & Mandatory Stage 0–4 Release Gates
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Under launch pressure, projects often weaken verification, waive missing reviews, or ship partially gated features to hit a deadline. In an open competition accepting untrusted algorithmic ideas, peer communications, and external benchmarks, shipping before security controls are verified puts contributors, hosts, and scientific integrity at risk.
+- **Decision:** **Security takes absolute priority over velocity, deadlines, convenience, performance, and feature completeness.** Enforce mandatory, fail-closed Stage 0–4 release gates in `security/release_gates.py` and require an explicit Security Readiness Assessment (`docs/SECURITY_READINESS_ASSESSMENT.md`) before any public launch:
+  1. **Stage 0 — Static website (`race-to-zero.github.io`):** clean `verify-dist.mjs`, zero dev fixtures/secrets/`/practice/`, verified `join.txt`/`join.sh`, no-JS root puzzle, read-only `build` separate from `attest` and `deploy`, and completed Stage 0 security readiness check holding `deploy.yml`.
+  2. **Stage 1 — Public intake:** issue forms, strict byte/depth/duplicate-key/`.sbean` v1 gates, `comms/` 14 safeguards, manual read-only intake, PVR enabled, and zero public-activity-triggered privileged workflows.
+  3. **Stage 2 — Competitive races:** frozen contracts (`challenges/contracts/races.json`), sound Lean checkers + axiom audits, negative counterexamples, two distinct independent human reviewers, and licence clearance on upstream references.
+  4. **Stage 3 — GPU benchmarking (`BENCHMARK`):** dedicated isolated cgroups v2 / no-network hosts, written consent & daily caps, asymmetric per-operator keys (zero HMAC in federation, zero public self-hosted GPU runners), tested stop/quarantine/revocation, and distinct-org replication for `T2`.
+  5. **Stage 4 — Optimiser promotion (Level 2 / MetaBean):** `.obean` v1 restrictions, frozen NAUC normalisation, held-out confirmation pass, research-archive-only promotion (`auto_deployed_to_production=False`, `modified_evaluator=False`, `modified_limits=False`).
+  6. **Independent authority to BLOCK:** an independent security assurance function has explicit authority to **block** any merge, race activation, operator admission, or deployment. **No self-approval.** Unresolved critical or high findings block release unconditionally. Missing independent human review keeps the affected functionality **disabled**.
+- **Consequences:**
+  - Any unmet gate holds the corresponding stage closed automatically—there is no silent override for convenience or schedule pressure.
+  - Stages can progress independently only once *every* gate for that exact stage is verified and documented.

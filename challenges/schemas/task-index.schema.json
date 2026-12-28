@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/task-index.schema.json",
+  "title": "Race to Zero Compact Task Index",
+  "description": "Cacheable typed task index derived from rtz-snapshot-v1 so pull-based workers avoid per-worker polling of GitHub Issues. Untrusted prose descriptions are omitted from scheduling fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "snapshot_sha256",
+    "source_fixture_mode",
+    "intake_paused",
+    "tasks"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-task-index-v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "snapshot_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_fixture_mode": {
+      "type": "string",
+      "enum": [
+        "production",
+        "development_only"
+      ]
+    },
+    "intake_paused": {
+      "type": "boolean"
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "race_id",
+          "spec_version",
+          "family",
+          "domain",
+          "phase",
+          "status",
+          "record_enabled",
+          "dispatch_enabled",
+          "hardware_class",
+          "has_search_adapter",
+          "headroom_score",
+          "exploration_count",
+          "days_since_improvement",
+          "outstanding_verifications",
+          "missing_reproductions",
+          "baseline_cost",
+          "incumbent_cost",
+          "work_unit",
+          "blockers",
+          "revoked"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "race_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
+          },
+          "spec_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "phase": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "timing_only",
+              "in_review",
+              "draft",
+              "learn",
+              "retired"
+            ]
+          },
+          "record_enabled": {
+            "type": "boolean"
+          },
+          "dispatch_enabled": {
+            "type": "boolean"
+          },
+          "hardware_class": {
+            "type": "string",
+            "enum": [
+              "cpu-only",
+              "gpu",
+              "any"
+            ]
+          },
+          "has_search_adapter": {
+            "type": "boolean"
+          },
+          "headroom_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "exploration_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days_since_improvement": {
+            "type": "number",
+            "minimum": 0
+          },
+          "outstanding_verifications": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_reproductions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baseline_cost": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "incumbent_cost": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "work_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

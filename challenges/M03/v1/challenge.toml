@@ -1,0 +1,75 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "M03"
+version = "v1"
+title = "Fixed ternary GEMV"
+domain = "ml"
+family = "Matrix kernels"
+activation_status = "draft"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 3
+blockers = ["Generalized competitive ternary matrices (M03-1 16x32, M03-2 32x64, M03-3 64x128) and bounded-width signed overflow limits not yet frozen.", "Strict Bean 0.5.3 Lean verification unavailable on host (host Lean 4.14.0 vs Bean pinned v4.36.0; wheel omits lean/ workspace).", "Requires two independent reviewer sign-offs and founder launch approval before moving activation_status from 'draft' to 'open'."]
+
+[spec]
+task = "Share signed partial sums across output rows of a supplied ternary matrix."
+required_result = "Reproduce the entire integer coefficient matrix. No overflow in the declared input range."
+contract_ref = "challenges/contracts/races.json#/races/M03"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+related_tutorial = "demo-ternary"
+
+[numerical_contract]
+model = "exact_signed_integer_bounded_range_pending_freeze"
+exact_arithmetic = true
+error_bound = "0 (exact integer equality required)"
+requires_backward = false
+required_gradients = []
+notes = "M03-1 tutorial checker proves unbounded exact integer equality; competitive spec must freeze input range and prove no signed overflow."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 8192
+max_tensor_elements = 8192
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 1024
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "M03-1 tutorial accepts bounded JSON add/sub DAG plans (RaceToZero.M03); Bean/cbean accepted once generalized bounded-width checker lands."
+
+[cost_metric]
+unit = "Binary additions and subtractions"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Binary additions and subtractions' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.M03"
+unproved_obligations = ["RaceToZero.M03 covers only the 16x32 unbounded-integer tutorial matrix (M03-1 / demo-ternary).", "Generalized competitive matrices for M03-1, M03-2 (32x64), and M03-3 (64x128) are not yet frozen.", "Bounded-width signed integer input ranges and intermediate overflow proofs are not yet implemented.", "Verified strong baselines (e.g., CSE/CSD), Lean kernel trust boundary, and two-reviewer approval remain pending."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = ""
+contract_lean = "contract.lean"
+checker_lean = "checker.lean"
+tests_manifest = "tests/manifest.json"

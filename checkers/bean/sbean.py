@@ -1,32 +1,48 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Safe Bean (.sbean v1) parser, static safety gate, AST/capsule validator, and CLI.
+"""Safe Bean (.sbean v1) parser, positive allowlist gate, resource analyzer, and strict runner.
 
 Supports two structured kinds under the same mandatory `#@sbean` header block:
-- `#@kind bean`: bounded pure mathematical `.bean` program (no oracles, assumes,
-  externs, host hooks, imports, paths, URLs, inline assembly/PTX, or flags).
-- `#@kind cbean`: bounded safe `.cbean 1` operator capsule containing only
-  `gbean_v2` stages (no `MegaExternNode` / extern stages, no `assumptions`, no
-  `prepare_hook` / `custom_inits` / `init_kind='custom'`, acyclic DAGs, and
-  mandatory non-empty `bwd_dag` on training races such as A01, M02, C08).
+- `#@kind bean`: bounded pure mathematical `.bean` program checked against an
+  explicit positive AST node allowlist (no oracles, assumes, randomness, absent
+  expressions, while-tile loops, externs, host hooks, imports, paths, URLs,
+  inline assembly/PTX, or compiler flags).
+- `#@kind cbean`: bounded safe `.cbean 1` operator capsule checked against an
+  explicit positive JSON key/stage allowlist containing only `gbean_v2` stages
+  (no `MegaExternNode` / extern stages, no `assumptions`, no `prepare_hook` /
+  `custom_inits` / `init_kind='custom'`, acyclic DAGs, and mandatory non-empty
+  `bwd_dag` whenever the authoritative contract in `challenges.contracts` sets
+  `requires_backward = true`).
 
 Security contract:
-- The pure-stdlib static safety gate ALWAYS runs, even when `bean-lang` is not
-  installed (e.g., clean CI checkouts).
+- Race contract rules (`requires_backward`, `accepted_kinds`, `resource_limits`)
+  are read directly from `challenges.contracts` (no duplicate hardcoded race list).
+- The pure-stdlib static safety gate and resource bound check ALWAYS run, even
+  when `bean-lang` is not installed (e.g., clean CI checkouts).
 - When `bean-lang==0.5.3` is installed, real `bean_ast`, `bean_typecheck`, and
-  `bean_cbean` parsers run and their AST / `CBeanCapsule` structures are audited.
+  `bean_cbean` parsers run and their AST / `CBeanCapsule` structures are audited
+  against the positive allowlists.
 - Passing `.sbean` validation or Bean compilation/typechecking is NEVER a formal
-  proof. `verify_sbean_strict` fails closed when `BEAN_LEAN_DIR` or Lean
-  `v4.36.0` is unavailable and never downgrades or claims proof.
+  proof. `verify_sbean_strict` runs pinned `bean_verify_strict` only in an
+  isolated subprocess when `bean-lang==0.5.3`, the matching `elan` Lean
+  toolchain (`leanprover/lean4:v4.36.0`), and a matching Bean `lean/` workspace
+  are all present; otherwise it fails closed with `status="unavailable"`.
 """
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, fields, is_dataclass
+import importlib.metadata
 import json
+import math
+import os
 from pathlib import Path
 import re
+import resource
+import shutil
+import subprocess
 import sys
+import tempfile
 from typing import Any, Mapping, Sequence
 
 from .adapter import (
@@ -37,11 +53,69 @@ from .adapter import (
 )
 
 SBEAN_VERSION = 1
+PINNED_BEAN_COMMIT = "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7"
+PINNED_BEAN_PYPI_VERSION = "0.5.3"
+PINNED_BEAN_LEAN_TOOLCHAIN = "leanprover/lean4:v4.36.0"
+DEFAULT_BEAN_LEAN_CACHE_DIR = (
+    Path.home() / ".cache" / "rtz-bean-lean" / PINNED_BEAN_COMMIT / "lean"
+)
+ALLOWED_STRICT_AXIOMS: frozenset[str] = frozenset(
+    {"propext", "Classical.choice", "Quot.sound"}
+)
+
+# Conservative structural ceilings (overridden by challenges.contracts limits).
 MAX_SBEAN_BYTES = 32_768
 MAX_SBEAN_LINES = 400
 MAX_SBEAN_DEPTH = 16
-MAX_SBEAN_AST_NODES = 256
 MAX_SBEAN_CAPSULE_STAGES = 16
+MAX_SBEAN_ARRAY_LEN = 256
+DEFAULT_MAX_LOOP_NESTING_DEPTH = 4
+DEFAULT_SYMBOLIC_DIM_BOUNDS: dict[str, int] = {"B": 16}
+
+# For cbean io_sig tensor shape bounds only (NOT loop trip bounds), derive
+# exact case max dimensions from the authoritative registry problems.json.
+_REGISTRY_PROBLEMS_PATH = (
+    Path(__file__).resolve().parent.parent.parent / "challenges" / "registry" / "problems.json"
+)
+
+
+def _contract_shape_bounds(race_id: str) -> dict[str, int]:
+    bounds: dict[str, int] = {}
+    if not _REGISTRY_PROBLEMS_PATH.is_file():
+        return bounds
+    try:
+        reg = json.loads(_REGISTRY_PROBLEMS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return bounds
+    for fam in reg.get("families", ()):
+        if isinstance(fam, Mapping) and fam.get("id") == race_id:
+            for case in fam.get("cases", ()):
+                shape = case.get("shape")
+                if isinstance(shape, Mapping):
+                    for k, v in shape.items():
+                        if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+                            bounds[str(k)] = max(bounds.get(str(k), 0), v)
+            break
+    return bounds
+
+# Estimated bytes per element by Bean dtype for static intermediate memory checks.
+_DTYPE_BYTES: dict[str, int] = {
+    "bool": 1,
+    "i8": 1,
+    "u8": 1,
+    "fp8": 1,
+    "f8": 1,
+    "i16": 2,
+    "u16": 2,
+    "f16": 2,
+    "bf16": 2,
+    "i32": 4,
+    "u32": 4,
+    "f32": 4,
+    "i64": 8,
+    "u64": 8,
+    "f64": 8,
+}
 
 REQUIRED_HEADER_KEYS: tuple[str, ...] = (
     "sbean",
@@ -52,45 +126,122 @@ REQUIRED_HEADER_KEYS: tuple[str, ...] = (
 )
 ALLOWED_KINDS: frozenset[str] = frozenset({"bean", "cbean"})
 
-# Training races from challenges/registry/problems.json requiring backward coverage.
-TRAINING_RACES_REQUIRING_BWD: frozenset[str] = frozenset(
+# Explicit positive AST allowlist verified against bean-lang==0.5.3 bean_ast.
+# Keeps arithmetic simplification, CSE, algebraic reformulation, sparsity/masking,
+# fusion/tiling, and recurrence parallelisation allowed while rejecting any
+# unreviewed or unsafe AST node class (including WhileTileStmt and SortExpr).
+ALLOWED_BEAN_AST_NODES: frozenset[str] = frozenset(
     {
-        "A01",
-        "A02",
-        "A03",
-        "B02",
-        "B03",
-        "B04",
-        "B06",
-        "C01",
-        "C05",
-        "C08",
-        "D01",
-        "D02",
-        "D04",
-        "D07",
-        "D08",
-        "E02",
-        "E04",
-        "E07",
-        "F01",
-        "F02",
-        "F03",
-        "F04",
-        "F05",
-        "M02",
-        "M05",
-        "P01",
-        "P06",
-        "P08",
-        "Q07",
-        "Q08",
-        "R02",
-        "R06",
-        "S04",
-        "V02",
-        "V03",
+        "BeanProgram",
+        "Param",
+        "ParStmt",
+        "ForStmt",
+        "IfStmt",
+        "LetStmt",
+        "LetExpr",
+        "StoreStmt",
+        "BinOp",
+        "UnaryOp",
+        "VarRef",
+        "NumLit",
+        "IndexExpr",
+        "SliceRange",
+        "TupleExpr",
+        "MaskExpr",
+        "ClampExpr",
+        "SafeIdxExpr",
+        "GatherExpr",
+        "PermuteExpr",
+        "TileFoldExpr",
+        "ContractExpr",
+        "ContractSp24Expr",
+        "OuterExpr",
+        "BlockScaleExpr",
+        "BitOpExpr",
+        "PopOpExpr",
+        "ScanFoldExpr",
     }
+)
+
+EXPLICITLY_REJECTED_BEAN_AST_NODES: frozenset[str] = frozenset(
+    {
+        "OracleDecl",
+        "OracleCallExpr",
+        "AssumeClause",
+        "RandExpr",
+        "AbsentExpr",
+    }
+)
+
+# Positive key allowlists for canonical bean-lang==0.5.3 .cbean capsule_json.
+_CBEAN_TOP_KEYS: frozenset[str] = frozenset(
+    {
+        "format",
+        "version",
+        "name",
+        "io_sig",
+        "state_sig",
+        "mut_state",
+        "fwd_dag",
+        "bwd_dag",
+        "dim_args",
+        "assumptions",
+        "metadata",
+    }
+)
+_CBEAN_IO_SIG_KEYS: frozenset[str] = frozenset({"inputs", "outputs"})
+_CBEAN_PARAM_KEYS: frozenset[str] = frozenset({"name", "dtype", "shape"})
+_CBEAN_STATE_KEYS: frozenset[str] = frozenset(
+    {"name", "dtype", "shape", "init_kind", "source_input", "default_value"}
+)
+_CBEAN_MUT_STATE_KEYS: frozenset[str] = frozenset(
+    {"name", "dtype", "shape", "init_kind", "reset_per_step", "zero_init"}
+)
+_CBEAN_DAG_KEYS: frozenset[str] = frozenset(
+    {
+        "name",
+        "stages",
+        "intermediates",
+        "explicit_edges",
+        "extra_io_inputs",
+        "extra_io_outputs",
+    }
+)
+_CBEAN_INTERMEDIATE_KEYS: frozenset[str] = frozenset(
+    {"name", "dtype", "shape", "alignment_bytes"}
+)
+_CBEAN_STAGE_KEYS: frozenset[str] = frozenset(
+    {
+        "stage_id",
+        "kind",
+        "inputs",
+        "outputs",
+        "gbean_v2_text",
+        "schedule_ir",
+        "smem_fuse_group",
+        "extern_kind",
+        "extern_desc",
+        "workspace_bytes",
+        "fallback_bean_spec",
+        "cute_layouts",
+        "control",
+        "regs_per_thread_est",
+        "smem_bytes_override",
+        "dim_bindings",
+        "grid_dims",
+    }
+)
+_CBEAN_CONTROL_KEYS: frozenset[str] = frozenset(
+    {"kind", "cond_id", "first", "second", "max_iters", "smem_bytes"}
+)
+_CBEAN_ALLOWED_CONTROL_KINDS: frozenset[str] = frozenset(
+    {"noop", "seq", "if", "while", "smem"}
+)
+_CBEAN_CUTE_LAYOUT_KEYS: frozenset[str] = frozenset(
+    {"name", "shape", "stride", "buf_len"}
+)
+_CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
+    {"description", "author_note", "target_race", "is_parser_fixture"}
 )
 
 _UTF8_BOM = b"\xef\xbb\xbf"
@@ -100,6 +251,12 @@ _POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,5}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _RANGE_RE = re.compile(r"\b(?:0|[1-9][0-9]*)\.\.[A-Za-z0-9_]+\b")
 _BEAN_DECL_RE = re.compile(r"^\s*bean\s+[A-Za-z_][A-Za-z0-9_]*\s*\(", re.MULTILINE)
+_LOOP_HEADER_RE = re.compile(
+    r"\b(?:for|par|tile_fold|scan_fold)\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+(0|[1-9][0-9]*)\.\.([A-Za-z0-9_]+)\b"
+)
+_PARAM_DECL_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([a-z0-9]+)\[([^\]]+)\]")
+_INT_LITERAL_RE = re.compile(r"^[0-9]+$")
+_FORBIDDEN_EXTERN_RE = re.compile(r"\bextern\b", re.IGNORECASE)
 
 _FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("oracle", re.compile(r"\boracle(?:s)?\b", re.IGNORECASE)),
@@ -123,50 +280,6 @@ _FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("flag_xptxas", re.compile(r"-Xptxas\b", re.IGNORECASE)),
     ("non_finite_nan", re.compile(r"(?<![A-Za-z0-9_])NaN(?![A-Za-z0-9_])")),
     ("non_finite_inf", re.compile(r"(?<![A-Za-z0-9_])-?Infinity(?![A-Za-z0-9_])")),
-)
-
-_FORBIDDEN_EXTERN_RE = re.compile(r"\bextern\b", re.IGNORECASE)
-
-_FORBIDDEN_CAPSULE_KEYS: frozenset[str] = frozenset(
-    {
-        "oracle",
-        "oracles",
-        "assume",
-        "assumptions",  # checked separately for exact [] before generic scan
-        "prepare_hook",
-        "prepare_hooks",
-        "custom_inits",
-        "custom_init",
-        "prepare",
-        "hook",
-        "hooks",
-        "host_hook",
-        "host_hooks",
-        "callback",
-        "callbacks",
-        "extern",
-        "externs",
-        "import",
-        "imports",
-        "include",
-        "includes",
-        "path",
-        "paths",
-        "file",
-        "filename",
-        "filepath",
-        "url",
-        "uri",
-        "flags",
-        "compiler_flags",
-        "cache_blob",
-        "plugin",
-        "tactic",
-    }
-)
-
-_FORBIDDEN_AST_CLASS_NAMES: frozenset[str] = frozenset(
-    {"OracleDecl", "OracleCallExpr", "AssumeClause"}
 )
 
 SAMPLE_SBEAN_BEAN: str = """\
@@ -331,7 +444,9 @@ capsule_json <<EOF
       }
     ]
   },
-  "metadata": {},
+  "metadata": {
+    "is_parser_fixture": true
+  },
   "mut_state": [],
   "name": "r2z_safe_pair",
   "state_sig": [],
@@ -342,7 +457,7 @@ EOF
 
 
 class SBeanError(AdapterRejectionError):
-    """Raised when a `.sbean` v1 document fails format, safety, AST, or DAG checks."""
+    """Raised when a `.sbean` v1 document fails format, safety, allowlist, or DAG checks."""
 
 
 @dataclass(frozen=True)
@@ -395,6 +510,7 @@ class SBeanValidationResult:
     compilation_is_proof: bool
     reason: str
     header: dict[str, Any]
+    resource_analysis: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -413,20 +529,72 @@ class SBeanValidationResult:
             "compilation_is_proof": self.compilation_is_proof,
             "reason": self.reason,
             "header": self.header,
+            "resource_analysis": self.resource_analysis,
         }
 
 
-def _decode_sbean_text(raw: str | bytes) -> tuple[str, int]:
+def _load_contracts_module() -> Any:
+    try:
+        from challenges import contracts
+    except ImportError as exc:
+        raise SBeanError(
+            "Authoritative challenges.contracts module is unavailable; failing closed"
+        ) from exc
+    return contracts
+
+
+def get_training_races_requiring_bwd() -> frozenset[str]:
+    """Return training race IDs requiring backward coverage from challenges.contracts."""
+    return frozenset(_load_contracts_module().training_races_requiring_backward())
+
+
+def _get_contract_for_race(race_id: str) -> dict[str, Any]:
+    contracts = _load_contracts_module()
+    try:
+        return dict(contracts.get_race_contract(race_id))
+    except KeyError as exc:
+        raise SBeanError(f"Unknown race/tutorial contract ID: {race_id!r}") from exc
+
+
+def _resolve_limits(
+    race_id: str, overrides: Mapping[str, Any] | None = None, *, include_contract_case_dims: bool = False
+) -> dict[str, Any]:
+    contracts = _load_contracts_module()
+    merged: dict[str, Any] = dict(contracts.DEFAULT_RESOURCE_LIMITS)
+    contract = _get_contract_for_race(race_id)
+    merged.update(contract.get("resource_limits", {}))
+    merged.setdefault("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH)
+    base_dims = dict(DEFAULT_SYMBOLIC_DIM_BOUNDS)
+    if include_contract_case_dims:
+        for dk, dv in _contract_shape_bounds(race_id).items():
+            base_dims[dk] = max(base_dims.get(dk, 0), dv)
+    merged.setdefault("symbolic_dim_bounds", base_dims)
+    if overrides:
+        for key, val in overrides.items():
+            if key == "symbolic_dim_bounds" and isinstance(val, Mapping):
+                dims = dict(merged.get("symbolic_dim_bounds", {}))
+                for dk, dv in val.items():
+                    dims[str(dk)] = int(dv)
+                merged["symbolic_dim_bounds"] = dims
+            else:
+                merged[key] = val
+    return merged
+
+
+def _decode_sbean_text(
+    raw: str | bytes,
+    *,
+    max_bytes: int = MAX_SBEAN_BYTES,
+    max_lines: int = MAX_SBEAN_LINES,
+) -> tuple[str, int]:
     if isinstance(raw, (bytes, bytearray)):
         raw_bytes = bytes(raw)
         if raw_bytes.startswith(_UTF8_BOM):
             raise SBeanError("UTF-8 BOM is forbidden in .sbean files")
         if b"\x00" in raw_bytes:
             raise SBeanError("NUL byte is forbidden in .sbean files")
-        if len(raw_bytes) > MAX_SBEAN_BYTES:
-            raise SBeanError(
-                f".sbean size {len(raw_bytes)} bytes exceeds limit {MAX_SBEAN_BYTES}"
-            )
+        if len(raw_bytes) > max_bytes:
+            raise SBeanError(f".sbean size {len(raw_bytes)} bytes exceeds limit {max_bytes}")
         try:
             text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError as exc:
@@ -437,12 +605,9 @@ def _decode_sbean_text(raw: str | bytes) -> tuple[str, int]:
             raise SBeanError("UTF-8 BOM is forbidden in .sbean files")
         if "\x00" in raw:
             raise SBeanError("NUL byte is forbidden in .sbean files")
-        encoded = raw.encode("utf-8")
-        byte_len = len(encoded)
-        if byte_len > MAX_SBEAN_BYTES:
-            raise SBeanError(
-                f".sbean size {byte_len} bytes exceeds limit {MAX_SBEAN_BYTES}"
-            )
+        byte_len = len(raw.encode("utf-8"))
+        if byte_len > max_bytes:
+            raise SBeanError(f".sbean size {byte_len} bytes exceeds limit {max_bytes}")
         text = raw
     else:
         raise SBeanError(f"Expected str or bytes for .sbean input, got {type(raw).__name__}")
@@ -451,8 +616,8 @@ def _decode_sbean_text(raw: str | bytes) -> tuple[str, int]:
     lines = normalized.split("\n")
     if lines and lines[-1] == "":
         lines = lines[:-1]
-    if len(lines) > MAX_SBEAN_LINES:
-        raise SBeanError(f".sbean line count {len(lines)} exceeds limit {MAX_SBEAN_LINES}")
+    if len(lines) > max_lines:
+        raise SBeanError(f".sbean line count {len(lines)} exceeds limit {max_lines}")
     return normalized, byte_len
 
 
@@ -494,8 +659,9 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
             raise SBeanError(f"Duplicate #@ header directive: {key!r}")
         seen[key] = val
 
-    # Reject any duplicate or unknown #@ directive later in the file too.
-    for idx, line in enumerate(all_lines[len(REQUIRED_HEADER_KEYS) :], start=len(REQUIRED_HEADER_KEYS) + 1):
+    for idx, line in enumerate(
+        all_lines[len(REQUIRED_HEADER_KEYS) :], start=len(REQUIRED_HEADER_KEYS) + 1
+    ):
         if line.lstrip().startswith("#@"):
             match = _HEADER_LINE_RE.match(line.lstrip())
             if match and match.group(1) in REQUIRED_HEADER_KEYS:
@@ -549,7 +715,9 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
     )
 
 
-def _scan_forbidden_text(text: str, *, allow_range_dotdot: bool, allow_extern_word: bool) -> None:
+def _scan_forbidden_text(
+    text: str, *, allow_range_dotdot: bool, allow_extern_word: bool
+) -> None:
     check_text = _RANGE_RE.sub("RANGE_EXPR", text) if allow_range_dotdot else text
     if ".." in check_text:
         raise SBeanError("Path traversal sequence '..' is forbidden in .sbean files")
@@ -633,55 +801,177 @@ def _extract_cbean_json_block(body: str) -> tuple[str, str]:
     return preamble, "\n".join(lines[start_idx:end_idx])
 
 
-def _scan_capsule_json(obj: Any, *, depth: int, path: str) -> int:
-    if depth > MAX_SBEAN_DEPTH:
+def _require_allowed_keys(
+    obj: Any, allowed: frozenset[str], *, context: str
+) -> Mapping[str, Any]:
+    if not isinstance(obj, Mapping):
+        raise SBeanError(f"{context} must be a JSON object")
+    unknown = sorted(set(obj.keys()) - allowed)
+    if unknown:
+        raise SBeanError(f"Disallowed key(s) in {context} (positive allowlist): {unknown}")
+    return obj
+
+
+def _scan_safe_leaf(val: Any, *, depth: int, max_depth: int, path: str, allow_range: bool = False) -> int:
+    if depth > max_depth:
         raise SBeanError(
-            f"capsule_json nesting depth {depth} exceeds limit {MAX_SBEAN_DEPTH} at {path}"
+            f"capsule_json nesting depth {depth} exceeds limit {max_depth} at {path}"
         )
-    max_depth = depth
-    if isinstance(obj, str):
-        # Allow range syntax only inside gbean_v2_text; forbid everywhere else.
-        is_gbean_field = path.endswith(".gbean_v2_text")
-        _scan_forbidden_text(
-            obj, allow_range_dotdot=is_gbean_field, allow_extern_word=False
-        )
-        return max_depth
-    if isinstance(obj, list):
-        if len(obj) > MAX_SBEAN_AST_NODES:
+    if val is None or isinstance(val, bool):
+        return depth
+    if isinstance(val, int):
+        return depth
+    if isinstance(val, float):
+        if not math.isfinite(val):
+            raise SBeanError(f"Non-finite float rejected at {path}")
+        return depth
+    if isinstance(val, str):
+        _scan_forbidden_text(val, allow_range_dotdot=allow_range, allow_extern_word=False)
+        return depth
+    if isinstance(val, list):
+        if len(val) > MAX_SBEAN_ARRAY_LEN:
             raise SBeanError(
-                f"capsule_json array length {len(obj)} exceeds limit {MAX_SBEAN_AST_NODES} at {path}"
+                f"capsule_json array length {len(val)} exceeds limit {MAX_SBEAN_ARRAY_LEN} at {path}"
             )
-        for idx, item in enumerate(obj):
-            sub = _scan_capsule_json(item, depth=depth + 1, path=f"{path}[{idx}]")
-            if sub > max_depth:
-                max_depth = sub
-        return max_depth
-    if isinstance(obj, dict):
-        for key, val in obj.items():
-            lk = key.lower()
-            if lk == "assumptions":
-                if val != []:
-                    raise SBeanError("Capsule 'assumptions' must be empty [] in .sbean v1")
-                continue
-            if lk == "extern_kind":
-                if val is not None:
-                    raise SBeanError(f"Non-null extern_kind rejected at {path}: {val!r}")
-                continue
-            if lk == "extern_desc":
-                if val != {}:
-                    raise SBeanError(f"Non-empty extern_desc rejected at {path}")
-                continue
-            if lk == "init_kind" and str(val).lower() == "custom":
-                raise SBeanError(f"Custom state initialiser rejected at {path}")
-            if lk in _FORBIDDEN_CAPSULE_KEYS:
-                raise SBeanError(f"Forbidden key {key!r} rejected in capsule_json at {path}")
-            if _FORBIDDEN_EXTERN_RE.search(lk):
-                raise SBeanError(f"Extern-related key {key!r} rejected in capsule_json at {path}")
-            sub = _scan_capsule_json(val, depth=depth + 1, path=f"{path}.{key}")
-            if sub > max_depth:
-                max_depth = sub
-        return max_depth
-    return max_depth
+        best = depth
+        for idx, item in enumerate(val):
+            best = max(best, _scan_safe_leaf(item, depth=depth + 1, max_depth=max_depth, path=f"{path}[{idx}]"))
+        return best
+    if isinstance(val, dict):
+        best = depth
+        for k, v in val.items():
+            if not isinstance(k, str):
+                raise SBeanError(f"Non-string key rejected at {path}")
+            _scan_forbidden_text(k, allow_range_dotdot=False, allow_extern_word=False)
+            best = max(best, _scan_safe_leaf(v, depth=depth + 1, max_depth=max_depth, path=f"{path}.{k}"))
+        return best
+    raise SBeanError(f"Unsupported value type {type(val).__name__} at {path}")
+
+
+def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> int:
+    """Enforce explicit positive key/value allowlist over `.cbean` capsule_json."""
+    _require_allowed_keys(data, _CBEAN_TOP_KEYS, context="capsule_json")
+    if data.get("format") not in (None, "cbean") or data.get("version") != 1:
+        raise SBeanError("capsule_json must declare format='cbean' and version=1")
+    if data.get("assumptions", []) != []:
+        raise SBeanError("Capsule 'assumptions' must be empty [] in .sbean v1")
+    if not isinstance(data.get("name"), str) or not data["name"]:
+        raise SBeanError("capsule_json must declare a non-empty string 'name'")
+    _scan_forbidden_text(data["name"], allow_range_dotdot=False, allow_extern_word=False)
+
+    depth = 1
+    # io_sig
+    io_sig = _require_allowed_keys(data.get("io_sig"), _CBEAN_IO_SIG_KEYS, context="io_sig")
+    for list_name in ("inputs", "outputs"):
+        items = io_sig.get(list_name, [])
+        if not isinstance(items, list) or len(items) > MAX_SBEAN_ARRAY_LEN:
+            raise SBeanError(f"io_sig.{list_name} must be a bounded list")
+        for idx, p in enumerate(items):
+            _require_allowed_keys(p, _CBEAN_PARAM_KEYS, context=f"io_sig.{list_name}[{idx}]")
+            depth = max(depth, _scan_safe_leaf(p, depth=3, max_depth=max_depth, path=f"$.io_sig.{list_name}[{idx}]"))
+
+    # state_sig
+    state_sig = data.get("state_sig", [])
+    if not isinstance(state_sig, list) or len(state_sig) > MAX_SBEAN_ARRAY_LEN:
+        raise SBeanError("state_sig must be a bounded list")
+    for idx, sp in enumerate(state_sig):
+        _require_allowed_keys(sp, _CBEAN_STATE_KEYS, context=f"state_sig[{idx}]")
+        if str(sp.get("init_kind", "")).lower() == "custom":
+            raise SBeanError(f"Custom state initialiser rejected at state_sig[{idx}]")
+        depth = max(depth, _scan_safe_leaf(sp, depth=2, max_depth=max_depth, path=f"$.state_sig[{idx}]"))
+
+    # mut_state
+    mut_state = data.get("mut_state", [])
+    if not isinstance(mut_state, list) or len(mut_state) > MAX_SBEAN_ARRAY_LEN:
+        raise SBeanError("mut_state must be a bounded list")
+    for idx, ms in enumerate(mut_state):
+        _require_allowed_keys(ms, _CBEAN_MUT_STATE_KEYS, context=f"mut_state[{idx}]")
+        if str(ms.get("init_kind", "")).lower() == "custom":
+            raise SBeanError(f"Custom state initialiser rejected at mut_state[{idx}]")
+        depth = max(depth, _scan_safe_leaf(ms, depth=2, max_depth=max_depth, path=f"$.mut_state[{idx}]"))
+
+    # dim_args
+    depth = max(depth, _scan_safe_leaf(data.get("dim_args", []), depth=1, max_depth=max_depth, path="$.dim_args"))
+
+    # metadata positive allowlist (rejects hooks, externs, oracles, arbitrary keys)
+    meta = data.get("metadata", {})
+    _require_allowed_keys(meta, _CBEAN_ALLOWED_METADATA_KEYS, context="metadata")
+    for mk, mv in meta.items():
+        if not isinstance(mv, (str, int, bool)) or mv is None:
+            raise SBeanError(f"metadata.{mk} must be a scalar str/int/bool")
+        depth = max(depth, _scan_safe_leaf(mv, depth=2, max_depth=max_depth, path=f"$.metadata.{mk}"))
+
+    # fwd_dag and optional bwd_dag
+    def _check_control(ctrl: Any, ctx: str, cur_depth: int) -> int:
+        if ctrl is None:
+            return cur_depth
+        _require_allowed_keys(ctrl, _CBEAN_CONTROL_KEYS, context=ctx)
+        if ctrl.get("kind") not in _CBEAN_ALLOWED_CONTROL_KINDS:
+            raise SBeanError(f"Disallowed control.kind {ctrl.get('kind')!r} at {ctx}")
+        if cur_depth > max_depth:
+            raise SBeanError(f"Control nesting depth {cur_depth} exceeds limit {max_depth}")
+        best = cur_depth
+        for child_key in ("first", "second"):
+            if ctrl.get(child_key) is not None:
+                best = max(best, _check_control(ctrl[child_key], f"{ctx}.{child_key}", cur_depth + 1))
+        return best
+
+    def _validate_dag(dag: Any, dag_name: str) -> int:
+        nonlocal depth
+        _require_allowed_keys(dag, _CBEAN_DAG_KEYS, context=dag_name)
+        depth = max(depth, _scan_safe_leaf(dag.get("name", ""), depth=2, max_depth=max_depth, path=f"$.{dag_name}.name"))
+        for extra_k in ("extra_io_inputs", "extra_io_outputs"):
+            items = dag.get(extra_k, [])
+            if not isinstance(items, list):
+                raise SBeanError(f"{dag_name}.{extra_k} must be a list")
+            for idx, p in enumerate(items):
+                _require_allowed_keys(p, _CBEAN_PARAM_KEYS, context=f"{dag_name}.{extra_k}[{idx}]")
+                depth = max(depth, _scan_safe_leaf(p, depth=3, max_depth=max_depth, path=f"$.{dag_name}.{extra_k}[{idx}]"))
+        inters = dag.get("intermediates", [])
+        if not isinstance(inters, list):
+            raise SBeanError(f"{dag_name}.intermediates must be a list")
+        for idx, buf in enumerate(inters):
+            _require_allowed_keys(buf, _CBEAN_INTERMEDIATE_KEYS, context=f"{dag_name}.intermediates[{idx}]")
+            depth = max(depth, _scan_safe_leaf(buf, depth=3, max_depth=max_depth, path=f"$.{dag_name}.intermediates[{idx}]"))
+
+        stages = dag.get("stages")
+        if not isinstance(stages, list) or not stages:
+            raise SBeanError(f"Capsule DAG {dag_name!r} must have at least 1 stage")
+        for idx, st in enumerate(stages):
+            ctx = f"{dag_name}.stages[{idx}]"
+            _require_allowed_keys(st, _CBEAN_STAGE_KEYS, context=ctx)
+            if st.get("kind") != "gbean_v2":
+                raise SBeanError(
+                    f"Stage {st.get('stage_id')!r} in {dag_name!r} has forbidden kind {st.get('kind')!r}; "
+                    "only 'gbean_v2' stages are allowed in .sbean v1"
+                )
+            if st.get("extern_kind") is not None:
+                raise SBeanError(f"Non-null extern_kind rejected at {ctx}")
+            if st.get("extern_desc", {}) != {}:
+                raise SBeanError(f"Non-empty extern_desc rejected at {ctx}")
+            if st.get("fallback_bean_spec") is not None:
+                raise SBeanError(f"fallback_bean_spec rejected at {ctx}")
+            if st.get("schedule_ir") is not None:
+                raise SBeanError(f"Unreviewed schedule_ir object rejected at {ctx}")
+            gb_text = st.get("gbean_v2_text")
+            if not isinstance(gb_text, str) or not gb_text.strip():
+                raise SBeanError(f"Stage {st.get('stage_id')!r} must include non-empty gbean_v2_text")
+            _scan_safe_leaf(gb_text, depth=3, max_depth=max_depth, path=f"$.{ctx}.gbean_v2_text", allow_range=True)
+            depth = max(depth, _scan_safe_leaf(st.get("inputs", {}), depth=3, max_depth=max_depth, path=f"$.{ctx}.inputs"))
+            depth = max(depth, _scan_safe_leaf(st.get("outputs", {}), depth=3, max_depth=max_depth, path=f"$.{ctx}.outputs"))
+            depth = max(depth, _scan_safe_leaf(st.get("stage_id", ""), depth=3, max_depth=max_depth, path=f"$.{ctx}.stage_id"))
+            depth = max(depth, _scan_safe_leaf(st.get("dim_bindings", {}), depth=3, max_depth=max_depth, path=f"$.{ctx}.dim_bindings"))
+            depth = max(depth, _scan_safe_leaf(st.get("grid_dims", []), depth=3, max_depth=max_depth, path=f"$.{ctx}.grid_dims"))
+            depth = max(depth, _check_control(st.get("control"), f"{ctx}.control", 4))
+            for ly_idx, ly in enumerate(st.get("cute_layouts", [])):
+                _require_allowed_keys(ly, _CBEAN_CUTE_LAYOUT_KEYS, context=f"{ctx}.cute_layouts[{ly_idx}]")
+                depth = max(depth, _scan_safe_leaf(ly, depth=4, max_depth=max_depth, path=f"$.{ctx}.cute_layouts[{ly_idx}]"))
+        return len(stages)
+
+    _validate_dag(data.get("fwd_dag"), "fwd_dag")
+    if data.get("bwd_dag") is not None:
+        _validate_dag(data["bwd_dag"], "bwd_dag")
+    return depth
 
 
 def _check_dag_acyclic(dag: Mapping[str, Any], *, dag_name: str) -> int:
@@ -694,27 +984,12 @@ def _check_dag_acyclic(dag: Mapping[str, Any], *, dag_name: str) -> int:
     consumers: dict[str, set[str]] = {}
 
     for idx, st in enumerate(stages):
-        if not isinstance(st, Mapping):
-            raise SBeanError(f"Stage {dag_name}[{idx}] must be an object")
         stage_id = st.get("stage_id")
         if not isinstance(stage_id, str) or not stage_id:
             raise SBeanError(f"Stage {dag_name}[{idx}] missing valid stage_id")
         if stage_id in stage_ids:
             raise SBeanError(f"Duplicate stage_id {stage_id!r} in DAG {dag_name!r}")
         stage_ids.add(stage_id)
-
-        if st.get("kind") != "gbean_v2":
-            raise SBeanError(
-                f"Stage {stage_id!r} in {dag_name!r} has forbidden kind {st.get('kind')!r}; "
-                "only 'gbean_v2' stages are allowed in .sbean v1"
-            )
-        if st.get("extern_kind") is not None or st.get("extern_desc") not in (None, {}):
-            raise SBeanError(f"Extern stage configuration rejected on {stage_id!r}")
-        if st.get("fallback_bean_spec") is not None:
-            raise SBeanError(f"fallback_bean_spec rejected on stage {stage_id!r}")
-        gb_text = st.get("gbean_v2_text")
-        if not isinstance(gb_text, str) or not gb_text.strip():
-            raise SBeanError(f"Stage {stage_id!r} must include non-empty gbean_v2_text")
 
         outputs = st.get("outputs", {})
         inputs = st.get("inputs", {})
@@ -770,29 +1045,35 @@ def _check_dag_acyclic(dag: Mapping[str, Any], *, dag_name: str) -> int:
     return len(stages)
 
 
-def _walk_bean_ast(root: Any) -> tuple[int, int]:
-    """Recursively inspect a bean_ast.BeanProgram for forbidden nodes, depth, and size."""
+def _walk_bean_ast(
+    root: Any, *, max_depth: int, max_ast_nodes: int
+) -> tuple[int, int]:
+    """Audit a bean_ast.BeanProgram against the explicit positive AST allowlist."""
     count = 0
-    max_depth = 0
+    max_seen = 0
 
     def _visit(node: Any, depth: int) -> None:
-        nonlocal count, max_depth
+        nonlocal count, max_seen
         if node is None or isinstance(node, (str, int, float, bool, bytes)):
             return
-        if depth > MAX_SBEAN_DEPTH:
-            raise SBeanError(f"Bean AST depth {depth} exceeds limit {MAX_SBEAN_DEPTH}")
         if depth > max_depth:
-            max_depth = depth
+            raise SBeanError(f"Bean AST depth {depth} exceeds limit {max_depth}")
+        if depth > max_seen:
+            max_seen = depth
 
         cls_name = type(node).__name__
-        if cls_name in _FORBIDDEN_AST_CLASS_NAMES:
+        if cls_name in EXPLICITLY_REJECTED_BEAN_AST_NODES:
             raise SBeanError(f"Forbidden Bean AST node rejected: {cls_name}")
 
         if is_dataclass(node) and not isinstance(node, type):
-            count += 1
-            if count > MAX_SBEAN_AST_NODES:
+            if cls_name not in ALLOWED_BEAN_AST_NODES:
                 raise SBeanError(
-                    f"Bean AST node count exceeds limit {MAX_SBEAN_AST_NODES}"
+                    f"AST node {cls_name!r} is not in ALLOWED_BEAN_AST_NODES allowlist"
+                )
+            count += 1
+            if count > max_ast_nodes:
+                raise SBeanError(
+                    f"Bean AST node count {count} exceeds limit {max_ast_nodes}"
                 )
             for f in fields(node):
                 _visit(getattr(node, f.name), depth + 1)
@@ -808,27 +1089,350 @@ def _walk_bean_ast(root: Any) -> tuple[int, int]:
                 _visit(val, depth)
 
     _visit(root, 0)
-    return count, max_depth
+    return count, max_seen
 
 
-def _validate_bean_kind(doc: SBeanDocument) -> SBeanValidationResult:
+def _shape_elements_and_bytes(
+    shape: Sequence[Any],
+    dtype: str,
+    dim_bounds: Mapping[str, int],
+    unbounded: set[str],
+) -> tuple[int | None, int]:
+    elems = 1
+    for dim in shape:
+        dim_s = str(dim).strip()
+        if _INT_LITERAL_RE.match(dim_s):
+            val = int(dim_s)
+        elif dim_s in dim_bounds:
+            val = int(dim_bounds[dim_s])
+        else:
+            unbounded.add(dim_s)
+            return None, 0
+        if val < 0:
+            unbounded.add(dim_s)
+            return None, 0
+        elems *= val
+    bpe = _DTYPE_BYTES.get(dtype.lower(), 4)
+    return elems, elems * bpe
+
+
+def _resolve_loop_bound(
+    bound: Any, dim_bounds: Mapping[str, int], unbounded: set[str]
+) -> int | None:
+    s = str(bound).strip()
+    if _INT_LITERAL_RE.match(s):
+        return int(s)
+    if s in dim_bounds:
+        return int(dim_bounds[s])
+    unbounded.add(s)
+    return None
+
+
+def analyze_sbean_resources(
+    parsed_or_text: SBeanDocument | str | bytes,
+    limits: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compute static worst-case resource bounds for a `.sbean` v1 document.
+
+    Works both with `bean-lang==0.5.3` installed (exact AST walk) and pure-stdlib
+    (regex loop/shape scan). Fails closed on unbounded symbolic loop ranges or
+    any exceeded ceiling.
+    """
+    doc = parsed_or_text if isinstance(parsed_or_text, SBeanDocument) else parse_sbean(parsed_or_text)
+    eff = _resolve_limits(
+        doc.header.race,
+        limits,
+        include_contract_case_dims=(doc.header.kind == "cbean"),
+    )
+    dim_bounds: dict[str, int] = dict(eff.get("symbolic_dim_bounds", {}))
+    max_loop_depth = int(eff.get("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH))
+    max_loop_trip = int(eff["max_loop_trip_count"])
+    max_expanded_ops = int(eff["max_expanded_ops"])
+    max_tensor_elems = int(eff["max_tensor_elements"])
+    max_inter_bytes = int(eff["max_intermediate_bytes"])
+    max_code_bytes = int(eff["max_emitted_code_bytes"])
+    max_ast_nodes = int(eff["max_ast_nodes"])
+    max_stages = int(eff["max_capsule_stages"])
+
+    violations: list[str] = []
+    unbounded_symbols: set[str] = set()
+    loop_nesting_depth = 0
+    max_loop_trip_product: int | None = 1
+    estimated_expanded_ops: int | None = 0
+    declared_tensor_elems: int | None = 0
+    estimated_inter_bytes = 0
+    estimated_code_bytes = 0
+    ast_node_count: int | None = None
+    capsule_stage_count: int | None = None
+
+    if doc.header.kind == "bean":
+        parsed_ast = None
+        try:
+            import bean_ast  # type: ignore[import-not-found]
+        except ImportError:
+            bean_ast = None
+
+        if bean_ast is not None:
+            try:
+                parsed_ast = bean_ast.parse_bean_source(doc.body)
+            except Exception as exc:
+                violations.append(f"bean_ast parse failed during resource analysis: {exc}")
+
+        if parsed_ast is not None:
+            # Count AST nodes cleanly (without raising inside resource analyzer).
+            n_count = 0
+
+            def _count_nodes(n: Any) -> None:
+                nonlocal n_count
+                if n is None or isinstance(n, (str, int, float, bool, bytes)):
+                    return
+                if is_dataclass(n) and not isinstance(n, type):
+                    n_count += 1
+                    for f in fields(n):
+                        _count_nodes(getattr(n, f.name))
+                elif isinstance(n, (list, tuple)):
+                    for it in n:
+                        _count_nodes(it)
+                elif isinstance(n, dict):
+                    for v in n.values():
+                        _count_nodes(v)
+
+            _count_nodes(parsed_ast)
+            ast_node_count = n_count
+            if ast_node_count > max_ast_nodes:
+                violations.append(
+                    f"AST node count {ast_node_count} exceeds max_ast_nodes={max_ast_nodes}"
+                )
+
+            # Tensor elements across inputs, outputs, and states.
+            total_elems = 0
+            tensor_ok = True
+            for p in (*parsed_ast.inputs, *parsed_ast.outputs, *parsed_ast.states):
+                e, b = _shape_elements_and_bytes(p.shape, p.dtype, dim_bounds, unbounded_symbols)
+                if e is None:
+                    tensor_ok = False
+                else:
+                    total_elems += e
+                    if getattr(p, "is_state", False):
+                        estimated_inter_bytes += b
+            declared_tensor_elems = total_elems if tensor_ok else None
+
+            # Exact worst-case nested loop trip product and expanded op estimate.
+            total_ops = 0
+            ops_ok = True
+            best_trip: int | None = 1
+            best_depth = 0
+
+            def _walk_stmt_or_expr(node: Any, cur_depth: int, cur_mult: int | None) -> None:
+                nonlocal total_ops, ops_ok, best_trip, best_depth
+                if node is None or isinstance(node, (str, int, float, bool, bytes)):
+                    return
+                cls_name = type(node).__name__
+                if cls_name in ("ParStmt", "ForStmt", "TileFoldExpr", "ScanFoldExpr"):
+                    new_depth = cur_depth + 1
+                    if new_depth > best_depth:
+                        best_depth = new_depth
+                    trip = _resolve_loop_bound(node.bound, dim_bounds, unbounded_symbols)
+                    new_mult = None if (trip is None or cur_mult is None) else cur_mult * trip
+                    if new_mult is None:
+                        best_trip = None
+                    elif best_trip is not None and new_mult > best_trip:
+                        best_trip = new_mult
+                    body_items = node.body if hasattr(node, "body") else node.body_stmts
+                    for item in body_items:
+                        _walk_stmt_or_expr(item, new_depth, new_mult)
+                    if hasattr(node, "result"):
+                        _walk_stmt_or_expr(node.result, new_depth, new_mult)
+                    return
+
+                if cls_name in ("BinOp", "UnaryOp", "StoreStmt", "LetStmt", "ContractExpr", "ContractSp24Expr", "OuterExpr", "MaskExpr", "ClampExpr"):
+                    if cur_mult is None:
+                        ops_ok = False
+                    else:
+                        total_ops += cur_mult
+
+                if is_dataclass(node) and not isinstance(node, type):
+                    for f in fields(node):
+                        _walk_stmt_or_expr(getattr(node, f.name), cur_depth, cur_mult)
+                elif isinstance(node, (list, tuple)):
+                    for it in node:
+                        _walk_stmt_or_expr(it, cur_depth, cur_mult)
+
+            for stmt in parsed_ast.body:
+                _walk_stmt_or_expr(stmt, 0, 1)
+
+            loop_nesting_depth = best_depth
+            max_loop_trip_product = best_trip
+            estimated_expanded_ops = total_ops if ops_ok else None
+            estimated_code_bytes = ast_node_count * 128 + len(doc.body.encode("utf-8"))
+        else:
+            # Pure-stdlib fallback loop & shape scan (runs on CI without bean-lang).
+            total_elems = 0
+            tensor_ok = True
+            for _, dtype, raw_dims in _PARAM_DECL_RE.findall(doc.body):
+                dims = [d.strip() for d in raw_dims.split(",") if d.strip()]
+                e, _ = _shape_elements_and_bytes(dims, dtype, dim_bounds, unbounded_symbols)
+                if e is None:
+                    tensor_ok = False
+                else:
+                    total_elems += e
+            declared_tensor_elems = total_elems if tensor_ok else None
+
+            brace_depth = 0
+            loop_stack: list[tuple[int, int | None]] = []
+            best_depth = 0
+            best_trip = 1
+            total_ops = 0
+            ops_ok = True
+            for ln in doc.body.splitlines():
+                lm = _LOOP_HEADER_RE.search(ln)
+                if lm:
+                    trip = _resolve_loop_bound(lm.group(2), dim_bounds, unbounded_symbols)
+                    loop_stack.append((brace_depth + 1, trip))
+                    if len(loop_stack) > best_depth:
+                        best_depth = len(loop_stack)
+                    prod: int | None = 1
+                    for _, tv in loop_stack:
+                        prod = None if (tv is None or prod is None) else prod * tv
+                    if prod is None:
+                        best_trip = None
+                    elif best_trip is not None and prod > best_trip:
+                        best_trip = prod
+                elif any(tok in ln for tok in ("let ", ":=", "+", "-", "*")):
+                    prod = 1
+                    for _, tv in loop_stack:
+                        prod = None if (tv is None or prod is None) else prod * tv
+                    if prod is None:
+                        ops_ok = False
+                    else:
+                        total_ops += prod
+                brace_depth += ln.count("{") - ln.count("}")
+                while loop_stack and brace_depth < loop_stack[-1][0]:
+                    loop_stack.pop()
+
+            loop_nesting_depth = best_depth
+            max_loop_trip_product = best_trip
+            estimated_expanded_ops = total_ops if ops_ok else None
+            non_empty = len([ln for ln in doc.body.splitlines() if ln.strip()])
+            estimated_code_bytes = non_empty * 512 + len(doc.body.encode("utf-8"))
+    else:
+        # kind == "cbean"
+        _, json_text = _extract_cbean_json_block(doc.body)
+        data = json.loads(
+            json_text,
+            object_pairs_hook=_reject_dup_keys,
+            parse_constant=_reject_non_finite,
+        )
+        total_elems = 0
+        tensor_ok = True
+        io_sig = data.get("io_sig", {})
+        for p in (*io_sig.get("inputs", ()), *io_sig.get("outputs", ())):
+            e, _ = _shape_elements_and_bytes(p.get("shape", ()), str(p.get("dtype", "f32")), dim_bounds, unbounded_symbols)
+            if e is None:
+                tensor_ok = False
+            else:
+                total_elems += e
+        stage_count = 0
+        gbean_bytes = 0
+        for dag_key in ("fwd_dag", "bwd_dag"):
+            dag = data.get(dag_key)
+            if not isinstance(dag, Mapping):
+                continue
+            for buf in dag.get("intermediates", ()):
+                e, b = _shape_elements_and_bytes(buf.get("shape", ()), str(buf.get("dtype", "f32")), dim_bounds, unbounded_symbols)
+                if e is None:
+                    tensor_ok = False
+                else:
+                    total_elems += e
+                    estimated_inter_bytes += b
+            for st in dag.get("stages", ()):
+                stage_count += 1
+                estimated_inter_bytes += int(st.get("workspace_bytes", 0) or 0)
+                if st.get("smem_bytes_override"):
+                    estimated_inter_bytes += int(st["smem_bytes_override"])
+                gb_txt = str(st.get("gbean_v2_text", ""))
+                gbean_bytes += len(gb_txt.encode("utf-8"))
+        capsule_stage_count = stage_count
+        declared_tensor_elems = total_elems if tensor_ok else None
+        estimated_expanded_ops = stage_count * 64
+        estimated_code_bytes = gbean_bytes * 8 + stage_count * 4096
+        if capsule_stage_count > max_stages:
+            violations.append(
+                f"Capsule stage count {capsule_stage_count} exceeds max_capsule_stages={max_stages}"
+            )
+
+    if unbounded_symbols:
+        violations.append(
+            f"Unbounded symbolic dimension(s)/loop bound(s): {sorted(unbounded_symbols)}"
+        )
+    if loop_nesting_depth > max_loop_depth:
+        violations.append(
+            f"Loop nesting depth {loop_nesting_depth} exceeds max_loop_nesting_depth={max_loop_depth}"
+        )
+    if max_loop_trip_product is not None and max_loop_trip_product > max_loop_trip:
+        violations.append(
+            f"Worst-case loop trip product {max_loop_trip_product} exceeds max_loop_trip_count={max_loop_trip}"
+        )
+    if estimated_expanded_ops is not None and estimated_expanded_ops > max_expanded_ops:
+        violations.append(
+            f"Estimated expanded ops {estimated_expanded_ops} exceeds max_expanded_ops={max_expanded_ops}"
+        )
+    if declared_tensor_elems is not None and declared_tensor_elems > max_tensor_elems:
+        violations.append(
+            f"Declared tensor elements {declared_tensor_elems} exceeds max_tensor_elements={max_tensor_elems}"
+        )
+    if estimated_inter_bytes > max_inter_bytes:
+        violations.append(
+            f"Estimated intermediate bytes {estimated_inter_bytes} exceeds max_intermediate_bytes={max_inter_bytes}"
+        )
+    if estimated_code_bytes > max_code_bytes:
+        violations.append(
+            f"Estimated emitted code bytes {estimated_code_bytes} exceeds max_emitted_code_bytes={max_code_bytes}"
+        )
+
+    return {
+        "within_limits": len(violations) == 0,
+        "kind": doc.header.kind,
+        "race": doc.header.race,
+        "loop_nesting_depth": loop_nesting_depth,
+        "max_loop_trip_product": max_loop_trip_product,
+        "unbounded_symbols": sorted(unbounded_symbols),
+        "estimated_expanded_ops": estimated_expanded_ops,
+        "declared_tensor_elements": declared_tensor_elems,
+        "estimated_intermediate_bytes": estimated_inter_bytes,
+        "estimated_emitted_code_bytes": estimated_code_bytes,
+        "ast_node_count": ast_node_count,
+        "capsule_stage_count": capsule_stage_count,
+        "limits_used": {
+            "max_loop_nesting_depth": max_loop_depth,
+            "max_loop_trip_count": max_loop_trip,
+            "max_expanded_ops": max_expanded_ops,
+            "max_tensor_elements": max_tensor_elems,
+            "max_intermediate_bytes": max_inter_bytes,
+            "max_emitted_code_bytes": max_code_bytes,
+            "max_ast_nodes": max_ast_nodes,
+            "max_capsule_stages": max_stages,
+            "symbolic_dim_bounds": dim_bounds,
+        },
+        "violations": violations,
+    }
+
+
+def _validate_bean_kind(
+    doc: SBeanDocument, eff_limits: Mapping[str, Any]
+) -> SBeanValidationResult:
+    max_depth = int(eff_limits["max_nesting_depth"])
+    max_ast_nodes = int(eff_limits["max_ast_nodes"])
     _scan_forbidden_text(doc.body, allow_range_dotdot=True, allow_extern_word=False)
-    depth = _bracket_depth(doc.body)
-    if depth > MAX_SBEAN_DEPTH:
-        raise SBeanError(f".sbean delimiter nesting depth {depth} exceeds limit {MAX_SBEAN_DEPTH}")
+    delim_depth = _bracket_depth(doc.body)
+    if delim_depth > max_depth:
+        raise SBeanError(f".sbean delimiter nesting depth {delim_depth} exceeds limit {max_depth}")
     if not _BEAN_DECL_RE.search(doc.body):
         raise SBeanError(".sbean kind=bean body must declare a 'bean <name>(...)' program")
 
-    # Estimate non-empty body line count as a pure-stdlib node cap even without bean-lang.
-    non_empty_lines = [ln for ln in doc.body.splitlines() if ln.strip()]
-    if len(non_empty_lines) > MAX_SBEAN_AST_NODES:
-        raise SBeanError(
-            f".sbean body line/statement count {len(non_empty_lines)} exceeds limit {MAX_SBEAN_AST_NODES}"
-        )
-
     bean_lang_checked = False
     ast_node_count: int | None = None
-    max_depth = depth
+    observed_depth = delim_depth
 
     try:
         import bean_ast  # type: ignore[import-not-found]
@@ -847,10 +1451,17 @@ def _validate_bean_kind(doc: SBeanDocument) -> SBeanValidationResult:
             raise SBeanError("Bean program declares forbidden oracle(s)")
         if getattr(prog, "assumptions", ()):
             raise SBeanError("Bean program declares forbidden assume clause(s)")
-        ast_node_count, ast_depth = _walk_bean_ast(prog)
-        if ast_depth > max_depth:
-            max_depth = ast_depth
+        ast_node_count, ast_depth = _walk_bean_ast(
+            prog, max_depth=max_depth, max_ast_nodes=max_ast_nodes
+        )
+        observed_depth = max(observed_depth, ast_depth)
         bean_lang_checked = True
+
+    res_report = analyze_sbean_resources(doc, limits=eff_limits)
+    if not res_report["within_limits"]:
+        raise SBeanError(
+            "Resource bounds exceeded: " + "; ".join(res_report["violations"])
+        )
 
     return SBeanValidationResult(
         valid=True,
@@ -861,30 +1472,34 @@ def _validate_bean_kind(doc: SBeanDocument) -> SBeanValidationResult:
         sha256=doc.sha256,
         bean_lang_checked=bean_lang_checked,
         ast_node_count=ast_node_count,
-        max_depth=max_depth,
+        max_depth=observed_depth,
         stage_count=None,
         has_bwd_dag=None,
         proof_verified=False,
         compilation_is_proof=False,
         reason=(
-            "Valid .sbean v1 (bean) — static safety and bean-lang AST/typecheck passed (NOT a proof)"
+            "Valid .sbean v1 (bean) — static safety, positive AST allowlist, resource bounds, and bean-lang typecheck passed (NOT a proof)"
             if bean_lang_checked
-            else "Valid .sbean v1 (bean) — pure-stdlib static safety passed; bean-lang absent (NOT a proof)"
+            else "Valid .sbean v1 (bean) — pure-stdlib static safety and resource bounds passed; bean-lang absent (NOT a proof)"
         ),
         header=doc.header.to_dict(),
+        resource_analysis=res_report,
     )
 
 
-def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
+def _validate_cbean_kind(
+    doc: SBeanDocument,
+    contract: Mapping[str, Any],
+    eff_limits: Mapping[str, Any],
+) -> SBeanValidationResult:
+    max_depth = int(eff_limits["max_nesting_depth"])
+    max_stages = int(eff_limits["max_capsule_stages"])
     preamble, json_text = _extract_cbean_json_block(doc.body)
     _scan_forbidden_text(preamble, allow_range_dotdot=False, allow_extern_word=False)
 
-    # Check raw JSON delimiter depth before parsing.
     raw_depth = _bracket_depth(json_text)
-    if raw_depth > MAX_SBEAN_DEPTH:
-        raise SBeanError(
-            f"capsule_json delimiter depth {raw_depth} exceeds limit {MAX_SBEAN_DEPTH}"
-        )
+    if raw_depth > max_depth:
+        raise SBeanError(f"capsule_json delimiter depth {raw_depth} exceeds limit {max_depth}")
 
     try:
         data = json.loads(
@@ -899,36 +1514,21 @@ def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
 
     if not isinstance(data, dict):
         raise SBeanError("capsule_json root must be a JSON object")
-    if data.get("format") not in (None, "cbean") or data.get("version") != 1:
-        raise SBeanError("capsule_json must declare format='cbean' and version=1")
-    if data.get("assumptions", []) != []:
-        raise SBeanError("Capsule 'assumptions' must be empty [] in .sbean v1")
 
-    max_depth = max(raw_depth, _scan_capsule_json(data, depth=0, path="$"))
+    allow_depth = _validate_capsule_allowlist(data, max_depth=max_depth)
+    observed_depth = max(raw_depth, allow_depth)
 
-    # Pure-stdlib stage & DAG checks (always run even if bean-lang is absent).
-    fwd_dag = data.get("fwd_dag")
-    if not isinstance(fwd_dag, dict):
-        raise SBeanError("capsule_json missing required 'fwd_dag' object")
-    fwd_stages = _check_dag_acyclic(fwd_dag, dag_name="fwd_dag")
-
-    bwd_dag = data.get("bwd_dag")
-    has_bwd = bwd_dag is not None
-    bwd_stages = 0
-    if has_bwd:
-        if not isinstance(bwd_dag, dict):
-            raise SBeanError("capsule_json 'bwd_dag' must be an object or null")
-        bwd_stages = _check_dag_acyclic(bwd_dag, dag_name="bwd_dag")
-
+    fwd_stages = _check_dag_acyclic(data["fwd_dag"], dag_name="fwd_dag")
+    has_bwd = data.get("bwd_dag") is not None
+    bwd_stages = _check_dag_acyclic(data["bwd_dag"], dag_name="bwd_dag") if has_bwd else 0
     total_stages = fwd_stages + bwd_stages
-    if total_stages > MAX_SBEAN_CAPSULE_STAGES:
-        raise SBeanError(
-            f"Capsule stage count {total_stages} exceeds limit {MAX_SBEAN_CAPSULE_STAGES}"
-        )
+    if total_stages > max_stages:
+        raise SBeanError(f"Capsule stage count {total_stages} exceeds limit {max_stages}")
 
-    if doc.header.race in TRAINING_RACES_REQUIRING_BWD and not has_bwd:
+    if contract.get("requires_backward") is True and not has_bwd:
         raise SBeanError(
-            f"Training race {doc.header.race} requires a non-empty bwd_dag in .sbean kind=cbean"
+            f"Training race {doc.header.race} requires a non-empty bwd_dag in .sbean kind=cbean "
+            "(per authoritative challenges.contracts)"
         )
 
     bean_lang_checked = False
@@ -945,11 +1545,10 @@ def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
         if getattr(capsule, "assumptions", ()):
             raise SBeanError("Parsed CBeanCapsule has forbidden non-empty assumptions")
         if getattr(capsule, "metadata", {}):
-            _scan_capsule_json(capsule.metadata, depth=0, path="$.metadata")
+            _require_allowed_keys(capsule.metadata, _CBEAN_ALLOWED_METADATA_KEYS, context="capsule.metadata")
         for sp in getattr(capsule, "state_sig", ()):
             if str(getattr(sp, "init_kind", "")).lower() == "custom":
                 raise SBeanError(f"Capsule state_sig param {sp.name!r} uses forbidden init_kind='custom'")
-
         dags_to_check = [("fwd_dag", capsule.fwd_dag)]
         if capsule.bwd_dag is not None:
             dags_to_check.append(("bwd_dag", capsule.bwd_dag))
@@ -958,9 +1557,7 @@ def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
             for st in dag_obj.stages:
                 parsed_total += 1
                 if type(st).__name__ == "MegaExternNode" or st.kind != "gbean_v2":
-                    raise SBeanError(
-                        f"Forbidden non-gbean_v2 stage {st.stage_id!r} in {dag_label}"
-                    )
+                    raise SBeanError(f"Forbidden non-gbean_v2 stage {st.stage_id!r} in {dag_label}")
                 if st.extern_kind is not None or st.extern_desc:
                     raise SBeanError(f"Forbidden extern metadata on stage {st.stage_id!r}")
                 gb = st.gbean_v2
@@ -970,15 +1567,17 @@ def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
                     raise SBeanError(f"Stage {st.stage_id!r} gbean_v2 contains forbidden oracle(s)")
                 if getattr(gb, "assumptions", ()):
                     raise SBeanError(f"Stage {st.stage_id!r} gbean_v2 contains forbidden assumption(s)")
-        if parsed_total > MAX_SBEAN_CAPSULE_STAGES:
-            raise SBeanError(
-                f"Parsed capsule stage count {parsed_total} exceeds limit {MAX_SBEAN_CAPSULE_STAGES}"
-            )
-        if doc.header.race in TRAINING_RACES_REQUIRING_BWD and capsule.bwd_dag is None:
-            raise SBeanError(
-                f"Training race {doc.header.race} requires a non-empty bwd_dag"
-            )
+        if parsed_total > max_stages:
+            raise SBeanError(f"Parsed capsule stage count {parsed_total} exceeds limit {max_stages}")
+        if contract.get("requires_backward") is True and capsule.bwd_dag is None:
+            raise SBeanError(f"Training race {doc.header.race} requires a non-empty bwd_dag")
         bean_lang_checked = True
+
+    res_report = analyze_sbean_resources(doc, limits=eff_limits)
+    if not res_report["within_limits"]:
+        raise SBeanError(
+            "Resource bounds exceeded: " + "; ".join(res_report["violations"])
+        )
 
     return SBeanValidationResult(
         valid=True,
@@ -989,26 +1588,43 @@ def _validate_cbean_kind(doc: SBeanDocument) -> SBeanValidationResult:
         sha256=doc.sha256,
         bean_lang_checked=bean_lang_checked,
         ast_node_count=None,
-        max_depth=max_depth,
+        max_depth=observed_depth,
         stage_count=total_stages,
         has_bwd_dag=has_bwd,
         proof_verified=False,
         compilation_is_proof=False,
         reason=(
-            "Valid .sbean v1 (cbean) — static safety and bean_cbean audit passed (NOT a proof)"
+            "Valid .sbean v1 (cbean) — static safety, positive capsule allowlist, resource bounds, and bean_cbean audit passed (NOT a proof)"
             if bean_lang_checked
-            else "Valid .sbean v1 (cbean) — pure-stdlib static safety passed; bean-lang absent (NOT a proof)"
+            else "Valid .sbean v1 (cbean) — pure-stdlib static safety, allowlist, and resource bounds passed; bean-lang absent (NOT a proof)"
         ),
         header=doc.header.to_dict(),
+        resource_analysis=res_report,
     )
 
 
-def validate_sbean(raw: str | bytes) -> SBeanValidationResult:
-    """Parse and run all static + (when installed) bean-lang safety gates on `.sbean` v1."""
+def validate_sbean(
+    raw: str | bytes,
+    *,
+    limits: Mapping[str, Any] | None = None,
+) -> SBeanValidationResult:
+    """Parse and run static safety, authoritative contract, positive allowlist, and resource gates."""
     doc = parse_sbean(raw)
+    contract = _get_contract_for_race(doc.header.race)
+    accepted_kinds = list(contract.get("accepted_kinds", ()))
+    if doc.header.kind not in accepted_kinds:
+        raise SBeanError(
+            f"Race {doc.header.race!r} does not accept #@kind {doc.header.kind!r}; "
+            f"accepted_kinds={accepted_kinds}"
+        )
+    eff_limits = _resolve_limits(
+        doc.header.race,
+        limits,
+        include_contract_case_dims=(doc.header.kind == "cbean"),
+    )
     if doc.header.kind == "bean":
-        return _validate_bean_kind(doc)
-    return _validate_cbean_kind(doc)
+        return _validate_bean_kind(doc, eff_limits)
+    return _validate_cbean_kind(doc, contract, eff_limits)
 
 
 def canonical_sbean_sha256(raw_or_doc: str | bytes | SBeanDocument) -> str:
@@ -1017,20 +1633,159 @@ def canonical_sbean_sha256(raw_or_doc: str | bytes | SBeanDocument) -> str:
     return doc.sha256
 
 
+def _check_elan_toolchain_installed(toolchain: str) -> bool:
+    elan = shutil.which("elan")
+    if not elan:
+        return False
+    try:
+        proc = subprocess.run(
+            [elan, "toolchain", "list"],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+            check=False,
+            shell=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if proc.returncode != 0:
+        return False
+    for line in proc.stdout.splitlines():
+        token = line.strip().split()[0] if line.strip() else ""
+        if token == toolchain:
+            return True
+    return False
+
+
+def _resolve_bean_lean_dir(explicit: str | Path | None) -> Path | None:
+    if explicit is not None:
+        cand = Path(explicit).expanduser()
+        has_lake = (cand / "lakefile.lean").is_file() or (cand / "lakefile.toml").is_file()
+        return cand.resolve() if (has_lake and (cand / "Bean" / "Verified").is_dir()) else None
+    candidates: list[Path] = []
+    env_dir = os.environ.get("BEAN_LEAN_DIR")
+    if env_dir:
+        candidates.append(Path(env_dir).expanduser())
+    candidates.append(DEFAULT_BEAN_LEAN_CACHE_DIR)
+    for cand in candidates:
+        has_lake = (cand / "lakefile.lean").is_file() or (cand / "lakefile.toml").is_file()
+        if has_lake and (cand / "Bean" / "Verified").is_dir():
+            return cand.resolve()
+    return None
+
+
+def _make_rlimit_preexec(timeout_s: int) -> Any:
+    def _apply() -> None:
+        cpu_cap = max(1, int(timeout_s))
+        # Enforce CPU time and output file size via POSIX rlimits plus subprocess wall-clock timeout.
+        # RLIMIT_NPROC (per-UID on Linux) and RLIMIT_AS/RLIMIT_DATA (multi-GB virtual arenas reserved
+        # by Lean 4 worker threads) trigger spurious EAGAIN on spawn; production workers must enforce
+        # memory and PID caps via cgroups/container isolation.
+        for res_name, soft, hard in (
+            ("RLIMIT_CPU", cpu_cap, cpu_cap + 2),
+            ("RLIMIT_FSIZE", 64 * 1024 * 1024, 64 * 1024 * 1024),
+        ):
+            res_id = getattr(resource, res_name, None)
+            if res_id is None:
+                continue
+            try:
+                resource.setrlimit(res_id, (soft, hard))
+            except (ValueError, OSError):
+                # Container/host policies may forbid raising/setting specific rlimits.
+                pass
+
+    return _apply
+
+
+_ISOLATED_WORKER_CODE = r"""
+import json, sys, pathlib
+payload = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+kind = payload["kind"]
+body = payload["body"]
+sbean_sha = payload["sha256"]
+timeout_s = int(payload["timeout_s"])
+allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}
+
+try:
+    if kind == "bean":
+        import bean_ast, bean_typecheck, bean_lower, bean_emit, bean_verify_strict
+        prog = bean_ast.parse_bean_source(body)
+        tp = bean_typecheck.typecheck_program(prog)
+        km = bean_lower.lower_typed_program(tp, "cpu", {}, [])
+        cpu_code = bean_emit.emit_cpu(km, prog.name)
+        if any(type(s).__name__ == "ParStmt" for s in prog.body):
+            vr = bean_verify_strict.verify_ml_strict(
+                prog, km, cpu_code, kernel_name=prog.name, hw_contract="cpu", timeout_s=timeout_s
+            )
+        else:
+            vr = bean_verify_strict.verify_alg_src_strict(
+                prog, km, cpu_code, kernel_name=prog.name, hw_contract="cpu", timeout_s=timeout_s
+            )
+        axioms = sorted(str(a) for a in (getattr(vr, "axioms", None) or ()))
+        axioms_ok = set(axioms).issubset(allowed_axioms) and ("sorryAx" not in axioms)
+        out = {
+            "ok": bool(vr.ok and axioms_ok),
+            "sbean_sha256": sbean_sha,
+            "mode": str(vr.mode),
+            "theorem_name": getattr(vr, "theorem_name", None),
+            "axioms": axioms,
+            "error": getattr(vr, "error", None),
+            "scope": getattr(vr, "scope", None),
+        }
+    else:
+        import bean_cbean
+        cap = bean_cbean.parse_cbean_text(body)
+        dims = {str(d): 16 for d in cap.inferred_dim_args()}
+        rep = bean_cbean.verify_cbean_strict(
+            cap, dims, verify_lean=True, verify_hybrid_plan=True, verify_leaves_strict_v1=True
+        )
+        out = {
+            "ok": bool(rep.passed and rep.lean_verified and not rep.errors),
+            "sbean_sha256": sbean_sha,
+            "mode": "cbean_strict_v1",
+            "theorem_name": getattr(rep, "cert_tier", None),
+            "axioms": [],
+            "error": "; ".join(str(e) for e in (rep.errors or ())) or None,
+            "scope": "cbean capsule strict verification",
+        }
+except Exception as exc:
+    out = {
+        "ok": False,
+        "sbean_sha256": sbean_sha,
+        "mode": kind,
+        "theorem_name": None,
+        "axioms": [],
+        "error": f"{type(exc).__name__}: {exc}",
+        "scope": None,
+    }
+
+sys.stdout.write(json.dumps(out, sort_keys=True))
+sys.exit(0 if out["ok"] else 1)
+"""
+
+
 def verify_sbean_strict(
     raw_or_doc: str | bytes | SBeanDocument,
     *,
+    bean_lean_dir: str | Path | None = None,
+    lean_toolchain: str = PINNED_BEAN_LEAN_TOOLCHAIN,
+    timeout_s: int = 30,
     beanc_path: str | None = None,
     lean_path: str | None = None,
     pins_path: Path | None = None,
+    limits: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Fail-closed strict_v1 check for a validated `.sbean` v1 document.
+    """Run pinned Bean strict_v1 verification in an isolated subprocess, failing closed.
 
-    Never claims proof or downgrades to non-strict compilation when `beanc`,
-    Lean `v4.36.0`, or `BEAN_LEAN_DIR` is unavailable.
+    Returns:
+    - `status="failed"` if static safety, allowlist, resource bounds, or strict verification fails.
+    - `status="unavailable"` if `bean-lang==0.5.3`, the pinned Lean toolchain
+      (`leanprover/lean4:v4.36.0`), or the pinned Bean `lean/` workspace is absent.
+    - `status="verified"` ONLY on genuine exit-0 strict verification bound to the
+      exact canonical `sbean_sha256` with allowed core axioms only.
     """
     doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
-    validation = validate_sbean(
+    reconstructed = (
         f"#@sbean version={doc.header.version}\n"
         f"#@kind {doc.header.kind}\n"
         f"#@race {doc.header.race}\n"
@@ -1039,50 +1794,189 @@ def verify_sbean_strict(
         f"{doc.body}"
     )
     pins = load_upstream_pins(pins_path)
+    strict_mode = str(pins["bean"]["verifier_mode"])
+    pinned_lean = str(pins["bean"]["required_lean_version"])
+
+    try:
+        validation = validate_sbean(reconstructed, limits=limits)
+    except SBeanError as exc:
+        return {
+            "status": "failed",
+            "verified": False,
+            "downgraded": False,
+            "strict_mode": strict_mode,
+            "proof_verified": False,
+            "compilation_is_proof": False,
+            "sbean_valid": False,
+            "sbean_kind": doc.header.kind,
+            "sbean_sha256": doc.sha256,
+            "bean_version": None,
+            "beanc_installed": False,
+            "observed_lean_version": None,
+            "pinned_lean_version": pinned_lean,
+            "lean_version_mismatch": False,
+            "lean_workspace_present": False,
+            "reason": str(exc),
+        }
+
     probe = probe_host_toolchain(
         beanc_path=beanc_path,
         lean_path=lean_path,
         pins_path=pins_path,
     )
-    strict_mode = str(pins["bean"]["verifier_mode"])
-    pinned_lean = str(probe["pinned_lean_version"])
-    pinned_release = str(probe["pinned_bean_release"])
+    try:
+        installed_pypi = importlib.metadata.version("bean-lang")
+    except importlib.metadata.PackageNotFoundError:
+        installed_pypi = None
 
+    resolved_lean_dir = _resolve_bean_lean_dir(bean_lean_dir)
+    toolchain_ready = _check_elan_toolchain_installed(lean_toolchain)
+
+    missing: list[str] = []
+    if installed_pypi != PINNED_BEAN_PYPI_VERSION:
+        missing.append(
+            f"bean-lang=={PINNED_BEAN_PYPI_VERSION} (observed={installed_pypi!r})"
+        )
     if not probe["beanc_available"]:
-        reason = f"Pinned beanc ({pinned_release}) is not installed on host"
-    elif not probe["lean_matches_pin"]:
-        reason = (
-            f"Lean toolchain mismatch: observed {probe['lean_version']!r}, "
-            f"expected pinned {pinned_lean} (leanprover/lean4:v{pinned_lean})"
+        missing.append("beanc CLI binary")
+    if not toolchain_ready:
+        missing.append(f"elan toolchain {lean_toolchain}")
+    if resolved_lean_dir is None:
+        missing.append(
+            f"pinned Bean lean/ workspace (BEAN_LEAN_DIR or {DEFAULT_BEAN_LEAN_CACHE_DIR})"
         )
-    elif not probe["lean_workspace_present"]:
-        reason = (
-            f"Bean {pinned_release} Lean Lake workspace not found "
-            "(set BEAN_LEAN_DIR to pinned checkout)"
+
+    if missing:
+        return {
+            "status": "unavailable",
+            "verified": False,
+            "downgraded": False,
+            "strict_mode": strict_mode,
+            "proof_verified": False,
+            "compilation_is_proof": False,
+            "sbean_valid": validation.valid,
+            "sbean_kind": validation.kind,
+            "sbean_sha256": validation.sha256,
+            "bean_version": probe["bean_version"],
+            "beanc_installed": bool(probe["beanc_available"]),
+            "observed_lean_version": probe["lean_version"],
+            "pinned_lean_version": pinned_lean,
+            "lean_version_mismatch": bool(probe["lean_version_mismatch"]),
+            "lean_workspace_present": resolved_lean_dir is not None,
+            "lean_toolchain_ready": toolchain_ready,
+            "missing_preconditions": missing,
+            "reason": "Strict Bean verification unavailable — missing: " + ", ".join(missing),
+        }
+
+    assert resolved_lean_dir is not None
+    with tempfile.TemporaryDirectory(prefix="rtz_sbean_strict_") as tmpdir:
+        req_path = Path(tmpdir) / "request.json"
+        req_path.write_text(
+            json.dumps(
+                {
+                    "kind": doc.header.kind,
+                    "body": doc.body,
+                    "sha256": doc.sha256,
+                    "timeout_s": int(timeout_s),
+                }
+            ),
+            encoding="utf-8",
         )
-    else:
-        reason = (
-            f"Isolated offline {strict_mode} sandbox for .sbean v1 is not yet enabled; "
-            "refusing to claim proof or downgrade"
-        )
+        env: dict[str, str] = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "HOME": os.environ.get("HOME", tmpdir),
+            "ELAN_HOME": os.environ.get("ELAN_HOME", str(Path.home() / ".elan")),
+            "ELAN_TOOLCHAIN": lean_toolchain,
+            "BEAN_LEAN_DIR": str(resolved_lean_dir),
+            "TMPDIR": tmpdir,
+        }
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-c", _ISOLATED_WORKER_CODE, str(req_path)],
+                cwd=tmpdir,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=max(1, int(timeout_s)),
+                check=False,
+                shell=False,
+                preexec_fn=_make_rlimit_preexec(int(timeout_s)) if os.name == "posix" else None,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "failed",
+                "verified": False,
+                "downgraded": False,
+                "strict_mode": strict_mode,
+                "proof_verified": False,
+                "compilation_is_proof": False,
+                "sbean_valid": True,
+                "sbean_kind": validation.kind,
+                "sbean_sha256": validation.sha256,
+                "bean_version": probe["bean_version"],
+                "beanc_installed": True,
+                "observed_lean_version": lean_toolchain,
+                "pinned_lean_version": pinned_lean,
+                "lean_version_mismatch": False,
+                "lean_workspace_present": True,
+                "reason": f"Isolated strict Bean verification timed out after {timeout_s}s",
+            }
+        except OSError as exc:
+            return {
+                "status": "failed",
+                "verified": False,
+                "downgraded": False,
+                "strict_mode": strict_mode,
+                "proof_verified": False,
+                "compilation_is_proof": False,
+                "sbean_valid": True,
+                "sbean_kind": validation.kind,
+                "sbean_sha256": validation.sha256,
+                "bean_version": probe["bean_version"],
+                "beanc_installed": True,
+                "observed_lean_version": lean_toolchain,
+                "pinned_lean_version": pinned_lean,
+                "lean_version_mismatch": False,
+                "lean_workspace_present": True,
+                "reason": f"Failed to spawn isolated verifier: {exc}",
+            }
+
+    try:
+        worker_out = json.loads(proc.stdout.strip() or "{}")
+    except json.JSONDecodeError:
+        worker_out = {}
+
+    axioms = list(worker_out.get("axioms", ()))
+    digest_ok = worker_out.get("sbean_sha256") == doc.sha256
+    axioms_ok = set(axioms).issubset(ALLOWED_STRICT_AXIOMS) and ("sorryAx" not in axioms)
+    verified = proc.returncode == 0 and worker_out.get("ok") is True and digest_ok and axioms_ok
 
     return {
-        "status": "unavailable",
-        "verified": False,
+        "status": "verified" if verified else "failed",
+        "verified": verified,
+        "translation_verified": verified,
         "downgraded": False,
         "strict_mode": strict_mode,
-        "proof_verified": False,
+        "proof_verified": False,  # Task-contract Lean proof is separate from Bean translation validation.
         "compilation_is_proof": False,
-        "sbean_valid": validation.valid,
+        "sbean_valid": True,
         "sbean_kind": validation.kind,
         "sbean_sha256": validation.sha256,
         "bean_version": probe["bean_version"],
-        "beanc_installed": bool(probe["beanc_available"]),
-        "observed_lean_version": probe["lean_version"],
+        "beanc_installed": True,
+        "observed_lean_version": lean_toolchain,
         "pinned_lean_version": pinned_lean,
-        "lean_version_mismatch": bool(probe["lean_version_mismatch"]),
-        "lean_workspace_present": bool(probe["lean_workspace_present"]),
-        "reason": reason,
+        "lean_version_mismatch": False,
+        "lean_workspace_present": True,
+        "theorem_name": worker_out.get("theorem_name"),
+        "axioms": axioms,
+        "scope": worker_out.get("scope"),
+        "reason": (
+            f"Isolated {strict_mode} translation validation succeeded for {doc.sha256} "
+            "(independent task-contract Lean proof still required for a record)"
+            if verified
+            else str(worker_out.get("error") or proc.stderr.strip() or f"exit {proc.returncode}")
+        ),
     }
 
 

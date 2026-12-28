@@ -1,11 +1,34 @@
+# Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Race to Zero GPU benchmarking harness (pure CPU policy & statistics modules).
+"""Race to Zero GPU benchmarking harness (pure CPU policy, federation & integrity suite).
 
 GPU dispatch defaults to DISABLED (``DEFAULT_DISPATCH_ENABLED = False``).
-This package contains NO CUDA kernels, NO ``torch.cuda`` imports, and NO shell
-execution hooks; all modules are testable offline with pure CPU stdlib Python.
+Participant GPUs must NEVER be attached as GitHub Actions self-hosted runners.
+This package contains NO CUDA kernels and NO ``torch.cuda`` execution.
 """
 
+from transparency import BENCHMARK_INTEGRITY_DISCLAIMER
+
+from .attestation import (
+    AttestationError,
+    AttestationProvider,
+    AttestationReport,
+    ConfidentialVMProvider,
+    NullConsumerGPUProvider,
+    NvidiaCCAttestationVerifier,
+)
+from .calibration import (
+    ANOMALY_FLAGS,
+    CALIBRATION_DISCLAIMER,
+    CALIBRATION_WORKLOADS,
+    SYNTHETIC_CALIBRATION_PROFILES,
+    CalibrationObservation,
+    CalibrationSessionResult,
+    HardwareCalibrationProfile,
+    evaluate_calibration_session,
+    generate_confirmation_calibration_cases,
+    make_nominal_synthetic_observations,
+)
 from .controller import (
     DEFAULT_DAILY_GPU_SECONDS,
     DEFAULT_DISPATCH_ENABLED,
@@ -30,6 +53,41 @@ from .controller import (
     QueueSnapshot,
     ResourceLimitError,
 )
+from .federation import (
+    DEFAULT_REPLICATION_REL_TOL,
+    EVIDENCE_LEVEL_LABELS,
+    EVIDENCE_LEVEL_T0,
+    EVIDENCE_LEVEL_T1,
+    EVIDENCE_LEVEL_T2,
+    EVIDENCE_LEVEL_T3,
+    FEDERATED_PROTOCOL_VERSION,
+    FEDERATED_RECEIPT_VERSION,
+    OPERATOR_SCHEMA_VERSION,
+    REQUIRED_HARDWARE_MATCH_FIELDS,
+    VALID_COMPILATION_MODES,
+    FederationError,
+    FederationStopError,
+    LocalEmergencyStop,
+    OperatorPublicKey,
+    OperatorRecord,
+    OperatorRegistry,
+    assign_confirmation_operators,
+    build_device_leaderboard,
+    compute_sample_stats,
+    create_federated_receipt,
+    evaluate_performance_evidence,
+    evaluate_replication_status,
+    recalculate_paired_statistics,
+    verify_federated_receipt,
+    verify_independent_reconstruction_receipt,
+)
+from .funnel import (
+    FUNNEL_STAGES,
+    FunnelCandidate,
+    check_stopping_rule,
+    evaluate_funnel_progression,
+    rank_and_allocate_replication,
+)
 from .gates import (
     GateResult,
     GateSuiteReport,
@@ -46,13 +104,20 @@ from .gates import (
     summarize_gates,
 )
 from .manifest import (
+    ASYMMETRIC_DOMAIN_SEPARATOR,
+    FORBIDDEN_FEDERATED_SCHEMES,
+    LEGACY_LOCAL_HMAC_SCHEME,
     ExpectedBindings,
     ManifestValidationError,
     ReplayRegistry,
     RevocationList,
+    VerifiedAsymmetricManifest,
     VerifiedManifest,
+    assert_no_private_keys_recursive,
+    create_asymmetric_manifest,
     create_signed_manifest,
     parse_manifest_json,
+    verify_asymmetric_manifest,
     verify_manifest,
 )
 from .protocol import (
@@ -84,13 +149,33 @@ from .suites import (
     list_suite_ids,
 )
 
+
+def __getattr__(name: str) -> object:
+    # Lazy-load bench.scenarios so `python3 -m bench.scenarios` emits no RuntimeWarning.
+    if name in ("FIXTURE_BANNER", "run_all_scenarios"):
+        from . import scenarios
+
+        return getattr(scenarios, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 __all__ = [
     "A01_N512_TILE64_EVALUATED_TILES",
     "A01_N512_TILE64_FULL_SLOTS_PER_HEAD",
     "A01_N512_VALID_CAUSAL_PAIRS_PER_HEAD",
+    "ANOMALY_FLAGS",
+    "ASYMMETRIC_DOMAIN_SEPARATOR",
+    "AttestationError",
+    "AttestationProvider",
+    "AttestationReport",
+    "BENCHMARK_INTEGRITY_DISCLAIMER",
     "BenchmarkController",
     "BudgetExhaustedError",
+    "CALIBRATION_DISCLAIMER",
+    "CALIBRATION_WORKLOADS",
     "CONFIDENCE_LEVEL",
+    "CalibrationObservation",
+    "CalibrationSessionResult",
+    "ConfidentialVMProvider",
     "ControllerConfig",
     "ControllerError",
     "DEFAULT_BOOTSTRAP_RESAMPLES",
@@ -100,56 +185,102 @@ __all__ = [
     "DEFAULT_MAX_MEMORY_BYTES",
     "DEFAULT_MAX_THERMAL_C",
     "DEFAULT_PER_JOB_TIMEOUT_SECONDS",
+    "DEFAULT_REPLICATION_REL_TOL",
     "DeviceBusyError",
     "DeviceMetadata",
     "DispatchDisabledError",
+    "EVIDENCE_LEVEL_LABELS",
+    "EVIDENCE_LEVEL_T0",
+    "EVIDENCE_LEVEL_T1",
+    "EVIDENCE_LEVEL_T2",
+    "EVIDENCE_LEVEL_T3",
     "EmergencyStopError",
     "EvidenceTierResult",
     "ExpectedBindings",
+    "FEDERATED_PROTOCOL_VERSION",
+    "FEDERATED_RECEIPT_VERSION",
+    "FIXTURE_BANNER",
+    "FORBIDDEN_FEDERATED_SCHEMES",
     "FROZEN_SUITES",
+    "FUNNEL_STAGES",
     "FairShareQueue",
+    "FederationError",
+    "FederationStopError",
+    "FunnelCandidate",
     "GateResult",
     "GateSuiteReport",
+    "HardwareCalibrationProfile",
     "HostQuarantinedError",
     "IsolationError",
     "IsolationStatus",
     "JobLease",
+    "LEGACY_LOCAL_HMAC_SCHEME",
+    "LocalEmergencyStop",
     "ManifestValidationError",
+    "NullConsumerGPUProvider",
     "NumericalCheckResult",
+    "NvidiaCCAttestationVerifier",
+    "OPERATOR_SCHEMA_VERSION",
     "OperatorApproval",
     "OperatorBenchmarkRun",
+    "OperatorPublicKey",
+    "OperatorRecord",
+    "OperatorRegistry",
     "OutcomeClassification",
     "PAIRED_BLOCKS",
     "PairedBlock",
     "ProtocolError",
     "QuarantineEvent",
     "QueueSnapshot",
+    "REQUIRED_HARDWARE_MATCH_FIELDS",
     "REQUIRED_RECOVERY_CHECKS",
     "ReplayRegistry",
     "ResourceLimitError",
     "RevocationList",
+    "SYNTHETIC_CALIBRATION_PROFILES",
     "ShapeCase",
     "ShapeTimingSummary",
     "SuiteDefinition",
+    "VALID_COMPILATION_MODES",
+    "VerifiedAsymmetricManifest",
     "VerifiedManifest",
     "WARMUP_RUNS",
+    "assert_no_private_keys_recursive",
+    "assign_confirmation_operators",
+    "build_device_leaderboard",
     "check_complete_suite",
     "check_gradients_and_outputs",
     "check_held_out_separation",
     "check_input_mutation_and_canaries",
     "check_numerical_reference",
     "check_precision_and_layout",
+    "check_stopping_rule",
     "check_work_shift_anomaly",
     "classify_outcome",
+    "compute_sample_stats",
+    "create_asymmetric_manifest",
+    "create_federated_receipt",
     "create_signed_manifest",
+    "evaluate_calibration_session",
     "evaluate_evidence_tier",
+    "evaluate_funnel_progression",
     "evaluate_operator_run",
+    "evaluate_performance_evidence",
+    "evaluate_replication_status",
     "evaluate_shape_pairing",
+    "generate_confirmation_calibration_cases",
     "generate_paired_block_schedule",
     "get_suite",
     "list_suite_ids",
+    "make_nominal_synthetic_observations",
     "parse_manifest_json",
+    "recalculate_paired_statistics",
+    "rank_and_allocate_replication",
+    "run_all_scenarios",
     "summarize_gates",
     "validate_run_metadata",
+    "verify_asymmetric_manifest",
+    "verify_federated_receipt",
+    "verify_independent_reconstruction_receipt",
     "verify_manifest",
 ]

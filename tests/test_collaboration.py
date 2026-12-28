@@ -854,6 +854,47 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(dev["agents"]["registered_slots"], 3)
         self.assertEqual(len(dev["agents"]["roster"]), 3)
 
+        # Wave Y checks: authoritative contracts, compact task_index, optimiser_discovery, performance_evidence.
+        self.assertEqual(sum(1 for f in prod["families"] if f["contract"]["requires_backward"]), 35)
+        self.assertNotIn("practice", prod["intake_status_message"].lower())
+        self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
+        self.assertEqual(len(prod["task_index"]["tasks"]), 144)
+        for task in prod["task_index"]["tasks"]:
+            self.assertNotIn("task", task)
+            self.assertNotIn("required_result", task)
+        self.assertEqual(prod["optimiser_discovery"]["fixture_mode"], "production")
+        self.assertEqual(prod["optimiser_discovery"]["discoveries"], [])
+        self.assertEqual(len(prod["optimiser_discovery"]["reference_optimisers"]), 17)
+        self.assertEqual(prod["performance_evidence"]["fixture_mode"], "production")
+        self.assertEqual(prod["performance_evidence"]["entries"], [])
+        self.assertEqual(prod["performance_evidence"]["hardware_boards"], [])
+        self.assertIn("never independent proof", prod["performance_evidence"]["disclaimer"])
+
+        self.assertEqual(dev["optimiser_discovery"]["fixture_mode"], "development_only")
+        self.assertIn("DEV FIXTURE", dev["optimiser_discovery"]["banner"])
+        self.assertEqual(len(dev["optimiser_discovery"]["convergence_curves"]), 3)
+        self.assertEqual(dev["performance_evidence"]["fixture_mode"], "development_only")
+        self.assertEqual(len(dev["performance_evidence"]["entries"]), 9)
+        self.assertEqual(len(dev["performance_evidence"]["hardware_boards"]), 2)
+
+        # Wave E2 checks: coverage_summary + maturity levels + M03 Level 3 FORMALISED package metadata.
+        cov = prod["coverage_summary"]
+        self.assertEqual(cov["schema_version"], "rtz-challenge-coverage-v1")
+        self.assertEqual(cov["family_count"], 144)
+        self.assertEqual(cov["total_case_count"], 433)
+        self.assertEqual(cov["by_level"], {"0": 137, "1": 6, "2": 0, "3": 1, "4": 0, "5": 0})
+        m03 = fam_by_id["M03"]
+        self.assertEqual(m03["maturity_level"], 3)
+        self.assertEqual(m03["maturity_label"], "FORMALISED")
+        self.assertTrue(m03["package_info"]["has_package"])
+        self.assertEqual(m03["package_info"]["version"], "v1")
+        self.assertEqual(m03["package_info"]["reference_sbean_path"], "challenges/M03/v1/reference.sbean")
+        self.assertEqual(len(m03["package_info"]["reference_sbean_sha256"]), 64)
+        self.assertEqual(m03["package_info"]["baseline_sbean_path"], "challenges/M03/v1/baseline.sbean")
+        self.assertIn("#@sbean version=1", m03["package_info"]["reference_sbean_text"])
+        self.assertEqual(len(m03["package_info"]["example_sbeans"]), 1)
+        self.assertFalse(fam_by_id["Z01"]["package_info"]["has_package"] if "Z01" in fam_by_id else fam_by_id["O02"]["package_info"]["has_package"])
+
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             digest1 = write_snapshot_bundle(prod, out)

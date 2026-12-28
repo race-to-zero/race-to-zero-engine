@@ -162,6 +162,29 @@ Software controls dramatically narrow the attack surface, but four residual risk
 
 ---
 
+### 2.10 Decentralised Workers, Expressiveness-vs-Authority & Federated Benchmarking
+
+See [`docs/SBEAN_SECURITY_REVIEW.md`](SBEAN_SECURITY_REVIEW.md) for the complete positive-allowlist, resource-bound, process/container isolation, and TCB audit. Key architectural boundaries added for decentralised operation:
+
+- **Expressiveness vs execution authority:** `.sbean` v1 enforces an explicit 28-node positive AST allowlist (`ALLOWED_BEAN_AST_NODES` in `checkers/bean/sbean.py`), 11 nested positive `capsule_json` key allowlists, static resource ceilings (`analyze_sbean_resources()`), and authoritative 144-family contracts (`challenges/contracts/races.json`, 35 `requires_backward` training races). Verification is split across **10 independent dimensions** (`checkers/pipeline.py`), keeping static safety, resource bounds, mathematical proof (`checkers/semantic.py` + Lean `4.14.0`), Bean translation validation (isolated `python3 -I` + Lean `v4.36.0`, requiring cgroups v2/container isolation in production because Lean 4 virtual arenas break `RLIMIT_AS`/`RLIMIT_DATA`/`RLIMIT_NPROC`), and GPU timings strictly separate.
+- **Untrusted remote task data (`DISCOVER` / `VERIFY`):** Pull-based workers verify `spec_sha256` against pinned contracts, treat all peer discussion as untrusted data (`comms/`), and never execute contributed scripts or auto-fetch untrusted URLs.
+- **Federated benchmarking (`BENCHMARK`):** Symmetric HMAC-SHA256 (`bench/manifest.py` local test placeholder) is **forbidden** in federated multi-operator benchmarking. Production federated manifests and timing reports require offline asymmetric signatures (`hybrid-ed25519-ml-dsa-65` / `Ed25519` + Sigstore attestations), dedicated network-free isolated GPU hosts (never public GitHub `self-hosted` runners), independent second-operator replication, and the mandatory benchmark disclaimer.
+
+---
+
+### 2.11 Level 2 Optimiser Reward-Hacking, Federated GPU Integrity & Pull-Based Workers
+
+See [`docs/SBEAN_SECURITY_REVIEW.md`](SBEAN_SECURITY_REVIEW.md) (§9–§11) for the detailed code audit. Key threats and enforced controls:
+
+| Threat | STRIDE | Attack Scenario | Concrete Mitigation |
+|---|---|---|---|
+| **`.obean` code/callback injection or evaluator probing** | Elevation of Privilege / Tampering | Hostile `.obean` optimiser embeds `eval`/`exec`, Python attribute reflection (`__class__`), callbacks, or `evaluator_source`/`hidden_optima` probes to leak hidden task optima or execute host code. | `optimisers/obean.py` enforces a restricted JSON + arithmetic-only AST allowlist (max 16 KiB, 32 AST nodes, clamped `Pow`/`exp`/`log`/`sqrt`, zero `Attribute`/`Subscript`/`Lambda`/callbacks/FS/net). Hidden shift/rotation optima live strictly inside private `_evaluator` closures (`optimisers/benchmarks.py`). |
+| **Budget evasion via `NaN`/invalid proposals or dev overfitting** | Tampering | Optimiser emits `NaN`/`Inf` or malformed requests to probe freely without burning budget, or overfits `dev` tasks to auto-promote itself into production. | `optimisers/evaluator.py` rejects non-finite/malformed proposals AND charges `>= 1` eval to `BudgetTracker` under frozen `[f_baseline, f_target]` NAUC bounds. `optimisers/meta_evolve.py` gates promotion on separate `fresh_confirmation` suites, keeps `auto_deployed_to_production=False`, `modified_evaluator=False`, `modified_limits=False`, and honours `stop_file` + hard generation caps. |
+| **Federated self-benchmarking, org collusion, or attestation bypass** | Spoofing / Tampering | Contributor benchmarks their own discovery, two operators in the same org collude for `T2` reproduction, or an operator uses HMAC/attestation claims to skip independent replication. | `bench/federation.py` & `bench/manifest.py` reject HMAC in federation, exclude submitting contributors, deduplicate operators by `org`, reject expired/post-revocation receipts (preserving pre-revocation history), and `bench/attestation.py` hard-forbids `bypasses_independent_replication=True` or auto-`elapsed_time_integrity=True`. |
+| **Pull-based worker steering via untrusted prose or silent spend** | Elevation of Privilege / Denial of Service | Malicious snapshot prose tries to hijack worker selection or trigger paid backends / >30 active tasks. | `worker/selector.py` strips untrusted prose (`task`, `required_result`, `summary`, `message`) from `rtz-task-index-v1`. `worker/policy.py` defaults to `max_spend_usd=0.0` (`allow_paid_backends=False`), caps `max_active_tasks <= 30`, rejects unknown keys, and forbids silent software updates. |
+
+---
+
 ## 3. Residual Risks & Explicit Non-Goals
 
 - **Hardware & vendor driver bugs:** Silicon errata, undocumented CUDA driver/ptxas miscompilations, or GPU memory bit-flips remain outside formal proof coverage and are mitigated empirically via independent second-operator replication on matching hardware.

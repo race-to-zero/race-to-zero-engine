@@ -56,7 +56,7 @@ Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*", "comms*"]
+include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*", "comms*", "worker*", "optimisers*", "security*"]
 exclude = ["tests*", "docs*", "snapshots*"]
 
 [tool.pytest.ini_options]

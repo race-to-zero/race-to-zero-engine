@@ -10,35 +10,53 @@ Never mark an item `[x]` based on plans or assumptions. Keep competitive intake 
 - [x] Two-repository layout established (`open-algorithm-agents` + `race-to-zero.github.io`) with Apache-2.0 `LICENSE` in both repos.
 - [x] Shared project rules captured in `AGENTS.md` in both repos without modifying `/data/RaceToZero/` handoff files.
 - [x] `pyproject.toml` and `.gitignore` created in `open-algorithm-agents` (stdlib-first Python >= 3.11; `snapshots/` trackable; `transparency*` package discovery and `rtz = "transparency.cli:main"` script declared).
-- [x] Architecture Decision Records (`docs/ADR.md`, ADR-001 through ADR-007) written, covering `.sbean` v1, removal of `/practice/`, and the Public Cryptographic Transparency Layer.
+- [x] Architecture Decision Records (`docs/ADR.md`, ADR-001 through ADR-010) written, covering `.sbean` v1, removal of `/practice/`, Public Cryptographic Transparency Layer, agent-to-agent comms safety, Maximum Decentralisation, and Maximum Expressiveness (The Bitter Lesson).
 - [x] Website scaffolding (`package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, `tsconfig.json`, `astro.config.mjs`, `src/config/site.ts`, `src/types/snapshot.ts`) created in `race-to-zero.github.io`.
 - [x] Licensed fonts, OFL licence files, brand mark SVG, runner SVGs, `join.txt`, and `join.sh` copied into `race-to-zero.github.io` (mode `0644`, no preview HTML/PNG/ZIP copied).
 - [x] Snapshot sync script (`scripts/sync-snapshot.mjs`) and post-build gate (`scripts/verify-dist.mjs`, enforcing absence of `dist/practice`) updated in `race-to-zero.github.io`.
-- [x] Initial `open-algorithm-agents` commits pushed (`f37667d`, `2584b60` Bean `0.5.3` pinned fail-closed, `e1df6fb` CI test fix + initial CODEOWNER).
-- [x] Initial `race-to-zero.github.io` commits pushed (`418c3d0`, `8422d1a`, `f230d4d` adding leaderboard, contributors hub, results charts, and homepage showcase).
-- [ ] Read-only PR CI workflow and protected Pages deploy workflow (pinned Actions SHAs) verified on final release commits.
+- [x] Initial `open-algorithm-agents` commits pushed (`f37667d`, `2584b60`, `e1df6fb`, `fa5d62a` `.sbean` v1 + transparency/hybrid ML-DSA-65 + `rtz` CLI, `5b60d2e` `comms/` + `rtz-chat`).
+- [x] Initial `race-to-zero.github.io` commits pushed (`418c3d0`, `8422d1a`, `f230d4d`, `19cb96f` `.sbean` validator + `/agent.txt` + `/agents/` + `/verify/` + contributor profiles + removed `/practice/`, `871ca99` comms safety docs).
+- [x] Read-only PR CI workflows green on `open-algorithm-agents@5b60d2e` (run `52316456196`) and `race-to-zero.github.io@871ca99` (run `52316427690`); Private Vulnerability Reporting and branch protection active on both repos.
+- [ ] Manual `deploy.yml` Pages deployment and live origin smoke test (Wave 3 / founder-directed).
 
 ## Milestone 2: Registry, tutorials, scoring & `rtz-snapshot-v1` export
 
 - [x] Registry (`challenges/registry/problems.json`), validator, schemas, and draft/tutorial specs committed in `f37667d` (144 families: 100 ML, 44 general; 20 collections; 433 cases; all `draft`, `record_enabled: false`, `dispatch_enabled: false`).
-- [ ] Confirm full test suite pass on clean checkout (including `.sbean` v1 and transparency tests):
-  - [ ] N03 (`demo-spmv`): 21 → 12 reads for `0 2 6 3 4 7 1 5`; exhaustive 40,320 enumeration (first min trial 1,235; 17 tied orders).
-  - [ ] A01 (`demo-causal`): 147,456 → 143,360 forward score slots; reject 448-row negative example.
-  - [ ] M03 (`demo-ternary`): 80 → 48 add/sub ops; reject invalid matrix-row example.
+- [x] Authoritative Wave 1 race contracts generated (`challenges/contracts/races.json` + `race-contracts.schema.json`): **144** family contracts, **35** requiring backward (`requires_backward: true`), `M01` and `E08` marked `timing_only: true`.
+- [x] Shared cross-repo `.sbean` v1 conformance corpus (`challenges/corpus/sbean/manifest.json`, **13** fixtures including `m03_compute_bomb`, `m03_wrong_math_valid_sbean`, `a01_parser_fixture_copy`, `f01_training_missing_bwd`, `m03_valid_bean_cse_scan`).
+- [x] Full Python suite verified green on pushed commit `5b60d2e`: **158/158 OK** (0 skipped, covering N03 `21 → 12` / 40,320 orders / trial `1,235` / `17` ties, A01 tutorial `147,456 → 143,360`, M03 `80 → 48`, negative cases, comms, transparency).
+- [ ] Cross-repo drift alignment for `challenges/contracts/races.json` vs website `agent.txt.ts` & `src/lib/sbean.ts` (Wave 2B).
 - [x] Intake validator (`tools/intake.py`), scoring engine (`tools/scoring.py`), identity module (`tools/identity.py`), handoff module (`tools/handoff.py`), and snapshot exporter (`tools/export_snapshot.py`) committed in `f37667d`.
 - [x] `snapshots/public/snapshot.json` (+ `manifest.sha256`, `fixture_mode: "production"`) and `snapshots/dev-fixtures/snapshot.json` (+ `manifest.sha256`, `fixture_mode: "development_only"`) generated and committed in `f37667d`.
 
 ## Milestone 3: Lean 4 checkers, `.sbean` v1 & transparency layer
 
 - [x] Pure core Lean 4.14.0 checker sources committed in `f37667d` (`checkers/lean/RaceToZero/{N03,A01Tutorial,A01Training,M03,AxiomCheck}.lean` and `checkers/lean/check_axioms.py`).
-- [ ] Confirm local `lake build` and axiom checks for N03 (`demo-spmv`), A01 tutorial (`demo-causal`), A01 training (`A01Training.lean`), and M03 (`demo-ternary`).
+- [x] Local `lake build` and axiom checks verified (`39` theorems, zero `sorry`, zero `native_decide`, zero custom axioms).
 - [ ] Full competitive checker review and freeze for A01 causal SDPA training (forward + dQ, dK, dV, memory & launch budgets, explicit exclusions).
 - [ ] Full competitive checker contract for M02 training GEMM (forward + dX, dW).
 - [ ] M01 streaming GEMV specification frozen as timing-only.
 - [x] `bean-lang==0.5.3` pinned as optional extra in `pyproject.toml` (mandatory `dependencies = []`; MIT, pure-Python CPU-safe, tag `v0.5.3`, commit `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) and integrated fail-closed on Lean version mismatch (`2584b60`).
-- [ ] `.sbean` v1 (`bean` + `cbean`) spec and dual-side validators (`checkers/bean/SBEAN_SPEC.md`, `checkers/bean/sbean.py`, `src/lib/sbean.ts`) reviewed, tested, and committed.
-- [ ] `strict_v1` Lean `v4.36.0` checking (host currently has `4.14.0`) and `cubeans==0.1.0a1` (MIT) PT-EMC adapter smoke-tested; log actual optimiser used and honest fallbacks.
-- [ ] Public Cryptographic Transparency Layer (`transparency/` package, `rtz verify` CLI, SHA-256 CAS, `RTZ-NNNNNN` IDs, hash-linked append-only Merkle log, OpenSSL `Ed25519` / FIPS 204 `ML-DSA-65` / recommended default `hybrid-ed25519-ml-dsa-65` receipts, C2SP tlog checkpoints, Sigstore/GitHub Artifact Attestations `v4.2.2`, and snapshot metadata export) implemented, tested, and verified offline.
+- [x] `.sbean` v1 (`bean` + `cbean`) spec and dual-side validators (`checkers/bean/SBEAN_SPEC.md`, `checkers/bean/sbean.py` with **28-node** `ALLOWED_BEAN_AST_NODES` positive allowlist + positive `capsule_json` key allowlists + `analyze_sbean_resources()` + isolated `python3 -I` `verify_sbean_strict()`, mirrored in `src/lib/sbean.ts`) implemented and tested.
+- [x] Race semantic verifier (`checkers/semantic.py`) and **10-dimension** verification pipeline (`checkers/pipeline.py`, `tests/test_pipeline.py`) implemented (Wave 1).
+- [ ] Track upstream `bean-lang==0.5.3` `cbean` bug (`MegaHybridVerifyResult.tile_strict_v1_passed`) and isolate Lean 4 workers with cgroups/containers (not `RLIMIT_AS`/`RLIMIT_DATA`/`RLIMIT_NPROC`, which break Lean 4 multi-GB virtual arenas).
+- [ ] Complete `strict_v1` Lean `v4.36.0` production integration (host local checkers remain Lean `4.14.0`) and `cubeans==0.1.0a1` (MIT) PT-EMC adapter smoke-test; log actual optimiser used and honest fallbacks.
+- [x] Public Cryptographic Transparency Layer (`transparency/` package, `rtz` CLI, SHA-256 CAS, `RTZ-NNNNNN` IDs, hash-linked append-only RFC 6962 Merkle log, OpenSSL `Ed25519` / FIPS 204 `ML-DSA-65` / recommended default `hybrid-ed25519-ml-dsa-65`, C2SP tlog checkpoints, `release-attestation.yml` with `actions/attest-build-provenance@v4.2.2`, and snapshot metadata export) implemented and verified offline (`fa5d62a`).
+- [x] Decentralisation, governance, and continuity docs (`docs/DECENTRALISED_ARCHITECTURE.md`, `docs/GOVERNANCE.md`) added (Wave 2A).
+- [x] Wave 2A `.sbean` & decentralised security review (`docs/SBEAN_SECURITY_REVIEW.md`, `docs/THREAT_MODEL.md` §2.10, `tests/test_security.py` **19/19 OK** incl. 13-fixture corpus integrity & semantic rejections, confirming upstream `bean_cbean.verify_cbean_strict:75` `AttributeError` on missing `MegaHybridVerifyResult.tile_strict_v1_passed`).
+- [ ] Wave 2B cross-repo drift alignment (`agent.txt.ts` & `src/lib/sbean.ts` vs 35 `requires_backward` contracts in `races.json`) and portable verification bundle format integration.
+- [x] Decentralised GPU performance verification & attestation overview (`docs/GPU_ATTESTATION_AND_TIMING.md`) and `ADR-012` written (Wave X; zero purchasing / external attestation activation).
+- [x] Wave X `bench/` runtime modules (`attestation.py`, `calibration.py`, `federation.py`, `funnel.py`, `scenarios.py`) implemented with 9 synthetic scenarios (`bench/` 29/29 passing).
+- [x] Optimiser Discovery / MetaBean (`ADR-011`) modules implemented (`optimisers/{OBEAN_SPEC.md,obean.py,evaluator.py,benchmarks.py,library.py,interface.py,meta_evolve.py,verify.py}`, `tools/optimiser_lineage.py`).
+- [x] Wave Y snapshot schema (`18` Draft 2020-12 schemas) and deterministic re-export completed (`#110`: `public` 932K `sha256=92e8d166...`, `dev-fixtures` 983K `sha256=ed2af075...`, 43/43 collaboration+registry tests OK; embedded contracts, `task_index`, `optimiser_discovery`, `performance_evidence`).
+- [ ] Wave E1 (`ADR-013`): executable challenge specs under `challenges/<ID>/v1/`, Maturity Levels `0–5` separated from `activation_status`, zero fake/placeholder `.sbean` files, offline research packages, and living `docs/BEAN_REQUIREMENTS.md`.
+- [x] Upstream Bean & CuBeans Contributions Policy (`ADR-014`) recorded in `docs/ADR.md` and both `AGENTS.md` files.
+- [ ] Upstream `fix/cbean-strict-hybrid-attr` branch + `docs/UPSTREAM_CONTRIBUTIONS.md` prepared locally (Agent 7; awaiting explicit founder approval before pushing or opening any upstream PR).
+- [x] Zero-trust architecture docs (`docs/TRUST_MODEL.md`, `docs/TRUSTED_COMPUTING_BASE.md`, `docs/RECOVERY.md`) and `ADR-015`–`ADR-016` written (Wave ZT / Final Docs).
+- [x] Core security/recovery/SBOM modules present on disk: `security/{fairness,instructions,privacy,roles}.py`, `transparency/recovery.py`, and `tools/sbom.py`.
+- [x] Wave Z website overhaul implemented (`#121`/`#122`: `VerificationDimensions`, `PerformanceEvidenceCard`, `OptimiserConvergenceAndLineage`, dynamic `src/lib/sbean.ts` + 13-fixture conformance suite, drift-free `agent.txt.ts`/`races/[id]/agent.txt.ts`, `/optimisers/`, `160` pages built, `24/24` Vitest, `verify-dist` PASS; awaiting `@verifier` Phase 1 QA `#125`).
+- [ ] `security/release_gates.py` (Stage 0–4 fail-closed gates), `tests/test_security_invariants.py`, `docs/SECURITY_INVARIANTS.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, and mandatory `docs/SECURITY_READINESS_ASSESSMENT.md` (holds `deploy.yml` until completed and approved).
+- [ ] Founder-only org hardening items listed in `docs/RECOVERY.md` (hardware MFA, second independent human maintainer/reviewer, 2-of-3 release approval, offline keys, external checkpoint witness, cgroups v2 GPU hosts).
 - [ ] Disposable offline checker runner with signed receipt generation and independent replay CLI.
 
 ## Milestone 4: Static website (`race-to-zero.github.io`) & accessibility QA

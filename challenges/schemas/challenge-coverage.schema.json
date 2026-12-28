@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/challenge-coverage.schema.json",
+  "title": "Race to Zero 144-Family Coverage & Maturity Matrix (rtz-challenge-coverage-v1)",
+  "description": "Honest, deterministically generated coverage audit across all 144 proposed families and 433 workload cases, separating maturity_level (0..5) from operational activation_status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_registry_sha256",
+    "source_contracts_sha256",
+    "family_count",
+    "total_case_count",
+    "maturity_rubric",
+    "schema_notes",
+    "summary",
+    "families"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-challenge-coverage-v1"
+    },
+    "source_registry_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_contracts_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "family_count": {
+      "type": "integer",
+      "const": 144
+    },
+    "total_case_count": {
+      "type": "integer",
+      "const": 433
+    },
+    "maturity_rubric": {
+      "type": "object",
+      "minProperties": 6,
+      "maxProperties": 6,
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "schema_notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by_maturity_level",
+        "by_domain",
+        "counts"
+      ],
+      "properties": {
+        "by_maturity_level": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "by_domain": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "families": {
+      "type": "array",
+      "minItems": 144,
+      "maxItems": 144,
+      "items": {
+        "$ref": "#/$defs/coverage_entry"
+      }
+    }
+  },
+  "$defs": {
+    "coverage_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "race_id",
+        "family",
+        "title",
+        "domain",
+        "case_count",
+        "math_specified",
+        "bean_expressible",
+        "upstream_bean_exists",
+        "upstream_cubeans_exists",
+        "reference_sbean_exists",
+        "baseline_exists",
+        "requires_backward",
+        "backward_supported",
+        "contract_formalisable",
+        "cost_independently_verifiable",
+        "missing_primitives",
+        "maturity_level",
+        "maturity_label",
+        "activation_status",
+        "notes"
+      ],
+      "properties": {
+        "race_id": {
+          "type": "string",
+          "pattern": "^[A-Z][0-9]{2}$"
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "ml",
+            "general"
+          ]
+        },
+        "case_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "math_specified": {
+          "type": "boolean"
+        },
+        "bean_expressible": {
+          "type": "boolean"
+        },
+        "upstream_bean_exists": {
+          "type": "boolean"
+        },
+        "upstream_cubeans_exists": {
+          "type": "boolean"
+        },
+        "reference_sbean_exists": {
+          "type": "boolean"
+        },
+        "baseline_exists": {
+          "type": "boolean"
+        },
+        "requires_backward": {
+          "type": "boolean"
+        },
+        "backward_supported": {
+          "type": "boolean"
+        },
+        "contract_formalisable": {
+          "type": "boolean"
+        },
+        "cost_independently_verifiable": {
+          "type": "boolean"
+        },
+        "missing_primitives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "maturity_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "maturity_label": {
+          "type": "string",
+          "enum": [
+            "PROPOSED",
+            "SPECIFIED",
+            "EXECUTABLE",
+            "FORMALISED",
+            "COMPETITION_READY",
+            "INDEPENDENTLY_REPRODUCED"
+          ]
+        },
+        "activation_status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "review",
+            "open",
+            "timing_only",
+            "retired"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

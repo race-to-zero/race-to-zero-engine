@@ -14,13 +14,17 @@ import unittest
 from unittest import mock
 
 from checkers.bean import (
+    ALLOWED_BEAN_AST_NODES,
+    EXPLICITLY_REJECTED_BEAN_AST_NODES,
     MAX_SBEAN_BYTES,
     SAMPLE_SBEAN_BEAN,
     SAMPLE_SBEAN_CBEAN,
     AdapterLimits,
     AdapterRejectionError,
     SBeanError,
+    analyze_sbean_resources,
     canonical_sbean_sha256,
+    get_training_races_requiring_bwd,
     load_upstream_pins,
     lower_plan,
     parse_bounded_json,
@@ -588,12 +592,20 @@ class TestSBeanV1(unittest.TestCase):
                 self.assertFalse(res.compilation_is_proof)
                 self.assertEqual(res.sha256, doc.sha256)
 
-                strict = verify_sbean_strict(sample)
-                self.assertEqual(strict["status"], "unavailable")
-                self.assertFalse(strict["verified"])
+                strict = verify_sbean_strict(sample, bean_lean_dir="/nonexistent/bean/lean")
+                self.assertIn(strict["status"], ("unavailable", "failed"))
+                if strict["status"] == "unavailable":
+                    self.assertFalse(strict["verified"])
                 self.assertFalse(strict["downgraded"])
-                self.assertFalse(strict["proof_verified"])
                 self.assertFalse(strict["compilation_is_proof"])
+
+                # Force missing elan toolchain -> must return status="unavailable".
+                with mock.patch("checkers.bean.sbean._check_elan_toolchain_installed", return_value=False):
+                    unavail = verify_sbean_strict(sample)
+                    self.assertEqual(unavail["status"], "unavailable")
+                    self.assertFalse(unavail["verified"])
+                    self.assertFalse(unavail["downgraded"])
+                    self.assertIn("elan toolchain", unavail["reason"])
 
         # Adapter accepts validated .sbean filename and rejects raw .bean/.cbean/.gbean.
         validate_raw_upload_name("candidate.sbean")
@@ -790,6 +802,242 @@ class TestSBeanV1(unittest.TestCase):
             )
             self.assertNotEqual(proc.returncode, 0)
             self.assertFalse(json.loads(proc.stdout)["valid"])
+
+    def test_contracts_integration_positive_allowlist_and_resource_bounds(self) -> None:
+        from dataclasses import dataclass as _dc
+        from challenges.contracts import training_races_requiring_backward
+        from checkers.bean.sbean import _walk_bean_ast
+
+        self.assertEqual(get_training_races_requiring_bwd(), training_races_requiring_backward())
+        self.assertIn("F01", get_training_races_requiring_bwd())
+        self.assertIn("A01", get_training_races_requiring_bwd())
+        self.assertIn("M02", get_training_races_requiring_bwd())
+        self.assertIn("C08", get_training_races_requiring_bwd())
+        self.assertNotIn("M03", get_training_races_requiring_bwd())
+
+        # Positive allowlist excludes dangerous and unreviewed AST node classes.
+        for bad_node in ("OracleDecl", "OracleCallExpr", "AssumeClause", "RandExpr", "AbsentExpr"):
+            self.assertIn(bad_node, EXPLICITLY_REJECTED_BEAN_AST_NODES)
+            self.assertNotIn(bad_node, ALLOWED_BEAN_AST_NODES)
+        self.assertNotIn("WhileTileStmt", ALLOWED_BEAN_AST_NODES)
+        self.assertNotIn("SortExpr", ALLOWED_BEAN_AST_NODES)
+
+        @_dc
+        class FakeUnapprovedNode:
+            x: int = 1
+
+        with self.assertRaises(SBeanError):
+            _walk_bean_ast(FakeUnapprovedNode(), max_depth=16, max_ast_nodes=2048)
+
+        # Unapproved key in cbean metadata rejected by positive allowlist.
+        unknown_meta = _mutate_cbean_json(lambda d: d["metadata"].update({"arbitrary_extra": 1}))
+        with self.assertRaises(SBeanError):
+            validate_sbean(unknown_meta)
+
+        # Unbounded symbolic loop dim Z fails closed in analyze_sbean_resources().
+        unbounded_loop = """\
+#@sbean version=1
+#@kind bean
+#@race M03
+#@spec_version 1
+#@parent none
+bean unbounded_z(x: i32[B, 32]) -> (y: i32[B, 16]) {
+  par p in 0..B {
+    for t in 0..Z {
+      let v = x[p, 0]
+      y[p, 0] := v
+    }
+  }
+}
+"""
+        res_unbounded = analyze_sbean_resources(unbounded_loop)
+        self.assertFalse(res_unbounded["within_limits"])
+        self.assertIn("Z", res_unbounded["unbounded_symbols"])
+        with self.assertRaises(SBeanError):
+            validate_sbean(unbounded_loop)
+
+        # Verify invalid .sbean returns status="failed" in verify_sbean_strict.
+        bad_strict = verify_sbean_strict(unknown_meta)
+        self.assertEqual(bad_strict["status"], "failed")
+        self.assertFalse(bad_strict["verified"])
+        self.assertFalse(bad_strict["downgraded"])
+
+    def test_shared_conformance_corpus_manifest(self) -> None:
+        corpus_dir = REPO_ROOT / "challenges" / "corpus" / "sbean"
+        manifest = json.loads((corpus_dir / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], "rtz-sbean-corpus-v1")
+        fixtures = manifest["fixtures"]
+        self.assertGreaterEqual(len(fixtures), 13)
+
+        for entry in fixtures:
+            fname = entry["file"]
+            raw = (corpus_dir / fname).read_text(encoding="utf-8")
+            limits_override = entry.get("limits_override")
+            with self.subTest(fixture=fname):
+                self.assertEqual(canonical_sbean_sha256(raw), entry["sha256"])
+                if entry["expected_static_sbean"] == "pass":
+                    res = validate_sbean(raw, limits=limits_override)
+                    self.assertTrue(res.valid)
+                    self.assertEqual(res.kind, entry["kind"])
+                    self.assertEqual(res.race, entry["race"])
+                    self.assertFalse(res.proof_verified)
+                    self.assertFalse(res.compilation_is_proof)
+                    if entry["expected_resource_check"] == "pass":
+                        self.assertIsNotNone(res.resource_analysis)
+                        self.assertTrue(res.resource_analysis["within_limits"])  # type: ignore[index]
+                else:
+                    with self.assertRaises(SBeanError) as ctx:
+                        validate_sbean(raw, limits=limits_override)
+                    needle = entry["expected_error_substring"]
+                    if needle:
+                        self.assertIn(needle.lower(), str(ctx.exception).lower())
+                    if entry["expected_resource_check"] == "fail":
+                        rep = analyze_sbean_resources(raw, limits=limits_override)
+                        self.assertFalse(rep["within_limits"])
+                        # Also verify pure-stdlib fallback catches the compute bomb!
+                        with mock.patch.dict(sys.modules, {"bean_ast": None}):
+                            rep_stdlib = analyze_sbean_resources(raw, limits=limits_override)
+                            self.assertFalse(rep_stdlib["within_limits"])
+
+    def test_verify_sbean_strict_isolated_subprocess_fail_closed(self) -> None:
+        import importlib.util
+
+        has_bean = importlib.util.find_spec("bean_ast") is not None
+        expected_status = "failed" if has_bean else "unavailable"
+        # When preconditions are met, verify_sbean_strict runs an isolated worker and
+        # rejects invalid / failed / tampered output without ever claiming verified.
+        with mock.patch("checkers.bean.sbean._check_elan_toolchain_installed", return_value=True), \
+             mock.patch("checkers.bean.sbean._resolve_bean_lean_dir", return_value=Path("/tmp")):
+            fake_proc = subprocess.CompletedProcess(
+                args=[],
+                returncode=0,
+                stdout=json.dumps({
+                    "ok": True,
+                    "sbean_sha256": "0" * 64,  # digest mismatch!
+                    "mode": "ml",
+                    "theorem_name": "BeanCert.strict_ml_correct",
+                    "axioms": ["propext"],
+                    "error": None,
+                }),
+                stderr="",
+            )
+            with mock.patch("checkers.bean.sbean.subprocess.run", return_value=fake_proc):
+                res = verify_sbean_strict(SAMPLE_SBEAN_BEAN)
+                self.assertEqual(res["status"], expected_status)
+                self.assertFalse(res["verified"])
+                self.assertFalse(res["proof_verified"])
+
+            fake_sorry = subprocess.CompletedProcess(
+                args=[],
+                returncode=0,
+                stdout=json.dumps({
+                    "ok": True,
+                    "sbean_sha256": canonical_sbean_sha256(SAMPLE_SBEAN_BEAN),
+                    "mode": "ml",
+                    "theorem_name": "BeanCert.strict_ml_correct",
+                    "axioms": ["propext", "sorryAx"],  # forbidden axiom!
+                    "error": None,
+                }),
+                stderr="",
+            )
+            with mock.patch("checkers.bean.sbean.subprocess.run", return_value=fake_sorry):
+                res2 = verify_sbean_strict(SAMPLE_SBEAN_BEAN)
+                self.assertEqual(res2["status"], expected_status)
+                self.assertFalse(res2["verified"])
+                self.assertFalse(res2["proof_verified"])
+                self.assertFalse(res2["verified"])
+
+
+class TestExpressivenessBench(unittest.TestCase):
+    def test_expressiveness_tiers_deterministic_and_honest(self) -> None:
+        from search.expressiveness_bench import (
+            DagPlan,
+            format_markdown_report,
+            load_m03_matrix_and_baseline,
+            run_expressiveness_bench,
+            verify_m03_dag,
+        )
+
+        matrix, baseline = load_m03_matrix_and_baseline(REGISTRY_PATH)
+        ok, cost, _ = verify_m03_dag(baseline, matrix)
+        self.assertTrue(ok)
+        self.assertEqual(cost, 80)
+
+        # Wrong output and non-acyclic DAGs must be rejected independently.
+        wrong = DagPlan(ops=baseline.ops, out=(0,) + baseline.out[1:])
+        bad_ok, _, _ = verify_m03_dag(wrong, matrix)
+        self.assertFalse(bad_ok)
+        cyclic = DagPlan(ops=(("add", 0, 32),), out=baseline.out)
+        cyc_ok, _, _ = verify_m03_dag(cyclic, matrix)
+        self.assertFalse(cyc_ok)
+
+        r1 = run_expressiveness_bench(seed=42, budget=40, registry_path=REGISTRY_PATH)
+        r2 = run_expressiveness_bench(seed=42, budget=40, registry_path=REGISTRY_PATH)
+        self.assertEqual(r1["execution_device"], "cpu_only")
+        self.assertFalse(r1["gpu_time_claimed"])
+        self.assertEqual(r1["baseline_cost"], 80)
+
+        by_tier_1 = {t["tier"]: t for t in r1["tiers"]}
+        by_tier_2 = {t["tier"]: t for t in r2["tiers"]}
+        self.assertEqual(
+            set(by_tier_1.keys()),
+            {
+                "restricted_template",
+                "sbean_cse_straightline",
+                "sbean_expressive_factoring",
+                "upstream_cubeans_probe",
+            },
+        )
+
+        # Deterministic discrete metrics for fixed seed.
+        for name in ("restricted_template", "sbean_cse_straightline", "sbean_expressive_factoring"):
+            t1, t2 = by_tier_1[name], by_tier_2[name]
+            self.assertEqual(t1["best_verified_cost"], t2["best_verified_cost"])
+            self.assertEqual(t1["strict_improvements"], t2["strict_improvements"])
+            self.assertEqual(t1["search_diversity"], t2["search_diversity"])
+            self.assertEqual(
+                t1["previously_inaccessible_discoveries"],
+                t2["previously_inaccessible_discoveries"],
+            )
+            self.assertEqual(t1["valid_candidate_ratio"], 1.0)
+
+        # Tier A preserves negative result at theoretical row-private minimum (80).
+        ta = by_tier_1["restricted_template"]
+        self.assertEqual(ta["best_verified_cost"], 80)
+        self.assertEqual(ta["strict_improvements"], 0)
+        self.assertTrue(ta["negative_result"])
+        self.assertEqual(ta["previously_inaccessible_discoveries"], 0)
+
+        # Tier B strictly beats Tier A; Tier C reaches <= Tier B.
+        tb = by_tier_1["sbean_cse_straightline"]
+        tc = by_tier_1["sbean_expressive_factoring"]
+        self.assertLess(tb["best_verified_cost"], ta["best_verified_cost"])
+        self.assertGreater(tb["previously_inaccessible_discoveries"], 0)
+        self.assertLessEqual(tc["best_verified_cost"], tb["best_verified_cost"])
+        self.assertGreater(tc["previously_inaccessible_discoveries"], 0)
+
+        # Tier D honestly reports unavailable without fabricating gains.
+        td = by_tier_1["upstream_cubeans_probe"]
+        self.assertEqual(td["status"], "unavailable")
+        self.assertFalse(td["pt_emc_available"])
+        self.assertIsNone(td["best_verified_cost"])
+
+        md = format_markdown_report(r1)
+        self.assertIn("restricted_template", md)
+        self.assertIn("sbean_expressive_factoring", md)
+        self.assertIn("unavailable", md)
+
+    def test_expressiveness_bench_cli(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "search.expressiveness_bench", "--seed", "42", "--budget", "40", "--json"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["schema_version"], "rtz-expressiveness-bench-v1")
+        self.assertEqual(len(payload["tiers"]), 4)
 
 
 if __name__ == "__main__":

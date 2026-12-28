@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "M01"
+version = "v1"
+title = "Streaming GEMV for decoding"
+domain = "ml"
+family = "Matrix kernels"
+activation_status = "draft"
+maturity_level = 1
+maturity_label = "SPECIFIED"
+target_maturity_level = 2
+blockers = ["proposed_work_unit is null: TIMING ONLY — ineligible for proved work records until a non-trivial modelled block-transfer metric exists.", "Missing BF16 tolerances, accumulation policy, fixed workspace cap, PRNG seeds, and L2 weight-rotation harness verification.", "Missing pinned PyTorch/CUDA/CuBeans references and approved isolated GPU paired measurements (10 warm-ups, 30 paired blocks).", "gpu-mode/reference-kernels (gm) uses the June 9 Researcher Reciprocity License — legal/founder review required before any asset reuse."]
+
+[spec]
+task = "Search row groups, lane mapping, reduction layout and load width under a fixed workspace."
+required_result = "BF16 row-major weights, one vector, matched accumulation and output policy. Rotate weights beyond L2."
+contract_ref = "challenges/contracts/races.json#/races/M01"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "bf16_io_fp32_accum_pending_freeze"
+exact_arithmetic = false
+error_bound = "pending_review (rtol/atol not yet frozen)"
+requires_backward = false
+required_gradients = []
+notes = "Timing-only race (proposed_work_unit is null); L2 weight rotation mandatory for every timed call."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["cbean", "bean"]
+rationale = "Timing-only streaming GEMV schedule search prefers CuBeans/cbean capsules; Bean source allowed under workspace cap."
+
+[cost_metric]
+unit = ""
+direction = "none"
+timing_only = true
+description = "Timing only until a non-trivial modelled work metric is approved; ineligible for work records."
+
+[verification]
+semantic_verifier_status = "unimplemented"
+lean_checker_module = ""
+unproved_obligations = ["No pinned Lean semantic checker or soundness proof exists for this family yet.", "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.", "Timing-only: proposed_work_unit is null, so no work-metric record eligibility exists.", "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = true
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = ""
+baseline_spec = ""
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = ""

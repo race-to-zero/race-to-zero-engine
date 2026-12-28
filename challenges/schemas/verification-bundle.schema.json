@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/verification-bundle.schema.json",
+  "title": "Race to Zero Portable Offline Verification Bundle (v1)",
+  "description": "Self-contained, content-addressed verification bundle enabling any third party to independently replay a Race to Zero submission offline. Never carries executable proof scripts, plugins, or a collapsed single 'verified' boolean.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_sha256",
+    "discovery_id",
+    "parent_discovery_id",
+    "canonical_submission",
+    "race_specification",
+    "checker",
+    "formal_proof_evidence",
+    "declared_assumptions",
+    "derived_cost",
+    "verification_dimensions",
+    "reproduction_instructions",
+    "provenance_attestations",
+    "signatures"
+  ],
+  "$defs": {
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dim_status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "proved",
+        "failed",
+        "pending",
+        "unavailable",
+        "not_applicable",
+        "unimplemented"
+      ]
+    },
+    "dimension_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "label", "method", "evidence", "detail"],
+      "properties": {
+        "status": { "$ref": "#/$defs/dim_status" },
+        "label": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "string" },
+        "detail": { "type": "string" }
+      }
+    },
+    "sig_leg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_id", "sig_b64"],
+      "properties": {
+        "algorithm": { "type": "string", "enum": ["Ed25519", "ML-DSA-65"] },
+        "key_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "sig_b64": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": "rtz-verification-bundle-v1" },
+    "bundle_sha256": { "$ref": "#/$defs/sha256_hex" },
+    "discovery_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "parent_discovery_id": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "canonical_submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "content_utf8", "sha256"],
+      "properties": {
+        "format": { "type": "string", "enum": ["sbean"] },
+        "content_utf8": { "type": "string", "maxLength": 32768 },
+        "sha256": { "$ref": "#/$defs/sha256_hex" }
+      }
+    },
+    "race_specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["race_id", "spec_version", "spec_sha256", "contract"],
+      "properties": {
+        "race_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "spec_version": { "type": "integer", "minimum": 1 },
+        "spec_sha256": { "$ref": "#/$defs/sha256_hex" },
+        "contract": { "type": ["object", "null"] }
+      }
+    },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "version",
+        "lean_toolchain_version",
+        "bean_toolchain_version",
+        "bean_commit_pin"
+      ],
+      "properties": {
+        "identity": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "lean_toolchain_version": { "type": ["string", "null"] },
+        "bean_toolchain_version": { "type": "string", "minLength": 1 },
+        "bean_commit_pin": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "formal_proof_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "parser_mode",
+        "theorems",
+        "axioms",
+        "unproved_obligations",
+        "proof_payload_sha256"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/dim_status" },
+        "parser_mode": { "type": "string", "minLength": 1 },
+        "theorems": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "axioms": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "unproved_obligations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "proof_payload_sha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256_hex" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "declared_assumptions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "derived_cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "incumbent_cost", "strict_reduction", "savings_pct"],
+      "properties": {
+        "value": { "type": ["integer", "null"], "minimum": 0 },
+        "unit": { "type": ["string", "null"] },
+        "incumbent_cost": { "type": ["integer", "null"], "minimum": 0 },
+        "strict_reduction": { "type": ["boolean", "null"] },
+        "savings_pct": { "type": ["number", "null"] }
+      }
+    },
+    "verification_dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format_and_syntax",
+        "structural_safety",
+        "resource_boundedness",
+        "mathematical_correctness",
+        "gradient_correctness",
+        "numerical_correctness",
+        "computational_cost_correctness",
+        "compiler_and_lowering_correctness",
+        "empirical_performance",
+        "independent_reproduction"
+      ],
+      "properties": {
+        "format_and_syntax": { "$ref": "#/$defs/dimension_entry" },
+        "structural_safety": { "$ref": "#/$defs/dimension_entry" },
+        "resource_boundedness": { "$ref": "#/$defs/dimension_entry" },
+        "mathematical_correctness": { "$ref": "#/$defs/dimension_entry" },
+        "gradient_correctness": { "$ref": "#/$defs/dimension_entry" },
+        "numerical_correctness": { "$ref": "#/$defs/dimension_entry" },
+        "computational_cost_correctness": { "$ref": "#/$defs/dimension_entry" },
+        "compiler_and_lowering_correctness": { "$ref": "#/$defs/dimension_entry" },
+        "empirical_performance": { "$ref": "#/$defs/dimension_entry" },
+        "independent_reproduction": { "$ref": "#/$defs/dimension_entry" }
+      }
+    },
+    "reproduction_instructions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "provenance_attestations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "reference"],
+        "properties": {
+          "kind": { "type": "string", "minLength": 1 },
+          "reference": { "type": "string", "minLength": 1 },
+          "sha256": {
+            "oneOf": [
+              { "$ref": "#/$defs/sha256_hex" },
+              { "type": "null" }
+            ]
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["algorithm", "payload_sha256"],
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "enum": ["Ed25519", "ML-DSA-65", "hybrid-ed25519-ml-dsa-65"]
+          },
+          "payload_sha256": { "$ref": "#/$defs/sha256_hex" },
+          "key_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "sig_b64": { "type": "string", "minLength": 1 },
+          "signatures": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "$ref": "#/$defs/sig_leg" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/optimiser-benchmark.schema.json",
+  "title": "Race to Zero Optimiser Benchmark Spec & Evaluation Report (rtz-optimiser-benchmark-v1)",
+  "description": "Strict schema for frozen CPU-evaluable optimiser benchmark metadata and paired evaluation summaries. Hidden shifts, rotations, and optima are excluded from serialized specs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "suite_digest",
+    "budget_evals",
+    "wall_budget_s",
+    "seeds",
+    "tasks",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-optimiser-benchmark-v1"
+    },
+    "suite_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "budget_evals": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "wall_budget_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "seeds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/task_metadata"
+      }
+    },
+    "results": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/optimiser_report"
+      }
+    },
+    "paired_deltas": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/paired_delta"
+      }
+    }
+  },
+  "$defs": {
+    "task_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "family",
+        "category",
+        "split",
+        "f_baseline",
+        "f_target",
+        "direction",
+        "is_proxy",
+        "proxy_disclaimer",
+        "spec_sha256"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "continuous",
+            "discrete",
+            "program",
+            "gpu_schedule_proxy",
+            "meta"
+          ]
+        },
+        "split": {
+          "type": "string",
+          "enum": [
+            "dev",
+            "validation",
+            "fresh_confirmation"
+          ]
+        },
+        "f_baseline": {
+          "type": "number"
+        },
+        "f_target": {
+          "type": "number"
+        },
+        "direction": {
+          "type": "string",
+          "const": "minimize"
+        },
+        "is_proxy": {
+          "type": "boolean"
+        },
+        "proxy_disclaimer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spec_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "multi_seed_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "median_nauc",
+        "iqr_nauc",
+        "ci95_low",
+        "ci95_high",
+        "n_seeds"
+      ],
+      "properties": {
+        "median_nauc": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "iqr_nauc": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ci95_low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ci95_high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "n_seeds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "task_seed_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "seed",
+        "best_verified_objective",
+        "f_baseline",
+        "f_target",
+        "final_norm_score",
+        "nauc",
+        "evals_consumed",
+        "evals_to_first_improvement",
+        "valid_proposals",
+        "invalid_proposals",
+        "valid_proposal_rate",
+        "search_diversity",
+        "wall_seconds",
+        "optimiser_overhead_s",
+        "evaluator_overhead_s",
+        "time_to_first_improvement_s",
+        "convergence_curve"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "best_verified_objective": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "f_baseline": {
+          "type": "number"
+        },
+        "f_target": {
+          "type": "number"
+        },
+        "final_norm_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "nauc": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evals_consumed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evals_to_first_improvement": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "valid_proposals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid_proposals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid_proposal_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "search_diversity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "optimiser_overhead_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "evaluator_overhead_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "time_to_first_improvement_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "convergence_curve": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    "optimiser_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optimiser_name",
+        "suite_digest",
+        "budget_evals",
+        "wall_budget_s",
+        "seeds",
+        "per_family_results",
+        "aggregate",
+        "multi_seed_summary",
+        "convergence_curve",
+        "runs"
+      ],
+      "properties": {
+        "optimiser_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "suite_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "budget_evals": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wall_budget_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seeds": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "per_family_results": {
+          "type": "object"
+        },
+        "aggregate": {
+          "type": "object"
+        },
+        "multi_seed_summary": {
+          "$ref": "#/$defs/multi_seed_summary"
+        },
+        "convergence_curve": {
+          "type": "array"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/task_seed_result"
+          }
+        }
+      }
+    },
+    "paired_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "reference",
+        "n_pairs",
+        "median_delta_nauc",
+        "mean_delta_nauc",
+        "ci95_low",
+        "ci95_high",
+        "wins",
+        "ties",
+        "losses"
+      ],
+      "properties": {
+        "candidate": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "n_pairs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "median_delta_nauc": {
+          "type": "number"
+        },
+        "mean_delta_nauc": {
+          "type": "number"
+        },
+        "ci95_low": {
+          "type": "number"
+        },
+        "ci95_high": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ties": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "losses": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

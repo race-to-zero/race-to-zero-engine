@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/obean-optimiser.schema.json",
+  "title": "Race to Zero Safe .obean v1 Optimiser Strategy Payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "strategy_id",
+    "population_size",
+    "elite_count",
+    "num_islands",
+    "migration_interval",
+    "migration_rate",
+    "mutation",
+    "recombination",
+    "acceptance",
+    "schedule",
+    "memory",
+    "diversity",
+    "surrogate",
+    "exploration_split",
+    "restart",
+    "budget_split",
+    "state_budget"
+  ],
+  "properties": {
+    "schema_version": { "const": "rtz-obean-v1" },
+    "strategy_id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+    "description": { "type": "string", "maxLength": 240 },
+    "population_size": { "type": "integer", "minimum": 1, "maximum": 64 },
+    "elite_count": { "type": "integer", "minimum": 1, "maximum": 16 },
+    "num_islands": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "migration_interval": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "migration_rate": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scale", "rate", "swap_count", "adaptive_step", "kind_weights"],
+      "properties": {
+        "scale": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0 },
+        "rate": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "swap_count": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "adaptive_step": { "type": "boolean" },
+        "kind_weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gaussian", "swap", "scramble", "coordinate"],
+          "properties": {
+            "gaussian": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+            "swap": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+            "scramble": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+            "coordinate": { "type": "number", "minimum": 0.0, "maximum": 10.0 }
+          }
+        }
+      }
+    },
+    "recombination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "rate", "blend_alpha", "mode"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "rate": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "blend_alpha": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "mode": { "enum": ["none", "arithmetic", "uniform", "order"] }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "threshold"],
+      "properties": {
+        "kind": { "enum": ["greedy", "metropolis", "threshold", "boltzmann", "archive"] },
+        "threshold": { "type": "number", "minimum": 0.0, "maximum": 1000.0 },
+        "expr": { "type": "string", "maxLength": 160 }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "temp_start", "temp_end", "decay"],
+      "properties": {
+        "kind": { "enum": ["constant", "linear", "exponential", "cosine", "adaptive"] },
+        "temp_start": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 10000.0 },
+        "temp_end": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 10000.0 },
+        "decay": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0 },
+        "cooldown_expr": { "type": "string", "maxLength": 160 }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["momentum", "history_window", "covariance_adapt", "step_adapt_rate", "target_accept_rate"],
+      "properties": {
+        "momentum": { "type": "number", "minimum": 0.0, "maximum": 0.99 },
+        "history_window": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "covariance_adapt": { "type": "boolean" },
+        "step_adapt_rate": { "type": "number", "minimum": 0.0, "maximum": 0.5 },
+        "target_accept_rate": { "type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 1.0 }
+      }
+    },
+    "diversity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["novelty_weight", "archive_bins"],
+      "properties": {
+        "novelty_weight": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "archive_bins": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "surrogate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "blend_weight", "min_samples"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "blend_weight": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "min_samples": { "type": "integer", "minimum": 2, "maximum": 64 }
+      }
+    },
+    "exploration_split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["explore_fraction", "exploit_fraction", "dynamic_shift"],
+      "properties": {
+        "explore_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "exploit_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "dynamic_shift": { "type": "number", "minimum": -1.0, "maximum": 1.0 }
+      }
+    },
+    "restart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stale_steps", "keep_best"],
+      "properties": {
+        "stale_steps": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "keep_best": { "type": "boolean" }
+      }
+    },
+    "budget_split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["warmup_fraction", "search_fraction", "refine_fraction"],
+      "properties": {
+        "warmup_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "search_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "refine_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+      }
+    },
+    "state_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_state_bytes", "max_history_entries"],
+      "properties": {
+        "max_state_bytes": { "type": "integer", "minimum": 256, "maximum": 65536 },
+        "max_history_entries": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "bean_expr_clauses": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "maxLength": 160 }
+    }
+  }
+}

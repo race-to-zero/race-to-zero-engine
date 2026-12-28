@@ -1,0 +1,881 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Race-specific semantic verifiers for Race to Zero.
+
+Every accepted mathematical proof reuses the pinned pure core Lean 4.14.0
+checkers (`RaceToZero.M03`, `RaceToZero.N03`, `RaceToZero.A01Tutorial`,
+`RaceToZero.A01Training`) with ZERO `sorry`, ZERO `native_decide`, and ZERO
+custom axioms.
+
+Fail-closed contract:
+- Static `.sbean` safety validation or Bean compilation NEVER establishes
+  mathematical equivalence.
+- Families without an implemented, proved semantic checker return
+  `status="unimplemented"` and never silently pass.
+- For A01 causal SDPA, tile-plan coverage is kept strictly separate from full
+  attention forward/backward/numerical correctness.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+import re
+from typing import Any
+
+from . import replay as lean_replay
+from .bean import sbean
+
+try:
+    import bean_ast  # type: ignore[import-not-found]
+    _HAS_BEAN_AST = True
+except ImportError:
+    bean_ast = None  # type: ignore[assignment]
+    _HAS_BEAN_AST = False
+
+ALLOWED_LEAN_AXIOMS: frozenset[str] = frozenset({
+    "propext",
+    "Classical.choice",
+    "Quot.sound",
+})
+
+A01_UNPROVED_OBLIGATIONS: tuple[str, ...] = (
+    "exact softmax semantics",
+    "online log-sum-exp numerical stability",
+    "BF16/FP16/FP32 floating-point error bounds",
+    "causal masking semantics",
+    "dQ, dK, dV gradient correctness",
+)
+
+_M03_COPY_FIXTURE_STAGES: frozenset[str] = frozenset({"fwd_copy", "bwd_copy"})
+_COPY_ONLY_ISA_TOKENS: frozenset[str] = frozenset({
+    "enter_par",
+    "load_tensor",
+    "store_out",
+    "end_block",
+    "noop",
+})
+
+_FALLBACK_BEAN_SIG_RE = re.compile(
+    r"^\s*bean\s+[A-Za-z_][A-Za-z0-9_]*\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z0-9_]+)\[([^\]]+)\]\s*\)"
+    r"\s*->\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z0-9_]+)\[([^\]]+)\]\s*\)\s*\{",
+    re.MULTILINE,
+)
+_FALLBACK_PAR_RE = re.compile(r"^\s*par\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+0\.\.[A-Za-z0-9_]+\s*\{$")
+_FALLBACK_LET_IDX_RE = re.compile(
+    r"^\s*let\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]\s*;?\s*$"
+)
+_FALLBACK_LET_BIN_RE = re.compile(
+    r"^\s*let\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*([+-])\s*([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$"
+)
+_FALLBACK_LET_VAR_RE = re.compile(
+    r"^\s*let\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$"
+)
+_FALLBACK_STORE_VAR_RE = re.compile(
+    r"^\s*([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]\s*:?=\s*([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$"
+)
+_FALLBACK_STORE_BIN_RE = re.compile(
+    r"^\s*([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]\s*:?=\s*([A-Za-z_][A-Za-z0-9_]*)\s*([+-])\s*([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$"
+)
+
+
+class SemanticExtractionError(ValueError):
+    """Raised when a candidate program cannot be safely mapped into the race model."""
+
+
+@dataclass(frozen=True)
+class SemanticResult:
+    """Structured result of a race-specific semantic verifier."""
+
+    race_id: str
+    spec_version: int
+    status: str  # "proved" | "passed" | "failed" | "pending" | "unimplemented"
+    math_ok: bool
+    cost_metric: str | None
+    derived_cost: int | None
+    theorem: str | None
+    lean_version: str | None
+    axioms: tuple[str, ...] = ()
+    parser_mode: str = "none"
+    gradient_status: str = "not_applicable"
+    numerical_status: str = "pending"
+    numerical_detail: str = ""
+    unproved_obligations: tuple[str, ...] = ()
+    tile_plan_result: dict[str, Any] | None = None
+    replay_receipt: dict[str, Any] | None = None
+    detail: str = ""
+    extracted_program: dict[str, Any] | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+def _exact_int_from_num(val: Any, label: str) -> int:
+    if isinstance(val, bool):
+        raise SemanticExtractionError(f"{label} cannot be boolean.")
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float) and val.is_integer():
+        return int(val)
+    raise SemanticExtractionError(f"{label} must be an exact integer (got {val!r}).")
+
+
+def _parse_shape_dims(raw_shape: list[str] | str) -> tuple[int, bool]:
+    """Return `(vector_len, is_batched)` for `[B, N]` or `[N]` shapes."""
+    if isinstance(raw_shape, str):
+        dims = [d.strip() for d in raw_shape.split(",") if d.strip()]
+    else:
+        dims = [str(d).strip() for d in raw_shape]
+    if len(dims) == 1 and dims[0].isdigit():
+        return int(dims[0]), False
+    if len(dims) == 2 and dims[1].isdigit():
+        return int(dims[1]), True
+    raise SemanticExtractionError(
+        f"Expected tensor shape [B, N] or [N] with constant integer N, got {dims!r}."
+    )
+
+
+def _resolve_tensor_col(indices: list[Any], par_var: str | None, limit: int, label: str) -> int:
+    if par_var is not None:
+        if len(indices) != 2:
+            raise SemanticExtractionError(f"{label} must index with [{par_var}, const_col].")
+        row_idx, col_idx = indices
+        if _HAS_BEAN_AST and isinstance(row_idx, bean_ast.VarRef):
+            if row_idx.name != par_var:
+                raise SemanticExtractionError(f"{label} row index must be '{par_var}', got '{row_idx.name}'.")
+        elif isinstance(row_idx, str):
+            if row_idx != par_var:
+                raise SemanticExtractionError(f"{label} row index must be '{par_var}', got '{row_idx}'.")
+        else:
+            raise SemanticExtractionError(f"{label} row index must be loop variable '{par_var}'.")
+    else:
+        if len(indices) != 1:
+            raise SemanticExtractionError(f"{label} must index with [const_col].")
+        col_idx = indices[0]
+
+    if _HAS_BEAN_AST and isinstance(col_idx, bean_ast.NumLit):
+        col = _exact_int_from_num(col_idx.value, f"{label} column")
+    elif isinstance(col_idx, str) and col_idx.isdigit():
+        col = int(col_idx)
+    else:
+        raise SemanticExtractionError(f"{label} column index must be a constant integer literal.")
+
+    if col < 0 or col >= limit:
+        raise SemanticExtractionError(f"{label} column index {col} out of bounds [0, {limit}).")
+    return col
+
+
+def _extract_m03_with_bean_ast(body: str) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Extract straight-line M03 add/sub DAG via pinned `bean_ast.parse_bean_source`."""
+    try:
+        prog = bean_ast.parse_bean_source(body)
+    except Exception as exc:
+        raise SemanticExtractionError(f"bean_ast parse failed: {exc}") from exc
+
+    if prog.oracles or prog.assumptions or prog.states:
+        raise SemanticExtractionError("M03 programs must not declare oracles, assumptions, or state.")
+    if len(prog.inputs) != 1 or len(prog.outputs) != 1:
+        raise SemanticExtractionError("M03 requires exactly 1 input tensor and 1 output tensor.")
+
+    in_param = prog.inputs[0]
+    out_param = prog.outputs[0]
+    if in_param.dtype not in ("i32", "i64", "int") or out_param.dtype not in ("i32", "i64", "int"):
+        raise SemanticExtractionError(
+            f"M03 requires integer input/output dtypes (got {in_param.dtype!r} -> {out_param.dtype!r})."
+        )
+    in_len, in_batched = _parse_shape_dims(in_param.shape)
+    out_len, out_batched = _parse_shape_dims(out_param.shape)
+    if in_len != 32 or out_len != 16 or in_batched != out_batched:
+        raise SemanticExtractionError(
+            f"M03 requires shape [B, 32] -> [B, 16] (or [32] -> [16]), "
+            f"got {in_param.shape!r} -> {out_param.shape!r}."
+        )
+
+    par_var: str | None = None
+    stmts: list[Any]
+    if in_batched:
+        if len(prog.body) != 1 or not isinstance(prog.body[0], bean_ast.ParStmt):
+            raise SemanticExtractionError("Batched M03 program must have a single top-level `par` block.")
+        par = prog.body[0]
+        par_var = par.var
+        stmts = list(par.body)
+    else:
+        stmts = list(prog.body)
+
+    env: dict[str, int] = {}
+    ops: list[list[Any]] = []
+    out_map: dict[int, int] = {}
+
+    def _resolve_expr(expr: Any, ctx: str) -> int:
+        if isinstance(expr, bean_ast.VarRef):
+            if expr.name not in env:
+                raise SemanticExtractionError(f"{ctx} references undefined variable '{expr.name}'.")
+            return env[expr.name]
+        if isinstance(expr, bean_ast.IndexExpr):
+            if expr.tensor != in_param.name:
+                raise SemanticExtractionError(
+                    f"{ctx} reads unexpected tensor '{expr.tensor}' (expected '{in_param.name}')."
+                )
+            if expr.transposed:
+                raise SemanticExtractionError(f"{ctx} transposed indexing is forbidden in M03.")
+            return _resolve_tensor_col(expr.indices, par_var, 32, ctx)
+        if isinstance(expr, bean_ast.BinOp):
+            if expr.op not in ("+", "-"):
+                raise SemanticExtractionError(
+                    f"{ctx} uses forbidden operator '{expr.op}'; only '+' and '-' are allowed in M03."
+                )
+            l_reg = _resolve_expr(expr.lhs, f"{ctx}.lhs")
+            r_reg = _resolve_expr(expr.rhs, f"{ctx}.rhs")
+            kind = "add" if expr.op == "+" else "sub"
+            ops.append([kind, l_reg, r_reg])
+            return 32 + len(ops) - 1
+        raise SemanticExtractionError(
+            f"{ctx} contains unsupported AST node {type(expr).__name__} for M03 add/sub DAG."
+        )
+
+    for stmt in stmts:
+        if isinstance(stmt, bean_ast.LetStmt):
+            if len(stmt.targets) != 1:
+                raise SemanticExtractionError("M03 `let` must bind exactly one target variable.")
+            name = stmt.targets[0]
+            if name in env:
+                raise SemanticExtractionError(f"SSA violation: variable '{name}' reassigned.")
+            reg = _resolve_expr(stmt.rhs, f"let {name}")
+            env[name] = reg
+        elif isinstance(stmt, bean_ast.StoreStmt):
+            if stmt.is_atomic:
+                raise SemanticExtractionError("Atomic stores are forbidden in M03.")
+            if stmt.target != out_param.name:
+                raise SemanticExtractionError(
+                    f"Store targets unexpected tensor '{stmt.target}' (expected '{out_param.name}')."
+                )
+            oi = _resolve_tensor_col(stmt.indices, par_var, 16, f"store {stmt.target}")
+            if oi in out_map:
+                raise SemanticExtractionError(f"Duplicate output write to index {oi}.")
+            out_map[oi] = _resolve_expr(stmt.rhs, f"store {stmt.target}[{oi}]")
+        else:
+            raise SemanticExtractionError(
+                f"Unsupported statement {type(stmt).__name__} in M03 straight-line DAG."
+            )
+
+    if len(out_map) != 16:
+        missing = sorted(set(range(16)) - set(out_map.keys()))
+        raise SemanticExtractionError(f"M03 output incomplete; missing indices {missing}.")
+
+    out_list = [out_map[i] for i in range(16)]
+    return {"ops": ops, "out": out_list}, "bean_ast", {
+        "input_dtype": in_param.dtype,
+        "output_dtype": out_param.dtype,
+        "bean_name": prog.name,
+    }
+
+
+def _extract_m03_with_fallback_parser(body: str) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Strict deterministic fallback parser when `bean-lang` is not installed."""
+    m_sig = _FALLBACK_BEAN_SIG_RE.search(body)
+    if not m_sig:
+        raise SemanticExtractionError("Fallback parser could not match M03 bean signature.")
+    in_name, in_dtype, in_shape_raw, out_name, out_dtype, out_shape_raw = m_sig.groups()
+    if in_dtype not in ("i32", "i64", "int") or out_dtype not in ("i32", "i64", "int"):
+        raise SemanticExtractionError(
+            f"M03 requires integer dtypes (got {in_dtype!r} -> {out_dtype!r})."
+        )
+    in_len, in_batched = _parse_shape_dims(in_shape_raw)
+    out_len, out_batched = _parse_shape_dims(out_shape_raw)
+    if in_len != 32 or out_len != 16 or in_batched != out_batched:
+        raise SemanticExtractionError(
+            f"M03 requires shape [B, 32] -> [B, 16] (or [32] -> [16]), "
+            f"got [{in_shape_raw}] -> [{out_shape_raw}]."
+        )
+
+    inner_lines = body[m_sig.end():].splitlines()
+    par_var: str | None = None
+    env: dict[str, int] = {}
+    ops: list[list[Any]] = []
+    out_map: dict[int, int] = {}
+    brace_depth = 1
+
+    for raw_line in inner_lines:
+        line = raw_line.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if line == "}":
+            brace_depth -= 1
+            if brace_depth < 0:
+                raise SemanticExtractionError("Unbalanced closing brace in fallback parser.")
+            continue
+        if in_batched and par_var is None:
+            m_par = _FALLBACK_PAR_RE.match(line)
+            if not m_par:
+                raise SemanticExtractionError(f"Expected `par p in 0..B {{` in M03 body, got {line!r}.")
+            par_var = m_par.group(1)
+            brace_depth += 1
+            continue
+
+        m_idx = _FALLBACK_LET_IDX_RE.match(line)
+        if m_idx:
+            target, tensor, idx_str = m_idx.groups()
+            if target in env:
+                raise SemanticExtractionError(f"SSA violation: variable '{target}' reassigned.")
+            if tensor != in_name:
+                raise SemanticExtractionError(f"Unexpected tensor read '{tensor}'.")
+            parts = [p.strip() for p in idx_str.split(",")]
+            col = _resolve_tensor_col(parts, par_var, 32, f"let {target}")
+            env[target] = col
+            continue
+
+        m_bin = _FALLBACK_LET_BIN_RE.match(line)
+        if m_bin:
+            target, lhs, op_sym, rhs = m_bin.groups()
+            if target in env:
+                raise SemanticExtractionError(f"SSA violation: variable '{target}' reassigned.")
+            if lhs not in env or rhs not in env:
+                raise SemanticExtractionError(f"Undefined operand in '{line}'.")
+            ops.append(["add" if op_sym == "+" else "sub", env[lhs], env[rhs]])
+            env[target] = 32 + len(ops) - 1
+            continue
+
+        m_var = _FALLBACK_LET_VAR_RE.match(line)
+        if m_var:
+            target, src = m_var.groups()
+            if target in env:
+                raise SemanticExtractionError(f"SSA violation: variable '{target}' reassigned.")
+            if src not in env:
+                raise SemanticExtractionError(f"Undefined variable '{src}'.")
+            env[target] = env[src]
+            continue
+
+        m_sbin = _FALLBACK_STORE_BIN_RE.match(line)
+        if m_sbin:
+            target, idx_str, lhs, op_sym, rhs = m_sbin.groups()
+            if target != out_name:
+                raise SemanticExtractionError(f"Unexpected output store target '{target}'.")
+            parts = [p.strip() for p in idx_str.split(",")]
+            oi = _resolve_tensor_col(parts, par_var, 16, f"store {target}")
+            if oi in out_map:
+                raise SemanticExtractionError(f"Duplicate output write to index {oi}.")
+            if lhs not in env or rhs not in env:
+                raise SemanticExtractionError(f"Undefined operand in '{line}'.")
+            ops.append(["add" if op_sym == "+" else "sub", env[lhs], env[rhs]])
+            out_map[oi] = 32 + len(ops) - 1
+            continue
+
+        m_svar = _FALLBACK_STORE_VAR_RE.match(line)
+        if m_svar:
+            target, idx_str, src = m_svar.groups()
+            if target != out_name:
+                raise SemanticExtractionError(f"Unexpected output store target '{target}'.")
+            parts = [p.strip() for p in idx_str.split(",")]
+            oi = _resolve_tensor_col(parts, par_var, 16, f"store {target}")
+            if oi in out_map:
+                raise SemanticExtractionError(f"Duplicate output write to index {oi}.")
+            if src not in env:
+                raise SemanticExtractionError(f"Undefined variable '{src}'.")
+            out_map[oi] = env[src]
+            continue
+
+        raise SemanticExtractionError(f"Unsupported statement in fallback parser: {line!r}.")
+
+    if brace_depth != 0:
+        raise SemanticExtractionError("Unbalanced braces in M03 bean body.")
+    if len(out_map) != 16:
+        missing = sorted(set(range(16)) - set(out_map.keys()))
+        raise SemanticExtractionError(f"M03 output incomplete; missing indices {missing}.")
+
+    return {"ops": ops, "out": [out_map[i] for i in range(16)]}, "stdlib_fallback_parser", {
+        "input_dtype": in_dtype,
+        "output_dtype": out_dtype,
+    }
+
+
+def extract_m03_program_from_sbean(sbean_text: str | bytes) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Extract `(prog_dict, parser_mode, meta)` from an M03 `.sbean` submission."""
+    doc = sbean.parse_sbean(sbean_text)
+    if doc.header.kind != "bean":
+        raise SemanticExtractionError(
+            f"M03 semantic verifier expects #@kind bean, got {doc.header.kind!r}."
+        )
+    if _HAS_BEAN_AST:
+        return _extract_m03_with_bean_ast(doc.body)
+    return _extract_m03_with_fallback_parser(doc.body)
+
+
+def verify_m03_sbean_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+) -> SemanticResult:
+    """Verify M03 exact integer matrix-vector semantics against `RaceToZero.M03`."""
+    try:
+        prog, parser_mode, meta = extract_m03_program_from_sbean(sbean_text)
+    except (sbean.SBeanError, SemanticExtractionError) as exc:
+        return SemanticResult(
+            race_id="M03",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="binary_add_sub_ops",
+            derived_cost=None,
+            theorem="RaceToZero.M03.checkM03_sound",
+            lean_version=None,
+            parser_mode="bean_ast" if _HAS_BEAN_AST else "stdlib_fallback_parser",
+            gradient_status="not_applicable",
+            numerical_status="failed",
+            numerical_detail=str(exc),
+            detail=f"Failed to extract M03 add/sub DAG: {exc}",
+        )
+
+    ops_tuples = [(str(k), int(l), int(r)) for k, l, r in prog["ops"]]
+    out_list = [int(v) for v in prog["out"]]
+    py_ok, py_cost, py_err = lean_replay._m03_eval(ops_tuples, out_list)
+    dtype_note = (
+        f"Exact arbitrary-precision Int semantics verified (declared dtype "
+        f"{meta.get('input_dtype', 'i32')} -> {meta.get('output_dtype', 'i32')}; "
+        f"row L1 norm <= 6, so no i32 overflow for |x_j| <= 2^28, though full i32 "
+        f"range overflow is NOT ruled out by M03.lean)."
+    )
+
+    if not replay_lean:
+        return SemanticResult(
+            race_id="M03",
+            spec_version=1,
+            status="passed" if py_ok else "failed",
+            math_ok=py_ok,
+            cost_metric="binary_add_sub_ops",
+            derived_cost=py_cost if py_ok else None,
+            theorem="RaceToZero.M03.checkM03_sound",
+            lean_version=None,
+            parser_mode=parser_mode,
+            gradient_status="not_applicable",
+            numerical_status="pending" if py_ok else "failed",
+            numerical_detail=(
+                "Lean 4 replay skipped; Python symbolic reference only. " + dtype_note
+                if py_ok else (py_err or "M03 check failed.")
+            ),
+            unproved_obligations=(
+                ("Lean 4.14.0 kernel replay not run (replay_lean=False)",)
+                if py_ok else ()
+            ),
+            detail=(
+                f"Python symbolic check matched m03W ({py_cost} ops); Lean replay skipped."
+                if py_ok else (py_err or "M03 semantic check failed.")
+            ),
+            extracted_program=prog,
+            metadata=meta,
+        )
+
+    payload = {
+        "race_id": "demo-ternary",
+        "spec_version": 1,
+        "parent_id": None,
+        "plan": prog,
+    }
+    receipt = lean_replay.verify_payload_bytes(json.dumps(payload).encode("utf-8"))
+    accepted = bool(receipt.get("accepted"))
+    axioms = tuple(receipt.get("axioms", []))
+    bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+
+    if accepted and not bad_axioms:
+        return SemanticResult(
+            race_id="M03",
+            spec_version=1,
+            status="proved",
+            math_ok=True,
+            cost_metric="binary_add_sub_ops",
+            derived_cost=receipt["cost"],
+            theorem=receipt["theorem"],
+            lean_version=receipt["lean_version"],
+            axioms=axioms,
+            parser_mode=parser_mode,
+            gradient_status="not_applicable",
+            numerical_status="proved",
+            numerical_detail=dtype_note,
+            unproved_obligations=(
+                "finite-width i32 overflow outside |x_j| <= 2^28",
+                "GPU kernel lowering and latency",
+            ),
+            replay_receipt=receipt,
+            detail=(
+                f"Proved exact y = W x for all integer vectors x of length 32 "
+                f"in {receipt['cost']} binary add/sub ops via Lean 4.14.0 "
+                f"(parser={parser_mode})."
+            ),
+            extracted_program=prog,
+            metadata=meta,
+        )
+
+    err_msg = receipt.get("error") or py_err or "Lean 4 rejected M03 program."
+    if bad_axioms:
+        err_msg = f"Disallowed Lean axioms: {bad_axioms}."
+    return SemanticResult(
+        race_id="M03",
+        spec_version=1,
+        status="failed",
+        math_ok=False,
+        cost_metric="binary_add_sub_ops",
+        derived_cost=None,
+        theorem="RaceToZero.M03.checkM03_sound",
+        lean_version=receipt.get("lean_version"),
+        axioms=axioms,
+        parser_mode=parser_mode,
+        gradient_status="not_applicable",
+        numerical_status="failed",
+        numerical_detail=err_msg,
+        replay_receipt=receipt,
+        detail=f"Lean 4.14.0 rejected M03 program: {err_msg}",
+        extracted_program=prog,
+        metadata=meta,
+    )
+
+
+def verify_n03_semantics(
+    submission: dict[str, Any] | list[int] | str | bytes,
+    *,
+    replay_lean: bool = True,
+) -> SemanticResult:
+    """Verify N03 (`demo-spmv`) row-permutation LRU miss count via `RaceToZero.N03`."""
+    try:
+        if isinstance(submission, list):
+            payload: dict[str, Any] = {
+                "race_id": "demo-spmv",
+                "spec_version": 1,
+                "parent_id": None,
+                "plan": {"order": submission},
+            }
+        elif isinstance(submission, dict):
+            payload = submission
+        elif isinstance(submission, (bytes, bytearray)):
+            payload = json.loads(submission.decode("utf-8"))
+        elif isinstance(submission, str):
+            payload = json.loads(submission)
+        else:
+            raise ValueError(f"Unsupported N03 submission type: {type(submission).__name__}.")
+    except Exception as exc:
+        return SemanticResult(
+            race_id="N03",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="lru_block_reads",
+            derived_cost=None,
+            theorem="RaceToZero.N03.checkN03_full_sound",
+            lean_version=None,
+            parser_mode="json_plan",
+            gradient_status="not_applicable",
+            numerical_status="not_applicable",
+            detail=f"Invalid N03 JSON submission: {exc}",
+        )
+
+    if not replay_lean:
+        order = payload.get("plan", {}).get("order") if isinstance(payload.get("plan"), dict) else None
+        if not isinstance(order, list) or not all(type(x) is int and x >= 0 for x in order):
+            return SemanticResult(
+                race_id="N03",
+                spec_version=1,
+                status="failed",
+                math_ok=False,
+                cost_metric="lru_block_reads",
+                derived_cost=None,
+                theorem="RaceToZero.N03.checkN03_full_sound",
+                lean_version=None,
+                parser_mode="json_plan",
+                gradient_status="not_applicable",
+                numerical_status="not_applicable",
+                detail="N03 plan.order must be a list of non-negative integers.",
+            )
+        ok, cost, err = lean_replay._n03_eval(order)
+        return SemanticResult(
+            race_id="N03",
+            spec_version=1,
+            status="passed" if ok else "failed",
+            math_ok=ok,
+            cost_metric="lru_block_reads",
+            derived_cost=cost if ok else None,
+            theorem="RaceToZero.N03.checkN03_full_sound",
+            lean_version=None,
+            parser_mode="json_plan",
+            gradient_status="not_applicable",
+            numerical_status="not_applicable",
+            unproved_obligations=(
+                ("Lean 4.14.0 kernel replay not run (replay_lean=False)",) if ok else ()
+            ),
+            detail=(
+                f"Python LRU check yielded {cost} block reads; Lean replay skipped."
+                if ok else (err or "Invalid N03 permutation.")
+            ),
+        )
+
+    receipt = lean_replay.verify_payload_bytes(json.dumps(payload).encode("utf-8"))
+    accepted = bool(receipt.get("accepted"))
+    axioms = tuple(receipt.get("axioms", []))
+    bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+
+    if accepted and not bad_axioms:
+        return SemanticResult(
+            race_id="N03",
+            spec_version=1,
+            status="proved",
+            math_ok=True,
+            cost_metric="lru_block_reads",
+            derived_cost=receipt["cost"],
+            theorem=receipt["theorem"],
+            lean_version=receipt["lean_version"],
+            axioms=axioms,
+            parser_mode="json_plan",
+            gradient_status="not_applicable",
+            numerical_status="not_applicable",
+            replay_receipt=receipt,
+            detail=(
+                f"Proved valid permutation of 0..7 yielding {receipt['cost']} "
+                f"LRU block reads via Lean 4.14.0."
+            ),
+        )
+
+    err_msg = receipt.get("error") or "Lean 4 rejected N03 permutation."
+    if bad_axioms:
+        err_msg = f"Disallowed Lean axioms: {bad_axioms}."
+    return SemanticResult(
+        race_id="N03",
+        spec_version=1,
+        status="failed",
+        math_ok=False,
+        cost_metric="lru_block_reads",
+        derived_cost=None,
+        theorem="RaceToZero.N03.checkN03_full_sound",
+        lean_version=receipt.get("lean_version"),
+        axioms=axioms,
+        parser_mode="json_plan",
+        gradient_status="not_applicable",
+        numerical_status="not_applicable",
+        replay_receipt=receipt,
+        detail=f"Lean 4.14.0 rejected N03 plan: {err_msg}",
+    )
+
+
+def _extract_cbean_json(body: str) -> dict[str, Any]:
+    marker = "capsule_json <<EOF"
+    if marker not in body:
+        raise SemanticExtractionError("Missing `capsule_json <<EOF` block in .cbean.")
+    after = body.split(marker, 1)[1]
+    if "\nEOF" not in after:
+        raise SemanticExtractionError("Unterminated `capsule_json <<EOF` heredoc.")
+    raw_json = after.split("\nEOF", 1)[0].strip()
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        raise SemanticExtractionError(f"Malformed capsule_json: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise SemanticExtractionError("capsule_json must decode to an object.")
+    return parsed
+
+
+def _is_copy_only_stage(stage: dict[str, Any]) -> bool:
+    stage_id = str(stage.get("stage_id", "")).lower()
+    if stage_id in _M03_COPY_FIXTURE_STAGES or "copy" in stage_id:
+        return True
+    gbean = str(stage.get("gbean_v2_text", ""))
+    for line in gbean.splitlines():
+        s = line.strip()
+        if s.startswith("isa_dict "):
+            tokens = s[len("isa_dict "):].split()
+            op_names = set()
+            for tok in tokens:
+                parts = tok.split(":")
+                if len(parts) >= 2:
+                    op_names.add(parts[1])
+            if op_names and op_names.issubset(_COPY_ONLY_ISA_TOKENS):
+                return True
+    return False
+
+
+def verify_a01_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+    tile_plan: dict[str, Any] | None = None,
+) -> SemanticResult:
+    """Verify A01 causal SDPA `.sbean` submission, rejecting copy/identity fixtures.
+
+    Strictly separates existing tile-plan coverage proofs (`RaceToZero.A01Tutorial`
+    147,456 -> 143,360 slots; `RaceToZero.A01Training` lower-triangle coverage &
+    contraction MAC count) from full causal SDPA attention forward/backward and
+    floating-point numerical correctness, which remain unproved obligations.
+    """
+    tile_result: dict[str, Any] | None = None
+    if tile_plan is not None and replay_lean:
+        tile_result = lean_replay.verify_payload_bytes(json.dumps(tile_plan).encode("utf-8"))
+
+    try:
+        doc = sbean.parse_sbean(sbean_text)
+    except sbean.SBeanError as exc:
+        return SemanticResult(
+            race_id="A01",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="fwd_bwd_scalar_macs",
+            derived_cost=None,
+            theorem=None,
+            lean_version=None,
+            parser_mode="sbean_parser",
+            gradient_status="failed",
+            numerical_status="unimplemented",
+            numerical_detail="Full SDPA floating-point/softmax numerical proof unimplemented.",
+            unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+            tile_plan_result=tile_result,
+            detail=f"Failed to parse A01 .sbean submission: {exc}",
+        )
+
+    if doc.header.kind == "cbean":
+        try:
+            capsule = _extract_cbean_json(doc.body)
+        except SemanticExtractionError as exc:
+            return SemanticResult(
+                race_id="A01",
+                spec_version=1,
+                status="failed",
+                math_ok=False,
+                cost_metric="fwd_bwd_scalar_macs",
+                derived_cost=None,
+                theorem=None,
+                lean_version=None,
+                parser_mode="cbean_json",
+                gradient_status="failed",
+                numerical_status="unimplemented",
+                numerical_detail="Full SDPA numerical proof unimplemented.",
+                unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+                tile_plan_result=tile_result,
+                detail=str(exc),
+            )
+
+        cap_name = str(capsule.get("name", ""))
+        fwd_stages = list((capsule.get("fwd_dag") or {}).get("stages") or [])
+        bwd_stages = list((capsule.get("bwd_dag") or {}).get("stages") or [])
+
+        fwd_copy = (not fwd_stages) or all(_is_copy_only_stage(st) for st in fwd_stages)
+        bwd_copy = (not bwd_stages) or all(_is_copy_only_stage(st) for st in bwd_stages)
+
+        if cap_name == "r2z_safe_pair" or fwd_copy or bwd_copy:
+            reasons: list[str] = []
+            if cap_name == "r2z_safe_pair":
+                reasons.append("Capsule 'r2z_safe_pair' is a parser-safety copy fixture, not causal SDPA.")
+            if fwd_copy:
+                reasons.append("fwd_dag contains copy/identity or empty stages (no QK^T / softmax / PV).")
+            if bwd_copy:
+                reasons.append("bwd_dag contains copy/identity or empty stages (no dQ, dK, dV gradients).")
+            return SemanticResult(
+                race_id="A01",
+                spec_version=1,
+                status="failed",
+                math_ok=False,
+                cost_metric="fwd_bwd_scalar_macs",
+                derived_cost=None,
+                theorem=None,
+                lean_version=(tile_result or {}).get("lean_version"),
+                parser_mode="cbean_json",
+                gradient_status="failed",
+                numerical_status="unimplemented",
+                numerical_detail=(
+                    "Copy fixture cannot satisfy A01 numerical contract; full SDPA "
+                    "softmax/LSE/BF16 error bounds remain unproved."
+                ),
+                unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+                tile_plan_result=tile_result,
+                detail=" ".join(reasons),
+                metadata={
+                    "capsule_name": cap_name,
+                    "fwd_stage_ids": [s.get("stage_id") for s in fwd_stages],
+                    "bwd_stage_ids": [s.get("stage_id") for s in bwd_stages],
+                    "tile_plan_separate_note": (
+                        "Tile-plan coverage proofs (RaceToZero.A01Tutorial 147,456 -> 143,360 "
+                        "and RaceToZero.A01Training) do NOT prove causal SDPA kernel semantics."
+                    ),
+                },
+            )
+
+    # Non-copy A01 kernel semantics prover is not yet implemented: fail closed!
+    return SemanticResult(
+        race_id="A01",
+        spec_version=1,
+        status="unimplemented",
+        math_ok=False,
+        cost_metric="fwd_bwd_scalar_macs",
+        derived_cost=None,
+        theorem=None,
+        lean_version=(tile_result or {}).get("lean_version"),
+        parser_mode="cbean_json" if doc.header.kind == "cbean" else "sbean_bean",
+        gradient_status="unimplemented",
+        numerical_status="unimplemented",
+        numerical_detail=(
+            "Only tile-plan coverage proofs exist in Lean 4.14.0 "
+            "(RaceToZero.A01Tutorial, RaceToZero.A01Training); full causal SDPA "
+            "forward/backward kernel equivalence is not yet proved."
+        ),
+        unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+        tile_plan_result=tile_result,
+        detail=(
+            "Full A01 causal SDPA kernel semantic verifier is unimplemented. "
+            "Tile-plan coverage does not establish attention or gradient correctness."
+        ),
+    )
+
+
+def verify_race_semantics(
+    race_id: str,
+    sbean_or_submission: str | bytes | dict[str, Any] | list[int],
+    *,
+    replay_lean: bool = True,
+    tile_plan: dict[str, Any] | None = None,
+) -> SemanticResult:
+    """Dispatch to race-specific semantic verifier; fail closed for all other families."""
+    norm = str(race_id).strip()
+    if norm in ("M03", "demo-ternary"):
+        if not isinstance(sbean_or_submission, (str, bytes)):
+            return SemanticResult(
+                race_id=norm,
+                spec_version=1,
+                status="failed",
+                math_ok=False,
+                cost_metric="binary_add_sub_ops",
+                derived_cost=None,
+                theorem="RaceToZero.M03.checkM03_sound",
+                lean_version=None,
+                detail="verify_m03_sbean_semantics expects .sbean text or bytes.",
+            )
+        return verify_m03_sbean_semantics(sbean_or_submission, replay_lean=replay_lean)
+
+    if norm in ("N03", "demo-spmv"):
+        return verify_n03_semantics(sbean_or_submission, replay_lean=replay_lean)
+
+    if norm in ("A01", "demo-causal", "a01-training-tile"):
+        if not isinstance(sbean_or_submission, (str, bytes)):
+            return SemanticResult(
+                race_id=norm,
+                spec_version=1,
+                status="unimplemented",
+                math_ok=False,
+                cost_metric="fwd_bwd_scalar_macs",
+                derived_cost=None,
+                theorem=None,
+                lean_version=None,
+                unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+                detail="A01 semantic verifier expects .sbean text/bytes.",
+            )
+        return verify_a01_semantics(
+            sbean_or_submission, replay_lean=replay_lean, tile_plan=tile_plan
+        )
+
+    return SemanticResult(
+        race_id=norm,
+        spec_version=1,
+        status="unimplemented",
+        math_ok=False,
+        cost_metric=None,
+        derived_cost=None,
+        theorem=None,
+        lean_version=None,
+        gradient_status="unimplemented",
+        numerical_status="unimplemented",
+        detail=(
+            f"No semantic verifier implemented for race '{norm}'. "
+            "Fail-closed default prevents silently passing unverified families."
+        ),
+    )

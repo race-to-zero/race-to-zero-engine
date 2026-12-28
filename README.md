@@ -4,6 +4,14 @@
 
 Race to Zero is an open-source competition where anyone can contribute a computational idea—even with just a regular AI chat and no GPU—and every accepted improvement is independently checked.
 
+> **Contributors provide discoveries.**
+> **Independent operators establish performance.**
+> **Everyone can inspect the evidence.**
+
+- **GitHub-only mandatory shared infrastructure:** no central application server, database, hosted scheduler, cloud GPU farm, or blockchain.
+- **Maximum mathematical freedom, minimum execution authority:** expressive bounded `.sbean` / `.obean` programs with zero arbitrary host code execution.
+- **Three independent contribution modes:** Discover (AI/local compute), Verify (CPU proof replay & cost checks), and Benchmark (approved isolated GPU operators), with every receipt and record independently auditable. *(An authenticated benchmark report proves signature and payload integrity only — never independent proof that the measurement actually occurred.)*
+
 **Only a formally proved strict reduction in the frozen work metric earns a record.** Measured GPU speed is tracked separately on matched hardware.
 
 ## Current status

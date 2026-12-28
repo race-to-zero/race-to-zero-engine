@@ -288,9 +288,19 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "m01-gemv-plan.schema.json",
         "m02-gemm-plan.schema.json",
         "race-manifest.schema.json",
+        "race-contracts.schema.json",
         "event-record.schema.json",
         "gpu-job-manifest.schema.json",
         "snapshot.schema.json",
+        "agent-instruction-manifest.schema.json",
+        "challenge-coverage.schema.json",
+        "challenge-package.schema.json",
+        "federated-operator.schema.json",
+        "obean-optimiser.schema.json",
+        "optimiser-benchmark.schema.json",
+        "task-index.schema.json",
+        "verification-bundle.schema.json",
+        "worker-policy.schema.json",
     }
 
     def test_all_schemas_valid_draft_2020_12(self) -> None:
@@ -569,6 +579,22 @@ class TestSchemasAndSpecs(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validate_against_schema(bad_limit, snap_schema)
 
+    def test_snapshot_optional_contract_and_verification_dimensions(self) -> None:
+        snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
+        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json")
+        extended = json.loads(json.dumps(dev_snap))
+        extended["families"][0]["contract"] = {
+            "activation_status": "draft",
+            "requires_backward": True,
+            "semantic_verifier_status": "tile_plan_only",
+        }
+        extended["entries"][0]["verification_dimensions"] = {
+            "format_and_syntax": "pass",
+            "gradient_correctness": "unverified",
+            "empirical_performance": None,
+        }
+        validate_against_schema(extended, snap_schema)
+
     def test_cli_validator_exit_code_and_summary(self) -> None:
         proc = subprocess.run(
             [sys.executable, "-m", "challenges.registry.validator"],
@@ -587,7 +613,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 11",
+            "Schemas validated: 21",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):
@@ -613,6 +639,110 @@ class TestSchemasAndSpecs(unittest.TestCase):
             )
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("FAIL", proc.stderr)
+
+
+class TestRaceContracts(unittest.TestCase):
+    def test_generate_contracts_check_matches_byte_for_byte(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "challenges.contracts.generate_contracts", "--check"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("CONTRACTS CHECK PASS: 144 families, 3 tutorials, 35 training_backward", proc.stdout)
+
+    def test_races_json_validates_against_schema_and_invariants(self) -> None:
+        from challenges.contracts import (
+            DEFAULT_CONTRACTS_PATH,
+            DEFAULT_RESOURCE_LIMITS,
+            VERIFICATION_DIMENSIONS,
+            get_race_contract,
+            load_race_contracts,
+            training_races_requiring_backward,
+        )
+        expected_training_backward = frozenset({
+            "A01", "A02", "A03", "B02", "B03", "B04", "B06", "C01", "C05", "C08",
+            "D01", "D02", "D04", "D07", "D08", "E02", "E04", "E07", "F01", "F02",
+            "F03", "F04", "F05", "M02", "M05", "P01", "P06", "P08", "Q07", "Q08",
+            "R02", "R06", "S04", "V02", "V03",
+        })
+
+        schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "race-contracts.schema.json")
+        doc = load_json_strict(DEFAULT_CONTRACTS_PATH, max_bytes=2_097_152, max_depth=16)
+        validate_against_schema(doc, schema)
+
+        self.assertEqual(doc["schema_version"], "rtz-race-contracts-v1")
+        self.assertEqual(doc["family_count"], 144)
+        self.assertEqual(len(doc["races"]), 144)
+        self.assertEqual(len(doc["tutorials"]), 3)
+        self.assertEqual(doc["training_backward_count"], 35)
+
+        reg = load_registry()
+        reg_ids = {f["id"] for f in reg["families"]}
+        self.assertEqual(set(doc["races"].keys()), reg_ids)
+
+        bwd_ids = training_races_requiring_backward()
+        self.assertEqual(len(bwd_ids), 35)
+        self.assertEqual(bwd_ids, expected_training_backward)
+
+        for section in (doc["races"], doc["tutorials"]):
+            for rid, contract in section.items():
+                self.assertEqual(contract["race_id"], rid)
+                vr = contract["verification_requirements"]
+                self.assertEqual(tuple(vr["dimensions"]), VERIFICATION_DIMENSIONS)
+                self.assertEqual(
+                    set(contract["resource_limits"].keys()),
+                    set(DEFAULT_RESOURCE_LIMITS.keys()),
+                )
+                self.assertTrue(all(v >= 1 for v in contract["resource_limits"].values()))
+
+        for fid, contract in doc["races"].items():
+            self.assertEqual(contract["activation_status"], "draft", f"{fid} must stay draft")
+            if contract["requires_backward"]:
+                self.assertGreater(len(contract["required_gradients"]), 0, fid)
+
+        for tid, contract in doc["tutorials"].items():
+            self.assertEqual(contract["activation_status"], "tutorial", tid)
+
+        # Timing-only families
+        for timing_id in ("M01", "E08"):
+            c = get_race_contract(timing_id)
+            self.assertTrue(c["cost_metric"]["timing_only"])
+            self.assertIsNone(c["cost_metric"]["unit"])
+            self.assertEqual(c["accepted_kinds"], ["cbean", "bean"])
+            self.assertTrue(c["benchmark_requirements"]["timing_only"])
+
+        # A01 honest tile_plan_only status
+        a01 = get_race_contract("A01")
+        self.assertTrue(a01["requires_backward"])
+        self.assertEqual(a01["required_gradients"], ["dQ", "dK", "dV"])
+        self.assertEqual(a01["verification_requirements"]["semantic_verifier_status"], "tile_plan_only")
+        self.assertEqual(a01["verification_requirements"]["lean_checker_module"], "RaceToZero.A01Training")
+        unproved_text = " ".join(a01["verification_requirements"]["unproved_obligations"]).lower()
+        for term in ("softmax", "bf16", "dq", "dk", "dv"):
+            self.assertIn(term, unproved_text)
+
+        # M03 / N03 honest Lean checker mapping with tutorial-only caveat
+        m03 = get_race_contract("M03")
+        self.assertEqual(m03["verification_requirements"]["semantic_verifier_status"], "implemented")
+        self.assertEqual(m03["verification_requirements"]["lean_checker_module"], "RaceToZero.M03")
+        self.assertEqual(DEFAULT_RESOURCE_LIMITS["max_ast_nodes"], 2048)
+        self.assertEqual(m03["resource_limits"]["max_ast_nodes"], 2048)
+        self.assertGreaterEqual(m03["resource_limits"]["max_expanded_ops"], 8192)
+        demo_t = get_race_contract("demo-ternary")
+        self.assertEqual(demo_t["resource_limits"]["max_ast_nodes"], 2048)
+        self.assertGreaterEqual(demo_t["resource_limits"]["max_expanded_ops"], 8192)
+        n03 = get_race_contract("N03")
+        self.assertEqual(n03["verification_requirements"]["semantic_verifier_status"], "implemented")
+        self.assertEqual(n03["verification_requirements"]["lean_checker_module"], "RaceToZero.N03")
+
+        # get_race_contract resolves tutorials and raises KeyError on unknown ID
+        self.assertEqual(get_race_contract("demo-spmv")["activation_status"], "tutorial")
+        self.assertEqual(load_race_contracts()["family_count"], 144)
+        with self.assertRaises(KeyError):
+            get_race_contract("DOES-NOT-EXIST")
 
 
 if __name__ == "__main__":
