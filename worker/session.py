@@ -878,8 +878,11 @@ def run_verify_session(
     snapshot_path: str | Path | None = None,
     state_dir: str | Path = DEFAULT_STATE_DIR,
     offline: bool = True,
+    production_isolation: bool | None = None,
 ) -> dict[str, Any]:
     """Run bounded offline verification on a bundle or `.sbean` targets."""
+    from security import sandbox as rtz_sandbox
+
     eff_policy = policy if policy is not None else build_default_policy()
     assert_policy_allows_mode(eff_policy, "verify")
     assert_paid_backend_allowed(eff_policy, 0.0)
@@ -887,6 +890,32 @@ def run_verify_session(
 
     sdir = Path(state_dir)
     sdir.mkdir(parents=True, exist_ok=True)
+    eff_prod_iso = (
+        rtz_sandbox.is_production_isolation_required()
+        if production_isolation is None
+        else bool(production_isolation)
+    )
+    if eff_prod_iso:
+        caps = rtz_sandbox.probe_sandbox_capabilities()
+        missing_iso: list[str] = []
+        if not caps.get("hard_network_isolation"):
+            missing_iso.append("hard_network_isolation")
+        if not caps.get("hard_fs_isolation"):
+            missing_iso.append("hard_fs_isolation")
+        if not caps.get("hard_cgroup_limits"):
+            missing_iso.append("hard_cgroup_limits")
+        if missing_iso:
+            report = {
+                "command": "verify",
+                "status": "sandbox_unavailable",
+                "production_isolation": True,
+                "missing_isolation": missing_iso,
+                "results": [],
+                "software_pins": pin_check,
+            }
+            _update_status(sdir, {"state": "sandbox_unavailable", "mode": "verify", "last_session": report})
+            return report
+
     budget_s = eff_policy.time_budget_seconds if time_budget_seconds is None else min(
         parse_duration(time_budget_seconds), eff_policy.time_budget_seconds
     )
@@ -1051,6 +1080,7 @@ def run_verify_session(
         "command": "verify",
         "status": overall_status,
         "offline": offline,
+        "production_isolation": eff_prod_iso,
         "replay_lean": replay_lean,
         "strict_bean": strict_bean,
         "targets_checked": len(results),

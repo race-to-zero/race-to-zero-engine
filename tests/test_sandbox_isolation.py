@@ -308,6 +308,9 @@ class TestSandboxLiveIsolation(unittest.TestCase):
 
     def test_live_sandboxed_lean_replay_n03(self) -> None:
         self._require_bwrap()
+        import shutil
+        if not (shutil.which("lake") or (pathlib.Path.home() / ".elan" / "bin" / "lake").is_file()):
+            self.skipTest("Lean 4 toolchain (lake) not installed in this environment")
         n03_payload = b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[0,2,6,3,4,7,1,5]}}'
         rec = replay.verify_payload_bytes(
             n03_payload,
