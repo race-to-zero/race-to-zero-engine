@@ -358,6 +358,123 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(len(proc.comment_revisions), 2)
         self.assertTrue(proc.decisions_for_issue(50)[0].accepted_for_review)
 
+    def test_sbean_intake_positive_and_hostile(self) -> None:
+        from checkers.bean.sbean import SAMPLE_SBEAN_BEAN, SAMPLE_SBEAN_CBEAN
+
+        valid_bean = SAMPLE_SBEAN_BEAN.replace("#@race M03", "#@race A01")
+        valid_cbean = SAMPLE_SBEAN_CBEAN
+
+        # Intake paused rejects even valid .sbean.
+        paused = IntakeProcessor(intake_paused=True)
+        p_res = paused.process_sbean_issue(
+            issue_number=200,
+            author_id=111,
+            handle="alice",
+            revision_utc="2026-12-28T14:00:00Z",
+            raw_sbean=valid_bean,
+        )
+        self.assertFalse(p_res.accepted_for_review)
+        self.assertEqual(p_res.rejection_code, "intake_paused")
+        self.assertEqual(p_res.submission_format, "sbean")
+
+        proc = _open_a01_processor()
+        # Envelope-level rejections (independent of validator internals).
+        for idx, (raw, code) in enumerate([
+            ("\ufeff" + valid_bean, "forbidden_bom"),
+            (valid_bean + "\x00", "control_char"),
+            (valid_bean + "\n" + ("# x\n" * 405), "too_many_lines"),
+            (valid_bean + "\n# " + ("x" * 33_000), "payload_too_large"),
+            (valid_bean + "\n# attach raw.bean", "forbidden_extension"),
+            (valid_bean + "\n# attach raw.cbean", "forbidden_extension"),
+            (valid_bean + "\n# attach cheat.lean", "forbidden_extension"),
+            (valid_bean + "\n# attach kernel.cu", "forbidden_extension"),
+            (valid_bean + "\nagent_name: WREN", "forged_identity_or_verdict"),
+            (valid_bean + "\nowner_id: 999", "forged_identity_or_verdict"),
+        ], start=201):
+            r = proc.process_sbean_issue(
+                issue_number=idx,
+                author_id=111,
+                handle="alice",
+                revision_utc="2026-12-28T14:00:00Z",
+                raw_sbean=raw,
+            )
+            self.assertFalse(r.accepted_for_review, f"Expected rejection {code} on issue {idx}")
+            self.assertEqual(r.rejection_code, code)
+
+        # Raw .bean/.cbean/.lean/.cu files remain rejected on JSON intake too.
+        raw_ext_json = proc.process_issue(
+            issue_number=220,
+            author_id=111,
+            handle="alice",
+            revision_utc="2026-12-28T14:00:00Z",
+            raw_body=json.dumps({"race_id": "A01", "spec_version": 1, "parent_id": None, "plan": {"note": "upload hack.cbean"}}),
+        )
+        self.assertFalse(raw_ext_json.accepted_for_review)
+        self.assertEqual(raw_ext_json.rejection_code, "forbidden_extension")
+
+        # Real positive .sbean (bean) and .sbean (cbean) accepted for manual review.
+        ok_bean = proc.process_sbean_issue(
+            issue_number=231,
+            author_id=111,
+            handle="alice",
+            revision_utc="2026-12-28T14:00:00Z",
+            raw_sbean=valid_bean,
+            require_consent_fields=True,
+            contribution_consent=True,
+            unpaid_ack=True,
+        )
+        self.assertTrue(ok_bean.accepted_for_review, ok_bean.rejection_reason)
+        self.assertEqual(ok_bean.submission_format, "sbean")
+        self.assertEqual(ok_bean.sbean_kind, "bean")
+        self.assertEqual(ok_bean.race_id, "A01")
+
+        ok_cbean = proc.process_sbean_issue(
+            issue_number=232,
+            author_id=111,
+            handle="alice",
+            revision_utc="2026-12-28T14:01:00Z",
+            raw_sbean=valid_cbean,
+        )
+        self.assertTrue(ok_cbean.accepted_for_review, ok_cbean.rejection_reason)
+        self.assertEqual(ok_cbean.sbean_kind, "cbean")
+
+        # Draft race rejected even for syntactically valid .sbean.
+        draft_sbean = valid_bean.replace("#@race A01", "#@race M03")
+        draft_res = proc.process_sbean_issue(
+            issue_number=233,
+            author_id=111,
+            handle="alice",
+            revision_utc="2026-12-28T14:02:00Z",
+            raw_sbean=draft_sbean,
+        )
+        self.assertFalse(draft_res.accepted_for_review)
+        self.assertEqual(draft_res.rejection_code, "unknown_race")
+
+        # Hostile .sbean payloads rejected by authoritative checkers.bean.sbean.
+        missing_bwd = valid_cbean.replace('"bwd_dag":', '"removed_bwd":')
+        dup_capsule_key = valid_cbean.replace(
+            '"version": 1',
+            '"version": 1,\n  "version": 1',
+        )
+        for idx, hostile in enumerate([
+            valid_bean + "\noracle foo",
+            valid_bean + "\nassume bar",
+            valid_cbean + "\nMegaExternNode bad",
+            valid_cbean + "\nprepare_hook init",
+            valid_bean + "\n__asm__ ptx",
+            valid_bean + "\nhttps://evil.example/x",
+            missing_bwd,
+            dup_capsule_key,
+        ], start=240):
+            bad = proc.process_sbean_issue(
+                issue_number=idx,
+                author_id=111,
+                handle="alice",
+                revision_utc="2026-12-28T14:03:00Z",
+                raw_sbean=hostile,
+            )
+            self.assertFalse(bad.accepted_for_review, f"Hostile .sbean #{idx} must be rejected")
+
 
 class HandoffTests(unittest.TestCase):
     def _sample_spec(self, *, parent_entry_id: str = "ent-2", digest: str = "b" * 64) -> HandoffSpec:
@@ -702,6 +819,40 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(handoff_statuses["fix-ho-stale"], "stale")
         self.assertEqual(handoff_statuses["fix-ho-revoked"], "revoked")
         self.assertEqual(handoff_statuses["fix-ho-open"], "open")
+
+        # Transparency block invariants (production empty genesis + dev-fixture Merkle log).
+        self.assertEqual(prod["transparency"]["tree_size"], 0)
+        self.assertEqual(
+            prod["transparency"]["merkle_root_sha256"],
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        )
+        self.assertIsNone(prod["transparency"]["head_event_sha256"])
+        self.assertEqual(prod["transparency"]["checkpoint_format"], "c2sp-tlog-checkpoint-v1")
+        self.assertIn("never independent proof", prod["transparency"]["benchmark_disclaimer"])
+
+        self.assertEqual(dev["transparency"]["tree_size"], len(dev["entries"]))
+        self.assertEqual(len(dev["transparency"]["merkle_root_sha256"]), 64)
+        self.assertNotEqual(
+            dev["transparency"]["merkle_root_sha256"],
+            prod["transparency"]["merkle_root_sha256"],
+        )
+        self.assertEqual(dev["entries"][0]["discovery_id"], "RTZ-000001")
+        self.assertEqual(dev["entries"][1]["parent_content_sha256"], dev["entries"][0]["content_sha256"])
+        self.assertEqual(dev["transparency"]["head_event_sha256"], dev["entries"][-1]["event_sha256"])
+
+        # Agents block invariants (production 0 active/registered; dev fixtures populated).
+        self.assertEqual(prod["agents"], {
+            "active_count": 0,
+            "registered_slots": 0,
+            "max_active_per_owner": 30,
+            "lease_window_minutes": 15,
+            "checkin_interval_minutes": 5,
+            "active_sessions": [],
+            "roster": [],
+        })
+        self.assertEqual(dev["agents"]["active_count"], 1)
+        self.assertEqual(dev["agents"]["registered_slots"], 3)
+        self.assertEqual(len(dev["agents"]["roster"]), 3)
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

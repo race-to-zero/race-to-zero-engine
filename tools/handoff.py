@@ -33,13 +33,15 @@ _SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9._:+-]{1,64}$")
 # Reviewed prompt header from Race-to-Zero-Agent.md §4.
 _REVIEWED_HEADER = (
     "Help speed up every computer on the planet. Take one Race to Zero challenge. "
-    "We recommend Bean and the Bitter Lesson approach. Where the selected mode permits, "
-    "search over many valid alternatives, learn from measured feedback and build on "
-    "earlier discoveries. Start with CuBeans PT-EMC when the approved runner supports it. "
-    "You may use any other method. Keep the task and checker fixed. Only a proved "
-    "reduction in work earns a record. Report speed separately. Return one bounded JSON "
-    "plan using the supplied schema. Include a witness only if the schema asks for one. "
-    "Put a short explanation outside the JSON. Never send runnable code or a claimed "
+    "We recommend Bean (bean-lang==0.5.3) and the Bitter Lesson approach. Where the "
+    "selected mode permits, search over many valid alternatives, learn from measured "
+    "feedback and build on earlier discoveries. Start with CuBeans PT-EMC when the "
+    "approved runner supports it. You may use any other method. Keep the task and "
+    "checker fixed. Only a proved reduction in work earns a record. Report speed "
+    "separately. Return one Safe Bean v1 (.sbean, #@kind bean or #@kind cbean) "
+    "submission or one bounded JSON plan using the supplied schema. Include a witness "
+    "only if the schema asks for one. Put a short explanation outside the payload. "
+    "Never send raw .bean/.cbean/.gbean/.lean/.cu files, runnable hooks, or a claimed "
     "certificate. If information is missing, stop and say what is missing."
 )
 
@@ -126,8 +128,8 @@ _NEXT_CHECK_TEMPLATES: dict[NextCheckAction, str] = {
     NextCheckAction.RUN_PAIRED_GPU_CONFIRMATION: "Run a fresh paired GPU confirmation with an independent operator.",
     NextCheckAction.AUDIT_GRADIENTS_AND_BOUNDS: "Audit forward outputs, backward gradients, and error bounds.",
     NextCheckAction.TEST_HELD_OUT_SHAPES: "Test the frozen candidate on held-out confirmation shapes.",
-    NextCheckAction.PROPOSE_STRICTLY_LOWER_PLAN: "Propose one bounded JSON plan with strictly lower proved work.",
-    NextCheckAction.PROPOSE_EQUAL_WORK_SCHEDULE: "Propose one bounded legal schedule without changing proved work.",
+    NextCheckAction.PROPOSE_STRICTLY_LOWER_PLAN: "Propose one Safe Bean v1 (.sbean bean/cbean) submission or bounded JSON plan with strictly lower proved work.",
+    NextCheckAction.PROPOSE_EQUAL_WORK_SCHEDULE: "Propose one legal .sbean or bounded JSON schedule without changing proved work.",
     NextCheckAction.CHECK_ZERO_AND_SUBNORMAL_INPUTS: "Check zero, near-zero, and subnormal boundary inputs.",
 }
 

@@ -14,12 +14,21 @@ import unittest
 from unittest import mock
 
 from checkers.bean import (
+    MAX_SBEAN_BYTES,
+    SAMPLE_SBEAN_BEAN,
+    SAMPLE_SBEAN_CBEAN,
     AdapterLimits,
     AdapterRejectionError,
+    SBeanError,
+    canonical_sbean_sha256,
     load_upstream_pins,
     lower_plan,
     parse_bounded_json,
+    parse_sbean,
     validate_raw_upload_name,
+    validate_sbean,
+    validate_sbean_submission,
+    verify_sbean_strict,
     verify_with_bean_strict,
 )
 from checkers.bean.adapter import (
@@ -549,6 +558,238 @@ class TestBeanAdapterAndPins(unittest.TestCase):
                 self.assertFalse(no_ws.verified)
                 self.assertFalse(no_ws.downgraded)
                 self.assertFalse(no_ws.lean_workspace_present)
+
+
+def _mutate_cbean_json(mutator: object, *, race: str = "A01") -> str:
+    text = SAMPLE_SBEAN_CBEAN.replace("#@race A01", f"#@race {race}", 1)
+    marker = "capsule_json <<EOF\n"
+    head, rest = text.split(marker, 1)
+    body_json, tail = rest.split("\nEOF", 1)
+    data = json.loads(body_json)
+    mutator(data)  # type: ignore[operator]
+    return head + marker + json.dumps(data, indent=2, sort_keys=True) + "\nEOF" + tail
+
+
+class TestSBeanV1(unittest.TestCase):
+    def test_samples_pass_and_verify_strict_fails_closed(self) -> None:
+        for sample, expected_kind, expected_race in (
+            (SAMPLE_SBEAN_BEAN, "bean", "M03"),
+            (SAMPLE_SBEAN_CBEAN, "cbean", "A01"),
+        ):
+            with self.subTest(kind=expected_kind):
+                doc = parse_sbean(sample)
+                self.assertEqual(doc.header.kind, expected_kind)
+                self.assertEqual(doc.header.race, expected_race)
+                self.assertEqual(canonical_sbean_sha256(sample), doc.sha256)
+
+                res = validate_sbean(sample)
+                self.assertTrue(res.valid)
+                self.assertFalse(res.proof_verified)
+                self.assertFalse(res.compilation_is_proof)
+                self.assertEqual(res.sha256, doc.sha256)
+
+                strict = verify_sbean_strict(sample)
+                self.assertEqual(strict["status"], "unavailable")
+                self.assertFalse(strict["verified"])
+                self.assertFalse(strict["downgraded"])
+                self.assertFalse(strict["proof_verified"])
+                self.assertFalse(strict["compilation_is_proof"])
+
+        # Adapter accepts validated .sbean filename and rejects raw .bean/.cbean/.gbean.
+        validate_raw_upload_name("candidate.sbean")
+        self.assertTrue(validate_sbean_submission(SAMPLE_SBEAN_BEAN, filename="m03.sbean").valid)
+        for bad_name in ("m03.bean", "op.cbean", "gen.gbean", "p.lean", "k.cu"):
+            with self.subTest(bad_name=bad_name):
+                with self.assertRaises(AdapterRejectionError):
+                    validate_sbean_submission(SAMPLE_SBEAN_BEAN, filename=bad_name)
+
+    def test_adversarial_bean_and_header_inputs_rejected(self) -> None:
+        bad_header_cases = [
+            b"\xef\xbb\xbf" + SAMPLE_SBEAN_BEAN.encode("utf-8"),  # UTF-8 BOM
+            SAMPLE_SBEAN_BEAN.replace("#@sbean version=1", "#@sbean version=2", 1),
+            SAMPLE_SBEAN_BEAN.replace("#@kind bean", "#@kind gbean", 1),
+            SAMPLE_SBEAN_BEAN.replace("#@spec_version 1", "#@spec_version 0", 1),
+            SAMPLE_SBEAN_BEAN.replace("#@parent none", "#@parent ../evil", 1),
+            "#@sbean version=1\n#@kind bean\n#@kind cbean\n#@race M03\n#@spec_version 1\n#@parent none\nbean f() {}\n",
+            "#@sbean version=1\n#@kind bean\n#@race M03\n#@spec_version 1\n#@parent none\n#@author spoof\nbean f() {}\n",
+            SAMPLE_SBEAN_BEAN + "\n" + ("\n" * 400),  # > 400 lines
+            SAMPLE_SBEAN_BEAN + (" " * (MAX_SBEAN_BYTES + 1)),  # > 32,768 bytes
+        ]
+        for idx, raw in enumerate(bad_header_cases):
+            with self.subTest(header_case=idx):
+                with self.assertRaises(SBeanError):
+                    validate_sbean(raw)
+
+        bad_bean_snippets = [
+            "oracle foo(x: i32) -> i32",
+            "assume B >= 1",
+            "extern fn helper()",
+            "import os",
+            "#include <stdio.h>",
+            "let u = \"https://example.com\"",
+            "let f = \"file:///etc/passwd\"",
+            "let p = \"../secret\"",
+            "__asm__(\"nop\")",
+            "asm { mov r0, r1 }",
+            "__global__ void k() {}",
+            "// inline ptx tweak",
+            "// --allow-structural-dsl-cert",
+            "// --no-verify",
+            "// -Xptxas=-v",
+            "let x = NaN",
+            "let x = Infinity",
+        ]
+        for snippet in bad_bean_snippets:
+            with self.subTest(snippet=snippet):
+                mutated = SAMPLE_SBEAN_BEAN.replace("let x0 = x[p, 0]", snippet + "\n    let x0 = x[p, 0]", 1)
+                with self.assertRaises(SBeanError):
+                    validate_sbean(mutated)
+
+    def test_adversarial_cbean_inputs_rejected(self) -> None:
+        # Missing bwd_dag on training races (A01, M02, C08).
+        for race in ("A01", "M02", "C08"):
+            with self.subTest(missing_bwd_race=race):
+                no_bwd = _mutate_cbean_json(lambda d: d.__setitem__("bwd_dag", None), race=race)
+                with self.assertRaises(SBeanError):
+                    validate_sbean(no_bwd)
+
+        # MegaExternNode / extern stage.
+        ext_stage = _mutate_cbean_json(
+            lambda d: d["fwd_dag"]["stages"][0].update(
+                {"kind": "extern", "extern_kind": "cublaslt_gemm"}
+            )
+        )
+        with self.assertRaises(SBeanError):
+            validate_sbean(ext_stage)
+
+        mega_ext = _mutate_cbean_json(lambda d: d["metadata"].update({"node": "MegaExternNode"}))
+        with self.assertRaises(SBeanError):
+            validate_sbean(mega_ext)
+
+        # prepare_hook, custom_inits, custom init_kind, non-empty assumptions.
+        for bad_meta in (
+            {"prepare_hook": "run"},
+            {"custom_inits": {"w": "fn"}},
+            {"prepare": "setup"},
+        ):
+            with self.subTest(bad_meta=bad_meta):
+                with self.assertRaises(SBeanError):
+                    validate_sbean(_mutate_cbean_json(lambda d, m=bad_meta: d["metadata"].update(m)))
+
+        custom_state = _mutate_cbean_json(
+            lambda d: d["state_sig"].append(
+                {"name": "buf", "dtype": "bf16", "shape": [1], "init_kind": "custom"}
+            )
+        )
+        with self.assertRaises(SBeanError):
+            validate_sbean(custom_state)
+
+        with_assumptions = _mutate_cbean_json(
+            lambda d: d["assumptions"].append({"dim": "B", "op": ">=", "value": 1})
+        )
+        with self.assertRaises(SBeanError):
+            validate_sbean(with_assumptions)
+
+        # Duplicate keys inside capsule_json.
+        dup_json = SAMPLE_SBEAN_CBEAN.replace(
+            '"assumptions": [],',
+            '"assumptions": [],\n  "assumptions": [{"dim": "B", "op": ">=", "value": 1}],',
+            1,
+        )
+        with self.assertRaises(SBeanError):
+            validate_sbean(dup_json)
+
+        # Cycle in fwd_dag (both buffer dataflow and explicit_edges).
+        def _add_dataflow_cycle(d: dict[str, object]) -> None:
+            fwd = d["fwd_dag"]  # type: ignore[index]
+            s1 = fwd["stages"][0]  # type: ignore[index]
+            s2 = dict(s1)
+            s1["inputs"] = {"x": "b2"}
+            s1["outputs"] = {"y": "b1"}
+            s2["stage_id"] = "fwd_copy_2"
+            s2["inputs"] = {"x": "b1"}
+            s2["outputs"] = {"y": "b2"}
+            fwd["stages"].append(s2)  # type: ignore[attr-defined]
+
+        with self.assertRaises(SBeanError):
+            validate_sbean(_mutate_cbean_json(_add_dataflow_cycle))
+
+        def _add_explicit_cycle(d: dict[str, object]) -> None:
+            fwd = d["fwd_dag"]  # type: ignore[index]
+            s1 = fwd["stages"][0]  # type: ignore[index]
+            s2 = dict(s1)
+            s2["stage_id"] = "fwd_copy_2"
+            s2["inputs"] = {"x": "tmp_in"}
+            s2["outputs"] = {"y": "tmp_out"}
+            fwd["stages"].append(s2)  # type: ignore[attr-defined]
+            fwd["explicit_edges"] = [["fwd_copy", "fwd_copy_2", "a"], ["fwd_copy_2", "fwd_copy", "b"]]  # type: ignore[index]
+
+        with self.assertRaises(SBeanError):
+            validate_sbean(_mutate_cbean_json(_add_explicit_cycle))
+
+        # > 16 stages rejected.
+        def _too_many_stages(d: dict[str, object]) -> None:
+            fwd = d["fwd_dag"]  # type: ignore[index]
+            base = fwd["stages"][0]  # type: ignore[index]
+            fwd["stages"] = [{**base, "stage_id": f"s{i}", "inputs": {"x": f"in{i}"}, "outputs": {"y": f"out{i}"}} for i in range(16)]
+
+        with self.assertRaises(SBeanError):
+            validate_sbean(_mutate_cbean_json(_too_many_stages))  # 16 fwd + 1 bwd = 17 > 16
+
+    def test_pure_stdlib_ci_path_without_bean_lang(self) -> None:
+        with mock.patch.dict(
+            sys.modules,
+            {"bean_ast": None, "bean_typecheck": None, "bean_cbean": None},
+        ):
+            r_bean = validate_sbean(SAMPLE_SBEAN_BEAN)
+            self.assertTrue(r_bean.valid)
+            self.assertFalse(r_bean.bean_lang_checked)
+            self.assertFalse(r_bean.proof_verified)
+
+            r_cbean = validate_sbean(SAMPLE_SBEAN_CBEAN)
+            self.assertTrue(r_cbean.valid)
+            self.assertFalse(r_cbean.bean_lang_checked)
+            self.assertEqual(r_cbean.stage_count, 2)
+            self.assertTrue(r_cbean.has_bwd_dag)
+
+            # Static gate still blocks attacks even with bean-lang absent.
+            with self.assertRaises(SBeanError):
+                validate_sbean(
+                    SAMPLE_SBEAN_BEAN.replace("let x0 = x[p, 0]", "oracle bad()\n    let x0 = x[p, 0]")
+                )
+            with self.assertRaises(SBeanError):
+                validate_sbean(_mutate_cbean_json(lambda d: d.__setitem__("bwd_dag", None)))
+
+    def test_sbean_cli_check_exit_codes(self) -> None:
+        for sample in (SAMPLE_SBEAN_BEAN, SAMPLE_SBEAN_CBEAN):
+            proc = subprocess.run(
+                [sys.executable, "-m", "checkers.bean.sbean", "check", "-"],
+                cwd=REPO_ROOT,
+                input=sample,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["valid"])
+            self.assertFalse(payload["proof_verified"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.sbean"
+            bad.write_text(
+                SAMPLE_SBEAN_BEAN.replace("let x0 = x[p, 0]", "import os\n    let x0 = x[p, 0]"),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, "-m", "checkers.bean.sbean", "check", str(bad)],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(json.loads(proc.stdout)["valid"])
 
 
 if __name__ == "__main__":

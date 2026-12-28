@@ -291,10 +291,32 @@ def validate_raw_upload_name(filename: str) -> None:
     for ext in FORBIDDEN_EXTENSIONS:
         if lower.endswith(ext):
             raise AdapterRejectionError(
-                f"Raw {ext} uploads are forbidden; submit bounded template JSON only"
+                f"Raw {ext} uploads are forbidden; submit bounded template JSON or validated .sbean only"
             )
-    if not lower.endswith(".json"):
-        raise AdapterRejectionError("Only bounded .json template plan inputs are permitted")
+    if not (lower.endswith(".json") or lower.endswith(".sbean")):
+        raise AdapterRejectionError(
+            "Only bounded .json template plan inputs or validated .sbean v1 files are permitted"
+        )
+
+
+def validate_sbean_submission(
+    raw: bytes | str,
+    *,
+    filename: str | None = None,
+) -> Any:
+    """Validate an untrusted `.sbean` v1 submission via `checkers.bean.sbean`.
+
+    Raw `.bean`, `.cbean`, `.gbean`, `.lean`, `.cu`, etc. filenames remain rejected.
+    """
+    if filename is not None:
+        validate_raw_upload_name(filename)
+        if not filename.lower().endswith(".sbean"):
+            raise AdapterRejectionError(
+                f"Expected a .sbean filename for validate_sbean_submission, got {filename!r}"
+            )
+    from .sbean import validate_sbean
+
+    return validate_sbean(raw)
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

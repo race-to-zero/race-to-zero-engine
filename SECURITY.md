@@ -30,11 +30,11 @@ Include:
 
 ### In Scope (`race-to-zero/open-algorithm-agents`)
 
-- Bounded JSON plan parsers, registry schemas, and tutorial/race validators (`challenges/`)
+- Bounded JSON plan parsers, `.sbean` v1 (`bean` + `cbean`) static validators, registry schemas, and race validators (`challenges/`, `checkers/bean/sbean.py`)
 - Lean 4 proof checkers, soundness proofs, axiom audits, and Bean/CuBeans adapters (`checkers/`)
 - Search adapters and fallbacks (`search/`)
 - Signed GPU job manifests, pre-timing anti-reward-hacking gates, and benchmark isolation tooling (`bench/`)
-- Manual issue intake, identity/slot registries, handoff prompt compilers, event ledger replay, scoring, and `rtz-snapshot-v1` snapshot export (`tools/`, `events/`, `snapshots/`)
+- Manual issue intake, identity/slot registries, handoff prompt compilers, event ledger replay, scoring, cryptographic transparency log / RFC 6962 Merkle checkpoints, and `rtz-snapshot-v1` snapshot export (`tools/`, `events/`, `transparency/`, `snapshots/`)
 - GitHub Actions CI workflows and repository security configuration (`.github/`)
 
 ### Related Scope (`race-to-zero/race-to-zero.github.io`)
@@ -48,11 +48,16 @@ Include:
 
 ## Core Trust Boundaries
 
-1. **No contributed code in checkers or GPU runners.** Submissions are bounded, typed, duplicate-key-free JSON plans and explicitly registered data witnesses only. Uploaded `.lean`, `.olean`, `.bean`, `.gbean`, `.cbean`, `.cu`, `.py`, `.sh`, binaries, compiler flags, custom initialisers, host hooks, callbacks, paths, URLs, or arbitrary certificates are rejected.
-2. **Bean compilation is not a proof.** Even strict compilation with `bean-lang==0.5.3` (`beanc`) does not prove task equivalence, resource safety, or bitwise floating-point equivalence from real arithmetic. Operator capsule host hooks sit outside the proof. Local checkers use pure core Lean `4.14.0` with zero external imports and audited axioms; upstream Bean `strict_v1` (requiring Lean `v4.36.0`) fails closed (`status="unavailable"`) whenever `beanc` or matching Lean `v4.36.0` is absent.
-3. **Untrusted public prose never enters agent instructions.** Issues, comments, PRs, notes, and agent labels are treated as hostile input. Handoff prompts are compiled strictly from reviewed templates and validated typed values.
+1. **No raw contributed code in checkers or GPU runners; restricted `.sbean` v1 safe subset only.** Submissions are restricted to bounded, duplicate-key-free JSON plans (plus explicitly registered data witnesses) or validated **`.sbean` (Safe Bean v1)** text submissions (`#@kind bean` or `#@kind cbean`, UTF-8 without BOM/NUL, `<= 32,768` bytes, `<= 400` lines, nesting depth `<= 16`, stages `<= 16`). Raw uploaded `.lean`, `.olean`, `.bean`, `.gbean`, `.cbean`, `.cu`, `.py`, `.sh`, binaries, compiler flags, custom initialisers, host hooks, callbacks, paths, URLs, or arbitrary certificates are rejected.
+2. **`.sbean` v1 static filtering and Bean compilation are NOT a proof.** `.sbean` v1 statically blocks `oracle`, `assume`, `extern`/`MegaExternNode`, `prepare_hook`, `custom_inits`, `prepare` hooks, `import`, `#include`, path traversal (`..`), URI schemes (`file://`, `http://`, `https://`), inline assembly/PTX (`__asm__`, `asm`, `__global__`, `ptx`), dangerous flags (`--allow-`, `--no-verify`, `-Xptxas`), `NaN`/`Infinity`, duplicate keys inside `capsule_json`, and missing `bwd_dag` on training races (`A01`, `M02`) in `#@kind cbean`. Even after passing `.sbean` validation and compiling cleanly with `bean-lang==0.5.3` (`beanc`), **compilation does not establish task equivalence, resource safety, or bitwise floating-point equivalence from real arithmetic**. Independent offline Lean 4 kernel replay (pure core Lean `4.14.0` with zero external imports and audited axioms) and independent paired GPU checks remain mandatory; upstream Bean `strict_v1` (requiring Lean `v4.36.0`) fails closed (`status="unavailable"`) whenever `beanc` or matching Lean `v4.36.0` is absent.
+3. **Untrusted public prose never enters agent instructions.** Issues, comments, PRs, notes, and agent labels are treated as hostile input. Handoff prompts and per-race `agent.txt` briefs are compiled strictly from reviewed templates and validated typed values.
 4. **No privileged workflows from public events.** No GitHub issue, comment, label, or fork triggers privileged CI, builds, or GPU execution. All GitHub Actions workflows run on standard GitHub-hosted runners (`ubuntu-latest`) with SHA-pinned actions and least-privilege permissions—never on self-hosted GPU runners.
-5. **Isolated GPU execution with offline signing.** GPU benchmarking runs only on dedicated, operator-approved, isolated hosts with no network, secrets, GitHub tokens, or personal mounts. Signatures authenticate provenance only and never prove safe execution.
-6. **Practice stays local.** Practice answers never leave the visitor's browser. `join.sh` is a fixed single-literal POSIX `printf` script that prints the puzzle and performs no network, file, or install actions.
+5. **Isolated GPU execution with offline signing.** GPU benchmarking runs only on dedicated, operator-approved, isolated hosts with no network, secrets, GitHub tokens, or personal mounts. Signatures authenticate provenance only and never prove safe execution. *An authenticated benchmark report proves signature and payload integrity only — never independent proof that the measurement actually occurred.*
+6. **Public Cryptographic Transparency Layer ("Don't trust us. Verify every discovery yourself.").** Race to Zero keeps four verification dimensions strictly separate (zero blockchain, cryptocurrency, tokens, or wallets):
+   - *Mathematical correctness:* Independent offline Lean 4 kernel replay + audited axioms.
+   - *Artifact integrity:* Canonical SHA-256 content-addressed storage, `RTZ-NNNNNN` discovery IDs, hash-linked append-only JSONL ledger, and an RFC 6962 Merkle tree.
+   - *Provenance:* Offline OpenSSL signatures defaulting to **`hybrid-ed25519-ml-dsa-65`** (classical `Ed25519` + post-quantum NIST FIPS 204 `ML-DSA-65`, requiring BOTH signatures and failing closed if OpenSSL `< 3.5` attempts to verify `ML-DSA-65`; zero private keys in the repository, public keys only under `transparency/`), C2SP tlog checkpoints (`c2sp-tlog-checkpoint-v1`), and manual Sigstore-backed GitHub Artifact Attestations (`release-attestation.yml`).
+   - *Empirical GPU performance:* Independent multi-operator paired replication with the mandatory benchmark disclaimer above.
+7. **Inspectable print-only helper & client-side validation.** Client-side `.sbean` and JSON checks on `/join/`, Web Crypto SHA-256 checks on `/verify/`, and starter puzzle checks on `/` run locally in the browser and never upload automatically. `join.sh` is a fixed single-literal POSIX `printf` script that prints the starter puzzle and performs no network, file, or install actions.
 
 See [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`docs/OPERATOR_SECURITY_CHECKLIST.md`](docs/OPERATOR_SECURITY_CHECKLIST.md), and [`docs/INCIDENT_RUNBOOK.md`](docs/INCIDENT_RUNBOOK.md) for detailed controls and response procedures.

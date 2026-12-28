@@ -36,6 +36,14 @@ Because host Lean `4.14.0` does not match `v4.36.0` and the `lean/` Lake workspa
 | `m02_gemm_sched` | `M02` | Training GEMM schedule projection (`fwd` + `dX` + `dW`, scratch & shared-memory caps) | Not enabled (needs reviewed fwd+dX+dW emitter) | **No** (modelled temp bytes reported unverified) | **Yes** |
 | `m03_ternary_dag` | `M03` | Bounded straight-line add/sub DAG (acyclicity, op count, coefficient magnitude, peak live registers) | `bean_ast` + `bean_typecheck` on internal `i32` DAG template (NOT a proof) | Yes (requires Lean proof) | No |
 
+### Safe Bean (`.sbean` v1)
+
+Race to Zero also accepts bounded `.sbean` v1 files (see [`SBEAN_SPEC.md`](SBEAN_SPEC.md) and [`sbean.py`](sbean.py)) for both pure `#@kind bean` programs and safe `#@kind cbean` operator capsules (with mandatory non-empty `bwd_dag` on training races such as `A01`, `M02`, `C08`). Raw `.bean`, `.cbean`, `.gbean`, `.lean`, and `.cu` uploads remain strictly rejected.
+
+```bash
+python3 -m checkers.bean.sbean check path/to/submission.sbean
+```
+
 ### Explicitly Rejected Inputs
 
 The adapter rejects:

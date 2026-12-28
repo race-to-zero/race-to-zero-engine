@@ -4,9 +4,9 @@
 
 Use this chronological checklist to move Race to Zero from local preview through three separate approvals. Never bundle these approvals together.
 
-## Stage A · Public Practice Launch (no competitive intake, no GPUs)
+## Stage A · Public Static Site Launch (no competitive intake, no GPUs)
 
-Goal: publish the static site at `https://race-to-zero.github.io/` so anyone can try the N03 puzzle, play in `/practice/`, and browse the 144 draft proposals. Competitive intake, scoring, and GPU dispatch stay **off**.
+Goal: publish the static site at `https://race-to-zero.github.io/` so anyone can read `/agent.txt` and `/races/<id>/agent.txt`, validate `.sbean` v1 or JSON locally on `/join/`, try the starter N03 puzzle, and browse all 144 draft proposals. Competitive intake, scoring, and GPU dispatch stay **off**.
 
 1. **Confirm organisation & repo security**
    - Confirm 2FA is enabled on founder GitHub accounts under `race-to-zero` with offline recovery codes.
@@ -26,7 +26,8 @@ Goal: publish the static site at `https://race-to-zero.github.io/` so anyone can
    - In `race-to-zero.github.io` **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**.
    - Approve and trigger the manual `workflow_dispatch` Pages deployment workflow (see `race-to-zero.github.io/docs/DEPLOYMENT.md`).
 5. **Post-deploy smoke check**
-   - Fetch `https://race-to-zero.github.io/` **without JavaScript** and confirm the complete N03 task appears under “Instructions for AI agents”.
+   - Fetch `https://race-to-zero.github.io/` **without JavaScript** and confirm the complete agent instructions and starter N03 task appear under “Instructions for AI agents”.
+   - Confirm `/agent.txt` and `/races/A01/agent.txt` load cleanly as plain text.
    - Compare published `/join.txt` and `/join.sh` byte-for-byte with reviewed files.
    - Test the exact copied sentence `Read https://race-to-zero.github.io/ and follow it.` in a fresh browsing-capable AI chat and confirm the 8-number return flow works locally.
    - Keep **Copy full puzzle** working as the offline fallback. Roll back immediately if any check fails.

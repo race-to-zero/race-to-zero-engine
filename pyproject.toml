@@ -44,6 +44,9 @@ bean = [
   "bean-lang==0.5.3",
 ]
 
+[project.scripts]
+rtz = "transparency.cli:main"
+
 [project.urls]
 Homepage = "https://race-to-zero.github.io/"
 Repository = "https://github.com/race-to-zero/open-algorithm-agents"
@@ -52,7 +55,7 @@ Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["challenges*", "checkers*", "search*", "bench*", "tools*"]
+include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*"]
 exclude = ["tests*", "docs*", "snapshots*"]
 
 [tool.pytest.ini_options]

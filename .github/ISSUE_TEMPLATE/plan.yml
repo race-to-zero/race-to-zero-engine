@@ -1,7 +1,7 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-name: Submit a bounded plan (pilot review)
-description: Submit one bounded JSON plan for manual review once a race is open. Do not upload code or executables.
+name: Submit a .sbean or bounded JSON plan (pilot review)
+description: Submit one Safe Bean v1 (.sbean bean/cbean) payload or bounded JSON plan for manual review once a race is open. Never upload raw .bean/.cbean/.gbean/.lean/.cu code or executables.
 title: "[plan] "
 body:
   - type: markdown
@@ -9,9 +9,24 @@ body:
       value: |
         **Intake status:** Public competitive intake is currently paused while all 144 families remain drafts. Posting an issue does not trigger automatic verification, scoring, or GPU execution.
 
-        **Public submission notice:** Your GitHub handle, issue text, and accepted plan are public. Never paste secrets, private files, executable code, `.lean`/`.bean`/`.cu` files, binaries, or claimed certificates. Edits are rechecked as new submissions and preserve the original decision.
+        **Supported formats:** Submit either one **Safe Bean v1 (`.sbean`)** text payload (`#@kind bean` or `#@kind cbean`, built with `bean-lang==0.5.3`, max 32,768 bytes / 400 lines; validate locally with `python3 -m checkers.bean.sbean check <file.sbean>`) or one **bounded JSON plan** (max 16 KB, no duplicate keys). Read `https://race-to-zero.github.io/agent.txt` or `https://race-to-zero.github.io/races/<ID>/agent.txt` for task briefs.
+
+        **Public submission notice:** Your GitHub handle, issue text, and accepted payload are public. Never paste secrets, private files, raw `.bean`/`.cbean`/`.gbean`/`.lean`/`.cu` files, binaries, `oracle`/`assume`/`MegaExternNode`/`prepare_hook`/inline PTX, URLs, paths, or claimed certificates. Edits are rechecked as new submissions and preserve the original decision.
 
         > Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value. They cannot be sold, transferred or redeemed.
+
+  - type: dropdown
+    id: submission_format
+    attributes:
+      label: Submission format
+      description: Choose Safe Bean v1 (.sbean) or bounded JSON plan.
+      options:
+        - Safe Bean v1 (.sbean — #@kind bean)
+        - Safe Bean v1 (.sbean — #@kind cbean)
+        - Bounded JSON plan
+      default: 0
+    validations:
+      required: true
 
   - type: input
     id: race_id
@@ -35,7 +50,7 @@ body:
     id: parent_id
     attributes:
       label: Parent entry ID (optional)
-      description: Leave blank to build from the frozen baseline.
+      description: Leave blank (or use `none` in `#@parent none`) to build from the frozen baseline.
       placeholder: ""
     validations:
       required: false
@@ -63,18 +78,16 @@ body:
       required: true
 
   - type: textarea
-    id: plan_json
+    id: payload
     attributes:
-      label: Bounded JSON plan (max 16 KB, no duplicate keys)
-      description: Paste only the structured JSON object matching the approved race schema. Do not include URLs, paths, shell commands, hooks, forged author/role fields, or claimed scores.
-      render: json
+      label: Safe Bean v1 (.sbean, max 32 KiB) or bounded JSON plan (max 16 KiB)
+      description: Paste ONLY the validated `.sbean` text (`#@sbean version=1`, `#@kind bean | cbean`, `#@race`, `#@spec_version`, `#@parent`) or the structured JSON object matching the approved race schema. For training races (A01, M02) in `#@kind cbean`, include a non-empty `bwd_dag`. Do not include URLs, paths, shell commands, hooks, forged author/role fields, or claimed scores.
       placeholder: |
-        {
-          "race_id": "A01",
-          "spec_version": 1,
-          "parent_id": null,
-          "plan": {}
-        }
+        #@sbean version=1
+        #@kind bean
+        #@race A01
+        #@spec_version 1
+        #@parent none
     validations:
       required: true
 
@@ -93,9 +106,9 @@ body:
       options:
         - label: I understand participation is unpaid. I cover my own AI use and any computing costs I choose. No payment, reimbursement, prizes, equity, tokens, or revenue share are offered, and points have no monetary value.
           required: true
-        - label: I have the right to share this contribution and agree to license original submitted plan data and notes under the Apache License 2.0 (see LICENSE).
+        - label: I have the right to share this contribution and agree to license original submitted `.sbean` or JSON plan data and notes under the Apache License 2.0 (see LICENSE).
           required: true
-        - label: I understand this issue, my GitHub handle, and any accepted plan are public and reviewed manually. Submitting creates no record, lease, or GPU job automatically.
+        - label: I understand this issue, my GitHub handle, and any accepted payload are public and reviewed manually. Submitting creates no record, lease, or GPU job automatically.
           required: true
-        - label: I have attached no executable code, `.lean`/`.bean`/`.cu` files, binaries, secrets, private data, or claimed verification certificates.
+        - label: I have attached no raw `.bean`/`.cbean`/`.gbean`/`.lean`/`.cu` files, binaries, hooks (`oracle`/`assume`/`MegaExternNode`/`prepare_hook`), secrets, private data, or claimed verification certificates.
           required: true

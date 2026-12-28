@@ -113,9 +113,243 @@
       "items": {
         "$ref": "#/$defs/handoff_record"
       }
+    },
+    "transparency": {
+      "$ref": "#/$defs/transparency_metadata"
+    },
+    "agents": {
+      "$ref": "#/$defs/agents_dashboard"
     }
   },
   "$defs": {
+    "agents_session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "agent_name",
+        "owner_handle",
+        "slot",
+        "race_id",
+        "spec_version",
+        "status",
+        "last_action",
+        "last_checkin_utc",
+        "discovery_id"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "working",
+            "verifying",
+            "awaiting_check",
+            "idle"
+          ]
+        },
+        "last_action": {
+          "type": "string"
+        },
+        "last_checkin_utc": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "discovery_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^RTZ-[0-9]{6,}$"
+        }
+      }
+    },
+    "agents_roster_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "agent_name",
+        "owner_handle",
+        "slot",
+        "status",
+        "active_tasks"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "active_tasks": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "agents_dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active_count",
+        "registered_slots",
+        "max_active_per_owner",
+        "lease_window_minutes",
+        "checkin_interval_minutes",
+        "active_sessions",
+        "roster"
+      ],
+      "properties": {
+        "active_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registered_slots": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_active_per_owner": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lease_window_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "checkin_interval_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active_sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/agents_session"
+          }
+        },
+        "roster": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/agents_roster_entry"
+          }
+        }
+      }
+    },
+    "transparency_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "merkle_scheme",
+        "tree_size",
+        "merkle_root_sha256",
+        "head_event_sha256",
+        "checkpoint_format",
+        "checkpoint_url",
+        "keyring_url",
+        "attestation_verify_cmd",
+        "reconstruct_cmd",
+        "benchmark_disclaimer",
+        "signature_status"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "sha256"
+        },
+        "merkle_scheme": {
+          "type": "string",
+          "const": "rfc6962"
+        },
+        "tree_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "merkle_root_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "head_event_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "checkpoint_format": {
+          "type": "string",
+          "const": "c2sp-tlog-checkpoint-v1"
+        },
+        "checkpoint_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "keyring_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "attestation_verify_cmd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "reconstruct_cmd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "benchmark_disclaimer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "signature_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
     "iso_utc": {
       "type": "string",
       "minLength": 20,
@@ -784,6 +1018,71 @@
         },
         "is_fixture": {
           "type": "boolean"
+        },
+        "discovery_id": {
+          "type": "string",
+          "pattern": "^RTZ-[0-9]{6,}$"
+        },
+        "content_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "parent_content_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "spec_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "json_plan",
+            "sbean_bean",
+            "sbean_cbean"
+          ]
+        },
+        "source_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "merkle_leaf_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "signature_key_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "attestation_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "prev_event_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "event_sha256": {
+          "$ref": "#/$defs/sha256_hex"
         }
       }
     },

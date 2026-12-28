@@ -29,7 +29,9 @@ from typing import Any
 
 from tools.identity import IdentityError, normalize_owner_id, validate_handle
 
-MAX_ISSUE_BYTES = 16 * 1024  # 16 KB hard UTF-8 byte cap
+MAX_ISSUE_BYTES = 16 * 1024  # 16 KB hard UTF-8 byte cap for JSON plans
+MAX_SBEAN_BYTES = 32 * 1024  # 32,768 bytes hard UTF-8 byte cap for Safe Bean v1 (.sbean)
+MAX_SBEAN_LINES = 400
 MAX_JSON_DEPTH = 10
 MAX_JSON_NODES = 1000
 MAX_ARRAY_LENGTH = 256
@@ -427,6 +429,8 @@ class FrozenSubmission:
     request_new_slot: bool = False
     canonical_plan_json: str | None = None
     canonical_plan_sha256: str | None = None
+    submission_format: str = "json"  # "json" | "sbean"
+    sbean_kind: str | None = None    # "bean" | "cbean" | None
     supersedes_submission_id: str | None = None
     rejection_code: str | None = None
     rejection_reason: str | None = None
@@ -440,6 +444,8 @@ class FrozenSubmission:
             "revision_utc": self.revision_utc,
             "content_sha256": self.content_sha256,
             "accepted_for_review": self.accepted_for_review,
+            "submission_format": self.submission_format,
+            "sbean_kind": self.sbean_kind,
             "race_id": self.race_id,
             "spec_version": self.spec_version,
             "parent_id": self.parent_id,
@@ -729,6 +735,286 @@ class IntakeProcessor:
                 request_new_slot=request_new_slot,
                 canonical_plan_json=canon_plan,
                 canonical_plan_sha256=canon_plan_sha,
+                supersedes_submission_id=supersedes,
+            )
+        )
+
+    def process_sbean_issue(
+        self,
+        *,
+        issue_number: int,
+        author_id: int | str,
+        handle: str,
+        revision_utc: str,
+        raw_sbean: str,
+        notes: str = "",
+        search_batch_id: str | None = None,
+        requested_slot: int | None = None,
+        request_new_slot: bool = False,
+        require_consent_fields: bool = False,
+        contribution_consent: bool = False,
+        unpaid_ack: bool = False,
+    ) -> FrozenSubmission:
+        """Freeze and validate a Safe Bean v1 (.sbean bean/cbean) issue submission.
+
+        Delegates syntactic and static safety checks to ``checkers.bean.sbean.validate_sbean``
+        (fail closed if unavailable) while enforcing intake byte/line caps, BOM/NUL rejection,
+        closed-race gates, raw-extension blocking, forged-identity blocking, and immutable
+        revision history. Raw ``.bean``, ``.cbean``, ``.gbean``, ``.lean``, and ``.cu``
+        files remain strictly rejected.
+        """
+        if isinstance(issue_number, bool) or not isinstance(issue_number, int) or issue_number < 1:
+            raise IntakeValidationError("invalid_issue_number", "issue_number must be a positive int")
+        try:
+            norm_author_id = normalize_owner_id(author_id)
+            clean_handle = validate_handle(handle)
+        except IdentityError as exc:
+            raise IntakeValidationError("invalid_metadata", str(exc)) from exc
+        norm_rev = _normalize_utc(revision_utc)
+
+        if not isinstance(raw_sbean, str):
+            raise IntakeValidationError("invalid_body", "raw_sbean must be a string")
+        if not isinstance(notes, str):
+            raise IntakeValidationError("invalid_notes", "notes must be a string")
+
+        content_sha256 = sha256_text(raw_sbean)
+        sub_id = self._make_submission_id(issue_number, norm_rev, content_sha256)
+        prior_list = self._by_issue.get(issue_number, [])
+        supersedes = prior_list[-1].submission_id if prior_list else None
+
+        def _reject(
+            code: str,
+            reason: str,
+            *,
+            race_id: str | None = None,
+            spec_version: int | None = None,
+            sbean_kind: str | None = None,
+        ) -> FrozenSubmission:
+            return self._record(
+                FrozenSubmission(
+                    submission_id=sub_id,
+                    issue_number=issue_number,
+                    author_id=norm_author_id,
+                    handle=clean_handle,
+                    revision_utc=norm_rev,
+                    content_sha256=content_sha256,
+                    accepted_for_review=False,
+                    submission_format="sbean",
+                    sbean_kind=sbean_kind,
+                    race_id=race_id,
+                    spec_version=spec_version,
+                    supersedes_submission_id=supersedes,
+                    rejection_code=code,
+                    rejection_reason=reason,
+                )
+            )
+
+        if (issue_number, content_sha256) in self._seen_issue_digests:
+            return _reject(
+                "duplicate_revision",
+                f"Issue #{issue_number} revision with digest {content_sha256[:12]} was already processed",
+            )
+
+        raw_bytes = raw_sbean.encode("utf-8")
+        if len(raw_bytes) > MAX_SBEAN_BYTES:
+            return _reject(
+                "payload_too_large",
+                f".sbean payload is {len(raw_bytes)} bytes, exceeding {MAX_SBEAN_BYTES}-byte limit",
+            )
+        if raw_sbean.startswith("\ufeff") or raw_bytes.startswith(b"\xef\xbb\xbf"):
+            return _reject("forbidden_bom", "UTF-8 BOM is forbidden in .sbean submissions")
+        if "\x00" in raw_sbean:
+            return _reject("control_char", "Null bytes are forbidden in .sbean submissions")
+        if len(raw_sbean.splitlines()) > MAX_SBEAN_LINES:
+            return _reject(
+                "too_many_lines",
+                f".sbean payload exceeds {MAX_SBEAN_LINES}-line limit",
+            )
+        if len(notes.encode("utf-8")) > self.max_bytes:
+            return _reject(
+                "notes_too_large",
+                f"Issue notes exceed {self.max_bytes}-byte limit",
+            )
+
+        if self.intake_paused:
+            return _reject(
+                "intake_paused",
+                "Public intake is currently paused; all 144 families remain drafts",
+            )
+
+        try:
+            _scan_text_safety(notes, context="notes", reject_forged=True)
+        except IntakeValidationError as exc:
+            return _reject(exc.code, exc.message)
+
+        if _EXT_PATTERN.search(raw_sbean):
+            return _reject(
+                "forbidden_extension",
+                "Raw executable/source/artifact file reference (.bean/.cbean/.gbean/.lean/.cu/etc.) rejected in .sbean",
+            )
+        if _FORGED_TEXT_RE.search(raw_sbean):
+            return _reject(
+                "forged_identity_or_verdict",
+                "Forged author, role, agent name, owner transfer, or verdict claim detected in .sbean",
+            )
+
+        if search_batch_id is not None and (
+            not isinstance(search_batch_id, str) or not _BATCH_ID_RE.fullmatch(search_batch_id)
+        ):
+            return _reject("invalid_batch_id", "search_batch_id must be null or a bounded identifier")
+        if requested_slot is not None and (
+            isinstance(requested_slot, bool) or not isinstance(requested_slot, int) or requested_slot < 1
+        ):
+            return _reject("invalid_slot", "requested_slot must be null or a positive integer")
+        if not isinstance(request_new_slot, bool):
+            return _reject("invalid_slot_request", "request_new_slot must be a boolean")
+        if requested_slot is not None and request_new_slot:
+            return _reject(
+                "conflicting_slot_request",
+                "Cannot specify both requested_slot and request_new_slot=true",
+            )
+        if require_consent_fields:
+            if contribution_consent is not True:
+                return _reject(
+                    "missing_license_consent",
+                    "Explicit Apache-2.0 contribution consent is required",
+                )
+            if unpaid_ack is not True:
+                return _reject(
+                    "missing_unpaid_ack",
+                    "Explicit unpaid-participation acknowledgement is required",
+                )
+
+        # Lazy import so intake stays clean and fails closed if validator is missing.
+        try:
+            from checkers.bean.sbean import validate_sbean  # type: ignore[import-not-found]
+        except ImportError:
+            return _reject(
+                "sbean_validator_unavailable",
+                "checkers.bean.sbean.validate_sbean is unavailable; failing closed",
+            )
+
+        try:
+            result = validate_sbean(raw_sbean)
+        except Exception as exc:
+            return _reject("sbean_validation_error", f".sbean validation failed: {exc}")
+
+        # Support authoritative SBeanValidationResult dataclass directly (valid/reason/sha256).
+        if isinstance(result, dict):
+            ok = result.get("valid") is True
+            reason_msg = str(result.get("reason") or "Invalid .sbean payload")
+            sbean_kind = result.get("kind")
+            race_id = result.get("race")
+            spec_version = result.get("spec_version")
+            parent_raw = result.get("parent")
+            canon_sha = result.get("sha256")
+            proof_verified = result.get("proof_verified") is True
+        else:
+            ok = getattr(result, "valid", False) is True
+            reason_msg = str(getattr(result, "reason", None) or "Invalid .sbean payload")
+            sbean_kind = getattr(result, "kind", None)
+            race_id = getattr(result, "race", None)
+            spec_version = getattr(result, "spec_version", None)
+            parent_raw = getattr(result, "parent", None)
+            canon_sha = getattr(result, "sha256", None)
+            proof_verified = getattr(result, "proof_verified", False) is True
+
+        # Static validation can NEVER assert a proof or record!
+        if proof_verified:
+            return _reject("forged_proof_flag", "Static .sbean validator must not assert proof_verified=True")
+
+        if not ok:
+            return _reject(
+                "invalid_sbean",
+                reason_msg,
+                race_id=race_id if isinstance(race_id, str) else None,
+                spec_version=spec_version if isinstance(spec_version, int) and not isinstance(spec_version, bool) else None,
+                sbean_kind=sbean_kind if isinstance(sbean_kind, str) else None,
+            )
+
+        if sbean_kind not in ("bean", "cbean"):
+            return _reject("invalid_sbean_kind", f"Unsupported .sbean kind: {sbean_kind!r}")
+        if not isinstance(race_id, str) or not _RACE_ID_RE.fullmatch(race_id):
+            return _reject("invalid_race_id", "race_id must match ^[A-Z0-9][A-Z0-9_-]{1,31}$", sbean_kind=sbean_kind)
+        if isinstance(spec_version, bool) or not isinstance(spec_version, int) or spec_version < 1:
+            return _reject("invalid_spec_version", "spec_version must be a positive integer", race_id=race_id, sbean_kind=sbean_kind)
+
+        gate = self._race_gates.get(race_id)
+        if gate is None:
+            return _reject(
+                "unknown_race",
+                f"Race {race_id!r} is not registered for intake",
+                race_id=race_id,
+                spec_version=spec_version,
+                sbean_kind=sbean_kind,
+            )
+        if not gate.is_accepting_intake():
+            return _reject(
+                "race_not_open",
+                f"Race {race_id!r} is {gate.publication}/{gate.status} and does not accept submissions",
+                race_id=race_id,
+                spec_version=spec_version,
+                sbean_kind=sbean_kind,
+            )
+        if gate.spec_version != spec_version:
+            return _reject(
+                "spec_version_mismatch",
+                f"Race {race_id!r} requires spec_version {gate.spec_version}, got {spec_version}",
+                race_id=race_id,
+                spec_version=spec_version,
+                sbean_kind=sbean_kind,
+            )
+
+        parent_id: str | None
+        if parent_raw in (None, "", "none"):
+            parent_id = None
+        elif isinstance(parent_raw, str) and _ENTRY_ID_RE.fullmatch(parent_raw):
+            parent_id = parent_raw
+        else:
+            return _reject(
+                "invalid_parent_id",
+                "parent must be 'none' or a valid entry ID",
+                race_id=race_id,
+                spec_version=spec_version,
+                sbean_kind=sbean_kind,
+            )
+
+        normalized_sbean = raw_sbean.replace("\r\n", "\n").replace("\r", "\n")
+        plan_sha = (
+            canon_sha
+            if isinstance(canon_sha, str) and re.fullmatch(r"[0-9a-f]{64}", canon_sha)
+            else sha256_text(normalized_sbean)
+        )
+        if self.deduplicate_plans:
+            prior_sub = self._seen_plans.get((race_id, spec_version, plan_sha))
+            if prior_sub is not None:
+                return _reject(
+                    "duplicate_plan",
+                    f"Canonical .sbean plan {plan_sha[:12]} was already submitted as {prior_sub}",
+                    race_id=race_id,
+                    spec_version=spec_version,
+                    sbean_kind=sbean_kind,
+                )
+
+        return self._record(
+            FrozenSubmission(
+                submission_id=sub_id,
+                issue_number=issue_number,
+                author_id=norm_author_id,
+                handle=clean_handle,
+                revision_utc=norm_rev,
+                content_sha256=content_sha256,
+                accepted_for_review=True,
+                submission_format="sbean",
+                sbean_kind=sbean_kind,
+                race_id=race_id,
+                spec_version=spec_version,
+                parent_id=parent_id,
+                search_batch_id=search_batch_id,
+                requested_slot=requested_slot,
+                request_new_slot=request_new_slot,
+                canonical_plan_json=normalized_sbean,
+                canonical_plan_sha256=plan_sha,
                 supersedes_submission_id=supersedes,
             )
         )

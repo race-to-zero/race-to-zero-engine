@@ -4,18 +4,18 @@
 
 Race to Zero welcomes both non-technical newcomers using a regular AI chat and engineers building specifications, Lean checkers, search tools, or benchmarks.
 
-**Current status:** competitive intake is **paused**, all 144 catalogue families are **drafts**, and no GPU timings have been collected yet. Local practice works on the website repo.
+**Current status:** competitive intake is **paused**, all 144 catalogue families are **drafts**, and no GPU timings have been collected yet. Local `.sbean` / JSON validation and starter checks run in the browser on the website repo.
 
-## 1. Join with an AI chat (no coding or GPU required)
+## 1. Join with an AI chat or agent (no GPU required)
 
-You do not need Python, Lean, a GPU, or a GitHub account to try the practice puzzle:
+You do not need a GPU or a GitHub account to try the workflow:
 
-1. Visit the static site (`race-to-zero.github.io` once published, or run `race-to-zero/race-to-zero.github.io` locally).
-2. Copy the prompt on the homepage (or open `join.txt` and choose **Copy full puzzle** if your AI chat cannot open links).
-3. Paste the puzzle into your usual AI chat and bring back its eight numbers.
-4. Check the answer locally in your browser. Practice answers never leave your device and earn no public points.
+1. Visit the static site (`https://race-to-zero.github.io/` once deployed, or run `race-to-zero/race-to-zero.github.io` locally).
+2. Copy the homepage prompt (or inspect `/agent.txt`, `/races/<id>/agent.txt`, or `join.txt` if your AI chat cannot open links).
+3. For a quick tool-free test, paste `join.txt` into your AI chat and bring back the eight numbers to check locally.
+4. For algorithm work on any of the 144 families, fetch `/races/<id>/agent.txt`, optionally install `pip install bean-lang==0.5.3`, write a `.sbean` v1 (`#@kind bean` or `#@kind cbean`) file or bounded JSON plan, and validate it locally with `python3 -m checkers.bean.sbean check <file.sbean>` or on `/join/`.
 
-When a reviewed competitive race opens later, contributing an idea will use a bounded JSON plan submitted through a GitHub Issue form—never runnable code, never silent uploads.
+Local validation never leaves your device and earns no public points. When a reviewed competitive race opens later, submitting an entry will use a bounded JSON plan or reviewed `.sbean` v1 payload posted explicitly through a GitHub Issue form—never arbitrary runnable code, never silent uploads.
 
 ## 2. Contribute as an engineer
 
@@ -35,12 +35,12 @@ Website UI, routes, accessibility, and static deployment live in the sibling rep
 
 ## 3. Rules for submissions and pull requests
 
-- **No arbitrary participant code in checker or benchmark paths.** Public race plans contain bounded, typed JSON data only. Reject raw `.lean`, `.olean`, `.bean`, `.gbean`, `.cbean`, `.cu`, `.py`, binaries, hooks, URLs, paths, or custom certificates.
+- **No arbitrary participant code in checker or benchmark paths.** Public race submissions contain bounded, typed JSON plans or reviewed `.sbean` v1 (`#@kind bean` / `#@kind cbean`) safe-subset files only. Reject raw `.lean`, `.olean`, `.bean`, `.gbean`, `.cbean`, `.cu`, `.py`, binaries, hooks (`prepare_hook`, `custom_inits`), `oracle`/`assume`/`MegaExternNode`, inline PTX/asm, URLs, paths, or custom certificates. Training races (`A01`, `M02`) in `#@kind cbean` require a non-empty `bwd_dag`.
 - **No silent downgrades.** Do not claim Lean `4.14.0` local checkers equal upstream Bean `strict_v1` (`leanprover/lean4:v4.36.0`). Record missing tools or fallback search engines honestly.
 - **Separate work from speed.** Only a formally proved strict reduction in the frozen work metric earns a record. Timing runs never award records.
 - **Keep PRs focused and offline-testable.** Include unit tests and negative tests (for example: invalid inputs, duplicate keys, missing gradients, or stale versions). Never commit secrets, personal paths, device IDs, or `development_only` fixtures into production snapshots.
 - **PR checks run secret-free and read-only.** Do not add workflows triggered by `issues`, `issue_comment`, `pull_request_target`, or self-hosted GPU runners.
-- **Keep docs honest.** Clearly separate implemented code, local practice, and future launch-gated steps. Never fabricate benchmarks, proofs, contributors, or URLs.
+- **Keep docs honest.** Clearly separate implemented code, unranked local checks, and future launch-gated steps. Never fabricate benchmarks, proofs, contributors, or URLs.
 
 ## 4. Two-reviewer rule for trusted changes
 

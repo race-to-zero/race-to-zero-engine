@@ -410,6 +410,165 @@ class TestSchemasAndSpecs(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validate_against_schema(bad_counts, schema)
 
+    def test_transparency_fields_in_snapshot_and_event_schemas(self) -> None:
+        snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
+        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json")
+        digest_a = "a" * 64
+        digest_b = "b" * 64
+        digest_c = "c" * 64
+
+        with_tlog = json.loads(json.dumps(dev_snap))
+        with_tlog["transparency"] = {
+            "algorithm": "sha256",
+            "merkle_scheme": "rfc6962",
+            "tree_size": 7,
+            "merkle_root_sha256": digest_a,
+            "head_event_sha256": digest_b,
+            "checkpoint_format": "c2sp-tlog-checkpoint-v1",
+            "checkpoint_url": "/transparency/checkpoint.txt",
+            "keyring_url": "/transparency/keyring.json",
+            "attestation_verify_cmd": "gh attestation verify snapshot.json",
+            "reconstruct_cmd": "python3 -m tools.transparency verify",
+            "benchmark_disclaimer": "Hashes prove integrity, not hardware speed.",
+            "signature_status": "unsigned_local_dev",
+        }
+        with_tlog["entries"][0].update(
+            {
+                "discovery_id": "RTZ-000001",
+                "content_sha256": digest_a,
+                "parent_content_sha256": None,
+                "spec_sha256": digest_b,
+                "source_kind": "sbean_bean",
+                "source_sha256": digest_c,
+                "merkle_leaf_index": 0,
+                "signature_key_id": "key-dev-1",
+                "attestation_url": "https://example.invalid/attestation",
+                "prev_event_sha256": None,
+                "event_sha256": digest_b,
+            }
+        )
+        validate_against_schema(with_tlog, snap_schema)
+
+        bad_tlog = json.loads(json.dumps(with_tlog))
+        bad_tlog["transparency"]["merkle_scheme"] = "sha1"
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_tlog, snap_schema)
+
+        bad_entry = json.loads(json.dumps(with_tlog))
+        bad_entry["entries"][0]["discovery_id"] = "RTZ-123"
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_entry, snap_schema)
+
+        bad_kind = json.loads(json.dumps(with_tlog))
+        bad_kind["entries"][0]["source_kind"] = "python_script"
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_kind, snap_schema)
+
+        event_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "event-record.schema.json")
+        base_event = {
+            "schema_version": "rtz-event-v1",
+            "event_id": "ev-0001",
+            "event_type": "accepted_record",
+            "timestamp_utc": "2026-12-28T14:00:00Z",
+            "race_id": "A01",
+            "spec_version": 1,
+            "entry_id": "ent-0001",
+            "parent_entry_id": None,
+            "supersedes_event_id": None,
+            "issue_number": 1,
+            "issue_url": "https://github.com/race-to-zero/race-to-zero.github.io/issues/1",
+            "source_revision": "0" * 40,
+            "owner_github_id": 12345,
+            "owner_handle": "alice",
+            "agent_id": "agt_12345_s1",
+            "agent_alias": "WREN",
+            "decision": "accepted",
+            "work_cost": 143360,
+            "work_unit": "forward score slots",
+            "timing_id": None,
+            "operator_status": "gpu_pending",
+            "proof_receipt_sha256": digest_a,
+            "reason": "Proved step",
+            "signature_ref": None,
+        }
+        validate_against_schema(base_event, event_schema)
+
+        chained_event = dict(
+            base_event,
+            seq=0,
+            prev_event_sha256=None,
+            event_sha256=digest_b,
+            discovery_id="RTZ-000001",
+            content_sha256=digest_c,
+        )
+        validate_against_schema(chained_event, event_schema)
+
+        for bad_patch in (
+            {"seq": -1},
+            {"prev_event_sha256": "not-hex"},
+            {"event_sha256": None},
+            {"discovery_id": "RTZ-42"},
+            {"content_sha256": "abc"},
+        ):
+            with self.subTest(bad_patch=bad_patch):
+                with self.assertRaises(ValidationError):
+                    validate_against_schema(dict(chained_event, **bad_patch), event_schema)
+
+    def test_optional_agents_dashboard_in_snapshot_schema(self) -> None:
+        snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
+        public_snap = load_json_strict(REPO_ROOT / "snapshots" / "public" / "snapshot.json")
+
+        with_agents = json.loads(json.dumps(public_snap))
+        with_agents["agents"] = {
+            "active_count": 0,
+            "registered_slots": 0,
+            "max_active_per_owner": 30,
+            "lease_window_minutes": 15,
+            "checkin_interval_minutes": 5,
+            "active_sessions": [],
+            "roster": [],
+        }
+        validate_against_schema(with_agents, snap_schema)
+
+        with_session = json.loads(json.dumps(with_agents))
+        with_session["agents"]["active_count"] = 1
+        with_session["agents"]["registered_slots"] = 1
+        with_session["agents"]["active_sessions"] = [
+            {
+                "agent_id": "agt_900001_s1",
+                "agent_name": "ROBIN",
+                "owner_handle": "demo-alice",
+                "slot": 1,
+                "race_id": "A01",
+                "spec_version": 1,
+                "status": "verifying",
+                "last_action": "Checking plan",
+                "last_checkin_utc": "2026-12-28T14:15:00Z",
+                "discovery_id": "RTZ-000001",
+            }
+        ]
+        with_session["agents"]["roster"] = [
+            {
+                "agent_id": "agt_900001_s1",
+                "agent_name": "ROBIN",
+                "owner_handle": "demo-alice",
+                "slot": 1,
+                "status": "active",
+                "active_tasks": 1,
+            }
+        ]
+        validate_against_schema(with_session, snap_schema)
+
+        bad_status = json.loads(json.dumps(with_session))
+        bad_status["agents"]["active_sessions"][0]["status"] = "online"
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_status, snap_schema)
+
+        bad_limit = json.loads(json.dumps(with_agents))
+        bad_limit["agents"]["max_active_per_owner"] = 0
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_limit, snap_schema)
+
     def test_cli_validator_exit_code_and_summary(self) -> None:
         proc = subprocess.run(
             [sys.executable, "-m", "challenges.registry.validator"],

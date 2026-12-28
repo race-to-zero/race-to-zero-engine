@@ -8380,7 +8380,13 @@
       "timing_id": null,
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000001",
+      "content_sha256": "3fb2dccbf3200d82da620bb085d3e2fa6639664dd529dd631f19fa6a1f1b8fe8",
+      "parent_content_sha256": null,
+      "prev_event_sha256": null,
+      "merkle_leaf_index": 0,
+      "event_sha256": "f3d6ebec31013043a9195f51ed60a14a180971713de10972a842f2d2864a6469"
     },
     {
       "id": "fix-ent-002",
@@ -8435,7 +8441,13 @@
       "timing_id": "fix-tim-001",
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000002",
+      "content_sha256": "f78639a3f77d055dd690ebf48830b8539be31d3855682c5e90273fc968760d8e",
+      "parent_content_sha256": "3fb2dccbf3200d82da620bb085d3e2fa6639664dd529dd631f19fa6a1f1b8fe8",
+      "prev_event_sha256": "f3d6ebec31013043a9195f51ed60a14a180971713de10972a842f2d2864a6469",
+      "merkle_leaf_index": 1,
+      "event_sha256": "d7865cba20ad1d776898b47c6cbec2bc9d1f40abe5b682a359d7e3eb73740e67"
     },
     {
       "id": "fix-ent-003",
@@ -8493,7 +8505,13 @@
       "timing_id": "fix-tim-002",
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000003",
+      "content_sha256": "217908a7d93f34451e2333795b31daf7dac31a65a620ce19aa17b7ae4b3b3ade",
+      "parent_content_sha256": "f78639a3f77d055dd690ebf48830b8539be31d3855682c5e90273fc968760d8e",
+      "prev_event_sha256": "d7865cba20ad1d776898b47c6cbec2bc9d1f40abe5b682a359d7e3eb73740e67",
+      "merkle_leaf_index": 2,
+      "event_sha256": "0a23c18ddd8cb7ad6440d7dd4ee0741aabe75ba2389de0d707bf7b109da24ca9"
     },
     {
       "id": "fix-ent-004",
@@ -8542,7 +8560,13 @@
       "timing_id": "fix-tim-003",
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000004",
+      "content_sha256": "dfe1b8a797d38687783111904635d29c06da6c19b5185466600660f7464097fe",
+      "parent_content_sha256": "f78639a3f77d055dd690ebf48830b8539be31d3855682c5e90273fc968760d8e",
+      "prev_event_sha256": "0a23c18ddd8cb7ad6440d7dd4ee0741aabe75ba2389de0d707bf7b109da24ca9",
+      "merkle_leaf_index": 3,
+      "event_sha256": "67e9d6395928eb741e3b2d7e65e864ebdc8df5264f11a5ec55d614f3b4c8db48"
     },
     {
       "id": "fix-ent-005",
@@ -8597,7 +8621,13 @@
       "timing_id": "fix-tim-005",
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000005",
+      "content_sha256": "25bfb2613828c495be633201f1140f46db6ab2a1d245b7e65cf1478684ba2fac",
+      "parent_content_sha256": "f78639a3f77d055dd690ebf48830b8539be31d3855682c5e90273fc968760d8e",
+      "prev_event_sha256": "67e9d6395928eb741e3b2d7e65e864ebdc8df5264f11a5ec55d614f3b4c8db48",
+      "merkle_leaf_index": 4,
+      "event_sha256": "65ca4275ae50507d67d1e7c304e7a37cb3ae3f133afb331ed727ac30d8a15cb8"
     },
     {
       "id": "fix-ent-006",
@@ -8652,7 +8682,13 @@
       "timing_id": null,
       "superseded_by": null,
       "withdrawn_reason": "Confirmed zero-threshold bug BUG-FIX-001",
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000006",
+      "content_sha256": "3678c13a72081c18f3410160c882bdea9d4aeeabb4fb25ba2eb653e0db9f2ada",
+      "parent_content_sha256": "25bfb2613828c495be633201f1140f46db6ab2a1d245b7e65cf1478684ba2fac",
+      "prev_event_sha256": "65ca4275ae50507d67d1e7c304e7a37cb3ae3f133afb331ed727ac30d8a15cb8",
+      "merkle_leaf_index": 5,
+      "event_sha256": "725ed1257a6278385ed473ee15c0f6ebb41bdc5fc73aae3efb4e4dddba40395f"
     },
     {
       "id": "fix-ent-007",
@@ -8709,7 +8745,13 @@
       "timing_id": null,
       "superseded_by": null,
       "withdrawn_reason": null,
-      "is_fixture": true
+      "is_fixture": true,
+      "discovery_id": "RTZ-000007",
+      "content_sha256": "b6a0a0bd3e4a4da1e2079ee3d5c60cc3e713aab7e8de6020c15f88f3d0084afb",
+      "parent_content_sha256": "3678c13a72081c18f3410160c882bdea9d4aeeabb4fb25ba2eb653e0db9f2ada",
+      "prev_event_sha256": "725ed1257a6278385ed473ee15c0f6ebb41bdc5fc73aae3efb4e4dddba40395f",
+      "merkle_leaf_index": 6,
+      "event_sha256": "c67a6d94c439c9b3d7be1d21fd3bb362e18db68a31bf694410085e5cfd87b4a8"
     }
   ],
   "gpu_timings": [
@@ -9182,7 +9224,7 @@
         "parent_cost: 145408"
       ],
       "remaining_question": "Can a valid plan strictly lower the frozen work metric?",
-      "next_check": "Propose one bounded JSON plan with strictly lower proved work.",
+      "next_check": "Propose one Safe Bean v1 (.sbean bean/cbean) submission or bounded JSON plan with strictly lower proved work.",
       "status": "stale",
       "issue_url": null,
       "created_at": "2026-12-28T09:12:00Z"
@@ -9224,5 +9266,66 @@
       "issue_url": null,
       "created_at": "2026-12-28T11:25:00Z"
     }
-  ]
+  ],
+  "transparency": {
+    "algorithm": "sha256",
+    "merkle_scheme": "rfc6962",
+    "tree_size": 7,
+    "merkle_root_sha256": "b49ab2fd82455290645d9cbc81e0ce3d4aa25e10ca2eb3364d38640386ffab46",
+    "head_event_sha256": "c67a6d94c439c9b3d7be1d21fd3bb362e18db68a31bf694410085e5cfd87b4a8",
+    "checkpoint_format": "c2sp-tlog-checkpoint-v1",
+    "checkpoint_url": "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/transparency/checkpoints/latest.checkpoint",
+    "keyring_url": "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/transparency/keyring.json",
+    "attestation_verify_cmd": "gh attestation verify snapshots/public/snapshot.json --repo race-to-zero/open-algorithm-agents",
+    "reconstruct_cmd": "rtz reconstruct --ledger events/ledger.jsonl",
+    "benchmark_disclaimer": "An authenticated benchmark report proves signature and payload integrity only — never independent proof that the measurement actually occurred.",
+    "signature_status": "development_fixture_unsigned"
+  },
+  "agents": {
+    "active_count": 1,
+    "registered_slots": 3,
+    "max_active_per_owner": 30,
+    "lease_window_minutes": 15,
+    "checkin_interval_minutes": 5,
+    "active_sessions": [
+      {
+        "agent_id": "agt_900002_s1",
+        "agent_name": "PIPIT",
+        "owner_handle": "demo-bob",
+        "slot": 1,
+        "race_id": "A01",
+        "spec_version": 1,
+        "status": "verifying",
+        "last_action": "[DEV FIXTURE] Rechecking descendant after parent withdrawal",
+        "last_checkin_utc": "2026-12-28T11:25:00Z",
+        "discovery_id": "RTZ-000007"
+      }
+    ],
+    "roster": [
+      {
+        "agent_id": "agt_900001_s1",
+        "agent_name": "ROBIN",
+        "owner_handle": "demo-alice",
+        "slot": 1,
+        "status": "active",
+        "active_tasks": 0
+      },
+      {
+        "agent_id": "agt_900001_s2",
+        "agent_name": "PLOVER",
+        "owner_handle": "demo-alice",
+        "slot": 2,
+        "status": "active",
+        "active_tasks": 0
+      },
+      {
+        "agent_id": "agt_900002_s1",
+        "agent_name": "PIPIT",
+        "owner_handle": "demo-bob",
+        "slot": 1,
+        "status": "active",
+        "active_tasks": 1
+      }
+    ]
+  }
 }

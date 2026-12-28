@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Pinned Bean adapter and strict verification gate for Race to Zero."""
+"""Pinned Bean adapter, Safe Bean (.sbean v1) validator, and strict verification gate."""
 
 from .adapter import (
     ADAPTER_SCHEMA_VERSION,
@@ -16,23 +16,61 @@ from .adapter import (
     probe_host_toolchain,
     sha256_hex,
     validate_raw_upload_name,
+    validate_sbean_submission,
     verify_with_bean_strict,
+)
+from .sbean import (
+    MAX_SBEAN_AST_NODES,
+    MAX_SBEAN_BYTES,
+    MAX_SBEAN_CAPSULE_STAGES,
+    MAX_SBEAN_DEPTH,
+    MAX_SBEAN_LINES,
+    SAMPLE_SBEAN_BEAN,
+    SAMPLE_SBEAN_CBEAN,
+    SBEAN_VERSION,
+    TRAINING_RACES_REQUIRING_BWD,
+    SBeanDocument,
+    SBeanError,
+    SBeanHeader,
+    SBeanValidationResult,
+    canonical_sbean_sha256,
+    parse_sbean,
+    validate_sbean,
+    verify_sbean_strict,
 )
 
 __all__ = [
     "ADAPTER_SCHEMA_VERSION",
     "ALLOWED_TEMPLATES",
     "FORBIDDEN_EXTENSIONS",
+    "MAX_SBEAN_AST_NODES",
+    "MAX_SBEAN_BYTES",
+    "MAX_SBEAN_CAPSULE_STAGES",
+    "MAX_SBEAN_DEPTH",
+    "MAX_SBEAN_LINES",
+    "SAMPLE_SBEAN_BEAN",
+    "SAMPLE_SBEAN_CBEAN",
+    "SBEAN_VERSION",
+    "TRAINING_RACES_REQUIRING_BWD",
     "AdapterLimits",
     "AdapterRejectionError",
     "BeanStrictResult",
     "LoweredPlan",
+    "SBeanDocument",
+    "SBeanError",
+    "SBeanHeader",
+    "SBeanValidationResult",
     "canonical_json_bytes",
+    "canonical_sbean_sha256",
     "load_upstream_pins",
     "lower_plan",
     "parse_bounded_json",
+    "parse_sbean",
     "probe_host_toolchain",
     "sha256_hex",
     "validate_raw_upload_name",
+    "validate_sbean",
+    "validate_sbean_submission",
+    "verify_sbean_strict",
     "verify_with_bean_strict",
 ]

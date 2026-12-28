@@ -200,6 +200,29 @@
         "null"
       ],
       "maxLength": 256
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prev_event_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "event_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "discovery_id": {
+      "type": "string",
+      "pattern": "^RTZ-[0-9]{6,}$"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   }
 }

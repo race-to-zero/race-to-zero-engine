@@ -1,6 +1,6 @@
 # Race to Zero · Core Engineering (`open-algorithm-agents`)
 
-> **Speed up every computer on the planet.**
+> **Speed up every computer on the planet.** · **Don't trust us. Verify every discovery yourself.**
 
 Race to Zero is an open-source competition where anyone can contribute a computational idea—even with just a regular AI chat and no GPU—and every accepted improvement is independently checked.
 
@@ -12,7 +12,9 @@ Race to Zero is an open-source competition where anyone can contribute a computa
 - **GPU timings:** **None collected.** Hardware benchmarking requires approved, isolated hosts and explicit operator sign-off.
 - **Local Lean checkers:** Pure core **Lean `4.14.0`** (`checkers/lean/`) with zero external imports.
 - **Upstream Bean / CuBeans PT-EMC:** Pinned metadata is recorded in [`checkers/bean/upstream_pins.json`](checkers/bean/upstream_pins.json) for **`bean-lang==0.5.3`** (`Chokyotager/Bean` tag `v0.5.3`, MIT, `dependencies = []`, CLI `beanc`, targets `leanprover/lean4:v4.36.0`; note upstream `VERIFICATION_REPORT.md` header still reads `v0.4.0`) and **`cubeans==0.1.0a1`** (`Chokyotager/CuBeans`, MIT). `cubeans` (PT-EMC) is **not installed locally** in this CPU-only environment. Because local Lean is `4.14.0` rather than `v4.36.0`, Bean `strict_v1` Lean verification fails closed until matching pinned toolchains are verified together.
-- **Local practice tutorials:** Three unranked tutorial contracts exist (`demo-spmv`/N03, `demo-causal`/A01, `demo-ternary`/M03).
+- **Lean-verified reference benchmarks:** Three unranked CPU-verifiable algebraic reference benchmarks exist (`demo-spmv`/N03, `demo-causal`/A01 tile model, `demo-ternary`/M03).
+- **Safe Bean (`.sbean` v1):** Restricted text format supporting `#@kind bean` and `#@kind cbean` (safe operator capsules) with strict static safety checks (`checkers/bean/sbean.py`, `checkers/bean/SBEAN_SPEC.md`). Static checks filter untrusted inputs; Lean 4 kernel replay is still mandatory for any record.
+- **Public transparency layer:** Every competitive discovery is designed to be auditable without trusting us—SHA-256 CAS (`RTZ-NNNNNN`), hash-linked `events/ledger.jsonl`, RFC 6962 Merkle tree, C2SP `tlog-checkpoint-v1` checkpoints, offline Ed25519 keys, and Sigstore-backed GitHub Artifact Attestations (`actions/attest-build-provenance`). Zero blockchain, tokens, or wallets. See [`docs/TRANSPARENCY.md`](docs/TRANSPARENCY.md) and `/verify/` on the website.
 
 ## Two-repository split
 
@@ -29,7 +31,7 @@ Race to Zero uses two repositories under the [`race-to-zero`](https://github.com
 |---|---|
 | `challenges/` | Imported draft registry (`challenges/registry/problems.json`), `validator.py`, JSON schemas (`challenges/schemas/`), and draft/tutorial specs (`challenges/specs/`). |
 | `checkers/lean/` | Pure core Lean `4.14.0` proofs and `check_axioms.py` axiom audit. |
-| `checkers/bean/` | Pinned upstream Bean/CuBeans metadata (`upstream_pins.json`) and fail-closed `adapter.py`. |
+| `checkers/bean/` | Pinned upstream Bean/CuBeans metadata (`upstream_pins.json`), fail-closed `adapter.py`, and `.sbean` v1 validator (`sbean.py`, `SBEAN_SPEC.md`). |
 | `search/` | Bounded search helpers, experiment runner, and exhaustive N03 reference enumerator (`n03_exhaustive.py`). |
 | `bench/` | Frozen benchmark suites (`suites.py`), paired protocol (`protocol.py`), isolated controller (`controller.py`), manifest verification (`manifest.py`), safety gates (`gates.py`), and `bench/README.md`. |
 | `events/` | Append-only reviewed decision ledger (empty for competitive production; dev fixtures kept separate). |
@@ -57,8 +59,17 @@ cd ../..
 #    (expected: baseline 21, first minimum 12 at trial 1,235, 17 tied orders)
 python3 -m search.n03_exhaustive
 
-# 4. Rebuild production and dev-fixture rtz-snapshot-v1 exports + SHA-256 manifests
+# 4. Validate a .sbean v1 submission (bean or cbean) statically
+python3 -m checkers.bean.sbean check <file.sbean>
+
+# 5. Rebuild production and dev-fixture rtz-snapshot-v1 exports + SHA-256 manifests
 python3 -m tools.export_snapshot
+
+# 6. Once competitive discoveries exist, verify independently (see docs/TRANSPARENCY.md)
+# rtz verify RTZ-000001 --replay-lean
+# rtz log verify
+# rtz reconstruct
+# gh attestation verify snapshots/public/snapshot.json --repo race-to-zero/open-algorithm-agents
 ```
 
 Tutorial baselines verified in this repo:
@@ -70,9 +81,11 @@ Tutorial baselines verified in this repo:
 ## Key documentation
 
 - [`docs/ADR.md`](docs/ADR.md) — Architecture Decision Records (two-repo split, `rtz-snapshot-v1`, Lean version gap, static pilot, separate work vs timing metrics).
+- [`docs/TRANSPARENCY.md`](docs/TRANSPARENCY.md) — Public cryptographic transparency layer (4 distinct dimensions, `RTZ-NNNNNN`, RFC 6962 Merkle tree, C2SP checkpoints, Sigstore attestations, `rtz verify`).
+- [`checkers/bean/SBEAN_SPEC.md`](checkers/bean/SBEAN_SPEC.md) — Safe Bean (`.sbean` v1) format specification (`bean` + `cbean`).
 - [`docs/CHECKLIST.md`](docs/CHECKLIST.md) — Honest implementation status checklist.
 - [`docs/CHALLENGE_AUTHORING.md`](docs/CHALLENGE_AUTHORING.md) — Promoting a draft family into a versioned race.
-- [`docs/FOUNDER_LAUNCH_GUIDE.md`](docs/FOUNDER_LAUNCH_GUIDE.md) — Chronological launch checklist (Practice, Competitive Pilot, Optional GPU Activation).
+- [`docs/FOUNDER_LAUNCH_GUIDE.md`](docs/FOUNDER_LAUNCH_GUIDE.md) — Chronological launch checklist (Static Site, Competitive Pilot, Optional GPU Activation).
 - [`DATA_POLICY.md`](DATA_POLICY.md) — What is public, local-only, and never published.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — How newcomers and engineers contribute.
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — Respectful, evidence-first collaboration standards.

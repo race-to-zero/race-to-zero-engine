@@ -362,7 +362,7 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
                 )
                 self.assertNotRegex(
                     perm_section,
-                    r"write-all|contents\s*:\s*write|pages\s*:\s*write",
+                    r"write-all|contents\s*:\s*write|pages\s*:\s*write|attestations\s*:\s*write",
                     f"{wf} must not grant write permissions at top level",
                 )
 
@@ -375,6 +375,29 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
                         PINNED_ACTION_RE,
                         f"{wf}: action {target!r} is not pinned to a 40-char commit SHA",
                     )
+
+    def test_release_attestation_workflow_hardening(self) -> None:
+        attest_wf = REPO_ROOT / ".github" / "workflows" / "release-attestation.yml"
+        self.assertTrue(
+            attest_wf.is_file(),
+            "open-algorithm-agents/.github/workflows/release-attestation.yml must exist",
+        )
+        text = attest_wf.read_text(encoding="utf-8")
+        non_comment = "\n".join(
+            line for line in text.splitlines() if not line.lstrip().startswith("#")
+        )
+        on_section = "\n".join(_extract_top_level_section(non_comment, "on"))
+        self.assertIn("workflow_dispatch", on_section)
+        self.assertNotRegex(on_section, r"\bpush\b|\bpull_request\b|\bschedule\b|\bissues\b")
+        self.assertIn("confirm_release", non_comment)
+        self.assertIn(
+            "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8",
+            non_comment,
+        )
+        self.assertIn("snapshots/public/snapshot.json", non_comment)
+        self.assertIn("transparency/checkpoints/latest.checkpoint", non_comment)
+        self.assertRegex(non_comment, r"attestations:\s*write")
+        self.assertRegex(non_comment, r"id-token:\s*write")
 
     def test_deploy_workflow_strictly_manual_and_split(self) -> None:
         deploy_wf = SITE_REPO_ROOT / ".github" / "workflows" / "deploy.yml"
@@ -389,9 +412,16 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
         self.assertIn("workflow_dispatch", on_section)
         self.assertNotRegex(on_section, r"\bpush\b|\bpull_request\b|\bschedule\b")
 
-        # Separate build (read-only) and deploy (github-pages + pages: write + id-token: write).
+        # Separate build (read-only), attest (Sigstore), and deploy (github-pages).
         self.assertRegex(non_comment, r"(?m)^  build:\s*$")
+        self.assertRegex(non_comment, r"(?m)^  attest:\s*$")
         self.assertRegex(non_comment, r"(?m)^  deploy:\s*$")
+        self.assertIn(
+            "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8",
+            non_comment,
+        )
+        self.assertIn("subject-path: src/data/snapshot.json", non_comment)
+        self.assertRegex(non_comment, r"attestations:\s*write")
         self.assertRegex(non_comment, r"name:\s*github-pages")
         self.assertRegex(non_comment, r"pages:\s*write")
         self.assertRegex(non_comment, r"id-token:\s*write")
@@ -400,6 +430,28 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
 
 class TestStaticSecretAndKeyScan(unittest.TestCase):
     """Ensure no live secrets, tokens, or private keys appear in either repository."""
+
+    def test_no_private_keys_under_transparency(self) -> None:
+        tdir = REPO_ROOT / "transparency"
+        if not tdir.is_dir():
+            return
+        forbidden_name_re = re.compile(
+            r"(?:\.key$|\.sk$|\.p8$|\.pfx$|\.p12$|private|secret|priv|id_ed25519$)", re.IGNORECASE
+        )
+        violations: list[str] = []
+        for dirpath, dirnames, filenames in os.walk(tdir):
+            dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP_DIRS]
+            for fname in filenames:
+                fpath = Path(dirpath) / fname
+                if forbidden_name_re.search(fname):
+                    violations.append(f"forbidden private-key filename: {fpath}")
+                try:
+                    raw = fpath.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                if "PRIVATE KEY-----" in raw:
+                    violations.append(f"PEM private key block in {fpath}")
+        self.assertEqual(violations, [], f"Private key material found under transparency/: {violations}")
 
     def test_no_secrets_in_repositories(self) -> None:
         roots = [REPO_ROOT]
@@ -836,6 +888,173 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         )
         with self.assertRaises(handoff.HandoffStateError):
             handoff.build_handoff_prompt(spec, revoked_state)
+
+    def test_sbean_v1_adversarial_defenses(self) -> None:
+        from checkers.bean import adapter, sbean
+        from tools import intake
+
+        # 1. Valid samples pass static/AST checks but NEVER claim proof or compilation-as-proof.
+        res_bean = sbean.validate_sbean(sbean.SAMPLE_SBEAN_BEAN)
+        self.assertTrue(res_bean.valid)
+        self.assertEqual(res_bean.kind, "bean")
+        self.assertFalse(res_bean.proof_verified)
+        self.assertFalse(res_bean.compilation_is_proof)
+
+        res_cbean = sbean.validate_sbean(sbean.SAMPLE_SBEAN_CBEAN)
+        self.assertTrue(res_cbean.valid)
+        self.assertEqual(res_cbean.kind, "cbean")
+        self.assertTrue(res_cbean.has_bwd_dag)
+        self.assertFalse(res_cbean.proof_verified)
+        self.assertFalse(res_cbean.compilation_is_proof)
+
+        strict_res = sbean.verify_sbean_strict(sbean.SAMPLE_SBEAN_BEAN)
+        self.assertEqual(strict_res["status"], "unavailable")
+        self.assertFalse(strict_res["verified"])
+        self.assertFalse(strict_res["proof_verified"])
+        self.assertFalse(strict_res["compilation_is_proof"])
+
+        # 2. Adversarial .sbean payloads must all fail closed.
+        bean_header = (
+            "#@sbean version=1\n"
+            "#@kind bean\n"
+            "#@race M03\n"
+            "#@spec_version 1\n"
+            "#@parent none\n"
+        )
+
+        # Build hostile cbean mutations from the valid SAMPLE_SBEAN_CBEAN.
+        cbean_no_bwd = sbean.SAMPLE_SBEAN_CBEAN.replace(
+            '"bwd_dag": {',
+            '"bwd_dag": null, "ignored_old_bwd": {',
+            1,
+        )
+        # Cleanly parse and re-serialize capsule_json for exact structural mutations.
+        prefix, rest = sbean.SAMPLE_SBEAN_CBEAN.split("capsule_json <<EOF\n", 1)
+        cap_json_text, suffix = rest.rsplit("\nEOF", 1)
+        cap_obj = json.loads(cap_json_text)
+
+        cap_null_bwd = dict(cap_obj)
+        cap_null_bwd["bwd_dag"] = None
+        cbean_a01_null_bwd = f"{prefix}capsule_json <<EOF\n{json.dumps(cap_null_bwd, indent=2)}\nEOF{suffix}"
+
+        cap_empty_bwd = json.loads(cap_json_text)
+        cap_empty_bwd["bwd_dag"]["stages"] = []
+        cbean_a01_empty_bwd = f"{prefix}capsule_json <<EOF\n{json.dumps(cap_empty_bwd, indent=2)}\nEOF{suffix}"
+
+        cbean_m02_null_bwd = cbean_a01_null_bwd.replace("#@race A01", "#@race M02", 1)
+
+        cap_prepare_hook = dict(cap_obj)
+        cap_prepare_hook["prepare_hook"] = "setup_host"
+        cbean_prepare_hook = f"{prefix}capsule_json <<EOF\n{json.dumps(cap_prepare_hook, indent=2)}\nEOF{suffix}"
+
+        cap_custom_inits = dict(cap_obj)
+        cap_custom_inits["custom_inits"] = [{"name": "evil"}]
+        cbean_custom_inits = f"{prefix}capsule_json <<EOF\n{json.dumps(cap_custom_inits, indent=2)}\nEOF{suffix}"
+
+        cap_mega_extern = json.loads(cap_json_text)
+        cap_mega_extern["fwd_dag"]["stages"][0]["kind"] = "MegaExternNode"
+        cbean_mega_extern = f"{prefix}capsule_json <<EOF\n{json.dumps(cap_mega_extern, indent=2)}\nEOF{suffix}"
+
+        # Duplicate key injected inside capsule_json
+        cbean_dup_key = sbean.SAMPLE_SBEAN_CBEAN.replace(
+            '"format": "cbean",',
+            '"format": "cbean",\n  "format": "cbean",',
+            1,
+        )
+
+        # Oversize (> 32,768 bytes)
+        oversize_bean = bean_header + "bean big(x: i32[1]) -> (y: i32[1]) {\n  // " + ("a" * 34_000) + "\n}\n"
+
+        # Raw .bean and .cbean without mandatory #@sbean v1 header
+        raw_bean_no_header = "bean raw_kernel(x: i32[B, 4]) -> (y: i32[B, 2]) { y[0, 0] := x[0, 0] }\n"
+        raw_cbean_no_header = sbean.SAMPLE_SBEAN_CBEAN.split("cbean 1\n", 1)[1]
+        raw_cbean_no_header = "cbean 1\n" + raw_cbean_no_header
+
+        hostile_sbeans: list[tuple[str, str]] = [
+            ("oracle", bean_header + "oracle magic(x: i32) -> i32\nbean f(x: i32[1]) -> (y: i32[1]) { y[0] := x[0] }\n"),
+            ("assume", bean_header + "bean f(x: i32[1]) -> (y: i32[1]) { assume x[0] > 0\n y[0] := x[0] }\n"),
+            ("extern", bean_header + "extern fn hack(x: i32) -> i32\nbean f(x: i32[1]) -> (y: i32[1]) { y[0] := x[0] }\n"),
+            ("MegaExternNode", cbean_mega_extern),
+            ("prepare_hook", cbean_prepare_hook),
+            ("custom_inits", cbean_custom_inits),
+            ("inline_ptx_asm", bean_header + "bean f(x: i32[1]) -> (y: i32[1]) { __asm__(\"mov.u32 %0, 1;\"); y[0] := x[0] }\n"),
+            ("inline_ptx_kw", bean_header + "bean f(x: i32[1]) -> (y: i32[1]) { let ptx = x[0]; y[0] := ptx }\n"),
+            ("cuda_global", bean_header + "__global__ void k() {}\nbean f(x: i32[1]) -> (y: i32[1]) { y[0] := x[0] }\n"),
+            ("flag_xptxas", bean_header + "// -Xptxas -v\nbean f(x: i32[1]) -> (y: i32[1]) { y[0] := x[0] }\n"),
+            ("a01_null_bwd_dag", cbean_a01_null_bwd),
+            ("a01_empty_bwd_dag", cbean_a01_empty_bwd),
+            ("m02_null_bwd_dag", cbean_m02_null_bwd),
+            ("oversize_32k", oversize_bean),
+            ("duplicate_capsule_json_key", cbean_dup_key),
+            ("raw_bean_without_sbean_header", raw_bean_no_header),
+            ("raw_cbean_without_sbean_header", raw_cbean_no_header),
+            ("cbean_corrupted_bwd", cbean_no_bwd),
+        ]
+
+        for label, payload in hostile_sbeans:
+            with self.subTest(sbean_attack=label):
+                with self.assertRaises(sbean.SBeanError, msg=f"Hostile .sbean ({label}) was accepted!"):
+                    sbean.validate_sbean(payload)
+
+        # 3. Raw .bean / .cbean filenames remain blocked at the adapter boundary.
+        for raw_ext_name in ("candidate.bean", "capsule.cbean", "kernel.gbean"):
+            with self.assertRaises(adapter.AdapterRejectionError):
+                adapter.validate_raw_upload_name(raw_ext_name)
+
+        # 4. Cross-module intake checks: paused intake rejects valid .sbean; open gate rejects hostile .sbean.
+        paused_intake = intake.IntakeProcessor()
+        sub_paused = paused_intake.process_sbean_issue(
+            issue_number=201,
+            author_id=3001,
+            handle="alice",
+            revision_utc="2026-12-28T14:15:00Z",
+            raw_sbean=sbean.SAMPLE_SBEAN_CBEAN,
+        )
+        self.assertFalse(sub_paused.accepted_for_review)
+
+        open_intake = intake.IntakeProcessor(
+            race_gates={
+                "A01": intake.RaceGate(
+                    race_id="A01",
+                    spec_version=1,
+                    publication="approved",
+                    status="open",
+                    record_enabled=True,
+                    dispatch_enabled=False,
+                ),
+                "M03": intake.RaceGate(
+                    race_id="M03",
+                    spec_version=1,
+                    publication="approved",
+                    status="open",
+                    record_enabled=True,
+                    dispatch_enabled=False,
+                ),
+            },
+            intake_paused=False,
+        )
+        for idx, (label, payload) in enumerate(
+            [
+                ("oracle", hostile_sbeans[0][1]),
+                ("prepare_hook", cbean_prepare_hook),
+                ("a01_null_bwd_dag", cbean_a01_null_bwd),
+                ("duplicate_capsule_json_key", cbean_dup_key),
+                ("raw_bean", raw_bean_no_header),
+            ],
+            start=210,
+        ):
+            with self.subTest(intake_sbean_attack=label):
+                sub = open_intake.process_sbean_issue(
+                    issue_number=idx,
+                    author_id=3002,
+                    handle="mallory",
+                    revision_utc="2026-12-28T14:16:00Z",
+                    raw_sbean=payload,
+                )
+                self.assertFalse(
+                    sub.accepted_for_review,
+                    f"Intake accepted hostile .sbean payload ({label})!",
+                )
 
     def test_issue_templates_and_public_snapshot_hardening(self) -> None:
         cfg = REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml"

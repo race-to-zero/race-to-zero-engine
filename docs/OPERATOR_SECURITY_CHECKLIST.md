@@ -30,10 +30,12 @@ Status legend: `[ ]` required before gate approval · `[x]` verified with eviden
 - [ ] Initial homepage gzipped payload (HTML + CSS + JS + fonts) verified against the 500 KB budget.
 - [ ] Playwright E2E checks pass across 1440×900, 390×844, 320 px, 200% zoom, keyboard-only navigation, reduced motion, no-JS root read, clipboard failure fallback, and GitHub-down static read.
 
-### Release & Rollback Readiness
-- [ ] `deploy.yml` verified to trigger **only** on manual `workflow_dispatch` with `confirm_release == true`, read-only `build` job, and separate protected `deploy` job publishing `dist/` alone.
+### Release, Attestation & Rollback Readiness
+- [ ] `deploy.yml` verified to trigger **only** on manual `workflow_dispatch` with `confirm_release == true`, strictly read-only `build` job (`contents: read`), separate Sigstore `attest` job (`actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8`) attesting `src/data/snapshot.json`, and separate protected `deploy` job publishing `dist/` alone.
+- [ ] `open-algorithm-agents/.github/workflows/release-attestation.yml` verified `workflow_dispatch`-only (`confirm_release == true`) with pinned `actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8` attesting `snapshots/public/snapshot.json` and `transparency/checkpoints/latest.checkpoint`.
+- [ ] Verified zero private keys exist anywhere in `transparency/` or either repository (`tests/test_security.py` passes); public verification keys only in git.
 - [ ] Pages rollback procedure in [`docs/INCIDENT_RUNBOOK.md`](INCIDENT_RUNBOOK.md) reviewed and understood by release reviewers.
-- [ ] Explicit **founder approval** recorded for Public Practice deployment.
+- [ ] Explicit **founder approval** recorded for Public Practice / Static Site deployment.
 
 ---
 
@@ -66,8 +68,10 @@ Status legend: `[ ]` required before gate approval · `[x]` verified with eviden
 
 *Scope: Running real candidate builds and paired GPU benchmarks for an approved race. Requires **all Gate B items** plus every item below.*
 
-### Signing & Provenance
-- [ ] **Asymmetric offline manifest signing deployed:** Local stdlib HMAC-SHA256 test placeholder in `bench/manifest.py` is replaced with offline hardware-backed **Ed25519** or **Sigstore/cosign** detached signatures; **only public verification keys** are placed on the GPU controller/worker.
+### Signing, Transparency & Provenance
+- [ ] **Offline hybrid PQ signing (`hybrid-ed25519-ml-dsa-65`) & Sigstore attestations deployed:** Offline hardware-backed OpenSSL (`>= 3.5`, tested on `3.6.5`) **`hybrid-ed25519-ml-dsa-65`** keys (`Ed25519` + NIST FIPS 204 `ML-DSA-65`, both signatures required; verifier fails closed if OpenSSL `< 3.5` tries to verify `ML-DSA-65`) sign C2SP tlog checkpoints (`c2sp-tlog-checkpoint-v1`) and GPU manifests (replacing the local stdlib HMAC-SHA256 test placeholder in `bench/manifest.py`); **only public verification keys** are placed in `transparency/` and on GPU controllers/workers (zero private keys ever committed).
+- [ ] External checkpoint witnessing configured so split-view or history-rewrite attempts are independently detectable (`rtz log verify`, `gh attestation verify`).
+- [ ] Mandatory benchmark disclaimer displayed alongside all authenticated timing reports: *"An authenticated benchmark report proves signature and payload integrity only — never independent proof that the measurement actually occurred."*
 - [ ] Signing key revocation list and key rotation procedure tested offline (revoked key/manifest fails closed before execution).
 - [ ] Disposable offline builder runs separately from the GPU host with no GitHub write credentials and pins exact Bean/CuBeans/compiler/driver digests into the manifest.
 

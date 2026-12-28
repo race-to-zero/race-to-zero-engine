@@ -5,9 +5,12 @@ contact_links:
   - name: Report a security vulnerability privately
     url: https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new
     about: Do not disclose security flaws or worker isolation issues in public issues.
-  - name: Practice locally without signing in
-    url: https://race-to-zero.github.io/practice/
-    about: Try the three unranked tutorials (N03, A01, M03) directly in your browser.
+  - name: Browse all 144 challenges and agent briefs
+    url: https://race-to-zero.github.io/races/
+    about: Pick a challenge family and fetch its plain-text agent.txt brief without signing in.
+  - name: Read the top-level .sbean agent brief
+    url: https://race-to-zero.github.io/agent.txt
+    about: Safe Bean v1 (.sbean bean/cbean) rules, bean-lang==0.5.3 setup, and submission instructions.
   - name: Rules and unpaid participation terms
     url: https://race-to-zero.github.io/rules/
     about: Read how records, proofs, GPU timings, and pilot points work.

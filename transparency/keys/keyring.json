@@ -1,0 +1,13 @@
+{
+  "schema_version": "rtz-keyring-v1",
+  "status": "awaiting_founder_offline_key_provisioning",
+  "recommended_algorithm": "hybrid-ed25519-ml-dsa-65",
+  "supported_algorithms": [
+    "Ed25519",
+    "ML-DSA-65",
+    "hybrid-ed25519-ml-dsa-65"
+  ],
+  "algorithm_note": "Recommended default is hybrid-ed25519-ml-dsa-65 (classical Ed25519 + NIST FIPS 204 ML-DSA-65 post-quantum signatures; both must verify). ML-DSA-65 requires OpenSSL >= 3.5. Note: NIST FIPS 203 ML-KEM is key encapsulation, NOT a digital signature algorithm.",
+  "note": "No signing keys have been provisioned yet. Only public keys may ever be stored in this file; secret signing material must remain offline outside the repository and workers.",
+  "keys": []
+}

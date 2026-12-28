@@ -57,6 +57,25 @@ DEFAULT_DEV_GENERATED_AT = "2026-12-28T11:30:00Z"
 
 SCHEMA_VERSION = "rtz-snapshot-v1"
 TUTORIAL_DISPLAY_ORDER = ("demo-spmv", "demo-causal", "demo-ternary")
+EMPTY_MERKLE_ROOT_SHA256 = hashlib.sha256(b"").hexdigest()
+BENCHMARK_DISCLAIMER = (
+    "An authenticated benchmark report proves signature and payload integrity only — "
+    "never independent proof that the measurement actually occurred."
+)
+CHECKPOINT_FORMAT = "c2sp-tlog-checkpoint-v1"
+CHECKPOINT_URL = (
+    "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/"
+    "transparency/checkpoints/latest.checkpoint"
+)
+KEYRING_URL = (
+    "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/"
+    "transparency/keyring.json"
+)
+ATTESTATION_VERIFY_CMD = (
+    "gh attestation verify snapshots/public/snapshot.json "
+    "--repo race-to-zero/open-algorithm-agents"
+)
+RECONSTRUCT_CMD = "rtz reconstruct --ledger events/ledger.jsonl"
 
 EXACT_TOP_KEYS: frozenset[str] = frozenset(
     {
@@ -76,6 +95,37 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "log",
         "contributors",
         "handoffs",
+        "transparency",
+        "agents",
+    }
+)
+
+EXACT_AGENTS_KEYS: frozenset[str] = frozenset(
+    {
+        "active_count",
+        "registered_slots",
+        "max_active_per_owner",
+        "lease_window_minutes",
+        "checkin_interval_minutes",
+        "active_sessions",
+        "roster",
+    }
+)
+
+EXACT_TRANSPARENCY_KEYS: frozenset[str] = frozenset(
+    {
+        "algorithm",
+        "merkle_scheme",
+        "tree_size",
+        "merkle_root_sha256",
+        "head_event_sha256",
+        "checkpoint_format",
+        "checkpoint_url",
+        "keyring_url",
+        "attestation_verify_cmd",
+        "reconstruct_cmd",
+        "benchmark_disclaimer",
+        "signature_status",
     }
 )
 
@@ -95,6 +145,87 @@ EXACT_COUNT_KEYS: frozenset[str] = frozenset(
 
 def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _rfc6962_merkle_root(leaves: list[bytes]) -> str:
+    """Compute RFC 6962 Merkle Tree Hash (MTH) hex digest via transparency.log."""
+    from transparency.log import compute_merkle_root
+
+    return str(compute_merkle_root(leaves))
+
+
+def _canonical_json_bytes(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+
+
+def _annotate_dev_entries_with_transparency(
+    entries: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Attach RTZ-NNNNNN discovery IDs, hash links, and RFC 6962 Merkle metadata (dev fixtures)."""
+    annotated: list[dict[str, Any]] = []
+    content_by_entry_id: dict[str, str] = {}
+    leaves: list[bytes] = []
+    prev_event_sha: str | None = None
+
+    for idx, entry in enumerate(entries):
+        item = dict(entry)
+        discovery_id = f"RTZ-{idx + 1:06d}"
+        parent_id = item.get("parent_id")
+        parent_content_sha = (
+            content_by_entry_id.get(str(parent_id)) if parent_id is not None else None
+        )
+        canonical_payload = _canonical_json_bytes(
+            {
+                "discovery_id": discovery_id,
+                "entry_id": item["id"],
+                "race_id": item["race_id"],
+                "spec_version": item["spec_version"],
+                "parent_id": parent_id,
+                "parent_content_sha256": parent_content_sha,
+                "plan_digest": item["plan_digest"],
+                "work_cost": item["work_cost"],
+                "decision": item["decision"],
+                "recorded_at": item["recorded_at"],
+            }
+        )
+        content_sha = _sha256_bytes(canonical_payload)
+        event_sha = _sha256_bytes(
+            _canonical_json_bytes(
+                {
+                    "prev_event_sha256": prev_event_sha,
+                    "discovery_id": discovery_id,
+                    "content_sha256": content_sha,
+                    "merkle_leaf_index": idx,
+                }
+            )
+        )
+        item["discovery_id"] = discovery_id
+        item["content_sha256"] = content_sha
+        item["parent_content_sha256"] = parent_content_sha
+        item["prev_event_sha256"] = prev_event_sha
+        item["merkle_leaf_index"] = idx
+        item["event_sha256"] = event_sha
+        annotated.append(item)
+
+        content_by_entry_id[str(item["id"])] = content_sha
+        leaves.append(canonical_payload)
+        prev_event_sha = event_sha
+
+    transparency_block = {
+        "algorithm": "sha256",
+        "merkle_scheme": "rfc6962",
+        "tree_size": len(leaves),
+        "merkle_root_sha256": _rfc6962_merkle_root(leaves),
+        "head_event_sha256": prev_event_sha,
+        "checkpoint_format": CHECKPOINT_FORMAT,
+        "checkpoint_url": CHECKPOINT_URL,
+        "keyring_url": KEYRING_URL,
+        "attestation_verify_cmd": ATTESTATION_VERIFY_CMD,
+        "reconstruct_cmd": RECONSTRUCT_CMD,
+        "benchmark_disclaimer": BENCHMARK_DISCLAIMER,
+        "signature_status": "development_fixture_unsigned",
+    }
+    return annotated, transparency_block
 
 
 def _load_verified_registry(
@@ -205,6 +336,14 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         )
     if set(snapshot["counts"].keys()) != EXACT_COUNT_KEYS:
         raise RuntimeError(f"Snapshot counts key mismatch: {sorted(snapshot['counts'].keys())}")
+    if set(snapshot["transparency"].keys()) != EXACT_TRANSPARENCY_KEYS:
+        raise RuntimeError(
+            f"Snapshot transparency key mismatch: {sorted(snapshot['transparency'].keys())}"
+        )
+    if set(snapshot["agents"].keys()) != EXACT_AGENTS_KEYS:
+        raise RuntimeError(
+            f"Snapshot agents key mismatch: {sorted(snapshot['agents'].keys())}"
+        )
     if snapshot["intake_paused"] is not True:
         raise RuntimeError("Pilot snapshot must keep intake_paused=True")
     if expected_mode == "production":
@@ -218,6 +357,12 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         for key in ("open_races", "entries", "gpu_timings", "corrections", "log", "contributors", "handoffs"):
             if snapshot[key] != []:
                 raise RuntimeError(f"Production snapshot field {key!r} must be empty []")
+        tp = snapshot["transparency"]
+        if tp["tree_size"] != 0 or tp["merkle_root_sha256"] != EMPTY_MERKLE_ROOT_SHA256 or tp["head_event_sha256"] is not None:
+            raise RuntimeError(f"Production genesis transparency block must be empty: {tp}")
+        ag = snapshot["agents"]
+        if ag["active_count"] != 0 or ag["registered_slots"] != 0 or ag["active_sessions"] != [] or ag["roster"] != []:
+            raise RuntimeError(f"Production agents block must have 0 active/registered slots: {ag}")
 
 
 def build_production_snapshot(
@@ -257,6 +402,29 @@ def build_production_snapshot(
         "log": [],
         "contributors": [],
         "handoffs": [],
+        "transparency": {
+            "algorithm": "sha256",
+            "merkle_scheme": "rfc6962",
+            "tree_size": 0,
+            "merkle_root_sha256": EMPTY_MERKLE_ROOT_SHA256,
+            "head_event_sha256": None,
+            "checkpoint_format": CHECKPOINT_FORMAT,
+            "checkpoint_url": CHECKPOINT_URL,
+            "keyring_url": KEYRING_URL,
+            "attestation_verify_cmd": ATTESTATION_VERIFY_CMD,
+            "reconstruct_cmd": RECONSTRUCT_CMD,
+            "benchmark_disclaimer": BENCHMARK_DISCLAIMER,
+            "signature_status": "unsigned_genesis",
+        },
+        "agents": {
+            "active_count": 0,
+            "registered_slots": 0,
+            "max_active_per_owner": 30,
+            "lease_window_minutes": 15,
+            "checkin_interval_minutes": 5,
+            "active_sessions": [],
+            "roster": [],
+        },
     }
     _validate_snapshot(snapshot, expected_mode="production")
     return snapshot
@@ -385,6 +553,45 @@ def build_dev_fixtures_snapshot(
         for spec in handoff_specs
     ]
 
+    annotated_entries, transparency_block = _annotate_dev_entries_with_transparency(
+        replay.entries
+    )
+    dev_roster: list[dict[str, Any]] = []
+    for contrib in replay.contributors:
+        for alias in contrib["aliases"]:
+            dev_roster.append(
+                {
+                    "agent_id": alias["agent_id"],
+                    "agent_name": alias["agent_name"],
+                    "owner_handle": contrib["owner_handle"],
+                    "slot": alias["slot"],
+                    "status": alias["status"],
+                    "active_tasks": 1 if alias["agent_id"] == "agt_900002_s1" else 0,
+                }
+            )
+    dev_active_sessions: list[dict[str, Any]] = [
+        {
+            "agent_id": "agt_900002_s1",
+            "agent_name": "PIPIT",
+            "owner_handle": "demo-bob",
+            "slot": 1,
+            "race_id": "A01",
+            "spec_version": 1,
+            "status": "verifying",
+            "last_action": "[DEV FIXTURE] Rechecking descendant after parent withdrawal",
+            "last_checkin_utc": "2026-12-28T11:25:00Z",
+            "discovery_id": annotated_entries[-1]["discovery_id"] if annotated_entries else None,
+        }
+    ]
+    agents_block = {
+        "active_count": len(dev_active_sessions),
+        "registered_slots": len(dev_roster),
+        "max_active_per_owner": 30,
+        "lease_window_minutes": 15,
+        "checkin_interval_minutes": 5,
+        "active_sessions": dev_active_sessions,
+        "roster": dev_roster,
+    }
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "fixture_mode": "development_only",
@@ -399,12 +606,14 @@ def build_dev_fixtures_snapshot(
         "families": families,
         "references": dict(reg["references"]),
         "open_races": open_races,
-        "entries": replay.entries,
+        "entries": annotated_entries,
         "gpu_timings": replay.gpu_timings,
         "corrections": replay.corrections,
         "log": replay.log,
         "contributors": replay.contributors,
         "handoffs": handoffs,
+        "transparency": transparency_block,
+        "agents": agents_block,
     }
     _validate_snapshot(snapshot, expected_mode="development_only")
     return snapshot

@@ -12,7 +12,7 @@ This policy explains what data Race to Zero publishes, what stays on your device
 | Category | Where it lives | Examples |
 |---|---|---|
 | **Public after review** | Git history, `events/`, `snapshots/public/`, GitHub Issues, static site | Numeric GitHub owner IDs and handles, assigned bird slot names, canonical JSON plans, proof receipts, moderated log entries, matched GPU timings, corrections, contributor timelines |
-| **Local only** | Visitor's browser only (never uploaded) | Homepage 8-number answers, `/practice/` board moves, session best scores, local bookmarks for draft races, pasted practice plans, clipboard actions |
+| **Local only** | Visitor's browser only (never uploaded) | Homepage 8-number answers, `/join/` local `.sbean` / JSON validation drafts, local bookmarks for draft races, clipboard actions |
 | **Never published** | Outside the repos and `dist/` | Private issue drafts, secrets, tokens, signing keys, personal file paths, device IDs, unredacted security reports, raw contributor IP addresses, `development_only` fixtures |
 
 ## What is public
@@ -30,13 +30,12 @@ Free-form issue prose is not copied verbatim into agent instructions or blindly 
 
 ## What stays local
 
-Using the website does not create an account, send analytics beacons, or upload practice answers:
+Using the website does not create an account, send analytics beacons, or upload local checks:
 
 - **Homepage return check:** entering eight numbers validates strictly in your browser against the fixed N03 model.
-- **Practice arena (`/practice/`):** tile swaps, hints, undo history, session bests, pasted plans for N03/A01/M03, and the clearly labelled Example agent log stay in local browser memory.
 - **Draft bookmarks:** bookmarking a draft race on `/races/` saves only in your browser's `localStorage`.
 - **Clipboard:** the site writes to the clipboard only when you click Copy. It never reads your clipboard automatically.
-- **Submission preview (`/join/`):** local JSON validation checks your plan in the browser and never puts the plan inside a URL or uploads it silently. You must explicitly sign in to GitHub and click submit on a public issue form.
+- **Submission preview (`/join/`):** local `.sbean` (`bean` / `cbean`) and bounded JSON validation checks your payload in the browser, never puts it inside a URL, and never uploads it silently. You must explicitly sign in to GitHub and click submit on a public issue form.
 
 GitHub Pages itself serves static files under GitHub's standard hosting terms. Race to Zero sets no tracking cookies and runs no third-party analytics.
 
