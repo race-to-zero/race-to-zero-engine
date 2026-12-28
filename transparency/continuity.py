@@ -337,7 +337,7 @@ def verify_continuity_manifest(
 
     if not isinstance(sigs, list):
         errors.append("invalid_signatures_field")
-        signature_status = "invalid"
+        signature_status = "invalid_signature"
     elif len(sigs) == 0:
         if require_signature:
             errors.append("continuity_manifest_unsigned")
@@ -348,7 +348,7 @@ def verify_continuity_manifest(
     else:
         if keyring is None:
             errors.append("missing_keyring_for_signature_verification")
-            signature_status = "invalid"
+            signature_status = "invalid_signature"
         else:
             sig_errors: list[str] = []
             for idx, entry in enumerate(sigs):
@@ -411,12 +411,12 @@ def verify_continuity_manifest(
 
             if sig_errors:
                 errors.extend(sig_errors)
-                signature_status = "failed"
+                signature_status = "invalid_signature"
             elif verified_count > 0:
                 signature_status = "signed_verified"
             else:
                 errors.append("no_valid_signatures")
-                signature_status = "failed"
+                signature_status = "invalid_signature"
 
     ok = len(errors) == 0
     if not ok:

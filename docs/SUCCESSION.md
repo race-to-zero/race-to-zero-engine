@@ -46,4 +46,6 @@ No single individual should combine all five roles:
 Even during an emergency succession, **zero shortcuts are allowed**:
 - Do not disable Lean 4 replay, `check_axioms.py`, `verify-dist.mjs`, or `release_gates.py`.
 - Do not allow AI/bot logins (`ai_or_bot_allowed: false`) or same-owner duplicate accounts to fill human quorum seats.
+- **Role separation enforced by default (`L-13` resolved):** `security/succession.py` defaults **`require_role_separation: bool = True`** across all 7 `evaluate_succession_scenario()` paths, rejecting conflicting dual roles without opt-in.
+- **Current-governance revocation at release time:** release verification checks **`current_governance_registry`** live (never relying only on historical snapshots), blocking revoked reviewers immediately (`25_revoked_in_current_governance`).
 - Stage 0 remains **`HOLD`** and Stages 1–4 remain **`BLOCK`** until real independent human stewards exist and sign off.

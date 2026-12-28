@@ -16,7 +16,19 @@
       "archive_or_wheel_sha256": "320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a",
       "commit_sha": null,
       "dependencies": [],
-      "notes": "Official lean-4.14.0-linux.tar.zst SHA-256 verified live (cold lake build + check_axioms.py 62 theorems passed without elan). External mirror unprovisioned."
+      "notes": "Official tarball SHA-256 verified live (cold lake build + 62 theorems). local_archive_cached=false; mirror unprovisioned."
+    },
+    {
+      "name": "lean-companion-bean-strict-v1",
+      "version": "4.36.0",
+      "licence": "Apache-2.0",
+      "install_status": "companion_pinned_not_migrated",
+      "mirror_status": "unprovisioned",
+      "artifact_url": "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst",
+      "archive_or_wheel_sha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb",
+      "commit_sha": null,
+      "dependencies": [],
+      "notes": "digest_source=https://api.github.com/repos/leanprover/lean4/releases/tags/v4.36.0 (published 2026-11-16; tar.zst=607649028 B; zip_sha256=92a996be487b48e1c2f2985be6b150490475c94d02f5a5e26665a9dab780902a). local_archive_cached=false; mirror unprovisioned. Drop-in upgrade fails (13 errors in 4/6 modules); kept companion only."
     },
     {
       "name": "bean-lang",
@@ -24,11 +36,11 @@
       "licence": "MIT",
       "install_status": "optional_installed_in_conda_racetozero",
       "mirror_status": "unprovisioned",
-      "artifact_url": "https://github.com/Chokyotager/Bean",
-      "archive_or_wheel_sha256": null,
+      "artifact_url": "https://files.pythonhosted.org/packages/f2/8c/0cd0d3bd894863529c9a611c8797bb808e90b1666e9f34865df5660065a8/bean_lang-0.5.3-py3-none-any.whl",
+      "archive_or_wheel_sha256": "35af6e5036eb583db641b535cf015990f966302625bced841270d0db433f3e87",
       "commit_sha": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
       "dependencies": [],
-      "notes": "Pure-Python zero-dependency wheel (requires Lean v4.36.0 for strict_v1; wheel omits lean/ Lake workspace). wheel_sha256 is null unless cached locally on disk."
+      "notes": "digest_source=https://pypi.org/pypi/bean-lang/0.5.3/json; sdist_sha256=12b27cad45169c570dc873b6afe121890e3907831c4e57927b31cafb64ffd367; local_archive_cached=false; dist-info RECORD=6d2eda0cc89f3a417ac39cce03edf9d596f576e2a99e772a13ad789d2601261e METADATA=6739b3a42e1516739285e9c3354a3f17fee3f6d871bd48d9e6ead89ded9aabb3 (mandatory_deps=0, optional_extras=10)."
     },
     {
       "name": "cubeans",
@@ -40,7 +52,7 @@
       "archive_or_wheel_sha256": null,
       "commit_sha": "1e50b009b4e177789c77592bb48b115f80156b9e",
       "dependencies": [],
-      "notes": "Reported MIT in upstream_pins.json (direct LICENSE inspection still required at pinned checkout); not_installed_cpu_only."
+      "notes": "Reported MIT in upstream_pins.json (direct LICENSE inspection required at pinned checkout); local_archive_cached=false; not_installed_cpu_only."
     }
   ],
   "local_artifacts": [

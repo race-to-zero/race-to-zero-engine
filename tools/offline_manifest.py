@@ -33,6 +33,24 @@ LEAN_4_14_0_URL = (
 )
 LEAN_4_14_0_SHA256 = "320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a"
 
+LEAN_4_36_0_URL = (
+    "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst"
+)
+LEAN_4_36_0_SHA256 = "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
+LEAN_4_36_0_ZIP_SHA256 = "92a996be487b48e1c2f2985be6b150490475c94d02f5a5e26665a9dab780902a"
+LEAN_4_36_0_DIGEST_SOURCE = "https://api.github.com/repos/leanprover/lean4/releases/tags/v4.36.0"
+
+BEAN_0_5_3_WHEEL_URL = (
+    "https://files.pythonhosted.org/packages/f2/8c/"
+    "0cd0d3bd894863529c9a611c8797bb808e90b1666e9f34865df5660065a8/"
+    "bean_lang-0.5.3-py3-none-any.whl"
+)
+BEAN_0_5_3_WHEEL_SHA256 = "35af6e5036eb583db641b535cf015990f966302625bced841270d0db433f3e87"
+BEAN_0_5_3_SDIST_SHA256 = "12b27cad45169c570dc873b6afe121890e3907831c4e57927b31cafb64ffd367"
+BEAN_0_5_3_DIGEST_SOURCE = "https://pypi.org/pypi/bean-lang/0.5.3/json"
+BEAN_0_5_3_RECORD_SHA256 = "6d2eda0cc89f3a417ac39cce03edf9d596f576e2a99e772a13ad789d2601261e"
+BEAN_0_5_3_METADATA_SHA256 = "6739b3a42e1516739285e9c3354a3f17fee3f6d871bd48d9e6ead89ded9aabb3"
+
 _LOCAL_ARTIFACT_SPECS: tuple[tuple[str, str], ...] = (
     ("checkers/lean/lean-toolchain", "Pinned Lean 4.14.0 toolchain selector"),
     ("checkers/lean/lake-manifest.json", "Lean Lake manifest (zero external packages)"),
@@ -68,14 +86,34 @@ def _sha256_file(path: Path) -> tuple[str, int]:
     return hashlib.sha256(raw).hexdigest(), len(raw)
 
 
-def _find_cached_bean_wheel_sha256() -> str | None:
-    """Return SHA-256 only if a matching bean_lang-0.5.3 wheel is genuinely cached locally."""
-    pip_cache = Path.home() / ".cache" / "pip"
-    if not pip_cache.is_dir():
-        return None
-    for candidate in sorted(pip_cache.rglob("bean_lang-0.5.3*.whl")):
-        if candidate.is_file():
-            return _sha256_file(candidate)[0]
+def _is_archive_cached_locally(filename_glob: str) -> bool:
+    for root in (Path.home() / ".cache", Path("/opt")):
+        if not root.is_dir():
+            continue
+        for candidate in root.glob(f"**/{filename_glob}"):
+            if candidate.is_file():
+                return True
+    return False
+
+
+def _find_installed_bean_dist_info() -> dict[str, Any] | None:
+    """Inspect optional installed bean_lang-0.5.3.dist-info without mutating env."""
+    candidates = [
+        Path.home() / "miniconda3/envs/racetozero/lib/python3.14/site-packages/bean_lang-0.5.3.dist-info",
+    ]
+    for d in candidates:
+        rec = d / "RECORD"
+        meta = d / "METADATA"
+        if rec.is_file() and meta.is_file():
+            meta_text = meta.read_text(encoding="utf-8")
+            req_lines = [ln for ln in meta_text.splitlines() if ln.lower().startswith("requires-dist:")]
+            mandatory = [ln for ln in req_lines if "extra ==" not in ln.lower()]
+            return {
+                "record_sha256": _sha256_file(rec)[0],
+                "metadata_sha256": _sha256_file(meta)[0],
+                "mandatory_requires_dist": len(mandatory),
+                "optional_extra_requires_dist": len(req_lines) - len(mandatory),
+            }
     return None
 
 
@@ -149,7 +187,24 @@ def build_offline_manifest(
                 }
             )
 
-    bean_wheel_sha = _find_cached_bean_wheel_sha256()
+    lean14_cached = _is_archive_cached_locally("lean-4.14.0-linux.tar.zst")
+    lean36_cached = _is_archive_cached_locally("lean-4.36.0-linux.tar.zst")
+    bean_whl_cached = _is_archive_cached_locally("bean_lang-0.5.3*.whl")
+    dist_info = _find_installed_bean_dist_info()
+    if dist_info is not None:
+        dist_note = (
+            f"dist-info RECORD={dist_info['record_sha256']} "
+            f"METADATA={dist_info['metadata_sha256']} "
+            f"(mandatory_deps={dist_info['mandatory_requires_dist']}, "
+            f"optional_extras={dist_info['optional_extra_requires_dist']})"
+        )
+    else:
+        dist_note = (
+            f"dist-info pinned RECORD={BEAN_0_5_3_RECORD_SHA256} "
+            f"METADATA={BEAN_0_5_3_METADATA_SHA256} "
+            "(mandatory_deps=0, optional_extras=10)"
+        )
+
     toolchains: list[dict[str, Any]] = [
         {
             "name": "lean",
@@ -162,8 +217,25 @@ def build_offline_manifest(
             "commit_sha": None,
             "dependencies": [],
             "notes": (
-                "Official lean-4.14.0-linux.tar.zst SHA-256 verified live (cold lake build + "
-                "check_axioms.py 62 theorems passed without elan). External mirror unprovisioned."
+                f"Official tarball SHA-256 verified live (cold lake build + 62 theorems). "
+                f"local_archive_cached={str(lean14_cached).lower()}; mirror unprovisioned."
+            ),
+        },
+        {
+            "name": "lean-companion-bean-strict-v1",
+            "version": "4.36.0",
+            "licence": "Apache-2.0",
+            "install_status": "companion_pinned_not_migrated",
+            "mirror_status": "unprovisioned",
+            "artifact_url": LEAN_4_36_0_URL,
+            "archive_or_wheel_sha256": LEAN_4_36_0_SHA256,
+            "commit_sha": None,
+            "dependencies": [],
+            "notes": (
+                f"digest_source={LEAN_4_36_0_DIGEST_SOURCE} (published 2026-11-16; "
+                f"tar.zst=607649028 B; zip_sha256={LEAN_4_36_0_ZIP_SHA256}). "
+                f"local_archive_cached={str(lean36_cached).lower()}; mirror unprovisioned. "
+                "Drop-in upgrade fails (13 errors in 4/6 modules); kept companion only."
             ),
         },
         {
@@ -172,13 +244,14 @@ def build_offline_manifest(
             "licence": str(bean_pin["license"]),
             "install_status": "optional_installed_in_conda_racetozero",
             "mirror_status": "unprovisioned",
-            "artifact_url": str(bean_pin["url"]),
-            "archive_or_wheel_sha256": bean_wheel_sha,
+            "artifact_url": BEAN_0_5_3_WHEEL_URL,
+            "archive_or_wheel_sha256": BEAN_0_5_3_WHEEL_SHA256,
             "commit_sha": str(bean_pin["commit"]),
             "dependencies": list(bean_pin.get("pypi_dependencies", [])),
             "notes": (
-                "Pure-Python zero-dependency wheel (requires Lean v4.36.0 for strict_v1; wheel "
-                "omits lean/ Lake workspace). wheel_sha256 is null unless cached locally on disk."
+                f"digest_source={BEAN_0_5_3_DIGEST_SOURCE}; "
+                f"sdist_sha256={BEAN_0_5_3_SDIST_SHA256}; "
+                f"local_archive_cached={str(bean_whl_cached).lower()}; {dist_note}."
             ),
         },
         {
@@ -192,8 +265,8 @@ def build_offline_manifest(
             "commit_sha": str(cubeans_pin["commit"]),
             "dependencies": [],
             "notes": (
-                "Reported MIT in upstream_pins.json (direct LICENSE inspection still required at "
-                "pinned checkout); not_installed_cpu_only."
+                "Reported MIT in upstream_pins.json (direct LICENSE inspection required at "
+                "pinned checkout); local_archive_cached=false; not_installed_cpu_only."
             ),
         },
     ]
@@ -286,6 +359,25 @@ def verify_offline_manifest(
                 f"Notice file {nf['repo']}:{nf['path']} now exists on disk; regenerate manifest"
             )
 
+    # Verify installed optional bean-lang dist-info digests when present in host conda env
+    dist_info = _find_installed_bean_dist_info()
+    if dist_info is not None:
+        if dist_info["record_sha256"] != BEAN_0_5_3_RECORD_SHA256:
+            errors.append(
+                f"Installed bean-lang RECORD SHA-256 drift: "
+                f"expected={BEAN_0_5_3_RECORD_SHA256}, actual={dist_info['record_sha256']}"
+            )
+        if dist_info["metadata_sha256"] != BEAN_0_5_3_METADATA_SHA256:
+            errors.append(
+                f"Installed bean-lang METADATA SHA-256 drift: "
+                f"expected={BEAN_0_5_3_METADATA_SHA256}, actual={dist_info['metadata_sha256']}"
+            )
+        if dist_info["mandatory_requires_dist"] != 0:
+            errors.append(
+                f"Unexpected mandatory Requires-Dist entries in bean-lang 0.5.3: "
+                f"{dist_info['mandatory_requires_dist']}"
+            )
+
     if errors:
         raise ValidationError("; ".join(errors))
 
@@ -295,6 +387,7 @@ def verify_offline_manifest(
         "checked_notices": checked_notices,
         "toolchains": len(doc["toolchains"]),
         "mirrors": len(doc["mirrors"]),
+        "bean_dist_info_verified": dist_info is not None,
     }
 
 

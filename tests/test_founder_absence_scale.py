@@ -154,8 +154,8 @@ class TestFounderAbsenceAndScale(unittest.TestCase):
         self.assertFalse(res["founder_credentials_used"])
         self.assertEqual(res["final_incumbent_cost"], 46)
         self.assertEqual(res["bob_parent_id"], res["alice_discovery_id"])
-        self.assertIn("· @alice", res["alice_attribution"])
-        self.assertIn("· @bob", res["bob_attribution"])
+        self.assertEqual(res["alice_attribution"], "@alice · Human")
+        self.assertEqual(res["bob_attribution"], "@bob · Human")
 
     def test_10k_multi_race_simulation(self) -> None:
         res = run_10k_simulation(total_submissions=10_000, seed=20261228)

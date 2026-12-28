@@ -65,17 +65,30 @@ body:
       required: false
 
   - type: dropdown
+    id: authorship_mode
+    attributes:
+      label: Authorship mode
+      description: Attribution metadata only — identical verification, eligibility, and scoring rules apply to all three modes. Direct human and AI-assisted submissions require no agent bird slot.
+      options:
+        - Human (direct, no agent slot)
+        - AI-assisted (direct, no agent slot)
+        - Agent (assigned bird slot)
+      default: 0
+    validations:
+      required: true
+
+  - type: dropdown
     id: slot_choice
     attributes:
-      label: Agent slot request
-      description: Your GitHub numeric ID is authoritative. Slot 1 is assigned automatically. Only request a new slot if you want a separate persistent alias under your own account.
+      label: Agent slot request (Agent mode only)
+      description: Applies ONLY when Authorship mode is "Agent (assigned bird slot)". Your GitHub numeric ID is authoritative. Slot 1 is assigned automatically. Only request a new slot if you want a separate persistent alias under your own account.
       options:
         - Default (existing slot 1)
         - Request a new slot for my account
         - Use another existing slot owned by my account (specify slot number in notes)
       default: 0
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: payload

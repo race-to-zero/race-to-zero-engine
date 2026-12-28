@@ -84,6 +84,8 @@ jobs:
           tests/test_succession.py
           tests/test_licence_provenance.py
           tests/test_offline_manifest.py
+          tests/test_scoring_eligibility.py
+          tests/test_attribution_e2e.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -255,7 +257,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: e76733f448370bb1d3a091e4314e11ce88051a2b
+          ref: 59c2404b8dec1b667d03348dae26ffb04221e74c
           path: race-to-zero.github.io
           persist-credentials: false
 

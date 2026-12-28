@@ -1096,6 +1096,120 @@ def _verify_authorized_reviewers_in_registry(
             blockers.append(f"reviewer_not_registered_active:{auth.get('github_login')}")
 
 
+def _check_current_governance_registry(
+    decision: Mapping[str, Any],
+    github_reviews: Sequence[Mapping[str, Any]],
+    current_governance_registry: Mapping[str, Any],
+    *,
+    now_dt: datetime,
+    blockers: list[str],
+) -> None:
+    """Reject reviewers revoked or expired in live trusted ``open-algorithm-agents`` main."""
+    reg_errors = validate_reviewer_registry(current_governance_registry)
+    if reg_errors:
+        blockers.extend(f"current_governance_{e}" for e in reg_errors)
+        return
+
+    updated_dt = _parse_utc(current_governance_registry.get("updated_utc"))
+    expires_dt = _parse_utc(current_governance_registry.get("expires_utc"))
+    if updated_dt is None or expires_dt is None or expires_dt <= updated_dt:
+        blockers.append("invalid_current_governance_registry_timestamps")
+    else:
+        if updated_dt > now_dt + timedelta(seconds=60):
+            blockers.append("current_governance_registry_not_yet_valid")
+        if now_dt >= expires_dt:
+            blockers.append("current_governance_registry_expired")
+
+    status_by_key: dict[tuple[str, int], tuple[str, Mapping[str, Any]]] = {}
+    for entry in current_governance_registry.get("reviewers", ()):
+        if not isinstance(entry, Mapping):
+            continue
+        login = str(entry.get("github_login", ""))
+        uid = entry.get("github_user_id")
+        if not _is_strict_int(uid) or uid <= 0:
+            continue
+        key = (_norm(login) or "", int(uid))
+        if entry.get("status") != "active" or entry.get("revoked_utc") is not None:
+            status_by_key[key] = ("revoked", entry)
+            continue
+        e_exp = entry.get("expires_utc")
+        if e_exp is not None:
+            exp_dt = _parse_utc(e_exp)
+            if exp_dt is None or now_dt >= exp_dt:
+                status_by_key[key] = ("expired", entry)
+                continue
+        status_by_key[key] = ("active", entry)
+
+    targets: list[tuple[str, int]] = []
+    if isinstance(decision, Mapping):
+        for auth in decision.get("authorized_human_reviewers", ()):
+            if isinstance(auth, Mapping) and _is_strict_int(auth.get("github_user_id")):
+                targets.append((str(auth.get("github_login", "")), int(auth["github_user_id"])))
+    if isinstance(github_reviews, Sequence) and not isinstance(github_reviews, (str, bytes)):
+        for rev in github_reviews:
+            if not isinstance(rev, Mapping) or str(rev.get("state", "")).upper() != "APPROVED":
+                continue
+            user = rev.get("user") if isinstance(rev.get("user"), Mapping) else {}
+            if _is_strict_int(user.get("id")):
+                targets.append((str(user.get("login", "")), int(user["id"])))
+
+    seen_targets: set[tuple[str, int]] = set()
+    for login, uid in targets:
+        tkey = (_norm(login) or "", uid)
+        if tkey in seen_targets:
+            continue
+        seen_targets.add(tkey)
+        st_info = status_by_key.get(tkey)
+        if st_info is None:
+            blockers.append(f"reviewer_missing_in_current_governance:{login}")
+        elif st_info[0] == "revoked":
+            blockers.append(f"reviewer_revoked_in_current_governance:{login}")
+        elif st_info[0] == "expired":
+            blockers.append(f"reviewer_expired_in_current_governance:{login}")
+
+
+def _check_open_races_licence_clearance(open_races: Any, blockers: list[str]) -> None:
+    """Block any open race in snapshot citing uncleared sources (e.g. ``gm``)."""
+    if not isinstance(open_races, list) or len(open_races) == 0:
+        return
+    open_ids: set[str] = set()
+    for item in open_races:
+        if isinstance(item, str) and item.strip():
+            open_ids.add(item.strip())
+        elif isinstance(item, Mapping):
+            rid = item.get("race_id") or item.get("family_id") or item.get("id")
+            if isinstance(rid, str) and rid.strip():
+                open_ids.add(rid.strip())
+    if not open_ids:
+        blockers.append("uncleared_licence_in_open_races:unparseable_open_race_entry")
+        return
+
+    import copy as _copy
+    from challenges.provenance.validator import (
+        ValidationError as _ProvValidationError,
+        assert_no_uncleared_sources_in_production,
+        load_provenance,
+    )
+    from challenges.registry.validator import DEFAULT_PROBLEMS_PATH, load_registry
+
+    prov = load_provenance()
+    reg = _copy.deepcopy(load_registry(DEFAULT_PROBLEMS_PATH))
+    known_fams = {str(f.get("id")) for f in reg.get("families", ()) if isinstance(f, Mapping)}
+    unknown_ids = sorted(open_ids - known_fams)
+    bad_ids: set[str] = set(unknown_ids)
+    for fam in reg.get("families", ()):
+        if isinstance(fam, Mapping) and str(fam.get("id")) in open_ids:
+            fam["publication"] = "open"
+            fam["record_enabled"] = True
+            fam_single = {**reg, "families": [fam]}
+            try:
+                assert_no_uncleared_sources_in_production(prov, registry=fam_single)
+            except _ProvValidationError:
+                bad_ids.add(str(fam.get("id")))
+    if bad_ids:
+        blockers.append(f"uncleared_licence_in_open_races:{sorted(bad_ids)}")
+
+
 def evaluate_release_readiness(
     stage: str,
     *,
@@ -1107,6 +1221,7 @@ def evaluate_release_readiness(
     artifact_evidence: Mapping[str, Any] | None = None,
     reviewer_registry: Mapping[str, Any] | None = None,
     reviewer_registry_source: str = "trusted_eng_repo",
+    current_governance_registry: Mapping[str, Any] | None = None,
     snapshot_bytes: bytes,
     artifact_tar_bytes: bytes | None = None,
     artifact_manifest_bytes: bytes | None = None,
@@ -1149,6 +1264,15 @@ def evaluate_release_readiness(
     )
     binding_blockers.extend(gh["blockers"])
     actual_reg_sha = str(gh.get("reviewer_registry_sha256_actual", ""))
+
+    if current_governance_registry is not None:
+        _check_current_governance_registry(
+            decision,
+            github_reviews,
+            current_governance_registry,
+            now_dt=now_dt,
+            blockers=binding_blockers,
+        )
 
     eng_sha = decision.get("eng_repo_commit_sha") if isinstance(decision, Mapping) else None
     site_sha = decision.get("site_repo_commit_sha") if isinstance(decision, Mapping) else None
@@ -1353,6 +1477,7 @@ def evaluate_release_readiness(
             binding_blockers.append(
                 f"invalid_snapshot_schema_version:{snap_obj.get('schema_version')!r}"
             )
+        _check_open_races_licence_clearance(snap_obj.get("open_races"), binding_blockers)
     elif snap_obj is not None:
         binding_blockers.append("invalid_snapshot_json:expected_object")
 
@@ -1835,6 +1960,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--artifact-evidence")
     parser.add_argument("--reviewer-registry")
     parser.add_argument("--reviewer-registry-source", default="trusted_eng_repo")
+    parser.add_argument("--current-governance-registry")
     parser.add_argument("--snapshot")
     parser.add_argument("--artifact-tar")
     parser.add_argument("--dispatcher")
@@ -1872,6 +1998,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             artifact_evidence=json.loads(ae_bytes.decode("utf-8")),
             reviewer_registry=json.loads(rr_bytes.decode("utf-8")),
             reviewer_registry_source=args.reviewer_registry_source,
+            current_governance_registry=(
+                json.loads(Path(args.current_governance_registry).read_text(encoding="utf-8"))
+                if args.current_governance_registry
+                else None
+            ),
             snapshot_bytes=Path(args.snapshot).read_bytes(),
             artifact_tar_bytes=Path(args.artifact_tar).read_bytes() if args.artifact_tar else None,
             artifact_manifest_bytes=dm_bytes,

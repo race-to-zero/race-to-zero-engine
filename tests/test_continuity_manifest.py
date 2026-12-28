@@ -271,6 +271,74 @@ class TestContinuityManifest(unittest.TestCase):
                     now_utc="2026-12-28T17:30:00Z",
                 )
 
+    def test_invalid_signatures_and_continuity_cannot_bypass_pinned_trust(self) -> None:
+        manifest = load_continuity_manifest(DEFAULT_CONTINUITY_MANIFEST)
+        # Non-empty unverified / malformed signature entries MUST report ok=False and invalid_signature.
+        bad_sig = copy.deepcopy(manifest)
+        bad_sig["signatures"] = [
+            {
+                "algorithm": ALG_ED25519,
+                "key_id": "ed-fake-1",
+                "payload_sha256": "0" * 64,
+                "sig_b64": "AAAAAAAAAAAAAAAAAAAAAA==",
+            }
+        ]
+        r_no_kr = verify_continuity_manifest(bad_sig, repo_root=REPO_ROOT, keyring=None)
+        self.assertFalse(r_no_kr["ok"])
+        self.assertEqual(r_no_kr["signature_status"], "invalid_signature")
+        self.assertNotEqual(r_no_kr["signature_status"], "signed_verified")
+
+        r_bad_kr = verify_continuity_manifest(
+            bad_sig,
+            repo_root=REPO_ROOT,
+            keyring={"schema_version": "rtz-keyring-v1", "keys": []},
+        )
+        self.assertFalse(r_bad_kr["ok"])
+        self.assertEqual(r_bad_kr["signature_status"], "invalid_signature")
+        self.assertNotEqual(r_bad_kr["signature_status"], "signed_verified")
+
+        bad_type = copy.deepcopy(manifest)
+        bad_type["signatures"] = "not-a-list"  # type: ignore[assignment]
+        r_bad_type = verify_continuity_manifest(bad_type, repo_root=REPO_ROOT)
+        self.assertFalse(r_bad_type["ok"])
+        self.assertEqual(r_bad_type["signature_status"], "invalid_signature")
+
+        # continuity_manifest.json and snapshot.continuity MUST NOT work as agent instructions or bypass PinnedProjectTrust.
+        with tempfile.TemporaryDirectory(prefix="rtz_cont_instr_") as td:
+            _, ed_pub = generate_ed25519_keypair(Path(td), "ed-pin-2")
+            keyring = {
+                "schema_version": "rtz-keyring-v1",
+                "keys": [
+                    {
+                        "key_id": "ed-pin-2",
+                        "algorithm": ALG_ED25519,
+                        "roles": ["instruction_signer"],
+                        "public_key_pem": ed_pub.read_text(encoding="utf-8"),
+                        "status": "active",
+                        "revoked_at_utc": None,
+                    }
+                ],
+            }
+            pinned = PinnedProjectTrust(
+                canonical_project_id="race-to-zero/v1",
+                canonical_origin=CANONICAL_SITE_ORIGIN,
+                trusted_keyring_sha256=sha256_bytes(canonical_json_bytes(keyring)),
+            )
+            with self.assertRaises(InstructionManifestError):
+                verify_instruction_against_pinned_trust(
+                    manifest,
+                    pinned,
+                    local_trust_keyring=keyring,
+                    now_utc="2026-12-28T17:30:00Z",
+                )
+            with self.assertRaises(InstructionManifestError):
+                verify_instruction_against_pinned_trust(
+                    {"continuity": manifest, "origin": CANONICAL_SITE_ORIGIN},
+                    pinned,
+                    local_trust_keyring=keyring,
+                    now_utc="2026-12-28T17:30:00Z",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

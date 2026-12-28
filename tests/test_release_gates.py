@@ -518,6 +518,65 @@ class TestSecurityReleaseGates(unittest.TestCase):
             r_bad_snap["blockers"],
         )
 
+        # Current live governance registry: revoked or expired reviewer blocks even if historical registry was valid.
+        cur_rev = _sample_registry(alice_status="revoked")
+        cur_rev["registry_version"] = 2
+        res_cur_rev = evaluate_release_readiness(
+            "stage_0_static_website",
+            decision=base["decision"],  # type: ignore[arg-type]
+            github_pr=base["github_pr"],  # type: ignore[arg-type]
+            github_reviews=base["github_reviews"],  # type: ignore[arg-type]
+            test_evidence=base["test_evidence"],  # type: ignore[arg-type]
+            artifact_manifest=base["artifact_manifest"],  # type: ignore[arg-type]
+            artifact_evidence=base["artifact_evidence"],  # type: ignore[arg-type]
+            reviewer_registry=base["reviewer_registry"],  # type: ignore[arg-type]
+            current_governance_registry=cur_rev,  # type: ignore[arg-type]
+            snapshot_bytes=base["snapshot_bytes"],  # type: ignore[arg-type]
+            artifact_tar_bytes=base["artifact_tar_bytes"],  # type: ignore[arg-type]
+            dispatcher_login=base["dispatcher_login"],  # type: ignore[arg-type]
+            now_utc="2026-12-28T15:30:00Z",
+        )
+        self.assertEqual(res_cur_rev["decision"], "BLOCKED")
+        self.assertIn("reviewer_revoked_in_current_governance:sec-human-alice", res_cur_rev["blockers"])
+
+        cur_exp = _sample_registry(expires_utc="2026-12-28T15:10:00Z")
+        res_cur_exp = evaluate_release_readiness(
+            "stage_0_static_website",
+            decision=base["decision"],  # type: ignore[arg-type]
+            github_pr=base["github_pr"],  # type: ignore[arg-type]
+            github_reviews=base["github_reviews"],  # type: ignore[arg-type]
+            test_evidence=base["test_evidence"],  # type: ignore[arg-type]
+            artifact_manifest=base["artifact_manifest"],  # type: ignore[arg-type]
+            artifact_evidence=base["artifact_evidence"],  # type: ignore[arg-type]
+            reviewer_registry=base["reviewer_registry"],  # type: ignore[arg-type]
+            current_governance_registry=cur_exp,  # type: ignore[arg-type]
+            snapshot_bytes=base["snapshot_bytes"],  # type: ignore[arg-type]
+            artifact_tar_bytes=base["artifact_tar_bytes"],  # type: ignore[arg-type]
+            dispatcher_login=base["dispatcher_login"],  # type: ignore[arg-type]
+            now_utc="2026-12-28T15:30:00Z",
+        )
+        self.assertEqual(res_cur_exp["decision"], "BLOCKED")
+        self.assertIn("current_governance_registry_expired", res_cur_exp["blockers"])
+
+        # Open race citing uncleared gm source (M01) MUST be blocked on provenance.
+        f_gm = copy.deepcopy(base)
+        gm_snap = json.loads(f_gm["snapshot_bytes"].decode("utf-8"))  # type: ignore[union-attr]
+        gm_snap["open_races"] = ["M01"]
+        gm_snap_bytes = _canon_bytes(gm_snap)
+        gm_snap_sha = hashlib.sha256(gm_snap_bytes).hexdigest()
+        f_gm["snapshot_bytes"] = gm_snap_bytes
+        f_gm["decision"]["snapshot_sha256"] = gm_snap_sha  # type: ignore[index]
+        f_gm["artifact_evidence"]["snapshot_sha256"] = gm_snap_sha  # type: ignore[index]
+        f_gm["test_evidence"]["snapshot_sha256"] = gm_snap_sha  # type: ignore[index]
+        f_gm["decision"]["test_evidence_sha256"] = hashlib.sha256(_canon_bytes(f_gm["test_evidence"])).hexdigest()  # type: ignore[index]
+        f_gm["decision"]["artifact_evidence_sha256"] = hashlib.sha256(_canon_bytes(f_gm["artifact_evidence"])).hexdigest()  # type: ignore[index]
+        r_gm = _run(f_gm)
+        self.assertEqual(r_gm["decision"], "BLOCKED")
+        self.assertTrue(
+            any("uncleared_licence_in_open_races" in b and "M01" in b for b in r_gm["blockers"]),
+            r_gm["blockers"],
+        )
+
     def test_stage0_required_test_checks_and_findings_enforced(self) -> None:
         base = _build_baseline_fixture()
         for req_chk in STAGE_0_REQUIRED_TEST_CHECKS:

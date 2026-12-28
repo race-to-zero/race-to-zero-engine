@@ -15,6 +15,7 @@ when running in `simulation_mode=True` against an isolated temp directory.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -37,7 +38,7 @@ from tools.handoff import (
     RemainingQuestion,
     ReplayedFact,
 )
-from tools.identity import IdentityRegistry
+from tools.identity import AuthorshipMode, IdentityRegistry
 from transparency.cas import canonical_json_bytes, sha256_bytes
 from transparency.recovery import find_dependent_discoveries
 from worker.selector import build_task_index_from_snapshot
@@ -224,6 +225,47 @@ def verify_m03_sbean_independently(
     }
 
 
+_SELF_DECLARED_ID_KEYS: frozenset[str] = frozenset({
+    "owner_id",
+    "owner_handle",
+    "author_id",
+    "contributor_user_id",
+})
+
+
+def _check_self_declared_identity_conflict(
+    payload: bytes | str | Mapping[str, Any],
+    *,
+    auth_uid: int,
+    auth_handle: str,
+) -> str | None:
+    """Reject any self-declared identity inside payload conflicting with authenticated owner."""
+    obj: Any = None
+    if isinstance(payload, Mapping):
+        obj = payload
+    elif isinstance(payload, (bytes, str)):
+        text = payload.decode("utf-8", errors="ignore") if isinstance(payload, bytes) else payload
+        stripped = text.lstrip()
+        if stripped.startswith("{"):
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                return None
+    if not isinstance(obj, Mapping):
+        return None
+    for key in _SELF_DECLARED_ID_KEYS:
+        if key not in obj or obj[key] is None:
+            continue
+        val = obj[key]
+        if key == "owner_handle":
+            if not isinstance(val, str) or val.strip().lstrip("@").lower() != auth_handle.lower():
+                return f"Payload self-declared {key}={val!r} conflicts with authenticated handle {auth_handle!r}."
+        else:
+            if isinstance(val, bool) or str(val).strip() != str(auth_uid):
+                return f"Payload self-declared {key}={val!r} conflicts with authenticated owner_id {auth_uid}."
+    return None
+
+
 @dataclass
 class PipelineJob:
     """One pull-based verification job with lease expiry for offline worker failover."""
@@ -240,6 +282,8 @@ class PipelineJob:
     cost_claim: int
     seq: int
     submitted_at: str
+    authorship_mode: str = "human"
+    slot: int = 0
     parent_discovery_id: str | None = None
     status: str = "queued"  # queued | leased | verified | rejected
     claimed_by: str | None = None
@@ -324,13 +368,65 @@ class AutonomousPipeline:
         submitted_at: str | None = None,
         contributor_user_id: int | None = None,
         parent_discovery_id: str | None = None,
+        authorship_mode: str = "human",
+        slot: int | None = None,
+        request_new_slot: bool = False,
     ) -> dict[str, Any]:
-        """Submit, screen, and attribute a candidate via `BOT_INTAKE_SCREENER`."""
+        """Submit, screen, and attribute a candidate via `BOT_INTAKE_SCREENER`.
+
+        ``authorship_mode`` is strictly attribution metadata (``"human"``,
+        ``"ai_assisted"``, or ``"agent"``). Direct ``"human"`` and
+        ``"ai_assisted"`` submissions allocate NO agent bird slot.
+        """
         if not self.simulation_mode and not self.config.intake_enabled:
             raise PipelineDisabledError("Autonomous intake is DISABLED (AUTONOMOUS_INTAKE_ENABLED=False).")
         self._assert_not_suspended(race_id=race_id, subsystem="intake")
         if "screen_intake" not in BOT_INTAKE_SCREENER.permissions:
             raise PipelineDisabledError("Intake screener permission missing.")
+
+        try:
+            mode = (
+                authorship_mode
+                if isinstance(authorship_mode, AuthorshipMode)
+                else AuthorshipMode(authorship_mode)
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid authorship_mode {authorship_mode!r}; expected 'human', 'ai_assisted', or 'agent'."
+            ) from exc
+
+        ts = submitted_at or _utc_now()
+        uid = contributor_user_id if contributor_user_id is not None else _synthetic_owner_id(contributor_id)
+        safe_handle = "".join(ch for ch in contributor_id if ch.isalnum() or ch == "-")[:39].strip("-") or "contrib"
+        if not safe_handle[0].isalnum():
+            safe_handle = f"u{safe_handle}"
+
+        spoof_err = _check_self_declared_identity_conflict(
+            payload,
+            auth_uid=uid,
+            auth_handle=safe_handle,
+        )
+        if spoof_err is not None:
+            return {
+                "accepted": False,
+                "reason_code": "self_declared_identity_conflict",
+                "detail": spoof_err,
+                "canonical_sha256": None,
+                "can_appeal": False,
+                "quarantined_scope": None,
+            }
+
+        if mode in (AuthorshipMode.HUMAN, AuthorshipMode.AI_ASSISTED) and (
+            slot not in (None, 0) or request_new_slot
+        ):
+            return {
+                "accepted": False,
+                "reason_code": "slot_requires_agent_mode",
+                "detail": "Agent bird slots apply only when authorship_mode='agent'.",
+                "canonical_sha256": None,
+                "can_appeal": False,
+                "quarantined_scope": None,
+            }
 
         decision: AbuseDecision = self.abuse.screen_submission(
             contributor_id=contributor_id,
@@ -349,12 +445,31 @@ class AutonomousPipeline:
                 "quarantined_scope": decision.quarantined_scope,
             }
 
-        ts = submitted_at or _utc_now()
-        uid = contributor_user_id if contributor_user_id is not None else _synthetic_owner_id(contributor_id)
-        safe_handle = "".join(ch for ch in contributor_id if ch.isalnum() or ch == "-")[:39].strip("-") or "contrib"
-        if not safe_handle[0].isalnum():
-            safe_handle = f"u{safe_handle}"
-        owner, slot = self.identities.resolve_or_assign(uid, safe_handle, at=_parse_utc(ts))
+        if mode == AuthorshipMode.AGENT:
+            owner, assigned_slot = self.identities.resolve_or_assign(
+                uid,
+                safe_handle,
+                at=_parse_utc(ts),
+                slot=slot,
+                request_new_slot=request_new_slot,
+            )
+            agent_id = assigned_slot.agent_id
+            agent_name = assigned_slot.agent_name
+            slot_num = assigned_slot.slot
+            display_attr = self.identities.format_contributor_display(
+                uid,
+                agent_id=agent_id,
+                authorship_mode=AuthorshipMode.AGENT,
+            )
+        else:
+            owner = self.identities.register_human_contributor(uid, safe_handle, at=_parse_utc(ts))
+            agent_id = ""
+            agent_name = ""
+            slot_num = 0
+            display_attr = self.identities.format_contributor_display(
+                uid,
+                authorship_mode=mode,
+            )
 
         self._seq += 1
         did = f"RTZ-{self._seq:06d}"
@@ -369,14 +484,16 @@ class AutonomousPipeline:
             discovery_id=did,
             contributor_id=owner.current_handle,
             contributor_user_id=uid,
-            agent_id=slot.agent_id,
-            agent_name=slot.agent_name,
+            agent_id=agent_id,
+            agent_name=agent_name,
             race_id=race_id,
             spec_version=spec_version,
             canonical_sha256=decision.canonical_sha256,
             cost_claim=int(cost_claim),
             seq=self._seq,
             submitted_at=ts,
+            authorship_mode=mode.value,
+            slot=slot_num,
             parent_discovery_id=parent_discovery_id,
             payload_bytes=raw,
         )
@@ -389,9 +506,11 @@ class AutonomousPipeline:
             "seq": self._seq,
             "contributor_handle": owner.current_handle,
             "contributor_user_id": uid,
-            "agent_id": slot.agent_id,
-            "agent_name": slot.agent_name,
-            "display_attribution": self.identities.format_agent_display(slot.agent_id),
+            "authorship_mode": mode.value,
+            "slot": slot_num,
+            "agent_id": agent_id,
+            "agent_name": agent_name,
+            "display_attribution": display_attr,
         }
 
     def requeue_expired_leases(self, *, now_mono: float | None = None) -> list[str]:
@@ -472,6 +591,8 @@ class AutonomousPipeline:
             "worker_id": worker_id,
             "contributor_handle": job.contributor_id,
             "contributor_user_id": job.contributor_user_id,
+            "authorship_mode": job.authorship_mode,
+            "slot": job.slot,
             "agent_id": job.agent_id,
             "agent_name": job.agent_name,
             "parent_discovery_id": job.parent_discovery_id,
@@ -511,6 +632,16 @@ class AutonomousPipeline:
         if prev_cost is not None:
             facts.append(ReplayedFact(kind=FactKind.DELTA_FROM_PARENT, value=cost - prev_cost, replayed=True))
         handoff_id = f"HO-{rid}-v{spec_ver}-{did}"
+        clean_agent_name = rec.get("agent_name") or None
+        raw_mode = rec.get("authorship_mode")
+        try:
+            ho_mode = (
+                AuthorshipMode(raw_mode)
+                if raw_mode
+                else (AuthorshipMode.AGENT if clean_agent_name else AuthorshipMode.HUMAN)
+            )
+        except ValueError:
+            ho_mode = AuthorshipMode.AGENT if clean_agent_name else AuthorshipMode.HUMAN
         try:
             spec = HandoffSpec(
                 handoff_id=handoff_id,
@@ -523,7 +654,8 @@ class AutonomousPipeline:
                 next_check=NextCheckAction.PROPOSE_STRICTLY_LOWER_PLAN,
                 created_at=str(rec.get("timestamp_utc") or _utc_now()),
                 owner_handle=rec.get("contributor_handle"),
-                agent_name=rec.get("agent_name"),
+                agent_name=clean_agent_name,
+                authorship_mode=ho_mode,
             )
             doc = {
                 "handoff_id": spec.handoff_id,
@@ -533,6 +665,7 @@ class AutonomousPipeline:
                 "parent_plan_digest": spec.parent_plan_digest,
                 "owner_handle": spec.owner_handle,
                 "agent_name": spec.agent_name,
+                "authorship_mode": ho_mode.value,
                 "remaining_question": spec.remaining_question.value,
                 "next_check": spec.next_check.value,
                 "created_at": spec.created_at,
@@ -546,7 +679,8 @@ class AutonomousPipeline:
                 "parent_entry_id": did,
                 "parent_plan_digest": str(rec["canonical_sha256"]),
                 "owner_handle": rec.get("contributor_handle"),
-                "agent_name": rec.get("agent_name"),
+                "agent_name": clean_agent_name,
+                "authorship_mode": ho_mode.value,
                 "remaining_question": RemainingQuestion.LOWER_WORK_PLAN.value,
                 "next_check": NextCheckAction.PROPOSE_STRICTLY_LOWER_PLAN.value,
                 "created_at": str(rec.get("timestamp_utc") or _utc_now()),
@@ -554,16 +688,31 @@ class AutonomousPipeline:
             }
         return doc
 
+    def publish_batch(
+        self,
+        *,
+        inject_failure_after: int | None = None,
+        enforce_provenance: bool | None = None,
+    ) -> dict[str, Any]:
+        """Public alias for `reconcile_and_publish_batch`."""
+        return self.reconcile_and_publish_batch(
+            inject_failure_after=inject_failure_after,
+            enforce_provenance=enforce_provenance,
+        )
+
     def reconcile_and_publish_batch(
         self,
         *,
         inject_failure_after: int | None = None,
+        enforce_provenance: bool | None = None,
     ) -> dict[str, Any]:
         """Deterministically reconcile verified jobs and atomically publish data files.
 
         Applies deterministic concurrent tie-breaking `(cost, submitted_utc, canonical_sha256)`
         per race, preserves history on revocation, emits structured handoffs and
-        incumbent-update notifications, and checkpoints cleanly on commit.
+        incumbent-update notifications, enforces licence provenance clearance for
+        official publication (and optionally in simulation mode), and checkpoints
+        cleanly on commit.
         """
         if not self.simulation_mode and not self.config.publication_enabled:
             raise PipelineDisabledError(
@@ -593,8 +742,10 @@ class AutonomousPipeline:
                 "llm_judgement_used": False,
                 "contributor_handle": ev["payload"].get("contributor_handle"),
                 "contributor_user_id": ev["payload"].get("contributor_user_id"),
-                "agent_id": ev["payload"].get("agent_id"),
-                "agent_name": ev["payload"].get("agent_name"),
+                "authorship_mode": ev["payload"].get("authorship_mode", "human"),
+                "slot": ev["payload"].get("slot", 0),
+                "agent_id": ev["payload"].get("agent_id", ""),
+                "agent_name": ev["payload"].get("agent_name", ""),
                 "parent_discovery_id": ev["payload"].get("parent_discovery_id"),
             }
             for ev in self._events
@@ -626,13 +777,37 @@ class AutonomousPipeline:
                         "submitted_at": meta.get("submitted_at", rec["timestamp_utc"]),
                         "contributor_handle": meta.get("contributor_handle"),
                         "contributor_user_id": meta.get("contributor_user_id"),
-                        "agent_id": meta.get("agent_id"),
-                        "agent_name": meta.get("agent_name"),
+                        "authorship_mode": meta.get("authorship_mode", "human"),
+                        "slot": meta.get("slot", 0),
+                        "agent_id": meta.get("agent_id", ""),
+                        "agent_name": meta.get("agent_name", ""),
                         "parent_discovery_id": meta.get("parent_discovery_id"),
                     },
                 })
 
         combined_events = self._events + new_events
+
+        # Production ALWAYS enforces licence provenance clearance; simulation opts in via enforce_provenance=True.
+        should_enforce_prov = True if not self.simulation_mode else bool(enforce_provenance)
+        if should_enforce_prov:
+            from challenges.provenance.validator import assert_no_uncleared_sources_in_production
+            from challenges.registry.validator import DEFAULT_PROBLEMS_PATH, ValidationError, load_registry
+
+            published_races = {
+                str(ev["payload"]["race_id"])
+                for ev in combined_events
+                if ev.get("event_type") == "discovery" and ev.get("payload", {}).get("race_id")
+            }
+            if published_races:
+                sim_reg = copy.deepcopy(load_registry(DEFAULT_PROBLEMS_PATH))
+                for fam in sim_reg.get("families", []):
+                    if str(fam.get("id")) in published_races:
+                        fam["publication"] = "approved"
+                try:
+                    assert_no_uncleared_sources_in_production(registry=sim_reg)
+                except ValidationError as exc:
+                    raise PipelineDisabledError(str(exc)) from exc
+
         clean_state = rebuild_state_from_events(combined_events)
         revoked_set = set(clean_state["revoked_discoveries"])
         suspended_set = set(clean_state["suspended_discoveries"])
@@ -670,8 +845,10 @@ class AutonomousPipeline:
                 "canonical_sha256": winner_ev["content_sha256"],
                 "contributor_handle": wp.get("contributor_handle"),
                 "contributor_user_id": wp.get("contributor_user_id"),
-                "agent_id": wp.get("agent_id"),
-                "agent_name": wp.get("agent_name"),
+                "authorship_mode": wp.get("authorship_mode", "human"),
+                "slot": wp.get("slot", 0),
+                "agent_id": wp.get("agent_id", ""),
+                "agent_name": wp.get("agent_name", ""),
                 "parent_discovery_id": wp.get("parent_discovery_id"),
             }
 
@@ -693,7 +870,8 @@ class AutonomousPipeline:
                     "previous_discovery_id": prev["discovery_id"] if prev else None,
                     "previous_cost": prev_cost,
                     "contributor_handle": inc.get("contributor_handle"),
-                    "agent_name": inc.get("agent_name"),
+                    "authorship_mode": inc.get("authorship_mode", "human"),
+                    "agent_name": inc.get("agent_name") or None,
                     "timestamp_utc": inc["timestamp_utc"],
                 })
 

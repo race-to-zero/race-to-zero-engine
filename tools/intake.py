@@ -47,6 +47,7 @@ ALLOWED_ENVELOPE_KEYS: frozenset[str] = frozenset(
         "search_batch_id",
         "requested_slot",
         "request_new_slot",
+        "authorship_mode",
         "contribution_consent",
         "unpaid_ack",
     }
@@ -57,6 +58,7 @@ FORGED_OR_FORBIDDEN_KEYS: frozenset[str] = frozenset(
         # Forged identity / ownership / authority
         "author",
         "author_id",
+        "contributor_user_id",
         "owner",
         "owner_id",
         "owner_handle",
@@ -427,6 +429,7 @@ class FrozenSubmission:
     search_batch_id: str | None = None
     requested_slot: int | None = None
     request_new_slot: bool = False
+    authorship_mode: str = "human"
     canonical_plan_json: str | None = None
     canonical_plan_sha256: str | None = None
     submission_format: str = "json"  # "json" | "sbean"
@@ -452,6 +455,7 @@ class FrozenSubmission:
             "search_batch_id": self.search_batch_id,
             "requested_slot": self.requested_slot,
             "request_new_slot": self.request_new_slot,
+            "authorship_mode": self.authorship_mode,
             "canonical_plan_sha256": self.canonical_plan_sha256,
             "supersedes_submission_id": self.supersedes_submission_id,
             "rejection_code": self.rejection_code,
@@ -687,6 +691,16 @@ class IntakeProcessor:
         if requested_slot is not None and request_new_slot:
             return _reject("conflicting_slot_request", "Cannot specify both requested_slot and request_new_slot=true", race_id=race_id, spec_version=spec_version)
 
+        raw_mode = payload.get("authorship_mode")
+        if raw_mode is None:
+            authorship_mode = "agent" if (requested_slot is not None or request_new_slot) else "human"
+        elif isinstance(raw_mode, str) and raw_mode in ("human", "ai_assisted", "agent"):
+            authorship_mode = raw_mode
+        else:
+            return _reject("invalid_authorship_mode", "authorship_mode must be 'human', 'ai_assisted', or 'agent'", race_id=race_id, spec_version=spec_version)
+        if authorship_mode in ("human", "ai_assisted") and (requested_slot is not None or request_new_slot):
+            return _reject("slot_requires_agent_mode", "Agent slot requests apply only when authorship_mode is 'agent'", race_id=race_id, spec_version=spec_version)
+
         if require_consent_fields:
             if payload.get("contribution_consent") is not True:
                 return _reject("missing_license_consent", "Explicit Apache-2.0 contribution consent is required", race_id=race_id, spec_version=spec_version)
@@ -733,6 +747,7 @@ class IntakeProcessor:
                 search_batch_id=search_batch_id,
                 requested_slot=requested_slot,
                 request_new_slot=request_new_slot,
+                authorship_mode=authorship_mode,
                 canonical_plan_json=canon_plan,
                 canonical_plan_sha256=canon_plan_sha,
                 supersedes_submission_id=supersedes,
@@ -751,6 +766,7 @@ class IntakeProcessor:
         search_batch_id: str | None = None,
         requested_slot: int | None = None,
         request_new_slot: bool = False,
+        authorship_mode: str | None = None,
         require_consent_fields: bool = False,
         contribution_consent: bool = False,
         unpaid_ack: bool = False,
@@ -872,6 +888,20 @@ class IntakeProcessor:
             return _reject(
                 "conflicting_slot_request",
                 "Cannot specify both requested_slot and request_new_slot=true",
+            )
+        if authorship_mode is None:
+            resolved_mode = "agent" if (requested_slot is not None or request_new_slot) else "human"
+        elif isinstance(authorship_mode, str) and authorship_mode in ("human", "ai_assisted", "agent"):
+            resolved_mode = authorship_mode
+        else:
+            return _reject(
+                "invalid_authorship_mode",
+                "authorship_mode must be 'human', 'ai_assisted', or 'agent'",
+            )
+        if resolved_mode in ("human", "ai_assisted") and (requested_slot is not None or request_new_slot):
+            return _reject(
+                "slot_requires_agent_mode",
+                "Agent slot requests apply only when authorship_mode is 'agent'",
             )
         if require_consent_fields:
             if contribution_consent is not True:
@@ -1013,6 +1043,7 @@ class IntakeProcessor:
                 search_batch_id=search_batch_id,
                 requested_slot=requested_slot,
                 request_new_slot=request_new_slot,
+                authorship_mode=resolved_mode,
                 canonical_plan_json=normalized_sbean,
                 canonical_plan_sha256=plan_sha,
                 supersedes_submission_id=supersedes,

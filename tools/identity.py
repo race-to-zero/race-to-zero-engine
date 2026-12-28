@@ -645,17 +645,17 @@ class IdentityRegistry:
         self,
         owner_id: int | str,
         *,
-        slot: int,
+        slot: int | None = None,
         task_id: str,
         device_id: str,
         now: datetime,
     ) -> ReservationResult:
-        """Reserve an active task slot across all devices/slots of an owner.
+        """Reserve an active task slot across all human, AI-assisted, and agent tasks of an owner.
 
         Refuses all calls when ``self.automation_enabled`` is False.
-        Enforces max 30 active tasks aggregated across all slots and devices of
-        the same numeric owner_id, 5-minute check-in guidance, and 15-minute
-        silence expiry with no silent renewal.
+        Passing ``slot=None`` or ``slot=0`` reserves a direct human/AI-assisted task
+        (``agent_id=""``) that shares the exact 30-active-task cap with every agent
+        slot owned by the same numeric ``owner_id``.
         """
         if not self.automation_enabled:
             raise IdentityError(
@@ -663,11 +663,25 @@ class IdentityRegistry:
             )
         norm_id = normalize_owner_id(owner_id)
         owner = self._owners.get(norm_id)
-        if owner is None or slot not in owner.slots:
-            raise IdentityError(f"Slot {slot} does not belong to owner {norm_id}")
-        agent_slot = owner.slots[slot]
-        if agent_slot.status != "active":
-            raise IdentityError(f"Slot {slot} ({agent_slot.agent_name}) is retired")
+        if owner is None:
+            raise IdentityError(f"Unknown owner_id: {norm_id}")
+
+        if slot is None or slot == 0:
+            if isinstance(slot, bool):
+                raise IdentityError("slot must be None, 0, or a positive integer")
+            resolved_slot = 0
+            resolved_agent_id = ""
+        else:
+            if isinstance(slot, bool) or not isinstance(slot, int) or slot < 0:
+                raise IdentityError("slot must be None, 0, or a positive integer")
+            if slot not in owner.slots:
+                raise IdentityError(f"Slot {slot} does not belong to owner {norm_id}")
+            agent_slot = owner.slots[slot]
+            if agent_slot.status != "active":
+                raise IdentityError(f"Slot {slot} ({agent_slot.agent_name}) is retired")
+            resolved_slot = slot
+            resolved_agent_id = agent_slot.agent_id
+
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", task_id):
             raise IdentityError("Invalid task_id format")
         if not isinstance(device_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", device_id):
@@ -696,8 +710,8 @@ class IdentityRegistry:
         lease = TaskLease(
             task_id=task_id,
             owner_id=norm_id,
-            agent_id=agent_slot.agent_id,
-            slot=slot,
+            agent_id=resolved_agent_id,
+            slot=resolved_slot,
             device_id=device_id,
             status="active",
             reserved_at=_format_utc(now_utc),

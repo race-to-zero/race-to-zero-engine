@@ -4,7 +4,7 @@
 
 This guide connects Race to Zero's continuity, succession, offline reconstruction, mirror/witness, and licence-provenance controls. It distinguishes what is **operational** today, what is **simulated**, and what remains **unprovisioned**.
 
-**Current verified baseline:** `open-algorithm-agents` HEAD **`bb45172`** (CI run **`52348930517`**, all **4/4** jobs `success` including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD **`6ad0ee2`** (PR #1 merged, CI run **`52347121590`**, `success`). Canonical production origin is `https://racetozero.dev/` (`public/CNAME` remains absent pending DNS/TLS/Stage 0 approval).
+**Current verified baseline:** `open-algorithm-agents` HEAD **`a5dda95`** (CI run **`52353101139`**, all **4/4** jobs `success` including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD **`e76733f`** (CI run **`52352848206`**, `success`). Canonical production origin is `https://racetozero.dev/` (`public/CNAME` remains absent pending DNS/TLS/Stage 0 approval).
 
 ---
 
@@ -21,20 +21,38 @@ This guide connects Race to Zero's continuity, succession, offline reconstructio
 
 ## Continuity Readiness Matrix (`security/continuity_rehearsal.py`)
 
-Totals: **`operational: 3` · `simulated: 6` · `unprovisioned: 1`** *(10 scenarios total — zero fake "ready" claims).*
+Summary: **`operational: 2` · `simulated: 6` · `unprovisioned: 2` · `passed: 5` · `degraded_fail_closed: 5` · `tiers_operational: 1`** *(10 scenarios total — zero fake "ready" claims).*
+
+### Five explicit offline-reconstruction readiness tiers
+
+| Tier | Status | Honest basis |
+|---|---|---|
+| `existing_installation_offline_replay` | **`operational`** | Local replay succeeds using already-installed toolchain & checkout |
+| `cached_dependency_reconstruction` | **`unprovisioned`** | Local archive cache not yet populated (`local_archive_cached=false` for all 3 archives) |
+| `clean_environment_offline_reconstruction` | **`unprovisioned`** | `bwrap --unshare-net` is available, but locally cached `lean-4.14.0-linux.tar.zst` is missing |
+| `independent_external_mirror_recovery` | **`unprovisioned`** | All 3 external mirror/witness slots remain `planned_unprovisioned` (`url: null`) |
+| `production_disaster_recovery` | **`unprovisioned_blocked`** | Blocked pending offline production keys, external mirrors/witnesses, and independent human stewards |
+
+### Scenario status summary
 
 | Scenario | Readiness status | What exists / caveat |
 |---|---|---|
 | `reviewer_registry_expiration` | **`operational`** | Enforced in code via `expires_utc` on `security/reviewers.json` (`rtz-reviewer-registry-v1`); fails closed on expiry |
-| `malicious_or_stale_checkpoint` | **`operational`** | Detected deterministically by `transparency/checkpoint.py` and `rtz log verify` / `rtz continuity verify` |
-| `clean_offline_machine_reconstruction` | **`operational`** | Validated offline via `tools/offline_manifest.py --check --include-site`, Lean `4.14.0` replay (`62` theorems), and `rtz reconstruct` |
+| `malicious_or_stale_checkpoint` | **`operational`** | Detected deterministically via `transparency/checkpoint.py` (`signature_status`: `signed_verified` / `unsigned_genesis` / fail-closed `invalid_signature`) and `rtz log verify` / `rtz continuity verify` |
+| `clean_offline_machine_reconstruction` | **`unprovisioned`** | See 5 explicit tiers above (`bwrap --unshare-net` available; missing locally cached `lean-4.14.0-linux.tar.zst`) |
 | `founder_permanently_unavailable` | **`simulated`** | Rehearsed offline against target 3-steward quorum; live repo still has `@Chokyotager` solo bootstrap (`0` second-org reviewers) |
 | `github_unavailable` | **`simulated`** | Read-only offline workflow works locally; external live mirrors are not yet provisioned |
-| `personal_bean_repo_unavailable` | **`simulated`** | Local `bean-lang==0.5.3` / pinned SHA-40 metadata exists; `pypi_wheel_sha256` remains `null` and Lean `v4.36.0` build fails on 4/6 modules |
-| `pypi_and_npm_unavailable` | **`simulated`** | Offline manifest tracks pinned deps; full air-gapped mirror cache is not yet hosted externally |
+| `personal_bean_repo_unavailable` | **`simulated`** | Authenticated upstream PyPI/release digests are now recorded in `supply_chain/offline_manifest.json`, with `local_archive_cached=false`; Lean `v4.36.0` fails `4/6` modules |
+| `pypi_and_npm_unavailable` | **`simulated`** | Offline manifest pins upstream hashes; full air-gapped archive cache is not yet hosted externally |
 | `primary_domain_unavailable_or_compromised` | **`simulated`** | `PUBLIC_SITE_ORIGIN` + `PinnedProjectTrust` key-pinning exist; `racetozero.dev` DNS/TLS cutover is still held |
-| `signing_key_loss_or_compromise` | **`simulated`** | Revocation & succession logic tested; live offline `hybrid-ed25519-ml-dsa-65` production keys are **not** yet provisioned (`provisioned_key_count: 0`) |
+| `signing_key_loss_or_compromise` | **`simulated`** | Revocation & succession logic tested (`25_revoked_in_current_governance` enforces live current-governance revocation); live offline `hybrid-ed25519-ml-dsa-65` keys are **not** yet provisioned (`provisioned_key_count: 0`) |
 | `mirror_unavailable_or_inconsistent` | **`unprovisioned`** | All 3 mirror/witness slots in `transparency/continuity_manifest.json` (`codeberg_git_mirror`, `archival_bundle_mirror`, `c2sp_external_witness`) are `planned_unprovisioned` (`url: null`, `auto_trust_on_primary_outage: false`) |
+
+### Release & publication integrity gates verified in consolidation wave
+- **`signature_status` strict verification:** distinguishes `signed_verified`, `unsigned_genesis`, and fail-closed `invalid_signature`.
+- **Current-governance revocation enforcement (`25_revoked_in_current_governance`):** blocks a previously authorised reviewer who is revoked in current `security/reviewers.json` at release time.
+- **`open_races` licence gate (`26_uncleared_licence_open_race`):** blocks activation/publication of any race citing uncleared reciprocity licences (`gm`).
+- **`deploy.yml` `L-11` attestation-before-checkout ordering:** verifies external provenance/attestation strictly before checking out candidate payloads.
 
 ---
 
@@ -42,7 +60,7 @@ Totals: **`operational: 3` · `simulated: 6` · `unprovisioned: 1`** *(10 scenar
 
 These actions require human / GitHub organisation admin authority and cannot be performed by code or AI agents:
 
-- [ ] **GitHub org & branch-protection settings:** enable `enforce_admins: true` (once quorum exists), `required_signatures: true`, `required_approving_review_count >= 2`, and add missing required checks (`Cross-repo release integration`, `Lean 4.14.0 formal verification`) on `open-algorithm-agents`.
+- [ ] **GitHub org & branch-protection settings (`open-algorithm-agents` `main`):** enable `enforce_admins: true` (once quorum exists), `required_signatures: true`, `required_approving_review_count >= 2`, and add missing required status checks **`"Cross-repo release integration"`** and **`"Lean 4.14.0 formal verification"`** (same `enforce_admins`, `required_signatures`, `>= 2` reviewers on `race-to-zero.github.io` `main`).
 - [ ] **Hardware FIDO2 MFA:** enroll physical security keys on all founder/maintainer GitHub and registrar accounts; store recovery codes offline.
 - [ ] **2nd and 3rd independent stewards:** onboard distinct-org, distinct-operator humans into `security/reviewers.json` via reviewed PRs (`min_distinct_orgs: 2`).
 - [ ] **Offline `hybrid-ed25519-ml-dsa-65` signing keys:** run an air-gapped key ceremony and publish only public keys in `transparency/keys/keyring.json`.

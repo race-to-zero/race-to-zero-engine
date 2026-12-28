@@ -832,22 +832,78 @@ def _build_community_block(
     }
 
 
+def _enforce_publication_licence_gate(
+    registry: dict[str, Any],
+    open_races: list[dict[str, Any]],
+) -> None:
+    """Fail closed if any published/open race cites `gm` or any non-cleared source."""
+    from challenges.provenance.validator import assert_no_uncleared_sources_in_production
+
+    open_ids = {str(r.get("id")) for r in open_races if isinstance(r, dict)}
+    shadow_reg = dict(registry)
+    shadow_families: list[dict[str, Any]] = []
+    for fam in registry.get("families", []):
+        if fam.get("id") in open_ids:
+            mutated = dict(fam)
+            mutated["publication"] = "open"
+            mutated["record_enabled"] = True
+            shadow_families.append(mutated)
+        else:
+            shadow_families.append(fam)
+    shadow_reg["families"] = shadow_families
+    assert_no_uncleared_sources_in_production(registry=shadow_reg)
+
+
 def _build_continuity_block(
     *,
     continuity_manifest_path: Path = DEFAULT_CONTINUITY_MANIFEST_PATH,
     toolchain_registry_path: Path = DEFAULT_TOOLCHAIN_REGISTRY_PATH,
     licence_provenance_path: Path = DEFAULT_LICENCE_PROVENANCE_PATH,
+    keyring: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    from transparency.continuity import verify_continuity_manifest
+
     cm = json.loads(continuity_manifest_path.read_text(encoding="utf-8"))
     tc_reg = json.loads(toolchain_registry_path.read_text(encoding="utf-8"))
     prov = json.loads(licence_provenance_path.read_text(encoding="utf-8"))
+
+    eff_keyring = keyring
+    if eff_keyring is None:
+        kr_rel = cm.get("signing_keys", {}).get("keyring_path")
+        if isinstance(kr_rel, str) and kr_rel.strip():
+            kr_path = REPO_ROOT / kr_rel
+            if kr_path.is_file():
+                eff_keyring = json.loads(kr_path.read_text(encoding="utf-8"))
+
+    ver = verify_continuity_manifest(
+        cm,
+        repo_root=REPO_ROOT,
+        keyring=eff_keyring,
+        require_signature=False,
+        check_policy_files=False,
+    )
+    if cm.get("signatures"):
+        if (
+            ver.get("ok") is not True
+            or ver.get("signature_status") != "signed_verified"
+            or int(ver.get("verified_signatures", 0)) < 1
+        ):
+            raise ValueError(
+                f"Continuity manifest signature verification failed: {ver.get('errors')}"
+            )
+        sig_status = "signed_verified"
+    else:
+        if ver.get("ok") is not True or ver.get("signature_status") != "unsigned_genesis":
+            raise ValueError(
+                f"Unsigned continuity manifest failed validation: {ver.get('errors')}"
+            )
+        sig_status = "unsigned_genesis"
 
     bean_epoch = next(
         (ep for ep in tc_reg["epochs"] if ep.get("role") == "bean_0.5.3_strict_v1_required_toolchain"),
         None,
     )
     bean_tc = str(bean_epoch["toolchain"]) if bean_epoch else "leanprover/lean4:v4.36.0"
-    sig_status = "signed" if cm.get("signatures") else "unsigned_genesis"
     legacy_origins = cm.get("legacy_fallback_origins") or ["https://race-to-zero.github.io/"]
 
     return {
@@ -1010,6 +1066,7 @@ def build_production_snapshot(
         "community": _build_community_block(),
         "continuity": _build_continuity_block(),
     }
+    _enforce_publication_licence_gate(reg, open_races)
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
     return snapshot

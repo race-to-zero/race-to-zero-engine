@@ -65,6 +65,8 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
     rr_rel = files.get("reviewer_registry")
     rr_bytes = (CORPUS_ROOT / rr_rel).read_bytes() if rr_rel else None
     rr_obj = json.loads(rr_bytes.decode("utf-8")) if rr_bytes is not None else None
+    cur_rel = files.get("current_governance_registry")
+    cur_obj = json.loads((CORPUS_ROOT / cur_rel).read_text(encoding="utf-8")) if cur_rel else None
     return evaluate_release_readiness(
         str(case["stage"]),
         decision=json.loads((CORPUS_ROOT / files["decision"]).read_text(encoding="utf-8")),
@@ -74,6 +76,7 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
         artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
         artifact_evidence=json.loads(ae_bytes.decode("utf-8")) if ae_bytes is not None else None,
         reviewer_registry=rr_obj,
+        current_governance_registry=cur_obj,
         snapshot_bytes=(CORPUS_ROOT / files["snapshot"]).read_bytes(),
         artifact_tar_bytes=(CORPUS_ROOT / files["artifact_tar"]).read_bytes(),
         artifact_manifest_bytes=dm_bytes,
@@ -119,12 +122,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 self.fail(msg)
             self.skipTest(msg)
 
-    def test_python_evaluates_all_24_corpus_cases(self) -> None:
+    def test_python_evaluates_all_26_corpus_cases(self) -> None:
         manifest = _load_corpus_manifest()
         cases = manifest["cases"]
         self.assertEqual(manifest["schema_version"], "rtz-release-corpus-v1")
-        self.assertEqual(manifest["case_count"], 24)
-        self.assertEqual(len(cases), 24)  # type: ignore[arg-type]
+        self.assertEqual(manifest["case_count"], 26)
+        self.assertEqual(len(cases), 26)  # type: ignore[arg-type]
 
         for case in cases:  # type: ignore[union-attr]
             res = _eval_case_python(case)
@@ -144,12 +147,13 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 )
                 self.assertIn(reason_sub, haystack, f"{cid}: missing {reason_sub!r} in {haystack}")
 
-    def test_node_verifier_matches_python_on_all_24_corpus_cases(self) -> None:
+    def test_node_verifier_matches_python_on_all_26_corpus_cases(self) -> None:
         self._ensure_cross_repo_ready(need_npm=False)
         supports_registry = _node_supports_reviewer_registry()
+        supports_cur_gov = "--current-governance-registry" in NODE_VERIFIER.read_text(encoding="utf-8")
 
         manifest = _load_corpus_manifest()
-        self.assertEqual(len(manifest["cases"]), 24)  # type: ignore[arg-type]
+        self.assertEqual(len(manifest["cases"]), 26)  # type: ignore[arg-type]
         mismatches: list[str] = []
         pending_registry_parity: list[str] = []
 
@@ -177,6 +181,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 cmd.extend(["--artifact-evidence", str(CORPUS_ROOT / files["artifact_evidence"])])
             if supports_registry and files.get("reviewer_registry"):
                 cmd.extend(["--reviewer-registry", str(CORPUS_ROOT / files["reviewer_registry"])])
+            if supports_cur_gov and files.get("current_governance_registry"):
+                cmd.extend(["--current-governance-registry", str(CORPUS_ROOT / files["current_governance_registry"])])
             proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
             node_decision = "PASS" if proc.returncode == 0 else "BLOCKED"
             if node_decision != py_res["decision"]:
@@ -190,6 +196,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                     "22_two_reviewers_missing_security_role",
                     "23_expired_or_self_appointed_registry",
                 }:
+                    pending_registry_parity.append(msg)
+                elif not supports_cur_gov and case["case_id"] == "25_revoked_in_current_governance":
                     pending_registry_parity.append(msg)
                 else:
                     mismatches.append(msg)

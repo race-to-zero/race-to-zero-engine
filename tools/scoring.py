@@ -39,6 +39,133 @@ POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
 POINTS_CONFIRMED_BUG = 50
 
+
+@dataclass(frozen=True)
+class AwardEligibilityPolicy:
+    """Single declarative policy governing award eligibility across all event types."""
+
+    kind: str
+    points: int
+    allowed_target_decisions: frozenset[str] | None  # None = independent of target entry
+    requires_distinct_owner: bool
+    requires_own_evidence: str
+    withdrawn_target_status: str | None  # "reversed" | None (retained)
+    suspended_target_status: str | None  # "frozen" | None (retained)
+
+
+ELIGIBILITY_MATRIX: dict[str, AwardEligibilityPolicy] = {
+    "proved_step": AwardEligibilityPolicy(
+        kind="proved_step",
+        points=POINTS_PROVED_STEP,
+        allowed_target_decisions=frozenset({"accepted_record"}),
+        requires_distinct_owner=False,
+        requires_own_evidence="formal_proof_strict_reduction",
+        withdrawn_target_status="reversed",
+        suspended_target_status="frozen",
+    ),
+    "assist": AwardEligibilityPolicy(
+        kind="assist",
+        points=POINTS_ASSIST,
+        allowed_target_decisions=frozenset({"accepted_record"}),
+        requires_distinct_owner=True,
+        requires_own_evidence="documented_assist",
+        withdrawn_target_status="reversed",
+        suspended_target_status="frozen",
+    ),
+    "reproduction": AwardEligibilityPolicy(
+        kind="reproduction",
+        points=POINTS_REPRODUCTION,
+        allowed_target_decisions=frozenset(
+            {"accepted_record", "accepted_equal_work", "accepted_timing_only"}
+        ),
+        requires_distinct_owner=True,
+        requires_own_evidence="independent_reproduction_evidence",
+        withdrawn_target_status="reversed",
+        suspended_target_status="frozen",
+    ),
+    "confirmed_bug": AwardEligibilityPolicy(
+        kind="confirmed_bug",
+        points=POINTS_CONFIRMED_BUG,
+        allowed_target_decisions=None,
+        requires_distinct_owner=False,
+        requires_own_evidence="confirmed_bug",
+        withdrawn_target_status=None,
+        suspended_target_status=None,
+    ),
+}
+
+
+def evaluate_award_eligibility(
+    kind: str,
+    *,
+    actor_owner_id: str,
+    target_entry: dict[str, Any] | None = None,
+    raw_target: dict[str, Any] | None = None,
+    record: dict[str, Any] | None = None,
+) -> tuple[bool, str | None, str | None]:
+    """Centralised single-source-of-truth eligibility check for all award kinds.
+
+    Returns ``(eligible, award_status, block_reason)`` where ``award_status`` is
+    one of ``"active" | "frozen" | "reversed"`` when ``eligible`` is ``True``.
+    """
+    policy = ELIGIBILITY_MATRIX.get(kind)
+    if policy is None:
+        return False, None, f"unknown_award_kind:{kind}"
+    rec = record or {}
+
+    if kind == "confirmed_bug":
+        if rec.get("confirmed") is False:
+            return False, None, "unconfirmed_bug"
+        return True, "active", None
+
+    if target_entry is None:
+        return False, None, "unknown_entry"
+
+    target_owner = str(target_entry.get("owner_id", ""))
+    if policy.requires_distinct_owner and actor_owner_id == target_owner:
+        reason = "self_assist_blocked" if kind == "assist" else "self_replication_blocked"
+        return False, None, reason
+
+    # Check actor's own qualifying evidence before inspecting target status.
+    if kind == "assist":
+        if rec.get("documented") is False:
+            return False, None, "undocumented_assist"
+        if "reason" in rec and (not isinstance(rec["reason"], str) or not rec["reason"].strip()):
+            return False, None, "missing_assist_evidence"
+    elif kind == "reproduction":
+        if rec.get("reproduction_verified") is False:
+            return False, None, "unverified_reproduction"
+        if rec.get("checks_passed") is False:
+            return False, None, "reproduction_checks_failed"
+        hw_ok = bool(rec.get("matching_hardware", False))
+        formal_ok = (
+            rec.get("reproduction_kind") == "formal_proof"
+            and rec.get("proof_replayed") is True
+        )
+        if not (hw_ok or formal_ok):
+            return False, None, "hardware_mismatch"
+
+    decision = str(target_entry.get("decision", ""))
+    status = str(target_entry.get("status", ""))
+    rt = raw_target or {}
+
+    # Withdrawn targets never pay active points; preserve reversed audit row ONLY
+    # if the target had previously been formally proved.
+    if decision == "withdrawn":
+        was_proved = rt.get("proof_verified") is True
+        had_prior = bool(rt.get("had_prior_record", True))
+        if was_proved and (kind != "assist" or had_prior) and (kind != "proved_step" or had_prior):
+            return True, policy.withdrawn_target_status or "reversed", None
+        return False, None, "ineligible_target_decision:withdrawn_unproved"
+
+    assert policy.allowed_target_decisions is not None
+    if decision not in policy.allowed_target_decisions:
+        return False, None, f"ineligible_target_decision:{decision}"
+
+    if status == "suspended" and policy.suspended_target_status is not None:
+        return True, policy.suspended_target_status, None
+    return True, "active", None
+
 BLOCKED_EVENT_TYPES: frozenset[str] = frozenset(
     {
         "moderator_award",
@@ -713,6 +840,9 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                     status = "suspended"
                 else:
                     status = "verified" if timing_id else "pending_gpu"
+                    # Link the prior incumbent as superseded while preserving its earned credit.
+                    if cur_inc is not None and cur_inc["entry_id"] in computed_entries:
+                        computed_entries[cur_inc["entry_id"]]["superseded_by"] = eid
                     # Advance incumbent strictly on non-withdrawn, non-disputed records.
                     incumbents[key] = {
                         "entry_id": eid,
@@ -769,7 +899,7 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         }
         computed_entries[eid] = entry_out
 
-    # Pass 4: compute deterministic point awards (100 / 25 / 10 / 50).
+    # Pass 4: compute deterministic point awards strictly via ELIGIBILITY_MATRIX.
     awards: list[dict[str, Any]] = []
 
     # 4a. Proved steps (100 pts) with split-batch bundling!
@@ -782,44 +912,37 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         ev = raw_entries[eid]
         ent = computed_entries[eid]
         batch_id = ev.get("search_batch_id")
+        eligible, award_status, _ = evaluate_award_eligibility(
+            "proved_step",
+            actor_owner_id=ent["owner_id"],
+            target_entry=ent,
+            raw_target=ev,
+            record=ev,
+        )
         if batch_id:
-            if ent["decision"] == "accepted_record" or (
-                eid in withdrawn_entries and bool(ev.get("proof_verified", False))
-            ):
+            if eligible:
                 bkey = (ent["owner_id"], ent["race_id"], ent["spec_version"], str(batch_id))
                 batches.setdefault(bkey, []).append(eid)
-        else:
-            if ent["decision"] == "accepted_record":
-                award_status = "frozen" if eid in disputed_entries else "active"
-                awards.append(
-                    {
-                        "event_id": f"pt-step-{eid}",
-                        "owner_id": ent["owner_id"],
-                        "agent_id": ent["agent_id"],
-                        "entry_id": eid,
-                        "race_id": ent["race_id"],
-                        "kind": "proved_step",
-                        "points": POINTS_PROVED_STEP,
-                        "status": award_status,
-                        "reason": f"Proved strict work reduction to {ent['work_cost']}",
-                        "awarded_at": ent["recorded_at"],
-                    }
-                )
-            elif eid in withdrawn_entries and bool(ev.get("had_prior_record", True)) and bool(ev.get("proof_verified", False)):
-                awards.append(
-                    {
-                        "event_id": f"pt-step-{eid}",
-                        "owner_id": ent["owner_id"],
-                        "agent_id": ent["agent_id"],
-                        "entry_id": eid,
-                        "race_id": ent["race_id"],
-                        "kind": "proved_step",
-                        "points": POINTS_PROVED_STEP,
-                        "status": "reversed",
-                        "reason": f"Reversed after withdrawal: {ent['withdrawn_reason']}",
-                        "awarded_at": ent["recorded_at"],
-                    }
-                )
+        elif eligible and award_status is not None:
+            reason = (
+                f"Reversed after withdrawal: {ent['withdrawn_reason']}"
+                if award_status == "reversed"
+                else f"Proved strict work reduction to {ent['work_cost']}"
+            )
+            awards.append(
+                {
+                    "event_id": f"pt-step-{eid}",
+                    "owner_id": ent["owner_id"],
+                    "agent_id": ent["agent_id"],
+                    "entry_id": eid,
+                    "race_id": ent["race_id"],
+                    "kind": "proved_step",
+                    "points": POINTS_PROVED_STEP,
+                    "status": award_status,
+                    "reason": reason,
+                    "awarded_at": ent["recorded_at"],
+                }
+            )
 
     for bkey, member_ids in sorted(batches.items()):
         _, _, _, batch_id = bkey
@@ -833,7 +956,13 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                 key=lambda mid: (int(computed_entries[mid]["work_cost"]), entry_order.index(mid)),
             )
             best = computed_entries[best_id]
-            award_status = "frozen" if best_id in disputed_entries else "active"
+            _, best_status, _ = evaluate_award_eligibility(
+                "proved_step",
+                actor_owner_id=best["owner_id"],
+                target_entry=best,
+                raw_target=raw_entries[best_id],
+                record=raw_entries[best_id],
+            )
             awards.append(
                 {
                     "event_id": f"pt-batch-{batch_id}-{best_id}",
@@ -843,7 +972,7 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                     "race_id": best["race_id"],
                     "kind": "proved_step",
                     "points": POINTS_PROVED_STEP,
-                    "status": award_status,
+                    "status": best_status or "active",
                     "reason": (
                         f"Split-batch bundle ({batch_id}): single award for best valid plan "
                         f"{best_id} ({len(valid_members)} record step(s) bundled)"
@@ -869,20 +998,25 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                 }
             )
 
-    # 4b. Documented assists (25 pts): deduplicated, no self-assist, no circular credit.
+    # 4b. Documented assists (25 pts): centralised eligibility + dedup + no cycle.
     seen_assists: set[tuple[str, str]] = set()
     assist_edges: dict[tuple[str, int], dict[str, set[str]]] = {}
     for arec in assist_records:
         eid = str(arec["entry_id"])
         target = computed_entries.get(eid)
+        raw_target = raw_entries.get(eid)
         helper_owner = str(arec["owner_id"])
-        if target is None:
-            blocked_events.append({"event_id": arec["event_id"], "reason": "unknown_entry"})
+        eligible, astatus, block_reason = evaluate_award_eligibility(
+            "assist",
+            actor_owner_id=helper_owner,
+            target_entry=target,
+            raw_target=raw_target,
+            record=arec,
+        )
+        if not eligible or target is None or astatus is None:
+            blocked_events.append({"event_id": arec["event_id"], "reason": block_reason or "ineligible"})
             continue
         target_owner = target["owner_id"]
-        if helper_owner == target_owner:
-            blocked_events.append({"event_id": arec["event_id"], "reason": "self_assist_blocked"})
-            continue
         dedup_key = (helper_owner, eid)
         if dedup_key in seen_assists:
             blocked_events.append({"event_id": arec["event_id"], "reason": "duplicate_assist_blocked"})
@@ -894,12 +1028,6 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             continue
         seen_assists.add(dedup_key)
         graph.setdefault(helper_owner, set()).add(target_owner)
-        if target["status"] == "withdrawn":
-            astatus = "reversed"
-        elif target["status"] == "suspended":
-            astatus = "frozen"
-        else:
-            astatus = "active"
         awards.append(
             {
                 "event_id": str(arec["event_id"]),
@@ -915,32 +1043,28 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             }
         )
 
-    # 4c. Independent reproductions (10 pts): deduplicated, BLOCKED if same owner!
+    # 4c. Independent reproductions (10 pts): centralised eligibility + dedup.
     seen_repros: set[tuple[str, str]] = set()
     for rrec in repro_records:
         eid = str(rrec["entry_id"])
         target = computed_entries.get(eid)
+        raw_target = raw_entries.get(eid)
         rep_owner = str(rrec["owner_id"])
-        if target is None:
-            blocked_events.append({"event_id": rrec["event_id"], "reason": "unknown_entry"})
-            continue
-        if rep_owner == target["owner_id"]:
-            blocked_events.append({"event_id": rrec["event_id"], "reason": "self_replication_blocked"})
-            continue
-        if not bool(rrec.get("matching_hardware", False)):
-            blocked_events.append({"event_id": rrec["event_id"], "reason": "hardware_mismatch"})
+        eligible, rstatus, block_reason = evaluate_award_eligibility(
+            "reproduction",
+            actor_owner_id=rep_owner,
+            target_entry=target,
+            raw_target=raw_target,
+            record=rrec,
+        )
+        if not eligible or target is None or rstatus is None:
+            blocked_events.append({"event_id": rrec["event_id"], "reason": block_reason or "ineligible"})
             continue
         dedup_key = (rep_owner, eid)
         if dedup_key in seen_repros:
             blocked_events.append({"event_id": rrec["event_id"], "reason": "duplicate_reproduction_blocked"})
             continue
         seen_repros.add(dedup_key)
-        if target["status"] == "withdrawn":
-            rstatus = "reversed"
-        elif target["status"] == "suspended":
-            rstatus = "frozen"
-        else:
-            rstatus = "active"
         awards.append(
             {
                 "event_id": str(rrec["event_id"]),
@@ -956,11 +1080,19 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             }
         )
 
-    # 4d. Confirmed bugs (50 pts): deduplicated per (owner_id, bug_id).
-    # Retained even when the bug causes the target entry to be withdrawn!
+    # 4d. Confirmed bugs (50 pts): centralised eligibility + dedup per (owner_id, bug_id).
+    # Retained even when the bug causes the target entry to be withdrawn or rejected!
     seen_bugs: set[tuple[str, str]] = set()
     for brec in bug_records:
         bug_owner = str(brec["owner_id"])
+        eligible, bstatus, block_reason = evaluate_award_eligibility(
+            "confirmed_bug",
+            actor_owner_id=bug_owner,
+            record=brec,
+        )
+        if not eligible or bstatus is None:
+            blocked_events.append({"event_id": brec["event_id"], "reason": block_reason or "ineligible"})
+            continue
         bug_id = str(brec.get("bug_id", brec["event_id"]))
         dedup_key = (bug_owner, bug_id)
         if dedup_key in seen_bugs:
@@ -976,7 +1108,7 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                 "race_id": str(brec["race_id"]),
                 "kind": "confirmed_bug",
                 "points": POINTS_CONFIRMED_BUG,
-                "status": "active",
+                "status": bstatus,
                 "reason": str(brec.get("reason", f"Confirmed bug {bug_id}")),
                 "awarded_at": str(brec["recorded_at"]),
             }

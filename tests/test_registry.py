@@ -938,6 +938,41 @@ class TestRaceContracts(unittest.TestCase):
         with self.assertRaises(KeyError):
             get_race_contract("DOES-NOT-EXIST")
 
+    def test_continuity_block_rejects_forged_signature(self) -> None:
+        from tools.export_snapshot import _build_continuity_block
+
+        live_cm = load_json_strict(REPO_ROOT / "transparency" / "continuity_manifest.json")
+        # Unsigned genesis succeeds cleanly with exact status
+        unsigned_block = _build_continuity_block()
+        self.assertEqual(unsigned_block["signature_status"], "unsigned_genesis")
+
+        # Forged non-empty signature MUST raise ValueError (never emit "signed" or "unsigned_genesis")
+        forged = json.loads(json.dumps(live_cm))
+        forged["signatures"] = [
+            {
+                "algorithm": "ed25519",
+                "key_id": "forged-key-1",
+                "sig_b64": "AAAA",
+            }
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            tmp_cm = Path(td) / "continuity_manifest.json"
+            tmp_cm.write_text(json.dumps(forged), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                _build_continuity_block(continuity_manifest_path=tmp_cm)
+
+    def test_snapshot_export_blocks_gm_open_race(self) -> None:
+        from tools.export_snapshot import _enforce_publication_licence_gate
+
+        reg = load_registry()
+        # Closed production snapshot passes
+        _enforce_publication_licence_gate(reg, [])
+        # Opening a gm-citing family (M01) fails closed at publication boundary
+        with self.assertRaises(ValidationError) as ctx:
+            _enforce_publication_licence_gate(reg, [{"id": "M01"}])
+        self.assertIn("gm", str(ctx.exception))
+        self.assertIn("M01", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,10 +15,10 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 58,
+    "total_features": 59,
     "by_status": {
       "independently_tested": 13,
-      "implemented": 32,
+      "implemented": 33,
       "blocked": 6,
       "unimplemented": 1,
       "simulated": 6
@@ -26,11 +26,11 @@
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 41
+      "none": 42
     },
     "by_repo": {
       "race-to-zero.github.io": 12,
-      "open-algorithm-agents": 43,
+      "open-algorithm-agents": 44,
       "both": 3
     },
     "by_category": {
@@ -41,10 +41,10 @@
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
       "security_and_supply_chain": 6,
-      "governance_and_launch": 6
+      "governance_and_launch": 7
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 43,
+      "infrastructure": 44,
       "supplied_example": 5,
       "n/a": 4,
       "novel_discovery_capable": 6
@@ -745,7 +745,7 @@
       ],
       "automated_test": "tests/test_registry.py (27/27 OK, 26 schemas) + tests/test_release_gates.py + tests/test_cross_repo_release_integration.py + tests/unit/release-approval.test.ts",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Two-commit A (engineering) vs B (website) release integrity binding cross_repo_provenance in artifact-evidence.schema.json, independent security/reviewers.json trust root with explicit roles/expiry/revocation and policy_mode in release-decision.schema.json, verify_attestation_statement(), 24-case release corpus, and sibling race-to-zero.github.io/scripts/verify-cross-repo-provenance.mjs. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
+      "notes": "Two-commit A (engineering) vs B (website) release integrity binding cross_repo_provenance in artifact-evidence.schema.json, independent security/reviewers.json trust root with explicit roles/expiry/revocation and policy_mode in release-decision.schema.json, verify_attestation_statement(), 26-case release corpus parity, and sibling race-to-zero.github.io/scripts/verify-cross-repo-provenance.mjs. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
     },
     {
       "id": "pipeline-autonomous-and-flags",
@@ -964,7 +964,7 @@
       ],
       "automated_test": "TestWorkflowSecurityAudit + tools.sbom --check --include-site",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1 in lean-verification, and adds provenance/offline_manifest/continuity CLI checks in security-audit and cross-repo-integration. Local verification passed; remote GitHub Actions run still pending push."
+      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1, and covers 49/49 tests/test_*.py files across python-tests and lean-verification. Local verification passed; remote GitHub Actions run still pending push."
     },
     {
       "id": "community-discussions-and-handoffs",
@@ -1004,7 +1004,7 @@
       ],
       "automated_test": "rtz continuity verify + tests/test_continuity_manifest.py + tests/test_succession.py + tests/test_continuity_rehearsal.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Unsigned genesis manifest binding reviewer_registry, race_contracts, snapshot_manifest, and expansion_catalogue digests. Zero production signing keys provisioned (provisioned_key_count=0), witnessed_by_external=false, and all 3 mirror slots remain planned_unprovisioned (url=null, auto_trust_on_primary_outage=false). Rehearsal scenarios are offline synthetic tests."
+      "notes": "Unsigned genesis manifest verified cryptographically in export_snapshot.py (signed_verified only after real verification; unsigned_genesis when empty; raises ValueError on forged/invalid non-empty signatures). Zero production signing keys provisioned (provisioned_key_count=0), witnessed_by_external=false, all 3 mirror slots planned_unprovisioned (url=null, auto_trust_on_primary_outage=false). 5-tier honest offline reconstruction supported; rehearsal scenarios are offline synthetic tests."
     },
     {
       "id": "lean-and-bean-toolchain-continuity",
@@ -1042,7 +1042,25 @@
       ],
       "automated_test": "challenges.provenance.validator + tools.offline_manifest --check --include-site",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Audits all 21 registry refs (gm excluded_pending_legal_review, 8 families citing gm: L05/L06/M01-M06, rewrite_does_not_clear_licence=true, 0 code/data imported, 0 qualified human legal reviews completed). Offline manifest hashes 8 local + 7 site + 4 present notice files (NOTICE absent; mirrors=[]; bean wheel_sha256 null; partial reproducibility only)."
+      "notes": "Audits all 21 registry refs (gm excluded_pending_legal_review, 8 families citing gm: L05/L06/M01-M06, rewrite_does_not_clear_licence=true, 0 code/data imported, 0 qualified human legal reviews completed) enforced at snapshot export boundary. Offline manifest pins Lean 4.14.0 + Lean 4.36.0 (api.github.com digests) + bean-lang 0.5.3 (PyPI wheel/sdist + local dist-info RECORD/METADATA digests; 0 mandatory / 10 optional extra-gated Requires-Dist) + 8 local + 7 site + 4 present notice files (NOTICE absent; mirrors=[]; all archives local_archive_cached=false; partial reproducibility only)."
+    },
+    {
+      "id": "scoring-eligibility-and-attribution-e2e",
+      "name": "Scoring eligibility matrix (P0) & human-agent attribution E2E (P1)",
+      "repo": "open-algorithm-agents",
+      "category": "governance_and_launch",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "tools/scoring.py",
+        "tools/identity.py",
+        "tools/export_snapshot.py",
+        "tests/test_scoring_eligibility.py",
+        "tests/test_attribution_e2e.py"
+      ],
+      "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, and per-agent agent_breakdown across scoring, ledger replay, and snapshot export (empty agent_id/agent_name allowed for direct human/AI-assisted entries). Competitive points remain disabled in production (intake_paused=true)."
     }
   ]
 }

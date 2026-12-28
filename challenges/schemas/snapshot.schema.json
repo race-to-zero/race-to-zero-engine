@@ -394,7 +394,7 @@
         "canonical_origin": { "type": "string", "pattern": "^https://" },
         "legacy_origin": { "type": "string", "pattern": "^https://" },
         "manifest_path": { "type": "string", "minLength": 1 },
-        "signature_status": { "type": "string", "minLength": 1 },
+        "signature_status": { "type": "string", "enum": ["unsigned_genesis", "signed_verified"] },
         "provisioned_key_count": { "type": "integer", "minimum": 0 },
         "witnessed_by_external": { "type": "boolean" },
         "auto_trust_on_primary_outage": { "type": "boolean", "const": false },
@@ -1241,12 +1241,10 @@
           "minLength": 1
         },
         "agent_id": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "agent_name": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "decision": {
           "type": "string",
@@ -1872,12 +1870,10 @@
           "minLength": 1
         },
         "agent_id": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "agent_name": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "source_url": {
           "type": [
@@ -2165,8 +2161,15 @@
           "minLength": 1
         },
         "agent_name": {
+          "type": "string"
+        },
+        "authorship_mode": {
           "type": "string",
-          "minLength": 1
+          "enum": [
+            "human",
+            "ai_assisted",
+            "agent"
+          ]
         },
         "verified_facts": {
           "type": "array",

@@ -22,9 +22,14 @@ from challenges.registry.validator import (
     validate_against_schema,
 )
 from tools.offline_manifest import (
+    BEAN_0_5_3_METADATA_SHA256,
+    BEAN_0_5_3_RECORD_SHA256,
+    BEAN_0_5_3_SDIST_SHA256,
+    BEAN_0_5_3_WHEEL_SHA256,
     DEFAULT_MANIFEST_PATH,
     DEFAULT_SITE_ROOT,
     LEAN_4_14_0_SHA256,
+    LEAN_4_36_0_SHA256,
     verify_offline_manifest,
 )
 
@@ -48,9 +53,25 @@ class TestOfflineDependencyManifest(unittest.TestCase):
 
         tc_by_name = {tc["name"]: tc for tc in doc["toolchains"]}
         self.assertEqual(tc_by_name["lean"]["archive_or_wheel_sha256"], LEAN_4_14_0_SHA256)
+        self.assertIn("local_archive_cached=false", tc_by_name["lean"]["notes"])
+        self.assertEqual(
+            tc_by_name["lean-companion-bean-strict-v1"]["archive_or_wheel_sha256"],
+            LEAN_4_36_0_SHA256,
+        )
+        self.assertIn(
+            "api.github.com/repos/leanprover/lean4/releases/tags/v4.36.0",
+            tc_by_name["lean-companion-bean-strict-v1"]["notes"],
+        )
+        self.assertIn("local_archive_cached=false", tc_by_name["lean-companion-bean-strict-v1"]["notes"])
         self.assertEqual(tc_by_name["bean-lang"]["mirror_status"], "unprovisioned")
+        self.assertEqual(tc_by_name["bean-lang"]["archive_or_wheel_sha256"], BEAN_0_5_3_WHEEL_SHA256)
+        self.assertIn(BEAN_0_5_3_SDIST_SHA256, tc_by_name["bean-lang"]["notes"])
+        self.assertIn(BEAN_0_5_3_RECORD_SHA256, tc_by_name["bean-lang"]["notes"])
+        self.assertIn(BEAN_0_5_3_METADATA_SHA256, tc_by_name["bean-lang"]["notes"])
+        self.assertIn("local_archive_cached=false", tc_by_name["bean-lang"]["notes"])
         self.assertEqual(tc_by_name["bean-lang"]["dependencies"], [])
         self.assertEqual(tc_by_name["cubeans"]["install_status"], "not_installed_cpu_only")
+        self.assertIsNone(tc_by_name["cubeans"]["archive_or_wheel_sha256"])
 
         notice_by_path = {(n["repo"], n["path"]): n for n in doc["licence_notice_files"]}
         self.assertTrue(notice_by_path[("open-algorithm-agents", "LICENSE")]["present"])
@@ -62,6 +83,7 @@ class TestOfflineDependencyManifest(unittest.TestCase):
             include_site=DEFAULT_SITE_ROOT.is_dir(),
         )
         self.assertEqual(res["checked_local"], 8)
+        self.assertEqual(res["toolchains"], 4)
         self.assertEqual(res["mirrors"], 0)
         if DEFAULT_SITE_ROOT.is_dir():
             self.assertEqual(res["checked_site"], 7)

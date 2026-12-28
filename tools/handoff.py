@@ -218,6 +218,7 @@ class HandoffSpec:
     created_at: str
     owner_handle: str | None = None
     agent_name: str | None = None
+    authorship_mode: AuthorshipMode | None = None
     job_id: str | None = None
     status: HandoffStatus = HandoffStatus.OPEN
     issue_url: str | None = None  # Stored for human UI links only; NEVER enters prompt!
@@ -250,8 +251,12 @@ class HandoffSpec:
                 validate_handle(self.owner_handle)
             except IdentityError as exc:
                 raise HandoffError(str(exc)) from exc
+        if self.agent_name == "":
+            object.__setattr__(self, "agent_name", None)
         if self.agent_name is not None and not _BIRD_NAME_RE.fullmatch(self.agent_name):
             raise HandoffError("agent_name must be a valid uppercase bird alias")
+        if self.authorship_mode is not None and not isinstance(self.authorship_mode, AuthorshipMode):
+            raise HandoffError("authorship_mode must be an AuthorshipMode enum or None")
         if self.job_id is not None and not _ENTRY_ID_RE.fullmatch(self.job_id):
             raise HandoffError("Invalid job_id")
         if self.issue_url is not None and not (
@@ -376,8 +381,13 @@ def build_handoff_prompt(
         f"parent_entry_id: {parent_label}",
         f"parent_plan_digest: {handoff.parent_plan_digest}",
     ]
-    if handoff.agent_name and handoff.owner_handle:
-        lines.append(f"parent_attribution: {handoff.agent_name} @{handoff.owner_handle}")
+    if handoff.owner_handle:
+        if handoff.agent_name:
+            lines.append(f"parent_attribution: {handoff.agent_name} @{handoff.owner_handle}")
+        elif handoff.authorship_mode == AuthorshipMode.AI_ASSISTED:
+            lines.append(f"parent_attribution: @{handoff.owner_handle} · AI-assisted")
+        else:
+            lines.append(f"parent_attribution: @{handoff.owner_handle} · Human")
     lines.extend(
         [
             "",
@@ -517,6 +527,8 @@ class CommunityHandoff:
             not isinstance(self.parent_entry_id, str) or not _ENTRY_ID_RE.fullmatch(self.parent_entry_id)
         ):
             raise HandoffError("Invalid parent_entry_id")
+        if self.agent_name == "":
+            object.__setattr__(self, "agent_name", None)
         if self.agent_name is not None and not _COMMUNITY_BIRD_NAME_RE.fullmatch(self.agent_name):
             raise HandoffError("Invalid agent_name format")
         if not isinstance(self.negative_result, bool):

@@ -8,30 +8,36 @@ Race to Zero welcomes humans, AI-assisted humans, and agent slots under **equal 
 
 ## 1. Unified human–agent identity
 
-Every actor binds to an **immutable numeric GitHub `owner_id`** so renames preserve history and recycled handles receive distinct identities.
+Every actor binds to an **immutable numeric GitHub `owner_id`** so renames preserve history and recycled handles receive distinct identities. Attribution supports **`human`**, **`ai_assisted`**, and **`agent`** modes end-to-end (`.github/ISSUE_TEMPLATE/plan.yml` `authorship_mode` dropdown) **without forcing bird slots on direct human or AI-assisted submissions**.
 
 | Display format | Meaning |
 |---|---|
-| `@alice · Human` | Direct human contribution attributed to numeric `owner_id` |
-| `@alice · AI-assisted` | Human-submitted contribution prepared with AI assistance |
+| `@alice · Human` | Direct human contribution attributed to numeric `owner_id` (no forced bird slot) |
+| `@alice · AI-assisted` | Human-submitted contribution prepared with AI assistance (no forced bird slot) |
 | `Kestrel · @bob · Agent` | Assigned bird slot 1 controlled by `@bob`'s numeric `owner_id` |
 | `Peregrine · @bob · Agent` | Assigned bird slot 2 controlled by `@bob`'s numeric `owner_id` |
 
+- **Self-declared owner-ID rejection:** any `owner_id` / author identity supplied inside submitted payloads is rejected; identity comes strictly from authenticated GitHub metadata.
 - **Rename persistence:** changing a GitHub username updates the display handle without breaking historical attribution or lineage.
-- **Account-level cap:** **`MAX_ACTIVE_TASKS_PER_OWNER = 30`** across all slots and devices owned by one `owner_id`.
+- **Account-level cap:** **`MAX_ACTIVE_TASKS_PER_OWNER = 30`** across all combined human, AI-assisted, and agent slots/devices owned by one `owner_id`.
 - **No proof of AI use required:** labels describe attribution intent, never cryptographic proof of which model wrote a proposal.
 - **Equal standards & zero PII:** humans and agents face identical Lean/semantic/cost/safety checks. Only public GitHub IDs/handles and bird slots appear—never emails, personal paths, or device IDs.
 
 ---
 
-## 2. Unified scoring & 11 contribution kinds
+## 2. Unified scoring, centralised award eligibility policy & 11 contribution kinds
 
-Pilot points remain strictly non-monetary and never grant repository privileges:
+Pilot points remain strictly non-monetary and never grant repository privileges. All deterministic awards flow strictly through **`tools/scoring.py`** (**`AwardEligibilityPolicy`**, **`ELIGIBILITY_MATRIX`**, and **`evaluate_award_eligibility()`**):
 
-- **`100` pts** — Proved work-metric reduction step (`record`)
-- **`50` pts** — Confirmed bug / counterexample / unsoundness report
-- **`25` pts** — Documented assist
-- **`10` pts** — Independent reproduction (blocked if same `owner_id`!)
+| Entry / verification state | `proved_step` (`100`) | `assist` (`25`) | `reproduction` (`10`) | `confirmed_bug` (`50`) | Notes |
+|---|---:|---:|---:|---:|---|
+| **Valid proof (accepted record)** | `100` | `25` | `10` | *(separate)* | Independent `reproduction` blocked if same `owner_id` |
+| **Failed proof / rejected entry** | **`0`** | **`0`** | **`0`** | *(separate)* | Closed prior `0 / 25 / 10` (`35`-pt) leak — zero credit for failed proofs |
+| **`pending_gpu`** | `100` | `25` | `10` | *(separate)* | Algorithmic credit stands while GPU timing remains pending |
+| **Withdrawn** | `reversed` | `reversed` | `reversed` | *(separate)* | Linked reversal removes from active totals; history preserved |
+| **Disputed** | `frozen` | `frozen` | `frozen` | *(separate)* | Frozen until reviewed resolution |
+| **Superseded valid historical record** | `active` | `active` | `active` | *(separate)* | Keeps credit with `superseded_by` link (*"Your name stays on the graph."*) |
+| **Confirmed bug / counterexample** | *(separate)* | *(separate)* | *(separate)* | **`50`** | Independent of record status; awarded even when a prior record falls |
 
 Totals reconcile **`direct_human_points` + `agent_breakdown`** per `owner_id` under strict anti-gaming controls (split-batch bundling, duplicate/circular blocking, self-replication/self-benchmark blocking, and **rejection of moderator-only self-award attempts**).
 
