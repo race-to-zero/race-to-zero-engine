@@ -2,52 +2,54 @@
 
 > **Governing rule:** Security supersedes velocity, deadlines, convenience, performance, and feature completeness. Independent security assurance has authority to **BLOCK** any stage. Missing independent human review keeps affected functionality **disabled**.
 
-Implemented in [`security/release_gates.py`](../security/release_gates.py) (pure Python stdlib, read-only live audit). Run:
+Implemented in [`security/release_gates.py`](../security/release_gates.py) (pure Python 3.12+ stdlib, behavioural probes, zero `.is_file()` security shortcuts) with offline rehearsal in [`security/release_rehearsal.py`](../security/release_rehearsal.py).
+
+## CLI Usage
 
 ```bash
-python3 -m security.release_gates --stage all
-python3 -m security.release_gates --stage stage_0_static_website --json
+# Default CI blocked-enforcement audit
 python3 -m security.release_gates --stage all \
   --expect-blocked-stages stage_0_static_website,stage_1_public_intake,stage_2_competitive_race,stage_3_gpu_benchmarking,stage_4_optimiser_promotion
+
+# Cross-repo release-readiness verification (exits 0 ONLY on PASS, 1 on BLOCKED)
+python3 -m security.release_gates --mode evaluate-release --stage stage_0_static_website \
+  --decision decision.json --pr pr.json --reviews reviews.json \
+  --test-evidence test_evidence.json --artifact-manifest artifact_manifest.json \
+  --snapshot snapshots/public/snapshot.json --artifact-tar dist.tar \
+  --dispatcher <login> --json
+
+# Offline 8-scenario synthetic rehearsal (zero network / zero real approvals)
+python3 -m security.release_rehearsal
 ```
 
 ## AI Review vs Human Security Approval
 
-- **`ai_security_review`** (e.g., an independent AI audit such as `@security`) is valuable supporting evidence and is surfaced separately as `ai_security_review_status`.
-- **AI review NEVER satisfies `independent_human_security_approval`.** Every stage (`stage_0_static_website` through `stage_4_optimiser_promotion`) requires an explicit human approver (`security_approver_is_human === True`, non-empty `security_approver_id`, distinct from `author_id`, `author_operator_id`, and `author_org_id`).
-- Passing `--expect-blocked-stages <csv>` in CI causes `python3 -m security.release_gates` to exit `0` **only** when every listed stage genuinely returns `BLOCKED` (exiting `1` if any stage unexpectedly opens).
+- **`ai_security_review`** (e.g., an independent AI review such as `@security`) is surfaced separately as `ai_security_review_status` as supporting evidence only.
+- **AI review NEVER satisfies `independent_human_security_approval`.** Every stage (`stage_0`–`stage_4`) requires an explicit human approver (`user.type == "User"`, no `[bot]` or AI login markers, `is_human === True`, distinct `user_id`, `operator_id`, and `org_id` from the PR author and dispatcher).
 
-## Universal Hard Fail-Closed Invariants
+## Reconciled Stage Gate Matrix (1-to-1 with `security/release_gates.py`)
 
-Applied unconditionally to **every** stage (Stages 0–4):
+| Stage | Required Checks (cumulative) | Human Approval Requirement |
+|---|---|---|
+| `stage_0_static_website` | `verify_dist_clean`, `zero_practice_routes`, `helpers_byte_identical`, `actions_all_sha_pinned`, `contract_drift_zero`, `sbean_conformance_13_of_13`, `artifact_digest_bound_and_attested`, `independent_human_security_approval`, `founder_launch_approval` | Authorized `security_approver` + `founder` `APPROVED` reviews on exact `site_repo_commit_sha` |
+| `stage_1_public_intake` | All Stage 0 + `invariants_15_of_15`, `comms_safety_behaviour_verified`, `privacy_sanitizer_behaviour_verified`, `fairness_caps_behaviour_verified`, `instruction_manifest_schema_aligned`, `dedicated_non_runner_host_cgroups_v2`, `intake_paused_explicitly_reviewed`, `independent_human_reviewer` | Stage 0 + `>= 1` distinct independent human reviewer |
+| `stage_2_competitive_race` | All Stage 1 + `maturity_level_4_plus`, `frozen_baseline_verified`, `lean_axioms_clean`, `signed_transparency_checkpoint_and_witness`, `upstream_cbean_strict_verified_or_not_cbean`, `two_independent_human_reviewers` | Stage 1 + `>= 2` distinct independent human reviewers (distinct `user_id` & `org_id`) |
+| `stage_3_gpu_benchmarking` | All Stage 2 + `dedicated_non_runner_gpu_hosts_isolated`, `asymmetric_keyring_no_hmac`, `calibration_and_emergency_stop_verified`, `explicit_operator_gpu_unlock` | Stage 2 + explicit operator GPU unlock |
+| `stage_4_optimiser_promotion` | **Full Stage 2 (Stages 0–2 maturity)** + `research_archive_only` + hard invariant `autonomous_production_promotion_allowed === False` | Stage 2 + `founder_launch_approval` (autonomous production promotion unconditionally `BLOCKED`) |
 
-1. **No self-approval (`self_approval_forbidden`):** `author_id`, `author_operator_id`, or `author_org_id` matching the security approver or any listed human reviewer blocks the gate unconditionally.
-2. **No unresolved critical/high findings (`unresolved_critical_or_high_finding`):** Any finding with `severity` in `{"critical", "high"}` and `resolved != True` blocks the gate unconditionally.
-3. **Independent human security approval required (`independent_human_security_approval_required`):** AI-only reviews or absent/non-human security approvers block **all** 5 stages (`decision="BLOCKED"`, `functionality_state="disabled"`).
-4. **Independent human reviewers required (`independent_human_review_required`):** Stage 1 requires `>= 1` distinct human reviewer; Stages 2–4 require `>= 2` distinct human reviewers across ID, operator, and org.
-4. **Fail closed on missing/unknown evidence:** Every required check must be explicitly `True`; missing, `None`, `False`, or non-boolean values block the stage.
-5. **No autonomous production self-promotion (`autonomous_production_promotion_forbidden`):** Stage 4 requires `autonomous_production_promotion_allowed === False` unconditionally (research archive only).
+## Behavioural Probes & Evidence Schemas
 
-## Stage Gate Matrix
+- **`_probe_comms_safety_behaviour()`**: exercises `comms.sanitizer.format_message` + `comms.bridge.WorkerInputGate` against synthetic ANSI/BiDi/tag/prompt-injection input and verifies neutralization, nonce framing, and fail-closed rejection.
+- **`_probe_privacy_sanitizer_behaviour()`**: exercises `security.privacy.find_privacy_violations` + `sanitize_for_publication` against synthetic token, `/home/...`, IP, serial, and PEM markers and verifies zero residual violations.
+- **`_probe_fairness_caps_behaviour()`**: exercises `security.fairness.ContributionFairnessGate` confirming duplicate, over-cost, and over-window rejections.
+- **`_probe_contract_drift_behaviour()`**: verifies `challenges/contracts/races.json` (35 `requires_backward` families) matches `checkers.bean.sbean.get_training_races_requiring_bwd()`, zero hardcoded `TRAINING_RACES_REQUIRING_BWD` literals in `sbean.py`, matching `snapshot.json` SHA-256 across repos, and zero hardcoded `A01|M02` / `SBEAN_TRAINING_RACES` literals in website `agent.txt.ts` / `src/lib/sbean.ts`.
+- **`rtz-release-decision-v1`**: binds `pr_number`, `site_repo`, `eng_repo_commit_sha`, `site_repo_commit_sha`, `snapshot_sha256`, `dist_manifest_sha256`, `artifact_tar_sha256`, `test_evidence_sha256`, `created_utc`, `expires_utc`, `findings`, `autonomous_production_promotion_allowed`, and `authorized_human_reviewers`.
+- **`rtz-test-evidence-v1`**: binds `eng_repo_commit_sha`, `site_repo_commit_sha`, `snapshot_sha256`, `generated_utc`, `expires_utc`, and explicit boolean `checks`. All digests are recomputed directly from raw bytes / canonical JSON by `evaluate_release_readiness(...)`.
 
-| Stage | Scope | Required Checks | Independent Human Review |
-|---|---|---|---|
-| `stage_0_static_website` | Static public Pages site (read-only, practice-free) | `verify_dist_clean`, `zero_practice_routes`, `helpers_byte_identical`, `actions_all_sha_pinned`, `contract_drift_zero`, `sbean_conformance_13_of_13`, `independent_security_assurance_signoff`, `founder_launch_approval` | Non-self security assurance approver + founder launch approval |
-| `stage_1_public_intake` | Public issue-form intake (human-reviewed) | All Stage 0 + `invariants_15_of_15`, `comms_safety_verified`, `privacy_sanitizer_enabled`, `fairness_caps_enabled`, `independent_human_reviewer`, `intake_paused_explicitly_reviewed` | `>= 1` distinct independent human reviewer (not author/org) |
-| `stage_2_competitive_race` | Ranked competitive race opening | All Stage 1 + `maturity_level_4_plus`, `frozen_baseline_verified`, `lean_axioms_clean`, `two_independent_human_reviewers` | `>= 2` distinct independent human reviewers (distinct ID, operator, org) |
-| `stage_3_gpu_benchmarking` | Isolated federated GPU benchmark dispatch | All Stage 2 + `dedicated_non_runner_host_cgroups_v2`, `asymmetric_keyring_no_hmac`, `calibration_and_emergency_stop_verified`, `explicit_operator_gpu_unlock` | `>= 2` distinct independent human reviewers + explicit operator unlock |
-| `stage_4_optimiser_promotion` | Evolved optimiser promotion policy | `autonomous_production_promotion_allowed == False`, `research_archive_only`, `independent_security_assurance_signoff`, `two_independent_human_reviewers`, `founder_launch_approval` | `>= 2` distinct independent human reviewers + founder approval (research archive only) |
+## Universal Fail-Closed Invariants
 
-## Escalation & Disabled-By-Default Fallback
-
-- Whenever any check fails, is missing, or lacks human sign-off, `evaluate_release_gate(...)` returns `status: "BLOCKED"`, `allowed: False`, and `functionality_state: "disabled"`.
-- A fast read-only audit (`audit_current_repo_gates()`) **never fabricates** un-run test results (marks suite checks `None` so they remain blocked until verified evidence is supplied) and **never fabricates** human sign-offs (`False` today).
-- **Current live posture:** `open_races == []`, `intake_paused == True`, `bench.DEFAULT_DISPATCH_ENABLED == False`, `autonomous_production_promotion_allowed == False`, so all privileged stages (`stage_0`–`stage_4`) remain `BLOCKED` pending genuine independent human reviews and launch approvals.
-
-## Satisfying Each Stage Honestly
-
-1. **Stage 0:** Run the clean build/dist/helper/drift/conformance checks, collect independent security assurance sign-off (`author != approver`), and record founder launch approval.
-2. **Stage 1:** Keep `intake_paused: true` until Stage 0 passes plus 15/15 invariant tests, `comms/` safety verification, privacy sanitizer, fairness caps, and `>= 1` independent human reviewer explicitly reviewing intake reactivation.
-3. **Stage 2:** Reach race maturity level `>= 4`, freeze and independently verify baseline costs and Lean axioms (no `sorry`/`native_decide`), and record `>= 2` distinct independent human reviewers.
-4. **Stage 3:** Provision a dedicated non-CI host with cgroups v2 limits, distribute an asymmetric public keyring (`Ed25519` / `ML-DSA-65` / hybrid, zero HMAC), test calibration & local emergency stop, and record explicit operator GPU unlock.
-5. **Stage 4:** Keep `autonomous_production_promotion_allowed = False` permanently. Promising evolved optimisers enter the research archive only and require independent human review plus founder approval before any experimental use.
+1. `self_approval_forbidden` — PR author, dispatcher, same operator, or same org cannot approve.
+2. `unresolved_critical_or_high_finding` — unresolved `critical`/`high` findings block every stage.
+3. `independent_human_security_approval_required` — AI review alone never passes any stage.
+4. `autonomous_production_promotion_forbidden` — Stage 4 blocks unconditionally unless `autonomous_production_promotion_allowed === False`.
+5. **Current live posture:** `independent_human_security_approvals = 0`, `open_races = []`, `intake_paused = True`, `bench.DEFAULT_DISPATCH_ENABLED = False`, so Stages 0–4 remain `BLOCKED` today.

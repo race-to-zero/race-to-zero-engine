@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/release-decision.schema.json",
+  "title": "Race to Zero Staged Release Decision (rtz-release-decision-v1)",
+  "description": "Strict binding record for a staged release decision linking exact engineering/site commits, snapshot, dist manifest, test evidence, PR provenance, and authorized human reviewers. Pre-build draft templates must be finalized after deterministic tar creation so artifact_tar_sha256 binds the exact released archive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "stage",
+    "eng_repo_commit_sha",
+    "site_repo_commit_sha",
+    "snapshot_sha256",
+    "artifact_tar_sha256",
+    "dist_manifest_sha256",
+    "release_pr_repo",
+    "release_pr_number",
+    "authorized_human_reviewers",
+    "test_evidence_sha256",
+    "created_utc",
+    "expires_utc"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-release-decision-v1"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "stage_0_static_website",
+        "stage_1_public_intake",
+        "stage_2_competitive_race",
+        "stage_3_gpu_benchmarking",
+        "stage_4_optimiser_promotion"
+      ]
+    },
+    "eng_repo_commit_sha": {
+      "$ref": "#/$defs/sha40_hex"
+    },
+    "site_repo_commit_sha": {
+      "$ref": "#/$defs/sha40_hex"
+    },
+    "snapshot_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "artifact_tar_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "dist_manifest_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "release_pr_repo": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+    },
+    "release_pr_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "authorized_human_reviewers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/human_reviewer"
+      }
+    },
+    "test_evidence_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "created_utc": {
+      "$ref": "#/$defs/iso_utc"
+    },
+    "expires_utc": {
+      "$ref": "#/$defs/iso_utc"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "$defs": {
+    "sha40_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "iso_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "human_reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "github_login",
+        "github_user_id",
+        "org_id"
+      ],
+      "properties": {
+        "github_login": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "github_user_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    }
+  }
+}

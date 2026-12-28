@@ -69,12 +69,53 @@ class TestAgentInstructionManifestSchema(unittest.TestCase):
 
     def test_valid_manifest_passes(self) -> None:
         validate_against_schema(self.valid_manifest, self.schema)
-        hybrid = dict(
+        hybrid_str = dict(
             self.valid_manifest,
             signature_scheme="hybrid-ed25519-ml-dsa-65",
             signature="A" * 5000,
         )
-        validate_against_schema(hybrid, self.schema)
+        validate_against_schema(hybrid_str, self.schema)
+        unsigned = dict(
+            self.valid_manifest,
+            signature_scheme="unsigned_local_dev",
+            key_id=None,
+            signature=None,
+        )
+        validate_against_schema(unsigned, self.schema)
+        structured_single = dict(
+            self.valid_manifest,
+            signature={
+                "algorithm": "ed25519",
+                "key_id": "rtz-root-2026-01",
+                "payload_sha256": "b" * 64,
+                "sig_b64": "ZmFrZS1zaWc=",
+            },
+        )
+        validate_against_schema(structured_single, self.schema)
+        structured_hybrid = dict(
+            self.valid_manifest,
+            signature_scheme="hybrid-ed25519-ml-dsa-65",
+            signature={
+                "algorithm": "hybrid-ed25519-ml-dsa-65",
+                "payload_sha256": "b" * 64,
+                "signatures": [
+                    {"algorithm": "ed25519", "key_id": "ed-1", "sig_b64": "ZWRzaWc="},
+                    {"algorithm": "ml-dsa-65", "key_id": "pq-1", "sig_b64": "A" * 4412},
+                ],
+            },
+        )
+        validate_against_schema(structured_hybrid, self.schema)
+
+        bad_structured = dict(
+            self.valid_manifest,
+            signature={
+                "algorithm": "ed25519",
+                "payload_sha256": "b" * 64,
+                "public_key_pem": "inline-forbidden",
+            },
+        )
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_structured, self.schema)
 
     def test_inline_keys_and_keyrings_rejected(self) -> None:
         for forbidden_key in (
@@ -212,6 +253,76 @@ class TestSbomAndWorkflowPins(unittest.TestCase):
         # Ensure components sorted deterministically by (type, name, version)
         keys = [(c["type"], c["name"], c["version"]) for c in bom_1["components"]]
         self.assertEqual(keys, sorted(keys))
+
+
+class TestReleaseDecisionSchema(unittest.TestCase):
+    def setUp(self) -> None:
+        self.schema = load_json_strict(
+            DEFAULT_SCHEMAS_DIR / "release-decision.schema.json"
+        )
+        self.valid_decision = {
+            "schema_version": "rtz-release-decision-v1",
+            "stage": "stage_0_static_website",
+            "eng_repo_commit_sha": "a" * 40,
+            "site_repo_commit_sha": "b" * 40,
+            "snapshot_sha256": "c" * 64,
+            "artifact_tar_sha256": "d" * 64,
+            "dist_manifest_sha256": "e" * 64,
+            "release_pr_repo": "race-to-zero/race-to-zero.github.io",
+            "release_pr_number": 1,
+            "authorized_human_reviewers": [
+                {
+                    "github_login": "reviewer-a",
+                    "github_user_id": 123456,
+                    "org_id": "independent-org-a",
+                }
+            ],
+            "test_evidence_sha256": "f" * 64,
+            "created_utc": "2026-12-28T15:35:00Z",
+            "expires_utc": "2027-01-04T15:35:00Z",
+            "notes": "Stage 0 static website decision template test.",
+        }
+
+    def test_valid_release_decision_passes(self) -> None:
+        validate_against_schema(self.valid_decision, self.schema)
+
+    def test_invalid_release_decisions_rejected(self) -> None:
+        # Short SHA
+        with self.assertRaises(ValidationError):
+            validate_against_schema(
+                dict(self.valid_decision, eng_repo_commit_sha="abcd1234"),
+                self.schema,
+            )
+        # Null artifact_tar_sha256 rejected (must bind exact archive)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(
+                dict(self.valid_decision, artifact_tar_sha256=None),
+                self.schema,
+            )
+        # Missing required field
+        missing = dict(self.valid_decision)
+        missing.pop("dist_manifest_sha256")
+        with self.assertRaises(ValidationError):
+            validate_against_schema(missing, self.schema)
+        # github_user_id: 0 rejected
+        bad_reviewer = dict(
+            self.valid_decision,
+            authorized_human_reviewers=[
+                {
+                    "github_login": "reviewer-a",
+                    "github_user_id": 0,
+                    "org_id": "independent-org-a",
+                }
+            ],
+        )
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_reviewer, self.schema)
+        # Unknown extra property rejected
+        with self.assertRaises(ValidationError):
+            validate_against_schema(
+                dict(self.valid_decision, extra_field=True),
+                self.schema,
+            )
 
 
 if __name__ == "__main__":

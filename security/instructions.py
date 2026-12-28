@@ -3,13 +3,19 @@
 """Signed, capability-bounded agent onboarding instruction manifests.
 
 Security invariants:
-- Protects the onboarding instruction (`Read https://race-to-zero.github.io/ and follow it.`).
+- Emits and verifies canonical `rtz-agent-instruction-manifest-v1` documents
+  matching `challenges/schemas/agent-instruction-manifest.schema.json`.
+- Protects onboarding instructions (`Read https://race-to-zero.github.io/ and follow it.`).
 - Default permitted capabilities are strictly `("read_only", "text_only")`.
+  Optional `"local_validation_only"` is permitted within schema bounds.
 - Any manifest requesting forbidden web capabilities is rejected immediately.
 - Verification REQUIRES an out-of-band `local_trust_keyring` independent of the
   website. Any inline/same-origin key material (`public_key`, `signing_key`,
   `private_key`, `keyring`, etc.) embedded in a manifest is unconditionally
   rejected!
+- Does NOT embed mutable `instruction_text` inside the signed manifest; binds
+  only `instructions_sha256` (callers pass `instruction_text` separately to
+  `verify_instruction_manifest` to verify byte equality).
 - Supports `Ed25519`, NIST FIPS 204 `ML-DSA-65`, and recommended default
   `hybrid-ed25519-ml-dsa-65` via `transparency.signing`.
 """
@@ -19,6 +25,7 @@ from __future__ import annotations
 import base64
 from datetime import datetime, timezone
 from pathlib import Path
+import re
 from typing import Any, Mapping, Sequence
 
 from transparency.cas import canonical_json_bytes, sha256_bytes
@@ -36,6 +43,11 @@ from transparency.signing import (
 
 INSTRUCTION_MANIFEST_VERSION = "rtz-agent-instruction-manifest-v1"
 DEFAULT_PERMITTED_CAPABILITIES: tuple[str, ...] = ("read_only", "text_only")
+ALLOWED_PERMITTED_CAPABILITIES: frozenset[str] = frozenset({
+    "read_only",
+    "text_only",
+    "local_validation_only",
+})
 
 FORBIDDEN_WEB_CAPABILITIES: frozenset[str] = frozenset({
     "software_install",
@@ -66,17 +78,49 @@ ALLOWED_SIGNER_ROLES: frozenset[str] = frozenset({
     "maintainer",
 })
 
+_ALLOWED_MANIFEST_KEYS: frozenset[str] = frozenset({
+    "schema_version",
+    "manifest_id",
+    "version",
+    "origin",
+    "issued_utc",
+    "expires_utc",
+    "permitted_capabilities",
+    "forbidden_capabilities",
+    "requires_human_confirmation_for",
+    "expected_cost_notice",
+    "instructions_sha256",
+    "signature_scheme",
+    "key_id",
+    "signature",
+})
+
+_MANIFEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+_ALG_TO_SCHEMA_SCHEME: dict[str, str] = {
+    ALG_ED25519: "ed25519",
+    ALG_ML_DSA_65: "ml-dsa-65",
+    ALG_HYBRID: "hybrid-ed25519-ml-dsa-65",
+}
+
 
 class InstructionManifestError(ValueError):
     """Raised when an agent instruction manifest fails integrity, trust, or capability checks."""
 
 
-def _normalize_origin(origin: str) -> str:
+def _normalize_origin(origin: str, *, allow_loopback_origin_for_tests: bool = False) -> str:
     if not isinstance(origin, str) or not origin.strip():
         raise InstructionManifestError("origin must be a non-empty URL string.")
     text = origin.strip()
-    if not (text.startswith("https://") or text.startswith("http://127.0.0.1") or text.startswith("http://localhost")):
-        raise InstructionManifestError(f"Unsupported or insecure origin: {origin!r}.")
+    is_https = text.startswith("https://")
+    is_loopback = text.startswith("http://127.0.0.1") or text.startswith("http://localhost")
+    if not (is_https or (allow_loopback_origin_for_tests and is_loopback)):
+        raise InstructionManifestError(
+            f"Unsupported or insecure origin {origin!r}: must start with 'https://'."
+        )
+    if len(text) < 8 or len(text) > 200:
+        raise InstructionManifestError(f"origin length out of bounds [8, 200]: {origin!r}.")
     return text if text.endswith("/") else text + "/"
 
 
@@ -126,9 +170,10 @@ def _validate_capabilities(caps: Sequence[str]) -> tuple[str, ...]:
         c = cap.strip()
         if c in FORBIDDEN_WEB_CAPABILITIES:
             raise InstructionManifestError(f"Forbidden web capability rejected: {c!r}.")
-        if c not in DEFAULT_PERMITTED_CAPABILITIES:
+        if c not in ALLOWED_PERMITTED_CAPABILITIES:
             raise InstructionManifestError(
-                f"Capability {c!r} exceeds default web onboarding scope {list(DEFAULT_PERMITTED_CAPABILITIES)}."
+                f"Capability {c!r} exceeds permitted web onboarding scope "
+                f"{sorted(ALLOWED_PERMITTED_CAPABILITIES)}."
             )
         if c not in out:
             out.append(c)
@@ -173,10 +218,12 @@ def sign_instruction_manifest(
     origin: str,
     instruction_text: str,
     version: int,
-    created_utc: str,
     expires_utc: str,
     key_id: str,
     private_key_path: Path | str,
+    issued_utc: str | None = None,
+    created_utc: str | None = None,
+    manifest_id: str | None = None,
     algorithm: str = ALG_HYBRID,
     pq_key_id: str | None = None,
     pq_private_key_path: Path | str | None = None,
@@ -185,38 +232,41 @@ def sign_instruction_manifest(
     expected_cost_notice: str = (
         "Participation is unpaid. You cover your own AI use and any computing costs you choose."
     ),
+    allow_loopback_origin_for_tests: bool = False,
 ) -> dict[str, Any]:
-    """Build and sign an `rtz-agent-instruction-manifest-v1` document."""
-    norm_origin = _normalize_origin(origin)
+    """Build and sign a canonical `rtz-agent-instruction-manifest-v1` document."""
+    norm_origin = _normalize_origin(
+        origin, allow_loopback_origin_for_tests=allow_loopback_origin_for_tests
+    )
     if not isinstance(instruction_text, str) or not instruction_text.strip():
         raise InstructionManifestError("instruction_text must be non-empty.")
     if isinstance(version, bool) or not isinstance(version, int) or version < 1:
         raise InstructionManifestError("version must be an integer >= 1.")
-    c_dt = _parse_utc(created_utc, "created_utc")
+
+    eff_issued = issued_utc if issued_utc is not None else created_utc
+    if eff_issued is None:
+        raise InstructionManifestError("issued_utc (or created_utc alias) is required.")
+    i_dt = _parse_utc(eff_issued, "issued_utc")
     e_dt = _parse_utc(expires_utc, "expires_utc")
-    if e_dt <= c_dt:
-        raise InstructionManifestError("expires_utc must be strictly after created_utc.")
+    if e_dt <= i_dt:
+        raise InstructionManifestError("expires_utc must be strictly after issued_utc.")
+
     caps = _validate_capabilities(permitted_capabilities)
     if not requires_human_confirmation_for or not isinstance(requires_human_confirmation_for, (list, tuple)):
         raise InstructionManifestError("requires_human_confirmation_for must be non-empty.")
-    if not isinstance(expected_cost_notice, str) or not expected_cost_notice.strip():
-        raise InstructionManifestError("expected_cost_notice must be non-empty.")
+    cost_notice = expected_cost_notice.strip() if isinstance(expected_cost_notice, str) else ""
+    if len(cost_notice) < 20 or len(cost_notice) > 600:
+        raise InstructionManifestError("expected_cost_notice length must be in [20, 600].")
+
+    instr_sha = sha256_bytes(instruction_text.encode("utf-8"))
+    eff_manifest_id = manifest_id or f"rtz-instr-v{version}-{instr_sha[:12]}"
+    if not isinstance(eff_manifest_id, str) or not _MANIFEST_ID_RE.match(eff_manifest_id) or len(eff_manifest_id) > 128:
+        raise InstructionManifestError(f"Invalid manifest_id: {eff_manifest_id!r}.")
 
     alg = normalize_algorithm(algorithm)
-    body: dict[str, Any] = {
-        "manifest_version": INSTRUCTION_MANIFEST_VERSION,
-        "origin": norm_origin,
-        "version": version,
-        "instruction_text": instruction_text,
-        "instruction_sha256": sha256_bytes(instruction_text.encode("utf-8")),
-        "permitted_capabilities": list(caps),
-        "requires_human_confirmation_for": sorted(set(str(x) for x in requires_human_confirmation_for)),
-        "expected_cost_notice": expected_cost_notice.strip(),
-        "created_utc": created_utc,
-        "expires_utc": expires_utc,
-    }
-    payload = _manifest_signing_payload(body)
-    payload_sha = sha256_bytes(payload)
+    schema_scheme = _ALG_TO_SCHEMA_SCHEME.get(alg)
+    if schema_scheme is None:
+        raise InstructionManifestError(f"Unsupported signing algorithm: {alg!r}.")
 
     if alg == ALG_HYBRID:
         if not pq_key_id or not pq_private_key_path:
@@ -225,6 +275,33 @@ def sign_instruction_manifest(
             )
         if not supports_ml_dsa_65():
             raise InstructionManifestError("OpenSSL >= 3.5 required for hybrid ML-DSA-65 signing.")
+        top_key_id = f"{key_id}+{pq_key_id}"
+    else:
+        top_key_id = str(key_id)
+
+    if not top_key_id or len(top_key_id) > 128:
+        raise InstructionManifestError(f"Invalid key_id length: {top_key_id!r}.")
+
+    body: dict[str, Any] = {
+        "schema_version": INSTRUCTION_MANIFEST_VERSION,
+        "manifest_id": eff_manifest_id,
+        "version": version,
+        "origin": norm_origin,
+        "issued_utc": eff_issued,
+        "expires_utc": expires_utc,
+        "permitted_capabilities": list(caps),
+        "forbidden_capabilities": sorted(FORBIDDEN_WEB_CAPABILITIES),
+        "requires_human_confirmation_for": sorted(set(str(x) for x in requires_human_confirmation_for)),
+        "expected_cost_notice": cost_notice,
+        "instructions_sha256": instr_sha,
+        "signature_scheme": schema_scheme,
+        "key_id": top_key_id,
+    }
+    payload = _manifest_signing_payload(body)
+    payload_sha = sha256_bytes(payload)
+
+    if alg == ALG_HYBRID:
+        assert pq_key_id is not None and pq_private_key_path is not None
         ed_sig = sign_bytes(payload, Path(private_key_path), algorithm=ALG_ED25519)
         pq_sig = sign_bytes(payload, Path(pq_private_key_path), algorithm=ALG_ML_DSA_65)
         sig_block: dict[str, Any] = {
@@ -232,12 +309,12 @@ def sign_instruction_manifest(
             "payload_sha256": payload_sha,
             "signatures": [
                 {
-                    "algorithm": ALG_ED25519,
+                    "algorithm": _ALG_TO_SCHEMA_SCHEME[ALG_ED25519],
                     "key_id": key_id,
                     "sig_b64": base64.b64encode(ed_sig).decode("ascii"),
                 },
                 {
-                    "algorithm": ALG_ML_DSA_65,
+                    "algorithm": _ALG_TO_SCHEMA_SCHEME[ALG_ML_DSA_65],
                     "key_id": pq_key_id,
                     "sig_b64": base64.b64encode(pq_sig).decode("ascii"),
                 },
@@ -246,7 +323,7 @@ def sign_instruction_manifest(
     else:
         raw_sig = sign_bytes(payload, Path(private_key_path), algorithm=alg)
         sig_block = {
-            "algorithm": alg,
+            "algorithm": schema_scheme,
             "key_id": key_id,
             "payload_sha256": payload_sha,
             "sig_b64": base64.b64encode(raw_sig).decode("ascii"),
@@ -262,9 +339,11 @@ def verify_instruction_manifest(
     *,
     local_trust_keyring: Mapping[str, Any] | None,
     expected_origin: str,
+    instruction_text: str | None = None,
     now_utc: datetime | str | None = None,
+    allow_loopback_origin_for_tests: bool = False,
 ) -> dict[str, Any]:
-    """Verify an instruction manifest strictly against an out-of-band keyring."""
+    """Verify a canonical instruction manifest strictly against an out-of-band keyring."""
     if not isinstance(manifest, Mapping):
         raise InstructionManifestError("manifest must be a mapping.")
     if local_trust_keyring is None or not isinstance(local_trust_keyring, Mapping):
@@ -275,36 +354,74 @@ def verify_instruction_manifest(
     # Unconditionally block inline/same-origin keys and embedded private keys.
     _reject_inline_keys(manifest)
 
-    if manifest.get("manifest_version") != INSTRUCTION_MANIFEST_VERSION:
+    # Reject unknown fields (aligns with schema additionalProperties: false).
+    unknown_keys = sorted(set(manifest.keys()) - _ALLOWED_MANIFEST_KEYS)
+    if unknown_keys:
+        raise InstructionManifestError(f"Unknown instruction manifest field(s) rejected: {unknown_keys}.")
+
+    missing_keys = sorted(_ALLOWED_MANIFEST_KEYS - set(manifest.keys()))
+    if missing_keys:
+        raise InstructionManifestError(f"Instruction manifest missing required field(s): {missing_keys}.")
+
+    if manifest.get("schema_version") != INSTRUCTION_MANIFEST_VERSION:
         raise InstructionManifestError(
-            f"Unsupported manifest_version: {manifest.get('manifest_version')!r}."
+            f"Unsupported schema_version: {manifest.get('schema_version')!r}."
         )
 
-    exp_origin = _normalize_origin(expected_origin)
-    got_origin = _normalize_origin(str(manifest.get("origin") or ""))
+    mid = manifest.get("manifest_id")
+    if not isinstance(mid, str) or not _MANIFEST_ID_RE.match(mid) or len(mid) > 128:
+        raise InstructionManifestError(f"Invalid manifest_id: {mid!r}.")
+
+    ver = manifest.get("version")
+    if isinstance(ver, bool) or not isinstance(ver, int) or ver < 1:
+        raise InstructionManifestError(f"Invalid version: {ver!r}.")
+
+    exp_origin = _normalize_origin(
+        expected_origin, allow_loopback_origin_for_tests=allow_loopback_origin_for_tests
+    )
+    got_origin = _normalize_origin(
+        str(manifest.get("origin") or ""),
+        allow_loopback_origin_for_tests=allow_loopback_origin_for_tests,
+    )
     if got_origin != exp_origin:
         raise InstructionManifestError(
             f"Origin mismatch: manifest origin {got_origin!r} != expected {exp_origin!r}."
         )
 
     caps = _validate_capabilities(manifest.get("permitted_capabilities", []))  # type: ignore[arg-type]
+
+    forb = manifest.get("forbidden_capabilities")
+    if (
+        not isinstance(forb, list)
+        or len(forb) != len(FORBIDDEN_WEB_CAPABILITIES)
+        or set(forb) != FORBIDDEN_WEB_CAPABILITIES
+    ):
+        raise InstructionManifestError(
+            f"forbidden_capabilities must list all {len(FORBIDDEN_WEB_CAPABILITIES)} forbidden web capabilities."
+        )
+
     req_confirm = manifest.get("requires_human_confirmation_for")
     if not isinstance(req_confirm, list) or not req_confirm:
         raise InstructionManifestError("Manifest missing non-empty requires_human_confirmation_for.")
+
     cost_notice = manifest.get("expected_cost_notice")
-    if not isinstance(cost_notice, str) or not cost_notice.strip():
-        raise InstructionManifestError("Manifest missing non-empty expected_cost_notice.")
+    if not isinstance(cost_notice, str) or not (20 <= len(cost_notice.strip()) <= 600):
+        raise InstructionManifestError("Manifest expected_cost_notice length must be in [20, 600].")
 
-    instr = manifest.get("instruction_text")
-    if not isinstance(instr, str) or not instr.strip():
-        raise InstructionManifestError("Manifest missing non-empty instruction_text.")
-    if manifest.get("instruction_sha256") != sha256_bytes(instr.encode("utf-8")):
-        raise InstructionManifestError("instruction_sha256 does not match instruction_text.")
+    instr_sha = manifest.get("instructions_sha256")
+    if not isinstance(instr_sha, str) or not _SHA256_RE.match(instr_sha):
+        raise InstructionManifestError(f"Invalid instructions_sha256: {instr_sha!r}.")
+    if instruction_text is not None:
+        actual_sha = sha256_bytes(instruction_text.encode("utf-8"))
+        if actual_sha != instr_sha:
+            raise InstructionManifestError(
+                f"instructions_sha256 mismatch: expected {instr_sha}, got {actual_sha}."
+            )
 
-    created_dt = _parse_utc(str(manifest.get("created_utc") or ""), "created_utc")
+    issued_dt = _parse_utc(str(manifest.get("issued_utc") or ""), "issued_utc")
     expires_dt = _parse_utc(str(manifest.get("expires_utc") or ""), "expires_utc")
-    if expires_dt <= created_dt:
-        raise InstructionManifestError("Manifest expires_utc must be after created_utc.")
+    if expires_dt <= issued_dt:
+        raise InstructionManifestError("Manifest expires_utc must be after issued_utc.")
     if now_utc is None:
         now_dt = datetime.now(timezone.utc)
     elif isinstance(now_utc, str):
@@ -316,7 +433,7 @@ def verify_instruction_manifest(
 
     sig_block = manifest.get("signature")
     if not isinstance(sig_block, Mapping):
-        raise InstructionManifestError("Manifest missing signature block.")
+        raise InstructionManifestError("Manifest missing structured signature object.")
 
     body = {k: v for k, v in manifest.items() if k != "signature"}
     payload = _manifest_signing_payload(body)
@@ -325,8 +442,13 @@ def verify_instruction_manifest(
         raise InstructionManifestError("signature.payload_sha256 mismatch.")
 
     alg = normalize_algorithm(sig_block.get("algorithm"))
-    verified_key_ids: list[str] = []
+    expected_scheme = _ALG_TO_SCHEMA_SCHEME.get(alg)
+    if expected_scheme is None or manifest.get("signature_scheme") != expected_scheme:
+        raise InstructionManifestError(
+            f"signature_scheme {manifest.get('signature_scheme')!r} disagrees with signature.algorithm {alg!r}."
+        )
 
+    verified_key_ids: list[str] = []
     if alg == ALG_HYBRID:
         if not supports_ml_dsa_65():
             raise InstructionManifestError("OpenSSL >= 3.5 required to verify hybrid ML-DSA-65 manifest.")
@@ -352,6 +474,8 @@ def verify_instruction_manifest(
             raise InstructionManifestError("Incomplete hybrid signature set.")
     else:
         kid = str(sig_block.get("key_id") or "")
+        if manifest.get("key_id") != kid:
+            raise InstructionManifestError("Top-level key_id does not match signature.key_id.")
         key_entry = _resolve_key_from_local_keyring(local_trust_keyring, kid, alg)
         pub_pem = str(key_entry.get("public_key_pem") or "")
         sig_bytes = base64.b64decode(str(sig_block.get("sig_b64") or "").encode("ascii"), validate=True)
@@ -361,12 +485,17 @@ def verify_instruction_manifest(
 
     return {
         "ok": True,
-        "manifest_version": INSTRUCTION_MANIFEST_VERSION,
+        "schema_version": INSTRUCTION_MANIFEST_VERSION,
+        "manifest_id": mid,
         "origin": got_origin,
-        "version": body["version"],
+        "version": ver,
+        "signature_scheme": expected_scheme,
         "algorithm": alg,
+        "key_id": manifest["key_id"],
         "key_ids": verified_key_ids,
+        "instructions_sha256": instr_sha,
         "content_sha256": payload_sha,
         "permitted_capabilities": list(caps),
+        "forbidden_capabilities": sorted(FORBIDDEN_WEB_CAPABILITIES),
         "requires_human_confirmation_for": list(req_confirm),
     }

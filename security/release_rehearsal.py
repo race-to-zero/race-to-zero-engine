@@ -1,0 +1,304 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL.
+
+Offline end-to-end rehearsal exercising all 8 mandatory release-gate scenarios
+using the real ``snapshots/public/snapshot.json`` bytes and a synthetic
+deterministic ``dist`` tarball inside a temporary directory.
+
+CLI:
+    python3 -m security.release_rehearsal [--json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import io
+import json
+from pathlib import Path
+import tarfile
+from typing import Any, Sequence
+
+from .release_gates import (
+    RELEASE_DECISION_SCHEMA_VERSION,
+    STAGE_CHECKS,
+    TEST_EVIDENCE_SCHEMA_VERSION,
+    evaluate_release_readiness,
+)
+
+REHEARSAL_BANNER = "SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL"
+_NOW = "2026-12-28T15:30:00Z"
+_CREATED = "2026-12-28T15:00:00Z"
+_EXPIRES = "2026-12-28T17:00:00Z"
+_ENG_SHA = "1" * 40
+_SITE_SHA = "2" * 40
+_REPO_NAME = "race-to-zero/race-to-zero.github.io"
+_PR_NUMBER = 42
+
+
+def _canonical_sha256(obj: dict[str, Any]) -> str:
+    raw = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _make_synthetic_dist_tar(snapshot_bytes: bytes) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for name, data in (
+            ("dist/index.html", b"<!doctype html><title>Race to Zero synthetic rehearsal</title>\n"),
+            ("dist/snapshot.json", snapshot_bytes),
+        ):
+            info = tarfile.TarInfo(name=name)
+            info.size = len(data)
+            info.mtime = 0
+            info.mode = 0o644
+            tf.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def _build_baseline_fixture() -> dict[str, Any]:
+    snap_path = Path(__file__).resolve().parent.parent / "snapshots" / "public" / "snapshot.json"
+    snapshot_bytes = snap_path.read_bytes()
+    snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
+    tar_bytes = _make_synthetic_dist_tar(snapshot_bytes)
+    tar_sha = hashlib.sha256(tar_bytes).hexdigest()
+
+    artifact_manifest = {
+        "schema_version": "rtz-dist-manifest-v1",
+        "snapshot_sha256": snapshot_sha,
+        "artifact_tar_sha256": tar_sha,
+        "attested": True,
+        "synthetic_fixture": True,
+    }
+    test_evidence = {
+        "schema_version": TEST_EVIDENCE_SCHEMA_VERSION,
+        "eng_repo_commit_sha": _ENG_SHA,
+        "site_repo_commit_sha": _SITE_SHA,
+        "snapshot_sha256": snapshot_sha,
+        "generated_utc": _CREATED,
+        "expires_utc": _EXPIRES,
+        "ai_security_review_status": "passed",
+        "findings": [],
+        "autonomous_production_promotion_allowed": False,
+        "checks": {name: True for name in STAGE_CHECKS["stage_0_static_website"]},
+    }
+    decision = {
+        "schema_version": RELEASE_DECISION_SCHEMA_VERSION,
+        "stage": "stage_0_static_website",
+        "eng_repo_commit_sha": _ENG_SHA,
+        "site_repo_commit_sha": _SITE_SHA,
+        "snapshot_sha256": snapshot_sha,
+        "dist_manifest_sha256": _canonical_sha256(artifact_manifest),
+        "artifact_tar_sha256": tar_sha,
+        "test_evidence_sha256": _canonical_sha256(test_evidence),
+        "release_pr_repo": _REPO_NAME,
+        "release_pr_number": _PR_NUMBER,
+        "created_utc": _CREATED,
+        "expires_utc": _EXPIRES,
+        "authorized_human_reviewers": [
+            {
+                "github_login": "sec-human-alice",
+                "github_user_id": 1001,
+                "org_id": "org-security",
+            },
+            {
+                "github_login": "founder-human-bob",
+                "github_user_id": 1002,
+                "org_id": "org-founder",
+            },
+        ],
+    }
+    github_pr = {
+        "number": _PR_NUMBER,
+        "base": {"repo": {"full_name": _REPO_NAME}},
+        "head": {"sha": _SITE_SHA},
+        "user": {"login": "release-author-carol", "id": 2001, "type": "User"},
+    }
+    github_reviews = [
+        {
+            "id": 1,
+            "state": "APPROVED",
+            "commit_id": _SITE_SHA,
+            "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
+        },
+        {
+            "id": 2,
+            "state": "APPROVED",
+            "commit_id": _SITE_SHA,
+            "user": {"login": "founder-human-bob", "id": 1002, "type": "User"},
+        },
+    ]
+    return {
+        "snapshot_bytes": snapshot_bytes,
+        "artifact_tar_bytes": tar_bytes,
+        "artifact_manifest": artifact_manifest,
+        "test_evidence": test_evidence,
+        "decision": decision,
+        "github_pr": github_pr,
+        "github_reviews": github_reviews,
+        "dispatcher_login": "dispatcher-dave",
+    }
+
+
+def _rebind_test_evidence(decision: dict[str, Any], te: dict[str, Any]) -> None:
+    decision["test_evidence_sha256"] = _canonical_sha256(te)
+
+
+def run_all_rehearsals() -> dict[str, Any]:
+    """Run all 8 offline release-gate rehearsal scenarios (synthetic, zero side effects)."""
+    base = _build_baseline_fixture()
+
+    def _eval(stage: str, fix: dict[str, Any], *, now: str = _NOW) -> dict[str, Any]:
+        return evaluate_release_readiness(
+            stage,
+            decision=fix["decision"],
+            github_pr=fix["github_pr"],
+            github_reviews=fix["github_reviews"],
+            test_evidence=fix["test_evidence"],
+            artifact_manifest=fix["artifact_manifest"],
+            snapshot_bytes=fix["snapshot_bytes"],
+            artifact_tar_bytes=fix["artifact_tar_bytes"],
+            dispatcher_login=fix["dispatcher_login"],
+            now_utc=now,
+        )
+
+    # 1. Valid synthetic Stage 0 rehearsal -> PASS
+    s1 = _eval("stage_0_static_website", copy.deepcopy(base))
+
+    # 2. Missing GitHub approval -> BLOCKED
+    f2 = copy.deepcopy(base)
+    f2["github_reviews"] = []
+    s2 = _eval("stage_0_static_website", f2)
+
+    # 3. Stale commit approval & expired decision -> BLOCKED
+    f3 = copy.deepcopy(base)
+    f3["github_reviews"][0]["commit_id"] = "9" * 40
+    s3 = _eval("stage_0_static_website", f3, now="2026-12-28T19:00:00Z")
+
+    # 4. Inconsistent eng SHA, snapshot mismatch & tampered tar -> BLOCKED
+    f4 = copy.deepcopy(base)
+    f4["test_evidence"]["eng_repo_commit_sha"] = "8" * 40
+    _rebind_test_evidence(f4["decision"], f4["test_evidence"])
+    f4["snapshot_bytes"] = f4["snapshot_bytes"] + b" "
+    f4["artifact_tar_bytes"] = f4["artifact_tar_bytes"] + b"\x00"
+    s4 = _eval("stage_0_static_website", f4)
+
+    # 5. All 5 unauthorized approval variants -> BLOCKED
+    unauth_variants: dict[str, str] = {}
+    for variant_name, mutator in (
+        ("pr_author_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 10, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "release-author-carol", "id": 2001, "type": "User"}})),
+        ("dispatcher_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 11, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "dispatcher-dave", "id": 1001, "type": "User"}})),
+        ("bot_account", lambda f: f["github_reviews"].__setitem__(0, {"id": 12, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "sec-human-alice", "id": 1001, "type": "Bot"}})),
+        ("ai_agent_login", lambda f: f["github_reviews"].__setitem__(0, {"id": 13, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "claude-security-bot", "id": 1001, "type": "User"}})),
+        ("unauthorised_user", lambda f: f["github_reviews"].__setitem__(0, {"id": 14, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "random-stranger", "id": 9999, "type": "User"}})),
+    ):
+        fv = copy.deepcopy(base)
+        mutator(fv)
+        res = _eval("stage_0_static_website", fv)
+        unauth_variants[variant_name] = res["decision"]
+
+    s5_all_blocked = all(v == "BLOCKED" for v in unauth_variants.values())
+
+    # 6. Stale / failing test evidence -> BLOCKED
+    f6 = copy.deepcopy(base)
+    f6["test_evidence"]["checks"]["sbean_conformance_13_of_13"] = False
+    f6["test_evidence"]["expires_utc"] = "2026-12-28T15:10:00Z"
+    _rebind_test_evidence(f6["decision"], f6["test_evidence"])
+    s6 = _eval("stage_0_static_website", f6)
+
+    # 7. Stage 1 missing cgroups v2 isolation -> BLOCKED
+    f7 = copy.deepcopy(base)
+    f7["decision"]["stage"] = "stage_1_public_intake"
+    for k in STAGE_CHECKS["stage_1_public_intake"]:
+        f7["test_evidence"]["checks"][k] = True
+    f7["test_evidence"]["checks"]["dedicated_non_runner_host_cgroups_v2"] = False
+    _rebind_test_evidence(f7["decision"], f7["test_evidence"])
+    s7 = _eval("stage_1_public_intake", f7)
+
+    # 8. Stage 4 missing Stage 2 maturity AND autonomous_production_promotion_allowed=True -> BLOCKED
+    f8 = copy.deepcopy(base)
+    f8["decision"]["stage"] = "stage_4_optimiser_promotion"
+    f8["test_evidence"]["autonomous_production_promotion_allowed"] = True
+    f8["test_evidence"]["checks"]["research_archive_only"] = True
+    _rebind_test_evidence(f8["decision"], f8["test_evidence"])
+    s8 = _eval("stage_4_optimiser_promotion", f8)
+
+    return {
+        "banner": REHEARSAL_BANNER,
+        "scenarios": {
+            "1_valid_synthetic_stage0_rehearsal": {
+                "decision": s1["decision"],
+                "expected": "PASS",
+                "ok": s1["decision"] == "PASS",
+            },
+            "2_missing_github_approval": {
+                "decision": s2["decision"],
+                "expected": "BLOCKED",
+                "ok": s2["decision"] == "BLOCKED",
+                "blockers": s2["blockers"],
+            },
+            "3_stale_commit_and_expired_decision": {
+                "decision": s3["decision"],
+                "expected": "BLOCKED",
+                "ok": s3["decision"] == "BLOCKED",
+                "blockers": s3["blockers"],
+            },
+            "4_inconsistent_eng_sha_snapshot_and_tampered_tar": {
+                "decision": s4["decision"],
+                "expected": "BLOCKED",
+                "ok": s4["decision"] == "BLOCKED",
+                "blockers": s4["blockers"],
+            },
+            "5_self_approval_dispatcher_bot_ai_unauthorised": {
+                "decision": "BLOCKED" if s5_all_blocked else "UNEXPECTED_PASS",
+                "expected": "BLOCKED",
+                "ok": s5_all_blocked,
+                "variants": unauth_variants,
+            },
+            "6_stale_or_failing_test_evidence": {
+                "decision": s6["decision"],
+                "expected": "BLOCKED",
+                "ok": s6["decision"] == "BLOCKED",
+                "blockers": s6["blockers"],
+            },
+            "7_stage1_missing_cgroups_v2_isolation": {
+                "decision": s7["decision"],
+                "expected": "BLOCKED",
+                "ok": s7["decision"] == "BLOCKED",
+                "blockers": s7["blockers"],
+            },
+            "8_stage4_missing_stage2_maturity_and_autonomous_promo_true": {
+                "decision": s8["decision"],
+                "expected": "BLOCKED",
+                "ok": s8["decision"] == "BLOCKED",
+                "blockers": s8["blockers"],
+            },
+        },
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python3 -m security.release_rehearsal",
+        description="Run the 8-scenario offline synthetic release-gate rehearsal.",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
+    args = parser.parse_args(argv)
+
+    result = run_all_rehearsals()
+    all_ok = all(item["ok"] for item in result["scenarios"].values())
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(result["banner"])
+        print("-" * 72)
+        for name, item in result["scenarios"].items():
+            mark = "OK" if item["ok"] else "FAIL"
+            print(f"[{name}] {item['decision']} (expected={item['expected']}) -> {mark}")
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

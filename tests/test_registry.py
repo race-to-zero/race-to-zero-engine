@@ -298,6 +298,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "federated-operator.schema.json",
         "obean-optimiser.schema.json",
         "optimiser-benchmark.schema.json",
+        "release-decision.schema.json",
         "task-index.schema.json",
         "verification-bundle.schema.json",
         "worker-policy.schema.json",
@@ -613,7 +614,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 21",
+            "Schemas validated: 22",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):

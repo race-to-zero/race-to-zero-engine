@@ -57,6 +57,8 @@ jobs:
           tests/test_comms.py
           tests/test_security.py
           tests/test_release_gates.py
+          tests/test_release_rehearsal.py
+          tests/test_feature_inventory.py
           tests/test_zero_trust_controls.py
           tests/test_recovery.py
           tests/test_sbom.py

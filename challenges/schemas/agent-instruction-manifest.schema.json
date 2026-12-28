@@ -170,12 +170,90 @@
       "maxLength": 128
     },
     "signature": {
-      "type": [
-        "string",
-        "null"
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        {
+          "$ref": "#/$defs/structured_signature"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "signature_component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "key_id",
+        "sig_b64"
       ],
-      "minLength": 1,
-      "maxLength": 16384
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "enum": [
+            "ed25519",
+            "ml-dsa-65"
+          ]
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sig_b64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        }
+      }
+    },
+    "structured_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "payload_sha256"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "enum": [
+            "ed25519",
+            "ml-dsa-65",
+            "hybrid-ed25519-ml-dsa-65",
+            "sigstore-dsse-v1"
+          ]
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sig_b64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/signature_component"
+          }
+        }
+      }
     }
   }
 }

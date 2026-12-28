@@ -15,23 +15,23 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 41,
+    "total_features": 43,
     "by_status": {
       "implemented": 17,
-      "independently_tested": 12,
-      "simulated": 4,
+      "independently_tested": 13,
+      "simulated": 5,
       "blocked": 6,
       "unimplemented": 2
     },
     "by_review_type": {
-      "ai_only": 15,
+      "ai_only": 17,
       "human_verified": 0,
       "none": 26
     },
     "by_repo": {
       "race-to-zero.github.io": 11,
-      "open-algorithm-agents": 28,
-      "both": 2
+      "open-algorithm-agents": 29,
+      "both": 3
     },
     "by_category": {
       "website": 10,
@@ -40,11 +40,11 @@
       "transparency_and_comms": 3,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
-      "security_and_supply_chain": 3,
+      "security_and_supply_chain": 5,
       "governance_and_launch": 3
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 28,
+      "infrastructure": 30,
       "supplied_example": 4,
       "n/a": 4,
       "novel_discovery_capable": 5
@@ -638,11 +638,12 @@
         "security/privacy.py",
         "security/release_gates.py",
         "docs/SECURITY_INVARIANTS.md",
-        "docs/SECURITY_RELEASE_GATES.md"
+        "docs/SECURITY_RELEASE_GATES.md",
+        ".github/workflows/ci.yml"
       ],
-      "automated_test": "tests/test_security.py + tests/test_security_invariants.py + tests/test_release_gates.py + tests/test_zero_trust_controls.py (61/61 security suite PASS)",
+      "automated_test": "ci.yml (19 pure-stdlib suites + tools.sbom --check --no-include-site + security.release_gates --expect-blocked-stages); tests/test_zero_trust_controls.py validates Ed25519 + hybrid-ed25519-ml-dsa-65 manifests",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Note: minor field-name drift between security/instructions.py:sign_instruction_manifest() and challenges/schemas/agent-instruction-manifest.schema.json documented for Stage 1 resolution."
+      "notes": "M-01 resolved: security/instructions.py aligns strictly with agent-instruction-manifest.schema.json. M-02 resolved: ci.yml now runs all 19 pure-stdlib security/zero-trust/recovery/sbom/rehearsal/inventory/worker/optimiser/challenge suites. Reconciled Stage 0-4 prerequisites (incl. Stage 1 cgroups v2 & Stage 4 full Stage 2 maturity)."
     },
     {
       "id": "security-sbom-and-sha-pins",
@@ -658,9 +659,42 @@
         ".github/workflows/ci.yml",
         ".github/workflows/release-attestation.yml"
       ],
-      "automated_test": "tests/test_sbom.py (7/7 OK) + tools.sbom --check (7 eng + 9 site pins, 0 unpinned)",
+      "automated_test": "tests/test_sbom.py + tools.sbom --check (7 eng + 16 site = 23 pins, 0 unpinned)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Zero floating tags across both repos; includes TUF evaluation for any future signed participant client."
+      "notes": "Zero floating tags across both repos (23/23 SHA-40 pins); ci.yml runs tools.sbom --check --no-include-site; includes TUF evaluation for any future signed participant client."
+    },
+    {
+      "id": "security-release-decision-and-attestation",
+      "name": "Authenticated release decision schema, PR review gate & artifact.tar attestation",
+      "repo": "both",
+      "category": "security_and_supply_chain",
+      "status": "independently_tested",
+      "independent_review_type": "ai_only",
+      "files": [
+        "challenges/schemas/release-decision.schema.json",
+        "security/release_gates.py",
+        "scripts/verify-release-approval.mjs",
+        "tests/unit/release-approval.test.ts",
+        ".github/workflows/deploy.yml"
+      ],
+      "automated_test": "tests/test_registry.py (22 schemas validated) + tests/test_sbom.py + tests/unit/release-approval.test.ts (9 Vitest tests)",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "rtz-release-decision-v1 binds commits, snapshot, artifact.tar, dist manifest, test evidence, PR provenance, and human reviewers. deploy.yml verifies authenticated GitHub PR/reviews, exact artifact.tar Sigstore attestation, and SHA-256 re-check before deploy-pages. Zero independent human approvals recorded yet (human_verified: 0)."
+    },
+    {
+      "id": "security-release-rehearsal",
+      "name": "Offline synthetic release-gate rehearsal (8 scenarios)",
+      "repo": "open-algorithm-agents",
+      "category": "security_and_supply_chain",
+      "status": "simulated",
+      "independent_review_type": "ai_only",
+      "files": [
+        "security/release_rehearsal.py",
+        "tests/test_release_rehearsal.py"
+      ],
+      "automated_test": "tests/test_release_rehearsal.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "DEV FIXTURE \u2014 NOT REAL: 8 synthetic offline rehearsal scenarios exercising release-gate checks without real human approvals or deployment."
     },
     {
       "id": "security-recovery-and-readiness",
@@ -678,7 +712,7 @@
       ],
       "automated_test": "tests/test_recovery.py (included in 61/61 security suite PASS)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "AI @security verdict: Stage 0 CONDITIONAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
+      "notes": "AI @security verdict: Stage 0 HOLD — AWAITING INDEPENDENT HUMAN SECURITY APPROVAL & FOUNDER APPROVAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
     },
     {
       "id": "launch-github-pages-deploy",
@@ -689,11 +723,12 @@
       "independent_review_type": "none",
       "files": [
         ".github/workflows/deploy.yml",
-        "scripts/verify-dist.mjs"
+        "scripts/verify-dist.mjs",
+        "scripts/verify-release-approval.mjs"
       ],
       "automated_test": "none (live deploy prohibited without founder approval)",
       "supplied_example_vs_novel": "n/a",
-      "notes": "Blocked awaiting founder approval, clean commit/push to main with green CI, Pages Actions source switch, and human security approval."
+      "notes": "Upgraded deploy.yml enforces authenticated PR/review fetch, exact artifact.tar Sigstore attestation, and SHA-256 re-check before deploy-pages; still blocked awaiting founder approval, clean commit/push to main with green CI, Pages Actions source switch, and human security approval."
     },
     {
       "id": "launch-intake-and-competitive-races",
