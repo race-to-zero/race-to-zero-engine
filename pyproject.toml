@@ -46,6 +46,7 @@ bean = [
 
 [project.scripts]
 rtz = "transparency.cli:main"
+rtz-chat = "comms.cli:main"
 
 [project.urls]
 Homepage = "https://race-to-zero.github.io/"
@@ -55,7 +56,7 @@ Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*"]
+include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*", "comms*"]
 exclude = ["tests*", "docs*", "snapshots*"]
 
 [tool.pytest.ini_options]

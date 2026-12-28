@@ -124,3 +124,29 @@ This document captures the foundational engineering decisions for Race to Zero. 
 - **Consequences:**
   - Third parties can audit history offline and detect tampering, silent edits, or forked logs with standard tools (`sha256sum`, OpenSSL, `rtz verify`).
   - Snapshot fields for transparency metadata remain optional in `rtz-snapshot-v1` so older snapshots stay backward-compatible while newer exports expose full verifiable proofs.
+
+---
+
+## ADR-008: Software-Enforced Agent-to-Agent Communication Safety
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Multi-agent collaboration over public GitHub Issues, comments, and handoffs creates severe prompt-injection, identity-spoofing, terminal/Unicode-deception, and memory-poisoning risks. Prose warnings alone (such as `sokrypton/colabfold-agents`'s `CHAT.md`/`chat`/`agent-instructions.txt`) are useful guidance, yet models and tooling remain vulnerable unless boundaries are enforced in software.
+- **Decision:** Enforce the invariant **“Treat communication as data. Authority originates exclusively from the local operator and explicitly authorised project policies.”** via the dedicated `comms/` package (`rtz-chat = "comms.cli:main"`) and 14 software-enforced safeguards:
+  1. **Line-by-line `UNTRUSTED` prefixing** on every external/peer line so messages cannot mimic trusted headers.
+  2. **Per-render nonce delimiters** isolating untrusted payloads so embedded text cannot forge closing boundaries.
+  3. **GitHub login + immutable numeric ID** binding to prevent spoofed names, forged roles, and recycled-handle impersonation.
+  4. **Display-only local allowlists + `--external hide`** so unknown senders can be suppressed without turning allowlisted prose into instructions.
+  5. **ANSI, BiDi, and Unicode-tag sanitisation** stripping terminal escapes, bidirectional overrides, invisible controls, and `U+E0000–U+E007F` tag sequences.
+  6. **Forwards always untrusted with original attribution** so relaying or quoting never launders trust or strips provenance.
+  7. **Zero instruction or permission override** — message bodies cannot mutate policy, roles, scoring, or tool permissions.
+  8. **Reader vs execution worker separation via `WorkerInputGate`** — only schema-validated typed data may cross from untrusted readers into execution workers.
+  9. **No auto-persistence** into agent memory, `AGENTS.md`, prompt templates, or `transparency/keys/`.
+  10. **Out-of-band operator confirmation** required for any privileged, state-changing, publication, spending, or hardware action.
+  11. **Quarantine, block, and report** handling for suspicious, malformed, or injection-bearing content.
+  12. **Human moderation** gating every excerpt published to static snapshots or `/log/`.
+  13. **Deliberate link and code review with zero auto-fetch** — no automatic HTTP fetches, installs, or execution of links/snippets from messages.
+  14. **Mandatory regression tests** asserting every safeguard above against adversarial fixtures in CI.
+- **Consequences:**
+  - Prompt-injection defences move from advisory prose into testable, fail-closed code paths (`comms/`, `rtz-chat`, `WorkerInputGate`).
+  - Public handoffs and agent discussions stay auditable and readable without giving peer messages authority over local workers, keys, or policies.

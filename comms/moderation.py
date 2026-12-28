@@ -1,0 +1,141 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Moderation actions for the Race to Zero local agent-comms inbox.
+
+Privileged reversals (releasing quarantined messages, unblocking accounts)
+require a valid out-of-band ``OperatorConfirmation`` bound to the exact action
+and target ID via ``channel="local_operator_oob"``.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from .confirmation import OperatorConfirmation, verify_oob_confirmation
+from .store import ExternalMessage, InboxStore
+
+ALLOWED_REPORT_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "impersonation",
+        "prompt_injection",
+        "malicious_link",
+        "hidden_chars",
+        "forged_routing",
+        "spam",
+        "abuse",
+        "other",
+    }
+)
+
+
+def quarantine_message(
+    store: InboxStore,
+    message_id: int,
+    reason: str,
+    *,
+    actor: str = "local_operator",
+) -> ExternalMessage:
+    """Quarantine a message without deleting the immutable evidence record."""
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("Quarantine reason must be a non-empty string")
+    return store.set_quarantine(
+        message_id,
+        True,
+        reason.strip(),
+        event_type="quarantine_message",
+        actor=actor,
+    )
+
+
+def release_message(
+    store: InboxStore,
+    message_id: int,
+    confirmation: OperatorConfirmation,
+    *,
+    operator_secret: bytes,
+    now_utc: datetime | str | None = None,
+    consumed_nonces: set[str] | None = None,
+) -> ExternalMessage:
+    """Release a quarantined message ONLY with valid local OOB operator confirmation."""
+    verify_oob_confirmation(
+        confirmation,
+        expected_action="release_message",
+        expected_target_id=str(message_id),
+        operator_secret=operator_secret,
+        now_utc=now_utc,
+        consumed_nonces=consumed_nonces,
+    )
+    return store.set_quarantine(
+        message_id,
+        False,
+        None,
+        event_type="release_message_oob_confirmed",
+        actor=confirmation.operator_id,
+    )
+
+
+def block_account(
+    store: InboxStore,
+    login: str,
+    author_id: int | None,
+    reason: str,
+    *,
+    actor: str = "local_operator",
+) -> None:
+    """Block an external account by login and optional exact numeric GitHub ID."""
+    store.add_blocked_account(login, author_id, reason, actor=actor)
+
+
+def unblock_account(
+    store: InboxStore,
+    login: str,
+    author_id: int | None,
+    confirmation: OperatorConfirmation,
+    *,
+    operator_secret: bytes,
+    now_utc: datetime | str | None = None,
+    consumed_nonces: set[str] | None = None,
+) -> bool:
+    """Unblock an account ONLY with valid local OOB operator confirmation."""
+    id_key = author_id if (type(author_id) is int and author_id > 0) else 0
+    target_id = f"{login.lower()}:{id_key}"
+    verify_oob_confirmation(
+        confirmation,
+        expected_action="unblock_account",
+        expected_target_id=target_id,
+        operator_secret=operator_secret,
+        now_utc=now_utc,
+        consumed_nonces=consumed_nonces,
+    )
+    return store.remove_blocked_account(login, author_id, actor=confirmation.operator_id)
+
+
+def report_message(
+    store: InboxStore,
+    message_id: int,
+    reporter: str,
+    category: str,
+    details: str,
+) -> int:
+    """Record a moderation report against an existing immutable message."""
+    if not isinstance(reporter, str) or not reporter.strip():
+        raise ValueError("reporter must be a non-empty string")
+    if category not in ALLOWED_REPORT_CATEGORIES:
+        raise ValueError(
+            f"category must be one of {sorted(ALLOWED_REPORT_CATEGORIES)}, got {category!r}"
+        )
+    if not isinstance(details, str) or not details.strip():
+        raise ValueError("details must be a non-empty string")
+    return store.add_report(message_id, reporter.strip(), category, details.strip())
+
+
+def list_moderation_events(store: InboxStore) -> list[dict[str, Any]]:
+    """Return combined chronological moderation reports and append-only audit events."""
+    events: list[dict[str, Any]] = []
+    for row in store.list_audit_log():
+        events.append({"kind": "audit", **row})
+    for row in store.list_moderation_reports():
+        events.append({"kind": "report", **row})
+    events.sort(key=lambda item: (str(item.get("created_utc", "")), str(item["kind"]), int(item.get("id", 0))))
+    return events

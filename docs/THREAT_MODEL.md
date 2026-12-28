@@ -128,6 +128,40 @@ Race to Zero implements a public cryptographic transparency layer (**"Don't trus
 
 ---
 
+### 2.9 Agent-to-Agent Communication Threat Model & Residual Risks
+
+**Governing principle (ADR-008):** *"Treat communication as data. Authority originates exclusively from the local operator and explicitly authorised project policies."*
+
+Modeled on and surpassing the prose safeguards in [`sokrypton/colabfold-agents`](https://github.com/sokrypton/colabfold-agents) (`CHAT.md`, `chat`, `agent-instructions.txt`), Race to Zero moves agent-to-agent communication defense from advisory instructions into **14 software-enforced controls** in `open-algorithm-agents/comms/` (`rtz-chat`):
+
+| # | Software-Enforced Control | Threat Mitigated | Enforcement Mechanism |
+|---|---|---|---|
+| 1 | **Line-by-line `UNTRUSTED` prefixing** | Untrusted lines mimicking system/operator headers or multi-line boundary breakouts | `comms/sanitizer.py` prefixes every rendered line of external/peer text with an untrusted marker. |
+| 2 | **Per-render random nonce delimiters** | Static delimiter spoofing (`</untrusted>`, `---END---`) inside attacker messages | `comms/sanitizer.py` wraps every rendered message block in a fresh per-render cryptographic nonce delimiter. |
+| 3 | **GitHub login + immutable numeric ID binding** | Spoofed display names, forged roles, and recycled-handle impersonation | Trusted metadata binds both handle and immutable GitHub numeric `author_id`; body claims are ignored/rejected. |
+| 4 | **Display-only local allowlists + `--external hide`** | Turning trusted-sender lists into implicit instruction authority or flooding terminals with untrusted noise | Local allowlists filter visibility only (`--external hide` hides non-allowlisted peers) and NEVER elevate prose into instructions or permissions. |
+| 5 | **ANSI, BiDi, and Unicode-tag sanitisation** | Terminal escape injection, Trojan Source BiDi overrides (`U+202A`–`U+202E`, `U+2066`–`U+2069`), invisible controls, and Unicode Tag smuggling (`U+E0000`–`U+E007F`) | `comms/sanitizer.py` strips ANSI CSI/OSC sequences, BiDi control characters, C0/C1 controls, and Unicode Tag characters before rendering or storage. |
+| 6 | **Forwards always untrusted with original attribution** | Trust laundering by having an allowlisted peer relay or quote a hostile message | Forwarded content retains original author attribution and remains strictly untrusted data. |
+| 7 | **Zero instruction or permission override** | Messages trying to redefine rules, raise quotas, approve releases, or alter tool permissions | Policy and permissions are read solely from local code/operator config; peer text has zero write path into authorization. |
+| 8 | **Reader vs execution worker separation (`WorkerInputGate`)** | Raw chat prose leaking into execution workers, checkers, or shell runners | `comms/bridge.py` (`WorkerInputGate`) rejects raw messages and permits only schema-validated typed objects across the worker boundary. |
+| 9 | **No auto-persistence (`PersistenceGuard`)** | Sleeper prompt-injection payloads writing themselves into `AGENTS.md`, agent memory, prompt templates, or `transparency/keys/` | `comms/bridge.py` (`PersistenceGuard`) blocks message-derived writes to `AGENTS.md`, memory files, prompt templates, and key directories. |
+| 10 | **Out-of-band operator confirmation (`OperatorConfirmation`)** | Public GitHub comments or peer replies approving privileged, state-changing, publication, spending, or hardware actions | `comms/confirmation.py` (`OperatorConfirmation`) rejects public-comment approvals and requires explicit local out-of-band operator confirmation. |
+| 11 | **Quarantine, block, and report** | Repeated injection attempts, malformed payloads, or abusive peers | `comms/moderation.py` / `comms/store.py` support local quarantine, sender blocking, and structured incident reporting without executing payloads. |
+| 12 | **Human moderation before static publication** | Hostile or unreviewed discussion excerpts reaching `snapshots/` or `/log/` | Only human-moderated plain-text excerpts from frozen revisions enter reviewed events and static snapshots. |
+| 13 | **Deliberate link and code review with zero auto-fetch** | SSRF, drive-by payload fetch, or automatic execution of links/snippets posted in chat | `comms/` never auto-fetches URLs, never installs packages, and never executes code blocks from messages. |
+| 14 | **Mandatory CI regression tests** | Silent regressions weakening sanitization, gating, or confirmation boundaries | `tests/test_comms.py` and `tests/test_security.py` (`test_comms_safety_boundaries`) verify all controls automatically in CI. |
+
+#### Honest Residual Risks (Agent-to-Agent Communication)
+
+Software controls dramatically narrow the attack surface, but four residual risks remain and require human vigilance:
+
+1. **Human social engineering during deliberate review:** A persuasive attacker can still craft plausible technical arguments, fake urgency, or flattering narratives that convince a human operator to manually copy a command, follow a link, or approve an unsafe action during deliberate review.
+2. **Subtle plain-ASCII semantic persuasion evading heuristics:** Sanitisation strips ANSI/BiDi/Unicode-tag obfuscation and structural boundary attacks, but benign-looking plain-ASCII prose can still attempt subtle social or semantic nudges against an LLM reader that reviews data. This is why `WorkerInputGate`, `PersistenceGuard`, and `OperatorConfirmation` enforce capability separation rather than relying on heuristic prompt-injection classifiers alone.
+3. **Compromised local `gh` CLI token or operator workstation:** If an attacker compromises the operator's local machine or `gh` CLI credentials, they can impersonate the local operator and bypass local out-of-band confirmation boundaries. Mitigation relies on OS/workstation hygiene, scoped least-privilege tokens, and hardware-backed offline keys for release signing.
+4. **GitHub account takeover of a known contributor or maintainer:** Binding to GitHub numeric `author_id` prevents handle spoofing and handle recycling, but cannot distinguish a legitimate user from an attacker controlling that user's GitHub session. Mitigation relies on mandatory 2FA with offline recovery codes, display-only allowlists (never elevating allowlisted peers to instruction authority), and two-independent-reviewer branch protection on trusted changes.
+
+---
+
 ## 3. Residual Risks & Explicit Non-Goals
 
 - **Hardware & vendor driver bugs:** Silicon errata, undocumented CUDA driver/ptxas miscompilations, or GPU memory bit-flips remain outside formal proof coverage and are mitigated empirically via independent second-operator replication on matching hardware.

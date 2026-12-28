@@ -41,16 +41,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run pure-Python registry, search, benchmark, collaboration, and security tests
+      - name: Run pure-Python registry, search, bench, collaboration, comms, and security tests
         # Note: tests/test_checkers.py requires a pinned offline Lean 4.14.0 toolchain
-        # (`cd checkers/lean && lake build && python3 check_axioms.py`). We intentionally
-        # avoid `curl | sh` elan installs inside public PR workflows.
+        # (`cd checkers/lean && lake build && python3 check_axioms.py`), and PQ ML-DSA-65
+        # signing tests in tests/test_transparency.py require OpenSSL >= 3.5. We intentionally
+        # avoid `curl | sh` installs inside public PR workflows.
         run: >-
           python3 -m unittest
           tests/test_registry.py
           tests/test_search.py
           tests/test_bench.py
           tests/test_collaboration.py
+          tests/test_comms.py
           tests/test_security.py
           -v
 
