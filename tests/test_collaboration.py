@@ -857,11 +857,11 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(set(prod["counts"].keys()), EXACT_COUNT_KEYS)
         self.assertEqual(prod["schema_version"], "rtz-snapshot-v1")
         self.assertEqual(prod["fixture_mode"], "production")
-        self.assertTrue(prod["intake_paused"])
+        self.assertFalse(prod["intake_paused"])
         self.assertEqual(prod["counts"], {
-            "open_races": 0,
+            "open_races": 2,
             "timing_only_races": 0,
-            "draft_families": 144,
+            "draft_families": 142,
             "ml_families": 100,
             "general_families": 44,
             "collections": 20,
@@ -869,12 +869,19 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "tutorials": 3,
         })
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
+        self.assertEqual(sorted(r["id"] for r in prod["open_races"]), ["N03", "O02"])
         for fam in prod["families"]:
-            self.assertEqual(fam["publication"], "draft")
-            self.assertEqual(fam["status"], "draft")
-            self.assertFalse(fam["record_enabled"])
-            self.assertFalse(fam["dispatch_enabled"])
-            self.assertTrue(fam["blockers"])
+            if fam["id"] in ("N03", "O02"):
+                self.assertEqual(fam["publication"], "open")
+                self.assertEqual(fam["status"], "open")
+                self.assertTrue(fam["record_enabled"])
+                self.assertFalse(fam["dispatch_enabled"])
+            else:
+                self.assertEqual(fam["publication"], "draft")
+                self.assertEqual(fam["status"], "draft")
+                self.assertFalse(fam["record_enabled"])
+                self.assertFalse(fam["dispatch_enabled"])
+                self.assertTrue(fam["blockers"])
         # Check M01 and E08 explicitly reflect null work unit blocker.
         fam_by_id = {f["id"]: f for f in prod["families"]}
         self.assertIsNone(fam_by_id["M01"]["proposed_work_unit"])
@@ -958,7 +965,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["schema_version"], "rtz-challenge-coverage-v1")
         self.assertEqual(cov["family_count"], 144)
         self.assertEqual(cov["total_case_count"], 433)
-        self.assertEqual(cov["by_level"], {"0": 129, "1": 14, "2": 0, "3": 1, "4": 0, "5": 0})
+        self.assertEqual(cov["by_level"], {"0": 129, "1": 12, "2": 0, "3": 1, "4": 2, "5": 0})
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
         self.assertEqual(m03["maturity_label"], "FORMALISED")
@@ -977,7 +984,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/submissions")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
-        self.assertEqual(ams["activated_count"], 0)
+        self.assertEqual(ams["activated_count"], 2)
         self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
         self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
         self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)

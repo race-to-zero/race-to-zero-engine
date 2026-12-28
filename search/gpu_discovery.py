@@ -654,11 +654,13 @@ def run_experiment_a(
     }
 
 
-def run_experiment_b(*, timeout_s: float = 180.0) -> dict[str, Any]:
+def run_experiment_b(*, cubeans_root: Path | None = None, timeout_s: float = 180.0) -> dict[str, Any]:
     """Run Experiment B: bounded CuBeans hardware-in-the-loop kernel evolution on RTX 5070."""
     env = dict(os.environ)
     env["PATH"] = f"/usr/local/cuda/bin:{env.get('PATH', '')}"
     env.pop("CUBEANS_DISABLE_CPP_DISPATCH", None)
+    if cubeans_root is not None:
+        env["CUBEANS_ROOT"] = str(Path(cubeans_root).expanduser().resolve())
 
     script = r"""
 import json, os, sys, time, warnings, traceback
@@ -754,58 +756,78 @@ with warnings.catch_warnings(record=True) as caught:
     # 2. Bounded cubean.evolver.evolve_bean_kernel smoke test using libcubean_evo_worker.so.
     t1 = time.perf_counter()
     try:
-        from cubean.evolver import evolve_bean_kernel
-        torch.cuda.reset_peak_memory_stats(0)
-        spec_path = Path("/datab/CuBeans/specs/norm/rmsnorm_fwd.bean")
-        rep = evolve_bean_kernel(
-            spec_path,
-            "rtz_dev_smoke_rmsnorm_bf16",
-            dtype="bf16",
-            verify_dims_aligned={"R": 64, "D": 64},
-            verify_dims_irregular={"R": 53, "D": 53},
-            verify_dims_unseen={"R": 72, "D": 72},
-            bench_shapes=[{"R": 2048, "D": 2048}],
-            budget=16,
-            bench_iters=10,
-            gpu_id=0,
-            seed=20261228,
-            verify_strict=False,
-            run_random_baseline=False,
-        )
-        torch.cuda.synchronize()
-        eb = rep.get("evolved_best", {}) if isinstance(rep, dict) else {}
-        out["evolve_bean_kernel_test"] = {
-            "status": "ok",
-            "spec_path": str(spec_path),
-            "budget": 16,
-            "elapsed_s": round(time.perf_counter() - t1, 3),
-            "passed": bool(eb.get("passed", False)),
-            "sampler": rep.get("sampler") if isinstance(rep, dict) else None,
-            "schema_dim": rep.get("schema_dim") if isinstance(rep, dict) else None,
-            "total_space": rep.get("total_space") if isinstance(rep, dict) else None,
-            "tier1_evals": rep.get("tier1_evals") if isinstance(rep, dict) else None,
-            "gpu_wall_s": rep.get("gpu_wall_s") if isinstance(rep, dict) else None,
-            "evals_per_sec": rep.get("evals_per_sec") if isinstance(rep, dict) else None,
-            "gpu_duty_pct": rep.get("gpu_duty_pct") if isinstance(rep, dict) else None,
-            "speedup_vs_seed": rep.get("speedup_vs_seed") if isinstance(rep, dict) else None,
-            "best_q_vec": eb.get("q_vec"),
-            "best_ms": eb.get("cand_ms"),
-            "regs": eb.get("regs"),
-            "smem_bytes": eb.get("smem_bytes"),
-            "spill_bytes": eb.get("spill_bytes"),
-            "compile_ms": eb.get("compile_ms"),
-            "max_err_aligned": eb.get("max_err_aligned"),
-            "max_err_irregular": eb.get("max_err_irregular"),
-            "max_err_unseen": eb.get("max_err_unseen"),
-            "strict_v1_ok": eb.get("strict_v1_ok"),
-            "summary_keys": sorted(list(rep.keys())) if isinstance(rep, dict) else [],
-            "max_cuda_memory_allocated_bytes": int(torch.cuda.max_memory_allocated(0)),
-            "note": "verify_strict=False; non-competitive dev smoke test only. PyTorch reports 0 B because libcubean_evo_worker.so allocates via CUDA driver API outside PyTorch's caching allocator.",
-        }
-        # Clean up temporary dev smoke checkpoint files from CuBeans checkout.
-        for suffix in ("_best.cu", "_best.gbean", "_report.json"):
-            tmp_p = Path(f"/datab/CuBeans/checkpoints/rtz_dev_smoke_rmsnorm_bf16{suffix}")
-            tmp_p.unlink(missing_ok=True)
+        root_env = os.environ.get("CUBEANS_ROOT", "").strip()
+        if root_env:
+            resolved_root = Path(root_env).expanduser().resolve()
+        elif getattr(cubeans, "__file__", None):
+            resolved_root = Path(cubeans.__file__).resolve().parents[1]
+        else:
+            resolved_root = None
+
+        spec_path = (resolved_root / "specs" / "norm" / "rmsnorm_fwd.bean") if resolved_root is not None else None
+        if resolved_root is None or spec_path is None or not spec_path.is_file():
+            out["evolve_bean_kernel_test"] = {
+                "status": "unavailable",
+                "elapsed_s": round(time.perf_counter() - t1, 3),
+                "resolved_cubeans_root": str(resolved_root) if resolved_root is not None else None,
+                "spec_path": str(spec_path) if spec_path is not None else None,
+                "reason": (
+                    "Could not locate specs/norm/rmsnorm_fwd.bean under configured "
+                    "cubeans_root, CUBEANS_ROOT, or installed cubeans package root."
+                ),
+            }
+        else:
+            from cubean.evolver import evolve_bean_kernel
+            torch.cuda.reset_peak_memory_stats(0)
+            rep = evolve_bean_kernel(
+                spec_path,
+                "rtz_dev_smoke_rmsnorm_bf16",
+                dtype="bf16",
+                verify_dims_aligned={"R": 64, "D": 64},
+                verify_dims_irregular={"R": 53, "D": 53},
+                verify_dims_unseen={"R": 72, "D": 72},
+                bench_shapes=[{"R": 2048, "D": 2048}],
+                budget=16,
+                bench_iters=10,
+                gpu_id=0,
+                seed=20261228,
+                verify_strict=False,
+                run_random_baseline=False,
+            )
+            torch.cuda.synchronize()
+            eb = rep.get("evolved_best", {}) if isinstance(rep, dict) else {}
+            out["evolve_bean_kernel_test"] = {
+                "status": "ok",
+                "spec_path": str(spec_path),
+                "budget": 16,
+                "elapsed_s": round(time.perf_counter() - t1, 3),
+                "passed": bool(eb.get("passed", False)),
+                "sampler": rep.get("sampler") if isinstance(rep, dict) else None,
+                "schema_dim": rep.get("schema_dim") if isinstance(rep, dict) else None,
+                "total_space": rep.get("total_space") if isinstance(rep, dict) else None,
+                "tier1_evals": rep.get("tier1_evals") if isinstance(rep, dict) else None,
+                "gpu_wall_s": rep.get("gpu_wall_s") if isinstance(rep, dict) else None,
+                "evals_per_sec": rep.get("evals_per_sec") if isinstance(rep, dict) else None,
+                "gpu_duty_pct": rep.get("gpu_duty_pct") if isinstance(rep, dict) else None,
+                "speedup_vs_seed": rep.get("speedup_vs_seed") if isinstance(rep, dict) else None,
+                "best_q_vec": eb.get("q_vec"),
+                "best_ms": eb.get("cand_ms"),
+                "regs": eb.get("regs"),
+                "smem_bytes": eb.get("smem_bytes"),
+                "spill_bytes": eb.get("spill_bytes"),
+                "compile_ms": eb.get("compile_ms"),
+                "max_err_aligned": eb.get("max_err_aligned"),
+                "max_err_irregular": eb.get("max_err_irregular"),
+                "max_err_unseen": eb.get("max_err_unseen"),
+                "strict_v1_ok": eb.get("strict_v1_ok"),
+                "summary_keys": sorted(list(rep.keys())) if isinstance(rep, dict) else [],
+                "max_cuda_memory_allocated_bytes": int(torch.cuda.max_memory_allocated(0)),
+                "note": "verify_strict=False; non-competitive dev smoke test only. PyTorch reports 0 B because libcubean_evo_worker.so allocates via CUDA driver API outside PyTorch's caching allocator.",
+            }
+            # Clean up temporary dev smoke checkpoint files from resolved CuBeans checkout.
+            for suffix in ("_best.cu", "_best.gbean", "_report.json"):
+                tmp_p = resolved_root / "checkpoints" / f"rtz_dev_smoke_rmsnorm_bf16{suffix}"
+                tmp_p.unlink(missing_ok=True)
     except Exception as exc:
         out["evolve_bean_kernel_test"] = {
             "status": "error",

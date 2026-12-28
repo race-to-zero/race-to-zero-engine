@@ -36,17 +36,48 @@ def load_provenance(path: Path | str = DEFAULT_PROVENANCE_PATH) -> dict[str, Any
     return data
 
 
+def get_cleared_clean_room_specs(
+    provenance: Mapping[str, Any] | None = None,
+) -> dict[tuple[str, int], Mapping[str, Any]]:
+    """Return mapping ``(race_id, spec_version) -> entry`` for explicit clean-room Apache-2.0 specs."""
+    prov = load_provenance() if provenance is None else provenance
+    out: dict[tuple[str, int], Mapping[str, Any]] = {}
+    for entry in prov.get("clean_room_self_contained_specs", ()):
+        if not isinstance(entry, Mapping):
+            continue
+        if (
+            entry.get("production_clearance") == "cleared_clean_room_apache2"
+            and entry.get("licence") == "Apache-2.0"
+            and entry.get("code_imported") is False
+            and entry.get("test_data_imported") is False
+            and entry.get("gm_reciprocity_hold") is False
+            and isinstance(entry.get("race_id"), str)
+            and isinstance(entry.get("spec_version"), int)
+            and not isinstance(entry.get("spec_version"), bool)
+        ):
+            out[(entry["race_id"], entry["spec_version"])] = entry
+    return out
+
+
 def assert_no_uncleared_sources_in_production(
     provenance: Mapping[str, Any] | None = None,
     *,
     registry: Mapping[str, Any] | None = None,
+    open_race_versions: Mapping[str, int] | None = None,
 ) -> None:
-    """Fail closed if any open/production-activated family references an uncleared source (e.g. `gm`)."""
+    """Fail closed if any open/production-activated family references an uncleared source (e.g. `gm`).
+
+    An explicit ``clean_room_self_contained_specs`` entry with
+    ``production_clearance="cleared_clean_room_apache2"`` may clear a self-contained
+    versioned spec ONLY when the family has zero ``excluded_pending_legal_review``
+    holds (such as ``gm``) and the exact ``(race_id, spec_version)`` matches.
+    """
     prov = load_provenance() if provenance is None else provenance
     reg = load_registry(DEFAULT_PROBLEMS_PATH) if registry is None else registry
     refs = prov.get("registry_references", {})
     if not isinstance(refs, Mapping):
         raise ValidationError("provenance registry_references must be a mapping")
+    clean_room = get_cleared_clean_room_specs(prov)
 
     violations: list[str] = []
     for fam in reg.get("families", []):
@@ -60,17 +91,31 @@ def assert_no_uncleared_sources_in_production(
         if not is_prod:
             continue
         fid = str(fam.get("id"))
+        has_excluded_hold = False
+        ref_violations: list[str] = []
         for rid in fam.get("reference_ids", []):
             entry = refs.get(rid)
             if not isinstance(entry, Mapping):
-                violations.append(f"{fid}: missing provenance audit for reference {rid!r}")
+                ref_violations.append(f"{fid}: missing provenance audit for reference {rid!r}")
                 continue
             clearance = entry.get("production_clearance")
+            if clearance == "excluded_pending_legal_review":
+                has_excluded_hold = True
             if clearance != "cleared":
-                violations.append(
+                ref_violations.append(
                     f"{fid}: active/non-draft family cites uncleared source {rid!r} "
                     f"(production_clearance={clearance!r})"
                 )
+        if ref_violations:
+            spec_ver = open_race_versions.get(fid) if isinstance(open_race_versions, Mapping) else None
+            if (
+                not has_excluded_hold
+                and isinstance(spec_ver, int)
+                and not isinstance(spec_ver, bool)
+                and (fid, spec_ver) in clean_room
+            ):
+                continue
+            violations.extend(ref_violations)
     if violations:
         raise ValidationError(
             "Uncleared provenance sources blocked from production: " + "; ".join(violations)
@@ -148,6 +193,24 @@ def validate_provenance(
         raise ValidationError("gm must set requires_qualified_human_legal_review=true")
     if gm["code_imported"] is not False or gm["test_data_imported"] is not False:
         raise ValidationError("gm code/test data must remain unimported")
+
+    # Reject any clean-room exemption on a family carrying an excluded legal hold (e.g. gm)
+    fam_by_id = {f["id"]: f for f in reg["families"]}
+    seen_cr: set[tuple[str, int]] = set()
+    for cr in data.get("clean_room_self_contained_specs", []):
+        cr_key = (cr["race_id"], cr["spec_version"])
+        if cr_key in seen_cr:
+            raise ValidationError(f"Duplicate clean_room_self_contained_specs entry: {cr_key}")
+        seen_cr.add(cr_key)
+        fam = fam_by_id.get(cr["race_id"])
+        if fam is None:
+            raise ValidationError(f"clean_room_self_contained_specs references unknown family: {cr['race_id']!r}")
+        for rid in fam.get("reference_ids", []):
+            if data["registry_references"][rid]["production_clearance"] == "excluded_pending_legal_review":
+                raise ValidationError(
+                    f"clean_room_self_contained_specs cannot clear {cr['race_id']!r}: "
+                    f"family carries excluded_pending_legal_review hold on {rid!r}"
+                )
 
     for ext in data["expansion_external_references"]:
         if ext["code_imported"]:

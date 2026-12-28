@@ -9,7 +9,7 @@ Exact pins live in [`upstream_pins.json`](upstream_pins.json):
 | Dependency | Repository / PyPI | Commit | Date | Licence | Notes |
 |---|---|---|---|---|---|
 | Bean | `Chokyotager/Bean` (`v0.5.3`) / `bean-lang==0.5.3` | `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` | 2026-12-25 | MIT | Pure stdlib wheel (`dependencies = []`), CLI `beanc = beanc:main`, verifier mode `strict_v1`, requires `leanprover/lean4:v4.36.0` |
-| CuBeans | `Chokyotager/CuBeans` / `cubeans==0.1.0a1` (`not_installed_cpu_only`) | `1e50b009b4e177789c77592bb48b115f80156b9e` | 2026-12-25 | MIT | Evolutionary optimizer (`PT-EMC` + `MAP-Elites`); 18 `specs/attention/` specs, 8 `specs/gemm/` specs |
+| CuBeans | `Chokyotager/CuBeans` / `cubeans==0.1.0a1` (`not_installed_cpu_only`) | `99bbba880dfc271e740c230f0dfe268a6eadc125` | 2026-12-28 | MIT | Evolutionary optimizer (`PT-EMC` + `MAP-Elites`, incl. PR #1 `4b9441b0`/`9dfd6bf2` + `dd25878a` replica-exchange sign fix); 18 `specs/attention/` specs, 8 `specs/gemm/` specs |
 
 Per CuBeans `DESIGN.md`, **Bean** (language, compiler, `strict_v1` verifier, autodiff) is strictly separated from **CuBeans** (PT-EMC, MAP-Elites, kernel library, dispatch).
 

@@ -50,7 +50,7 @@
       "mirror_status": "unprovisioned",
       "artifact_url": "https://github.com/Chokyotager/CuBeans",
       "archive_or_wheel_sha256": null,
-      "commit_sha": "1e50b009b4e177789c77592bb48b115f80156b9e",
+      "commit_sha": "99bbba880dfc271e740c230f0dfe268a6eadc125",
       "dependencies": [],
       "notes": "Reported MIT in upstream_pins.json (direct LICENSE inspection required at pinned checkout); local_archive_cached=false; not_installed_cpu_only."
     }
@@ -79,8 +79,8 @@
     },
     {
       "path": "checkers/bean/upstream_pins.json",
-      "sha256": "c1facfa18a38fca0840679777c2fb4d596e59f6886cc0b8c79fbaf5ee4b8b0c9",
-      "bytes": 6234,
+      "sha256": "73b4750b508d95db107f440676148cad824ce298afd26838167c8b2d37bdccc3",
+      "bytes": 6316,
       "role": "Pinned Bean/CuBeans upstream metadata",
       "required": true
     },
@@ -100,8 +100,8 @@
     },
     {
       "path": "tools/sbom.py",
-      "sha256": "b448e8c7c6af546c5ad17ce3b56f094d498108e8dbedf587d66099610073e1b2",
-      "bytes": 18077,
+      "sha256": "f008f3900e9f1d43285870a227a89e5979b0b8e91c853e8b6ee2920e1a6ba310",
+      "bytes": 18661,
       "role": "Offline CycloneDX SBOM & 40-char workflow pin checker",
       "required": true
     },
@@ -185,8 +185,8 @@
       "repo": "open-algorithm-agents",
       "path": "THIRD_PARTY_NOTICES.md",
       "present": true,
-      "sha256": "c78ac368bc01138c93df4abb24771e7d3ffa4351c6d4a41f2259c32e76138449",
-      "bytes": 4992,
+      "sha256": "16041efa4b0a44147b0c32b3e2592fd00e54da944180a1bacdf8e8e51fdaf7cb",
+      "bytes": 5066,
       "licence_scope": "Third-party notices and licence inventory"
     },
     {

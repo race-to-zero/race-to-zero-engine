@@ -8,11 +8,11 @@ version = "v1"
 title = "Top-k network"
 domain = "general"
 family = "Ordering and compression"
-activation_status = "draft"
-maturity_level = 3
-maturity_label = "FORMALISED"
+activation_status = "open"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).", "Upstream catalogue references pb/cc remain pending_upstream_review (O02 v1 specification is 100% clean-room Apache-2.0 with zero imported external code/data)."]
+blockers = []
 
 [spec]
 task = "Prune comparators that cannot affect the first k results across O02-1 (N=16,k=3), O02-2 (N=32,k=5), and O02-3 (N=64,k=8)."

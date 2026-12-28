@@ -420,8 +420,8 @@ class TestSchemasAndSpecs(unittest.TestCase):
         public_snap = load_json_strict(public_path)
         validate_against_schema(public_snap, schema)
         self.assertEqual(public_snap["fixture_mode"], "production")
-        self.assertEqual(public_snap["counts"]["open_races"], 0)
-        self.assertEqual(public_snap["counts"]["draft_families"], 144)
+        self.assertEqual(public_snap["counts"]["open_races"], 2)
+        self.assertEqual(public_snap["counts"]["draft_families"], 142)
 
         dev_snap = load_json_strict(dev_path)
         validate_against_schema(dev_snap, schema)

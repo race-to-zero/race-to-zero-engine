@@ -1,0 +1,165 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Automated Stage 2 competition data-lane publisher (append-only events + snapshots ONLY).
+# Verifies mandatory post-quantum hybrid (Ed25519 + NIST FIPS 204 ML-DSA-65) receipt
+# against transparency/keyring.json using OpenSSL >= 3.5, appends the verified event
+# idempotently to events/ledger.jsonl, and rebuilds snapshots/public/.
+# Never modifies trusted code, workflows, checkers, policies, or signing keys.
+
+name: Publish competition data
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Verified pull request number in race-to-zero/submissions"
+        required: true
+        type: string
+      pr_head_sha:
+        description: "Exact 40-char lowercase hex head commit SHA of the verified PR"
+        required: true
+        type: string
+      submission_id:
+        description: "Bounded submission identifier (e.g. n03-v2-001)"
+        required: true
+        type: string
+      race_id:
+        description: "Open race ID (e.g. N03 or O02)"
+        required: true
+        type: string
+      spec_version:
+        description: "Frozen spec version integer (e.g. 2 or 1)"
+        required: true
+        type: string
+      receipt_json_b64:
+        description: "Base64-encoded signed rtz-verification-receipt-v1 JSON (hybrid-ed25519-ml-dsa-65)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-competition-data
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish-data:
+    name: Verify hybrid PQ receipt and publish competition data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout open-algorithm-agents
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Ensure OpenSSL >= 3.5 (with NIST FIPS 204 ML-DSA-65)
+        run: |
+          set -euo pipefail
+          if openssl list -signature-algorithms 2>/dev/null | grep -qiE '\bML-DSA-65\b|\bMLDSA65\b'; then
+            openssl version
+            exit 0
+          fi
+          CONDA_EXE="${CONDA:-/usr/share/miniconda}/bin/conda"
+          if [ ! -x "$CONDA_EXE" ]; then
+            echo "ERROR: OpenSSL lacks ML-DSA-65 and runner Conda unavailable." >&2
+            exit 1
+          fi
+          "$CONDA_EXE" create -y -p /opt/rtz-openssl -c conda-forge "openssl>=3.5"
+          echo "/opt/rtz-openssl/bin" >> "$GITHUB_PATH"
+          /opt/rtz-openssl/bin/openssl version
+          /opt/rtz-openssl/bin/openssl list -signature-algorithms | grep -iE 'ML-DSA-65|MLDSA65'
+
+      - name: Verify hybrid PQ receipt, resolve PR author ID, and append to ledger
+        env:
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_PR_HEAD_SHA: ${{ inputs.pr_head_sha }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_RACE_ID: ${{ inputs.race_id }}
+          INPUT_SPEC_VERSION: ${{ inputs.spec_version }}
+          INPUT_RECEIPT_B64: ${{ inputs.receipt_json_b64 }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          from pathlib import Path
+          from tools.publish_verified_receipt import verify_and_append_receipt
+
+          pr_raw = os.environ["INPUT_PR_NUMBER"].strip()
+          if not re.fullmatch(r"[1-9][0-9]{0,8}", pr_raw):
+              raise SystemExit(f"Invalid pr_number: {pr_raw!r}")
+          head_sha = os.environ["INPUT_PR_HEAD_SHA"].strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
+              raise SystemExit(f"Invalid pr_head_sha: {head_sha!r}")
+
+          # Resolve authenticated numeric GitHub owner ID from public submissions PR API.
+          url = f"https://api.github.com/repos/race-to-zero/submissions/pulls/{pr_raw}"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "rtz-data-lane-publisher/1.0",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              pr_data = json.loads(resp.read().decode("utf-8"))
+          if str(pr_data.get("head", {}).get("sha", "")).lower() != head_sha:
+              raise SystemExit("Live PR head SHA does not match dispatched pr_head_sha.")
+          if pr_data.get("base", {}).get("ref") != "main":
+              raise SystemExit("PR base branch must be main.")
+          user = pr_data.get("user") or {}
+          owner_id = user.get("id")
+          owner_handle = user.get("login")
+
+          res = verify_and_append_receipt(
+              pr_number=pr_raw,
+              pr_head_sha=head_sha,
+              submission_id=os.environ["INPUT_SUBMISSION_ID"],
+              race_id=os.environ["INPUT_RACE_ID"],
+              spec_version=os.environ["INPUT_SPEC_VERSION"],
+              receipt_json_b64=os.environ["INPUT_RECEIPT_B64"],
+              owner_id=owner_id,
+              owner_handle=owner_handle,
+          )
+          print(json.dumps(res, indent=2, sort_keys=True))
+          PY
+
+      - name: Rebuild snapshot, refresh continuity manifest digest, and verify invariants
+        run: |
+          set -euo pipefail
+          python3 -m tools.export_snapshot
+          python3 - <<'PY'
+          import datetime, hashlib, json
+          from pathlib import Path
+          cm_path = Path("transparency/continuity_manifest.json")
+          cm = json.loads(cm_path.read_text(encoding="utf-8"))
+          cm["updated_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          cm["policies"]["snapshot_manifest"]["sha256"] = hashlib.sha256(
+              Path("snapshots/public/manifest.sha256").read_bytes()
+          ).hexdigest()
+          cm_path.write_text(json.dumps(cm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          PY
+          python3 -m transparency.cli continuity verify
+          git diff --stat -- events/ snapshots/ transparency/continuity_manifest.json
+
+      - name: Commit data-lane updates only if changed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- events/ snapshots/ transparency/continuity_manifest.json; then
+            echo "No data-lane file changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- events/ snapshots/ transparency/continuity_manifest.json
+          git commit -m "data: publish verified competition snapshot update"
+          git push origin HEAD:main

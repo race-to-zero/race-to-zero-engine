@@ -104,9 +104,16 @@ def build_coverage_matrix(
     for fam in sorted(registry["families"], key=lambda item: item["id"]):
         fid = fam["id"]
         contract = contracts["races"][fid]
-        pkg_dir = challenges_root / fid / "v1"
+        pkg_v2_dir = challenges_root / fid / "v2"
+        pkg_dir = pkg_v2_dir if (pkg_v2_dir / "challenge.toml").is_file() else challenges_root / fid / "v1"
         has_draft_spec = fid in draft_spec_ids
         has_package = (pkg_dir / "challenge.toml").is_file()
+        pkg_activation_status = contract["activation_status"]
+        if has_package:
+            import tomllib
+            pkg_meta = tomllib.loads((pkg_dir / "challenge.toml").read_text(encoding="utf-8"))
+            if isinstance(pkg_meta.get("activation_status"), str):
+                pkg_activation_status = pkg_meta["activation_status"]
         math_specified = has_draft_spec or has_package
 
         ref_sbean = pkg_dir / "reference.sbean"
@@ -141,7 +148,7 @@ def build_coverage_matrix(
         maturity_level, maturity_label = compute_live_maturity(
             pkg_dir,
             has_spec=math_specified,
-            activation_status=contract["activation_status"],
+            activation_status=pkg_activation_status,
         )
 
         missing: list[str] = []
@@ -206,7 +213,7 @@ def build_coverage_matrix(
                 "missing_primitives": missing,
                 "maturity_level": maturity_level,
                 "maturity_label": maturity_label,
-                "activation_status": contract["activation_status"],
+                "activation_status": pkg_activation_status,
                 "notes": " ".join(notes_parts),
             }
         )

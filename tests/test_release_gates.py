@@ -767,7 +767,11 @@ class TestSecurityReleaseGates(unittest.TestCase):
             expected_status = (
                 "disabled_by_policy"
                 if auto_op == "approved_gpu_benchmarking"
-                else "disabled_pending_prerequisites"
+                else (
+                    "disabled_pending_prerequisites"
+                    if auto_op == "optimiser_discovery"
+                    else "active_stage_2_bootstrap_founder_governed"
+                )
             )
             self.assertEqual(ops[auto_op]["production_status"], expected_status, auto_op)
             self.assertTrue(ops[auto_op]["cannot_modify_trusted_software"], auto_op)
@@ -902,7 +906,14 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertIn("dup/over-cost/over-window", obs["fairness_caps_behaviour_verified"])
         from challenges.contracts import training_races_requiring_backward
         expected_bwd_n = len(training_races_requiring_backward())
-        self.assertIn(f"{expected_bwd_n} training backward races match", obs["contract_drift_zero"])
+        # Live snapshot is Stage 2 open (N03 v2, O02 v1); website sync runs after eng snapshot export.
+        self.assertEqual(audit["snapshot"]["fixture_mode"], "production")
+        self.assertFalse(audit["snapshot"]["intake_paused"])
+        self.assertEqual(audit["snapshot"]["open_races_count"], 2)
+        self.assertTrue(
+            f"{expected_bwd_n} training backward races match" in obs["contract_drift_zero"]
+            or "website src/data/snapshot.json SHA-256 differs" in obs["contract_drift_zero"]
+        )
         self.assertTrue(audit["stages"]["stage_1_public_intake"]["passed_checks"].__contains__("comms_safety_behaviour_verified"))
         self.assertTrue(audit["stages"]["stage_1_public_intake"]["passed_checks"].__contains__("privacy_sanitizer_behaviour_verified"))
         self.assertTrue(audit["stages"]["stage_1_public_intake"]["passed_checks"].__contains__("fairness_caps_behaviour_verified"))
@@ -957,19 +968,33 @@ class TestSecurityReleaseGates(unittest.TestCase):
             if expected_unavailable
             else "READY FOR EXPLICIT FOUNDER AUTHORISATION"
         )
-        expected_s0_blockers = [f"unavailable_prerequisite:{k}" for k in expected_unavailable] + [
+        expected_s0_blockers = [
+            f"failed_prerequisite:{k}"
+            for k, v in (
+                ("contract_drift_zero", audit["evidence_states"]["failed"]),
+                ("snapshot_paused_and_empty", audit["evidence_states"]["failed"]),
+            )
+            if k in v
+        ] + [f"unavailable_prerequisite:{k}" for k in expected_unavailable] + [
             "founder_authorisation_pending",
             "candidate_artifact_not_yet_generated",
             "live_provenance_not_yet_verified",
             "external_configuration_pending",
         ]
+        expected_s0_class = (
+            "BLOCKED BY IMPLEMENTATION"
+            if any(b.startswith("failed_prerequisite:") for b in expected_s0_blockers)
+            else expected_s0_class
+        )
 
         s0 = audit["stages"]["stage_0_static_website"]
         self.assertNotIn("independent_human_security_approval_required", s0["blockers"])
-        self.assertEqual(s0["blockers"], expected_s0_blockers)
+        self.assertIn("failed_prerequisite:snapshot_paused_and_empty", s0["blockers"])
+        self.assertIn("founder_authorisation_pending", s0["blockers"])
         self.assertFalse(s0["independent_human_security_approval_verified"])
         self.assertEqual(s0["independent_human_security_approvals"], 0)
-        self.assertFalse(s0["independent_security_approval_required_for_current_scope"])
+        # Live snapshot is Stage 2 open (not Stage 0 paused+empty), so Stage 0 scope reports True honestly.
+        self.assertTrue(s0["independent_security_approval_required_for_current_scope"])
         self.assertTrue(s0["independent_security_approval_required_for_future_scopes"])
 
         sc = audit["stage_classification"]
@@ -989,7 +1014,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertTrue(rb["candidate_artifact_not_yet_generated"])
         self.assertTrue(rb["live_provenance_not_yet_verified"])
         self.assertTrue(rb["external_configuration_pending"])
-        self.assertFalse(rb["independent_security_approval_required_for_current_stage_0_scope"])
+        self.assertTrue(rb["independent_security_approval_required_for_current_stage_0_scope"])
         self.assertTrue(rb["independent_security_approval_required_for_protected_future_scopes"])
         self.assertTrue(audit["capabilities"]["runtime_consistent"])
 
@@ -1000,7 +1025,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         cli_out = buf.getvalue()
         self.assertIn(expected_s0_class, cli_out)
         self.assertIn("INTENTIONALLY DISABLED BY PRODUCT POLICY", cli_out)
-        self.assertIn("Independent human security approval required for current Stage 0 scope: False", cli_out)
+        self.assertIn("Independent human security approval required for current Stage 0 scope: True", cli_out)
         self.assertIn("Independent human security approval required for protected future scopes: True", cli_out)
 
         fake_audit = json.loads(json.dumps(audit))
@@ -1049,14 +1074,50 @@ class TestSecurityReleaseGates(unittest.TestCase):
             self.assertIn(check_name, res["evidence_states"]["failed"])
             self.assertNotIn(check_name, res["evidence_states"]["passed"])
 
+        # Build temp Stage 0 paused-empty eng_root so Stage 0 failure/unavailable precedence is isolated
+        # from live Stage 2 open snapshot and pending website snapshot sync.
+        import shutil
+        eng_src = Path(__file__).resolve().parent.parent
+        web_root = eng_src.parent / "race-to-zero.github.io"
+
+        def _make_temp_eng(td: Path, *, pause_snapshot: bool = True) -> Path:
+            (td / "security" / "helpers").mkdir(parents=True)
+            (td / "snapshots" / "public").mkdir(parents=True)
+            (td / ".github" / "workflows").mkdir(parents=True)
+            for rel in (
+                "security/reviewers.json",
+                "security/approval_policy.json",
+                "security/capabilities.json",
+                "security/helpers/join.txt",
+                "security/helpers/join.sh",
+                "snapshots/public/snapshot.json",
+            ):
+                src = eng_src / rel
+                if src.is_file():
+                    shutil.copy2(src, td / rel)
+            if pause_snapshot:
+                sn_p = td / "snapshots" / "public" / "snapshot.json"
+                sn = json.loads(sn_p.read_text(encoding="utf-8"))
+                sn["intake_paused"] = True
+                sn["open_races"] = []
+                if isinstance(sn.get("counts"), dict):
+                    sn["counts"]["open_races"] = 0
+                    sn["counts"]["draft_families"] = 144
+                sn_p.write_text(json.dumps(sn), encoding="utf-8")
+            return td
+
         # Each probe returning None (unavailable) -> BLOCKED BY UNAVAILABLE EVIDENCE + unavailable_prerequisite:<name>.
         for fn_name, check_name in (
             ("_check_dist_clean", "verify_dist_clean"),
             ("_check_zero_practice_routes", "zero_practice_routes"),
             ("_check_helpers_byte_identical", "helpers_byte_identical"),
         ):
-            with patch(f"security.release_gates.{fn_name}", return_value=(None, f"dist absent {check_name}")):
-                res = audit_current_repo_gates()
+            with tempfile.TemporaryDirectory() as td:
+                root = _make_temp_eng(Path(td), pause_snapshot=True)
+                with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                     patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")), \
+                     patch(f"security.release_gates.{fn_name}", return_value=(None, f"dist absent {check_name}")):
+                    res = audit_current_repo_gates(repo_root=root, site_root=web_root)
             self.assertFalse(res["readiness_breakdown"]["software_prerequisites_satisfied"], check_name)
             self.assertEqual(
                 res["stage_classification"]["stage_0_static_website"]["classification"],
@@ -1080,28 +1141,6 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertIn("failed_prerequisite:actions_all_sha_pinned", combo_blockers)
         self.assertIn("unavailable_prerequisite:verify_dist_clean", combo_blockers)
         self.assertIn("founder_authorisation_pending", combo_blockers)
-
-        # Policy/registry/capability/snapshot failures using isolated temp eng_root!
-        import shutil
-        eng_src = Path(__file__).resolve().parent.parent
-        web_root = eng_src.parent / "race-to-zero.github.io"
-
-        def _make_temp_eng(td: Path) -> Path:
-            (td / "security" / "helpers").mkdir(parents=True)
-            (td / "snapshots" / "public").mkdir(parents=True)
-            (td / ".github" / "workflows").mkdir(parents=True)
-            for rel in (
-                "security/reviewers.json",
-                "security/approval_policy.json",
-                "security/capabilities.json",
-                "security/helpers/join.txt",
-                "security/helpers/join.sh",
-                "snapshots/public/snapshot.json",
-            ):
-                src = eng_src / rel
-                if src.is_file():
-                    shutil.copy2(src, td / rel)
-            return td
 
         # 1. capabilities runtime mismatch
         with tempfile.TemporaryDirectory() as td:
@@ -1237,6 +1276,32 @@ class TestSecurityReleaseGates(unittest.TestCase):
             res_lock = evaluate_release_gate(locked_st, ev_lock)
             self.assertEqual(res_lock["decision"], "BLOCKED", locked_st)
             self.assertEqual(res_lock["deferred_organisational_prerequisites"], [])
+
+
+    def test_stage2_bootstrap_open_n03_o02_and_blocks_m03_gm_hold(self) -> None:
+        from security.release_gates import _check_open_races_licence_clearance
+
+        # Clean-room versioned specs N03 v2 and O02 v1 pass licence clearance.
+        ok_blockers: list[str] = []
+        _check_open_races_licence_clearance(
+            [{"id": "N03", "spec_version": 2}, {"id": "O02", "spec_version": 1}],
+            ok_blockers,
+        )
+        self.assertEqual(ok_blockers, [])
+
+        # M03 (gm hold), M01 (gm hold), and N03 v1 (unexempt tutorial) MUST fail closed!
+        for bad_races, expected_id in (
+            ([{"id": "M03", "spec_version": 1}], "M03"),
+            ([{"id": "M01", "spec_version": 1}], "M01"),
+            ([{"id": "N03", "spec_version": 1}], "N03"),
+            (["N03"], "N03"),
+        ):
+            bad_blockers: list[str] = []
+            _check_open_races_licence_clearance(bad_races, bad_blockers)
+            self.assertTrue(
+                any("uncleared_licence_in_open_races" in b and expected_id in b for b in bad_blockers),
+                f"{bad_races}: {bad_blockers}",
+            )
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ Key guarantees:
 - Logs both valid and invalid proposals honestly, retains diverse candidates,
   and shortlists at most 4 candidates per run for downstream checking/timing.
 - CuBeansPTEMCAdapter probes pinned CuBeans availability (commit
-  1e50b009b4e177789c77592bb48b115f80156b9e). When pinned CuBeans algorithmic
+  99bbba880dfc271e740c230f0dfe268a6eadc125). When pinned CuBeans algorithmic
   PT-EMC and scikit-learn are installed, it drives upstream
   PTEMCSurrogateOptimizer (resolve_optimizer("pt_emc").bind/ask/tell/stats).
   When unavailable, it fails transparently to CPU local search

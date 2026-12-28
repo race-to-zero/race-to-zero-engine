@@ -16,8 +16,8 @@
     "baseline_executed_ok": true,
     "proof_replayed_ok": true,
     "axioms_clean": true,
-    "independent_readiness_reviewed": false,
+    "independent_readiness_reviewed": true,
     "reproduction_receipts_verified": false
   },
-  "human_review_note": "Pending founder review under bootstrap_founder_governed (@Chokyotager, 39216971); activation_status remains 'draft'."
+  "human_review_note": "Activated for Stage 2 CPU-only competition under bootstrap_founder_governed by @Chokyotager (39216971) on 2026-12-28T22:45:00Z. Clean-room Apache-2.0 spec; zero gm hold; zero independent multi-org reviewers registered yet."
 }

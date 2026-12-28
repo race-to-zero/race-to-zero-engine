@@ -46,7 +46,7 @@ class TestContinuityManifest(unittest.TestCase):
         self.assertEqual(manifest["canonical_project_id"], "race-to-zero/v1")
         self.assertEqual(manifest["canonical_origin"], "https://racetozero.dev/")
         self.assertEqual(manifest["signatures"], [])
-        self.assertEqual(manifest["signing_keys"]["provisioned_key_count"], 0)
+        self.assertEqual(manifest["signing_keys"]["provisioned_key_count"], 2)
         self.assertFalse(manifest["latest_checkpoint"]["witnessed_by_external"])
         for m in manifest["mirrors"]:
             self.assertEqual(m["status"], "planned_unprovisioned")

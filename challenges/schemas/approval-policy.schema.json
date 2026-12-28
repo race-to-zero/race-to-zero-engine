@@ -284,7 +284,7 @@
         "scope": { "type": "string", "minLength": 1, "maxLength": 200 },
         "production_status": {
           "type": "string",
-          "enum": ["disabled_pending_prerequisites", "disabled_by_policy"]
+          "enum": ["disabled_pending_prerequisites", "active_stage_2_bootstrap_founder_governed", "disabled_by_policy"]
         },
         "cannot_modify_trusted_software": { "type": "boolean", "const": true }
       }

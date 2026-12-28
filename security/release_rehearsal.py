@@ -190,7 +190,17 @@ def _build_baseline_registry() -> dict[str, Any]:
 
 def _build_baseline_fixture() -> dict[str, Any]:
     snap_path = _REPO_ROOT / "snapshots" / "public" / "snapshot.json"
-    snapshot_bytes = snap_path.read_bytes()
+    snap_obj = json.loads(snap_path.read_text(encoding="utf-8"))
+    # Stage 0 baseline rehearsal always evaluates a paused, empty-open-races production snapshot
+    # independent of live Stage 2 activation.
+    snap_obj["fixture_mode"] = "production"
+    snap_obj["intake_paused"] = True
+    snap_obj["open_races"] = []
+    if isinstance(snap_obj.get("counts"), dict):
+        snap_obj["counts"]["open_races"] = 0
+        snap_obj["counts"]["timing_only_races"] = 0
+        snap_obj["counts"]["draft_families"] = 144
+    snapshot_bytes = _canonical_bytes(snap_obj)
     snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
     tar_bytes, dist_manifest = _make_synthetic_dist_and_tar(snapshot_bytes)
     tar_sha = hashlib.sha256(tar_bytes).hexdigest()

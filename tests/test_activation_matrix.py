@@ -89,7 +89,11 @@ class TestActivationMatrix(unittest.TestCase):
 
         for e in self.matrix["entries"]:
             self.assertTrue(REQUIRED_ENTRY_FIELDS.issubset(e.keys()))
-            self.assertFalse(e["record_enabled"], f"{e['race_id']} {e['version']} must stay closed in Stage 0")
+            if (e["race_id"], e["version"]) in (("N03", "v2"), ("O02", "v1")):
+                self.assertTrue(e["record_enabled"])
+                self.assertEqual(e["operational_status"], "open")
+            else:
+                self.assertFalse(e["record_enabled"], f"{e['race_id']} {e['version']} must stay closed")
 
         # E08 and M01 strictly remain timing_only and record_enabled=false
         for tid in ("E08", "M01"):
@@ -97,13 +101,13 @@ class TestActivationMatrix(unittest.TestCase):
             self.assertEqual(entry["operational_status"], "timing_only")
             self.assertFalse(entry["record_enabled"])
 
-        # Formalised competitive entries present and honest
-        for key in (("N03", "v2"), ("O02", "v1"), ("M03", "v1")):
-            self.assertEqual(
-                by_key[key]["operational_status"],
-                "draft_formally_verified_pending_founder_review",
-                key,
-            )
+        # N03 v2 & O02 v1 are open; M03 v1 stays draft pending gm legal review
+        for key in (("N03", "v2"), ("O02", "v1")):
+            self.assertEqual(by_key[key]["operational_status"], "open", key)
+        self.assertEqual(
+            by_key[("M03", "v1")]["operational_status"],
+            "draft_formally_verified_pending_founder_review",
+        )
 
         # Tile-plan-only families never advertised as FP kernel correctness
         for fid in ("A01", "A02", "M04", "K03"):
@@ -122,15 +126,15 @@ class TestActivationMatrix(unittest.TestCase):
             self.assertEqual(ls["upstream_references"]["gm"], "excluded_pending_legal_review")
             self.assertNotEqual(ls["classification"], "cleared")
 
-        # N03 v2 and O02 v1 cite pending_upstream_review refs honestly while flagging clean-room spec
+        # N03 v2 and O02 v1 carry explicit cleared_clean_room_apache2 entries while citing pending upstream refs
         n03v2 = by_key[("N03", "v2")]["licence_status"]
         self.assertTrue(n03v2["clean_room_self_contained"])
-        self.assertEqual(n03v2["classification"], "clean_room_math_spec_pending_licence_review")
+        self.assertEqual(n03v2["classification"], "cleared_clean_room_apache2")
         self.assertEqual(n03v2["upstream_references"], {"ra": "pending_upstream_review", "sc": "pending_upstream_review"})
 
         o02v1 = by_key[("O02", "v1")]["licence_status"]
         self.assertTrue(o02v1["clean_room_self_contained"])
-        self.assertEqual(o02v1["classification"], "clean_room_math_spec_pending_licence_review")
+        self.assertEqual(o02v1["classification"], "cleared_clean_room_apache2")
         self.assertEqual(o02v1["upstream_references"], {"pb": "pending_upstream_review", "cc": "pending_upstream_review"})
 
 

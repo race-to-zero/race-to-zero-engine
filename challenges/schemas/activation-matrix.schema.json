@@ -168,6 +168,7 @@
               "type": "string",
               "enum": [
                 "cleared",
+                "cleared_clean_room_apache2",
                 "cleared_reference_only_no_import",
                 "clean_room_math_spec_pending_licence_review",
                 "clean_room_math_spec_excluded_ref_gm_pending_legal_review",
@@ -196,6 +197,7 @@
         "operational_status": {
           "type": "string",
           "enum": [
+            "open",
             "draft_formally_verified_pending_founder_review",
             "draft_executable_pending_formal_review",
             "draft_tile_plan_only_pending_fp_proof",

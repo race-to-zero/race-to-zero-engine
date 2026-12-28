@@ -254,7 +254,34 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             dm_path = tmp / "dist-manifest.json"
             tar_path = tmp / "artifact.tar"
             dist_dir = SITE_ROOT / "dist"
-            snap_path = SITE_ROOT / "src" / "data" / "snapshot.json"
+            live_snap_path = SITE_ROOT / "src" / "data" / "snapshot.json"
+            live_snap_obj = json.loads(live_snap_path.read_text(encoding="utf-8"))
+
+            # Verify live Stage 2 open snapshot licence clearance in Node (N03 v2, O02 v1).
+            lic_prov_path = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
+            lic_proc = subprocess.run(
+                [
+                    "node", str(NODE_VERIFIER),
+                    "--check-open-races-licence",
+                    "--snapshot", str(live_snap_path),
+                    "--licence-provenance", str(lic_prov_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(lic_proc.returncode, 0, f"Node Stage 2 licence check failed: {lic_proc.stdout}{lic_proc.stderr}")
+            self.assertEqual(sorted(json.loads(lic_proc.stdout)["open_race_ids"]), ["N03", "O02"])
+
+            # Verify Stage 0 paused-empty parity against an isolated paused copy of snapshot.json.
+            snap_obj = dict(live_snap_obj)
+            snap_obj["fixture_mode"] = "production"
+            snap_obj["intake_paused"] = True
+            snap_obj["open_races"] = []
+            if isinstance(snap_obj.get("counts"), dict):
+                snap_obj["counts"] = {**snap_obj["counts"], "open_races": 0, "timing_only_races": 0, "draft_families": 144}
+            snap_path = tmp / "stage0-snapshot.json"
+            snap_path.write_bytes(_canon(snap_obj))
 
             subprocess.run(
                 ["node", str(NODE_VERIFIER), "--build-manifest", str(dist_dir), "--out", str(dm_path)],

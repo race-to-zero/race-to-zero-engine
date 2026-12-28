@@ -277,7 +277,7 @@ class TestBeanContinuity(unittest.TestCase):
             "search.engines.probe_cubeans_availability",
             return_value={
                 "pt_emc_available": "true",
-                "pinned_cubeans_commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+                "pinned_cubeans_commit": "99bbba880dfc271e740c230f0dfe268a6eadc125",
                 "fallback_reason": "test",
             },
         ):

@@ -92,6 +92,7 @@ jobs:
           tests/test_cubeans_pt_emc.py
           tests/test_activation_matrix.py
           tests/test_pr_intake.py
+          tests/test_publish_verified_receipt.py
           tests/test_worker_reservations.py
           tests/test_operator_config.py
           -v
@@ -158,7 +159,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 7120fc5aa3a35ddb859b72c81db99310dd6bc3db
+          ref: 00d126a900cf1f478f83b7ef775aa39984d04f7c
           path: _site
           persist-credentials: false
 
@@ -283,7 +284,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 7120fc5aa3a35ddb859b72c81db99310dd6bc3db
+          ref: 00d126a900cf1f478f83b7ef775aa39984d04f7c
           path: race-to-zero.github.io
           persist-credentials: false
 

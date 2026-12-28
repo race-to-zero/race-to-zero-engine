@@ -5,10 +5,10 @@
   "source_digests": {
     "problems.json": "45ba1a5e02ea44bf2b11c56e3b209f38b90d811ed308ddbab3b1c9254fae1e6d",
     "races.json": "5eb8cf92b145dac6f3fd3476d77082f5a479999245d6a476004620f4cd1f715f",
-    "licence_provenance.json": "604e20a6ff5ce37ae712abb2b759b537c5ee5703524fd71934c2ae7a04ed3996",
+    "licence_provenance.json": "ee2bb9a5a8fa6dca5b89f784ecd2307cf941efe923140e574f0d5333e656a861",
     "classical_backlog.json": "a6fe92f834c3e512d770b6c324ae3f0e5027697f66fbdc1b86932aa04b63c4c8",
     "expansion_proposal_map.json": "3825e21ebf6a87d43a863eeb18bfdcc7d92f0d92d1cf0b17ed95b7fe32796196",
-    "coverage_matrix.json": "b88d64ffb02b7f6e4ba6a8c72feb7941103eb7400f66a7ffeb64132373bf3f1a"
+    "coverage_matrix.json": "c2a5bf58ab24912a6426c25f2c1d6da33a8fead225e38bd3d2fcd88403b87cba"
   },
   "catalogue_counts": {
     "primary_families": 144,
@@ -29,17 +29,19 @@
   },
   "operational_breakdown": {
     "draft_executable_pending_formal_review": 5,
-    "draft_formally_verified_pending_founder_review": 3,
+    "draft_formally_verified_pending_founder_review": 1,
     "draft_proposed": 231,
     "draft_specified": 9,
     "draft_tile_plan_only_pending_fp_proof": 4,
     "draft_tutorial_superseded_by_v2": 1,
+    "open": 2,
     "research_queue_blocked": 2,
     "timing_only": 3
   },
   "licence_breakdown": {
     "clean_room_math_spec_excluded_ref_gm_pending_legal_review": 2,
-    "clean_room_math_spec_pending_licence_review": 18,
+    "clean_room_math_spec_pending_licence_review": 16,
+    "cleared_clean_room_apache2": 2,
     "cleared_reference_only_no_import": 11,
     "excluded_pending_legal_review": 6,
     "pending_upstream_review": 221
@@ -4179,7 +4181,7 @@
       "version": "v2",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Block transfers including reordering: Reorder fixed sparse rows to reuse x blocks.",
       "supported_cases": [
         "N03-1",
@@ -4195,14 +4197,14 @@
       "exact_cost_checker": "PermutationCacheChecker + RaceToZero.N03Competitive.totalBlockTransfers",
       "negative_tests": "challenges/N03/v2/tests/manifest.json (5 negative fixtures + 4 Lean rejection theorems)",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ra": "pending_upstream_review",
           "sc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 self-contained specification with zero imported upstream code/data (eligible for founder activation under bootstrap_founder_governed); upstream catalogue refs remain pending_upstream_review."
+        "notes": "Clean-room Apache-2.0 competitive N03 v2 specification and synthetic sparse block matrices; activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-28T22:45:00Z. Zero imported external code/data; zero gm hold."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4211,11 +4213,8 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).",
-        "Upstream catalogue references ra/sc remain pending_upstream_review (N03 v2 matrices are 100% clean-room Apache-2.0 with zero imported external code/data)."
-      ],
-      "operational_status": "draft_formally_verified_pending_founder_review"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "N04",
@@ -4399,7 +4398,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Compare-exchanges: Prune comparators that cannot affect the first k results.",
       "supported_cases": [
         "O02-1",
@@ -4415,14 +4414,14 @@
       "exact_cost_checker": "ComparatorNetworkChecker + RaceToZero.O02TopK.checkO02Case",
       "negative_tests": "challenges/O02/v1/tests/manifest.json (5 negative fixtures + 4 Lean rejection theorems)",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review",
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 self-contained specification with zero imported upstream code/data (eligible for founder activation under bootstrap_founder_governed); upstream catalogue refs remain pending_upstream_review."
+        "notes": "Clean-room Apache-2.0 competitive O02 v1 top-k comparator network specification; activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-28T22:45:00Z. Zero imported external code/data; zero gm hold."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4431,11 +4430,8 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).",
-        "Upstream catalogue references pb/cc remain pending_upstream_review (O02 v1 specification is 100% clean-room Apache-2.0 with zero imported external code/data)."
-      ],
-      "operational_status": "draft_formally_verified_pending_founder_review"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "O03",

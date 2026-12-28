@@ -289,7 +289,8 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
 
     def _workflow_files(self) -> list[Path]:
         files: list[Path] = []
-        for root in (REPO_ROOT, SITE_REPO_ROOT):
+        submissions_root = REPO_ROOT.parent / "submissions"
+        for root in (REPO_ROOT, SITE_REPO_ROOT, submissions_root):
             wf_dir = root / ".github" / "workflows"
             if wf_dir.is_dir():
                 files.extend(sorted(wf_dir.glob("*.yml")))
@@ -516,6 +517,9 @@ class TestStaticSecretAndKeyScan(unittest.TestCase):
         roots = [REPO_ROOT]
         if SITE_REPO_ROOT.is_dir():
             roots.append(SITE_REPO_ROOT)
+        submissions_root = REPO_ROOT.parent / "submissions"
+        if submissions_root.is_dir():
+            roots.append(submissions_root)
 
         self_path = Path(__file__).resolve()
         findings: list[str] = []
@@ -1909,8 +1913,9 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
             data = json.loads(raw.decode("utf-8"))
             self.assertEqual(data["schema_version"], "rtz-snapshot-v1")
             self.assertEqual(data["fixture_mode"], "production")
-            self.assertTrue(data["intake_paused"])
-            self.assertEqual(data["counts"]["open_races"], 0)
+            self.assertFalse(data["intake_paused"])
+            self.assertEqual(data["counts"]["open_races"], 2)
+            self.assertEqual(sorted(r["id"] for r in data["open_races"]), ["N03", "O02"])
             self.assertEqual(data["entries"], [])
             self.assertEqual(data["gpu_timings"], [])
 

@@ -131,11 +131,16 @@ def validate_capabilities_doc(doc: Mapping[str, Any]) -> list[str]:
     if caps["optimiser_research"]["status"] != "research_only":
         raise CapabilityDisabledError("optimiser_research must have status='research_only'.")
 
-    for awaiting_name in ("static_website_launch", "competitive_submission", "competitive_scoring"):
-        if caps[awaiting_name]["enabled_in_production"] is not False:
-            raise CapabilityDisabledError(
-                f"{awaiting_name}.enabled_in_production must remain false prior to release."
-            )
+    # Static launch & Stage 2 CPU intake may be enabled ONLY under explicit
+    # governance_mode="bootstrap_founder_governed" (or established_decentralised);
+    # GPU benchmarking & autonomous optimiser promotion stay unconditionally disabled.
+    gov_mode = doc.get("governance_mode")
+    if gov_mode not in ("bootstrap_founder_governed", "established_decentralised"):
+        for awaiting_name in ("static_website_launch", "competitive_submission", "competitive_scoring"):
+            if caps[awaiting_name]["enabled_in_production"] is not False:
+                raise CapabilityDisabledError(
+                    f"{awaiting_name}.enabled_in_production must remain false prior to release."
+                )
 
     return []
 

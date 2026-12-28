@@ -749,6 +749,7 @@ def verify_github_approval_evidence(
         "artifact_evidence_sha256",
         "reviewer_registry_sha256",
         "policy_mode",
+        "governance_mode",
         "authorization_mode",
         "intake_status",
         "release_pr_repo",
@@ -759,7 +760,7 @@ def verify_github_approval_evidence(
         "expires_utc",
         "notes",
     }
-    _required_decision_keys = _allowed_decision_keys - {"notes", "authorization_mode"}
+    _required_decision_keys = _allowed_decision_keys - {"notes", "authorization_mode", "governance_mode"}
     missing_dec_keys = sorted(_required_decision_keys - set(decision.keys()))
     extra_dec_keys = sorted(set(decision.keys()) - _allowed_decision_keys)
     if missing_dec_keys:
@@ -981,14 +982,25 @@ def verify_github_approval_evidence(
     multi_quorum_verified = False
 
     if effective_mode == "bootstrap_founder_only":
-        if decision.get("stage") != "stage_0_static_website":
-            blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{decision.get('stage')}")
-        if decision.get("intake_status") != "paused":
-            blockers.append("bootstrap_founder_only_requires_paused_intake")
+        dec_stage = decision.get("stage")
+        dec_gov_mode = decision.get("governance_mode")
         stage0_paused_ok = (
-            decision.get("stage") == "stage_0_static_website"
+            dec_stage == "stage_0_static_website"
             and decision.get("intake_status") == "paused"
         )
+        stage2_bootstrap_open_ok = (
+            dec_stage == "stage_2_competitive_race"
+            and dec_gov_mode == "bootstrap_founder_governed"
+            and auth_mode == "sole_founder_dispatch_and_commit"
+            and decision.get("intake_status") == "open"
+        )
+        if not (stage0_paused_ok or stage2_bootstrap_open_ok):
+            if dec_stage not in ("stage_0_static_website", "stage_2_competitive_race"):
+                blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{dec_stage}")
+            elif dec_stage == "stage_0_static_website" and decision.get("intake_status") != "paused":
+                blockers.append("bootstrap_founder_only_requires_paused_intake")
+            else:
+                blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{dec_stage}")
         if auth_mode == "sole_founder_dispatch_and_commit":
             # Legitimate sole-founder launch flow: PR/commit B != A authored by active founder
             # + manual dispatch by the EXACT same authenticated founder + matching artifact_tar_sha256 intent!
@@ -1025,7 +1037,7 @@ def verify_github_approval_evidence(
                     "circular_pr_head_equals_candidate_a",
                     "invalid_pr_head_sha",
                 }
-                if stage0_paused_ok and not any(b.split(":")[0] in sole_errs for b in blockers):
+                if (stage0_paused_ok or stage2_bootstrap_open_ok) and not any(b.split(":")[0] in sole_errs for b in blockers):
                     founder_auth_verified = True
                     founder_approved = True
                     if not qualifying_reviewers:
@@ -1396,17 +1408,28 @@ def _check_current_governance_registry(
 
 
 def _check_open_races_licence_clearance(open_races: Any, blockers: list[str]) -> None:
-    """Block any open race in snapshot citing uncleared sources (e.g. ``gm``)."""
+    """Block any open race in snapshot citing uncleared sources (e.g. ``gm``).
+
+    An open race dict ``{"id": ..., "spec_version": ...}`` passes ONLY when it has
+    zero ``excluded_pending_legal_review`` holds AND either all cited refs are
+    ``cleared`` or ``(race_id, spec_version)`` matches an explicit
+    ``clean_room_self_contained_specs`` entry with ``cleared_clean_room_apache2``.
+    """
     if not isinstance(open_races, list) or len(open_races) == 0:
         return
     open_ids: set[str] = set()
+    open_race_versions: dict[str, int] = {}
     for item in open_races:
         if isinstance(item, str) and item.strip():
             open_ids.add(item.strip())
         elif isinstance(item, Mapping):
             rid = item.get("race_id") or item.get("family_id") or item.get("id")
             if isinstance(rid, str) and rid.strip():
-                open_ids.add(rid.strip())
+                rid_s = rid.strip()
+                open_ids.add(rid_s)
+                sv = item.get("spec_version")
+                if isinstance(sv, int) and not isinstance(sv, bool) and sv >= 1:
+                    open_race_versions[rid_s] = sv
     if not open_ids:
         blockers.append("uncleared_licence_in_open_races:unparseable_open_race_entry")
         return
@@ -1426,13 +1449,18 @@ def _check_open_races_licence_clearance(open_races: Any, blockers: list[str]) ->
     bad_ids: set[str] = set(unknown_ids)
     for fam in reg.get("families", ()):
         if isinstance(fam, Mapping) and str(fam.get("id")) in open_ids:
+            fid = str(fam.get("id"))
             fam["publication"] = "open"
             fam["record_enabled"] = True
             fam_single = {**reg, "families": [fam]}
             try:
-                assert_no_uncleared_sources_in_production(prov, registry=fam_single)
+                assert_no_uncleared_sources_in_production(
+                    prov,
+                    registry=fam_single,
+                    open_race_versions=open_race_versions,
+                )
             except _ProvValidationError:
-                bad_ids.add(str(fam.get("id")))
+                bad_ids.add(fid)
     if bad_ids:
         blockers.append(f"uncleared_licence_in_open_races:{sorted(bad_ids)}")
 
@@ -1752,13 +1780,30 @@ def evaluate_release_readiness(
                 binding_blockers.append("stage_0_snapshot_open_races_must_be_empty")
             if snap_obj.get("fixture_mode") != "production":
                 binding_blockers.append("stage_0_snapshot_fixture_mode_must_be_production")
+    if stage == "stage_2_competitive_race" and isinstance(decision, Mapping) and decision.get("governance_mode") == "bootstrap_founder_governed":
+        if decision.get("intake_status") != "open":
+            binding_blockers.append("stage_2_requires_open_intake")
+        if isinstance(snap_obj, Mapping):
+            if snap_obj.get("intake_paused") is not False:
+                binding_blockers.append("stage_2_snapshot_intake_must_be_open")
+            if not isinstance(snap_obj.get("open_races"), list) or len(snap_obj.get("open_races", [])) == 0:
+                binding_blockers.append("stage_2_snapshot_open_races_must_be_non_empty")
+            if snap_obj.get("fixture_mode") != "production":
+                binding_blockers.append("stage_2_snapshot_fixture_mode_must_be_production")
     if isinstance(decision, Mapping) and decision.get("policy_mode") == "bootstrap_founder_only":
-        if stage != "stage_0_static_website":
+        is_s2_bootstrap_open = (
+            stage == "stage_2_competitive_race"
+            and decision.get("governance_mode") == "bootstrap_founder_governed"
+            and decision.get("authorization_mode") == "sole_founder_dispatch_and_commit"
+            and decision.get("intake_status") == "open"
+        )
+        if stage != "stage_0_static_website" and not is_s2_bootstrap_open:
             binding_blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{stage}")
-        if decision.get("intake_status") != "paused":
-            binding_blockers.append("bootstrap_founder_only_requires_paused_intake")
-        if not isinstance(snap_obj, Mapping) or snap_obj.get("open_races") != []:
-            binding_blockers.append("bootstrap_founder_only_requires_no_open_races")
+        if not is_s2_bootstrap_open:
+            if decision.get("intake_status") != "paused":
+                binding_blockers.append("bootstrap_founder_only_requires_paused_intake")
+            if not isinstance(snap_obj, Mapping) or snap_obj.get("open_races") != []:
+                binding_blockers.append("bootstrap_founder_only_requires_no_open_races")
 
     merged_checks = dict(te_checks) if te_ok else {}
     merged_checks["artifact_digest_bound_and_attested"] = bool(
@@ -1969,8 +2014,12 @@ def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[boo
         if not snap_eng.is_file():
             return False, "snapshots/public/snapshot.json missing"
         snap_data = json.loads(snap_eng.read_text(encoding="utf-8"))
-        if snap_data.get("fixture_mode") != "production" or snap_data.get("open_races") != [] or snap_data.get("intake_paused") is not True:
-            return False, "public snapshot posture drifted from draft/paused production state"
+        if snap_data.get("fixture_mode") != "production":
+            return False, "public snapshot fixture_mode drifted from production"
+        lic_blockers: list[str] = []
+        _check_open_races_licence_clearance(snap_data.get("open_races"), lic_blockers)
+        if lic_blockers:
+            return False, f"public snapshot open_races failed licence clearance: {lic_blockers}"
 
         if web_root.is_dir():
             snap_web = web_root / "src" / "data" / "snapshot.json"
@@ -2070,9 +2119,11 @@ def audit_current_repo_gates(
     dist_ok, dist_note = _check_dist_clean(web_root)
     no_prac_ok, no_prac_note = _check_zero_practice_routes(web_root)
     helpers_ok, helpers_note = _check_helpers_byte_identical(helpers_root, web_root)
-    pins_ok, pins_note = _check_workflows_sha_pinned(
-        (eng_root / ".github" / "workflows", web_root / ".github" / "workflows")
-    )
+    submissions_root = eng_root.parent / "submissions"
+    wf_dirs = [eng_root / ".github" / "workflows", web_root / ".github" / "workflows"]
+    if submissions_root.is_dir():
+        wf_dirs.append(submissions_root / ".github" / "workflows")
+    pins_ok, pins_note = _check_workflows_sha_pinned(tuple(wf_dirs))
     drift_ok, drift_note = _probe_contract_drift_behaviour(eng_root, web_root)
     comms_ok, comms_note = _probe_comms_safety_behaviour()
     privacy_ok, privacy_note = _probe_privacy_sanitizer_behaviour()

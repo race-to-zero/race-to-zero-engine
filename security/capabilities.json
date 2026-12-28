@@ -14,60 +14,46 @@
   },
   "capabilities": {
     "static_website_launch": {
-      "status": "awaiting_explicit_release_authorisation",
-      "enabled_in_production": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Static website launch (paused intake, empty open races) awaits explicit founder release authorisation and live provenance.",
-      "blockers": [
-        "founder_authorisation_pending",
-        "candidate_artifact_not_yet_generated",
-        "live_provenance_not_yet_verified",
-        "external_configuration_pending"
-      ]
+      "summary": "Static website deployed live at https://racetozero.dev/ via Stage 0 release PR #3 (artifact.tar verified)."
     },
     "cpu_discovery": {
-      "status": "available_locally",
-      "enabled_in_production": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Local CPU-based algorithm discovery works without a GPU."
+      "summary": "CPU-based algorithm discovery is open for N03 v2 and O02 v1 without requiring a GPU."
     },
     "lean_verification": {
-      "status": "available_locally",
-      "enabled_in_production": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Local Lean formal proof checking and axiom verification work on CPU."
+      "summary": "Pinned Lean 4.14.0 formal proof checking and axiom verification run on CPU for N03 v2 and O02 v1."
     },
     "cpu_proof_reproduction": {
-      "status": "available_locally",
-      "enabled_in_production": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Independent local CPU proof replay is available on an existing Lean 4.14.0 installation."
+      "summary": "Independent local CPU proof replay is open on Lean 4.14.0 for N03 v2 and O02 v1."
     },
     "competitive_submission": {
-      "status": "awaiting_infrastructure",
-      "enabled_in_production": false,
-      "available_locally": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
+      "available_locally": true,
       "gpu_required": false,
-      "summary": "Public competitive CPU submission intake awaits dedicated isolated hosts, governance reviewers, and branch checks.",
-      "blockers": [
-        "external_infrastructure_pending",
-        "independent_human_security_reviewer_pending"
-      ]
+      "summary": "Stage 2 CPU-only PR submission intake is open for clean-room Apache-2.0 races N03 v2 and O02 v1 via race-to-zero/submissions (hybrid-ed25519-ml-dsa-65 receipt verification). M03 remains closed pending gm legal review."
     },
     "competitive_scoring": {
-      "status": "awaiting_implementation",
-      "enabled_in_production": false,
-      "available_locally": false,
+      "status": "available_for_public_contribution",
+      "enabled_in_production": true,
+      "available_locally": true,
       "gpu_required": false,
-      "summary": "Live competitive CPU scoring and point awards remain closed pending completed eligibility/scoring checks and release approval.",
-      "blockers": [
-        "competitive_scoring_implementation_pending",
-        "independent_human_security_reviewer_pending"
-      ]
+      "summary": "Deterministic CPU competitive scoring is active under bootstrap_founder_governed for N03 v2 and O02 v1. Multi-org independent human reviewers are not yet registered."
     },
     "gpu_benchmarking": {
       "status": "disabled_by_policy",

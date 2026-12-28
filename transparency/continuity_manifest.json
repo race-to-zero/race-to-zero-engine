@@ -6,7 +6,7 @@
   "legacy_fallback_origins": [
     "https://race-to-zero.github.io/"
   ],
-  "updated_utc": "2026-12-28T22:00:25Z",
+  "updated_utc": "2026-12-28T23:08:52Z",
   "approved_repositories": [
     {
       "repo_slug": "race-to-zero/open-algorithm-agents",
@@ -52,9 +52,9 @@
   ],
   "signing_keys": {
     "keyring_path": "transparency/keys/keyring.json",
-    "keyring_sha256": "28728e58534280ef6f494901092436c231edd5bc1e4d6557d032a935844184b9",
+    "keyring_sha256": "f75a3738a1609275a5f1e2c6cba6acf6789ff835ec530cb7ee2de13f10f331fb",
     "recommended_algorithm": "hybrid-ed25519-ml-dsa-65",
-    "provisioned_key_count": 0,
+    "provisioned_key_count": 2,
     "key_rotation_history": []
   },
   "latest_checkpoint": {
@@ -74,7 +74,7 @@
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "14be72377ff40b9a0c9529d22f9602f12ed6538673b26407154db63953415f14"
+      "sha256": "bb87d519288427274436350feb3c3ead17c93ce086a2b04cab487277f14bdb65"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",
@@ -118,5 +118,5 @@
     "cannot_bypass_verification": true
   },
   "signatures": [],
-  "notes": "Unsigned genesis continuity manifest. Zero production signing keys are provisioned yet and all mirror/witness slots are honestly marked planned_unprovisioned with url=null and auto_trust_on_primary_outage=false. Do not fabricate signatures or advertise hypothetical mirror URLs."
+  "notes": "Unsigned genesis continuity manifest with 2 public CI verifier keys provisioned (Ed25519 + NIST FIPS 204 ML-DSA-65 for mandatory hybrid-ed25519-ml-dsa-65 receipts). All mirror/witness slots remain honestly marked planned_unprovisioned with url=null and auto_trust_on_primary_outage=false."
 }

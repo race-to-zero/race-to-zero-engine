@@ -116,13 +116,13 @@
       "name": "CuBeans",
       "url": "https://github.com/Chokyotager/CuBeans",
       "scope": "First place to look for reusable Bean specs and optimiser coverage.",
-      "revision_pin": "1e50b009b4e177789c77592bb48b115f80156b9e",
+      "revision_pin": "99bbba880dfc271e740c230f0dfe268a6eadc125",
       "revision_status": "pinned_sha_briefing_needs_checkout",
       "licence": "MIT (reported; direct LICENSE inspection required at pinned checkout)",
       "attribution_requirements": "Inspect and retain exact LICENSE text from Chokyotager/CuBeans checkout before importing any spec or code.",
       "redistribution_permission": "unverified_do_not_redistribute",
       "modification_permission": "unverified_do_not_modify_upstream",
-      "ai_training_or_optimisation_restrictions": "Pending direct LICENSE inspection at pinned commit 1e50b009b4e177789c77592bb48b115f80156b9e.",
+      "ai_training_or_optimisation_restrictions": "Pending direct LICENSE inspection at pinned commit 99bbba880dfc271e740c230f0dfe268a6eadc125 (includes PR #1 4b9441b0/9dfd6bf2 + dd25878a PT-EMC replica-exchange sign fix).",
       "production_clearance": "pending_upstream_review",
       "review_status": "briefing_pin_needs_direct_license_inspection",
       "supporting_evidence": [
@@ -864,7 +864,7 @@
     },
     {
       "name": "cubeans",
-      "version_or_pin": "0.1.0a1 (1e50b009b4e177789c77592bb48b115f80156b9e)",
+      "version_or_pin": "0.1.0a1 (99bbba880dfc271e740c230f0dfe268a6eadc125)",
       "licence": "MIT",
       "role": "Optional evolutionary schedule/kernel optimiser (not installed in CPU-only env)",
       "vendored": false,
@@ -977,6 +977,34 @@
       "origin": "Race to Zero original local tutorial (fixed 16x32 exact integer GEMV DAG)",
       "external_code_imported": false,
       "production_clearance": "cleared"
+    }
+  ],
+  "clean_room_self_contained_specs": [
+    {
+      "race_id": "N03",
+      "spec_version": 2,
+      "package_path": "challenges/N03/v2/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-28T22:45:00Z",
+      "notes": "Clean-room Apache-2.0 competitive N03 v2 specification and synthetic sparse block matrices (64x64, 256x256, 1024x1024); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "O02",
+      "spec_version": 1,
+      "package_path": "challenges/O02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-28T22:45:00Z",
+      "notes": "Clean-room Apache-2.0 competitive O02 v1 top-k comparator network specification (N=16/k=3, N=32/k=5, N=64/k=8); zero upstream code or data imported; zero gm reciprocity hold."
     }
   ],
   "coverage_summary": {

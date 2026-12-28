@@ -160,8 +160,8 @@ class TestClassicalBacklogAndAliases(unittest.TestCase):
             self.assertEqual(snap["classical_backlog"]["area_count"], 7)
             self.assertIn("G02", snap["family_aliases"]["aliases"])
             if mode == "production":
-                self.assertEqual(snap["open_races"], [])
-                self.assertTrue(snap["intake_paused"])
+                self.assertEqual(sorted(r["id"] for r in snap["open_races"]), ["N03", "O02"])
+                self.assertFalse(snap["intake_paused"])
 
 
 if __name__ == "__main__":

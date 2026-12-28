@@ -16,25 +16,25 @@
     "maturity_level (0..5) is strictly separate from operational activation_status (all 144 catalogue families remain 'draft').",
     "Level 2 requires validated on-disk reference.sbean + baseline.sbean; Level 3 requires on-disk contract.lean + checker.lean.",
     "backward_supported is true only when requires_backward is false or a verified package-level backward Lean proof exists (A01 stays false: tile_plan_only).",
-    "CuBeans pin 1e50b009b4e177789c77592bb48b115f80156b9e lists specs/attention/ (18) and specs/gemm/ (8); individual filenames need direct checkout verification."
+    "CuBeans pin 99bbba880dfc271e740c230f0dfe268a6eadc125 lists specs/attention/ (18) and specs/gemm/ (8); individual filenames need direct checkout verification."
   ],
   "summary": {
     "by_maturity_level": {
       "0": 129,
-      "1": 14,
+      "1": 12,
       "2": 0,
       "3": 1,
-      "4": 0,
+      "4": 2,
       "5": 0
     },
     "by_domain": {
       "general": {
         "total_families": 44,
         "level_0": 37,
-        "level_1": 7,
+        "level_1": 5,
         "level_2": 0,
         "level_3": 0,
-        "level_4": 0,
+        "level_4": 2,
         "level_5": 0
       },
       "ml": {
@@ -2552,13 +2552,11 @@
       "cost_independently_verifiable": true,
       "missing_primitives": [
         "reference.sbean",
-        "baseline.sbean",
-        "generalized_competitive_lean_checker",
-        "package_contract_and_checker_lean"
+        "baseline.sbean"
       ],
-      "maturity_level": 1,
-      "maturity_label": "SPECIFIED",
-      "activation_status": "draft",
+      "maturity_level": 4,
+      "maturity_label": "COMPETITION_READY",
+      "activation_status": "open",
       "notes": "RaceToZero.N03 covers 8-row N03-1 x-block-read tutorial; generalized sparse patterns and reordering write costs remain pending."
     },
     {
@@ -2692,9 +2690,9 @@
         "reference.sbean",
         "baseline.sbean"
       ],
-      "maturity_level": 1,
-      "maturity_label": "SPECIFIED",
-      "activation_status": "draft",
+      "maturity_level": 4,
+      "maturity_label": "COMPETITION_READY",
+      "activation_status": "open",
       "notes": ""
     },
     {

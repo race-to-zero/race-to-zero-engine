@@ -92,20 +92,29 @@ class TestCapabilities(unittest.TestCase):
         )
         self.assertEqual(cfg["public_notices"], dict(EXPECTED_PUBLIC_NOTICES))
         self.assertEqual(tuple(cfg["capabilities"].keys()), REQUIRED_CAPABILITIES)
-        self.assertEqual(cfg["capabilities"]["static_website_launch"]["status"], "awaiting_explicit_release_authorisation")
-        self.assertEqual(cfg["capabilities"]["cpu_discovery"]["status"], "available_locally")
-        self.assertEqual(cfg["capabilities"]["lean_verification"]["status"], "available_locally")
-        self.assertEqual(cfg["capabilities"]["cpu_proof_reproduction"]["status"], "available_locally")
-        self.assertEqual(cfg["capabilities"]["competitive_submission"]["status"], "awaiting_infrastructure")
-        self.assertEqual(cfg["capabilities"]["competitive_scoring"]["status"], "awaiting_implementation")
+        self.assertEqual(cfg["capabilities"]["static_website_launch"]["status"], "available_for_public_contribution")
+        self.assertEqual(cfg["capabilities"]["cpu_discovery"]["status"], "available_for_public_contribution")
+        self.assertEqual(cfg["capabilities"]["lean_verification"]["status"], "available_for_public_contribution")
+        self.assertEqual(cfg["capabilities"]["cpu_proof_reproduction"]["status"], "available_for_public_contribution")
+        self.assertEqual(cfg["capabilities"]["competitive_submission"]["status"], "available_for_public_contribution")
+        self.assertEqual(cfg["capabilities"]["competitive_scoring"]["status"], "available_for_public_contribution")
         self.assertEqual(cfg["capabilities"]["gpu_benchmarking"]["status"], "disabled_by_policy")
         self.assertFalse(cfg["capabilities"]["gpu_benchmarking"]["available_locally"])
         self.assertEqual(cfg["capabilities"]["optimiser_research"]["status"], "research_only")
         self.assertTrue(cfg["capabilities"]["optimiser_research"]["available_locally"])
         self.assertEqual(cfg["capabilities"]["autonomous_optimiser_promotion"]["status"], "disabled_by_policy")
         self.assertFalse(cfg["capabilities"]["autonomous_optimiser_promotion"]["available_locally"])
-        for name in REQUIRED_CAPABILITIES:
+        for name in ("gpu_benchmarking", "optimiser_research", "autonomous_optimiser_promotion"):
             self.assertFalse(cfg["capabilities"][name]["enabled_in_production"], name)
+        for name in (
+            "static_website_launch",
+            "cpu_discovery",
+            "lean_verification",
+            "cpu_proof_reproduction",
+            "competitive_submission",
+            "competitive_scoring",
+        ):
+            self.assertTrue(cfg["capabilities"][name]["enabled_in_production"], name)
 
     def test_fail_closed_on_missing_corrupt_unknown_or_contradictory_docs(self) -> None:
         cfg = load_capabilities()
@@ -142,10 +151,15 @@ class TestCapabilities(unittest.TestCase):
             assert_capability_enabled("gpu_benchmarking", context="local", doc=cfg)
         with self.assertRaises(CapabilityDisabledError):
             assert_capability_enabled("autonomous_optimiser_promotion", context="production", doc=cfg)
-        # Local CPU capabilities allowed locally, still blocked in production.
-        self.assertEqual(assert_capability_enabled("cpu_discovery", context="local", doc=cfg)["status"], "available_locally")
-        with self.assertRaises(CapabilityDisabledError):
-            assert_capability_enabled("cpu_discovery", context="production", doc=cfg)
+        # Stage 2 CPU discovery is active under bootstrap_founder_governed.
+        self.assertEqual(
+            assert_capability_enabled("cpu_discovery", context="local", doc=cfg)["status"],
+            "available_for_public_contribution",
+        )
+        self.assertEqual(
+            assert_capability_enabled("cpu_discovery", context="production", doc=cfg)["status"],
+            "available_for_public_contribution",
+        )
 
     def test_runtime_consistency_and_cli_check(self) -> None:
         report = assert_runtime_matches_capabilities()

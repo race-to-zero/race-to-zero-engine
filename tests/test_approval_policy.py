@@ -37,7 +37,11 @@ class TestApprovalPolicy(unittest.TestCase):
             expected_status = (
                 "disabled_by_policy"
                 if op == "approved_gpu_benchmarking"
-                else "disabled_pending_prerequisites"
+                else (
+                    "disabled_pending_prerequisites"
+                    if op == "optimiser_discovery"
+                    else "active_stage_2_bootstrap_founder_governed"
+                )
             )
             self.assertEqual(ops[op]["production_status"], expected_status, op)
             self.assertTrue(ops[op]["cannot_modify_trusted_software"])
@@ -61,14 +65,18 @@ class TestApprovalPolicy(unittest.TestCase):
         with self.assertRaises(ApprovalPolicyError):
             assert_operation_allowed("static_website_launch", actor_kind="human_maintainer", policy=pol)
 
-        # Routine automated lane allowed only as disabled data-only boundary.
+        # Routine automated lane remains data-only and cannot modify trusted software.
         for op in AUTOMATED_OPERATIONAL_OPERATIONS:
             r = assert_operation_allowed(op, actor_kind="automation", policy=pol)
             self.assertTrue(r["cannot_modify_trusted_software"])
             expected_status = (
                 "disabled_by_policy"
                 if op == "approved_gpu_benchmarking"
-                else "disabled_pending_prerequisites"
+                else (
+                    "disabled_pending_prerequisites"
+                    if op == "optimiser_discovery"
+                    else "active_stage_2_bootstrap_founder_governed"
+                )
             )
             self.assertEqual(r["production_status"], expected_status)
 

@@ -8,11 +8,11 @@ version = "v2"
 title = "Sparse matrix times vector (competitive v2)"
 domain = "general"
 family = "Numerical and scientific computing"
-activation_status = "draft"
-maturity_level = 3
-maturity_label = "FORMALISED"
+activation_status = "open"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).", "Upstream catalogue references ra/sc remain pending_upstream_review (N03 v2 matrices are 100% clean-room Apache-2.0 with zero imported external code/data)."]
+blockers = []
 
 [spec]
 task = "Reorder fixed sparse block rows across N03-1 (64x64), N03-2 (256x256), and N03-3 (1024x1024) to minimise total block transfers including permutation table and output restoration."

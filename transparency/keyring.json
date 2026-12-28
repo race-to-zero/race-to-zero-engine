@@ -1,0 +1,41 @@
+{
+  "schema_version": "rtz-keyring-v1",
+  "status": "active_ci_verifier_hybrid",
+  "recommended_algorithm": "hybrid-ed25519-ml-dsa-65",
+  "required_receipt_algorithm": "hybrid-ed25519-ml-dsa-65",
+  "supported_algorithms": [
+    "Ed25519",
+    "ML-DSA-65",
+    "hybrid-ed25519-ml-dsa-65"
+  ],
+  "algorithm_note": "Mandatory post-quantum hybrid signing: classical Ed25519 + NIST FIPS 204 ML-DSA-65 (both must verify). ML-DSA-65 requires OpenSSL >= 3.5. Note: NIST FIPS 203 ML-KEM is key encapsulation, NOT a digital signature algorithm.",
+  "note": "Public verification keys only. Corresponding secret signing material lives exclusively in race-to-zero/submissions GitHub Actions secrets (Job 2 publish-verified-result only) and was shredded locally. Zero secret signing material is ever committed.",
+  "keys": [
+    {
+      "key_id": "rtz-ci-verifier-ed25519-v1",
+      "algorithm": "Ed25519",
+      "roles": [
+        "verifier"
+      ],
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAuVhkqQbz4giAUrd8lQVN109Jh7Gtj8qIfX4/F78+pOU=\n-----END PUBLIC KEY-----\n",
+      "spki_bytes": 44,
+      "spki_sha256": "0cb5868e91dc4c9447703841f9468bdbc30097a5f08c471108e245c4d22c4428",
+      "status": "active",
+      "provisioned_utc": "2026-12-28T22:43:00Z",
+      "revoked_at_utc": null
+    },
+    {
+      "key_id": "rtz-ci-verifier-mldsa65-v1",
+      "algorithm": "ML-DSA-65",
+      "roles": [
+        "verifier"
+      ],
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\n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\nXJgWFURg\n-----END PUBLIC KEY-----\n",
+      "spki_bytes": 1974,
+      "spki_sha256": "747fbec306be4b5a3df33a9a1e86ffe192f61c4bbc2f2b31625cec1380f30fc6",
+      "status": "active",
+      "provisioned_utc": "2026-12-28T22:43:00Z",
+      "revoked_at_utc": null
+    }
+  ]
+}

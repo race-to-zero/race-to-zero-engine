@@ -341,7 +341,7 @@ class TestBeanAdapterAndPins(unittest.TestCase):
         self.assertEqual(pins["bean"]["license"], "MIT")
         self.assertEqual(pins["bean"]["verifier_mode"], "strict_v1")
         self.assertEqual(pins["bean"]["required_lean_toolchain"], "leanprover/lean4:v4.36.0")
-        self.assertEqual(pins["cubeans"]["commit"], "1e50b009b4e177789c77592bb48b115f80156b9e")
+        self.assertEqual(pins["cubeans"]["commit"], "99bbba880dfc271e740c230f0dfe268a6eadc125")
         self.assertEqual(pins["cubeans"]["pypi_package"], "cubeans")
         self.assertEqual(pins["cubeans"]["pypi_version"], "0.1.0a1")
         self.assertEqual(pins["cubeans"]["install_status"], "not_installed_cpu_only")

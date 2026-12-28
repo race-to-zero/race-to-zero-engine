@@ -195,7 +195,16 @@ def build_inventory(
         site_wf = {"repo": "race-to-zero.github.io", "present": False, "pins": [], "violations": []}
         node_inv = {"present": False, "status": "skipped_or_not_present"}
 
-    all_violations = list(eng_wf["violations"]) + list(site_wf["violations"])
+    submissions_root = repo_root.parent / "submissions"
+    if submissions_root.is_dir():
+        sub_wf = scan_workflow_action_pins(
+            submissions_root / ".github" / "workflows",
+            repo_label="submissions",
+        )
+    else:
+        sub_wf = {"repo": "submissions", "present": False, "pins": [], "violations": []}
+
+    all_violations = list(eng_wf["violations"]) + list(site_wf["violations"]) + list(sub_wf["violations"])
     return {
         "schema_version": "rtz-sbom-inventory-v1",
         "bean": {
@@ -236,7 +245,8 @@ def build_inventory(
         "github_actions": {
             "open_algorithm_agents": eng_wf,
             "race_to_zero_github_io": site_wf,
-            "total_pins": len(eng_wf["pins"]) + len(site_wf["pins"]),
+            "submissions": sub_wf,
+            "total_pins": len(eng_wf["pins"]) + len(site_wf["pins"]) + len(sub_wf["pins"]),
             "violations": all_violations,
         },
     }
@@ -451,6 +461,8 @@ def main(argv: list[str] | None = None) -> int:
         eng_count = len(inv["github_actions"]["open_algorithm_agents"]["pins"])
         site_sec = inv["github_actions"]["race_to_zero_github_io"]
         site_info = f"{len(site_sec['pins'])} site pins" if site_sec["present"] else "site absent"
+        sub_sec = inv["github_actions"]["submissions"]
+        sub_info = f" + {len(sub_sec['pins'])} submissions pins" if sub_sec["present"] else ""
         node_info = (
             f"node={inv['node']['node_engine']}"
             if inv["node"]["present"]
@@ -461,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(bean_req={inv['lean']['bean_strict_v1_required_toolchain']}), "
             f"bean={inv['bean']['pypi_version']}, "
             f"cubeans={inv['cubeans']['pypi_version']}, "
-            f"actions={eng_count} eng pins + {site_info} (0 unpinned), "
+            f"actions={eng_count} eng pins + {site_info}{sub_info} (0 unpinned), "
             f"{node_info}, gpu={inv['gpu_toolchains']['status']}"
         )
         return 0

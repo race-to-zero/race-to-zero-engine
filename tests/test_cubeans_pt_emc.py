@@ -220,6 +220,31 @@ class TestCuBeansAdapterAndLivePtemc(unittest.TestCase):
         self.assertIn("PTEMCSurrogateOptimizer", CUBEANS_API_NOTES["resolve_optimizer_none"])
         self.assertIn("-std=c++17", CUBEANS_API_NOTES["native_cpp_dispatch_flag"])
 
+    def test_gpu_discovery_has_no_hardcoded_datab_path_and_forwards_cubeans_root(self) -> None:
+        src = (Path(__file__).resolve().parent.parent / "search" / "gpu_discovery.py").read_text(encoding="utf-8")
+        self.assertNotIn("/datab/", src)
+
+        from search.gpu_discovery import run_experiment_b
+        import subprocess as _sp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_root = Path(tmp)
+            captured: dict[str, object] = {}
+
+            def _fake_run(cmd: object, env: dict[str, str] | None = None, **_kw: object) -> _sp.CompletedProcess[str]:
+                captured["env"] = dict(env or {})
+                return _sp.CompletedProcess(
+                    args=cmd,
+                    returncode=0,
+                    stdout='RTZ_EXP_B_JSON:{"evolve_bean_kernel_test":{"status":"unavailable"}}\n',
+                    stderr="",
+                )
+
+            with mock.patch("search.gpu_discovery.subprocess.run", side_effect=_fake_run):
+                res = run_experiment_b(cubeans_root=fake_root)
+            self.assertEqual(captured["env"]["CUBEANS_ROOT"], str(fake_root.resolve()))  # type: ignore[index]
+            self.assertEqual(res["result"]["evolve_bean_kernel_test"]["status"], "unavailable")
+
     def test_fail_closed_on_missing_or_mismatched_cubeans(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             probe = probe_cubeans_runtime(cubeans_root=Path(tmp))
@@ -313,6 +338,63 @@ class TestCuBeansAdapterAndLivePtemc(unittest.TestCase):
         self.assertEqual(cont_res["upstream_class"], "PTEMCSurrogateOptimizer")
         self.assertLess(cont_res["best_cost"], cont_res["baseline_cost"])
         self.assertGreater(cont_res["optimizer_stats"]["cma_updates"], 0)
+
+    def test_cubeans_pt_emc_replica_exchange_sign_regression(self) -> None:
+        probe = probe_cubeans_runtime()
+        if not probe["pt_emc_available"]:
+            self.skipTest("Pinned CuBeans unavailable in stdlib test interpreter")
+        syms = load_cubeans_optimizer_symbols()
+        ev_cls = syms["EvolutionSpace"]
+        out_cls = syms["CandidateOutcome"]
+        pt_cls = syms["PTEMCSurrogateOptimizer"]
+
+        # Mirrors upstream PR #1 (4b9441b0 / 9dfd6bf2): inverse temperatures 2 and 1;
+        # improving cold replica gives swap ratio 1/2 -> draw 0.25 swaps, draw 0.75 does not.
+        for draw, expected_swaps in ((0.25, 1), (0.75, 0)):
+            with self.subTest(draw=draw):
+                space = ev_cls(seeds=[1.0], fingerprint_fn=str, mutate_fn=lambda x, rng: 2.0)
+                opt = pt_cls(n_replicas=2, t_min=0.5, t_max=1.0).bind(space)
+                seed_cand, _ = opt.ask()
+                opt.tell(seed_cand, out_cls(str(seed_cand), fitness=seed_cand, error=0.0, trainable=True))
+                cand, _ = opt.ask_batch(1)[0]
+                with mock.patch.object(opt._rng, "random", return_value=draw):
+                    opt.tell(cand, out_cls(str(cand), fitness=cand, error=0.0, trainable=True))
+                self.assertEqual(opt.stats()["pt_swaps"], expected_swaps)
+
+    def test_local_parallel_tempering_replica_exchange_sign(self) -> None:
+        from optimisers.library import (
+            EvaluationFeedback,
+            EvaluationRequest,
+            ParallelTemperingOptimiser,
+            SearchSpace,
+        )
+
+        # Pure stdlib test covering optimisers/library.py ParallelTemperingOptimiser.
+        # Exact log acceptance for minimization: (1/T_i - 1/T_{i+1}) * (oi - oj).
+        sp = SearchSpace(space_type="continuous", dimension=1, bounds=((0.0, 10.0),))
+
+        # Case 1: cold replica (idx=0, T=0.5, beta=2) holds worse cost 2.0;
+        # hot replica (idx=1, T=1.0, beta=1) holds better cost 1.0 -> log_acc = +1.0 >= 0 (always swaps).
+        opt_up = ParallelTemperingOptimiser(sp, seed=0, num_replicas=2, t_min=0.5, t_max=1.0, swap_every=2)
+        opt_up._states = [[2.0], [1.0]]
+        opt_up._objs = [2.0, 1.0]
+        opt_up._step = 1
+        with mock.patch.object(opt_up._rng, "random", return_value=0.9999):
+            opt_up.tell([EvaluationRequest([2.0], tag="0")], [EvaluationFeedback(2.0, valid=True)])
+        self.assertEqual(opt_up._objs, [1.0, 2.0])
+        self.assertEqual(opt_up._states, [[1.0], [2.0]])
+
+        # Case 2: cold replica holds better cost 1.0; hot holds worse cost 2.0 -> log_acc = -1.0 (p = e^-1 ~ 0.3679).
+        for draw, should_swap in ((0.20, True), (0.60, False)):
+            with self.subTest(draw=draw):
+                opt_dn = ParallelTemperingOptimiser(sp, seed=0, num_replicas=2, t_min=0.5, t_max=1.0, swap_every=2)
+                opt_dn._states = [[1.0], [2.0]]
+                opt_dn._objs = [1.0, 2.0]
+                opt_dn._step = 1
+                with mock.patch.object(opt_dn._rng, "random", return_value=draw):
+                    opt_dn.tell([EvaluationRequest([1.0], tag="0")], [EvaluationFeedback(1.0, valid=True)])
+                expected_objs = [2.0, 1.0] if should_swap else [1.0, 2.0]
+                self.assertEqual(opt_dn._objs, expected_objs)
 
     def test_cuda_evaluators_match_cpu_exactly(self) -> None:
         if not _has_cuda_torch():

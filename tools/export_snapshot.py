@@ -442,6 +442,7 @@ def _build_draft_families(
     contracts_by_id: dict[str, dict[str, Any]] | None = None,
     coverage_by_id: dict[str, dict[str, Any]] | None = None,
     packages_by_id: dict[str, dict[str, Any]] | None = None,
+    open_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     contracts = contracts_by_id if contracts_by_id is not None else _load_contracts_map()
     if coverage_by_id is None:
@@ -449,10 +450,14 @@ def _build_draft_families(
     if packages_by_id is None:
         from challenges.packages import list_challenge_packages
 
-        packages_by_id = {
-            str(entry["race_id"]): entry for entry in list_challenge_packages()
-        }
+        packages_by_id = {}
+        for entry in list_challenge_packages():
+            rid = str(entry["race_id"])
+            prev = packages_by_id.get(rid)
+            if prev is None or str(entry["version"]) > str(prev["version"]):
+                packages_by_id[rid] = entry
 
+    eff_open_ids = open_ids or set()
     result: list[dict[str, Any]] = []
     for fam in raw_families:
         fam_id = fam["id"]
@@ -461,7 +466,9 @@ def _build_draft_families(
         if fam_id not in coverage_by_id:
             raise RuntimeError(f"Missing coverage row for family {fam_id!r}")
         cov = coverage_by_id[fam_id]
+        is_open = fam_id in eff_open_ids
         # Never activate a race by copying any truthy draft flag.
+        # Activation requires explicit package activation_status="open" + clean-room provenance clearance.
         result.append(
             {
                 "id": fam_id,
@@ -472,13 +479,13 @@ def _build_draft_families(
                 "task": fam["task"],
                 "required_result": fam["required_result"],
                 "proposed_work_unit": fam["proposed_work_unit"],
-                "publication": "draft",
-                "record_enabled": False,
+                "publication": "open" if is_open else "draft",
+                "record_enabled": bool(is_open),
                 "dispatch_enabled": False,
                 "domain": fam["domain"],
                 "reference_ids": list(fam.get("reference_ids", [])),
-                "status": "draft",
-                "blockers": _draft_blockers(fam),
+                "status": "open" if is_open else "draft",
+                "blockers": [] if is_open else _draft_blockers(fam),
                 "contract": contracts[fam_id],
                 "maturity_level": int(cov["maturity_level"]),
                 "maturity_label": str(cov["maturity_label"]),
@@ -487,6 +494,83 @@ def _build_draft_families(
             }
         )
     return result
+
+
+def _build_open_races_from_packages(
+    registry: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Construct verified Stage 2 open races exclusively from open, clean-room cleared packages."""
+    import tomllib
+    from challenges.provenance.validator import get_cleared_clean_room_specs
+
+    cleared = get_cleared_clean_room_specs()
+    fam_by_id = {f["id"]: f for f in registry["families"]}
+    open_races: list[dict[str, Any]] = []
+    open_versions: dict[str, int] = {}
+
+    for toml_path in sorted((REPO_ROOT / "challenges").glob("*/*/challenge.toml")):
+        meta = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+        if meta.get("activation_status") != "open":
+            continue
+        rid = str(meta["race_id"])
+        ver_str = str(meta["version"])
+        spec_ver = int(ver_str.lstrip("v"))
+        if (rid, spec_ver) not in cleared:
+            raise RuntimeError(
+                f"Refusing to open {rid} v{spec_ver}: missing cleared_clean_room_apache2 provenance entry"
+            )
+        cr = cleared[(rid, spec_ver)]
+        pkg_dir = toml_path.parent
+        fam = fam_by_id[rid]
+        baseline_doc = json.loads((pkg_dir / "baseline.json").read_text(encoding="utf-8"))
+        cases_doc = json.loads((pkg_dir / "cases.json").read_text(encoding="utf-8"))
+        snap_cases: list[dict[str, Any]] = []
+        for idx, c in enumerate(cases_doc["cases"]):
+            shape_raw = c.get("shape", {})
+            shape_obj: dict[str, int | float | str] = {}
+            if isinstance(shape_raw, dict):
+                for sk, sv in shape_raw.items():
+                    if isinstance(sv, (int, float, str)) and not isinstance(sv, bool):
+                        shape_obj[str(sk)] = sv
+                    else:
+                        shape_obj[str(sk)] = str(sv)
+            else:
+                shape_obj["value"] = str(shape_raw)
+            snap_cases.append(
+                {
+                    "case_id": str(c.get("case_id", f"{rid}-{idx + 1}")),
+                    "shape": shape_obj,
+                }
+            )
+        open_races.append(
+            {
+                "id": rid,
+                "spec_version": spec_ver,
+                "title": str(meta["title"]),
+                "family": str(fam["family"]),
+                "status": "open",
+                "summary": str(meta["spec"]["task"]),
+                "work_unit": str(meta["cost_metric"]["unit"]),
+                "baseline_cost": int(baseline_doc["total_cost"]),
+                "baseline_plan": {"role": "frozen_baseline", "cases": baseline_doc["cases"]},
+                "cases": snap_cases,
+                "precision": str(meta["numerical_contract"]["model"]),
+                "device_target": "CPU-only formal verification (Lean 4.14.0); GPU benchmarking disabled_by_policy",
+                "exclusions": [
+                    "Wall-clock latency and GPU timings are separate from formal work records.",
+                    "No external gm/upstream code or test data imported (clean-room Apache-2.0 spec).",
+                ],
+                "allowed_choices": str(meta["submission"]["rationale"]),
+                "prompt_mode_default": "text",
+                "agent_txt_path": f"/races/{rid}/agent.txt",
+                "record_enabled": True,
+                "dispatch_enabled": False,
+                "approved_at": str(cr["founder_activated_utc"]),
+                "approved_by": [f"@Chokyotager ({cr['founder_github_user_id']})"],
+            }
+        )
+        open_versions[rid] = spec_ver
+    return open_races, open_versions
 
 
 def _reference_optimisers_list() -> list[dict[str, Any]]:
@@ -843,11 +927,20 @@ def _build_community_block(
 def _enforce_publication_licence_gate(
     registry: dict[str, Any],
     open_races: list[dict[str, Any]],
+    *,
+    open_race_versions: dict[str, int] | None = None,
 ) -> None:
     """Fail closed if any published/open race cites `gm` or any non-cleared source."""
     from challenges.provenance.validator import assert_no_uncleared_sources_in_production
 
     open_ids = {str(r.get("id")) for r in open_races if isinstance(r, dict)}
+    versions = open_race_versions
+    if versions is None:
+        versions = {
+            str(r["id"]): int(r["spec_version"])
+            for r in open_races
+            if isinstance(r, dict) and isinstance(r.get("spec_version"), int)
+        }
     shadow_reg = dict(registry)
     shadow_families: list[dict[str, Any]] = []
     for fam in registry.get("families", []):
@@ -859,7 +952,10 @@ def _enforce_publication_licence_gate(
         else:
             shadow_families.append(fam)
     shadow_reg["families"] = shadow_families
-    assert_no_uncleared_sources_in_production(registry=shadow_reg)
+    assert_no_uncleared_sources_in_production(
+        registry=shadow_reg,
+        open_race_versions=versions,
+    )
 
 
 def _build_continuity_block(
@@ -999,33 +1095,41 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         raise RuntimeError(
             f"Snapshot agents key mismatch: {sorted(snapshot['agents'].keys())}"
         )
-    if snapshot["intake_paused"] is not True:
-        raise RuntimeError("Pilot snapshot must keep intake_paused=True")
     if snapshot["governance_mode"] not in ("bootstrap_founder_governed", "established_decentralised"):
         raise RuntimeError(f"Invalid governance_mode: {snapshot['governance_mode']!r}")
     if snapshot["target_governance_mode"] != "established_decentralised":
         raise RuntimeError(f"Invalid target_governance_mode: {snapshot['target_governance_mode']!r}")
     if snapshot["submissions_repo_url"] != SUBMISSIONS_REPO_URL:
         raise RuntimeError(f"Unexpected submissions_repo_url: {snapshot['submissions_repo_url']!r}")
-    if snapshot["activation_matrix_summary"]["activated_count"] != 0:
-        raise RuntimeError("Activation matrix summary must report 0 activated entries while paused")
     if expected_mode == "production":
         counts = snapshot["counts"]
-        if counts["open_races"] != 0 or counts["timing_only_races"] != 0:
-            raise RuntimeError("Production snapshot must have 0 open/timing-only races")
-        if counts["draft_families"] != 144 or counts["total_cases"] != 433 or counts["tutorials"] != 3:
+        open_count = len(snapshot["open_races"])
+        if snapshot["intake_paused"] is not (open_count == 0):
+            raise RuntimeError(
+                f"Production intake_paused ({snapshot['intake_paused']}) disagrees with open_races ({open_count})"
+            )
+        if snapshot["activation_matrix_summary"]["activated_count"] != open_count:
+            raise RuntimeError(
+                f"Activation matrix activated_count ({snapshot['activation_matrix_summary']['activated_count']}) "
+                f"must equal open_races count ({open_count})"
+            )
+        if counts["open_races"] != open_count or counts["timing_only_races"] != 0:
+            raise RuntimeError(f"Unexpected production open/timing-only counts: {counts}")
+        if counts["draft_families"] != (144 - open_count) or counts["total_cases"] != 433 or counts["tutorials"] != 3:
             raise RuntimeError(f"Unexpected production counts: {counts}")
         if counts["ml_families"] != 100 or counts["general_families"] != 44 or counts["collections"] != 20:
             raise RuntimeError(f"Unexpected production domain/collection counts: {counts}")
-        for key in ("open_races", "entries", "gpu_timings", "corrections", "log", "contributors", "handoffs"):
-            if snapshot[key] != []:
-                raise RuntimeError(f"Production snapshot field {key!r} must be empty []")
-        tp = snapshot["transparency"]
-        if tp["tree_size"] != 0 or tp["merkle_root_sha256"] != EMPTY_MERKLE_ROOT_SHA256 or tp["head_event_sha256"] is not None:
-            raise RuntimeError(f"Production genesis transparency block must be empty: {tp}")
-        ag = snapshot["agents"]
-        if ag["active_count"] != 0 or ag["registered_slots"] != 0 or ag["active_sessions"] != [] or ag["roster"] != []:
-            raise RuntimeError(f"Production agents block must have 0 active/registered slots: {ag}")
+        if open_count == 0:
+            for key in ("entries", "gpu_timings", "corrections", "log", "contributors", "handoffs"):
+                if snapshot[key] != []:
+                    raise RuntimeError(f"Production snapshot field {key!r} must be empty []")
+        if snapshot["entries"] == []:
+            tp = snapshot["transparency"]
+            if tp["tree_size"] != 0 or tp["merkle_root_sha256"] != EMPTY_MERKLE_ROOT_SHA256 or tp["head_event_sha256"] is not None:
+                raise RuntimeError(f"Production genesis transparency block must be empty: {tp}")
+            ag = snapshot["agents"]
+            if ag["active_count"] != 0 or ag["registered_slots"] != 0 or ag["active_sessions"] != [] or ag["roster"] != []:
+                raise RuntimeError(f"Production agents block must have 0 active/registered slots: {ag}")
 
 
 def build_production_snapshot(
@@ -1037,11 +1141,13 @@ def build_production_snapshot(
     verifier_keyring: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry if registry is not None else _load_verified_registry()
+    open_races, open_versions = _build_open_races_from_packages(reg)
+    _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
     events = load_events_jsonl(ledger_path) if ledger_path.exists() else []
-    if events:
+    if events and not open_races:
         raise RuntimeError(
             f"Refusing to emit production snapshot from non-empty ledger ({len(events)} events) "
-            "before competitive release gates are approved"
+            "while zero competitive races are open"
         )
     prod_replay = replay_events(events, mode="production", verifier_keyring=verifier_keyring)
     assert_replay_invariants(prod_replay)
@@ -1058,29 +1164,44 @@ def build_production_snapshot(
     )
     activation_matrix_summary = _build_activation_matrix_summary()
     tutorials = _order_tutorials(reg["tutorials"])
-    families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
-    open_races: list[dict[str, Any]] = []
-    snapshot: dict[str, Any] = {
-        "schema_version": SCHEMA_VERSION,
-        "fixture_mode": "production",
-        "generated_at": generated_at,
-        "intake_paused": True,
-        "intake_status_message": (
+    families = _build_draft_families(
+        reg["families"],
+        coverage_by_id=coverage_by_id,
+        open_ids=set(open_versions.keys()),
+    )
+    intake_paused = len(open_races) == 0
+    if intake_paused:
+        status_msg = (
             "Public competitive intake is paused while checkers, baselines, and "
             "isolated hardware reviews are completed. Browse all 144 draft challenges "
             "and plain-text agent.txt briefs without signing in; future public "
             "submissions use PRs to race-to-zero/submissions."
-        ),
+        )
+    else:
+        open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in open_races)
+        status_msg = (
+            f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
+            f"({open_labels}) under bootstrap_founder_governed via PRs to "
+            "race-to-zero/submissions with hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 "
+            "receipt verification. M03 remains closed pending gm legal review; "
+            "official GPU benchmarking and autonomous optimiser promotion remain disabled by policy."
+        )
+    snapshot: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "fixture_mode": "production",
+        "generated_at": generated_at,
+        "intake_paused": intake_paused,
+        "intake_status_message": status_msg,
         "counts": _compute_counts(families, tutorials, open_races),
         "tutorials": tutorials,
         "families": families,
         "references": dict(reg["references"]),
         "open_races": open_races,
-        "entries": [],
-        "gpu_timings": [],
-        "corrections": [],
-        "log": [],
-        "contributors": [],
+        "entries": list(prod_replay.entries) if events else [],
+        "gpu_timings": list(prod_replay.gpu_timings) if events else [],
+        "corrections": list(prod_replay.corrections) if events else [],
+        "log": list(prod_replay.log) if events else [],
+        "contributors": list(prod_replay.contributors) if events else [],
         "handoffs": [],
         "transparency": {
             "algorithm": "sha256",
@@ -1119,7 +1240,7 @@ def build_production_snapshot(
         "activation_matrix_summary": activation_matrix_summary,
         "capabilities": capabilities_doc,
     }
-    _enforce_publication_licence_gate(reg, open_races)
+    _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
     return snapshot
