@@ -613,11 +613,16 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertFalse(timings["fix-tim-005"]["checks_passed"])
         self.assertEqual(by_id["fix-ent-005"]["decision"], "accepted_record")
 
-        # Withdrawal reverses fix-ent-006 record + points, flags descendant fix-ent-007!
+        # Withdrawal reverses fix-ent-006 record + points, suspends descendant fix-ent-007!
         self.assertEqual(by_id["fix-ent-006"]["decision"], "withdrawn")
         self.assertEqual(by_id["fix-ent-006"]["status"], "withdrawn")
         self.assertIn("fix-ent-007", res.descendants_needing_recheck)
         self.assertIn("parent_withdrawn_recheck", by_id["fix-ent-007"]["pending_checks"])
+        self.assertEqual(by_id["fix-ent-007"]["status"], "suspended")
+        self.assertEqual(res.incumbents[("A01", 1)]["entry_id"], "fix-ent-005")
+        fix7_awards = [a for a in res.awards if a["entry_id"] == "fix-ent-007" and a["kind"] == "proved_step"]
+        self.assertEqual(len(fix7_awards), 1)
+        self.assertEqual(fix7_awards[0]["status"], "frozen")
 
         # Active points: demo-alice = 100 (batch-fix-1) + 100 (fix-ent-005) = 200 (fix-ent-006 reversed).
         self.assertEqual(contribs["900001"]["total_points"], 200)
@@ -625,8 +630,8 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(len(reversed_alice), 1)
         self.assertEqual(reversed_alice[0]["entry_id"], "fix-ent-006")
 
-        # demo-bob = 10 (repro) + 25 (assist) + 100 (fix-ent-007) + 50 (confirmed bug) = 185.
-        self.assertEqual(contribs["900002"]["total_points"], 185)
+        # demo-bob = 10 (repro) + 25 (assist) + 50 (confirmed bug) = 85 (fix-ent-007 frozen pending recheck).
+        self.assertEqual(contribs["900002"]["total_points"], 85)
         self.assertEqual(contribs["900002"]["confirmed_bugs"], 1)
 
     def test_self_replication_and_circular_assist_blocked(self) -> None:
@@ -762,7 +767,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(before.incumbents[("A01", 1)]["entry_id"], "e1")
         self.assertEqual({c["owner_id"]: c["total_points"] for c in before.contributors}, {"1": 100, "2": 0})
 
-        # Withdraw e1 and reinstate e2: e2 (90 < 100) now earns the record and 100 pts on replay!
+        # Withdraw e1 and reinstate e2 without parent_recheck_cleared: e2 stays suspended & frozen!
         events.extend([
             {
                 "event_id": "w1", "type": "entry_withdrawn", "correction_id": "c2", "entry_id": "e1",
@@ -771,10 +776,24 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             },
             {
                 "event_id": "ri1", "type": "entry_reinstated", "correction_id": "c3", "entry_id": "e2",
-                "race_id": "A01", "spec_version": 1, "summary": "ok", "changed_assumption": "cleared",
+                "race_id": "A01", "spec_version": 1, "summary": "unrelated dispute closed", "changed_assumption": "check",
                 "recorded_at": "2026-12-28T10:05:00Z",
             },
         ])
+        frozen_after = replay_events(events)
+        self.assertNotIn(("A01", 1), frozen_after.incumbents)
+        self.assertEqual({c["owner_id"]: c["total_points"] for c in frozen_after.contributors}, {"1": 0, "2": 0})
+        self.assertIn("e2", frozen_after.descendants_needing_recheck)
+        e2_frozen = next(e for e in frozen_after.entries if e["id"] == "e2")
+        self.assertEqual(e2_frozen["status"], "suspended")
+
+        # Explicit parent_recheck_cleared=True after withdrawal clears e2 and recomputes incumbent (90, 100 pts)!
+        events.append({
+            "event_id": "ri2", "type": "entry_reinstated", "correction_id": "c4", "entry_id": "e2",
+            "race_id": "A01", "spec_version": 1, "summary": "rechecked after parent withdrawal",
+            "changed_assumption": "cleared", "parent_recheck_cleared": True,
+            "recorded_at": "2026-12-28T10:06:00Z",
+        })
         after = replay_events(events)
         self.assertEqual(after.incumbents[("A01", 1)]["entry_id"], "e2")
         self.assertEqual(after.incumbents[("A01", 1)]["work_cost"], 90)

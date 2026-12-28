@@ -52,13 +52,14 @@
         "stage_0_policy_mode": {
           "type": "string",
           "enum": [
+            "bootstrap_founder_only",
             "bootstrap_founder_plus_security",
             "multi_maintainer_quorum"
           ]
         },
         "min_distinct_orgs": {
           "type": "integer",
-          "minimum": 2
+          "minimum": 1
         },
         "ai_or_bot_allowed": {
           "type": "boolean",
@@ -76,7 +77,32 @@
           "type": "boolean",
           "const": false
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "stage_0_policy_mode": {
+                "enum": [
+                  "bootstrap_founder_plus_security",
+                  "multi_maintainer_quorum"
+                ]
+              }
+            },
+            "required": [
+              "stage_0_policy_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min_distinct_orgs": {
+                "type": "integer",
+                "minimum": 2
+              }
+            }
+          }
+        }
+      ]
     },
     "reviewers": {
       "type": "array",

@@ -73,6 +73,7 @@
     "policy_mode": {
       "type": "string",
       "enum": [
+        "bootstrap_founder_only",
         "bootstrap_founder_plus_security",
         "multi_maintainer_quorum"
       ]
@@ -96,7 +97,7 @@
     },
     "authorized_human_reviewers": {
       "type": "array",
-      "minItems": 2,
+      "minItems": 1,
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/human_reviewer"
@@ -116,6 +117,31 @@
       "maxLength": 500
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "policy_mode": {
+            "enum": [
+              "bootstrap_founder_plus_security",
+              "multi_maintainer_quorum"
+            ]
+          }
+        },
+        "required": [
+          "policy_mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "authorized_human_reviewers": {
+            "type": "array",
+            "minItems": 2
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "sha40_hex": {
       "type": "string",

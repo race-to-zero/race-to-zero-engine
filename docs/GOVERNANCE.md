@@ -41,7 +41,36 @@ Never collapse these five roles into a single account, workflow, or key:
 
 ---
 
-## 3. Founder-disappearance continuity test & recovery plan
+## 3. Operation Approval Matrix (`security/approval_policy.json`, `rtz-approval-policy-v1`)
+
+| Operation | Human approval | Current posture & constraint |
+|---|---|---|
+| `Static website launch` | **Founder only, initially** | `bootstrap_founder_only` strictly on `stage_0_static_website`: `intake_status` `paused`, `open_races=[]`, two-commit `A != B`, no PR-author/dispatcher self-approval; **graduates to `multi_maintainer_quorum`** |
+| `Routine website updates` | **Automated** *(target lane)* | Validated snapshot/data only (`cannot_modify_trusted_software: true`); `disabled_pending_prerequisites` |
+| `.sbean submissions` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `Formal verification` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `Leaderboard and points` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `Approved GPU benchmarking` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `Optimiser discovery` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `Changes to verification logic` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `Changes to sandbox isolation` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `Changes to deployment permissions` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `Changes to governance or trust roots` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+
+### Outstanding infrastructure *(honest current state)*
+
+| Item | Status |
+|---|---|
+| Independent human security reviewer | **None** |
+| Mandatory Lean and cross-repo branch checks | **Missing** |
+| GitHub Discussions | **Disabled** |
+| Independent recovery mirrors | **0 provisioned** |
+| Offline recovery | **1/5 tiers operational locally** |
+| Benchmark licence clearance | **8 families pending legal review** (`gm`) |
+
+---
+
+## 4. Founder-disappearance continuity test & recovery plan
 
 Ask this test question before every major milestone: **“If the founder disappeared tomorrow with zero notice, could the community keep verifying past records, pause unsafe paths, fork cleanly, and rebuild the entire site?”**
 

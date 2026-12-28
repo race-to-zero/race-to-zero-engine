@@ -4,7 +4,10 @@
 
 This guide connects Race to Zero's continuity, succession, offline reconstruction, mirror/witness, and licence-provenance controls. It distinguishes what is **operational** today, what is **simulated**, and what remains **unprovisioned**.
 
-**Current verified baseline:** `open-algorithm-agents` HEAD **`a5dda95`** (CI run **`52353101139`**, all **4/4** jobs `success` including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD **`e76733f`** (CI run **`52352848206`**, `success`). Canonical production origin is `https://racetozero.dev/` (`public/CNAME` remains absent pending DNS/TLS/Stage 0 approval).
+**Current verified baseline:** `open-algorithm-agents` HEAD **`d86072d`** (CI run **`52358319546`**, all **4/4** jobs `success` including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD **`59c2404`** (CI run **`52358048346`**, `success`). Canonical production origin is `https://racetozero.dev/` (`public/CNAME` remains absent pending DNS/TLS/Stage 0 approval).
+
+### Outstanding infrastructure (`security/approval_policy.json`)
+- **Independent human security reviewer:** None · **Mandatory Lean and cross-repo branch checks:** Missing · **GitHub Discussions:** Disabled · **Independent recovery mirrors:** 0 provisioned · **Offline recovery:** 1/5 tiers operational locally · **Benchmark licence clearance:** 8 families pending legal review (`gm`). See [`docs/GOVERNANCE.md`](GOVERNANCE.md) for the full 11-row Operation Approval Matrix (`rtz-approval-policy-v1`).
 
 ---
 

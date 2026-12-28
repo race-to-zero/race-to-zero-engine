@@ -745,6 +745,126 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertEqual(res_rev["decision"], "BLOCKED")
         self.assertTrue(any("reviewer_revoked_in_registry:sec-human-alice" in b for b in res_rev["blockers"]))
 
+    def test_bootstrap_founder_only_and_approval_policy_matrix(self) -> None:
+        from challenges.registry.validator import ValidationError, validate_against_schema
+
+        schemas_dir = Path(__file__).resolve().parent.parent / "challenges" / "schemas"
+        pol_path = Path(__file__).resolve().parent.parent / "security" / "approval_policy.json"
+        policy = json.loads(pol_path.read_text(encoding="utf-8"))
+        ops = policy["operations"]
+        self.assertEqual(len(ops), 11)
+        self.assertEqual(ops["static_website_launch"]["human_approval"], "founder_only_initially")
+        self.assertEqual(ops["static_website_launch"]["graduates_to"], "multi_maintainer_quorum")
+        for auto_op in (
+            "routine_website_updates",
+            "sbean_submissions",
+            "formal_verification",
+            "leaderboard_and_points",
+            "approved_gpu_benchmarking",
+            "optimiser_discovery",
+        ):
+            self.assertEqual(ops[auto_op]["human_approval"], "automated", auto_op)
+            self.assertEqual(ops[auto_op]["production_status"], "disabled_pending_prerequisites", auto_op)
+            self.assertTrue(ops[auto_op]["cannot_modify_trusted_software"], auto_op)
+        for prot_op in (
+            "changes_to_verification_logic",
+            "changes_to_sandbox_isolation",
+            "changes_to_deployment_permissions",
+            "changes_to_governance_or_trust_roots",
+        ):
+            self.assertEqual(ops[prot_op]["human_approval"], "required", prot_op)
+            self.assertTrue(ops[prot_op]["cannot_be_automated"], prot_op)
+            self.assertTrue(ops[prot_op]["requires_multi_maintainer_target"], prot_op)
+
+        # Schema if/then still forces min_distinct_orgs >= 2 and minItems >= 2 for non-bootstrap modes.
+        rr_schema = json.loads((schemas_dir / "reviewer-registry.schema.json").read_text(encoding="utf-8"))
+        dec_schema = json.loads((schemas_dir / "release-decision.schema.json").read_text(encoding="utf-8"))
+        bad_rr = _sample_registry(policy_mode="bootstrap_founder_plus_security")
+        bad_rr["governance_policy"]["min_distinct_orgs"] = 1  # type: ignore[index]
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_rr, rr_schema)
+        base = _build_baseline_fixture()
+        bad_dec = copy.deepcopy(base["decision"])
+        bad_dec["authorized_human_reviewers"] = bad_dec["authorized_human_reviewers"][:1]
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_dec, dec_schema)
+
+        # Helper building valid bootstrap_founder_only fixture.
+        def _bf_fix() -> dict[str, object]:
+            f = copy.deepcopy(base)
+            reg = _sample_registry(policy_mode="bootstrap_founder_only", include_alice=False)
+            reg["governance_policy"]["min_distinct_orgs"] = 1  # type: ignore[index]
+            f["decision"]["policy_mode"] = "bootstrap_founder_only"  # type: ignore[index]
+            f["decision"]["authorized_human_reviewers"] = [  # type: ignore[index]
+                {"github_login": "founder-human-bob", "github_user_id": 1002, "org_id": "org-founder"}
+            ]
+            f["github_reviews"] = [r for r in f["github_reviews"] if r["user"]["id"] == 1002]  # type: ignore[index]
+            _rebind_fix_registry(f, reg)
+            return f
+
+        def _eval(f: dict[str, object], stage: str = "stage_0_static_website") -> dict[str, object]:
+            return evaluate_release_readiness(
+                stage,
+                decision=f["decision"],  # type: ignore[arg-type]
+                github_pr=f["github_pr"],  # type: ignore[arg-type]
+                github_reviews=f["github_reviews"],  # type: ignore[arg-type]
+                test_evidence=f["test_evidence"],  # type: ignore[arg-type]
+                artifact_manifest=f["artifact_manifest"],  # type: ignore[arg-type]
+                artifact_evidence=f["artifact_evidence"],  # type: ignore[arg-type]
+                reviewer_registry=f["reviewer_registry"],  # type: ignore[arg-type]
+                snapshot_bytes=f["snapshot_bytes"],  # type: ignore[arg-type]
+                artifact_tar_bytes=f["artifact_tar_bytes"],  # type: ignore[arg-type]
+                dispatcher_login=f["dispatcher_login"],  # type: ignore[arg-type]
+                now_utc="2026-12-28T15:30:00Z",
+            )
+
+        ok = _eval(_bf_fix())
+        self.assertEqual(ok["decision"], "PASS", ok["blockers"])
+
+        # Blocked on Stages 1–4.
+        for st in STAGES[1:]:
+            f_st = _bf_fix()
+            f_st["decision"]["stage"] = st  # type: ignore[index]
+            r_st = _eval(f_st, stage=st)
+            self.assertEqual(r_st["decision"], "BLOCKED", st)
+            self.assertIn(f"bootstrap_founder_only_forbidden_for_stage:{st}", r_st["blockers"])
+
+        # Blocked on intake_status="open".
+        f_open = _bf_fix()
+        f_open["decision"]["intake_status"] = "open"  # type: ignore[index]
+        r_open = _eval(f_open)
+        self.assertEqual(r_open["decision"], "BLOCKED")
+        self.assertIn("bootstrap_founder_only_requires_paused_intake", r_open["blockers"])
+
+        # Blocked on non-empty open_races.
+        f_races = _bf_fix()
+        snap = json.loads(f_races["snapshot_bytes"].decode("utf-8"))  # type: ignore[union-attr]
+        snap["open_races"] = ["N03"]
+        snap_b = _canon_bytes(snap)
+        snap_sha = hashlib.sha256(snap_b).hexdigest()
+        f_races["snapshot_bytes"] = snap_b
+        f_races["decision"]["snapshot_sha256"] = snap_sha  # type: ignore[index]
+        f_races["artifact_evidence"]["snapshot_sha256"] = snap_sha  # type: ignore[index]
+        f_races["test_evidence"]["snapshot_sha256"] = snap_sha  # type: ignore[index]
+        f_races["decision"]["test_evidence_sha256"] = hashlib.sha256(_canon_bytes(f_races["test_evidence"])).hexdigest()  # type: ignore[index]
+        f_races["decision"]["artifact_evidence_sha256"] = hashlib.sha256(_canon_bytes(f_races["artifact_evidence"])).hexdigest()  # type: ignore[index]
+        r_races = _eval(f_races)
+        self.assertEqual(r_races["decision"], "BLOCKED")
+        self.assertIn("bootstrap_founder_only_requires_no_open_races", r_races["blockers"])
+
+        # Blocked on PR author self-approval and dispatcher self-approval.
+        f_self = _bf_fix()
+        f_self["github_pr"]["user"] = {"login": "founder-human-bob", "id": 1002, "type": "User"}  # type: ignore[index]
+        r_self = _eval(f_self)
+        self.assertEqual(r_self["decision"], "BLOCKED")
+        self.assertTrue(any(x["reason"] == "pr_author_self_approval" for x in r_self["github_approval_audit"]["rejected_reviews"]))  # type: ignore[index]
+
+        f_disp = _bf_fix()
+        f_disp["dispatcher_login"] = "founder-human-bob"
+        r_disp = _eval(f_disp)
+        self.assertEqual(r_disp["decision"], "BLOCKED")
+        self.assertTrue(any(x["reason"] == "dispatcher_self_approval" for x in r_disp["github_approval_audit"]["rejected_reviews"]))  # type: ignore[index]
+
     def test_audit_current_repo_gates_runs_real_behavioural_probes(self) -> None:
         audit = audit_current_repo_gates()
         obs = audit["observations"]
@@ -764,7 +884,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "present": True,
                 "schema_valid": True,
-                "policy_mode": "bootstrap_founder_plus_security",
+                "policy_mode": "bootstrap_founder_only",
                 "active_reviewers": 1,
                 "founders_count": 1,
                 "security_reviewers_count": 0,

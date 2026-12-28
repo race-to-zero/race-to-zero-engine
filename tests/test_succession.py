@@ -70,7 +70,7 @@ class TestSuccessionGovernance(unittest.TestCase):
     def test_bootstrap_registry_assessed_honestly(self) -> None:
         live = json.loads((REPO_ROOT / "security" / "reviewers.json").read_text(encoding="utf-8"))
         mat = evaluate_registry_maturity(live, now_utc="2026-12-28T17:40:00Z")
-        self.assertEqual(mat["policy_mode"], "bootstrap_founder_plus_security")
+        self.assertEqual(mat["policy_mode"], "bootstrap_founder_only")
         self.assertFalse(mat["meets_target_multi_maintainer"])
         self.assertEqual(mat["steward_count"], 1)
         self.assertEqual(mat["independent_security_reviewers"], 0)

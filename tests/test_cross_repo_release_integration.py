@@ -122,12 +122,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 self.fail(msg)
             self.skipTest(msg)
 
-    def test_python_evaluates_all_26_corpus_cases(self) -> None:
+    def test_python_evaluates_all_28_corpus_cases(self) -> None:
         manifest = _load_corpus_manifest()
         cases = manifest["cases"]
         self.assertEqual(manifest["schema_version"], "rtz-release-corpus-v1")
-        self.assertEqual(manifest["case_count"], 26)
-        self.assertEqual(len(cases), 26)  # type: ignore[arg-type]
+        self.assertEqual(manifest["case_count"], 28)
+        self.assertEqual(len(cases), 28)  # type: ignore[arg-type]
 
         for case in cases:  # type: ignore[union-attr]
             res = _eval_case_python(case)
@@ -147,13 +147,14 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 )
                 self.assertIn(reason_sub, haystack, f"{cid}: missing {reason_sub!r} in {haystack}")
 
-    def test_node_verifier_matches_python_on_all_26_corpus_cases(self) -> None:
+    def test_node_verifier_matches_python_on_all_28_corpus_cases(self) -> None:
         self._ensure_cross_repo_ready(need_npm=False)
         supports_registry = _node_supports_reviewer_registry()
         supports_cur_gov = "--current-governance-registry" in NODE_VERIFIER.read_text(encoding="utf-8")
+        supports_bf_only = "bootstrap_founder_only" in NODE_VERIFIER.read_text(encoding="utf-8")
 
         manifest = _load_corpus_manifest()
-        self.assertEqual(len(manifest["cases"]), 26)  # type: ignore[arg-type]
+        self.assertEqual(len(manifest["cases"]), 28)  # type: ignore[arg-type]
         mismatches: list[str] = []
         pending_registry_parity: list[str] = []
 
@@ -198,6 +199,11 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 }:
                     pending_registry_parity.append(msg)
                 elif not supports_cur_gov and case["case_id"] == "25_revoked_in_current_governance":
+                    pending_registry_parity.append(msg)
+                elif not supports_bf_only and case["case_id"] in {
+                    "27_bootstrap_founder_only_stage0_valid",
+                    "28_bootstrap_founder_only_missing_founder",
+                }:
                     pending_registry_parity.append(msg)
                 else:
                     mismatches.append(msg)

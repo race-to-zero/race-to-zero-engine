@@ -55,7 +55,11 @@ REVIEWER_REGISTRY_SCHEMA_VERSION = "rtz-reviewer-registry-v1"
 TRUSTED_ENG_REPO = "race-to-zero/open-algorithm-agents"
 TRUSTED_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
 ALLOWED_REGISTRY_SOURCES: frozenset[str] = frozenset({"trusted_eng_repo", "governed_registry"})
-POLICY_MODES: tuple[str, ...] = ("bootstrap_founder_plus_security", "multi_maintainer_quorum")
+POLICY_MODES: tuple[str, ...] = (
+    "bootstrap_founder_only",
+    "bootstrap_founder_plus_security",
+    "multi_maintainer_quorum",
+)
 STAGE_0_REQUIRED_TEST_CHECKS: tuple[str, ...] = (
     "verify_dist_clean",
     "zero_practice_routes",
@@ -695,8 +699,13 @@ def verify_github_approval_evidence(
     # Roles, org_id, and operator_id are taken exclusively from the trusted reviewer_registry.
     auth_map: dict[tuple[str, int], dict[str, Any]] = {}
     raw_auth = decision.get("authorized_human_reviewers")
-    if not isinstance(raw_auth, Sequence) or isinstance(raw_auth, (str, bytes)) or len(raw_auth) < 2:
-        blockers.append("insufficient_authorized_human_reviewers_min_2")
+    min_auth_reviewers = 1 if dec_policy_mode == "bootstrap_founder_only" else 2
+    if not isinstance(raw_auth, Sequence) or isinstance(raw_auth, (str, bytes)) or len(raw_auth) < min_auth_reviewers:
+        blockers.append(
+            "insufficient_authorized_human_reviewers_min_1"
+            if min_auth_reviewers == 1
+            else "insufficient_authorized_human_reviewers_min_2"
+        )
     else:
         for idx, entry in enumerate(raw_auth):
             if not isinstance(entry, Mapping):
@@ -842,7 +851,22 @@ def verify_github_approval_evidence(
     if not qualifying_reviewers:
         blockers.append("no_valid_github_human_approvals")
 
-    if effective_mode == "bootstrap_founder_plus_security":
+    if effective_mode == "bootstrap_founder_only":
+        if decision.get("stage") != "stage_0_static_website":
+            blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{decision.get('stage')}")
+        if decision.get("intake_status") != "paused":
+            blockers.append("bootstrap_founder_only_requires_paused_intake")
+        founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
+        if not founders:
+            blockers.append("missing_required_role:founder")
+            blockers.append("bootstrap_founder_only_not_satisfied")
+        elif (
+            decision.get("stage") == "stage_0_static_website"
+            and decision.get("intake_status") == "paused"
+        ):
+            security_approver_approved = True
+            founder_approved = True
+    elif effective_mode == "bootstrap_founder_plus_security":
         founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
         sec_revs = [r for r in qualifying_reviewers if "security_reviewer" in r["roles"]]
         has_distinct_pair = any(
@@ -1491,6 +1515,13 @@ def evaluate_release_readiness(
                 binding_blockers.append("stage_0_snapshot_open_races_must_be_empty")
             if snap_obj.get("fixture_mode") != "production":
                 binding_blockers.append("stage_0_snapshot_fixture_mode_must_be_production")
+    if isinstance(decision, Mapping) and decision.get("policy_mode") == "bootstrap_founder_only":
+        if stage != "stage_0_static_website":
+            binding_blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{stage}")
+        if decision.get("intake_status") != "paused":
+            binding_blockers.append("bootstrap_founder_only_requires_paused_intake")
+        if not isinstance(snap_obj, Mapping) or snap_obj.get("open_races") != []:
+            binding_blockers.append("bootstrap_founder_only_requires_no_open_races")
 
     merged_checks = dict(te_checks) if te_ok else {}
     merged_checks["artifact_digest_bound_and_attested"] = bool(

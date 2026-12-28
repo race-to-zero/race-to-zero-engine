@@ -19,6 +19,7 @@ from tools.scoring import (
     POINTS_CONFIRMED_BUG,
     POINTS_PROVED_STEP,
     POINTS_REPRODUCTION,
+    ScoringError,
     evaluate_award_eligibility,
     replay_events,
 )
@@ -356,6 +357,218 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
             self.assertEqual(r.awards, baseline.awards)
             self.assertEqual(r.entries, baseline.entries)
             self.assertEqual(r.incumbents, baseline.incumbents)
+
+    def test_strict_boolean_evidence_rejects_all_non_bool_values(self) -> None:
+        bad_values = ("false", "true", 1, 0, ["no"], {})
+
+        # race_registered rejects non-bool timing_only / require_backward with ScoringError.
+        for field_name in ("timing_only", "require_backward"):
+            for bad in bad_values:
+                ev = _race_ev("M03")
+                ev[field_name] = bad
+                with self.assertRaises(ScoringError, msg=f"{field_name}={bad!r}"):
+                    replay_events([ev])
+
+        # plan_evaluated rejects non-bool scientific/evidence fields (fail closed -> 0/0/0 pts).
+        for field_name in (
+            "proof_verified",
+            "backward_verified",
+            "precision_matched",
+            "all_cases_present",
+            "zero_threshold_valid",
+            "had_prior_record",
+            "is_fixture",
+        ):
+            for idx, bad in enumerate(bad_values):
+                evs = _bundle(f"nb-{field_name}-{idx}", proof_verified=True)
+                evs[1][field_name] = bad
+                res = replay_events(evs)
+                self.assertEqual(res.entries[0]["decision"], "rejected", f"{field_name}={bad!r}")
+                self.assertEqual(sum(c["total_points"] for c in res.contributors), 0, f"{field_name}={bad!r}")
+
+        # assist/repro/bug own evidence rejects non-bool values.
+        for bad in bad_values:
+            r_doc = replay_events(_bundle("doc", proof_verified=True, assist_extra={"documented": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_doc.blocked_events)["doc-assist"],
+                             "non_boolean_evidence:documented")
+
+            r_hw = replay_events(_bundle("hw", proof_verified=True, repro_extra={"matching_hardware": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_hw.blocked_events)["hw-repro"],
+                             "non_boolean_evidence:matching_hardware")
+
+            r_rv = replay_events(_bundle("rv", proof_verified=True, repro_extra={"reproduction_verified": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_rv.blocked_events)["rv-repro"],
+                             "non_boolean_evidence:reproduction_verified")
+
+            r_cp = replay_events(_bundle("cp", proof_verified=True, repro_extra={"checks_passed": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_cp.blocked_events)["cp-repro"],
+                             "non_boolean_evidence:checks_passed")
+
+            r_pr = replay_events(_bundle("pr", proof_verified=True, repro_extra={"reproduction_kind": "formal_proof", "proof_replayed": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_pr.blocked_events)["pr-repro"],
+                             "non_boolean_evidence:proof_replayed")
+
+            r_cf = replay_events(_bundle("cf", proof_verified=True, bug_extra={"confirmed": bad}))
+            self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_cf.blocked_events)["cf-bug"],
+                             "non_boolean_evidence:confirmed")
+
+        # gpu_timing_recorded rejects non-bool checks_passed / omitted_slow_case / zero_threshold_valid.
+        for field_name in ("checks_passed", "omitted_slow_case", "zero_threshold_valid"):
+            for bad in bad_values:
+                tev = {
+                    "event_id": "t1", "type": "gpu_timing_recorded", "timing_id": "TIM-1",
+                    "entry_id": "ok-E1", "race_id": "M03", "spec_version": 1,
+                    "device": "H100", "precision": "int", "workload_summary": "w",
+                    "operator_id": "op-a", "checks_passed": True, "median_ratio": 1.5,
+                    "recorded_at": "2026-12-28T16:10:00Z",
+                }
+                tev[field_name] = bad
+                res = replay_events(_bundle("ok", proof_verified=True) + [tev])
+                self.assertFalse(res.gpu_timings[0]["checks_passed"], f"timing {field_name}={bad!r}")
+                self.assertIsNone(res.gpu_timings[0]["median_ratio"])
+
+    def test_multi_hop_withdrawn_descendants_suspended_and_frozen(self) -> None:
+        events = [
+            _race_ev("M03", baseline_cost=100),
+            # Valid root incumbent E0 (cost 80).
+            {
+                "event_id": "p0", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:00Z",
+                "entry_id": "E0", "race_id": "M03", "spec_version": 1,
+                "owner_id": 10, "owner_handle": "valid_root", "proof_verified": True,
+                "work_cost": 80, "plan_digest": "0" * 64,
+            },
+            # Chain: E1 (withdrawn, 70) -> E2 (child, 60) -> E3 (grandchild, 50, batched).
+            {
+                "event_id": "p1", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:02:00Z",
+                "entry_id": "E1", "race_id": "M03", "spec_version": 1,
+                "owner_id": 11, "owner_handle": "bad_parent", "proof_verified": True,
+                "work_cost": 70, "plan_digest": "1" * 64,
+            },
+            {
+                "event_id": "p2", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:03:00Z",
+                "entry_id": "E2", "parent_id": "E1", "race_id": "M03", "spec_version": 1,
+                "owner_id": 12, "owner_handle": "child", "proof_verified": True,
+                "work_cost": 60, "plan_digest": "2" * 64,
+            },
+            {
+                "event_id": "a2", "type": "assist_recorded", "recorded_at": "2026-12-28T16:03:10Z",
+                "entry_id": "E2", "owner_id": 22, "owner_handle": "child_helper", "reason": "assist E2",
+            },
+            {
+                "event_id": "r2", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:03:20Z",
+                "entry_id": "E2", "owner_id": 32, "owner_handle": "child_repro", "matching_hardware": True,
+            },
+            {
+                "event_id": "p3", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:04:00Z",
+                "entry_id": "E3", "parent_id": "E2", "race_id": "M03", "spec_version": 1,
+                "owner_id": 13, "owner_handle": "grandchild", "search_batch_id": "b-gc",
+                "proof_verified": True, "work_cost": 50, "plan_digest": "3" * 64,
+            },
+            {
+                "event_id": "a3", "type": "assist_recorded", "recorded_at": "2026-12-28T16:04:10Z",
+                "entry_id": "E3", "owner_id": 23, "owner_handle": "gc_helper", "reason": "assist E3",
+            },
+            {
+                "event_id": "r3", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:04:20Z",
+                "entry_id": "E3", "owner_id": 33, "owner_handle": "gc_repro", "matching_hardware": True,
+            },
+            {
+                "event_id": "w1", "type": "entry_withdrawn", "recorded_at": "2026-12-28T16:05:00Z",
+                "correction_id": "C-W1", "race_id": "M03", "spec_version": 1, "entry_id": "E1",
+                "summary": "withdrawn root", "changed_assumption": "bug",
+            },
+            # Unrelated reinstatement without parent_recheck_cleared=True MUST NOT unfreeze E2!
+            {
+                "event_id": "ri-unrel", "type": "entry_reinstated", "recorded_at": "2026-12-28T16:06:00Z",
+                "correction_id": "C-RI", "race_id": "M03", "spec_version": 1, "entry_id": "E2",
+                "summary": "typo closed", "changed_assumption": "none",
+            },
+        ]
+        res = replay_events(events)
+        by_id = {e["id"]: e for e in res.entries}
+        self.assertEqual(res.incumbents[("M03", 1)]["entry_id"], "E0")
+        self.assertIsNone(by_id["E0"]["superseded_by"])
+        for dep in ("E2", "E3"):
+            self.assertEqual(by_id[dep]["status"], "suspended")
+            self.assertIn("parent_withdrawn_recheck", by_id[dep]["pending_checks"])
+            dep_awards = [a for a in res.awards if a["entry_id"] == dep]
+            self.assertEqual(len(dep_awards), 3)  # 100 + 25 + 10
+            self.assertTrue(all(a["status"] == "frozen" for a in dep_awards))
+            self.assertEqual(sum(a["points"] for a in dep_awards if a["status"] == "active"), 0)
+        pts = {c["owner_handle"]: c["total_points"] for c in res.contributors}
+        self.assertEqual(pts["valid_root"], 100)
+        self.assertEqual(pts["child"], 0)
+        self.assertEqual(pts["child_helper"], 0)
+        self.assertEqual(pts["child_repro"], 0)
+        self.assertEqual(pts["grandchild"], 0)
+        self.assertEqual(pts["gc_helper"], 0)
+        self.assertEqual(pts["gc_repro"], 0)
+
+    def test_disputed_equal_work_and_timing_only_freeze_repro_awards(self) -> None:
+        events = [
+            _race_ev("M03", baseline_cost=100, timing_only=False),
+            _race_ev("M01", baseline_cost=100, timing_only=True),
+            # Equal-work (cost 100 == baseline 100).
+            {
+                "event_id": "p-eq", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:00Z",
+                "entry_id": "EQ", "race_id": "M03", "spec_version": 1,
+                "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "work_cost": 100, "plan_digest": "1" * 64,
+            },
+            # Higher-cost timing-only (cost 120 > baseline 100).
+            {
+                "event_id": "p-hi", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:05Z",
+                "entry_id": "HI", "race_id": "M03", "spec_version": 1,
+                "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "work_cost": 120, "plan_digest": "2" * 64,
+            },
+            # Timing-only race (M01).
+            {
+                "event_id": "p-to", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:10Z",
+                "entry_id": "TO", "race_id": "M01", "spec_version": 1,
+                "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "work_cost": 50, "plan_digest": "3" * 64,
+            },
+            # Reproductions on all 3 entries.
+            {
+                "event_id": "r-eq", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:00Z",
+                "entry_id": "EQ", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+            },
+            {
+                "event_id": "r-hi", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:05Z",
+                "entry_id": "HI", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+            },
+            {
+                "event_id": "r-to", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:10Z",
+                "entry_id": "TO", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+            },
+            # Dispute all 3.
+            {
+                "event_id": "d-eq", "type": "entry_disputed", "recorded_at": "2026-12-28T16:03:00Z",
+                "correction_id": "D1", "race_id": "M03", "spec_version": 1, "entry_id": "EQ",
+                "summary": "dispute eq", "changed_assumption": "q",
+            },
+            {
+                "event_id": "d-hi", "type": "entry_disputed", "recorded_at": "2026-12-28T16:03:05Z",
+                "correction_id": "D2", "race_id": "M03", "spec_version": 1, "entry_id": "HI",
+                "summary": "dispute hi", "changed_assumption": "q",
+            },
+            {
+                "event_id": "d-to", "type": "entry_disputed", "recorded_at": "2026-12-28T16:03:10Z",
+                "correction_id": "D3", "race_id": "M01", "spec_version": 1, "entry_id": "TO",
+                "summary": "dispute to", "changed_assumption": "q",
+            },
+        ]
+        res = replay_events(events)
+        by_id = {e["id"]: e for e in res.entries}
+        self.assertEqual(by_id["EQ"]["decision"], "accepted_equal_work")
+        self.assertEqual(by_id["HI"]["decision"], "accepted_timing_only")
+        self.assertEqual(by_id["TO"]["decision"], "accepted_timing_only")
+        for eid in ("EQ", "HI", "TO"):
+            self.assertEqual(by_id[eid]["status"], "suspended")
+        self.assertEqual(len(res.awards), 3)
+        self.assertTrue(all(a["status"] == "frozen" for a in res.awards))
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in res.contributors}["charlie"], 0)
 
 
 if __name__ == "__main__":

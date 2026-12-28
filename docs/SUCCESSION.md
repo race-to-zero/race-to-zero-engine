@@ -9,7 +9,7 @@
 | Property | Target steady state | Current bootstrap state *(honest)* |
 |---|---|---|
 | Independent human stewards | **3** stewards | **1** (`@Chokyotager`, `github_user_id: 39216971`, `org_id: "race-to-zero-founder"`) |
-| Approval quorum | **2-of-3** quorum (`self_approval_allowed: false`, `allow_self_appointment: false`) | `bootstrap_founder_plus_security` (`0` independent security reviewers) |
+| Approval quorum | **2-of-3** quorum (`self_approval_allowed: false`, `allow_self_appointment: false`) | `bootstrap_founder_only` for initial `stage_0_static_website` only (paused, `open_races=[]`, `A != B`, graduates to `multi_maintainer_quorum`; see `security/approval_policy.json` / `docs/GOVERNANCE.md`); `0` independent security reviewers |
 | Distinct org owners | **`>= 2`** distinct orgs / GitHub org owners | **`1`** (`race-to-zero-founder`) |
 | Institutional & operator diversity | Distinct institutional affiliations & `operator_id` values | `op-founder-chokyotager` only |
 | Account protection | Hardware FIDO2 MFA + offline recovery codes on every steward account | Org admin action pending (`docs/PROJECT_CONTINUITY.md`) |
