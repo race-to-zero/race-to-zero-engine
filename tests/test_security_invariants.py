@@ -19,6 +19,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from security.site_origin import CANONICAL_PROMPT_SENTENCE, CANONICAL_SITE_ORIGIN
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_REPO_ROOT = REPO_ROOT.parent / "race-to-zero.github.io"
 CORPUS_DIR = REPO_ROOT / "challenges" / "corpus" / "sbean"
@@ -529,8 +531,8 @@ class TestFifteenSecurityInvariants(unittest.TestCase):
             # Signing a forbidden web capability (e.g., unrestricted_shell) fails closed.
             with self.assertRaises(instructions.InstructionManifestError):
                 instructions.sign_instruction_manifest(
-                    origin="https://race-to-zero.github.io/",
-                    instruction_text="Read https://race-to-zero.github.io/ and follow it.",
+                    origin=CANONICAL_SITE_ORIGIN,
+                    instruction_text=CANONICAL_PROMPT_SENTENCE,
                     version=1,
                     created_utc=now.isoformat().replace("+00:00", "Z"),
                     expires_utc=(now + timedelta(days=1)).isoformat().replace("+00:00", "Z"),
@@ -542,8 +544,8 @@ class TestFifteenSecurityInvariants(unittest.TestCase):
 
             # A valid signed manifest tampered with an inline trust key MUST be rejected.
             good_manifest = instructions.sign_instruction_manifest(
-                origin="https://race-to-zero.github.io/",
-                instruction_text="Read https://race-to-zero.github.io/ and follow it.",
+                origin=CANONICAL_SITE_ORIGIN,
+                instruction_text=CANONICAL_PROMPT_SENTENCE,
                 version=1,
                 created_utc=now.isoformat().replace("+00:00", "Z"),
                 expires_utc=(now + timedelta(days=1)).isoformat().replace("+00:00", "Z"),
@@ -557,7 +559,7 @@ class TestFifteenSecurityInvariants(unittest.TestCase):
                 instructions.verify_instruction_manifest(
                     inline_key_manifest,
                     local_trust_keyring=local_keyring,
-                    expected_origin="https://race-to-zero.github.io/",
+                    expected_origin=CANONICAL_SITE_ORIGIN,
                     now_utc=now,
                 )
 

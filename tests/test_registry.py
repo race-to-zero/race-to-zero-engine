@@ -647,6 +647,14 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "candidate_repository": "race-to-zero/race-to-zero.github.io",
             "deterministic_tar": True,
             "created_utc": "2026-12-28T16:00:00Z",
+            "cross_repo_provenance": {
+                "eng_repo": "race-to-zero/open-algorithm-agents",
+                "eng_repo_commit_sha": h40_a,
+                "snapshot_manifest_sha256": h64_a,
+                "expansion_catalogue_sha256": h64_b,
+                "contracts_sha256": h64_c,
+                "reviewer_registry_sha256": h64_d,
+            },
             "attestations": [
                 {
                     "subject_name": subj,
@@ -670,6 +678,10 @@ class TestSchemasAndSpecs(unittest.TestCase):
             validate_against_schema(dict(valid_art, attested=True), art_schema)
         with self.assertRaises(ValidationError):
             validate_against_schema(dict(valid_art, attestations=valid_art["attestations"][:2]), art_schema)
+        missing_prov = dict(valid_art)
+        missing_prov.pop("cross_repo_provenance")
+        with self.assertRaises(ValidationError):
+            validate_against_schema(missing_prov, art_schema)
 
         # 3. test-evidence.schema.json
         test_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "test-evidence.schema.json")
@@ -697,7 +709,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     validate_against_schema(bad_ev, test_schema)
 
-        # 4. release-decision.schema.json (detached + 2 reviewers + new bindings)
+        # 4. release-decision.schema.json (detached + 2 reviewers + registry/policy bindings)
         rel_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "release-decision.schema.json")
         valid_rel = {
             "schema_version": "rtz-release-decision-v1",
@@ -710,6 +722,8 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "artifact_tar_sha256": h64_c,
             "dist_manifest_sha256": h64_b,
             "artifact_evidence_sha256": h64_d,
+            "reviewer_registry_sha256": h64_d,
+            "policy_mode": "bootstrap_founder_plus_security",
             "intake_status": "paused",
             "release_pr_repo": "race-to-zero/race-to-zero.github.io",
             "release_pr_number": 7,
@@ -729,6 +743,36 @@ class TestSchemasAndSpecs(unittest.TestCase):
             validate_against_schema(dict(valid_rel, authorized_human_reviewers=valid_rel["authorized_human_reviewers"][:1]), rel_schema)
         with self.assertRaises(ValidationError):
             validate_against_schema(dict(valid_rel, intake_status="closed"), rel_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_rel, policy_mode="self_approved"), rel_schema)
+
+        # 5. reviewer-registry.schema.json (independent trust root & policy locks)
+        rev_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "reviewer-registry.schema.json")
+        live_rev = load_json_strict(REPO_ROOT / "security" / "reviewers.json")
+        validate_against_schema(live_rev, rev_schema)
+        for bad_flag in ("ai_or_bot_allowed", "self_approval_allowed", "allow_self_appointment"):
+            with self.subTest(bad_policy_flag=bad_flag):
+                mut = json.loads(json.dumps(live_rev))
+                mut["governance_policy"][bad_flag] = True
+                with self.assertRaises(ValidationError):
+                    validate_against_schema(mut, rev_schema)
+        bad_role = json.loads(json.dumps(live_rev))
+        bad_role["reviewers"] = [
+            {
+                "github_login": "rev-a",
+                "github_user_id": 101,
+                "org_id": "org-a",
+                "operator_id": "op-a",
+                "roles": ["ai_agent"],
+                "status": "active",
+                "added_by_pr": 1,
+                "appointed_by": None,
+                "revoked_utc": None,
+                "expires_utc": None,
+            }
+        ]
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_role, rev_schema)
 
     def test_cli_validator_exit_code_and_summary(self) -> None:
         proc = subprocess.run(

@@ -330,6 +330,7 @@ def build_verification_bundle(
     strict_bean: bool = False,
     attestations: list[dict[str, Any]] | None = None,
     signer: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Run the 10-dimension pipeline and package a portable offline verification bundle."""
     if type(discovery_id) is not str or not _ENTRY_ID_RE.match(discovery_id):
@@ -353,6 +354,7 @@ def build_verification_bundle(
         incumbent_cost=incumbent_cost,
         replay_lean=replay_lean,
         strict_bean=strict_bean,
+        isolation_policy=isolation_policy,
     )
 
     pins = load_upstream_pins()
@@ -441,8 +443,11 @@ def verify_bundle_offline(
     replay_lean: bool = True,
     strict_bean: bool = False,
     keyring: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Independently verify a bundle offline without trusting any self-reported claims."""
+    from security import sandbox as rtz_sandbox
+
     schema_errors = validate_bundle_schema(bundle)
     if schema_errors:
         return {
@@ -465,6 +470,7 @@ def verify_bundle_offline(
             "unproved_obligations": [],
             "eligible_for_record": False,
             "eligibility_note": "Bundle rejected on schema validation before replay.",
+            "isolation_receipt": rtz_sandbox.evaluate_isolation_policy(isolation_policy).to_dict(),
         }
 
     discrepancies: list[str] = []
@@ -496,6 +502,7 @@ def verify_bundle_offline(
         incumbent_cost=claimed_cost_obj["incumbent_cost"],
         replay_lean=replay_lean,
         strict_bean=strict_bean,
+        isolation_policy=isolation_policy,
     )
 
     # 4. Compare spec metadata & spec_sha256.
@@ -632,6 +639,7 @@ def verify_bundle_offline(
         "unproved_obligations": fresh["unproved_obligations"],
         "eligible_for_record": fresh["eligible_for_record"] if overall_ok else False,
         "eligibility_note": fresh["eligibility_note"],
+        "isolation_receipt": fresh.get("isolation_receipt"),
     }
 
 
@@ -641,8 +649,11 @@ def verify_bundle_file(
     replay_lean: bool = True,
     strict_bean: bool = False,
     keyring: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Load a bundle strictly (bounded size/depth, no duplicate keys) and verify offline."""
+    from security import sandbox as rtz_sandbox
+
     bundle_path = Path(path)
     try:
         loaded = load_json_strict(
@@ -671,10 +682,12 @@ def verify_bundle_file(
             "unproved_obligations": [],
             "eligible_for_record": False,
             "eligibility_note": "Bundle rejected before offline replay.",
+            "isolation_receipt": rtz_sandbox.evaluate_isolation_policy(isolation_policy).to_dict(),
         }
     return verify_bundle_offline(
         loaded,
         replay_lean=replay_lean,
         strict_bean=strict_bean,
         keyring=keyring,
+        isolation_policy=isolation_policy,
     )

@@ -16,10 +16,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import bench  # noqa: E402
-from checkers import replay  # noqa: E402
+from checkers import pipeline, replay, semantic  # noqa: E402
 from checkers.bean import sbean  # noqa: E402
 from pipeline import boundaries, engine, flags, network  # noqa: E402
 from security import sandbox  # noqa: E402
+from transparency import bundle as t_bundle  # noqa: E402
 from worker import session as worker_session  # noqa: E402
 
 
@@ -199,6 +200,70 @@ class TestSandboxAlwaysOn(unittest.TestCase):
         self.assertEqual(w_res["status"], "sandbox_unavailable")
         self.assertIn("hard_cgroup_limits", w_res["missing_isolation"])
         self.assertIn("hard_network_isolation", w_res["missing_isolation"])
+        self.assertEqual(w_res["isolation_receipt"]["sandbox_status"], "unavailable")
+
+    def test_production_isolation_policy_locks_flags_and_propagates_all_8_modules(self) -> None:
+        """Wave C1: production_isolation_policy locks require_* and never degrades even with env unset."""
+        pol = sandbox.production_isolation_policy()
+        self.assertEqual(pol.mode, "production")
+        self.assertTrue(pol.require_hard_isolation)
+        self.assertTrue(pol.require_cgroup_limits)
+        self.assertTrue(pol.require_network_isolation)
+        self.assertTrue(pol.require_fs_isolation)
+        with self.assertRaises(ValueError):
+            sandbox.IsolationPolicy(mode="production", require_cgroup_limits=False)
+        with self.assertRaises(ValueError):
+            sandbox.IsolationPolicy(mode="production", require_network_isolation=False)
+
+        no_cg_caps = {
+            "bwrap": True, "bwrap_path": "/usr/bin/bwrap",
+            "unshare": True, "unshare_path": "/usr/bin/unshare",
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": True, "hard_fs_isolation": True, "hard_cgroup_limits": False,
+        }
+        cand_path = REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean"
+        cand_bytes = cand_path.read_bytes()
+        n03_bytes = b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[0,2,6,3,4,7,1,5]}}'
+        bnd = t_bundle.build_verification_bundle(cand_bytes, discovery_id="RTZ-C1-NEG", incumbent_cost=80, replay_lean=False)
+
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("RTZ_PRODUCTION_ISOLATION", None)
+            with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_cg_caps):
+                # 1. sandbox.run_isolated_cpu_command
+                r_sb = sandbox.run_isolated_cpu_command(["/usr/bin/true"], isolation_policy=pol)
+                self.assertEqual(r_sb.status, "unavailable")
+                self.assertEqual(r_sb.isolation_receipt.sandbox_status, "unavailable")
+                # 2. checkers.replay
+                r_rep = replay.verify_payload_bytes(n03_bytes, isolation_policy=pol)
+                self.assertFalse(r_rep["accepted"])
+                self.assertEqual(r_rep["isolation_receipt"]["sandbox_status"], "unavailable")
+                # 3. checkers.semantic
+                r_sem = semantic.verify_m03_sbean_semantics(cand_bytes, replay_lean=True, isolation_policy=pol)
+                self.assertEqual(r_sem.status, "failed")
+                self.assertEqual(r_sem.isolation_receipt["sandbox_status"], "unavailable")
+                # 4. checkers.pipeline
+                r_pipe = pipeline.run_sbean_pipeline(cand_bytes, incumbent_cost=80, replay_lean=True, isolation_policy=pol)
+                self.assertFalse(r_pipe["eligible_for_record"])
+                self.assertEqual(r_pipe["isolation_receipt"]["sandbox_status"], "unavailable")
+                # 5. checkers.bean.sbean.verify_sbean_strict
+                r_sbean = sbean.verify_sbean_strict(cand_bytes, isolation_policy=pol)
+                self.assertEqual(r_sbean["status"], "unavailable")
+                self.assertEqual(r_sbean["isolation_receipt"]["sandbox_status"], "unavailable")
+                # 6. worker.session
+                with tempfile.TemporaryDirectory() as td:
+                    r_work = worker_session.run_verify_session(state_dir=td, isolation_policy=pol)
+                self.assertEqual(r_work["status"], "sandbox_unavailable")
+                self.assertEqual(r_work["isolation_receipt"]["sandbox_status"], "unavailable")
+                # 7. transparency.bundle
+                r_bnd = t_bundle.verify_bundle_offline(bnd, replay_lean=True, isolation_policy=pol)
+                self.assertEqual(r_bnd["status"], "failed")
+                self.assertEqual(r_bnd["isolation_receipt"]["sandbox_status"], "unavailable")
+                # 8. pipeline.engine
+                r_eng = engine.verify_m03_sbean_independently(cand_bytes, incumbent_cost=80, isolation_policy=pol)
+                self.assertEqual(r_eng["status"], "unavailable")
+                self.assertFalse(r_eng["proof_verified"])
+                self.assertEqual(r_eng["isolation_receipt"]["sandbox_status"], "unavailable")
 
     def test_entry_point_control_audit(self) -> None:
         """Audit pipeline, flags, boundaries, bench, and network entry-point controls."""
@@ -320,6 +385,25 @@ class TestSandboxLiveIsolation(unittest.TestCase):
         self.assertTrue(rec["accepted"], msg=f"receipt={rec}")
         self.assertEqual(rec["cost"], 12)
         self.assertEqual(rec["theorem"], "RaceToZero.N03.checkN03_full_sound")
+        self.assertEqual(rec["isolation_receipt"]["sandbox_status"], "enforced")
+
+    def test_live_production_isolation_m03_across_worker_pipeline_and_engine(self) -> None:
+        self._require_bwrap()
+        if not self.caps["hard_cgroup_limits"]:
+            self.skipTest("skipped_live_test_does_not_satisfy_production_readiness: cgroups v2 unavailable")
+        pol = sandbox.production_isolation_policy()
+        cand_path = REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean"
+        with tempfile.TemporaryDirectory() as td:
+            w_res = worker_session.run_verify_session(
+                targets=[cand_path],
+                replay_lean=True,
+                state_dir=td,
+                isolation_policy=pol,
+            )
+        self.assertEqual(w_res["status"], "passed", w_res)
+        self.assertEqual(w_res["isolation_receipt"]["sandbox_status"], "enforced")
+        self.assertTrue(w_res["isolation_receipt"]["enforced_isolation"]["network_namespace"])
+        self.assertTrue(w_res["isolation_receipt"]["enforced_isolation"]["systemd_run_cgroup_v2"])
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ from security.release_gates import (
     REVIEWER_REGISTRY_SCHEMA_VERSION,
     STAGE_CHECKS,
     TEST_EVIDENCE_SCHEMA_VERSION,
+    TRUSTED_ENG_REPO,
     evaluate_release_readiness,
 )
 
@@ -62,7 +63,8 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
     ae_rel = files["artifact_evidence"]
     ae_bytes = (CORPUS_ROOT / ae_rel).read_bytes() if ae_rel else None
     rr_rel = files.get("reviewer_registry")
-    rr_obj = json.loads((CORPUS_ROOT / rr_rel).read_text(encoding="utf-8")) if rr_rel else None
+    rr_bytes = (CORPUS_ROOT / rr_rel).read_bytes() if rr_rel else None
+    rr_obj = json.loads(rr_bytes.decode("utf-8")) if rr_bytes is not None else None
     return evaluate_release_readiness(
         str(case["stage"]),
         decision=json.loads((CORPUS_ROOT / files["decision"]).read_text(encoding="utf-8")),
@@ -77,6 +79,7 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
         artifact_manifest_bytes=dm_bytes,
         artifact_evidence_bytes=ae_bytes,
         test_evidence_bytes=te_bytes,
+        reviewer_registry_bytes=rr_bytes,
         dispatcher_login=str(case["dispatcher"]),
         now_utc=str(case["now_utc"]),
     )
@@ -116,12 +119,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 self.fail(msg)
             self.skipTest(msg)
 
-    def test_python_evaluates_all_18_corpus_cases(self) -> None:
+    def test_python_evaluates_all_24_corpus_cases(self) -> None:
         manifest = _load_corpus_manifest()
         cases = manifest["cases"]
         self.assertEqual(manifest["schema_version"], "rtz-release-corpus-v1")
-        self.assertEqual(manifest["case_count"], 18)
-        self.assertEqual(len(cases), 18)  # type: ignore[arg-type]
+        self.assertEqual(manifest["case_count"], 24)
+        self.assertEqual(len(cases), 24)  # type: ignore[arg-type]
 
         for case in cases:  # type: ignore[union-attr]
             res = _eval_case_python(case)
@@ -141,12 +144,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 )
                 self.assertIn(reason_sub, haystack, f"{cid}: missing {reason_sub!r} in {haystack}")
 
-    def test_node_verifier_matches_python_on_all_18_corpus_cases(self) -> None:
+    def test_node_verifier_matches_python_on_all_24_corpus_cases(self) -> None:
         self._ensure_cross_repo_ready(need_npm=False)
         supports_registry = _node_supports_reviewer_registry()
 
         manifest = _load_corpus_manifest()
-        self.assertEqual(len(manifest["cases"]), 18)  # type: ignore[arg-type]
+        self.assertEqual(len(manifest["cases"]), 24)  # type: ignore[arg-type]
         mismatches: list[str] = []
         pending_registry_parity: list[str] = []
 
@@ -181,7 +184,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                     f"{case['case_id']}: python={py_res['decision']} node={node_decision} "
                     f"stderr={proc.stderr.strip()}"
                 )
-                if not supports_registry and case["case_id"] == "17_unregistered_or_revoked_reviewer":
+                if not supports_registry and case["case_id"] in {
+                    "17_unregistered_or_revoked_reviewer",
+                    "21_two_reviewers_missing_founder_role",
+                    "22_two_reviewers_missing_security_role",
+                    "23_expired_or_self_appointed_registry",
+                }:
                     pending_registry_parity.append(msg)
                 else:
                     mismatches.append(msg)
@@ -242,7 +250,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             tar_sha = _sha256(tar_bytes)
             snap_sha = _sha256(snap_bytes)
             eng_sha = "1" * 40
-            site_sha = "2" * 40
+            site_sha = "2" * 40  # Immutable candidate commit A
+            pr_head_b_sha = "3" * 40  # Approval PR head commit B (B != A)
             run_id = 888001
             repo_name = "race-to-zero/race-to-zero.github.io"
             wf = ".github/workflows/release-candidate.yml"
@@ -250,6 +259,52 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             now = "2026-12-28T16:10:00Z"
             created = "2026-12-28T16:00:00Z"
             expires = "2026-12-28T18:00:00Z"
+            reg_expires = "2027-03-28T16:00:00Z"
+
+            reg = {
+                "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
+                "registry_version": 1,
+                "updated_utc": created,
+                "expires_utc": reg_expires,
+                "governance_source_repo": TRUSTED_ENG_REPO,
+                "governance_commit_sha": eng_sha,
+                "governance_policy": {
+                    "stage_0_policy_mode": "bootstrap_founder_plus_security",
+                    "min_distinct_orgs": 2,
+                    "ai_or_bot_allowed": False,
+                    "self_approval_allowed": False,
+                    "require_reviewed_pr": True,
+                    "allow_self_appointment": False,
+                },
+                "reviewers": [
+                    {
+                        "github_login": "sec-alice",
+                        "github_user_id": 1001,
+                        "org_id": "org-a",
+                        "operator_id": "op-a",
+                        "roles": ["security_reviewer"],
+                        "status": "active",
+                        "added_by_pr": 1,
+                        "appointed_by": 1002,
+                        "revoked_utc": None,
+                        "expires_utc": None,
+                    },
+                    {
+                        "github_login": "founder-bob",
+                        "github_user_id": 1002,
+                        "org_id": "org-b",
+                        "operator_id": "op-b",
+                        "roles": ["founder"],
+                        "status": "active",
+                        "added_by_pr": None,
+                        "appointed_by": None,
+                        "revoked_utc": None,
+                        "expires_utc": None,
+                    },
+                ],
+            }
+            reg_bytes = _canon(reg)
+            reg_sha = _sha256(reg_bytes)
 
             ae = {
                 "schema_version": ARTIFACT_EVIDENCE_SCHEMA_VERSION,
@@ -263,6 +318,14 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 "candidate_repository": repo_name,
                 "deterministic_tar": True,
                 "created_utc": created,
+                "cross_repo_provenance": {
+                    "eng_repo": TRUSTED_ENG_REPO,
+                    "eng_repo_commit_sha": eng_sha,
+                    "snapshot_manifest_sha256": _sha256(b"astro-snap-manifest"),
+                    "expansion_catalogue_sha256": _sha256(b"astro-expansion-catalogue"),
+                    "contracts_sha256": _sha256(b"astro-contracts"),
+                    "reviewer_registry_sha256": reg_sha,
+                },
                 "attestations": [
                     {
                         "subject_name": subj,
@@ -308,6 +371,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 "artifact_tar_sha256": tar_sha,
                 "dist_manifest_sha256": dm_sha,
                 "artifact_evidence_sha256": _sha256(ae_bytes),
+                "reviewer_registry_sha256": reg_sha,
+                "policy_mode": "bootstrap_founder_plus_security",
                 "intake_status": "paused",
                 "release_pr_repo": repo_name,
                 "release_pr_number": 99,
@@ -322,42 +387,13 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             pr = {
                 "number": 99,
                 "base": {"repo": {"full_name": repo_name}},
-                "head": {"sha": site_sha},
+                "head": {"sha": pr_head_b_sha},
                 "user": {"login": "author-carol", "id": 2001, "type": "User"},
             }
             reviews = [
-                {"id": 1, "state": "APPROVED", "commit_id": site_sha, "submitted_at": "2026-12-28T16:02:00Z", "user": {"login": "sec-alice", "id": 1001, "type": "User"}},
-                {"id": 2, "state": "APPROVED", "commit_id": site_sha, "submitted_at": "2026-12-28T16:04:00Z", "user": {"login": "founder-bob", "id": 1002, "type": "User"}},
+                {"id": 1, "state": "APPROVED", "commit_id": pr_head_b_sha, "submitted_at": "2026-12-28T16:02:00Z", "user": {"login": "sec-alice", "id": 1001, "type": "User"}},
+                {"id": 2, "state": "APPROVED", "commit_id": pr_head_b_sha, "submitted_at": "2026-12-28T16:04:00Z", "user": {"login": "founder-bob", "id": 1002, "type": "User"}},
             ]
-            reg = {
-                "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
-                "governance_policy": {
-                    "min_distinct_orgs": 2,
-                    "ai_or_bot_allowed": False,
-                    "self_approval_allowed": False,
-                    "require_reviewed_pr": True,
-                },
-                "reviewers": [
-                    {
-                        "github_login": "sec-alice",
-                        "github_user_id": 1001,
-                        "org_id": "org-a",
-                        "roles": ["security_approver", "reviewer"],
-                        "status": "active",
-                        "added_by_pr": 1,
-                        "revoked_utc": None,
-                    },
-                    {
-                        "github_login": "founder-bob",
-                        "github_user_id": 1002,
-                        "org_id": "org-b",
-                        "roles": ["founder", "reviewer"],
-                        "status": "active",
-                        "added_by_pr": None,
-                        "revoked_utc": None,
-                    },
-                ],
-            }
 
             py_ok = evaluate_release_readiness(
                 "stage_0_static_website",
@@ -373,12 +409,13 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 artifact_manifest_bytes=dm_bytes,
                 artifact_evidence_bytes=ae_bytes,
                 test_evidence_bytes=te_bytes,
+                reviewer_registry_bytes=reg_bytes,
                 dispatcher_login="dispatcher-dave",
                 now_utc=now,
             )
             self.assertEqual(py_ok["decision"], "PASS", py_ok["blockers"])
 
-            # Verify Node agrees (PASS on clean, BLOCKED on tampered tar / missing attestation / single reviewer).
+            # Verify Node agrees (PASS on clean, BLOCKED on tampered tar / missing attestation / single reviewer / revoked reviewer).
             ae_path = tmp / "artifact-evidence.json"
             te_path = tmp / "test-evidence.json"
             dec_path = tmp / "decision.json"
@@ -390,7 +427,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             dec_path.write_bytes(_canon(dec))
             pr_path.write_bytes(_canon(pr))
             rev_path.write_bytes(_canon(reviews))
-            reg_path.write_bytes(_canon(reg))
+            reg_path.write_bytes(reg_bytes)
 
             def _run_node(d_p: Path, ae_p: Path, r_p: Path, t_sha: str, rr_p: Path = reg_path) -> int:
                 cmd = [
@@ -427,7 +464,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tampered_tar,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
-                test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
+                test_evidence_bytes=te_bytes, reviewer_registry_bytes=reg_bytes,
+                dispatcher_login="dispatcher-dave", now_utc=now,
             )
             self.assertEqual(py_tar["decision"], "BLOCKED")
             self.assertNotEqual(_run_node(dec_path, ae_path, rev_path, _sha256(tampered_tar)), 0)
@@ -444,7 +482,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_m_bytes,
-                test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
+                test_evidence_bytes=te_bytes, reviewer_registry_bytes=reg_bytes,
+                dispatcher_login="dispatcher-dave", now_utc=now,
             )
             self.assertEqual(py_att["decision"], "BLOCKED")
             ae_m_path = tmp / "ae-missing.json"
@@ -460,7 +499,8 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
-                test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
+                test_evidence_bytes=te_bytes, reviewer_registry_bytes=reg_bytes,
+                dispatcher_login="dispatcher-dave", now_utc=now,
             )
             self.assertEqual(py_one["decision"], "BLOCKED")
             rev_one_path = tmp / "reviews-one.json"
@@ -470,20 +510,62 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             reg_revoked = copy.deepcopy(reg)
             reg_revoked["reviewers"][0]["status"] = "revoked"
             reg_revoked["reviewers"][0]["revoked_utc"] = "2026-12-28T16:05:00Z"
+            rr_rev_bytes = _canon(reg_revoked)
+            ae_rev = copy.deepcopy(ae)
+            ae_rev["cross_repo_provenance"]["reviewer_registry_sha256"] = _sha256(rr_rev_bytes)
+            ae_rev_bytes = _canon(ae_rev)
+            dec_rev = copy.deepcopy(dec)
+            dec_rev["reviewer_registry_sha256"] = _sha256(rr_rev_bytes)
+            dec_rev["artifact_evidence_sha256"] = _sha256(ae_rev_bytes)
             py_rev = evaluate_release_readiness(
                 "stage_0_static_website",
-                decision=dec, github_pr=pr, github_reviews=reviews, test_evidence=te,
-                artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae,
+                decision=dec_rev, github_pr=pr, github_reviews=reviews, test_evidence=te,
+                artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae_rev,
                 reviewer_registry=reg_revoked,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
-                artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
-                test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
+                artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_rev_bytes,
+                test_evidence_bytes=te_bytes, reviewer_registry_bytes=rr_rev_bytes,
+                dispatcher_login="dispatcher-dave", now_utc=now,
             )
             self.assertEqual(py_rev["decision"], "BLOCKED")
             if supports_registry:
                 reg_rev_path = tmp / "reviewer-registry-revoked.json"
-                reg_rev_path.write_bytes(_canon(reg_revoked))
-                self.assertNotEqual(_run_node(dec_path, ae_path, rev_path, tar_sha, reg_rev_path), 0)
+                ae_rev_path = tmp / "ae-revoked.json"
+                dec_rev_path = tmp / "dec-revoked.json"
+                reg_rev_path.write_bytes(rr_rev_bytes)
+                ae_rev_path.write_bytes(ae_rev_bytes)
+                dec_rev_path.write_bytes(_canon(dec_rev))
+                self.assertNotEqual(_run_node(dec_rev_path, ae_rev_path, rev_path, tar_sha, reg_rev_path), 0)
+
+    def test_canonical_site_origin_matches_website(self) -> None:
+        from security.site_origin import CANONICAL_SITE_ORIGIN
+
+        origin_mjs = SITE_ROOT / "src" / "config" / "site-origin.mjs"
+        if not origin_mjs.is_file():
+            if _require_cross_repo():
+                self.fail(f"Required sibling website file missing: {origin_mjs}")
+            self.skipTest(f"Sibling website file not present: {origin_mjs}")
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            if _require_cross_repo():
+                self.fail("node binary required when RTZ_REQUIRE_CROSS_REPO=1")
+            self.skipTest("node binary not installed")
+
+        proc = subprocess.run(
+            [
+                node_bin,
+                "--input-type=module",
+                "-e",
+                f"import {{ DEFAULT_SITE_ORIGIN }} from {json.dumps(origin_mjs.resolve().as_uri())}; console.log(DEFAULT_SITE_ORIGIN);",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(CANONICAL_SITE_ORIGIN, "https://racetozero.dev/")
+        self.assertEqual(proc.stdout.strip(), CANONICAL_SITE_ORIGIN)
 
 
 if __name__ == "__main__":

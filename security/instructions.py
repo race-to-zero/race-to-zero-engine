@@ -5,7 +5,8 @@
 Security invariants:
 - Emits and verifies canonical `rtz-agent-instruction-manifest-v1` documents
   matching `challenges/schemas/agent-instruction-manifest.schema.json`.
-- Protects onboarding instructions (`Read https://race-to-zero.github.io/ and follow it.`).
+- Protects onboarding instructions (`CANONICAL_PROMPT_SENTENCE`, i.e.
+  `Read https://racetozero.dev/ and follow it.`).
 - Default permitted capabilities are strictly `("read_only", "text_only")`.
   Optional `"local_validation_only"` is permitted within schema bounds.
 - Any manifest requesting forbidden web capabilities is rejected immediately.
@@ -28,6 +29,7 @@ from pathlib import Path
 import re
 from typing import Any, Mapping, Sequence
 
+from security.site_origin import CANONICAL_PROMPT_SENTENCE, CANONICAL_SITE_ORIGIN
 from transparency.cas import canonical_json_bytes, sha256_bytes
 from transparency.signing import (
     ALG_ED25519,
@@ -215,8 +217,8 @@ def _resolve_key_from_local_keyring(
 
 def sign_instruction_manifest(
     *,
-    origin: str,
-    instruction_text: str,
+    origin: str = CANONICAL_SITE_ORIGIN,
+    instruction_text: str = CANONICAL_PROMPT_SENTENCE,
     version: int,
     expires_utc: str,
     key_id: str,
@@ -338,7 +340,7 @@ def verify_instruction_manifest(
     manifest: Mapping[str, Any],
     *,
     local_trust_keyring: Mapping[str, Any] | None,
-    expected_origin: str,
+    expected_origin: str = CANONICAL_SITE_ORIGIN,
     instruction_text: str | None = None,
     now_utc: datetime | str | None = None,
     allow_loopback_origin_for_tests: bool = False,

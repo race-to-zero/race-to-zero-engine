@@ -20,6 +20,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from checkers import pipeline, semantic  # noqa: E402
 from checkers.bean import sbean  # noqa: E402
+from security import sandbox  # noqa: E402
 from transparency import cas, cli, log, signing  # noqa: E402
 
 REGISTRY_PATH = REPO_ROOT / "challenges" / "registry" / "problems.json"
@@ -386,6 +387,35 @@ class TestTenDimensionPipeline(unittest.TestCase):
         ok_chain, errs = log.verify_hash_chain(log.load_log_events(ledger))
         self.assertTrue(ok_chain, errs)
         self.assertEqual(hashlib.sha256(cas.canonical_json_bytes(receipt)).hexdigest(), rec_sha)
+
+    def test_pipeline_propagates_production_isolation_policy(self) -> None:
+        from unittest import mock
+
+        pol = sandbox.production_isolation_policy()
+        no_bwrap = {
+            "bwrap": False, "bwrap_path": None, "unshare": False, "unshare_path": None,
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": False, "hard_fs_isolation": False, "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_bwrap):
+            r_unavail = pipeline.run_sbean_pipeline(
+                self.candidate_path, incumbent_cost=80, replay_lean=True, strict_bean=True, isolation_policy=pol
+            )
+        self.assertFalse(r_unavail["eligible_for_record"])
+        self.assertEqual(r_unavail["isolation_receipt"]["sandbox_status"], "unavailable")
+        self.assertEqual(r_unavail["dimensions"]["compiler_and_lowering_correctness"]["status"], "unavailable")
+
+        caps = sandbox.probe_sandbox_capabilities()
+        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"] and caps["hard_cgroup_limits"]):
+            self.skipTest(sandbox.SKIPPED_LIVE_TEST_NOTE)
+        r_live = pipeline.run_sbean_pipeline(
+            self.candidate_path, incumbent_cost=80, replay_lean=True, isolation_policy=pol
+        )
+        self.assertTrue(r_live["eligible_for_record"], r_live)
+        self.assertEqual(r_live["derived_cost"], 48)
+        self.assertEqual(r_live["isolation_receipt"]["sandbox_status"], "enforced")
+        self.assertTrue(r_live["isolation_receipt"]["enforced_isolation"]["systemd_run_cgroup_v2"])
 
 
 if __name__ == "__main__":

@@ -106,6 +106,7 @@ class SemanticResult:
     detail: str = ""
     extracted_program: dict[str, Any] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    isolation_receipt: dict[str, Any] | None = None
 
 
 def _exact_int_from_num(val: Any, label: str) -> int:
@@ -402,6 +403,7 @@ def verify_m03_sbean_semantics(
     sbean_text: str | bytes,
     *,
     replay_lean: bool = True,
+    isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Verify M03 exact integer matrix-vector semantics against `RaceToZero.M03`."""
     try:
@@ -434,6 +436,15 @@ def verify_m03_sbean_semantics(
     )
 
     if not replay_lean:
+        from security import sandbox as rtz_sandbox
+
+        skipped_iso = rtz_sandbox.evaluate_isolation_policy(
+            rtz_sandbox.development_isolation_policy() if isolation_policy is None else isolation_policy
+        ).to_dict()
+        if skipped_iso.get("sandbox_status") == "enforced":
+            skipped_iso["sandbox_status"] = "not_requested"
+            skipped_iso["enforced_isolation"] = {k: False for k in skipped_iso["enforced_isolation"]}
+            skipped_iso["note"] = rtz_sandbox.SKIPPED_LIVE_TEST_NOTE
         return SemanticResult(
             race_id="M03",
             spec_version=1,
@@ -460,6 +471,7 @@ def verify_m03_sbean_semantics(
             ),
             extracted_program=prog,
             metadata=meta,
+            isolation_receipt=skipped_iso,
         )
 
     payload = {
@@ -468,10 +480,14 @@ def verify_m03_sbean_semantics(
         "parent_id": None,
         "plan": prog,
     }
-    receipt = lean_replay.verify_payload_bytes(json.dumps(payload).encode("utf-8"))
+    receipt = lean_replay.verify_payload_bytes(
+        json.dumps(payload).encode("utf-8"),
+        isolation_policy=isolation_policy,
+    )
     accepted = bool(receipt.get("accepted"))
     axioms = tuple(receipt.get("axioms", []))
     bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+    iso_receipt = receipt.get("isolation_receipt")
 
     if accepted and not bad_axioms:
         return SemanticResult(
@@ -500,6 +516,7 @@ def verify_m03_sbean_semantics(
             ),
             extracted_program=prog,
             metadata=meta,
+            isolation_receipt=iso_receipt,
         )
 
     err_msg = receipt.get("error") or py_err or "Lean 4 rejected M03 program."
@@ -523,6 +540,7 @@ def verify_m03_sbean_semantics(
         detail=f"Lean 4.14.0 rejected M03 program: {err_msg}",
         extracted_program=prog,
         metadata=meta,
+        isolation_receipt=iso_receipt,
     )
 
 
@@ -530,6 +548,7 @@ def verify_n03_semantics(
     submission: dict[str, Any] | list[int] | str | bytes,
     *,
     replay_lean: bool = True,
+    isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Verify N03 (`demo-spmv`) row-permutation LRU miss count via `RaceToZero.N03`."""
     try:
@@ -603,10 +622,14 @@ def verify_n03_semantics(
             ),
         )
 
-    receipt = lean_replay.verify_payload_bytes(json.dumps(payload).encode("utf-8"))
+    receipt = lean_replay.verify_payload_bytes(
+        json.dumps(payload).encode("utf-8"),
+        isolation_policy=isolation_policy,
+    )
     accepted = bool(receipt.get("accepted"))
     axioms = tuple(receipt.get("axioms", []))
     bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+    iso_receipt = receipt.get("isolation_receipt")
 
     if accepted and not bad_axioms:
         return SemanticResult(
@@ -627,6 +650,7 @@ def verify_n03_semantics(
                 f"Proved valid permutation of 0..7 yielding {receipt['cost']} "
                 f"LRU block reads via Lean 4.14.0."
             ),
+            isolation_receipt=iso_receipt,
         )
 
     err_msg = receipt.get("error") or "Lean 4 rejected N03 permutation."
@@ -647,6 +671,7 @@ def verify_n03_semantics(
         numerical_status="not_applicable",
         replay_receipt=receipt,
         detail=f"Lean 4.14.0 rejected N03 plan: {err_msg}",
+        isolation_receipt=iso_receipt,
     )
 
 
@@ -691,6 +716,7 @@ def verify_a01_semantics(
     *,
     replay_lean: bool = True,
     tile_plan: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Verify A01 causal SDPA `.sbean` submission, rejecting copy/identity fixtures.
 
@@ -700,8 +726,13 @@ def verify_a01_semantics(
     floating-point numerical correctness, which remain unproved obligations.
     """
     tile_result: dict[str, Any] | None = None
+    tile_iso: dict[str, Any] | None = None
     if tile_plan is not None and replay_lean:
-        tile_result = lean_replay.verify_payload_bytes(json.dumps(tile_plan).encode("utf-8"))
+        tile_result = lean_replay.verify_payload_bytes(
+            json.dumps(tile_plan).encode("utf-8"),
+            isolation_policy=isolation_policy,
+        )
+        tile_iso = tile_result.get("isolation_receipt")
 
     try:
         doc = sbean.parse_sbean(sbean_text)
@@ -722,6 +753,7 @@ def verify_a01_semantics(
             unproved_obligations=A01_UNPROVED_OBLIGATIONS,
             tile_plan_result=tile_result,
             detail=f"Failed to parse A01 .sbean submission: {exc}",
+            isolation_receipt=tile_iso,
         )
 
     if doc.header.kind == "cbean":
@@ -744,6 +776,7 @@ def verify_a01_semantics(
                 unproved_obligations=A01_UNPROVED_OBLIGATIONS,
                 tile_plan_result=tile_result,
                 detail=str(exc),
+                isolation_receipt=tile_iso,
             )
 
         cap_name = str(capsule.get("name", ""))
@@ -789,6 +822,7 @@ def verify_a01_semantics(
                         "and RaceToZero.A01Training) do NOT prove causal SDPA kernel semantics."
                     ),
                 },
+                isolation_receipt=tile_iso,
             )
 
     # Non-copy A01 kernel semantics prover is not yet implemented: fail closed!
@@ -815,6 +849,7 @@ def verify_a01_semantics(
             "Full A01 causal SDPA kernel semantic verifier is unimplemented. "
             "Tile-plan coverage does not establish attention or gradient correctness."
         ),
+        isolation_receipt=tile_iso,
     )
 
 
@@ -824,6 +859,7 @@ def verify_race_semantics(
     *,
     replay_lean: bool = True,
     tile_plan: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Dispatch to race-specific semantic verifier; fail closed for all other families."""
     norm = str(race_id).strip()
@@ -840,10 +876,14 @@ def verify_race_semantics(
                 lean_version=None,
                 detail="verify_m03_sbean_semantics expects .sbean text or bytes.",
             )
-        return verify_m03_sbean_semantics(sbean_or_submission, replay_lean=replay_lean)
+        return verify_m03_sbean_semantics(
+            sbean_or_submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+        )
 
     if norm in ("N03", "demo-spmv"):
-        return verify_n03_semantics(sbean_or_submission, replay_lean=replay_lean)
+        return verify_n03_semantics(
+            sbean_or_submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+        )
 
     if norm in ("A01", "demo-causal", "a01-training-tile"):
         if not isinstance(sbean_or_submission, (str, bytes)):
@@ -860,7 +900,10 @@ def verify_race_semantics(
                 detail="A01 semantic verifier expects .sbean text/bytes.",
             )
         return verify_a01_semantics(
-            sbean_or_submission, replay_lean=replay_lean, tile_plan=tile_plan
+            sbean_or_submission,
+            replay_lean=replay_lean,
+            tile_plan=tile_plan,
+            isolation_policy=isolation_policy,
         )
 
     return SemanticResult(

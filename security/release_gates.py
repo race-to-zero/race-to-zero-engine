@@ -52,7 +52,10 @@ TEST_EVIDENCE_SCHEMA_VERSION = "rtz-test-evidence-v1"
 DIST_MANIFEST_SCHEMA_VERSION = "rtz-dist-manifest-v1"
 ARTIFACT_EVIDENCE_SCHEMA_VERSION = "rtz-artifact-evidence-v1"
 REVIEWER_REGISTRY_SCHEMA_VERSION = "rtz-reviewer-registry-v1"
+TRUSTED_ENG_REPO = "race-to-zero/open-algorithm-agents"
 TRUSTED_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
+ALLOWED_REGISTRY_SOURCES: frozenset[str] = frozenset({"trusted_eng_repo", "governed_registry"})
+POLICY_MODES: tuple[str, ...] = ("bootstrap_founder_plus_security", "multi_maintainer_quorum")
 STAGE_0_REQUIRED_TEST_CHECKS: tuple[str, ...] = (
     "verify_dist_clean",
     "zero_practice_routes",
@@ -435,15 +438,126 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
 # ---------------------------------------------------------------------------
 
 
+def _load_and_verify_reviewer_registry(
+    reviewer_registry: Mapping[str, Any] | None,
+    *,
+    reviewer_registry_source: str,
+    reviewer_registry_bytes: bytes | None,
+    expected_registry_sha256: str | None,
+    now_dt: datetime,
+    blockers: list[str],
+) -> tuple[bool, str, str | None, int, dict[tuple[str, int], dict[str, Any]], dict[tuple[str, int], str]]:
+    """Validate governed reviewer registry trust root, expiry, non-self-appointment & digest.
+
+    Returns ``(ok, actual_sha256, policy_mode, min_distinct_orgs, active_by_key, inactive_reason_by_key)``.
+    """
+    src = str(reviewer_registry_source or "").strip()
+    if src not in ALLOWED_REGISTRY_SOURCES:
+        blockers.append(f"evidence_pr_untrusted_source:{src!r}")
+        return False, "", None, 2, {}, {}
+    if reviewer_registry is None or not isinstance(reviewer_registry, Mapping):
+        blockers.append("missing_reviewer_registry")
+        return False, "", None, 2, {}, {}
+
+    reg_errors = validate_reviewer_registry(reviewer_registry)
+    if reg_errors:
+        blockers.extend(reg_errors)
+        return False, "", None, 2, {}, {}
+
+    actual_sha = (
+        _sha256_bytes(reviewer_registry_bytes)
+        if isinstance(reviewer_registry_bytes, (bytes, bytearray))
+        else _sha256_bytes(_canonical_json_bytes(reviewer_registry))
+    )
+    if expected_registry_sha256 is not None:
+        if not isinstance(expected_registry_sha256, str) or not _SHA64_RE.match(expected_registry_sha256):
+            blockers.append("invalid_digest:reviewer_registry_sha256")
+        elif not hmac.compare_digest(actual_sha, expected_registry_sha256):
+            blockers.append("reviewer_registry_sha256_mismatch_with_decision")
+
+    updated_dt = _parse_utc(reviewer_registry.get("updated_utc"))
+    expires_dt = _parse_utc(reviewer_registry.get("expires_utc"))
+    if updated_dt is None or expires_dt is None or expires_dt <= updated_dt:
+        blockers.append("invalid_reviewer_registry_timestamps")
+    else:
+        if updated_dt > now_dt + timedelta(seconds=60):
+            blockers.append("reviewer_registry_not_yet_valid")
+        if now_dt >= expires_dt:
+            blockers.append("reviewer_registry_expired")
+
+    policy = reviewer_registry.get("governance_policy")
+    assert isinstance(policy, Mapping)
+    policy_mode = str(policy["stage_0_policy_mode"])
+    min_distinct_orgs = int(policy["min_distinct_orgs"])
+
+    active_by_key: dict[tuple[str, int], dict[str, Any]] = {}
+    inactive_reason_by_key: dict[tuple[str, int], str] = {}
+    seen_ids: set[int] = set()
+    for entry in reviewer_registry.get("reviewers", ()):
+        if not isinstance(entry, Mapping):
+            continue
+        login = str(entry["github_login"])
+        login_norm = _norm(login) or ""
+        uid = int(entry["github_user_id"])
+        org_raw = str(entry["org_id"])
+        org_norm = _norm(org_raw) or ""
+        op_raw = str(entry["operator_id"])
+        op_norm = _norm(op_raw) or ""
+        roles = tuple(str(r) for r in entry["roles"])
+        added_by_pr = entry.get("added_by_pr")
+        appointed_by = entry.get("appointed_by")
+
+        if uid in seen_ids:
+            blockers.append(f"duplicate_registry_reviewer_id:{uid}")
+            continue
+        seen_ids.add(uid)
+
+        # Non-self-appointment invariants (all entries checked, fail-closed).
+        if added_by_pr is not None and appointed_by is None:
+            blockers.append(f"reviewer_missing_appointer:{login}")
+        if appointed_by is not None and int(appointed_by) == uid:
+            blockers.append(f"reviewer_self_appointed:{login}")
+
+        key = (login_norm, uid)
+        if entry.get("status") != "active" or entry.get("revoked_utc") is not None:
+            inactive_reason_by_key[key] = f"reviewer_revoked_in_registry:{login}"
+            continue
+
+        entry_exp = entry.get("expires_utc")
+        if entry_exp is not None:
+            exp_dt = _parse_utc(entry_exp)
+            if exp_dt is None:
+                inactive_reason_by_key[key] = f"reviewer_invalid_expires_utc:{login}"
+                continue
+            if now_dt >= exp_dt:
+                inactive_reason_by_key[key] = f"reviewer_expired_in_registry:{login}"
+                continue
+
+        active_by_key[key] = {
+            "login": login,
+            "user_id": uid,
+            "org_id": org_raw,
+            "org_norm": org_norm,
+            "operator_id": op_raw,
+            "operator_norm": op_norm,
+            "roles": roles,
+        }
+
+    return True, actual_sha, policy_mode, min_distinct_orgs, active_by_key, inactive_reason_by_key
+
+
 def verify_github_approval_evidence(
     decision: Mapping[str, Any],
     github_pr: Mapping[str, Any],
     github_reviews: Sequence[Mapping[str, Any]],
     *,
     dispatcher_login: str,
+    reviewer_registry: Mapping[str, Any] | None = None,
+    reviewer_registry_source: str = "trusted_eng_repo",
+    reviewer_registry_bytes: bytes | None = None,
     now_utc: datetime | str | None = None,
 ) -> dict[str, Any]:
-    """Verify authenticated GitHub PR review approvals against ``rtz-release-decision-v1``."""
+    """Verify two-commit (candidate A vs approval PR head B) approvals & explicit roles."""
     blockers: list[str] = []
     rejected_reviews: list[dict[str, str]] = []
     qualifying_reviewers: list[dict[str, Any]] = []
@@ -455,12 +569,16 @@ def verify_github_approval_evidence(
             "qualifying_count": 0,
             "security_approver_approved": False,
             "founder_approved": False,
+            "policy_mode": None,
+            "approval_pr_head_sha": None,
+            "reviewer_registry_sha256_actual": "",
+            "reviewer_registry_source": reviewer_registry_source,
             "rejected_reviews": [],
             "blockers": [f"invalid_decision_schema: expected {RELEASE_DECISION_SCHEMA_VERSION!r}"],
         }
 
     eng_sha = decision.get("eng_repo_commit_sha")
-    site_sha = decision.get("site_repo_commit_sha")
+    site_sha = decision.get("site_repo_commit_sha")  # Immutable candidate commit A
     if not isinstance(eng_sha, str) or not _SHA40_RE.match(eng_sha):
         blockers.append("invalid_eng_repo_commit_sha")
     if not isinstance(site_sha, str) or not _SHA40_RE.match(site_sha):
@@ -470,6 +588,8 @@ def verify_github_approval_evidence(
         "snapshot_sha256",
         "dist_manifest_sha256",
         "artifact_tar_sha256",
+        "artifact_evidence_sha256",
+        "reviewer_registry_sha256",
         "test_evidence_sha256",
     ):
         val = decision.get(df)
@@ -504,6 +624,8 @@ def verify_github_approval_evidence(
         "artifact_tar_sha256",
         "dist_manifest_sha256",
         "artifact_evidence_sha256",
+        "reviewer_registry_sha256",
+        "policy_mode",
         "intake_status",
         "release_pr_repo",
         "release_pr_number",
@@ -524,15 +646,19 @@ def verify_github_approval_evidence(
         blockers.append("decision_must_be_detached")
     if not _is_strict_int(decision.get("candidate_run_id")) or int(decision["candidate_run_id"]) < 1:
         blockers.append("invalid_candidate_run_id")
-    if not isinstance(decision.get("artifact_evidence_sha256"), str) or not _SHA64_RE.match(decision["artifact_evidence_sha256"]):
-        blockers.append("invalid_digest:artifact_evidence_sha256")
+    dec_policy_mode = decision.get("policy_mode")
+    if dec_policy_mode not in POLICY_MODES:
+        blockers.append(f"invalid_policy_mode:{dec_policy_mode!r}")
     if decision.get("intake_status") not in ("paused", "open"):
         blockers.append(f"invalid_intake_status: {decision.get('intake_status')!r}")
     if decision.get("stage") not in STAGES:
         blockers.append(f"invalid_decision_stage: {decision.get('stage')!r}")
 
-    if pr_head_sha != site_sha:
-        blockers.append(f"pr_head_sha_mismatch: pr={pr_head_sha!r} decision={site_sha!r}")
+    # P0 #1: Two-commit model — approval PR head commit B must be valid 40-hex and distinct from candidate A.
+    if not isinstance(pr_head_sha, str) or not _SHA40_RE.match(pr_head_sha):
+        blockers.append(f"invalid_pr_head_sha:{pr_head_sha!r}")
+    elif decision.get("detached") is True and pr_head_sha == site_sha:
+        blockers.append("circular_pr_head_equals_candidate_a")
     if decision.get("release_pr_number") != pr_number:
         blockers.append("release_pr_number_mismatch")
     if decision.get("release_pr_repo") != pr_repo:
@@ -542,9 +668,31 @@ def verify_github_approval_evidence(
     if not disp_norm:
         blockers.append("missing_dispatcher_login")
 
+    # P0 #2: Load & verify independent governed reviewer registry trust root.
+    (
+        reg_ok,
+        actual_reg_sha,
+        reg_policy_mode,
+        min_distinct_orgs,
+        active_by_key,
+        inactive_reason_by_key,
+    ) = _load_and_verify_reviewer_registry(
+        reviewer_registry,
+        reviewer_registry_source=reviewer_registry_source,
+        reviewer_registry_bytes=reviewer_registry_bytes,
+        expected_registry_sha256=(
+            decision.get("reviewer_registry_sha256")
+            if isinstance(decision.get("reviewer_registry_sha256"), str)
+            else None
+        ),
+        now_dt=now_dt,
+        blockers=blockers,
+    )
+    if reg_ok and dec_policy_mode in POLICY_MODES and dec_policy_mode != reg_policy_mode:
+        blockers.append(f"policy_mode_mismatch: decision={dec_policy_mode!r} registry={reg_policy_mode!r}")
+
     # Build authorized reviewer allowlist keyed by (github_login_lower, github_user_id).
-    # Matches challenges/schemas/release-decision.schema.json strictly:
-    # { github_login, github_user_id, org_id } (additionalProperties: false, minItems: 2).
+    # Roles, org_id, and operator_id are taken exclusively from the trusted reviewer_registry.
     auth_map: dict[tuple[str, int], dict[str, Any]] = {}
     raw_auth = decision.get("authorized_human_reviewers")
     if not isinstance(raw_auth, Sequence) or isinstance(raw_auth, (str, bytes)) or len(raw_auth) < 2:
@@ -561,11 +709,27 @@ def verify_github_approval_evidence(
             uid = entry.get("github_user_id")
             org_norm = _norm(entry.get("org_id"))
             if l_norm and _is_strict_int(uid) and uid > 0 and org_norm:
-                auth_map[(l_norm, int(uid))] = {
-                    "login": entry["github_login"],
-                    "user_id": int(uid),
-                    "org_id": org_norm,
-                }
+                key = (l_norm, int(uid))
+                if reg_ok:
+                    if key in inactive_reason_by_key:
+                        blockers.append(inactive_reason_by_key[key])
+                        continue
+                    reg_entry = active_by_key.get(key)
+                    if reg_entry is None:
+                        blockers.append(f"reviewer_not_registered_active:{entry['github_login']}")
+                        continue
+                    if org_norm != reg_entry["org_norm"]:
+                        blockers.append(f"reviewer_org_mismatch:{entry['github_login']}")
+                        continue
+                    auth_map[key] = {
+                        "login": reg_entry["login"],
+                        "user_id": reg_entry["user_id"],
+                        "org_id": reg_entry["org_id"],
+                        "org_norm": reg_entry["org_norm"],
+                        "operator_id": reg_entry["operator_id"],
+                        "operator_norm": reg_entry["operator_norm"],
+                        "roles": reg_entry["roles"],
+                    }
             else:
                 blockers.append(f"invalid_authorized_reviewer_values:{idx}")
 
@@ -575,9 +739,9 @@ def verify_github_approval_evidence(
     else:
         reviews_iter = github_reviews
 
-    # Group substantive reviews on site_repo_commit_sha by user.id sorted chronologically
+    # Group substantive reviews on approval PR head commit B by user.id sorted chronologically
     # so a later CHANGES_REQUESTED or DISMISSED revokes a prior APPROVED review (M-06).
-    # Non-substantive states such as COMMENTED are ignored.
+    # Reviews on candidate commit A or stale B1 != B2 are rejected as stale_commit_id.
     _substantive_states = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
     latest_by_user: dict[int, tuple[tuple[int, float, int], Mapping[str, Any]]] = {}
 
@@ -594,11 +758,10 @@ def verify_github_approval_evidence(
         u_id = user.get("id")
         u_type = user.get("type")
 
-        if commit_id != site_sha:
+        if not isinstance(pr_head_sha, str) or commit_id != pr_head_sha:
             rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "stale_commit_id"})
             continue
         if state not in _substantive_states:
-            # COMMENTED / PENDING etc. do not grant or revoke approval.
             continue
         if u_type != "User":
             rejected_reviews.append({"review_id": rid, "user": u_login, "reason": f"non_user_account_type:{u_type}"})
@@ -618,6 +781,7 @@ def verify_github_approval_evidence(
             latest_by_user[int(u_id)] = (sort_key, rev)
 
     seen_users: set[int] = set()
+    seen_operators: set[str] = set()
     seen_orgs: set[str] = set()
 
     for _, rev in sorted(latest_by_user.values(), key=lambda item: item[0]):
@@ -647,32 +811,77 @@ def verify_github_approval_evidence(
         if auth_entry is None:
             rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "unauthorized_reviewer"})
             continue
-        if u_id in seen_users or auth_entry["org_id"] in seen_orgs:
-            rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "duplicate_user_or_org"})
+        if (
+            u_id in seen_users
+            or auth_entry["operator_norm"] in seen_operators
+            or auth_entry["org_norm"] in seen_orgs
+        ):
+            rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "duplicate_user_operator_or_org"})
             continue
 
         seen_users.add(u_id)
-        seen_orgs.add(auth_entry["org_id"])
+        seen_operators.add(auth_entry["operator_norm"])
+        seen_orgs.add(auth_entry["org_norm"])
         qualifying_reviewers.append(
             {
                 "id": f"github:{u_id}",
                 "login": auth_entry["login"],
-                "operator_id": f"github:{u_id}",
+                "operator_id": auth_entry["operator_id"],
                 "org_id": auth_entry["org_id"],
+                "roles": list(auth_entry["roles"]),
                 "is_human": True,
                 "commit_id": commit_id,
             }
         )
 
-    security_approver_approved = len(qualifying_reviewers) >= 1
-    founder_approved = len(qualifying_reviewers) >= 2
+    # P0 #3: Explicit role enforcement from trusted reviewer_registry (NOT counts!).
+    effective_mode = reg_policy_mode if reg_ok else (dec_policy_mode if dec_policy_mode in POLICY_MODES else None)
+    security_approver_approved = False
+    founder_approved = False
 
     if not qualifying_reviewers:
         blockers.append("no_valid_github_human_approvals")
-    if not security_approver_approved:
-        blockers.append("independent_human_security_approval_required: no authorized human APPROVED review")
-    if not founder_approved:
-        blockers.append("founder_launch_approval_required: fewer than 2 distinct-org authorized human APPROVED reviews")
+
+    if effective_mode == "bootstrap_founder_plus_security":
+        founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
+        sec_revs = [r for r in qualifying_reviewers if "security_reviewer" in r["roles"]]
+        has_distinct_pair = any(
+            f["id"] != s["id"]
+            and _norm(f["operator_id"]) != _norm(s["operator_id"])
+            and _norm(f["org_id"]) != _norm(s["org_id"])
+            for f in founders
+            for s in sec_revs
+        )
+        security_approver_approved = len(sec_revs) >= 1
+        founder_approved = has_distinct_pair
+        if not founders:
+            blockers.append("missing_required_role:founder")
+        if not sec_revs:
+            blockers.append("missing_required_role:security_reviewer")
+        if founders and sec_revs and not has_distinct_pair:
+            blockers.append("distinct_founder_and_security_reviewer_required")
+    elif effective_mode == "multi_maintainer_quorum":
+        quorum_revs = [
+            r
+            for r in qualifying_reviewers
+            if "security_reviewer" in r["roles"] or "release_maintainer" in r["roles"]
+        ]
+        security_approver_approved = len(quorum_revs) >= 1
+        founder_approved = len(quorum_revs) >= min_distinct_orgs
+        if len(quorum_revs) < min_distinct_orgs:
+            blockers.append(
+                f"multi_maintainer_quorum_not_met: found {len(quorum_revs)}/{min_distinct_orgs} "
+                "distinct-org security_reviewer/release_maintainer approval(s)"
+            )
+    else:
+        blockers.append("independent_human_security_approval_required: policy mode unavailable")
+        blockers.append("founder_launch_approval_required: policy mode unavailable")
+
+    if effective_mode in POLICY_MODES:
+        if not security_approver_approved:
+            blockers.append("independent_human_security_approval_required: no qualifying security reviewer APPROVED review")
+        if not founder_approved:
+            blockers.append("founder_launch_approval_required: role-based approval quorum not satisfied")
 
     return {
         "verified": len(blockers) == 0,
@@ -680,6 +889,10 @@ def verify_github_approval_evidence(
         "qualifying_count": len(qualifying_reviewers),
         "security_approver_approved": security_approver_approved,
         "founder_approved": founder_approved,
+        "policy_mode": effective_mode,
+        "approval_pr_head_sha": pr_head_sha if isinstance(pr_head_sha, str) else None,
+        "reviewer_registry_sha256_actual": actual_reg_sha,
+        "reviewer_registry_source": str(reviewer_registry_source),
         "pr_author_id": f"github:{pr_user_id}" if _is_strict_int(pr_user_id) else None,
         "pr_author_login": pr_user_login,
         "rejected_reviews": rejected_reviews,
@@ -893,19 +1106,21 @@ def evaluate_release_readiness(
     artifact_manifest: Mapping[str, Any],
     artifact_evidence: Mapping[str, Any] | None = None,
     reviewer_registry: Mapping[str, Any] | None = None,
+    reviewer_registry_source: str = "trusted_eng_repo",
     snapshot_bytes: bytes,
     artifact_tar_bytes: bytes | None = None,
     artifact_manifest_bytes: bytes | None = None,
     artifact_evidence_bytes: bytes | None = None,
     test_evidence_bytes: bytes | None = None,
+    reviewer_registry_bytes: bytes | None = None,
     dispatcher_login: str,
     now_utc: datetime | str | None = None,
 ) -> dict[str, Any]:
-    """Cross-repo release readiness evaluator validating all 4 canonical schemas & raw digests."""
+    """Cross-repo release readiness evaluator validating all 5 canonical schemas & raw digests."""
     binding_blockers: list[str] = []
     now_dt = _resolve_now(now_utc)
 
-    # 1. Validate all 4 canonical Draft 2020-12 schemas strictly (zero drift, zero self-declared booleans).
+    # 1. Validate canonical Draft 2020-12 schemas strictly (zero drift, zero self-declared booleans).
     dec_schema_ok = _validate_doc_against_schema(decision, "release-decision.schema.json", "decision", binding_blockers)
     dm_schema_ok = _validate_doc_against_schema(artifact_manifest, "dist-manifest.schema.json", "dist_manifest", binding_blockers)
     if artifact_evidence is None:
@@ -927,12 +1142,13 @@ def evaluate_release_readiness(
         github_pr,
         github_reviews,
         dispatcher_login=dispatcher_login,
+        reviewer_registry=reviewer_registry,
+        reviewer_registry_source=reviewer_registry_source,
+        reviewer_registry_bytes=reviewer_registry_bytes,
         now_utc=now_dt,
     )
     binding_blockers.extend(gh["blockers"])
-
-    if reviewer_registry is not None and isinstance(decision, Mapping):
-        _verify_authorized_reviewers_in_registry(decision, reviewer_registry, binding_blockers)
+    actual_reg_sha = str(gh.get("reviewer_registry_sha256_actual", ""))
 
     eng_sha = decision.get("eng_repo_commit_sha") if isinstance(decision, Mapping) else None
     site_sha = decision.get("site_repo_commit_sha") if isinstance(decision, Mapping) else None
@@ -1002,6 +1218,22 @@ def evaluate_release_readiness(
         if artifact_evidence.get("deterministic_tar") is not True:
             ae_ok = False
             binding_blockers.append("artifact_evidence_deterministic_tar_must_be_true")
+        cross_repo = artifact_evidence.get("cross_repo_provenance")
+        if not isinstance(cross_repo, Mapping):
+            ae_ok = False
+            binding_blockers.append("missing_cross_repo_provenance")
+        else:
+            if cross_repo.get("eng_repo") != TRUSTED_ENG_REPO:
+                ae_ok = False
+                binding_blockers.append(f"cross_repo_provenance_eng_repo_mismatch:{cross_repo.get('eng_repo')!r}")
+            if cross_repo.get("eng_repo_commit_sha") != eng_sha:
+                ae_ok = False
+                binding_blockers.append("cross_repo_provenance_eng_sha_mismatch")
+            if not actual_reg_sha or not hmac.compare_digest(
+                str(cross_repo.get("reviewer_registry_sha256", "")), actual_reg_sha
+            ):
+                ae_ok = False
+                binding_blockers.append("cross_repo_provenance_reviewer_registry_sha256_mismatch")
         expected_repo = str(decision.get("release_pr_repo", "")).strip() if isinstance(decision, Mapping) else ""
         cand_wf = str(artifact_evidence.get("candidate_workflow", "")).strip()
         cand_repo = str(artifact_evidence.get("candidate_repository", "")).strip()
@@ -1110,15 +1342,23 @@ def evaluate_release_readiness(
                         f"unresolved_critical_or_high_finding:{finding.get('id', idx_f)}"
                     )
 
-    # 5. Enforce paused intake & zero open races for Stage 0 static website.
+    # 5. Validate snapshot schema_version (all stages) and Stage 0 paused/empty invariants.
+    try:
+        snap_obj = json.loads(snapshot_bytes.decode("utf-8"))
+    except Exception as exc:
+        snap_obj = None
+        binding_blockers.append(f"invalid_snapshot_json:{exc}")
+    if isinstance(snap_obj, Mapping):
+        if snap_obj.get("schema_version") != "rtz-snapshot-v1":
+            binding_blockers.append(
+                f"invalid_snapshot_schema_version:{snap_obj.get('schema_version')!r}"
+            )
+    elif snap_obj is not None:
+        binding_blockers.append("invalid_snapshot_json:expected_object")
+
     if stage == "stage_0_static_website":
         if isinstance(decision, Mapping) and decision.get("intake_status") != "paused":
             binding_blockers.append("stage_0_requires_paused_intake")
-        try:
-            snap_obj = json.loads(snapshot_bytes.decode("utf-8"))
-        except Exception as exc:
-            snap_obj = None
-            binding_blockers.append(f"invalid_snapshot_json:{exc}")
         if isinstance(snap_obj, Mapping):
             if snap_obj.get("intake_paused") is not True:
                 binding_blockers.append("stage_0_snapshot_intake_must_be_paused")
@@ -1144,7 +1384,10 @@ def evaluate_release_readiness(
             f"decision_stage_mismatch: decision={decision.get('stage')!r} evaluated={stage!r}"
         )
 
-    sec_rev = gh["qualifying_reviewers"][0] if gh["qualifying_reviewers"] else None
+    sec_rev = next(
+        (r for r in gh["qualifying_reviewers"] if "security_reviewer" in r.get("roles", ())),
+        gh["qualifying_reviewers"][0] if gh["qualifying_reviewers"] else None,
+    )
     gate_evidence: dict[str, Any] = {
         "author_id": gh["pr_author_id"],
         "author_operator_id": gh["pr_author_id"],
@@ -1180,7 +1423,11 @@ def evaluate_release_readiness(
         "readiness_bindings": {
             "eng_repo_commit_sha": eng_sha,
             "site_repo_commit_sha": site_sha,
+            "approval_pr_head_sha": gh.get("approval_pr_head_sha"),
             "candidate_run_id": cand_run_id,
+            "policy_mode": gh.get("policy_mode"),
+            "reviewer_registry_source": gh.get("reviewer_registry_source"),
+            "reviewer_registry_sha256_actual": actual_reg_sha,
             "snapshot_sha256_actual": actual_snapshot_sha,
             "dist_manifest_sha256_actual": actual_manifest_sha,
             "artifact_evidence_sha256_actual": actual_ae_sha,
@@ -1494,7 +1741,17 @@ def audit_current_repo_gates(
 
     stage_results = {stage: evaluate_release_gate(stage, evidence) for stage in STAGES}
     rev_reg_path = eng_root / "security" / "reviewers.json"
-    rev_reg_info: dict[str, Any] = {"present": rev_reg_path.is_file(), "active_reviewers": 0, "distinct_orgs": 0, "second_org_reviewer_present": False}
+    rev_reg_info: dict[str, Any] = {
+        "present": rev_reg_path.is_file(),
+        "schema_valid": False,
+        "policy_mode": None,
+        "active_reviewers": 0,
+        "founders_count": 0,
+        "security_reviewers_count": 0,
+        "distinct_orgs": 0,
+        "second_org_reviewer_present": False,
+        "stage_0_quorum_possible": False,
+    }
     if rev_reg_path.is_file():
         rr = json.loads(rev_reg_path.read_text(encoding="utf-8"))
         rr_errors = validate_reviewer_registry(rr)
@@ -1502,13 +1759,26 @@ def audit_current_repo_gates(
             r for r in rr.get("reviewers", ())
             if isinstance(r, Mapping) and r.get("status") == "active" and r.get("revoked_utc") is None
         ]
+        founders = [r for r in active if "founder" in r.get("roles", ())]
+        sec_revs = [r for r in active if "security_reviewer" in r.get("roles", ())]
         orgs = {str(r.get("org_id", "")).strip().lower() for r in active if r.get("org_id")}
+        distinct_pair = any(
+            str(f.get("org_id", "")).lower() != str(s.get("org_id", "")).lower()
+            and str(f.get("operator_id", "")).lower() != str(s.get("operator_id", "")).lower()
+            and f.get("github_user_id") != s.get("github_user_id")
+            for f in founders
+            for s in sec_revs
+        )
         rev_reg_info = {
             "present": True,
             "schema_valid": len(rr_errors) == 0,
+            "policy_mode": (rr.get("governance_policy") or {}).get("stage_0_policy_mode"),
             "active_reviewers": len(active),
+            "founders_count": len(founders),
+            "security_reviewers_count": len(sec_revs),
             "distinct_orgs": len(orgs),
             "second_org_reviewer_present": len(orgs) >= 2,
+            "stage_0_quorum_possible": distinct_pair,
         }
 
     return {
@@ -1564,6 +1834,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--artifact-manifest")
     parser.add_argument("--artifact-evidence")
     parser.add_argument("--reviewer-registry")
+    parser.add_argument("--reviewer-registry-source", default="trusted_eng_repo")
     parser.add_argument("--snapshot")
     parser.add_argument("--artifact-tar")
     parser.add_argument("--dispatcher")
@@ -1574,13 +1845,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.mode == "evaluate-release":
         if args.stage == "all":
             parser.error("--mode evaluate-release requires a single --stage")
-        for flag in ("decision", "pr", "reviews", "test_evidence", "artifact_manifest", "artifact_evidence", "snapshot", "dispatcher"):
+        for flag in (
+            "decision",
+            "pr",
+            "reviews",
+            "test_evidence",
+            "artifact_manifest",
+            "artifact_evidence",
+            "reviewer_registry",
+            "snapshot",
+            "dispatcher",
+        ):
             if not getattr(args, flag):
                 parser.error(f"--mode evaluate-release requires --{flag.replace('_', '-')}")
         dm_bytes = Path(args.artifact_manifest).read_bytes()
         ae_bytes = Path(args.artifact_evidence).read_bytes()
         te_bytes = Path(args.test_evidence).read_bytes()
-        rr_obj = json.loads(Path(args.reviewer_registry).read_text(encoding="utf-8")) if args.reviewer_registry else None
+        rr_bytes = Path(args.reviewer_registry).read_bytes()
         result = evaluate_release_readiness(
             args.stage,
             decision=json.loads(Path(args.decision).read_text(encoding="utf-8")),
@@ -1589,12 +1870,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             test_evidence=json.loads(te_bytes.decode("utf-8")),
             artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
             artifact_evidence=json.loads(ae_bytes.decode("utf-8")),
-            reviewer_registry=rr_obj,
+            reviewer_registry=json.loads(rr_bytes.decode("utf-8")),
+            reviewer_registry_source=args.reviewer_registry_source,
             snapshot_bytes=Path(args.snapshot).read_bytes(),
             artifact_tar_bytes=Path(args.artifact_tar).read_bytes() if args.artifact_tar else None,
             artifact_manifest_bytes=dm_bytes,
             artifact_evidence_bytes=ae_bytes,
             test_evidence_bytes=te_bytes,
+            reviewer_registry_bytes=rr_bytes,
             dispatcher_login=args.dispatcher,
             now_utc=args.now_utc,
         )

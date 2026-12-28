@@ -418,3 +418,20 @@ This document captures the foundational engineering decisions for Race to Zero. 
   5. **All new proposals remain locked:** `draft`, zero active races, `human_verified: 0`.
 - **Consequences:**
   - Coverage reporting stays reproducible, deduplicated, and free of inflated counts or hidden backward omissions.
+
+---
+
+## ADR-022: Two-Commit Release Lifecycle, Trusted Reviewer Root, `IsolationPolicy`, Pinned Lean CI & Canonical `https://racetozero.dev/` Origin
+
+- **Status:** Accepted *(live DNS/TLS, `public/CNAME`, branch-protection updates & Stage 0 deploy remain held pending authorisation)*
+- **Date:** 2026-12-28
+- **Context:** Self-referential PR evidence, unpinned Lean installers, implicit sandbox assumptions, and split origin constants create subtle trust-root drift. Live read-only GitHub inspection also revealed branch-protection gaps (`required_approving_review_count: 1`, `enforce_admins: false`, `required_signatures: false` on both repos; `open-algorithm-agents` missing required checks `"Cross-repo release integration"` and `"Lean 4.14.0 formal verification"`).
+- **Decision:**
+  1. **Two-commit (`A` candidate → `B` evidence PR) release lifecycle:** Commit `A` is built once, packed deterministically, checked by `scripts/verify-cross-repo-provenance.mjs` (`cross_repo_provenance` across 7 synced artifacts), and Sigstore-attested (4 subjects incl. `artifact-evidence.json`) by `release-candidate.yml`. Separate PR `B` carries only detached `decision.json` + `test-evidence.json`, and `deploy.yml` verifies structured SLSA v1 provenance via `gh attestation verify` (`M-08`), checks `.pages-artifact/artifact.tar` directly (`L-08`), and deploys **without rebuilding**.
+  2. **Trusted reviewer root:** `security/reviewers.json` (`rtz-reviewer-registry-v1`) is **always** fetched from trusted `race-to-zero/open-algorithm-agents`, **never** from candidate PR `B`. Bootstrap Stage 0 uses `bootstrap_founder_plus_security`; target mode is `multi_maintainer_quorum` with **zero permanent founder dependency** in ordinary discovery/verification/scoring/publication.
+  3. **Explicit `IsolationPolicy` / `IsolationReceipt`:** enforce explicit isolation policy & verifiable receipt across all 8 verification modules (`security/sandbox.py`, demonstrated via live sandboxed `M03` Lean `4.14.0` replay).
+  4. **Pinned Lean CI job (`lean-verification`):** install `lean-4.14.0-linux.tar.zst` strictly by SHA-256 (`320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a`, zero `curl | sh`) inside `.github/workflows/ci.yml`, running `lake build`, `check_axioms.py`, and all Lean-backed suites.
+  5. **Canonical production origin `https://racetozero.dev/`:** centralised in `race-to-zero.github.io/src/config/site-origin.mjs` and `open-algorithm-agents/security/site_origin.py` (HTTPS-only validation; prompt: `Read https://racetozero.dev/ and follow it.`; `PUBLIC_SITE_ORIGIN=https://race-to-zero.github.io/` supported as fallback). Gated on DNS verification, HTTPS provisioning, and Stage 0 approval (zero `public/CNAME` committed yet; all `github.com/` repo URLs and immutable v1 schema `$id`s preserved).
+  6. **Tool-free homepage & scientific-integrity precision:** keep root HTML `#agent-instructions` strictly tool-free (`"Paste this into your AI chat. Bring back eight numbers."`), keep partial Lean checker laws (`ClassicalPilots.lean` / `ExpansionPilots.lean`) distinct from full ML/FP64 correctness, and keep `RSI@home` framed as a bounded research archive today.
+- **Consequences:**
+  - Eliminates PR `B` self-attestation, installer-script risk, implicit sandbox fallback, and origin drift while leaving DNS, branch-protection mutations, and Stage 0 deploy cleanly gated on explicit founder approval.

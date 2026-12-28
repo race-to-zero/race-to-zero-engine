@@ -56,6 +56,240 @@ def is_production_isolation_required() -> bool:
     return os.environ.get("RTZ_PRODUCTION_ISOLATION") == "1"
 
 
+SKIPPED_LIVE_TEST_NOTE = "skipped_live_test_does_not_satisfy_production_readiness"
+
+
+@dataclass(frozen=True)
+class IsolationPolicy:
+    """Explicit isolation policy passed across all verification entry points."""
+
+    mode: str = "production"  # "development" | "production"
+    require_hard_isolation: bool = True
+    require_cgroup_limits: bool = True
+    require_network_isolation: bool = True
+    require_fs_isolation: bool = True
+    memory_max_mb: int = 2048
+    cpu_seconds: int = 60
+    pids_max: int = 64
+    fsize_mb: int = 64
+    wall_timeout_seconds: int = 90
+
+    def __post_init__(self) -> None:
+        if self.mode not in ("development", "production"):
+            raise ValueError(f"IsolationPolicy.mode must be 'development' or 'production', got {self.mode!r}.")
+        if self.mode == "production":
+            for field_name in (
+                "require_hard_isolation",
+                "require_cgroup_limits",
+                "require_network_isolation",
+                "require_fs_isolation",
+            ):
+                if not getattr(self, field_name):
+                    raise ValueError(
+                        f"Production IsolationPolicy forbids disabling {field_name}."
+                    )
+        if type(self.memory_max_mb) is not int or self.memory_max_mb < 16:
+            raise ValueError("memory_max_mb must be an integer >= 16.")
+        if type(self.cpu_seconds) is not int or self.cpu_seconds < 1:
+            raise ValueError("cpu_seconds must be an integer >= 1.")
+        if type(self.pids_max) is not int or self.pids_max < 2:
+            raise ValueError("pids_max must be an integer >= 2.")
+        if type(self.fsize_mb) is not int or self.fsize_mb < 1:
+            raise ValueError("fsize_mb must be an integer >= 1.")
+        if type(self.wall_timeout_seconds) is not int or self.wall_timeout_seconds < 1:
+            raise ValueError("wall_timeout_seconds must be an integer >= 1.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "mode": self.mode,
+            "require_hard_isolation": self.require_hard_isolation,
+            "require_cgroup_limits": self.require_cgroup_limits,
+            "require_network_isolation": self.require_network_isolation,
+            "require_fs_isolation": self.require_fs_isolation,
+            "memory_max_mb": self.memory_max_mb,
+            "cpu_seconds": self.cpu_seconds,
+            "pids_max": self.pids_max,
+            "fsize_mb": self.fsize_mb,
+            "wall_timeout_seconds": self.wall_timeout_seconds,
+        }
+
+
+def production_isolation_policy(
+    *,
+    memory_max_mb: int = 2048,
+    cpu_seconds: int = 60,
+    pids_max: int = 64,
+    fsize_mb: int = 64,
+    wall_timeout_seconds: int = 90,
+) -> IsolationPolicy:
+    """Strict production isolation policy — all `require_*` flags locked True."""
+    return IsolationPolicy(
+        mode="production",
+        require_hard_isolation=True,
+        require_cgroup_limits=True,
+        require_network_isolation=True,
+        require_fs_isolation=True,
+        memory_max_mb=memory_max_mb,
+        cpu_seconds=cpu_seconds,
+        pids_max=pids_max,
+        fsize_mb=fsize_mb,
+        wall_timeout_seconds=wall_timeout_seconds,
+    )
+
+
+def development_isolation_policy(
+    *,
+    require_hard_isolation: bool = False,
+    require_cgroup_limits: bool = False,
+    require_network_isolation: bool = False,
+    require_fs_isolation: bool = False,
+    memory_max_mb: int = 2048,
+    cpu_seconds: int = 60,
+    pids_max: int = 64,
+    fsize_mb: int = 64,
+    wall_timeout_seconds: int = 90,
+) -> IsolationPolicy:
+    """Explicit non-production isolation policy (never satisfies production readiness)."""
+    return IsolationPolicy(
+        mode="development",
+        require_hard_isolation=require_hard_isolation,
+        require_cgroup_limits=require_cgroup_limits,
+        require_network_isolation=require_network_isolation,
+        require_fs_isolation=require_fs_isolation,
+        memory_max_mb=memory_max_mb,
+        cpu_seconds=cpu_seconds,
+        pids_max=pids_max,
+        fsize_mb=fsize_mb,
+        wall_timeout_seconds=wall_timeout_seconds,
+    )
+
+
+@dataclass(frozen=True)
+class IsolationReceipt:
+    """Honest structured record of requested, available, and enforced isolation."""
+
+    requested_isolation: dict[str, Any]
+    available_isolation: dict[str, Any]
+    enforced_isolation: dict[str, bool]
+    sandbox_status: str  # "enforced" | "unavailable" | "not_requested"
+    reason: str | None = None
+    note: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "requested_isolation": dict(self.requested_isolation),
+            "available_isolation": dict(self.available_isolation),
+            "enforced_isolation": dict(self.enforced_isolation),
+            "sandbox_status": self.sandbox_status,
+            "reason": self.reason,
+            "note": self.note,
+        }
+
+
+def evaluate_isolation_policy(
+    policy: IsolationPolicy | None,
+    caps: Mapping[str, Any] | None = None,
+) -> IsolationReceipt:
+    """Evaluate `policy` against observed host capabilities without degrading."""
+    observed = dict(caps) if caps is not None else probe_sandbox_capabilities()
+    avail = {
+        "bwrap": bool(observed.get("bwrap")),
+        "unshare": bool(observed.get("unshare")),
+        "systemd_run_cgroup_v2": bool(observed.get("systemd_run_cgroup_v2")),
+        "rlimit_cpu": bool(observed.get("rlimit_cpu")),
+        "rlimit_fsize": bool(observed.get("rlimit_fsize")),
+        "hard_network_isolation": bool(observed.get("hard_network_isolation")),
+        "hard_fs_isolation": bool(observed.get("hard_fs_isolation")),
+        "hard_cgroup_limits": bool(observed.get("hard_cgroup_limits")),
+    }
+    if policy is None:
+        return IsolationReceipt(
+            requested_isolation={"mode": "unspecified", "require_hard_isolation": False, "require_cgroup_limits": False},
+            available_isolation=avail,
+            enforced_isolation={
+                "bwrap": False,
+                "pid_namespace": False,
+                "network_namespace": False,
+                "fs_isolation": False,
+                "systemd_run_cgroup_v2": False,
+                "rlimit_cpu": False,
+                "rlimit_fsize": False,
+            },
+            sandbox_status="not_requested",
+            reason=None,
+            note=SKIPPED_LIVE_TEST_NOTE,
+        )
+
+    req = policy.to_dict()
+    needs_hard = bool(
+        policy.require_hard_isolation
+        or policy.require_network_isolation
+        or policy.require_fs_isolation
+    )
+    missing: list[str] = []
+    if policy.require_hard_isolation and not avail["bwrap"]:
+        missing.append("bwrap")
+    if policy.require_network_isolation and not avail["hard_network_isolation"]:
+        missing.append("hard_network_isolation")
+    if policy.require_fs_isolation and not avail["hard_fs_isolation"]:
+        missing.append("hard_fs_isolation")
+    if policy.require_cgroup_limits and not avail["hard_cgroup_limits"]:
+        missing.append("cgroup_v2_limits_unavailable")
+
+    if missing:
+        return IsolationReceipt(
+            requested_isolation=req,
+            available_isolation=avail,
+            enforced_isolation={
+                "bwrap": False,
+                "pid_namespace": False,
+                "network_namespace": False,
+                "fs_isolation": False,
+                "systemd_run_cgroup_v2": False,
+                "rlimit_cpu": False,
+                "rlimit_fsize": False,
+            },
+            sandbox_status="unavailable",
+            reason=", ".join(missing),
+            note=SKIPPED_LIVE_TEST_NOTE,
+        )
+
+    if not needs_hard and not policy.require_cgroup_limits:
+        return IsolationReceipt(
+            requested_isolation=req,
+            available_isolation=avail,
+            enforced_isolation={
+                "bwrap": False,
+                "pid_namespace": False,
+                "network_namespace": False,
+                "fs_isolation": False,
+                "systemd_run_cgroup_v2": False,
+                "rlimit_cpu": False,
+                "rlimit_fsize": False,
+            },
+            sandbox_status="not_requested",
+            reason=None,
+            note=SKIPPED_LIVE_TEST_NOTE,
+        )
+
+    return IsolationReceipt(
+        requested_isolation=req,
+        available_isolation=avail,
+        enforced_isolation={
+            "bwrap": avail["bwrap"],
+            "pid_namespace": avail["bwrap"],
+            "network_namespace": avail["hard_network_isolation"],
+            "fs_isolation": avail["hard_fs_isolation"],
+            "systemd_run_cgroup_v2": avail["hard_cgroup_limits"],
+            "rlimit_cpu": avail["rlimit_cpu"],
+            "rlimit_fsize": avail["rlimit_fsize"],
+        },
+        sandbox_status="enforced",
+        reason=None,
+        note=None,
+    )
+
+
 @dataclass(frozen=True)
 class SandboxResult:
     """Structured result of an isolated CPU command execution."""
@@ -68,6 +302,7 @@ class SandboxResult:
     command: tuple[str, ...]
     isolation_used: dict[str, bool]
     reason: str | None = None
+    isolation_receipt: IsolationReceipt | None = None
 
 
 def _validate_relative_work_path(rel_path: str) -> str:
@@ -296,19 +531,78 @@ def run_isolated_cpu_command(
     fsize_mb: int = 64,
     require_hard_isolation: bool = True,
     require_cgroup_limits: bool | None = None,
+    isolation_policy: IsolationPolicy | None = None,
     extra_ro_binds: Sequence[str] = (),
     trusted_toolchain_binds: Sequence[tuple[str, str]] = (),
     extra_env: Mapping[str, str] | None = None,
 ) -> SandboxResult:
     """Execute a CPU command inside a disposable isolated sandbox (fails closed!)."""
     caps = probe_sandbox_capabilities()
-    eff_require_cgroup = (
-        is_production_isolation_required()
-        if require_cgroup_limits is None
-        else bool(require_cgroup_limits)
-    )
 
-    if require_hard_isolation and not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+    if isolation_policy is not None:
+        eff_policy = isolation_policy
+        eff_require_hard = bool(
+            eff_policy.require_hard_isolation
+            or eff_policy.require_network_isolation
+            or eff_policy.require_fs_isolation
+        )
+        eff_require_cgroup = bool(eff_policy.require_cgroup_limits)
+        eff_timeout = eff_policy.wall_timeout_seconds
+        eff_cpu = eff_policy.cpu_seconds
+        eff_mem = eff_policy.memory_max_mb
+        eff_pids = eff_policy.pids_max
+        eff_fsize = eff_policy.fsize_mb
+    else:
+        eff_require_cgroup = (
+            is_production_isolation_required()
+            if require_cgroup_limits is None
+            else bool(require_cgroup_limits)
+        )
+        eff_require_hard = bool(require_hard_isolation)
+        eff_timeout = int(timeout_seconds)
+        eff_cpu = int(cpu_seconds)
+        eff_mem = int(memory_max_mb)
+        eff_pids = int(tasks_max)
+        eff_fsize = int(fsize_mb)
+        eff_mode = "production" if (eff_require_hard and eff_require_cgroup) else "development"
+        eff_policy = IsolationPolicy(
+            mode=eff_mode,
+            require_hard_isolation=eff_require_hard,
+            require_cgroup_limits=eff_require_cgroup,
+            require_network_isolation=eff_require_hard,
+            require_fs_isolation=eff_require_hard,
+            memory_max_mb=eff_mem,
+            cpu_seconds=eff_cpu,
+            pids_max=eff_pids,
+            fsize_mb=eff_fsize,
+            wall_timeout_seconds=eff_timeout,
+        )
+
+    avail_map = {
+        "bwrap": bool(caps.get("bwrap")),
+        "unshare": bool(caps.get("unshare")),
+        "systemd_run_cgroup_v2": bool(caps.get("systemd_run_cgroup_v2")),
+        "rlimit_cpu": bool(caps.get("rlimit_cpu")),
+        "rlimit_fsize": bool(caps.get("rlimit_fsize")),
+        "hard_network_isolation": bool(caps.get("hard_network_isolation")),
+        "hard_fs_isolation": bool(caps.get("hard_fs_isolation")),
+        "hard_cgroup_limits": bool(caps.get("hard_cgroup_limits")),
+    }
+    empty_enforced = {
+        "bwrap": False,
+        "pid_namespace": False,
+        "network_namespace": False,
+        "fs_isolation": False,
+        "systemd_run_cgroup_v2": False,
+        "rlimit_cpu": False,
+        "rlimit_fsize": False,
+    }
+
+    if eff_require_hard and not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+        reason = (
+            "Hard namespace/network/filesystem isolation (bwrap) is unavailable; "
+            "failing closed because hard isolation is required."
+        )
         return SandboxResult(
             status="unavailable",
             executed=False,
@@ -322,13 +616,19 @@ def run_isolated_cpu_command(
                 "rlimit_cpu": False,
                 "rlimit_fsize": False,
             },
-            reason=(
-                "Hard namespace/network/filesystem isolation (bwrap) is unavailable; "
-                "failing closed because require_hard_isolation=True."
+            reason=reason,
+            isolation_receipt=IsolationReceipt(
+                requested_isolation=eff_policy.to_dict(),
+                available_isolation=avail_map,
+                enforced_isolation=empty_enforced,
+                sandbox_status="unavailable",
+                reason=reason,
+                note=SKIPPED_LIVE_TEST_NOTE,
             ),
         )
 
     if eff_require_cgroup and not caps["hard_cgroup_limits"]:
+        reason = "cgroup_v2_limits_unavailable: systemd-run --user cgroups v2 is required but unavailable."
         return SandboxResult(
             status="unavailable",
             executed=False,
@@ -342,7 +642,15 @@ def run_isolated_cpu_command(
                 "rlimit_cpu": False,
                 "rlimit_fsize": False,
             },
-            reason="cgroup_v2_limits_unavailable: systemd-run --user cgroups v2 is required but unavailable.",
+            reason=reason,
+            isolation_receipt=IsolationReceipt(
+                requested_isolation=eff_policy.to_dict(),
+                available_isolation=avail_map,
+                enforced_isolation=empty_enforced,
+                sandbox_status="unavailable",
+                reason=reason,
+                note=SKIPPED_LIVE_TEST_NOTE,
+            ),
         )
 
     try:
@@ -368,6 +676,14 @@ def run_isolated_cpu_command(
             command=tuple(cmd),
             isolation_used={"bwrap": False, "systemd_run_cgroup_v2": False, "rlimit_cpu": False, "rlimit_fsize": False},
             reason=str(exc),
+            isolation_receipt=IsolationReceipt(
+                requested_isolation=eff_policy.to_dict(),
+                available_isolation=avail_map,
+                enforced_isolation=empty_enforced,
+                sandbox_status="unavailable",
+                reason=str(exc),
+                note=SKIPPED_LIVE_TEST_NOTE,
+            ),
         )
 
     use_bwrap = bool(caps["bwrap"])
@@ -378,6 +694,22 @@ def run_isolated_cpu_command(
         "rlimit_cpu": True,
         "rlimit_fsize": True,
     }
+    enforced_receipt = IsolationReceipt(
+        requested_isolation=eff_policy.to_dict(),
+        available_isolation=avail_map,
+        enforced_isolation={
+            "bwrap": use_bwrap,
+            "pid_namespace": use_bwrap,
+            "network_namespace": use_bwrap,
+            "fs_isolation": use_bwrap,
+            "systemd_run_cgroup_v2": use_systemd,
+            "rlimit_cpu": True,
+            "rlimit_fsize": True,
+        },
+        sandbox_status="enforced" if use_bwrap else "not_requested",
+        reason=None,
+        note=None if (use_bwrap and eff_policy.mode == "production") else SKIPPED_LIVE_TEST_NOTE,
+    )
 
     with tempfile.TemporaryDirectory(prefix="rtz_sandbox_") as td:
         workdir = Path(td)
@@ -392,8 +724,8 @@ def run_isolated_cpu_command(
                 workdir=workdir,
                 bwrap_path=str(caps["bwrap_path"]),
                 systemd_run_path=str(caps["systemd_run_path"]) if use_systemd else None,
-                memory_max_mb=memory_max_mb,
-                tasks_max=tasks_max,
+                memory_max_mb=eff_mem,
+                tasks_max=eff_pids,
                 extra_ro_binds=validated_binds,
                 trusted_toolchain_binds=validated_tc_binds,
                 extra_env=extra_env,
@@ -415,8 +747,8 @@ def run_isolated_cpu_command(
                 env=child_env,
                 capture_output=True,
                 text=True,
-                timeout=timeout_seconds,
-                preexec_fn=_make_rlimit_preexec(cpu_seconds, fsize_mb),
+                timeout=eff_timeout,
+                preexec_fn=_make_rlimit_preexec(eff_cpu, eff_fsize),
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
@@ -428,7 +760,8 @@ def run_isolated_cpu_command(
                 stderr=(exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")),
                 command=tuple(argv),
                 isolation_used=isolation_used,
-                reason=f"Command timed out after {timeout_seconds}s and was terminated.",
+                reason=f"Command timed out after {eff_timeout}s and was terminated.",
+                isolation_receipt=enforced_receipt,
             )
         except OSError as exc:
             return SandboxResult(
@@ -440,6 +773,7 @@ def run_isolated_cpu_command(
                 command=tuple(argv),
                 isolation_used=isolation_used,
                 reason=f"Failed to launch sandboxed command: {exc}",
+                isolation_receipt=enforced_receipt,
             )
 
     return SandboxResult(
@@ -451,4 +785,5 @@ def run_isolated_cpu_command(
         command=tuple(argv),
         isolation_used=isolation_used,
         reason=None if proc.returncode == 0 else f"Sandboxed process exited with code {proc.returncode}.",
+        isolation_receipt=enforced_receipt,
     )

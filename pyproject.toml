@@ -49,7 +49,7 @@ rtz = "transparency.cli:main"
 rtz-chat = "comms.cli:main"
 
 [project.urls]
-Homepage = "https://race-to-zero.github.io/"
+Homepage = "https://racetozero.dev/"
 Repository = "https://github.com/race-to-zero/open-algorithm-agents"
 WebsiteRepository = "https://github.com/race-to-zero/race-to-zero.github.io"
 Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"

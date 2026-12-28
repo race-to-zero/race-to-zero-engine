@@ -16,6 +16,8 @@
     "artifact_tar_sha256",
     "dist_manifest_sha256",
     "artifact_evidence_sha256",
+    "reviewer_registry_sha256",
+    "policy_mode",
     "intake_status",
     "release_pr_repo",
     "release_pr_number",
@@ -64,6 +66,16 @@
     },
     "artifact_evidence_sha256": {
       "$ref": "#/$defs/sha256_hex"
+    },
+    "reviewer_registry_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "policy_mode": {
+      "type": "string",
+      "enum": [
+        "bootstrap_founder_plus_security",
+        "multi_maintainer_quorum"
+      ]
     },
     "intake_status": {
       "type": "string",

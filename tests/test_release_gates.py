@@ -35,7 +35,20 @@ def _canon_bytes(obj: object) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
 
-def _sample_registry(*, alice_status: str = "active", include_alice: bool = True) -> dict[str, object]:
+def _sample_registry(
+    *,
+    alice_status: str = "active",
+    include_alice: bool = True,
+    policy_mode: str = "bootstrap_founder_plus_security",
+    alice_roles: list[str] | None = None,
+    bob_roles: list[str] | None = None,
+    expires_utc: str = "2027-03-28T15:00:00Z",
+    alice_appointed_by: int | None = 1002,
+    alice_added_by_pr: int | None = 1,
+    alice_expires_utc: str | None = None,
+    bob_org: str = "org-founder",
+    bob_operator: str = "op-bob",
+) -> dict[str, object]:
     reviewers: list[dict[str, object]] = []
     if include_alice:
         reviewers.append(
@@ -43,33 +56,56 @@ def _sample_registry(*, alice_status: str = "active", include_alice: bool = True
                 "github_login": "sec-human-alice",
                 "github_user_id": 1001,
                 "org_id": "org-security",
-                "roles": ["security_approver", "reviewer"],
+                "operator_id": "op-alice",
+                "roles": list(alice_roles) if alice_roles is not None else ["security_reviewer"],
                 "status": alice_status,
-                "added_by_pr": 1,
+                "added_by_pr": alice_added_by_pr,
+                "appointed_by": alice_appointed_by,
                 "revoked_utc": "2026-12-28T15:15:00Z" if alice_status == "revoked" else None,
+                "expires_utc": alice_expires_utc,
             }
         )
     reviewers.append(
         {
             "github_login": "founder-human-bob",
             "github_user_id": 1002,
-            "org_id": "org-founder",
-            "roles": ["founder", "reviewer"],
+            "org_id": bob_org,
+            "operator_id": bob_operator,
+            "roles": list(bob_roles) if bob_roles is not None else ["founder"],
             "status": "active",
             "added_by_pr": None,
+            "appointed_by": None,
             "revoked_utc": None,
+            "expires_utc": None,
         }
     )
     return {
         "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
+        "registry_version": 1,
+        "updated_utc": "2026-12-28T15:00:00Z",
+        "expires_utc": expires_utc,
+        "governance_source_repo": "race-to-zero/open-algorithm-agents",
+        "governance_commit_sha": "1" * 40,
         "governance_policy": {
+            "stage_0_policy_mode": policy_mode,
             "min_distinct_orgs": 2,
             "ai_or_bot_allowed": False,
             "self_approval_allowed": False,
             "require_reviewed_pr": True,
+            "allow_self_appointment": False,
         },
         "reviewers": reviewers,
     }
+
+
+def _rebind_fix_registry(fix: dict[str, object], reg: dict[str, object]) -> None:
+    reg_sha = hashlib.sha256(_canon_bytes(reg)).hexdigest()
+    fix["reviewer_registry"] = reg
+    fix["decision"]["reviewer_registry_sha256"] = reg_sha  # type: ignore[index]
+    fix["artifact_evidence"]["cross_repo_provenance"]["reviewer_registry_sha256"] = reg_sha  # type: ignore[index]
+    fix["decision"]["artifact_evidence_sha256"] = hashlib.sha256(  # type: ignore[index]
+        _canon_bytes(fix["artifact_evidence"])
+    ).hexdigest()
 
 
 def _passing_evidence(stage: str, *, autonomous: bool = False) -> dict[str, object]:
@@ -147,26 +183,31 @@ class TestSecurityReleaseGates(unittest.TestCase):
 
     def test_github_approval_verifier_and_readiness_cli(self) -> None:
         fix = _build_baseline_fixture()
+        pr_head_b = fix["github_pr"]["head"]["sha"]
         gh = verify_github_approval_evidence(
             fix["decision"],
             fix["github_pr"],
             fix["github_reviews"],
             dispatcher_login=fix["dispatcher_login"],
+            reviewer_registry=fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
-        self.assertTrue(gh["verified"])
+        self.assertTrue(gh["verified"], gh["blockers"])
         self.assertTrue(gh["security_approver_approved"])
         self.assertTrue(gh["founder_approved"])
         self.assertEqual(gh["qualifying_count"], 2)
 
-        # Duplicate org review is rejected as duplicate_user_or_org.
+        # Duplicate org review is rejected as duplicate_user_operator_or_org.
         dup_fix = copy.deepcopy(fix)
+        dup_reg = _sample_registry(bob_org="org-security")
         dup_fix["decision"]["authorized_human_reviewers"][1]["org_id"] = "org-security"
+        _rebind_fix_registry(dup_fix, dup_reg)
         gh_dup = verify_github_approval_evidence(
             dup_fix["decision"],
             dup_fix["github_pr"],
             dup_fix["github_reviews"],
             dispatcher_login=dup_fix["dispatcher_login"],
+            reviewer_registry=dup_fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertEqual(gh_dup["qualifying_count"], 1)
@@ -179,7 +220,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "id": 99,
                 "state": "CHANGES_REQUESTED",
-                "commit_id": fix["decision"]["site_repo_commit_sha"],
+                "commit_id": pr_head_b,
                 "submitted_at": "2026-12-28T15:20:00Z",
                 "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
             }
@@ -189,6 +230,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             fix["github_pr"],
             rev_cr,
             dispatcher_login=fix["dispatcher_login"],
+            reviewer_registry=fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertFalse(gh_cr["verified"])
@@ -203,7 +245,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "id": 100,
                 "state": "DISMISSED",
-                "commit_id": fix["decision"]["site_repo_commit_sha"],
+                "commit_id": pr_head_b,
                 "submitted_at": "2026-12-28T15:21:00Z",
                 "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
             }
@@ -213,6 +255,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             fix["github_pr"],
             rev_dis,
             dispatcher_login=fix["dispatcher_login"],
+            reviewer_registry=fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertFalse(gh_dis["verified"])
@@ -226,7 +269,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "id": 101,
                 "state": "COMMENTED",
-                "commit_id": fix["decision"]["site_repo_commit_sha"],
+                "commit_id": pr_head_b,
                 "submitted_at": "2026-12-28T15:22:00Z",
                 "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
             }
@@ -236,6 +279,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             fix["github_pr"],
             rev_cmt,
             dispatcher_login=fix["dispatcher_login"],
+            reviewer_registry=fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertTrue(gh_cmt["verified"])
@@ -247,7 +291,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "id": 102,
                 "state": "APPROVED",
-                "commit_id": fix["decision"]["site_repo_commit_sha"],
+                "commit_id": pr_head_b,
                 "submitted_at": "2026-12-28T15:25:00Z",
                 "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
             }
@@ -257,11 +301,13 @@ class TestSecurityReleaseGates(unittest.TestCase):
             fix["github_pr"],
             rev_reapp,
             dispatcher_login=fix["dispatcher_login"],
+            reviewer_registry=fix["reviewer_registry"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertTrue(gh_reapp["verified"])
 
-        # CLI evaluate-release returns 0 on valid synthetic Stage 0 fixture.
+        # CLI evaluate-release returns 0 on valid synthetic Stage 0 fixture,
+        # and fails closed (SystemExit 2) when --reviewer-registry is omitted.
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
             (p / "decision.json").write_bytes(_canon_bytes(fix["decision"]))
@@ -270,7 +316,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             (p / "test_evidence.json").write_bytes(_canon_bytes(fix["test_evidence"]))
             (p / "artifact_manifest.json").write_bytes(_canon_bytes(fix["artifact_manifest"]))
             (p / "artifact_evidence.json").write_bytes(_canon_bytes(fix["artifact_evidence"]))
-            (p / "reviewer_registry.json").write_bytes(_canon_bytes(_sample_registry()))
+            (p / "reviewer_registry.json").write_bytes(_canon_bytes(fix["reviewer_registry"]))
             (p / "snapshot.json").write_bytes(fix["snapshot_bytes"])
             (p / "dist.tar").write_bytes(fix["artifact_tar_bytes"])
             buf = io.StringIO()
@@ -295,6 +341,182 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 )
             self.assertEqual(rc, 0)
             self.assertEqual(json.loads(buf.getvalue())["decision"], "PASS")
+
+            with self.assertRaises(SystemExit) as cm:
+                gates_main(
+                    [
+                        "--mode", "evaluate-release",
+                        "--stage", "stage_0_static_website",
+                        "--decision", str(p / "decision.json"),
+                        "--pr", str(p / "pr.json"),
+                        "--reviews", str(p / "reviews.json"),
+                        "--test-evidence", str(p / "test_evidence.json"),
+                        "--artifact-manifest", str(p / "artifact_manifest.json"),
+                        "--artifact-evidence", str(p / "artifact_evidence.json"),
+                        "--snapshot", str(p / "snapshot.json"),
+                        "--artifact-tar", str(p / "dist.tar"),
+                        "--dispatcher", fix["dispatcher_login"],
+                    ]
+                )
+            self.assertEqual(cm.exception.code, 2)
+
+    def test_wave_c1_two_commit_roles_registry_and_provenance(self) -> None:
+        base = _build_baseline_fixture()
+
+        def _run(fix: dict[str, object], *, reg: object = "__USE_FIX__", source: str = "trusted_eng_repo") -> dict[str, object]:
+            return evaluate_release_readiness(
+                "stage_0_static_website",
+                decision=fix["decision"],  # type: ignore[arg-type]
+                github_pr=fix["github_pr"],  # type: ignore[arg-type]
+                github_reviews=fix["github_reviews"],  # type: ignore[arg-type]
+                test_evidence=fix["test_evidence"],  # type: ignore[arg-type]
+                artifact_manifest=fix["artifact_manifest"],  # type: ignore[arg-type]
+                artifact_evidence=fix["artifact_evidence"],  # type: ignore[arg-type]
+                reviewer_registry=fix["reviewer_registry"] if reg == "__USE_FIX__" else reg,  # type: ignore[arg-type]
+                reviewer_registry_source=source,
+                snapshot_bytes=fix["snapshot_bytes"],  # type: ignore[arg-type]
+                artifact_tar_bytes=fix["artifact_tar_bytes"],  # type: ignore[arg-type]
+                dispatcher_login=fix["dispatcher_login"],  # type: ignore[arg-type]
+                now_utc="2026-12-28T15:30:00Z",
+            )
+
+        # Missing reviewer_registry -> BLOCKED
+        r_none = _run(copy.deepcopy(base), reg=None)
+        self.assertEqual(r_none["decision"], "BLOCKED")
+        self.assertIn("missing_reviewer_registry", r_none["blockers"])
+
+        # Untrusted registry source ("evidence_pr") -> BLOCKED
+        r_src = _run(copy.deepcopy(base), source="evidence_pr")
+        self.assertEqual(r_src["decision"], "BLOCKED")
+        self.assertTrue(any("evidence_pr_untrusted_source" in b for b in r_src["blockers"]))
+
+        # Circular B == A -> BLOCKED
+        f_circ = copy.deepcopy(base)
+        site_a = f_circ["decision"]["site_repo_commit_sha"]
+        f_circ["github_pr"]["head"]["sha"] = site_a
+        for rev in f_circ["github_reviews"]:
+            rev["commit_id"] = site_a
+        r_circ = _run(f_circ)
+        self.assertEqual(r_circ["decision"], "BLOCKED")
+        self.assertIn("circular_pr_head_equals_candidate_a", r_circ["blockers"])
+
+        # Renewed approval required when B1 -> B2
+        f_b2 = copy.deepcopy(base)
+        f_b2["github_pr"]["head"]["sha"] = "5" * 40
+        r_b2 = _run(f_b2)
+        self.assertEqual(r_b2["decision"], "BLOCKED")
+        self.assertTrue(all(x["reason"] == "stale_commit_id" for x in r_b2["github_approval_audit"]["rejected_reviews"]))
+
+        # 2 founders, 0 security_reviewer -> BLOCKED
+        f_no_sec = copy.deepcopy(base)
+        _rebind_fix_registry(f_no_sec, _sample_registry(alice_roles=["founder"], bob_roles=["founder"]))
+        r_no_sec = _run(f_no_sec)
+        self.assertEqual(r_no_sec["decision"], "BLOCKED")
+        self.assertIn("missing_required_role:security_reviewer", r_no_sec["blockers"])
+
+        # 2 security_reviewers, 0 founder -> BLOCKED
+        f_no_f = copy.deepcopy(base)
+        _rebind_fix_registry(f_no_f, _sample_registry(alice_roles=["security_reviewer"], bob_roles=["security_reviewer"]))
+        r_no_f = _run(f_no_f)
+        self.assertEqual(r_no_f["decision"], "BLOCKED")
+        self.assertIn("missing_required_role:founder", r_no_f["blockers"])
+
+        # Dual-role single person cannot satisfy both founder and security_reviewer alone.
+        f_dual = copy.deepcopy(base)
+        _rebind_fix_registry(
+            f_dual,
+            _sample_registry(alice_roles=["founder", "security_reviewer"], bob_roles=["release_maintainer"]),
+        )
+        # Only alice approves -> BLOCKED (distinct_founder_and_security_reviewer_required)
+        f_dual["github_reviews"] = f_dual["github_reviews"][:1]
+        r_dual = _run(f_dual)
+        self.assertEqual(r_dual["decision"], "BLOCKED")
+        self.assertIn("distinct_founder_and_security_reviewer_required", r_dual["blockers"])
+
+        # multi_maintainer_quorum: 2 distinct-org security_reviewer/release_maintainer -> PASS; 1 founder + 1 sec -> BLOCKED.
+        f_mm_ok = copy.deepcopy(base)
+        f_mm_ok["decision"]["policy_mode"] = "multi_maintainer_quorum"
+        _rebind_fix_registry(
+            f_mm_ok,
+            _sample_registry(
+                policy_mode="multi_maintainer_quorum",
+                alice_roles=["security_reviewer"],
+                bob_roles=["release_maintainer"],
+            ),
+        )
+        self.assertEqual(_run(f_mm_ok)["decision"], "PASS")
+
+        f_mm_bad = copy.deepcopy(base)
+        f_mm_bad["decision"]["policy_mode"] = "multi_maintainer_quorum"
+        _rebind_fix_registry(
+            f_mm_bad,
+            _sample_registry(
+                policy_mode="multi_maintainer_quorum",
+                alice_roles=["security_reviewer"],
+                bob_roles=["founder"],
+            ),
+        )
+        self.assertEqual(_run(f_mm_bad)["decision"], "BLOCKED")
+        self.assertTrue(any("multi_maintainer_quorum_not_met" in b for b in _run(f_mm_bad)["blockers"]))
+
+        # Same operator_id across different orgs -> BLOCKED
+        f_same_op = copy.deepcopy(base)
+        _rebind_fix_registry(f_same_op, _sample_registry(bob_operator="op-alice"))
+        r_same_op = _run(f_same_op)
+        self.assertEqual(r_same_op["decision"], "BLOCKED")
+        self.assertTrue(any(x["reason"] == "duplicate_user_operator_or_org" for x in r_same_op["github_approval_audit"]["rejected_reviews"]))
+
+        # Expired registry, expired reviewer, self-appointed reviewer, missing appointer -> BLOCKED
+        f_exp = copy.deepcopy(base)
+        _rebind_fix_registry(f_exp, _sample_registry(expires_utc="2026-12-28T15:10:00Z"))
+        self.assertIn("reviewer_registry_expired", _run(f_exp)["blockers"])
+
+        f_rexp = copy.deepcopy(base)
+        _rebind_fix_registry(f_rexp, _sample_registry(alice_expires_utc="2026-12-28T15:10:00Z"))
+        self.assertIn("reviewer_expired_in_registry:sec-human-alice", _run(f_rexp)["blockers"])
+
+        f_self_app = copy.deepcopy(base)
+        _rebind_fix_registry(f_self_app, _sample_registry(alice_appointed_by=1001))
+        self.assertIn("reviewer_self_appointed:sec-human-alice", _run(f_self_app)["blockers"])
+
+        f_no_app = copy.deepcopy(base)
+        _rebind_fix_registry(f_no_app, _sample_registry(alice_added_by_pr=5, alice_appointed_by=None))
+        self.assertIn("reviewer_missing_appointer:sec-human-alice", _run(f_no_app)["blockers"])
+
+        # cross_repo_provenance eng SHA & reviewer_registry_sha256 mismatch -> BLOCKED
+        f_prov = copy.deepcopy(base)
+        f_prov["artifact_evidence"]["cross_repo_provenance"]["eng_repo_commit_sha"] = "9" * 40
+        f_prov["artifact_evidence"]["cross_repo_provenance"]["reviewer_registry_sha256"] = "e" * 64
+        f_prov["decision"]["artifact_evidence_sha256"] = hashlib.sha256(
+            _canon_bytes(f_prov["artifact_evidence"])
+        ).hexdigest()
+        r_prov = _run(f_prov)
+        self.assertEqual(r_prov["decision"], "BLOCKED")
+        self.assertIn("cross_repo_provenance_eng_sha_mismatch", r_prov["blockers"])
+        self.assertIn("cross_repo_provenance_reviewer_registry_sha256_mismatch", r_prov["blockers"])
+
+        # Snapshot schema_version must strictly equal "rtz-snapshot-v1".
+        f_bad_snap = copy.deepcopy(base)
+        bad_snap_obj = json.loads(f_bad_snap["snapshot_bytes"].decode("utf-8"))  # type: ignore[union-attr]
+        bad_snap_obj["schema_version"] = "rtz-public-snapshot-v1"
+        bad_snap_bytes = _canon_bytes(bad_snap_obj)
+        bad_snap_sha = hashlib.sha256(bad_snap_bytes).hexdigest()
+        f_bad_snap["snapshot_bytes"] = bad_snap_bytes
+        f_bad_snap["decision"]["snapshot_sha256"] = bad_snap_sha  # type: ignore[index]
+        f_bad_snap["artifact_evidence"]["snapshot_sha256"] = bad_snap_sha  # type: ignore[index]
+        f_bad_snap["test_evidence"]["snapshot_sha256"] = bad_snap_sha  # type: ignore[index]
+        f_bad_snap["decision"]["test_evidence_sha256"] = hashlib.sha256(  # type: ignore[index]
+            _canon_bytes(f_bad_snap["test_evidence"])
+        ).hexdigest()
+        f_bad_snap["decision"]["artifact_evidence_sha256"] = hashlib.sha256(  # type: ignore[index]
+            _canon_bytes(f_bad_snap["artifact_evidence"])
+        ).hexdigest()
+        r_bad_snap = _run(f_bad_snap)
+        self.assertEqual(r_bad_snap["decision"], "BLOCKED")
+        self.assertTrue(
+            any("invalid_snapshot_schema_version:'rtz-public-snapshot-v1'" in b for b in r_bad_snap["blockers"]),
+            r_bad_snap["blockers"],
+        )
 
     def test_stage0_required_test_checks_and_findings_enforced(self) -> None:
         base = _build_baseline_fixture()
@@ -426,35 +648,39 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertEqual(len(orgs), 1)
 
         base = _build_baseline_fixture()
+        fix_unreg = copy.deepcopy(base)
+        _rebind_fix_registry(fix_unreg, _sample_registry(include_alice=False))
         res_unreg = evaluate_release_readiness(
             "stage_0_static_website",
-            decision=base["decision"],
-            github_pr=base["github_pr"],
-            github_reviews=base["github_reviews"],
-            test_evidence=base["test_evidence"],
-            artifact_manifest=base["artifact_manifest"],
-            artifact_evidence=base["artifact_evidence"],
-            reviewer_registry=_sample_registry(include_alice=False),
-            snapshot_bytes=base["snapshot_bytes"],
-            artifact_tar_bytes=base["artifact_tar_bytes"],
-            dispatcher_login=base["dispatcher_login"],
+            decision=fix_unreg["decision"],
+            github_pr=fix_unreg["github_pr"],
+            github_reviews=fix_unreg["github_reviews"],
+            test_evidence=fix_unreg["test_evidence"],
+            artifact_manifest=fix_unreg["artifact_manifest"],
+            artifact_evidence=fix_unreg["artifact_evidence"],
+            reviewer_registry=fix_unreg["reviewer_registry"],
+            snapshot_bytes=fix_unreg["snapshot_bytes"],
+            artifact_tar_bytes=fix_unreg["artifact_tar_bytes"],
+            dispatcher_login=fix_unreg["dispatcher_login"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertEqual(res_unreg["decision"], "BLOCKED")
         self.assertTrue(any("reviewer_not_registered_active:sec-human-alice" in b for b in res_unreg["blockers"]))
 
+        fix_rev = copy.deepcopy(base)
+        _rebind_fix_registry(fix_rev, _sample_registry(alice_status="revoked"))
         res_rev = evaluate_release_readiness(
             "stage_0_static_website",
-            decision=base["decision"],
-            github_pr=base["github_pr"],
-            github_reviews=base["github_reviews"],
-            test_evidence=base["test_evidence"],
-            artifact_manifest=base["artifact_manifest"],
-            artifact_evidence=base["artifact_evidence"],
-            reviewer_registry=_sample_registry(alice_status="revoked"),
-            snapshot_bytes=base["snapshot_bytes"],
-            artifact_tar_bytes=base["artifact_tar_bytes"],
-            dispatcher_login=base["dispatcher_login"],
+            decision=fix_rev["decision"],
+            github_pr=fix_rev["github_pr"],
+            github_reviews=fix_rev["github_reviews"],
+            test_evidence=fix_rev["test_evidence"],
+            artifact_manifest=fix_rev["artifact_manifest"],
+            artifact_evidence=fix_rev["artifact_evidence"],
+            reviewer_registry=fix_rev["reviewer_registry"],
+            snapshot_bytes=fix_rev["snapshot_bytes"],
+            artifact_tar_bytes=fix_rev["artifact_tar_bytes"],
+            dispatcher_login=fix_rev["dispatcher_login"],
             now_utc="2026-12-28T15:30:00Z",
         )
         self.assertEqual(res_rev["decision"], "BLOCKED")
@@ -479,9 +705,13 @@ class TestSecurityReleaseGates(unittest.TestCase):
             {
                 "present": True,
                 "schema_valid": True,
+                "policy_mode": "bootstrap_founder_plus_security",
                 "active_reviewers": 1,
+                "founders_count": 1,
+                "security_reviewers_count": 0,
                 "distinct_orgs": 1,
                 "second_org_reviewer_present": False,
+                "stage_0_quorum_possible": False,
             },
         )
         self.assertEqual(audit["independent_human_security_approvals"], 0)

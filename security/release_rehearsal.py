@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL.
 
-Offline end-to-end rehearsal exercising all 8 mandatory release-gate scenarios
-using the real ``snapshots/public/snapshot.json`` bytes, a deterministic
-``dist`` tarball, and all 4 canonical schemas:
+Offline end-to-end two-commit (candidate A vs approval PR head B) rehearsal
+exercising all 8 mandatory release-gate scenarios and the complete detached
+lifecycle demo using real ``snapshots/public/snapshot.json`` bytes, a
+deterministic ``dist`` tarball, and all 5 canonical Draft 2020-12 schemas:
 - ``rtz-dist-manifest-v1``
-- ``rtz-artifact-evidence-v1``
+- ``rtz-artifact-evidence-v1`` (incl. ``cross_repo_provenance``)
 - ``rtz-test-evidence-v1``
-- ``rtz-release-decision-v1`` (detached: true)
+- ``rtz-reviewer-registry-v1`` (independent trust root, explicit roles)
+- ``rtz-release-decision-v1`` (``detached: true``, ``policy_mode``, ``reviewer_registry_sha256``)
 
 CLI:
     python3 -m security.release_rehearsal [--json]
@@ -23,6 +25,7 @@ import io
 import json
 from pathlib import Path
 import tarfile
+import tempfile
 from typing import Any, Sequence
 
 from .release_gates import (
@@ -33,21 +36,24 @@ from .release_gates import (
     STAGE_CHECKS,
     TEST_EVIDENCE_SCHEMA_VERSION,
     TRUSTED_CANDIDATE_WORKFLOW,
+    TRUSTED_ENG_REPO,
     evaluate_release_readiness,
     verify_attestation_statement,
 )
-import tempfile
 
 REHEARSAL_BANNER = "SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL"
 _NOW = "2026-12-28T15:30:00Z"
 _CREATED = "2026-12-28T15:00:00Z"
 _EXPIRES = "2026-12-28T17:00:00Z"
+_REG_EXPIRES = "2027-03-28T15:00:00Z"
 _ENG_SHA = "1" * 40
-_SITE_SHA = "2" * 40
+_SITE_SHA = "2" * 40  # Immutable candidate commit A
+_PR_HEAD_B_SHA = "3" * 40  # Detached approval PR head commit B (B != A)
+_PR_HEAD_B2_SHA = "4" * 40  # Updated approval PR head commit B2 requiring renewed approvals
 _REPO_NAME = "race-to-zero/race-to-zero.github.io"
 _PR_NUMBER = 42
 _CANDIDATE_RUN_ID = 777001
-_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
+_CANDIDATE_WORKFLOW = TRUSTED_CANDIDATE_WORKFLOW
 _WORKFLOW_REF = f"{_REPO_NAME}/{_CANDIDATE_WORKFLOW}@refs/heads/main"
 _FORBIDDEN_SELF_CHECKS = frozenset(
     {
@@ -56,6 +62,7 @@ _FORBIDDEN_SELF_CHECKS = frozenset(
         "founder_launch_approval",
     }
 )
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _canonical_bytes(obj: dict[str, Any]) -> bytes:
@@ -64,6 +71,13 @@ def _canonical_bytes(obj: dict[str, Any]) -> bytes:
 
 def _canonical_sha256(obj: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_bytes(obj)).hexdigest()
+
+
+def _sha256_file_or_fallback(rel: str, label: str) -> str:
+    p = _REPO_ROOT / rel
+    if p.is_file():
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+    return hashlib.sha256(f"synthetic:{label}".encode("utf-8")).hexdigest()
 
 
 def _make_synthetic_dist_and_tar(snapshot_bytes: bytes) -> tuple[bytes, dict[str, Any]]:
@@ -129,13 +143,76 @@ def _make_attestation_entries(
     return out
 
 
+def _build_baseline_registry() -> dict[str, Any]:
+    return {
+        "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
+        "registry_version": 1,
+        "updated_utc": _CREATED,
+        "expires_utc": _REG_EXPIRES,
+        "governance_source_repo": TRUSTED_ENG_REPO,
+        "governance_commit_sha": _ENG_SHA,
+        "governance_policy": {
+            "stage_0_policy_mode": "bootstrap_founder_plus_security",
+            "min_distinct_orgs": 2,
+            "ai_or_bot_allowed": False,
+            "self_approval_allowed": False,
+            "require_reviewed_pr": True,
+            "allow_self_appointment": False,
+        },
+        "reviewers": [
+            {
+                "github_login": "sec-human-alice",
+                "github_user_id": 1001,
+                "org_id": "org-security",
+                "operator_id": "op-alice",
+                "roles": ["security_reviewer"],
+                "status": "active",
+                "added_by_pr": 1,
+                "appointed_by": 1002,
+                "revoked_utc": None,
+                "expires_utc": None,
+            },
+            {
+                "github_login": "founder-human-bob",
+                "github_user_id": 1002,
+                "org_id": "org-founder",
+                "operator_id": "op-bob",
+                "roles": ["founder"],
+                "status": "active",
+                "added_by_pr": None,
+                "appointed_by": None,
+                "revoked_utc": None,
+                "expires_utc": None,
+            },
+        ],
+    }
+
+
 def _build_baseline_fixture() -> dict[str, Any]:
-    snap_path = Path(__file__).resolve().parent.parent / "snapshots" / "public" / "snapshot.json"
+    snap_path = _REPO_ROOT / "snapshots" / "public" / "snapshot.json"
     snapshot_bytes = snap_path.read_bytes()
     snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
     tar_bytes, dist_manifest = _make_synthetic_dist_and_tar(snapshot_bytes)
     tar_sha = hashlib.sha256(tar_bytes).hexdigest()
     manifest_sha = _canonical_sha256(dist_manifest)
+
+    reviewer_registry = _build_baseline_registry()
+    reg_sha = _canonical_sha256(reviewer_registry)
+
+    cross_repo_provenance = {
+        "eng_repo": TRUSTED_ENG_REPO,
+        "eng_repo_commit_sha": _ENG_SHA,
+        "snapshot_manifest_sha256": _sha256_file_or_fallback(
+            "snapshots/public/manifest.sha256", "snapshot_manifest"
+        ),
+        "expansion_catalogue_sha256": _sha256_file_or_fallback(
+            "snapshots/public/expansion-catalogue.json", "expansion_catalogue"
+        ),
+        "contracts_sha256": _sha256_file_or_fallback(
+            "challenges/contracts/races.json", "contracts"
+        ),
+        "reviewer_registry_sha256": reg_sha,
+    }
 
     artifact_evidence = {
         "schema_version": ARTIFACT_EVIDENCE_SCHEMA_VERSION,
@@ -149,6 +226,7 @@ def _build_baseline_fixture() -> dict[str, Any]:
         "candidate_repository": _REPO_NAME,
         "deterministic_tar": True,
         "created_utc": _CREATED,
+        "cross_repo_provenance": cross_repo_provenance,
         "attestations": _make_attestation_entries(
             tar_sha=tar_sha,
             manifest_sha=manifest_sha,
@@ -182,6 +260,8 @@ def _build_baseline_fixture() -> dict[str, Any]:
         "artifact_tar_sha256": tar_sha,
         "dist_manifest_sha256": manifest_sha,
         "artifact_evidence_sha256": _canonical_sha256(artifact_evidence),
+        "reviewer_registry_sha256": reg_sha,
+        "policy_mode": "bootstrap_founder_plus_security",
         "intake_status": "paused",
         "release_pr_repo": _REPO_NAME,
         "release_pr_number": _PR_NUMBER,
@@ -204,21 +284,21 @@ def _build_baseline_fixture() -> dict[str, Any]:
     github_pr = {
         "number": _PR_NUMBER,
         "base": {"repo": {"full_name": _REPO_NAME}},
-        "head": {"sha": _SITE_SHA},
+        "head": {"sha": _PR_HEAD_B_SHA},
         "user": {"login": "release-author-carol", "id": 2001, "type": "User"},
     }
     github_reviews = [
         {
             "id": 1,
             "state": "APPROVED",
-            "commit_id": _SITE_SHA,
+            "commit_id": _PR_HEAD_B_SHA,
             "submitted_at": "2026-12-28T15:10:00Z",
             "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
         },
         {
             "id": 2,
             "state": "APPROVED",
-            "commit_id": _SITE_SHA,
+            "commit_id": _PR_HEAD_B_SHA,
             "submitted_at": "2026-12-28T15:12:00Z",
             "user": {"login": "founder-human-bob", "id": 1002, "type": "User"},
         },
@@ -229,6 +309,7 @@ def _build_baseline_fixture() -> dict[str, Any]:
         "artifact_manifest": dist_manifest,
         "artifact_evidence": artifact_evidence,
         "test_evidence": test_evidence,
+        "reviewer_registry": reviewer_registry,
         "decision": decision,
         "github_pr": github_pr,
         "github_reviews": github_reviews,
@@ -240,11 +321,24 @@ def _rebind_test_evidence(decision: dict[str, Any], te: dict[str, Any]) -> None:
     decision["test_evidence_sha256"] = _canonical_sha256(te)
 
 
+def _rebind_registry(fix: dict[str, Any]) -> None:
+    reg_sha = _canonical_sha256(fix["reviewer_registry"])
+    fix["decision"]["reviewer_registry_sha256"] = reg_sha
+    fix["artifact_evidence"]["cross_repo_provenance"]["reviewer_registry_sha256"] = reg_sha
+    fix["decision"]["artifact_evidence_sha256"] = _canonical_sha256(fix["artifact_evidence"])
+
+
 def run_all_rehearsals() -> dict[str, Any]:
-    """Run all 8 offline release-gate rehearsal scenarios (synthetic, zero side effects)."""
+    """Run all 8 offline two-commit release-gate rehearsal scenarios (zero side effects)."""
     base = _build_baseline_fixture()
 
-    def _eval(stage: str, fix: dict[str, Any], *, now: str = _NOW) -> dict[str, Any]:
+    def _eval(
+        stage: str,
+        fix: dict[str, Any],
+        *,
+        now: str = _NOW,
+        registry_source: str = "trusted_eng_repo",
+    ) -> dict[str, Any]:
         return evaluate_release_readiness(
             stage,
             decision=fix["decision"],
@@ -253,13 +347,15 @@ def run_all_rehearsals() -> dict[str, Any]:
             test_evidence=fix["test_evidence"],
             artifact_manifest=fix["artifact_manifest"],
             artifact_evidence=fix["artifact_evidence"],
+            reviewer_registry=fix["reviewer_registry"],
+            reviewer_registry_source=registry_source,
             snapshot_bytes=fix["snapshot_bytes"],
             artifact_tar_bytes=fix["artifact_tar_bytes"],
             dispatcher_login=fix["dispatcher_login"],
             now_utc=now,
         )
 
-    # 1. Valid synthetic Stage 0 rehearsal -> PASS
+    # 1. Valid synthetic Stage 0 two-commit rehearsal (A != B) -> PASS
     s1 = _eval("stage_0_static_website", copy.deepcopy(base))
 
     # 2. Missing GitHub approval -> BLOCKED
@@ -283,11 +379,11 @@ def run_all_rehearsals() -> dict[str, Any]:
     # 5. All 5 unauthorized approval variants -> BLOCKED
     unauth_variants: dict[str, str] = {}
     for variant_name, mutator in (
-        ("pr_author_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 10, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "release-author-carol", "id": 2001, "type": "User"}})),
-        ("dispatcher_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 11, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "dispatcher-dave", "id": 1001, "type": "User"}})),
-        ("bot_account", lambda f: f["github_reviews"].__setitem__(0, {"id": 12, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "sec-human-alice", "id": 1001, "type": "Bot"}})),
-        ("ai_agent_login", lambda f: f["github_reviews"].__setitem__(0, {"id": 13, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "claude-security-bot", "id": 1001, "type": "User"}})),
-        ("unauthorised_user", lambda f: f["github_reviews"].__setitem__(0, {"id": 14, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "random-stranger", "id": 9999, "type": "User"}})),
+        ("pr_author_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 10, "state": "APPROVED", "commit_id": _PR_HEAD_B_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "release-author-carol", "id": 2001, "type": "User"}})),
+        ("dispatcher_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 11, "state": "APPROVED", "commit_id": _PR_HEAD_B_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "dispatcher-dave", "id": 1001, "type": "User"}})),
+        ("bot_account", lambda f: f["github_reviews"].__setitem__(0, {"id": 12, "state": "APPROVED", "commit_id": _PR_HEAD_B_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "sec-human-alice", "id": 1001, "type": "Bot"}})),
+        ("ai_agent_login", lambda f: f["github_reviews"].__setitem__(0, {"id": 13, "state": "APPROVED", "commit_id": _PR_HEAD_B_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "claude-security-bot", "id": 1001, "type": "User"}})),
+        ("unauthorised_user", lambda f: f["github_reviews"].__setitem__(0, {"id": 14, "state": "APPROVED", "commit_id": _PR_HEAD_B_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "random-stranger", "id": 9999, "type": "User"}})),
     ):
         fv = copy.deepcopy(base)
         mutator(fv)
@@ -376,49 +472,25 @@ def run_all_rehearsals() -> dict[str, Any]:
 
 
 def run_detached_release_lifecycle_demo() -> dict[str, Any]:
-    """End-to-end offline demo of the detached release lifecycle (P0.4).
+    """End-to-end offline demo of the two-commit (A -> B) detached release lifecycle (Wave C1).
 
-    Executes cleanly inside a temporary directory (zero external network/deploy):
-    1. Candidate build (dist/, pure dist-manifest.json, deterministic artifact.tar,
-       artifact-evidence.json, and structured SLSA v1 statement verification).
-    2. Governed reviewer-registry.json + PR + 2 distinct-org approvals -> detached
-       decision.json (outside commit S, zero circularity).
+    Demonstrates inside a temporary directory (zero external network/deploy):
+    1. Candidate build at immutable commit A (dist/, pure dist-manifest.json,
+       deterministic artifact.tar, artifact-evidence.json with cross_repo_provenance,
+       and structured SLSA v1 statement verification).
+    2. Governed reviewer-registry.json (trusted_eng_repo) + approval PR at commit B (B != A)
+       + role-typed approvals (founder + security_reviewer, distinct user/operator/org)
+       -> detached decision.json.
     3. test-evidence.json with all 6 mandatory Stage 0 checks.
     4. Full evaluate_release_readiness() -> PASS.
     5. Simulated offline publication checking final deployed artifact.tar SHA-256.
-    6. Negative checks confirming BLOCKED on mismatched revision, untrusted
-       workflow, revoked reviewer, missing mandatory check, and 1-byte tampered tar.
+    6. Negative checks confirming BLOCKED on circular B==A, stale approval after B2 push,
+       missing founder role, missing security_reviewer role, evidence-PR registry source,
+       untrusted SLSA workflow, revoked reviewer, missing mandatory check, and 1-byte
+       tampered tar.
     """
     base = _build_baseline_fixture()
-    reg = {
-        "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
-        "governance_policy": {
-            "min_distinct_orgs": 2,
-            "ai_or_bot_allowed": False,
-            "self_approval_allowed": False,
-            "require_reviewed_pr": True,
-        },
-        "reviewers": [
-            {
-                "github_login": "sec-human-alice",
-                "github_user_id": 1001,
-                "org_id": "org-security",
-                "roles": ["security_approver", "reviewer"],
-                "status": "active",
-                "added_by_pr": 1,
-                "revoked_utc": None,
-            },
-            {
-                "github_login": "founder-human-bob",
-                "github_user_id": 1002,
-                "org_id": "org-founder",
-                "roles": ["founder", "reviewer"],
-                "status": "active",
-                "added_by_pr": None,
-                "revoked_utc": None,
-            },
-        ],
-    }
+    reg = base["reviewer_registry"]
 
     tar_sha = hashlib.sha256(base["artifact_tar_bytes"]).hexdigest()
     slsa_stmt = {
@@ -468,7 +540,7 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
         (cand_dir / "test-evidence.json").write_bytes(_canonical_bytes(base["test_evidence"]))
         (cand_dir / "reviewer-registry.json").write_bytes(_canonical_bytes(reg))
 
-        def _run(fix: dict[str, Any], registry: dict[str, Any] = reg) -> dict[str, Any]:
+        def _run(fix: dict[str, Any], *, source: str = "trusted_eng_repo") -> dict[str, Any]:
             return evaluate_release_readiness(
                 "stage_0_static_website",
                 decision=fix["decision"],
@@ -477,7 +549,8 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
                 test_evidence=fix["test_evidence"],
                 artifact_manifest=fix["artifact_manifest"],
                 artifact_evidence=fix["artifact_evidence"],
-                reviewer_registry=registry,
+                reviewer_registry=fix["reviewer_registry"],
+                reviewer_registry_source=source,
                 snapshot_bytes=fix["snapshot_bytes"],
                 artifact_tar_bytes=fix["artifact_tar_bytes"],
                 dispatcher_login=fix["dispatcher_login"],
@@ -492,9 +565,27 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
             deployed_sha = hashlib.sha256((deploy_dir / "artifact.tar").read_bytes()).hexdigest()
 
         # Negative lifecycle checks.
-        f_rev = copy.deepcopy(base)
-        f_rev["github_pr"]["head"]["sha"] = "9" * 40
-        res_mismatch_rev = _run(f_rev)
+        f_circ = copy.deepcopy(base)
+        f_circ["github_pr"]["head"]["sha"] = _SITE_SHA
+        for rev in f_circ["github_reviews"]:
+            rev["commit_id"] = _SITE_SHA
+        res_circular = _run(f_circ)
+
+        f_b2 = copy.deepcopy(base)
+        f_b2["github_pr"]["head"]["sha"] = _PR_HEAD_B2_SHA
+        res_stale_b2 = _run(f_b2)
+
+        f_no_founder = copy.deepcopy(base)
+        f_no_founder["reviewer_registry"]["reviewers"][1]["roles"] = ["security_reviewer"]
+        _rebind_registry(f_no_founder)
+        res_no_founder = _run(f_no_founder)
+
+        f_no_sec = copy.deepcopy(base)
+        f_no_sec["reviewer_registry"]["reviewers"][0]["roles"] = ["founder"]
+        _rebind_registry(f_no_sec)
+        res_no_sec = _run(f_no_sec)
+
+        res_ev_pr = _run(copy.deepcopy(base), source="evidence_pr")
 
         bad_stmt = copy.deepcopy(slsa_stmt)
         bad_stmt["predicate"]["buildDefinition"]["externalParameters"]["workflow"]["path"] = ".github/workflows/evil.yml"
@@ -507,10 +598,11 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
             expected_digest=tar_sha,
         )
 
-        reg_revoked = copy.deepcopy(reg)
-        reg_revoked["reviewers"][0]["status"] = "revoked"
-        reg_revoked["reviewers"][0]["revoked_utc"] = "2026-12-28T15:15:00Z"
-        res_revoked = _run(copy.deepcopy(base), registry=reg_revoked)
+        f_revoked = copy.deepcopy(base)
+        f_revoked["reviewer_registry"]["reviewers"][0]["status"] = "revoked"
+        f_revoked["reviewer_registry"]["reviewers"][0]["revoked_utc"] = "2026-12-28T15:15:00Z"
+        _rebind_registry(f_revoked)
+        res_revoked = _run(f_revoked)
 
         f_miss_chk = copy.deepcopy(base)
         del f_miss_chk["test_evidence"]["checks"]["contract_drift_zero"]
@@ -523,27 +615,30 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
         )
         res_tamper = _run(f_tamper)
 
+    negative_checks = {
+        "circular_pr_head_equals_a": res_circular["decision"],
+        "stale_approval_after_b2_push": res_stale_b2["decision"],
+        "missing_founder_role": res_no_founder["decision"],
+        "missing_security_role": res_no_sec["decision"],
+        "evidence_pr_untrusted_registry": res_ev_pr["decision"],
+        "untrusted_workflow_slsa": "BLOCKED" if not slsa_untrusted["verified"] else "UNEXPECTED_PASS",
+        "revoked_reviewer": res_revoked["decision"],
+        "missing_mandatory_check": res_miss_chk["decision"],
+        "tampered_tar_1byte": res_tamper["decision"],
+    }
     return {
         "banner": REHEARSAL_BANNER,
+        "candidate_commit_a": _SITE_SHA,
+        "approval_pr_head_b": _PR_HEAD_B_SHA,
         "slsa_statement_verified": slsa_ok["verified"],
         "clean_decision": clean_res["decision"],
         "deployed_tar_matches_attested": (deployed_sha == tar_sha),
-        "negative_checks": {
-            "mismatched_revision": res_mismatch_rev["decision"],
-            "untrusted_workflow_slsa": "BLOCKED" if not slsa_untrusted["verified"] else "UNEXPECTED_PASS",
-            "revoked_reviewer": res_revoked["decision"],
-            "missing_mandatory_check": res_miss_chk["decision"],
-            "tampered_tar_1byte": res_tamper["decision"],
-        },
+        "negative_checks": negative_checks,
         "all_ok": bool(
             slsa_ok["verified"]
             and clean_res["decision"] == "PASS"
             and deployed_sha == tar_sha
-            and res_mismatch_rev["decision"] == "BLOCKED"
-            and not slsa_untrusted["verified"]
-            and res_revoked["decision"] == "BLOCKED"
-            and res_miss_chk["decision"] == "BLOCKED"
-            and res_tamper["decision"] == "BLOCKED"
+            and all(v == "BLOCKED" for v in negative_checks.values())
         ),
     }
 
@@ -551,7 +646,7 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 -m security.release_rehearsal",
-        description="Run the 8-scenario offline synthetic release-gate rehearsal.",
+        description="Run the 8-scenario offline two-commit synthetic release-gate rehearsal.",
     )
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     args = parser.parse_args(argv)

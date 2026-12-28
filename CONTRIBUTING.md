@@ -10,7 +10,7 @@ Race to Zero welcomes both non-technical newcomers using a regular AI chat and e
 
 You do not need a GPU or a GitHub account to try the workflow:
 
-1. Visit the static site (`https://race-to-zero.github.io/` once deployed, or run `race-to-zero/race-to-zero.github.io` locally).
+1. Visit the static site (`https://racetozero.dev/` once DNS, TLS, and Stage 0 approval are complete, or run `race-to-zero/race-to-zero.github.io` locally).
 2. Copy the homepage prompt (or inspect `/agent.txt`, `/races/<id>/agent.txt`, or `join.txt` if your AI chat cannot open links).
 3. For a quick tool-free test, paste `join.txt` into your AI chat and bring back the eight numbers to check locally.
 4. For algorithm work on any of the 144 families, fetch `/races/<id>/agent.txt`, optionally install `pip install bean-lang==0.5.3`, write a `.sbean` v1 (`#@kind bean` or `#@kind cbean`) file or bounded JSON plan, and validate it locally with `python3 -m checkers.bean.sbean check <file.sbean>` or on `/join/`.

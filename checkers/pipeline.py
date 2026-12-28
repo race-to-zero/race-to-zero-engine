@@ -167,8 +167,11 @@ def run_sbean_pipeline(
     replay_lean: bool = True,
     strict_bean: bool = False,
     tile_plan: dict[str, Any] | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Execute the full 10-dimension verification pipeline on a `.sbean` submission."""
+    from security import sandbox as rtz_sandbox
+
     if isinstance(sbean_input, Path):
         raw_bytes = sbean_input.read_bytes()
         source_ref = str(sbean_input)
@@ -301,6 +304,7 @@ def run_sbean_pipeline(
             raw_bytes,
             replay_lean=replay_lean,
             tile_plan=tile_plan,
+            isolation_policy=isolation_policy,
         )
         math_ev = (
             f"theorem={sem_result.theorem} lean={sem_result.lean_version} "
@@ -384,9 +388,11 @@ def run_sbean_pipeline(
         )
 
     # Stage 8: compiler and lowering correctness (Bean strict v4.36.0 when requested).
+    strict_iso_receipt: dict[str, Any] | None = None
     if strict_bean and doc is not None and val_result is not None and val_result.valid:
         try:
-            strict_res = sbean.verify_sbean_strict(doc)
+            strict_res = sbean.verify_sbean_strict(doc, isolation_policy=isolation_policy)
+            strict_iso_receipt = strict_res.get("isolation_receipt")
             strict_status = strict_res.get("status")
             if strict_status == "verified" and strict_res.get("translation_verified") is True:
                 thm = strict_res.get("theorem_name") or "strict_v1"
@@ -484,6 +490,11 @@ def run_sbean_pipeline(
         pipeline_status = "rejected"
 
     ordered_dimensions = {key: dims[key] for key in TEN_DIMENSIONS}
+    iso_receipt = (
+        (sem_result.isolation_receipt if sem_result is not None else None)
+        or strict_iso_receipt
+        or rtz_sandbox.evaluate_isolation_policy(isolation_policy).to_dict()
+    )
 
     return {
         "pipeline_version": PIPELINE_RECEIPT_VERSION,
@@ -507,6 +518,7 @@ def run_sbean_pipeline(
         "unproved_obligations": list(sem_result.unproved_obligations) if sem_result is not None else [],
         "parser_mode": sem_result.parser_mode if sem_result is not None else "none",
         "replay_receipt": sem_result.replay_receipt if sem_result is not None else None,
+        "isolation_receipt": iso_receipt,
     }
 
 

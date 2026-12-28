@@ -661,6 +661,7 @@ def _error_receipt(
     canonical_plan_sha256: str | None,
     error: str,
     lean_version: str = "unavailable",
+    isolation_receipt: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     return _finalize_receipt({
         "receipt_version": RECEIPT_VERSION,
@@ -677,6 +678,7 @@ def _error_receipt(
         ]),
         "replay_command": "python3 -m checkers.replay --input <plan.json>",
         "error": error,
+        "isolation_receipt": isolation_receipt,
         "signing_note": (
             "Unsigned local receipt digest only; production receipts require "
             "an external operator signing key outside workers."
@@ -690,8 +692,47 @@ def verify_payload_bytes(
     *,
     require_hard_isolation: bool | None = None,
     require_cgroup_limits: bool | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Validate bounded JSON bytes and kernel-replay the plan in Lean 4."""
+    from security import sandbox as rtz_sandbox
+
+    if isolation_policy is not None:
+        eff_policy: rtz_sandbox.IsolationPolicy | None = isolation_policy
+        eff_isolation = bool(
+            eff_policy.require_hard_isolation
+            or eff_policy.require_network_isolation
+            or eff_policy.require_fs_isolation
+        )
+        eff_cgroup = bool(eff_policy.require_cgroup_limits)
+    else:
+        eff_isolation = (
+            rtz_sandbox.is_production_isolation_required()
+            if require_hard_isolation is None
+            else bool(require_hard_isolation)
+        )
+        eff_cgroup = (
+            rtz_sandbox.is_production_isolation_required()
+            if require_cgroup_limits is None
+            else bool(require_cgroup_limits)
+        )
+        if eff_isolation and eff_cgroup:
+            eff_policy = rtz_sandbox.production_isolation_policy(
+                wall_timeout_seconds=max(1, int(timeout_seconds)),
+                cpu_seconds=max(5, int(timeout_seconds)),
+            )
+        elif eff_isolation or eff_cgroup:
+            eff_policy = rtz_sandbox.development_isolation_policy(
+                require_hard_isolation=eff_isolation,
+                require_network_isolation=eff_isolation,
+                require_fs_isolation=eff_isolation,
+                require_cgroup_limits=eff_cgroup,
+                wall_timeout_seconds=max(1, int(timeout_seconds)),
+                cpu_seconds=max(5, int(timeout_seconds)),
+            )
+        else:
+            eff_policy = None
+
     try:
         envelope = parse_bounded_json(raw_bytes)
         _require_exact_keys(
@@ -714,7 +755,8 @@ def verify_payload_bytes(
             race_id, spec_version, envelope["plan"]
         )
     except ValidationError as exc:
-        return _error_receipt(None, None, None, str(exc))
+        iso_dict = rtz_sandbox.evaluate_isolation_policy(eff_policy).to_dict() if eff_policy is not None else rtz_sandbox.evaluate_isolation_policy(None).to_dict()
+        return _error_receipt(None, None, None, str(exc), isolation_receipt=iso_dict)
 
     plan_digest = _sha256_hex(_canonical_json({
         "race_id": race_id,
@@ -722,41 +764,28 @@ def verify_payload_bytes(
         "plan": canonical_plan,
     }))
 
-    from security import sandbox as rtz_sandbox
+    iso_receipt = rtz_sandbox.evaluate_isolation_policy(eff_policy)
+    iso_dict = iso_receipt.to_dict()
 
-    eff_isolation = (
-        rtz_sandbox.is_production_isolation_required()
-        if require_hard_isolation is None
-        else bool(require_hard_isolation)
-    )
-    eff_cgroup = (
-        rtz_sandbox.is_production_isolation_required()
-        if require_cgroup_limits is None
-        else bool(require_cgroup_limits)
-    )
-
-    if eff_isolation:
-        caps = rtz_sandbox.probe_sandbox_capabilities()
-        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+    if eff_isolation or eff_cgroup:
+        if iso_receipt.sandbox_status == "unavailable":
             return _error_receipt(
                 race_id,
                 spec_version,
                 plan_digest,
-                "sandbox_unavailable: hard namespace/network/filesystem isolation (bwrap) unavailable.",
-            )
-        if eff_cgroup and not caps["hard_cgroup_limits"]:
-            return _error_receipt(
-                race_id,
-                spec_version,
-                plan_digest,
-                "sandbox_unavailable: cgroup_v2_limits_unavailable.",
+                f"sandbox_unavailable: {iso_receipt.reason}",
+                isolation_receipt=iso_dict,
             )
 
     try:
         lake = _CHECK_AXIOMS.find_lake_binary()
         lean_version = _detect_lean_version()
     except (FileNotFoundError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        return _error_receipt(race_id, spec_version, plan_digest, f"Lean toolchain unavailable: {exc}")
+        return _error_receipt(
+            race_id, spec_version, plan_digest,
+            f"Lean toolchain unavailable: {exc}",
+            isolation_receipt=iso_dict,
+        )
 
     if EXPECTED_LEAN_VERSION not in lean_version:
         return _error_receipt(
@@ -765,9 +794,10 @@ def verify_payload_bytes(
             plan_digest,
             f"Unexpected Lean version '{lean_version}'; expected {EXPECTED_LEAN_VERSION}.",
             lean_version=lean_version,
+            isolation_receipt=iso_dict,
         )
 
-    if eff_isolation:
+    if eff_isolation or eff_cgroup:
         try:
             lean_sysroot = _detect_lean_sysroot(lake)
         except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
@@ -777,6 +807,7 @@ def verify_payload_bytes(
                 plan_digest,
                 f"Lean sysroot unavailable: {exc}",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
         lean_lib_dir = (_LEAN_DIR / ".lake" / "build" / "lib").resolve()
         if not lean_lib_dir.is_dir():
@@ -786,23 +817,20 @@ def verify_payload_bytes(
                 plan_digest,
                 f"Compiled Lean library dir missing ({lean_lib_dir}); run lake build first.",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
+        assert eff_policy is not None
         sb = rtz_sandbox.run_isolated_cpu_command(
             ["/opt/rtz-lean/bin/lean", "/work/Replay.lean"],
             workdir_files={"Replay.lean": snippet},
-            timeout_seconds=timeout_seconds,
-            cpu_seconds=max(5, int(timeout_seconds)),
-            memory_max_mb=1024,
-            tasks_max=32,
-            fsize_mb=64,
-            require_hard_isolation=True,
-            require_cgroup_limits=eff_cgroup,
+            isolation_policy=eff_policy,
             trusted_toolchain_binds=(
                 (str(lean_sysroot), "/opt/rtz-lean"),
                 (str(lean_lib_dir), "/opt/rtz-lean-lib"),
             ),
             extra_env={"LEAN_PATH": "/opt/rtz-lean-lib"},
         )
+        iso_dict = sb.isolation_receipt.to_dict() if sb.isolation_receipt is not None else iso_dict
         if sb.status == "unavailable":
             return _error_receipt(
                 race_id,
@@ -810,6 +838,7 @@ def verify_payload_bytes(
                 plan_digest,
                 f"sandbox_unavailable: {sb.reason}",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
         if sb.status == "rejected":
             return _error_receipt(
@@ -818,14 +847,16 @@ def verify_payload_bytes(
                 plan_digest,
                 f"sandbox_rejected: {sb.reason}",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
         if sb.status == "timeout":
             return _error_receipt(
                 race_id,
                 spec_version,
                 plan_digest,
-                f"Lean replay timed out after {timeout_seconds}s.",
+                f"Lean replay timed out after {eff_policy.wall_timeout_seconds}s.",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
         combined = "\n".join(part for part in (sb.stdout, sb.stderr) if part)
         if sb.status != "completed" or sb.returncode != 0:
@@ -835,6 +866,7 @@ def verify_payload_bytes(
                 plan_digest,
                 f"Lean replay failed (exit {sb.returncode}): {combined.strip()}",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
     else:
         try:
@@ -856,6 +888,7 @@ def verify_payload_bytes(
                 plan_digest,
                 f"Lean replay timed out after {timeout_seconds}s.",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
 
         combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
@@ -866,6 +899,7 @@ def verify_payload_bytes(
                 plan_digest,
                 f"Lean replay failed (exit {proc.returncode}): {combined.strip()}",
                 lean_version=lean_version,
+                isolation_receipt=iso_dict,
             )
 
     parsed_axioms, axiom_errors = _CHECK_AXIOMS.verify_axioms_output(
@@ -878,6 +912,7 @@ def verify_payload_bytes(
             plan_digest,
             "Axiom check failed: " + "; ".join(axiom_errors),
             lean_version=lean_version,
+            isolation_receipt=iso_dict,
         )
 
     all_axioms = sorted({ax for axs in parsed_axioms.values() for ax in axs})
@@ -894,6 +929,7 @@ def verify_payload_bytes(
         "assumptions": _ASSUMPTIONS_BY_RACE[race_id],
         "replay_command": "python3 -m checkers.replay --input <plan.json>",
         "error": None if ok else (plan_err or "Plan rejected by Lean checker."),
+        "isolation_receipt": iso_dict,
         "signing_note": (
             "Unsigned local receipt digest only; production receipts require "
             "an external operator signing key outside workers."
@@ -926,13 +962,19 @@ def main(argv: list[str] | None = None) -> int:
         with args.input.open("rb") as fh:
             raw = fh.read(MAX_PAYLOAD_BYTES + 1)
 
-    req_iso: bool | None = True if (args.isolated or args.production_isolation) else None
-    req_cg: bool | None = True if args.production_isolation else None
-    receipt = verify_payload_bytes(
-        raw,
-        require_hard_isolation=req_iso,
-        require_cgroup_limits=req_cg,
-    )
+    if args.production_isolation:
+        from security.sandbox import production_isolation_policy
+
+        receipt = verify_payload_bytes(
+            raw,
+            isolation_policy=production_isolation_policy(),
+        )
+    else:
+        req_iso: bool | None = True if args.isolated else None
+        receipt = verify_payload_bytes(
+            raw,
+            require_hard_isolation=req_iso,
+        )
     print(json.dumps(receipt, indent=2, sort_keys=True))
     return 0 if receipt["accepted"] else 1
 

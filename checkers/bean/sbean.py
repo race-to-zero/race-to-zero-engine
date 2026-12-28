@@ -1776,6 +1776,7 @@ def verify_sbean_strict(
     limits: Mapping[str, Any] | None = None,
     require_hard_isolation: bool | None = None,
     require_cgroup_limits: bool | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Run pinned Bean strict_v1 verification in an isolated subprocess, failing closed.
 
@@ -1823,19 +1824,47 @@ def verify_sbean_strict(
 
     from security import sandbox as rtz_sandbox
 
-    eff_isolation = (
-        rtz_sandbox.is_production_isolation_required()
-        if require_hard_isolation is None
-        else bool(require_hard_isolation)
-    )
-    eff_cgroup = (
-        rtz_sandbox.is_production_isolation_required()
-        if require_cgroup_limits is None
-        else bool(require_cgroup_limits)
-    )
-    if eff_isolation:
-        caps = rtz_sandbox.probe_sandbox_capabilities()
-        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+    if isolation_policy is not None:
+        eff_policy: rtz_sandbox.IsolationPolicy | None = isolation_policy
+        eff_isolation = bool(
+            eff_policy.require_hard_isolation
+            or eff_policy.require_network_isolation
+            or eff_policy.require_fs_isolation
+        )
+        eff_cgroup = bool(eff_policy.require_cgroup_limits)
+    else:
+        eff_isolation = (
+            rtz_sandbox.is_production_isolation_required()
+            if require_hard_isolation is None
+            else bool(require_hard_isolation)
+        )
+        eff_cgroup = (
+            rtz_sandbox.is_production_isolation_required()
+            if require_cgroup_limits is None
+            else bool(require_cgroup_limits)
+        )
+        if eff_isolation and eff_cgroup:
+            eff_policy = rtz_sandbox.production_isolation_policy(
+                wall_timeout_seconds=max(1, int(timeout_s)),
+                cpu_seconds=max(1, int(timeout_s)),
+            )
+        elif eff_isolation or eff_cgroup:
+            eff_policy = rtz_sandbox.development_isolation_policy(
+                require_hard_isolation=eff_isolation,
+                require_network_isolation=eff_isolation,
+                require_fs_isolation=eff_isolation,
+                require_cgroup_limits=eff_cgroup,
+                wall_timeout_seconds=max(1, int(timeout_s)),
+                cpu_seconds=max(1, int(timeout_s)),
+            )
+        else:
+            eff_policy = None
+
+    iso_receipt = rtz_sandbox.evaluate_isolation_policy(eff_policy)
+    iso_dict = iso_receipt.to_dict()
+
+    if eff_isolation or eff_cgroup:
+        if iso_receipt.sandbox_status == "unavailable":
             return {
                 "status": "unavailable",
                 "verified": False,
@@ -1852,28 +1881,9 @@ def verify_sbean_strict(
                 "pinned_lean_version": pinned_lean,
                 "lean_version_mismatch": False,
                 "lean_workspace_present": False,
-                "missing_preconditions": ["hard namespace/network/filesystem sandbox (bwrap)"],
-                "reason": "sandbox_unavailable: hard isolation (bwrap) required for strict Bean verification.",
-            }
-        if eff_cgroup and not caps["hard_cgroup_limits"]:
-            return {
-                "status": "unavailable",
-                "verified": False,
-                "downgraded": False,
-                "strict_mode": strict_mode,
-                "proof_verified": False,
-                "compilation_is_proof": False,
-                "sbean_valid": validation.valid,
-                "sbean_kind": validation.kind,
-                "sbean_sha256": validation.sha256,
-                "bean_version": None,
-                "beanc_installed": False,
-                "observed_lean_version": None,
-                "pinned_lean_version": pinned_lean,
-                "lean_version_mismatch": False,
-                "lean_workspace_present": False,
-                "missing_preconditions": ["cgroups v2 limits (systemd-run --user)"],
-                "reason": "cgroup_v2_limits_unavailable: systemd-run --user cgroups v2 required for strict Bean verification.",
+                "missing_preconditions": [iso_receipt.reason or "sandbox_unavailable"],
+                "isolation_receipt": iso_dict,
+                "reason": f"sandbox_unavailable: {iso_receipt.reason}",
             }
 
     probe = probe_host_toolchain(
@@ -1922,6 +1932,7 @@ def verify_sbean_strict(
             "lean_workspace_present": resolved_lean_dir is not None,
             "lean_toolchain_ready": toolchain_ready,
             "missing_preconditions": missing,
+            "isolation_receipt": iso_dict,
             "reason": "Strict Bean verification unavailable — missing: " + ", ".join(missing),
         }
 
@@ -1934,19 +1945,14 @@ def verify_sbean_strict(
             "timeout_s": int(timeout_s),
         }
     )
-    if eff_isolation:
+    if eff_isolation or eff_cgroup:
+        assert eff_policy is not None
         tc_dir_name = lean_toolchain.replace("/", "--").replace(":", "---")
         elan_tc_dir = (Path(os.environ.get("ELAN_HOME", str(Path.home() / ".elan"))) / "toolchains" / tc_dir_name).resolve()
         sb = rtz_sandbox.run_isolated_cpu_command(
             [sys.executable, "-I", "-c", _ISOLATED_WORKER_CODE, "/work/request.json"],
             workdir_files={"request.json": req_json},
-            timeout_seconds=max(1, int(timeout_s)),
-            cpu_seconds=max(1, int(timeout_s)),
-            memory_max_mb=1024,
-            tasks_max=32,
-            fsize_mb=64,
-            require_hard_isolation=True,
-            require_cgroup_limits=eff_cgroup,
+            isolation_policy=eff_policy,
             trusted_toolchain_binds=(
                 (str(elan_tc_dir), "/opt/rtz-lean"),
                 (str(resolved_lean_dir.resolve()), "/opt/rtz-bean-lean"),
@@ -1957,6 +1963,8 @@ def verify_sbean_strict(
                 "TMPDIR": "/tmp",
             },
         )
+        if sb.isolation_receipt is not None:
+            iso_dict = sb.isolation_receipt.to_dict()
         if sb.status == "unavailable":
             return {
                 "status": "unavailable",
@@ -1974,6 +1982,7 @@ def verify_sbean_strict(
                 "pinned_lean_version": pinned_lean,
                 "lean_version_mismatch": False,
                 "lean_workspace_present": True,
+                "isolation_receipt": iso_dict,
                 "reason": f"sandbox_unavailable: {sb.reason}",
             }
         if sb.status == "timeout":
@@ -2094,6 +2103,7 @@ def verify_sbean_strict(
         "theorem_name": worker_out.get("theorem_name"),
         "axioms": axioms,
         "scope": worker_out.get("scope"),
+        "isolation_receipt": iso_dict,
         "reason": (
             f"Isolated {strict_mode} translation validation succeeded for {doc.sha256} "
             "(independent task-contract Lean proof still required for a record)"

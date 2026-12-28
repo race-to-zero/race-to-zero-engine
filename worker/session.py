@@ -879,6 +879,7 @@ def run_verify_session(
     state_dir: str | Path = DEFAULT_STATE_DIR,
     offline: bool = True,
     production_isolation: bool | None = None,
+    isolation_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Run bounded offline verification on a bundle or `.sbean` targets."""
     from security import sandbox as rtz_sandbox
@@ -890,13 +891,28 @@ def run_verify_session(
 
     sdir = Path(state_dir)
     sdir.mkdir(parents=True, exist_ok=True)
-    eff_prod_iso = (
-        rtz_sandbox.is_production_isolation_required()
-        if production_isolation is None
-        else bool(production_isolation)
-    )
-    if eff_prod_iso:
-        caps = rtz_sandbox.probe_sandbox_capabilities()
+    if isolation_policy is not None:
+        eff_iso_policy: rtz_sandbox.IsolationPolicy | None = isolation_policy
+        eff_prod_iso = bool(
+            eff_iso_policy.mode == "production"
+            or eff_iso_policy.require_hard_isolation
+            or eff_iso_policy.require_cgroup_limits
+            or eff_iso_policy.require_network_isolation
+            or eff_iso_policy.require_fs_isolation
+        )
+    else:
+        eff_prod_iso = (
+            rtz_sandbox.is_production_isolation_required()
+            if production_isolation is None
+            else bool(production_isolation)
+        )
+        eff_iso_policy = rtz_sandbox.production_isolation_policy() if eff_prod_iso else None
+
+    iso_receipt = rtz_sandbox.evaluate_isolation_policy(eff_iso_policy)
+    iso_dict = iso_receipt.to_dict()
+
+    if eff_prod_iso and iso_receipt.sandbox_status == "unavailable":
+        caps = iso_receipt.available_isolation
         missing_iso: list[str] = []
         if not caps.get("hard_network_isolation"):
             missing_iso.append("hard_network_isolation")
@@ -904,17 +920,17 @@ def run_verify_session(
             missing_iso.append("hard_fs_isolation")
         if not caps.get("hard_cgroup_limits"):
             missing_iso.append("hard_cgroup_limits")
-        if missing_iso:
-            report = {
-                "command": "verify",
-                "status": "sandbox_unavailable",
-                "production_isolation": True,
-                "missing_isolation": missing_iso,
-                "results": [],
-                "software_pins": pin_check,
-            }
-            _update_status(sdir, {"state": "sandbox_unavailable", "mode": "verify", "last_session": report})
-            return report
+        report = {
+            "command": "verify",
+            "status": "sandbox_unavailable",
+            "production_isolation": True,
+            "missing_isolation": missing_iso,
+            "isolation_receipt": iso_dict,
+            "results": [],
+            "software_pins": pin_check,
+        }
+        _update_status(sdir, {"state": "sandbox_unavailable", "mode": "verify", "last_session": report})
+        return report
 
     budget_s = eff_policy.time_budget_seconds if time_budget_seconds is None else min(
         parse_duration(time_budget_seconds), eff_policy.time_budget_seconds
@@ -984,10 +1000,13 @@ def run_verify_session(
             replay_lean=replay_lean,
             strict_bean=strict_bean,
             keyring=keyring_obj,
+            isolation_policy=eff_iso_policy,
         )
         ok = isinstance(b_res, Mapping) and b_res.get("status") == "passed"
         overall_status = "passed" if ok else "failed"
         b_dict = dict(b_res) if isinstance(b_res, Mapping) else {"result": b_res}
+        if isinstance(b_dict.get("isolation_receipt"), Mapping):
+            iso_dict = dict(b_dict["isolation_receipt"])
         append_checkpoint_event(sdir, {
             "mode": "verify",
             "target_kind": "bundle",
@@ -1030,8 +1049,13 @@ def run_verify_session(
                 results.append({"target": str(fp), "status": "halted", "halted_reason": "time_budget_exhausted"})
                 break
             p_res = sbean_pipeline.run_sbean_pipeline(
-                fp, replay_lean=replay_lean, strict_bean=strict_bean
+                fp,
+                replay_lean=replay_lean,
+                strict_bean=strict_bean,
+                isolation_policy=eff_iso_policy,
             )
+            if isinstance(p_res.get("isolation_receipt"), Mapping):
+                iso_dict = dict(p_res["isolation_receipt"])
             revoked, matched = is_revoked(eff_policy, race_id=p_res.get("race_id"))
             if revoked:
                 overall_status = "revoked"
@@ -1081,6 +1105,7 @@ def run_verify_session(
         "status": overall_status,
         "offline": offline,
         "production_isolation": eff_prod_iso,
+        "isolation_receipt": iso_dict,
         "replay_lean": replay_lean,
         "strict_bean": strict_bean,
         "targets_checked": len(results),

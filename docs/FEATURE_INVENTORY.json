@@ -15,10 +15,10 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 53,
+    "total_features": 54,
     "by_status": {
       "independently_tested": 13,
-      "implemented": 27,
+      "implemented": 28,
       "blocked": 6,
       "unimplemented": 1,
       "simulated": 6
@@ -26,17 +26,17 @@
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 36
+      "none": 37
     },
     "by_repo": {
       "race-to-zero.github.io": 12,
-      "open-algorithm-agents": 38,
+      "open-algorithm-agents": 39,
       "both": 3
     },
     "by_category": {
       "website": 11,
       "challenges": 11,
-      "verification": 9,
+      "verification": 10,
       "transparency_and_comms": 3,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
@@ -44,7 +44,7 @@
       "governance_and_launch": 5
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 38,
+      "infrastructure": 39,
       "supplied_example": 5,
       "n/a": 4,
       "novel_discovery_capable": 6
@@ -62,11 +62,12 @@
         "src/pages/index.astro",
         "public/join.txt",
         "public/join.sh",
-        "public/favicon.svg"
+        "public/favicon.svg",
+        "src/config/site-origin.mjs"
       ],
       "automated_test": "tests/unit + tests/e2e (Playwright 18/18 cited in SECURITY_READINESS_ASSESSMENT.md)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Static onboarding view with Copy on the left, selectable sentence, and offline full-text N03 puzzle. Human newcomer test (5 users) not yet run."
+      "notes": "Static onboarding view with Copy on the left, selectable tool-free prompt sentence, offline full-text N03 puzzle, and canonical origin preparation for https://racetozero.dev/ (open-algorithm-agents/security/site_origin.py + site src/config/site-origin.mjs; live cutover gated on DNS, TLS, and Stage 0 approval). Immutable v1 schema $ids and GitHub repo URLs remain unchanged. Human newcomer test (5 users) not yet run."
     },
     {
       "id": "site-catalogue-races",
@@ -744,7 +745,7 @@
       ],
       "automated_test": "tests/test_registry.py (27/27 OK, 26 schemas) + tests/test_release_gates.py + tests/test_cross_repo_release_integration.py + tests/unit/release-approval.test.ts",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Canonical 4-schema release verification plus governed reviewers.json allowlist (rtz-reviewer-registry-v1), verify_attestation_statement(), and 18-case release corpus. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
+      "notes": "Two-commit A (engineering) vs B (website) release integrity binding cross_repo_provenance in artifact-evidence.schema.json, independent security/reviewers.json trust root with explicit roles/expiry/revocation and policy_mode in release-decision.schema.json, verify_attestation_statement(), 24-case release corpus, and sibling race-to-zero.github.io/scripts/verify-cross-repo-provenance.mjs. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
     },
     {
       "id": "pipeline-autonomous-and-flags",
@@ -949,6 +950,21 @@
       "automated_test": "tests/e2e/site.e2e.ts",
       "supplied_example_vs_novel": "infrastructure",
       "notes": "Introduces RSI@Home ('Help computers get better at getting better.') with links to /optimisers/ and explicit research-archive-only trust boundary (no auto-deployment or autonomous production promotion; participation is unpaid)."
+    },
+    {
+      "id": "ci-lean-verification-and-38-suites",
+      "name": "Mandatory CI Lean 4.14.0 verification job & 38/38 test coverage",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        ".github/workflows/ci.yml",
+        "checkers/lean/check_axioms.py"
+      ],
+      "automated_test": "TestWorkflowSecurityAudit + tools.sbom --check --include-site",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + 9 Lean-backed suites in lean-verification, and covers 38/38 tests/test_*.py files across python-tests and lean-verification. Not yet observed green on GitHub Actions remote runner (local cold build verified)."
     }
   ]
 }

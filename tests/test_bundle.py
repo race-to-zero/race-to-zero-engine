@@ -15,6 +15,9 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from unittest import mock
+
+from security import sandbox  # noqa: E402
 from transparency import bundle as bundle_mod  # noqa: E402
 from transparency import signing  # noqa: E402
 
@@ -238,6 +241,35 @@ class TestVerificationBundle(unittest.TestCase):
         self.assertEqual(res["status"], "failed")
         self.assertEqual(res["dimensions"]["mathematical_correctness"]["status"], "failed")
         self.assertFalse(res["eligible_for_record"])
+
+    def test_verify_bundle_with_production_isolation_policy(self) -> None:
+        bnd = bundle_mod.build_verification_bundle(
+            M03_48_PATH,
+            discovery_id="RTZ-DEMO-M03-ISO",
+            incumbent_cost=80,
+            replay_lean=False,
+        )
+        pol = sandbox.production_isolation_policy()
+        no_cg = {
+            "bwrap": True, "bwrap_path": "/usr/bin/bwrap", "unshare": True, "unshare_path": "/usr/bin/unshare",
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": True, "hard_fs_isolation": True, "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_cg):
+            r_unavail = bundle_mod.verify_bundle_offline(bnd, replay_lean=True, isolation_policy=pol)
+        self.assertEqual(r_unavail["status"], "failed")
+        self.assertEqual(r_unavail["isolation_receipt"]["sandbox_status"], "unavailable")
+
+        caps = sandbox.probe_sandbox_capabilities()
+        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"] and caps["hard_cgroup_limits"]):
+            self.skipTest(sandbox.SKIPPED_LIVE_TEST_NOTE)
+        r_live = bundle_mod.verify_bundle_offline(bnd, replay_lean=True, isolation_policy=pol)
+        self.assertEqual(r_live["isolation_receipt"]["sandbox_status"], "enforced")
+        self.assertTrue(r_live["isolation_receipt"]["enforced_isolation"]["network_namespace"])
+        self.assertTrue(r_live["isolation_receipt"]["enforced_isolation"]["systemd_run_cgroup_v2"])
+        self.assertEqual(r_live["derived_cost"]["value"], 48)
+        self.assertEqual(r_live["dimensions"]["mathematical_correctness"]["status"], "proved")
 
 
 if __name__ == "__main__":

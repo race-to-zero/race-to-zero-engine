@@ -21,7 +21,7 @@ from security.release_rehearsal import (
 
 
 class TestReleaseRehearsal(unittest.TestCase):
-    def test_baseline_docs_validate_against_all_four_canonical_schemas(self) -> None:
+    def test_baseline_docs_validate_against_all_five_canonical_schemas(self) -> None:
         schemas_dir = Path(__file__).resolve().parent.parent / "challenges" / "schemas"
         fix = _build_baseline_fixture()
         for doc, schema_name in (
@@ -29,6 +29,7 @@ class TestReleaseRehearsal(unittest.TestCase):
             (fix["artifact_manifest"], "dist-manifest.schema.json"),
             (fix["artifact_evidence"], "artifact-evidence.schema.json"),
             (fix["test_evidence"], "test-evidence.schema.json"),
+            (fix["reviewer_registry"], "reviewer-registry.schema.json"),
         ):
             schema = json.loads((schemas_dir / schema_name).read_text(encoding="utf-8"))
             self.assertIsNone(validate_against_schema(doc, schema), schema_name)
@@ -64,13 +65,18 @@ class TestReleaseRehearsal(unittest.TestCase):
         res = run_detached_release_lifecycle_demo()
         self.assertEqual(res["banner"], REHEARSAL_BANNER)
         self.assertTrue(res["all_ok"], res)
+        self.assertNotEqual(res["candidate_commit_a"], res["approval_pr_head_b"])
         self.assertTrue(res["slsa_statement_verified"])
         self.assertEqual(res["clean_decision"], "PASS")
         self.assertTrue(res["deployed_tar_matches_attested"])
         self.assertEqual(
             res["negative_checks"],
             {
-                "mismatched_revision": "BLOCKED",
+                "circular_pr_head_equals_a": "BLOCKED",
+                "stale_approval_after_b2_push": "BLOCKED",
+                "missing_founder_role": "BLOCKED",
+                "missing_security_role": "BLOCKED",
+                "evidence_pr_untrusted_registry": "BLOCKED",
                 "untrusted_workflow_slsa": "BLOCKED",
                 "revoked_reviewer": "BLOCKED",
                 "missing_mandatory_check": "BLOCKED",

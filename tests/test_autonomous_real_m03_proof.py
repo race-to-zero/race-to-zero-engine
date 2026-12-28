@@ -9,6 +9,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -16,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from pipeline.engine import verify_m03_sbean_independently
 from pipeline.scale_sim import run_real_m03_proof_demo
+from security import sandbox
 
 
 def _lean_available() -> bool:
@@ -76,15 +78,69 @@ class TestAutonomousRealM03Proof(unittest.TestCase):
             self.assertEqual(inc["contributor_handle"], "alice")
             self.assertGreaterEqual(res["handoffs_emitted"], 2)
 
-            # Verify sandbox request fails closed honestly instead of silently bypassing.
-            cand_bytes = (REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean").read_bytes()
-            sb_res = verify_m03_sbean_independently(cand_bytes, incumbent_cost=80, use_sandbox=True)
-            self.assertFalse(sb_res["proof_verified"])
-            self.assertFalse(sb_res["sandbox_used"])
-            self.assertIn(
-                sb_res["reason"],
-                {"sandbox_unavailable", "sandbox_cannot_bind_lean_under_home", "sandbox_lean_replay_not_wired"},
-            )
+    @unittest.skipUnless(_lean_available(), "Lean binary absent on this runner")
+    def test_live_sandboxed_m03_replay_and_fail_closed(self) -> None:
+        base_bytes = (REPO_ROOT / "challenges" / "M03" / "v1" / "baseline.sbean").read_bytes()
+        cand_bytes = (REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean").read_bytes()
+        wrong_bytes = (REPO_ROOT / "challenges" / "M03" / "v1" / "tests" / "wrong_math.sbean").read_bytes()
+        pol = sandbox.production_isolation_policy()
+
+        # Mocked unavailable bwrap -> fail closed (status="unavailable", proof_verified=False).
+        no_bwrap = {
+            "bwrap": False, "bwrap_path": None, "unshare": False, "unshare_path": None,
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": False, "hard_fs_isolation": False, "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_bwrap):
+            r_nb = verify_m03_sbean_independently(cand_bytes, incumbent_cost=80, isolation_policy=pol)
+        self.assertEqual(r_nb["status"], "unavailable")
+        self.assertFalse(r_nb["proof_verified"])
+        self.assertFalse(r_nb["sandbox_used"])
+        self.assertEqual(r_nb["isolation_receipt"]["sandbox_status"], "unavailable")
+
+        # Mocked unavailable systemd-run cgroups v2 -> fail closed (status="unavailable", proof_verified=False).
+        no_cg = {
+            "bwrap": True, "bwrap_path": "/usr/bin/bwrap", "unshare": True, "unshare_path": "/usr/bin/unshare",
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": True, "hard_fs_isolation": True, "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_cg):
+            r_ncg = verify_m03_sbean_independently(cand_bytes, incumbent_cost=80, isolation_policy=pol)
+        self.assertEqual(r_ncg["status"], "unavailable")
+        self.assertFalse(r_ncg["proof_verified"])
+        self.assertFalse(r_ncg["sandbox_used"])
+        self.assertEqual(r_ncg["isolation_receipt"]["sandbox_status"], "unavailable")
+
+        # Live sandboxed M03 replay inside bwrap + cgroups v2!
+        caps = sandbox.probe_sandbox_capabilities()
+        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"] and caps["hard_cgroup_limits"]):
+            self.skipTest(sandbox.SKIPPED_LIVE_TEST_NOTE)
+
+        r_base = verify_m03_sbean_independently(base_bytes, incumbent_cost=None, use_sandbox=True)
+        self.assertEqual(r_base["status"], "proved", r_base)
+        self.assertTrue(r_base["proof_verified"])
+        self.assertTrue(r_base["sandbox_used"])
+        self.assertEqual(r_base["cost"], 80)
+        self.assertEqual(r_base["isolation_receipt"]["sandbox_status"], "enforced")
+
+        r_cand = verify_m03_sbean_independently(cand_bytes, incumbent_cost=80, isolation_policy=pol)
+        self.assertEqual(r_cand["status"], "proved", r_cand)
+        self.assertTrue(r_cand["proof_verified"])
+        self.assertTrue(r_cand["strict_improvement"])
+        self.assertTrue(r_cand["sandbox_used"])
+        self.assertEqual(r_cand["cost"], 48)
+        self.assertEqual(r_cand["isolation_receipt"]["sandbox_status"], "enforced")
+        self.assertTrue(r_cand["isolation_receipt"]["enforced_isolation"]["network_namespace"])
+        self.assertTrue(r_cand["isolation_receipt"]["enforced_isolation"]["systemd_run_cgroup_v2"])
+
+        r_wrong = verify_m03_sbean_independently(wrong_bytes, incumbent_cost=80, isolation_policy=pol)
+        self.assertEqual(r_wrong["status"], "failed", r_wrong)
+        self.assertFalse(r_wrong["proof_verified"])
+        self.assertFalse(r_wrong["semantic_proved"])
+        self.assertTrue(r_wrong["sandbox_used"])
+        self.assertEqual(r_wrong["isolation_receipt"]["sandbox_status"], "enforced")
 
 
 if __name__ == "__main__":

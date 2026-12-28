@@ -21,6 +21,7 @@ from challenges.registry import (
     load_json_strict,
     validate_against_schema,
 )
+from security.site_origin import CANONICAL_SITE_ORIGIN
 from tools.sbom import (
     DEFAULT_SITE_ROOT,
     build_cyclonedx_sbom,
@@ -38,7 +39,7 @@ class TestAgentInstructionManifestSchema(unittest.TestCase):
             "schema_version": "rtz-agent-instruction-manifest-v1",
             "manifest_id": "rtz-home-n03-v1",
             "version": 1,
-            "origin": "https://race-to-zero.github.io/",
+            "origin": CANONICAL_SITE_ORIGIN,
             "issued_utc": "2026-12-28T15:00:00Z",
             "expires_utc": "2027-01-28T15:00:00Z",
             "permitted_capabilities": [
@@ -271,6 +272,8 @@ class TestReleaseDecisionSchema(unittest.TestCase):
             "artifact_tar_sha256": "d" * 64,
             "dist_manifest_sha256": "e" * 64,
             "artifact_evidence_sha256": "1" * 64,
+            "reviewer_registry_sha256": "2" * 64,
+            "policy_mode": "bootstrap_founder_plus_security",
             "intake_status": "paused",
             "release_pr_repo": "race-to-zero/race-to-zero.github.io",
             "release_pr_number": 1,
@@ -326,10 +329,20 @@ class TestReleaseDecisionSchema(unittest.TestCase):
         )
         with self.assertRaises(ValidationError):
             validate_against_schema(bad_reviewer, self.schema)
-        # Unknown extra property rejected
+        # Unknown extra property (including self-referential approval_pr_head_sha) rejected
         with self.assertRaises(ValidationError):
             validate_against_schema(
                 dict(self.valid_decision, extra_field=True),
+                self.schema,
+            )
+        with self.assertRaises(ValidationError):
+            validate_against_schema(
+                dict(self.valid_decision, approval_pr_head_sha="9" * 40),
+                self.schema,
+            )
+        with self.assertRaises(ValidationError):
+            validate_against_schema(
+                dict(self.valid_decision, policy_mode="invalid_mode"),
                 self.schema,
             )
 

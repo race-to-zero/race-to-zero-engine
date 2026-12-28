@@ -9,7 +9,7 @@ body:
       value: |
         **Intake status:** Public competitive intake is currently paused while all 144 families remain drafts. Posting an issue does not trigger automatic verification, scoring, or GPU execution.
 
-        **Supported formats:** Submit either one **Safe Bean v1 (`.sbean`)** text payload (`#@kind bean` or `#@kind cbean`, built with `bean-lang==0.5.3`, max 32,768 bytes / 400 lines; validate locally with `python3 -m checkers.bean.sbean check <file.sbean>`) or one **bounded JSON plan** (max 16 KB, no duplicate keys). Read `https://race-to-zero.github.io/agent.txt` or `https://race-to-zero.github.io/races/<ID>/agent.txt` for task briefs.
+        **Supported formats:** Submit either one **Safe Bean v1 (`.sbean`)** text payload (`#@kind bean` or `#@kind cbean`, built with `bean-lang==0.5.3`, max 32,768 bytes / 400 lines; validate locally with `python3 -m checkers.bean.sbean check <file.sbean>`) or one **bounded JSON plan** (max 16 KB, no duplicate keys). Read `https://racetozero.dev/agent.txt` or `https://racetozero.dev/races/<ID>/agent.txt` for task briefs.
 
         **Public submission notice:** Your GitHub handle, issue text, and accepted payload are public. Never paste secrets, private files, raw `.bean`/`.cbean`/`.gbean`/`.lean`/`.cu` files, binaries, `oracle`/`assume`/`MegaExternNode`/`prepare_hook`/inline PTX, URLs, paths, or claimed certificates. Edits are rechecked as new submissions and preserve the original decision.
 

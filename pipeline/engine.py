@@ -25,7 +25,11 @@ import time
 from typing import Any, Mapping
 
 from checkers.semantic import ALLOWED_LEAN_AXIOMS, verify_m03_sbean_semantics
-from security.sandbox import probe_sandbox_capabilities
+from security.sandbox import (
+    IsolationPolicy,
+    evaluate_isolation_policy,
+    production_isolation_policy,
+)
 from tools.handoff import (
     FactKind,
     HandoffSpec,
@@ -82,22 +86,42 @@ def verify_m03_sbean_independently(
     *,
     incumbent_cost: int | None,
     use_sandbox: bool = False,
+    isolation_policy: IsolationPolicy | None = None,
 ) -> dict[str, Any]:
     """Independently verify an M03 `.sbean` submission via real Lean 4.14.0 replay.
 
     Enforces `RaceToZero.M03.checkM03_sound`, standard axiom allowlist
     (`Classical.choice`, `Quot.sound`, `propext`), zero-LLM acceptance, and
     strict cost reduction (`derived_cost < incumbent_cost`) when an incumbent
-    exists. Fails closed on invalid math, missing Lean tooling, disallowed
-    axioms, non-improving cost, or unbindable sandbox requests.
+    exists. When `use_sandbox=True` or a production `isolation_policy` is
+    passed, runs Lean 4.14.0 inside the disposable `bwrap` + cgroups v2 sandbox
+    using narrow read-only `/opt/rtz-lean` and `/opt/rtz-lean-lib` mounts (zero
+    `/home`, zero network) and fails closed with `status="unavailable"` if any
+    required isolation primitive is missing.
     """
     raw = sbean_source.encode("utf-8") if isinstance(sbean_source, str) else bytes(sbean_source)
     canonical_sha256 = sha256_bytes(raw)
+
+    if isolation_policy is not None:
+        eff_policy: IsolationPolicy | None = isolation_policy
+        eff_sandbox = bool(
+            eff_policy.require_hard_isolation
+            or eff_policy.require_network_isolation
+            or eff_policy.require_fs_isolation
+            or eff_policy.require_cgroup_limits
+        )
+    elif use_sandbox:
+        eff_policy = production_isolation_policy()
+        eff_sandbox = True
+    else:
+        eff_policy = None
+        eff_sandbox = False
 
     if incumbent_cost is not None and (
         isinstance(incumbent_cost, bool) or not isinstance(incumbent_cost, int) or incumbent_cost < 0
     ):
         return {
+            "status": "failed",
             "accepted": False,
             "proof_verified": False,
             "semantic_proved": False,
@@ -112,43 +136,20 @@ def verify_m03_sbean_independently(
             "receipt_sha256": None,
             "canonical_plan_sha256": None,
             "llm_judgement_used": False,
-            "sandbox_requested": bool(use_sandbox),
+            "sandbox_requested": eff_sandbox,
             "sandbox_used": False,
+            "isolation_receipt": evaluate_isolation_policy(eff_policy).to_dict(),
             "reason": "incumbent_cost must be None or a non-negative integer.",
             "detail": "Invalid incumbent_cost parameter.",
         }
 
-    if use_sandbox:
-        caps = probe_sandbox_capabilities()
-        if not (caps.get("hard_fs_isolation") and caps.get("hard_network_isolation")):
-            return {
-                "accepted": False,
-                "proof_verified": False,
-                "semantic_proved": False,
-                "strict_improvement": False,
-                "formal_replay_digest": canonical_sha256,
-                "cost": None,
-                "incumbent_cost": incumbent_cost,
-                "theorem": "RaceToZero.M03.checkM03_sound",
-                "lean_version": None,
-                "axioms": [],
-                "parser_mode": "none",
-                "receipt_sha256": None,
-                "canonical_plan_sha256": None,
-                "llm_judgement_used": False,
-                "sandbox_requested": True,
-                "sandbox_used": False,
-                "reason": "sandbox_unavailable",
-                "detail": "Hard bwrap isolation is unavailable; failing closed instead of bypassing use_sandbox=True.",
-            }
-        lean_bin = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
-        resolved_lean = str(Path(lean_bin).resolve()) if Path(lean_bin).exists() else lean_bin
-        reason_code = (
-            "sandbox_cannot_bind_lean_under_home"
-            if resolved_lean.startswith("/home/") or resolved_lean.startswith("/root/")
-            else "sandbox_lean_replay_not_wired"
-        )
+    sem = verify_m03_sbean_semantics(raw, replay_lean=True, isolation_policy=eff_policy)
+    receipt = sem.replay_receipt or {}
+    iso_receipt = sem.isolation_receipt or receipt.get("isolation_receipt") or evaluate_isolation_policy(eff_policy).to_dict()
+
+    if eff_sandbox and iso_receipt.get("sandbox_status") == "unavailable":
         return {
+            "status": "unavailable",
             "accepted": False,
             "proof_verified": False,
             "semantic_proved": False,
@@ -159,21 +160,18 @@ def verify_m03_sbean_independently(
             "theorem": "RaceToZero.M03.checkM03_sound",
             "lean_version": None,
             "axioms": [],
-            "parser_mode": "none",
-            "receipt_sha256": None,
-            "canonical_plan_sha256": None,
+            "parser_mode": sem.parser_mode,
+            "receipt_sha256": receipt.get("receipt_sha256"),
+            "canonical_plan_sha256": receipt.get("canonical_plan_sha256"),
             "llm_judgement_used": False,
             "sandbox_requested": True,
             "sandbox_used": False,
-            "reason": reason_code,
-            "detail": (
-                "Direct sandboxed `lake env lean` replay is unavailable for this Lean path "
-                f"({resolved_lean}); failing closed rather than running unsandboxed."
-            ),
+            "isolation_receipt": iso_receipt,
+            "reason": "sandbox_unavailable",
+            "detail": iso_receipt.get("reason") or receipt.get("error") or "Required sandbox isolation unavailable.",
         }
 
-    sem = verify_m03_sbean_semantics(raw, replay_lean=True)
-    receipt = sem.replay_receipt or {}
+    sandbox_used = bool(eff_sandbox and iso_receipt.get("sandbox_status") == "enforced")
     axioms = list(sem.axioms)
     disallowed = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
     semantic_proved = bool(
@@ -191,15 +189,19 @@ def verify_m03_sbean_independently(
 
     if not semantic_proved:
         reason = receipt.get("error") or sem.detail or "Lean 4 semantic verification failed."
+        status = "failed"
     elif not strict_improvement:
         reason = (
             f"No strict cost reduction: derived_cost {sem.derived_cost} is not strictly less "
             f"than incumbent_cost {incumbent_cost}."
         )
+        status = "no_improvement"
     else:
         reason = None
+        status = "proved"
 
     return {
+        "status": status,
         "accepted": eligible,
         "proof_verified": eligible,
         "semantic_proved": semantic_proved,
@@ -214,8 +216,9 @@ def verify_m03_sbean_independently(
         "receipt_sha256": receipt.get("receipt_sha256"),
         "canonical_plan_sha256": receipt.get("canonical_plan_sha256"),
         "llm_judgement_used": False,
-        "sandbox_requested": False,
-        "sandbox_used": False,
+        "sandbox_requested": eff_sandbox,
+        "sandbox_used": sandbox_used,
+        "isolation_receipt": iso_receipt,
         "reason": reason,
         "detail": sem.detail,
     }

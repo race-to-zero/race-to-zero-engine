@@ -17,6 +17,7 @@
     "candidate_repository",
     "deterministic_tar",
     "created_utc",
+    "cross_repo_provenance",
     "attestations"
   ],
   "properties": {
@@ -59,6 +60,39 @@
     },
     "created_utc": {
       "$ref": "#/$defs/iso_utc"
+    },
+    "cross_repo_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eng_repo",
+        "eng_repo_commit_sha",
+        "snapshot_manifest_sha256",
+        "expansion_catalogue_sha256",
+        "contracts_sha256",
+        "reviewer_registry_sha256"
+      ],
+      "properties": {
+        "eng_repo": {
+          "type": "string",
+          "const": "race-to-zero/open-algorithm-agents"
+        },
+        "eng_repo_commit_sha": {
+          "$ref": "#/$defs/sha40_hex"
+        },
+        "snapshot_manifest_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "expansion_catalogue_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "contracts_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "reviewer_registry_sha256": {
+          "$ref": "#/$defs/sha256_hex"
+        }
+      }
     },
     "attestations": {
       "type": "array",
