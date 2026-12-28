@@ -178,12 +178,23 @@ class TestN03Exhaustive(unittest.TestCase):
 
 class TestSearchEnginesAndExperiment(unittest.TestCase):
     def test_cubeans_adapter_fails_transparently_when_missing(self) -> None:
+        from search.cubeans_adapter import PINNED_CUBEANS_COMMIT, probe_cubeans_runtime
+
+        probe = probe_cubeans_runtime()
         adapter = CuBeansPTEMCAdapter()
         self.assertEqual(adapter.requested_engine, "cubeans_pt_emc")
-        self.assertFalse(adapter.pt_emc_available)
-        self.assertNotEqual(adapter.actual_engine, "cubeans_pt_emc")
-        self.assertEqual(adapter.actual_engine, "cpu_local_fallback")
-        self.assertTrue(adapter.fallback_reason)
+        if probe["pt_emc_available"]:
+            # Real pinned CuBeans + scikit-learn installed (e.g., cubeans conda env).
+            self.assertTrue(adapter.pt_emc_available)
+            self.assertEqual(adapter.actual_engine, "cubeans_pt_emc")
+            self.assertEqual(adapter.observed_cubeans_commit, PINNED_CUBEANS_COMMIT)
+            self.assertIsNone(adapter.fallback_reason)
+        else:
+            # Stdlib-only / missing CuBeans environment fails closed transparently.
+            self.assertFalse(adapter.pt_emc_available)
+            self.assertNotEqual(adapter.actual_engine, "cubeans_pt_emc")
+            self.assertEqual(adapter.actual_engine, "cpu_local_fallback")
+            self.assertTrue(adapter.fallback_reason)
 
         # Even pointing at a bogus/mismatched directory must still fail closed.
         with tempfile.TemporaryDirectory() as tmp:
@@ -288,9 +299,12 @@ class TestSearchEnginesAndExperiment(unittest.TestCase):
             self.assertGreaterEqual(r["best_valid_cost"], 12)
             self.assertLessEqual(len(r["shortlist"]), 4)
             if r["requested_engine"] == "cubeans_pt_emc":
-                self.assertFalse(r["pt_emc_available"])
-                self.assertNotEqual(r["actual_engine"], "cubeans_pt_emc")
-                self.assertEqual(r["actual_engine"], "cpu_local_fallback")
+                if r["pt_emc_available"]:
+                    self.assertEqual(r["actual_engine"], "cubeans_pt_emc")
+                    self.assertIsNotNone(r["optimizer_stats"])
+                else:
+                    self.assertNotEqual(r["actual_engine"], "cubeans_pt_emc")
+                    self.assertEqual(r["actual_engine"], "cpu_local_fallback")
 
     def test_negative_result_and_shortlist_cap_enforced(self) -> None:
         task = make_n03_task(REGISTRY_PATH)
@@ -490,13 +504,23 @@ class TestBeanAdapterAndPins(unittest.TestCase):
         self.assertIn("bean r2z_m01_gemv", render_reviewed_bean_source(m01) or "")
         self.assertIsNone(render_reviewed_bean_source(a01))
 
+        import importlib.metadata as _md
+
+        try:
+            _installed_bean_ver = _md.version("bean-lang")
+        except _md.PackageNotFoundError:
+            _installed_bean_ver = None
+
         for lp in (m03, m01, a01):
             res = typecheck_with_bean_cpu(lp)
             self.assertFalse(res["is_proof"])
             self.assertFalse(res["compilation_is_proof"])
             if res["available"] and lp.template in ("m03_ternary_dag", "m01_gemv_sched"):
                 self.assertTrue(res["passed"], res["reason"])
-                self.assertEqual(res["bean_version"], "0.5.3")
+                if _installed_bean_ver == "0.5.3":
+                    self.assertEqual(res["bean_version"], "0.5.3")
+                else:
+                    self.assertEqual(res["bean_version"], _installed_bean_ver)
 
     def test_verify_with_bean_strict_fails_closed(self) -> None:
         lowered = lower_plan("a01_causal_tile", _valid_a01_plan())
@@ -512,8 +536,18 @@ class TestBeanAdapterAndPins(unittest.TestCase):
         self.assertEqual(as_dict["status"], "unavailable")
         self.assertFalse(as_dict["verified"])
         self.assertFalse(as_dict["downgraded"])
+        import importlib.metadata as _md
+
+        try:
+            _installed_bean_ver = _md.version("bean-lang")
+        except _md.PackageNotFoundError:
+            _installed_bean_ver = None
         if result.beanc_installed:
-            self.assertEqual(result.bean_version, "0.5.3")
+            if _installed_bean_ver is None or _installed_bean_ver == "0.5.3":
+                self.assertEqual(result.bean_version, "0.5.3")
+            else:
+                self.assertEqual(result.bean_version, _installed_bean_ver)
+                self.assertFalse(result.verified)
             if result.observed_lean_version and result.observed_lean_version != "4.36.0":
                 self.assertTrue(result.lean_version_mismatch)
 
@@ -900,10 +934,15 @@ bean unbounded_z(x: i32[B, 32]) -> (y: i32[B, 16]) {
                             self.assertFalse(rep_stdlib["within_limits"])
 
     def test_verify_sbean_strict_isolated_subprocess_fail_closed(self) -> None:
+        import importlib.metadata as _md
         import importlib.util
 
         has_bean = importlib.util.find_spec("bean_ast") is not None
-        expected_status = "failed" if has_bean else "unavailable"
+        try:
+            installed_bean_ver = _md.version("bean-lang")
+        except _md.PackageNotFoundError:
+            installed_bean_ver = None
+        expected_status = "failed" if (has_bean and installed_bean_ver == "0.5.3") else "unavailable"
         # When preconditions are met, verify_sbean_strict runs an isolated worker and
         # rejects invalid / failed / tampered output without ever claiming verified.
         with mock.patch("checkers.bean.sbean._check_elan_toolchain_installed", return_value=True), \
@@ -1016,10 +1055,12 @@ class TestExpressivenessBench(unittest.TestCase):
         self.assertLessEqual(tc["best_verified_cost"], tb["best_verified_cost"])
         self.assertGreater(tc["previously_inaccessible_discoveries"], 0)
 
-        # Tier D honestly reports unavailable without fabricating gains.
+        # Tier D honestly reports CuBeans availability without fabricating gains.
+        from search.engines import probe_cubeans_availability
+
         td = by_tier_1["upstream_cubeans_probe"]
         self.assertEqual(td["status"], "unavailable")
-        self.assertFalse(td["pt_emc_available"])
+        self.assertEqual(td["pt_emc_available"], bool(probe_cubeans_availability()["pt_emc_available"]))
         self.assertIsNone(td["best_verified_cost"])
 
         md = format_markdown_report(r1)

@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "M04"
+version = "v1"
+title = "Grouped expert GEMM"
+domain = "ml"
+family = "Matrix kernels"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
+target_maturity_level = 4
+blockers = ["Full FP GEMM proof, upstream gm licence hold, and founder review pending."]
+
+[spec]
+task = "Pack uneven expert batches into legal tensor-core tiles."
+required_result = "Preserve token routing, expert choice and scatter order. Include empty experts."
+contract_ref = "challenges/contracts/races.json#/races/M04"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "tile_plan_only_grouped_expert_packing"
+exact_arithmetic = false
+error_bound = "tile_plan_only (exact discrete token packing; FP GEMM tolerances pending)"
+requires_backward = false
+required_gradients = []
+notes = "STRICT SCOPE: tile-plan padded-MAC accounting ONLY, NOT full floating-point GEMM correctness. Upstream ref gm is excluded_pending_legal_review."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "Bounded declarative JSON plan verified by reusable checker family and backed by Lean 4.14.0 family soundness module RaceToZero.Families.ExactTilingSchedule."
+
+[cost_metric]
+unit = "Padded scalar multiply-adds"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Padded scalar multiply-adds' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.ExactTilingSchedule"
+unproved_obligations = ["BF16/FP32 floating-point GEMM accuracy and rounding bounds remain unproved.", "Scatter-order tensor lowering and GPU latency remain outside this tile-plan proof."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.json"
+baseline_spec = "baseline.json"
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

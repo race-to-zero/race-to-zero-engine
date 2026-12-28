@@ -27,6 +27,17 @@
       "type": "string",
       "const": "cpu_first_lean"
     },
+    "governance_mode": {
+      "type": "string",
+      "enum": [
+        "bootstrap_founder_governed",
+        "established_decentralised"
+      ]
+    },
+    "target_governance_mode": {
+      "type": "string",
+      "const": "established_decentralised"
+    },
     "gpu_required": {
       "type": "boolean",
       "const": false

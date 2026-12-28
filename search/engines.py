@@ -9,9 +9,13 @@ Key guarantees:
   re-scored by the task evaluator.
 - Logs both valid and invalid proposals honestly, retains diverse candidates,
   and shortlists at most 4 candidates per run for downstream checking/timing.
-- CuBeansPTEMCAdapter probes pinned CuBeans availability and fails transparently
-  to CPU local search (actual_engine="cpu_local_fallback",
-  pt_emc_available=False) when unavailable; fallback is NEVER labelled PT-EMC.
+- CuBeansPTEMCAdapter probes pinned CuBeans availability (commit
+  1e50b009b4e177789c77592bb48b115f80156b9e). When pinned CuBeans algorithmic
+  PT-EMC and scikit-learn are installed, it drives upstream
+  PTEMCSurrogateOptimizer (resolve_optimizer("pt_emc").bind/ask/tell/stats).
+  When unavailable, it fails transparently to CPU local search
+  (actual_engine="cpu_local_fallback", pt_emc_available=False); fallback is
+  NEVER labelled PT-EMC.
 """
 
 from __future__ import annotations
@@ -186,6 +190,7 @@ class SearchResult:
     gpu_time_seconds: float
     shortlist: list[ShortlistedCandidate]
     history: list[dict[str, Any]]
+    optimizer_stats: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -229,6 +234,7 @@ class SearchResult:
                 for c in self.shortlist
             ],
             "history": self.history,
+            "optimizer_stats": self.optimizer_stats,
         }
 
 
@@ -625,92 +631,52 @@ class MapElitesSearch(SearchEngine):
             archive[result.descriptor] = (result.cost, proposal.plan)
 
 
+def _plan_to_numeric_features(plan: Any) -> list[float]:
+    """Generic bounded numeric feature extractor for SearchTask plans."""
+    if isinstance(plan, list):
+        nums = [float(x) for x in plan[:32] if not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(float(x))]
+        if nums:
+            n = len(nums)
+            mean = sum(nums) / n
+            adj_diff = sum(abs(nums[i] - nums[i - 1]) for i in range(1, n)) / max(1, n - 1)
+            return [*nums[:16], mean, adj_diff, float(n)]
+    if isinstance(plan, dict):
+        feats: list[float] = []
+        for k in sorted(plan.keys())[:24]:
+            v = plan[k]
+            if isinstance(v, bool):
+                feats.append(1.0 if v else 0.0)
+            elif isinstance(v, (int, float)) and math.isfinite(float(v)):
+                feats.append(float(v))
+            elif isinstance(v, str):
+                feats.append(float(int(sha256_hex(v.encode("utf-8"))[:6], 16) % 1024))
+        if feats:
+            return feats
+    h = sha256_hex(repr(plan).encode("utf-8", errors="replace"))
+    return [float(int(h[i : i + 4], 16)) / 65535.0 for i in range(0, 16, 4)]
+
+
 def probe_cubeans_availability(
     *,
     cubeans_root: Path | None = None,
     pins_path: Path | None = None,
 ) -> dict[str, Any]:
     """Check whether pinned upstream CuBeans PT-EMC is installed and revision-matched."""
-    pins = load_upstream_pins(pins_path)
-    pinned_commit = str(pins["cubeans"]["commit"])
-    toolchain = probe_host_toolchain(pins_path=pins_path)
+    from .cubeans_adapter import probe_cubeans_runtime
 
-    env_root = os.environ.get("CUBEANS_ROOT")
-    candidate_root = cubeans_root if cubeans_root is not None else (Path(env_root) if env_root else None)
-    spec_found = importlib.util.find_spec("cubeans") is not None
-
-    if candidate_root is None and not spec_found:
-        return {
-            "pt_emc_available": False,
-            "pinned_cubeans_commit": pinned_commit,
-            "observed_commit": None,
-            "fallback_reason": (
-                f"CuBeans (pinned commit {pinned_commit[:12]}) is not installed on host "
-                "and CUBEANS_ROOT is not set; using transparent cpu_local_fallback."
-            ),
-        }
-
-    if candidate_root is not None:
-        if not candidate_root.is_dir():
-            return {
-                "pt_emc_available": False,
-                "pinned_cubeans_commit": pinned_commit,
-                "observed_commit": None,
-                "fallback_reason": (
-                    f"Configured CuBeans root {candidate_root} does not exist; "
-                    "using transparent cpu_local_fallback."
-                ),
-            }
-        try:
-            proc = subprocess.run(
-                ["git", "-C", str(candidate_root), "rev-parse", "HEAD"],
-                capture_output=True,
-                text=True,
-                timeout=5.0,
-                check=False,
-                shell=False,
-            )
-            observed = proc.stdout.strip() if proc.returncode == 0 else None
-        except (OSError, subprocess.SubprocessError):
-            observed = None
-        if observed != pinned_commit:
-            return {
-                "pt_emc_available": False,
-                "pinned_cubeans_commit": pinned_commit,
-                "observed_commit": observed,
-                "fallback_reason": (
-                    f"CuBeans revision mismatch (observed={observed!r}, "
-                    f"expected={pinned_commit}); using transparent cpu_local_fallback."
-                ),
-            }
-        if toolchain["beanc_available"] is not True or toolchain["lean_matches_pin"] is not True:
-            return {
-                "pt_emc_available": False,
-                "pinned_cubeans_commit": pinned_commit,
-                "observed_commit": observed,
-                "fallback_reason": (
-                    "Pinned CuBeans requires pinned beanc 0.5.3 and Lean 4.36.0; "
-                    f"host has beanc={toolchain['beanc_available']}, "
-                    f"lean={toolchain['lean_version']!r}. Using transparent cpu_local_fallback."
-                ),
-            }
-
-    return {
-        "pt_emc_available": False,
-        "pinned_cubeans_commit": pinned_commit,
-        "observed_commit": None,
-        "fallback_reason": (
-            "Pinned CuBeans PT-EMC runtime adapter is not enabled in CPU-only pilot mode; "
-            "using transparent cpu_local_fallback."
-        ),
-    }
+    return probe_cubeans_runtime(cubeans_root=cubeans_root, pins_path=pins_path)
 
 
 class CuBeansPTEMCAdapter(LocalSearch):
     """Adapter for pinned CuBeans PT-EMC with honest fail-closed fallback.
 
-    When pinned CuBeans PT-EMC is unavailable, this engine runs CPU local search
-    and records:
+    When pinned CuBeans algorithmic PT-EMC + scikit-learn are available, this
+    engine invokes upstream ``resolve_optimizer("pt_emc")`` via
+    ``EvolutionSpace`` / ``bind()`` / ``ask()`` / ``tell()`` / ``stats()``.
+    Note: ``bean_kernel_evo_available`` is tracked separately and remains False
+    unless ``beanc``, ``lean``, and ``nvcc`` also match upstream pins.
+
+    When unavailable, this engine runs CPU local search and records:
         requested_engine = "cubeans_pt_emc"
         actual_engine    = "cpu_local_fallback"
         pt_emc_available = False
@@ -724,18 +690,266 @@ class CuBeansPTEMCAdapter(LocalSearch):
         cubeans_root: Path | None = None,
         pins_path: Path | None = None,
         restart_after_stale: int = 16,
+        pt_emc_kwargs: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(restart_after_stale=restart_after_stale)
         probe = probe_cubeans_availability(cubeans_root=cubeans_root, pins_path=pins_path)
         self.requested_engine = "cubeans_pt_emc"
         self.pt_emc_available = probe["pt_emc_available"] is True
+        self.pt_emc_algorithmic_available = probe.get("pt_emc_algorithmic_available") is True
+        self.bean_kernel_evo_available = probe.get("bean_kernel_evo_available") is True
+        self.kernel_evo_reason = probe.get("kernel_evo_reason")
         self.pinned_cubeans_commit = str(probe["pinned_cubeans_commit"])
+        self.observed_cubeans_commit = probe.get("observed_commit")
+        self.pt_emc_kwargs = dict(pt_emc_kwargs or {})
+        self.last_optimizer_stats: dict[str, Any] | None = None
         if self.pt_emc_available:
             self.actual_engine = "cubeans_pt_emc"
             self.fallback_reason = None
         else:
             self.actual_engine = "cpu_local_fallback"
             self.fallback_reason = str(probe["fallback_reason"])
+
+    def run(
+        self,
+        task: SearchTask,
+        *,
+        seed: int = 0,
+        starting_plan: Any | None = None,
+        max_proposals: int = 64,
+        max_seconds: float = 900.0,
+        shortlist_cap: int = DEFAULT_SHORTLIST_CAP,
+        extra_proposals: Sequence[Proposal] = (),
+        clock: Callable[[], float] | None = None,
+    ) -> SearchResult:
+        if not self.pt_emc_available:
+            self.last_optimizer_stats = None
+            return super().run(
+                task,
+                seed=seed,
+                starting_plan=starting_plan,
+                max_proposals=max_proposals,
+                max_seconds=max_seconds,
+                shortlist_cap=shortlist_cap,
+                extra_proposals=extra_proposals,
+                clock=clock,
+            )
+
+        from .cubeans_adapter import load_cubeans_optimizer_symbols
+
+        seed = _require_strict_int(seed, "seed")
+        max_proposals = _require_strict_int(max_proposals, "max_proposals", min_val=1)
+        max_seconds = _require_finite_number(max_seconds, "max_seconds", gt=0.0)
+        shortlist_cap = _require_strict_int(
+            shortlist_cap, "shortlist_cap", min_val=1, max_val=MAX_ALLOWED_SHORTLIST_CAP
+        )
+
+        syms = load_cubeans_optimizer_symbols()
+        opt = (
+            syms["PTEMCSurrogateOptimizer"](**self.pt_emc_kwargs)
+            if self.pt_emc_kwargs
+            else syms["resolve_optimizer"]("pt_emc")
+        )
+        outcome_cls = syms["CandidateOutcome"]
+        now = clock if clock is not None else time.monotonic
+        start_time = now()
+
+        start_plan = task.baseline_plan if starting_plan is None else starting_plan
+        start_eval = task.evaluate(start_plan)
+        start_key = start_eval.canonical_key if start_eval.valid else _safe_canonical_key(task, start_plan)
+        baseline_cost = start_eval.cost if start_eval.valid else None
+
+        ev_space = syms["EvolutionSpace"](
+            seeds=[start_plan],
+            fingerprint_fn=lambda p: _safe_canonical_key(task, p),
+            mutate_fn=task.mutator,
+            schedule_mutate_fn=(task.mutator if task.search_mode == "schedule" else None),
+            mechanism_fn=lambda p: f"m_{type(p).__name__}_{len(p) if hasattr(p, '__len__') else 0}",
+            features_fn=_plan_to_numeric_features,
+        )
+        opt.bind(ev_space, seed=seed)
+
+        seen_keys: set[str] = {start_key} if start_eval.valid else set()
+        history: list[dict[str, Any]] = []
+        valid_records: list[dict[str, Any]] = []
+        best_cost: int | float | None = baseline_cost
+        best_plan: Any = start_plan if start_eval.valid else None
+        valid_count = 0
+        invalid_count = 0
+        ignored_self_reports = 0
+        strict_gains = 0
+        first_gain_proposal: int | None = None
+        first_gain_seconds: float | None = None
+        extra_iter = iter(extra_proposals)
+        rng = random.Random(seed)
+
+        for idx in range(1, max_proposals + 1):
+            elapsed = max(0.0, now() - start_time)
+            if elapsed >= max_seconds:
+                break
+
+            injected = next(extra_iter, None)
+            if injected is not None:
+                proposal = injected
+            else:
+                asked = opt.ask()
+                if asked is None:
+                    # Exhausted duplicate streak; draw one random fallback from task sampler
+                    proposal = Proposal(plan=task.sampler(rng), origin="pt_emc_reseed")
+                else:
+                    cand, tag = asked
+                    # Keep baseline start_plan strictly outside proposal budget if echoed as seed
+                    if idx == 1 and _safe_canonical_key(task, cand) == start_key and start_eval.valid:
+                        opt.tell(
+                            cand,
+                            outcome_cls(
+                                fingerprint=start_key,
+                                fitness=1.0,
+                                error=0.0,
+                                cosine=1.0,
+                                feasible=True,
+                                trainable=False,
+                                mechanism=f"d_{start_eval.descriptor[0]}" if start_eval.descriptor else "default",
+                                failed=False,
+                            ),
+                        )
+                        asked2 = opt.ask()
+                        if asked2 is not None:
+                            cand, tag = asked2
+                        else:
+                            cand, tag = task.sampler(rng), "pt_emc_reseed"
+                    proposal = Proposal(plan=cand, origin=f"cubeans_{tag}")
+
+            if proposal.self_reported_score is not None:
+                ignored_self_reports += 1
+
+            result = task.evaluate(proposal.plan)
+            canon_key = result.canonical_key if result.valid else _safe_canonical_key(task, proposal.plan)
+            is_distinct = canon_key not in seen_keys
+            if is_distinct:
+                seen_keys.add(canon_key)
+
+            if result.valid and result.cost is not None and float(result.cost) > 0.0:
+                ref_base = float(baseline_cost) if (baseline_cost is not None and float(baseline_cost) > 0.0) else float(result.cost)
+                fitness = ref_base / float(result.cost)
+                mech = f"d_{result.descriptor[0]}" if result.descriptor else "default"
+                opt.tell(
+                    proposal.plan,
+                    outcome_cls(
+                        fingerprint=canon_key,
+                        fitness=fitness,
+                        error=0.0,
+                        cosine=1.0,
+                        feasible=True,
+                        trainable=False,
+                        mechanism=mech,
+                        failed=False,
+                    ),
+                )
+            else:
+                opt.tell(
+                    proposal.plan,
+                    outcome_cls(
+                        fingerprint=canon_key,
+                        fitness=0.0,
+                        error=99.0,
+                        cosine=0.0,
+                        feasible=False,
+                        trainable=False,
+                        mechanism="invalid",
+                        failed=True,
+                    ),
+                )
+
+            history.append(
+                {
+                    "proposal_index": idx,
+                    "origin": proposal.origin,
+                    "canonical_key": canon_key,
+                    "distinct": is_distinct,
+                    "valid": result.valid,
+                    "cost": result.cost,
+                    "descriptor": list(result.descriptor) if result.descriptor is not None else None,
+                    "reason": result.reason,
+                    "changes_work_metric": (
+                        False if task.search_mode == "schedule" else result.changes_work_metric
+                    ),
+                    "self_reported_score_ignored": proposal.self_reported_score is not None,
+                }
+            )
+
+            if result.valid and result.cost is not None:
+                valid_count += 1
+                valid_records.append(
+                    {
+                        "proposal_index": idx,
+                        "canonical_key": canon_key,
+                        "plan": proposal.plan,
+                        "cost": result.cost,
+                        "descriptor": result.descriptor,
+                        "changes_work_metric": result.changes_work_metric,
+                    }
+                )
+                if baseline_cost is not None and result.cost < baseline_cost:
+                    if first_gain_proposal is None:
+                        first_gain_proposal = idx
+                        first_gain_seconds = max(0.0, now() - start_time)
+                if best_cost is None or result.cost < best_cost:
+                    if best_cost is not None and result.cost < best_cost:
+                        strict_gains += 1
+                    best_cost = result.cost
+                    best_plan = proposal.plan
+            else:
+                invalid_count += 1
+
+        total_elapsed = max(0.0, now() - start_time)
+        attempted = len(history)
+        changes_work = (
+            False
+            if task.search_mode == "schedule"
+            else bool(task.changes_work_metric_allowed and strict_gains > 0)
+        )
+        shortlist = _build_shortlist(
+            valid_records,
+            shortlist_cap=shortlist_cap,
+            allow_higher_cost_slot=(task.search_mode == "schedule"),
+            changes_work_metric=(task.search_mode == "algorithm" and task.changes_work_metric_allowed),
+        )
+        distinct_candidate_count = len({h["canonical_key"] for h in history})
+        opt_stats = opt.stats()
+        self.last_optimizer_stats = opt_stats
+
+        return SearchResult(
+            requested_engine=self.requested_engine,
+            actual_engine=self.actual_engine,
+            pt_emc_available=self.pt_emc_available,
+            fallback_reason=self.fallback_reason,
+            search_mode=task.search_mode,
+            changes_work_metric=changes_work,
+            task_id=task.task_id,
+            spec_version=task.spec_version,
+            metric_name=task.metric_name,
+            seed=seed,
+            starting_plan_key=start_key,
+            max_proposals=max_proposals,
+            max_seconds=max_seconds,
+            proposals_attempted=attempted,
+            distinct_proposals=distinct_candidate_count,
+            valid_proposals=valid_count,
+            invalid_proposals=invalid_count,
+            ignored_self_reported_scores=ignored_self_reports,
+            baseline_cost=baseline_cost,
+            best_valid_cost=best_cost,
+            best_plan=best_plan,
+            first_valid_gain_proposal=first_gain_proposal,
+            first_valid_gain_seconds=first_gain_seconds,
+            gains_per_proposal=(strict_gains / attempted) if attempted else 0.0,
+            elapsed_seconds=total_elapsed,
+            gpu_time_seconds=0.0,
+            shortlist=shortlist,
+            history=history,
+            optimizer_stats=opt_stats,
+        )
 
 
 def make_n03_task(registry_path: Path | None = None) -> SearchTask:

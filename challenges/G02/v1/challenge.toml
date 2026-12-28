@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "G02"
+version = "v1"
+title = "Weighted shortest paths"
+domain = "general"
+family = "Graph algorithms"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
+target_maturity_level = 4
+blockers = ["Frozen full-scale G02 graphs and founder review pending."]
+
+[spec]
+task = "Group nonnegative edge relaxations to avoid repeated scans."
+required_result = "Match minimum distances and infinity markers for a frozen source."
+contract_ref = "challenges/contracts/races.json#/races/G02"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "exact_primal_dual_shortest_path_schedule"
+exact_arithmetic = true
+error_bound = "0 (exact primal-dual potential feasibility and path optimality)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room G02-1 pilot wired to GraphDPChecker (40 -> 4 block reads); linked to CL01."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "Bounded declarative JSON plan verified by reusable checker family and backed by Lean 4.14.0 family soundness module RaceToZero.Families.GraphDP."
+
+[cost_metric]
+unit = "Index and value block reads under a fixed cache and preprocessing budget"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Index and value block reads under a fixed cache and preprocessing budget' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.GraphDP"
+unproved_obligations = ["Full frozen 128/1024/8192-vertex graphs and Lean relaxation-cache replay pending."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.json"
+baseline_spec = "baseline.json"
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

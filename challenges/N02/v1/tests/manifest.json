@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "N02",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_horner_14muls",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 14
+    },
+    {
+      "name": "improved_shared_powers_8muls",
+      "kind": "positive",
+      "artifact": "../examples/improved_n02_1.json",
+      "expected_cost": 8
+    },
+    {
+      "name": "bad_wrong_coeff",
+      "kind": "negative",
+      "artifact": "bad_wrong_coeff.json",
+      "expected_result": "reject"
+    }
+  ]
+}

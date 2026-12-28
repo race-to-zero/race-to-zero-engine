@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "N02"
+version = "v1"
+title = "Batched polynomial evaluation"
+domain = "general"
+family = "Numerical and scientific computing"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
+target_maturity_level = 4
+blockers = ["N02-2/N02-3 frozen matrices, Lean poly-ring checker, and founder review pending."]
+
+[spec]
+task = "Share powers and common factors across supplied polynomials."
+required_result = "Match all coefficients in exact arithmetic."
+contract_ref = "challenges/contracts/races.json#/races/N02"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "exact_symbolic_polynomial_dag"
+exact_arithmetic = true
+error_bound = "0 (exact polynomial coefficient equality in Z[x])"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room N02-1 verified symbolically (14 -> 8 multiplications under addition cap)."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "Bounded declarative JSON plan verified by reusable checker family and backed by Lean 4.14.0 family soundness module RaceToZero.Families.ArithmeticCircuit."
+
+[cost_metric]
+unit = "Multiplications with an addition cap"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in 'Multiplications with an addition cap' across all frozen cases required to earn a record."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.ArithmeticCircuit"
+unproved_obligations = ["Frozen N02-2 (deg 15) and N02-3 (deg 31) coefficient matrices and Lean polynomial ring module pending."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.json"
+baseline_spec = "baseline.json"
+incumbent_ref = ""
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

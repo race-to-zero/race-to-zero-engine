@@ -17,7 +17,10 @@ Guarantees:
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,7 +28,12 @@ import random
 import re
 import tempfile
 import time
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Iterator, Mapping, Sequence
+
+try:
+    import fcntl as _fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    _fcntl = None  # type: ignore[assignment]
 
 import bench
 from checkers import pipeline as sbean_pipeline
@@ -48,6 +56,7 @@ from .selector import (
     build_task_index_from_snapshot,
     canonical_submission_sha256,
     classify_submission_novelty,
+    empty_queue_response,
     select_tasks,
 )
 
@@ -721,6 +730,570 @@ def _search_n03_candidates(
     }
 
 
+# ---------------------------------------------------------------------------
+# Durable non-exclusive expiring task reservations (zero GitHub Issue spam)
+# ---------------------------------------------------------------------------
+
+RESERVATIONS_SCHEMA_VERSION = "rtz-reservations-v1"
+RESERVATION_DEFAULT_MAX_PER_AGENT = 1
+RESERVATION_HARD_MAX_PER_OWNER = 30
+RESERVATION_CHECKIN_INTERVAL_SECONDS = 300   # 5 minutes
+RESERVATION_INACTIVITY_EXPIRY_SECONDS = 900  # 15 minutes
+
+_RES_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$")
+_VALID_RELEASE_REASONS: frozenset[str] = frozenset({
+    "completed",
+    "cancelled",
+    "inactivity",
+    "stop",
+    "manual",
+})
+
+
+class ReservationError(ValueError):
+    """Raised on invalid, unauthorized, or quota-exceeding reservation actions."""
+
+
+def _parse_iso_dt(value: str) -> datetime:
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        raise ReservationError(f"Timestamp must be timezone-aware UTC: {value!r}.")
+    return dt.astimezone(timezone.utc)
+
+
+def _fmt_iso_dt(dt: datetime) -> str:
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        raise ReservationError("Timestamp must be timezone-aware UTC.")
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@dataclass(frozen=True)
+class ReservationRecord:
+    """One durable, non-exclusive, expiring task reservation."""
+
+    reservation_id: str
+    task_id: str
+    owner_id: str
+    agent_id: str
+    device_id: str
+    idempotency_key: str
+    status: str  # "active" | "released" | "expired" | "cancelled"
+    release_reason: str | None
+    reserved_at: str
+    last_checkin_at: str
+    checkin_due_at: str
+    expires_at: str
+    updated_at: str
+    non_exclusive: bool = True
+    github_issue_opened: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "reservation_id": self.reservation_id,
+            "task_id": self.task_id,
+            "owner_id": self.owner_id,
+            "agent_id": self.agent_id,
+            "device_id": self.device_id,
+            "idempotency_key": self.idempotency_key,
+            "status": self.status,
+            "release_reason": self.release_reason,
+            "reserved_at": self.reserved_at,
+            "last_checkin_at": self.last_checkin_at,
+            "checkin_due_at": self.checkin_due_at,
+            "expires_at": self.expires_at,
+            "updated_at": self.updated_at,
+            "non_exclusive": True,
+            "github_issue_opened": False,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "ReservationRecord":
+        status = str(raw.get("status") or "")
+        if status not in ("active", "released", "expired", "cancelled"):
+            raise ReservationError(f"Invalid reservation status: {status!r}.")
+        return cls(
+            reservation_id=str(raw["reservation_id"]),
+            task_id=str(raw["task_id"]),
+            owner_id=str(raw["owner_id"]),
+            agent_id=str(raw["agent_id"]),
+            device_id=str(raw["device_id"]),
+            idempotency_key=str(raw.get("idempotency_key") or ""),
+            status=status,
+            release_reason=str(raw["release_reason"]) if raw.get("release_reason") is not None else None,
+            reserved_at=str(raw["reserved_at"]),
+            last_checkin_at=str(raw["last_checkin_at"]),
+            checkin_due_at=str(raw["checkin_due_at"]),
+            expires_at=str(raw["expires_at"]),
+            updated_at=str(raw["updated_at"]),
+            non_exclusive=True,
+            github_issue_opened=False,
+        )
+
+
+def _deterministic_res_id(owner_id: str, task_id: str, agent_id: str, idempotency_key: str) -> str:
+    seed = f"{owner_id}|{task_id}|{agent_id}|{idempotency_key}".encode("utf-8")
+    return f"res-{hashlib.sha256(seed).hexdigest()[:16]}"
+
+
+def _res_sort_key(rec: ReservationRecord) -> tuple[str, str, str, str]:
+    return (rec.reserved_at, rec.owner_id, rec.device_id, rec.reservation_id)
+
+
+class ReservationManager:
+    """Durable, non-exclusive, expiring reservation manager persisted under `state_dir`.
+
+    - Non-exclusive: multiple owners/agents may reserve the same task simultaneously.
+    - Default 1 active task per agent; hard ceiling 30 active tasks per numeric
+      GitHub owner across all devices (requires explicit `cross_device_opt_in=True`
+      to exceed 1).
+    - 5-minute check-in cadence; 15-minute inactivity expiry.
+    - Idempotent replay on repeated `(owner_id, task_id)` / `idempotency_key`.
+    - Deterministic conflict resolution ordered by
+      `(reserved_at, owner_id, device_id, reservation_id)`.
+    - Zero GitHub Issue spam (`github_issue_opened` is always `False`).
+    """
+
+    def __init__(
+        self,
+        state_dir: str | Path,
+        *,
+        max_per_agent: int = RESERVATION_DEFAULT_MAX_PER_AGENT,
+        max_per_owner: int = RESERVATION_DEFAULT_MAX_PER_AGENT,
+        cross_device_opt_in: bool = False,
+        checkin_interval_seconds: int = RESERVATION_CHECKIN_INTERVAL_SECONDS,
+        inactivity_expiry_seconds: int = RESERVATION_INACTIVITY_EXPIRY_SECONDS,
+    ) -> None:
+        if isinstance(max_per_agent, bool) or max_per_agent < 1 or max_per_agent > RESERVATION_HARD_MAX_PER_OWNER:
+            raise ReservationError(f"max_per_agent must be in [1, {RESERVATION_HARD_MAX_PER_OWNER}].")
+        if isinstance(max_per_owner, bool) or max_per_owner < 1 or max_per_owner > RESERVATION_HARD_MAX_PER_OWNER:
+            raise ReservationError(f"max_per_owner must be in [1, {RESERVATION_HARD_MAX_PER_OWNER}].")
+        if max_per_owner > 1 and not cross_device_opt_in:
+            raise ReservationError(
+                f"max_per_owner={max_per_owner} > 1 requires explicit cross_device_opt_in=True "
+                f"(hard cap {RESERVATION_HARD_MAX_PER_OWNER} per numeric GitHub owner)."
+            )
+        if checkin_interval_seconds < 1 or inactivity_expiry_seconds < checkin_interval_seconds:
+            raise ReservationError("Invalid check-in / inactivity expiry intervals.")
+
+        self.state_dir = Path(state_dir)
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self._store_path = self.state_dir / "reservations.json"
+        self._events_path = self.state_dir / "reservations.jsonl"
+        self._lock_path = self.state_dir / "reservations.lock"
+
+        self.max_per_agent = int(max_per_agent)
+        self.max_per_owner = int(max_per_owner)
+        self.cross_device_opt_in = bool(cross_device_opt_in)
+        self.checkin_interval_seconds = int(checkin_interval_seconds)
+        self.inactivity_expiry_seconds = int(inactivity_expiry_seconds)
+
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        self._lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock_path.open("a+b") as lock_fh:
+            if _fcntl is not None:
+                _fcntl.flock(lock_fh.fileno(), _fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if _fcntl is not None:
+                    _fcntl.flock(lock_fh.fileno(), _fcntl.LOCK_UN)
+
+    def _load_locked(self) -> dict[str, ReservationRecord]:
+        if not self._store_path.is_file():
+            return {}
+        try:
+            raw = parse_strict_json_bytes(self._store_path.read_bytes())
+        except (OSError, CASError) as exc:
+            raise ReservationError(f"Corrupt reservation store {self._store_path}: {exc}") from exc
+        if not isinstance(raw, Mapping) or raw.get("schema_version") != RESERVATIONS_SCHEMA_VERSION:
+            raise ReservationError(f"Invalid reservation store schema in {self._store_path}.")
+        items = raw.get("reservations", {})
+        if not isinstance(items, Mapping):
+            raise ReservationError("reservations field must be an object.")
+        return {str(k): ReservationRecord.from_dict(v) for k, v in items.items()}
+
+    def _save_locked(self, records: Mapping[str, ReservationRecord]) -> None:
+        payload = {
+            "schema_version": RESERVATIONS_SCHEMA_VERSION,
+            "non_exclusive": True,
+            "github_issue_spam": False,
+            "reservations": {k: v.to_dict() for k, v in sorted(records.items())},
+        }
+        _atomic_write_json(self._store_path, payload)
+
+    def _append_event_locked(self, action: str, rec: ReservationRecord, *, extra: Mapping[str, Any] | None = None) -> None:
+        event: dict[str, Any] = {
+            "action": action,
+            "reservation_id": rec.reservation_id,
+            "task_id": rec.task_id,
+            "owner_id": rec.owner_id,
+            "agent_id": rec.agent_id,
+            "device_id": rec.device_id,
+            "status": rec.status,
+            "release_reason": rec.release_reason,
+            "recorded_at": rec.updated_at,
+            "non_exclusive": True,
+            "github_issue_opened": False,
+        }
+        if extra:
+            event.update(extra)
+        line = json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+        with self._events_path.open("a", encoding="utf-8") as fh:
+            fh.write(line)
+            fh.flush()
+            os.fsync(fh.fileno())
+
+    def _validate_owner_id(self, owner_id: int | str) -> str:
+        if isinstance(owner_id, bool):
+            raise ReservationError("owner_id must be a positive numeric GitHub ID, not bool.")
+        if isinstance(owner_id, int):
+            if owner_id <= 0:
+                raise ReservationError("owner_id must be positive.")
+            return str(owner_id)
+        if isinstance(owner_id, str) and owner_id.isascii() and owner_id.isdigit() and int(owner_id) > 0:
+            return str(int(owner_id))
+        raise ReservationError(f"Invalid numeric GitHub owner_id: {owner_id!r}.")
+
+    def _validate_token(self, value: str, name: str) -> str:
+        if not isinstance(value, str) or not _RES_ID_RE.fullmatch(value):
+            raise ReservationError(f"Invalid {name}: {value!r}.")
+        return value
+
+    def _sweep_locked(self, records: dict[str, ReservationRecord], now_utc: datetime) -> list[ReservationRecord]:
+        expired: list[ReservationRecord] = []
+        now_str = _fmt_iso_dt(now_utc)
+        for key, rec in list(records.items()):
+            if rec.status != "active":
+                continue
+            if now_utc >= _parse_iso_dt(rec.expires_at):
+                upd = ReservationRecord(
+                    **{
+                        **rec.to_dict(),
+                        "status": "expired",
+                        "release_reason": "inactivity",
+                        "updated_at": now_str,
+                    }
+                )
+                records[key] = upd
+                expired.append(upd)
+                self._append_event_locked("expire", upd)
+        return expired
+
+    def sweep_expired(self, *, now: datetime | None = None) -> list[ReservationRecord]:
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        with self._locked():
+            records = self._load_locked()
+            expired = self._sweep_locked(records, now_utc)
+            if expired:
+                self._save_locked(records)
+            return sorted(expired, key=_res_sort_key)
+
+    def reserve(
+        self,
+        *,
+        owner_id: int | str,
+        task_id: str,
+        agent_id: str = "slot-1",
+        device_id: str = "local",
+        idempotency_key: str | None = None,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Acquire a durable, non-exclusive, expiring reservation (idempotent replay)."""
+        norm_owner = self._validate_owner_id(owner_id)
+        clean_task = self._validate_token(task_id, "task_id")
+        clean_agent = self._validate_token(agent_id, "agent_id")
+        clean_device = self._validate_token(device_id, "device_id")
+        idem = self._validate_token(idempotency_key, "idempotency_key") if idempotency_key else f"{clean_device}:{clean_task}"
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now_str = _fmt_iso_dt(now_utc)
+
+        with self._locked():
+            records = self._load_locked()
+            self._sweep_locked(records, now_utc)
+
+            # Idempotent replay: exact reservation ID or same active (owner_id, task_id, agent_id).
+            res_id = _deterministic_res_id(norm_owner, clean_task, clean_agent, idem)
+            existing_exact = records.get(res_id)
+            if existing_exact is not None and existing_exact.status == "active":
+                return {
+                    "created": False,
+                    "idempotent_replay": True,
+                    "reservation": existing_exact.to_dict(),
+                    "github_issue_opened": False,
+                }
+            for rec in sorted(records.values(), key=_res_sort_key):
+                if (
+                    rec.status == "active"
+                    and rec.owner_id == norm_owner
+                    and rec.task_id == clean_task
+                    and rec.agent_id == clean_agent
+                ):
+                    return {
+                        "created": False,
+                        "idempotent_replay": True,
+                        "reservation": rec.to_dict(),
+                        "github_issue_opened": False,
+                    }
+
+            agent_active = [
+                r for r in records.values()
+                if r.status == "active" and r.owner_id == norm_owner and r.agent_id == clean_agent
+            ]
+            if len(agent_active) >= self.max_per_agent:
+                raise ReservationError(
+                    f"Agent {clean_agent!r} for owner {norm_owner} already has {len(agent_active)} "
+                    f"active task(s) (limit {self.max_per_agent})."
+                )
+
+            owner_active = [
+                r for r in records.values()
+                if r.status == "active" and r.owner_id == norm_owner
+            ]
+            if len(owner_active) >= self.max_per_owner:
+                raise ReservationError(
+                    f"Owner {norm_owner} already has {len(owner_active)} active task(s) across devices "
+                    f"(limit {self.max_per_owner}; hard cap {RESERVATION_HARD_MAX_PER_OWNER})."
+                )
+
+            new_rec = ReservationRecord(
+                reservation_id=res_id,
+                task_id=clean_task,
+                owner_id=norm_owner,
+                agent_id=clean_agent,
+                device_id=clean_device,
+                idempotency_key=idem,
+                status="active",
+                release_reason=None,
+                reserved_at=now_str,
+                last_checkin_at=now_str,
+                checkin_due_at=_fmt_iso_dt(now_utc + timedelta(seconds=self.checkin_interval_seconds)),
+                expires_at=_fmt_iso_dt(now_utc + timedelta(seconds=self.inactivity_expiry_seconds)),
+                updated_at=now_str,
+                non_exclusive=True,
+                github_issue_opened=False,
+            )
+            records[res_id] = new_rec
+            self._append_event_locked("reserve", new_rec)
+            self._save_locked(records)
+            return {
+                "created": True,
+                "idempotent_replay": False,
+                "reservation": new_rec.to_dict(),
+                "github_issue_opened": False,
+            }
+
+    def checkin(
+        self,
+        reservation_id: str,
+        *,
+        owner_id: int | str,
+        now: datetime | None = None,
+    ) -> ReservationRecord:
+        norm_owner = self._validate_owner_id(owner_id)
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now_str = _fmt_iso_dt(now_utc)
+        with self._locked():
+            records = self._load_locked()
+            self._sweep_locked(records, now_utc)
+            rec = records.get(reservation_id)
+            if rec is None:
+                raise ReservationError(f"Reservation not found: {reservation_id!r}.")
+            if rec.owner_id != norm_owner:
+                raise ReservationError("Owner mismatch on reservation check-in.")
+            if rec.status != "active":
+                raise ReservationError(
+                    f"Cannot check in reservation {reservation_id!r} in status {rec.status!r} "
+                    "(expired/released reservations are never silently renewed)."
+                )
+            upd = ReservationRecord(
+                **{
+                    **rec.to_dict(),
+                    "last_checkin_at": now_str,
+                    "checkin_due_at": _fmt_iso_dt(now_utc + timedelta(seconds=self.checkin_interval_seconds)),
+                    "expires_at": _fmt_iso_dt(now_utc + timedelta(seconds=self.inactivity_expiry_seconds)),
+                    "updated_at": now_str,
+                }
+            )
+            records[reservation_id] = upd
+            self._append_event_locked("checkin", upd)
+            self._save_locked(records)
+            return upd
+
+    def release(
+        self,
+        reservation_id: str,
+        *,
+        owner_id: int | str,
+        reason: str = "completed",
+        now: datetime | None = None,
+    ) -> ReservationRecord:
+        norm_owner = self._validate_owner_id(owner_id)
+        if reason not in _VALID_RELEASE_REASONS:
+            raise ReservationError(f"Invalid release reason {reason!r}; allowed: {sorted(_VALID_RELEASE_REASONS)}.")
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now_str = _fmt_iso_dt(now_utc)
+        with self._locked():
+            records = self._load_locked()
+            rec = records.get(reservation_id)
+            if rec is None:
+                raise ReservationError(f"Reservation not found: {reservation_id!r}.")
+            if rec.owner_id != norm_owner:
+                raise ReservationError("Owner mismatch on reservation release.")
+            if rec.status != "active":
+                return rec
+            new_status = "cancelled" if reason == "cancelled" else ("expired" if reason == "inactivity" else "released")
+            upd = ReservationRecord(
+                **{
+                    **rec.to_dict(),
+                    "status": new_status,
+                    "release_reason": reason,
+                    "updated_at": now_str,
+                }
+            )
+            records[reservation_id] = upd
+            self._append_event_locked("release", upd)
+            self._save_locked(records)
+            return upd
+
+    def cancel(self, reservation_id: str, *, owner_id: int | str, now: datetime | None = None) -> ReservationRecord:
+        return self.release(reservation_id, owner_id=owner_id, reason="cancelled", now=now)
+
+    def release_all_for_agent(
+        self,
+        *,
+        owner_id: int | str,
+        agent_id: str | None = None,
+        reason: str = "stop",
+        now: datetime | None = None,
+    ) -> list[ReservationRecord]:
+        norm_owner = self._validate_owner_id(owner_id)
+        if reason not in _VALID_RELEASE_REASONS:
+            raise ReservationError(f"Invalid release reason {reason!r}.")
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now_str = _fmt_iso_dt(now_utc)
+        released: list[ReservationRecord] = []
+        with self._locked():
+            records = self._load_locked()
+            for key, rec in list(records.items()):
+                if rec.status != "active" or rec.owner_id != norm_owner:
+                    continue
+                if agent_id is not None and rec.agent_id != agent_id:
+                    continue
+                upd = ReservationRecord(
+                    **{
+                        **rec.to_dict(),
+                        "status": "cancelled" if reason == "cancelled" else "released",
+                        "release_reason": reason,
+                        "updated_at": now_str,
+                    }
+                )
+                records[key] = upd
+                released.append(upd)
+                self._append_event_locked("release", upd)
+            if released:
+                self._save_locked(records)
+        return sorted(released, key=_res_sort_key)
+
+    def active_for_owner(self, owner_id: int | str, *, now: datetime | None = None) -> list[ReservationRecord]:
+        norm_owner = self._validate_owner_id(owner_id)
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        with self._locked():
+            records = self._load_locked()
+            expired = self._sweep_locked(records, now_utc)
+            if expired:
+                self._save_locked(records)
+            return sorted(
+                (r for r in records.values() if r.status == "active" and r.owner_id == norm_owner),
+                key=_res_sort_key,
+            )
+
+    def active_for_task(self, task_id: str, *, now: datetime | None = None) -> list[ReservationRecord]:
+        clean_task = self._validate_token(task_id, "task_id")
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        with self._locked():
+            records = self._load_locked()
+            expired = self._sweep_locked(records, now_utc)
+            if expired:
+                self._save_locked(records)
+            return sorted(
+                (r for r in records.values() if r.status == "active" and r.task_id == clean_task),
+                key=_res_sort_key,
+            )
+
+    def reconcile_records(
+        self,
+        incoming: Sequence[Mapping[str, Any]],
+        *,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Deterministically merge reservation records from multiple devices.
+
+        Conflict rule:
+        - Terminal states (`released`, `expired`, `cancelled`) beat stale `active`.
+        - For two states of equal rank, newer `updated_at` wins, then deterministic
+          tie-break by `(reserved_at, owner_id, device_id, reservation_id)`.
+        - Enforces hard cap of `max_per_owner` (<= 30) active tasks per owner
+          deterministically: oldest `(reserved_at, owner_id, device_id, reservation_id)`
+          records stay active and overflow is cancelled with `release_reason='cancelled'`.
+        """
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now_str = _fmt_iso_dt(now_utc)
+        terminal_rank = {"active": 0, "released": 1, "expired": 1, "cancelled": 1}
+
+        with self._locked():
+            records = self._load_locked()
+            for raw in incoming:
+                cand = ReservationRecord.from_dict(raw)
+                cur = records.get(cand.reservation_id)
+                if cur is None:
+                    records[cand.reservation_id] = cand
+                else:
+                    cur_key = (terminal_rank[cur.status], cur.updated_at, _res_sort_key(cur))
+                    cand_key = (terminal_rank[cand.status], cand.updated_at, _res_sort_key(cand))
+                    if cand_key > cur_key:
+                        records[cand.reservation_id] = cand
+
+            self._sweep_locked(records, now_utc)
+
+            # Enforce per-owner cap deterministically across merged device views.
+            by_owner: dict[str, list[ReservationRecord]] = {}
+            for rec in records.values():
+                if rec.status == "active":
+                    by_owner.setdefault(rec.owner_id, []).append(rec)
+
+            overflow_cancelled: list[str] = []
+            for owner_id, items in sorted(by_owner.items()):
+                items.sort(key=_res_sort_key)
+                if len(items) > self.max_per_owner:
+                    for extra in items[self.max_per_owner:]:
+                        upd = ReservationRecord(
+                            **{
+                                **extra.to_dict(),
+                                "status": "cancelled",
+                                "release_reason": "cancelled",
+                                "updated_at": now_str,
+                            }
+                        )
+                        records[extra.reservation_id] = upd
+                        overflow_cancelled.append(extra.reservation_id)
+                        self._append_event_locked("reconcile_overflow_cancel", upd)
+
+            self._save_locked(records)
+            return {
+                "total_records": len(records),
+                "active_records": sum(1 for r in records.values() if r.status == "active"),
+                "overflow_cancelled": overflow_cancelled,
+                "ordered_active_ids": [
+                    r.reservation_id
+                    for r in sorted((r for r in records.values() if r.status == "active"), key=_res_sort_key)
+                ],
+            }
+
+
 def run_discover_session(
     *,
     policy: WorkerPolicy | None = None,
@@ -732,10 +1305,17 @@ def run_discover_session(
     out_dir: str | Path | None = None,
     offline: bool = True,
     seed: int = 0,
+    include_drafts: bool = False,
+    reservation_manager: ReservationManager | None = None,
+    owner_id: int | str | None = None,
+    agent_id: str = "slot-1",
+    device_id: str = "local",
 ) -> dict[str, Any]:
     """Run one bounded, pull-based, offline-capable local discovery session.
 
     Never auto-submits, opens GitHub Issues, spends money, or touches GPU hardware.
+    Defaults to `include_drafts=False` and returns an honest empty-queue payload
+    instead of substituting the solved 8-row N03 tutorial.
     """
     eff_policy = policy if policy is not None else build_default_policy()
     assert_policy_allows_mode(eff_policy, "discover")
@@ -789,9 +1369,48 @@ def run_discover_session(
 
     if race_id is not None:
         target_races = [race_id]
+        chosen: list[dict[str, Any]] = []
     else:
-        chosen = select_tasks(task_index, eff_policy, seed=seed, limit=eff_policy.max_active_tasks)
+        chosen = select_tasks(
+            task_index,
+            eff_policy,
+            seed=seed,
+            limit=eff_policy.max_active_tasks,
+            include_drafts=include_drafts,
+        )
+        if not chosen:
+            empty_info = empty_queue_response(task_index, eff_policy)
+            report = {
+                "command": "discover",
+                "status": "no_eligible_open_tasks",
+                "seed": seed,
+                "time_budget_seconds": budget_s,
+                "selected_races": [],
+                "substituted_tutorial": False,
+                "empty_queue": empty_info,
+                "cache": cache_meta,
+                "software_pins": pin_check,
+                "auto_submitted": False,
+                "gpu_executed": False,
+                "spend_usd": 0.0,
+                "local_quota_notice": LOCAL_QUOTA_NOTICE,
+                "untrusted_prose_notice": UNTRUSTED_PROSE_POLICY_NOTICE,
+                "results": [],
+            }
+            _update_status(sdir, {"state": "no_eligible_open_tasks", "mode": "discover", "last_session": report})
+            return report
         target_races = [str(t["race_id"]) for t in chosen]
+
+    active_reservations: list[str] = []
+    if reservation_manager is not None and owner_id is not None:
+        for rid in target_races:
+            res_out = reservation_manager.reserve(
+                owner_id=owner_id,
+                task_id=f"{rid}-active",
+                agent_id=agent_id,
+                device_id=device_id,
+            )
+            active_reservations.append(res_out["reservation"]["reservation_id"])
 
     deadline = time.monotonic() + budget_s
     seen_shas = load_checkpoint_hashes(sdir)
@@ -801,51 +1420,60 @@ def run_discover_session(
     def _stop_check() -> tuple[bool, str | None]:
         return _is_stop_requested(eff_policy, sdir)
 
-    for rid in target_races:
-        revoked, matched = is_revoked(eff_policy, race_id=rid)
-        if revoked:
-            results.append({"race_id": rid, "status": "revoked", "revoked_id": matched, "staged": []})
-            continue
-        if rid == "M03":
-            res = _search_m03_candidates(
-                budget_iters=budget_iters,
-                seed=seed,
-                seen_shas=seen_shas,
-                out_dir=staged_dir,
-                state_dir=sdir,
-                deadline=deadline,
-                stop_check=_stop_check,
-            )
-            results.append(res)
-            if res["status"] == "halted":
-                overall_status = "halted"
-                break
-        elif rid in ("N03", "demo-spmv"):
-            res = _search_n03_candidates(
-                budget_iters=budget_iters,
-                seed=seed,
-                seen_shas=seen_shas,
-                out_dir=staged_dir,
-                state_dir=sdir,
-                deadline=deadline,
-                stop_check=_stop_check,
-            )
-            results.append(res)
-            if res["status"] == "halted":
-                overall_status = "halted"
-                break
-        else:
-            results.append({
-                "race_id": rid,
-                "adapter": None,
-                "status": "unsupported_search_adapter",
-                "reason": (
-                    f"No local CPU search adapter is implemented for draft/race {rid!r}. "
-                    "Supported local adapters: M03, N03 (demo-spmv)."
-                ),
-                "candidates_staged": 0,
-                "staged": [],
-            })
+    try:
+        for rid in target_races:
+            revoked, matched = is_revoked(eff_policy, race_id=rid)
+            if revoked:
+                results.append({"race_id": rid, "status": "revoked", "revoked_id": matched, "staged": []})
+                continue
+            if rid == "M03":
+                res = _search_m03_candidates(
+                    budget_iters=budget_iters,
+                    seed=seed,
+                    seen_shas=seen_shas,
+                    out_dir=staged_dir,
+                    state_dir=sdir,
+                    deadline=deadline,
+                    stop_check=_stop_check,
+                )
+                results.append(res)
+                if res["status"] == "halted":
+                    overall_status = "halted"
+                    break
+            elif rid in ("N03", "demo-spmv"):
+                res = _search_n03_candidates(
+                    budget_iters=budget_iters,
+                    seed=seed,
+                    seen_shas=seen_shas,
+                    out_dir=staged_dir,
+                    state_dir=sdir,
+                    deadline=deadline,
+                    stop_check=_stop_check,
+                )
+                results.append(res)
+                if res["status"] == "halted":
+                    overall_status = "halted"
+                    break
+            else:
+                results.append({
+                    "race_id": rid,
+                    "adapter": None,
+                    "status": "unsupported_search_adapter",
+                    "reason": (
+                        f"No local CPU search adapter is implemented for draft/race {rid!r}. "
+                        "Supported local adapters: M03, N03 (demo-spmv)."
+                    ),
+                    "candidates_staged": 0,
+                    "staged": [],
+                })
+    finally:
+        if reservation_manager is not None and owner_id is not None and active_reservations:
+            rel_reason = "stop" if overall_status == "halted" else "completed"
+            for res_id in active_reservations:
+                try:
+                    reservation_manager.release(res_id, owner_id=owner_id, reason=rel_reason)
+                except ReservationError:
+                    pass
 
     report = {
         "command": "discover",

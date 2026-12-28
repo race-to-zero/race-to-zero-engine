@@ -37,6 +37,17 @@
     "governance_commit_sha": {
       "$ref": "#/$defs/sha40_hex"
     },
+    "governance_mode": {
+      "type": "string",
+      "enum": [
+        "bootstrap_founder_governed",
+        "established_decentralised"
+      ]
+    },
+    "target_governance_mode": {
+      "type": "string",
+      "const": "established_decentralised"
+    },
     "governance_policy": {
       "type": "object",
       "additionalProperties": false,

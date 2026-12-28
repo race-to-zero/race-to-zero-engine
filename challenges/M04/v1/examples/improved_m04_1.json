@@ -1,0 +1,32 @@
+{
+  "race_id": "M04",
+  "case_id": "M04-1",
+  "scope": "tile_plan_only",
+  "cost": 10485760,
+  "groups": [
+    {
+      "group_id": 0,
+      "actual_rows": 50,
+      "tile_height": 64,
+      "tile_count": 1
+    },
+    {
+      "group_id": 1,
+      "actual_rows": 0,
+      "tile_height": 16,
+      "tile_count": 0
+    },
+    {
+      "group_id": 2,
+      "actual_rows": 18,
+      "tile_height": 32,
+      "tile_count": 1
+    },
+    {
+      "group_id": 3,
+      "actual_rows": 60,
+      "tile_height": 64,
+      "tile_count": 1
+    }
+  ]
+}

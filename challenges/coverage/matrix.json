@@ -1,7 +1,7 @@
 {
   "schema_version": "rtz-challenge-coverage-v1",
   "source_registry_sha256": "45ba1a5e02ea44bf2b11c56e3b209f38b90d811ed308ddbab3b1c9254fae1e6d",
-  "source_contracts_sha256": "97f580988d0cbea96a8d673285482a61d7e336198c4e7f0a462bd3829181acd0",
+  "source_contracts_sha256": "5eb8cf92b145dac6f3fd3476d77082f5a479999245d6a476004620f4cd1f715f",
   "family_count": 144,
   "total_case_count": 433,
   "maturity_rubric": {
@@ -20,8 +20,8 @@
   ],
   "summary": {
     "by_maturity_level": {
-      "0": 137,
-      "1": 6,
+      "0": 129,
+      "1": 14,
       "2": 0,
       "3": 1,
       "4": 0,
@@ -30,8 +30,8 @@
     "by_domain": {
       "general": {
         "total_families": 44,
-        "level_0": 42,
-        "level_1": 2,
+        "level_0": 37,
+        "level_1": 7,
         "level_2": 0,
         "level_3": 0,
         "level_4": 0,
@@ -39,8 +39,8 @@
       },
       "ml": {
         "total_families": 100,
-        "level_0": 95,
-        "level_1": 4,
+        "level_0": 92,
+        "level_1": 7,
         "level_2": 0,
         "level_3": 1,
         "level_4": 0,
@@ -48,7 +48,7 @@
       }
     },
     "counts": {
-      "math_specified": 7,
+      "math_specified": 15,
       "bean_expressible": 7,
       "upstream_bean_exists": 0,
       "upstream_cubeans_exists": 3,
@@ -57,7 +57,7 @@
       "requires_backward": 36,
       "backward_supported": 108,
       "contract_formalisable": 19,
-      "cost_independently_verifiable": 3
+      "cost_independently_verifiable": 4
     }
   },
   "families": [
@@ -95,7 +95,7 @@
       "title": "Grouped-query attention backward",
       "domain": "ml",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": true,
@@ -106,15 +106,14 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "verified_backward_contract",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": "Listed under CuBeans upstream_pins.json spec_inventory (direct checkout verification pending)."
     },
@@ -1349,7 +1348,7 @@
       "title": "Weighted shortest paths",
       "domain": "general",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -1360,14 +1359,13 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -1993,7 +1991,7 @@
       "title": "Lloyd clustering update",
       "domain": "ml",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2004,14 +2002,13 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -2405,7 +2402,7 @@
       "title": "Grouped expert GEMM",
       "domain": "ml",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2416,14 +2413,13 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -2490,7 +2486,7 @@
       "title": "Stencil sweep",
       "domain": "general",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2501,14 +2497,13 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -2518,7 +2513,7 @@
       "title": "Batched polynomial evaluation",
       "domain": "general",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2529,14 +2524,13 @@
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -2657,7 +2651,7 @@
       "title": "Median filter network",
       "domain": "general",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2668,14 +2662,13 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },
@@ -2694,11 +2687,10 @@
       "requires_backward": false,
       "backward_supported": true,
       "contract_formalisable": true,
-      "cost_independently_verifiable": false,
+      "cost_independently_verifiable": true,
       "missing_primitives": [
         "reference.sbean",
-        "baseline.sbean",
-        "independent_lean_cost_checker"
+        "baseline.sbean"
       ],
       "maturity_level": 1,
       "maturity_label": "SPECIFIED",
@@ -2711,7 +2703,7 @@
       "title": "Merge two sorted runs",
       "domain": "general",
       "case_count": 3,
-      "math_specified": false,
+      "math_specified": true,
       "bean_expressible": false,
       "upstream_bean_exists": false,
       "upstream_cubeans_exists": false,
@@ -2722,14 +2714,13 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": false,
       "missing_primitives": [
-        "complete_machine_readable_spec",
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
         "independent_lean_cost_checker"
       ],
-      "maturity_level": 0,
-      "maturity_label": "PROPOSED",
+      "maturity_level": 1,
+      "maturity_label": "SPECIFIED",
       "activation_status": "draft",
       "notes": ""
     },

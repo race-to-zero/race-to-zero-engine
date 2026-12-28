@@ -60,6 +60,21 @@ POLICY_MODES: tuple[str, ...] = (
     "bootstrap_founder_plus_security",
     "multi_maintainer_quorum",
 )
+GOVERNANCE_MODES: tuple[str, ...] = (
+    "bootstrap_founder_governed",
+    "established_decentralised",
+)
+# Pillar C checks deferred ONLY under explicit governance_mode="bootstrap_founder_governed"
+# for Stage 1 (CPU intake) and Stage 2 (CPU competitive races). Never faked as passed.
+_BOOTSTRAP_DEFERRED_STAGE12_CHECKS: frozenset[str] = frozenset(
+    {
+        "independent_human_security_approval",
+        "independent_human_reviewer",
+        "two_independent_human_reviewers",
+        "dedicated_non_runner_host_cgroups_v2",
+        "signed_transparency_checkpoint_and_witness",
+    }
+)
 STAGE_0_REQUIRED_TEST_CHECKS: tuple[str, ...] = (
     "verify_dist_clean",
     "zero_practice_routes",
@@ -412,6 +427,12 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         is_sole_founder_stage0
         and evidence.get("authorization_mode") == "sole_founder_dispatch_and_commit"
     )
+    gov_mode = evidence.get("governance_mode")
+    is_bootstrap_governed_stage12 = (
+        gov_mode == "bootstrap_founder_governed"
+        and stage in ("stage_1_public_intake", "stage_2_competitive_race")
+    )
+    deferred_org_prereqs: list[str] = []
 
     if not is_sole_founder_dispatch:
         _check_no_self_approval(evidence, blockers)
@@ -423,6 +444,32 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         independent_sec_verified = False
         founder_auth_verified = True
         multi_quorum_verified = False
+    elif is_bootstrap_governed_stage12:
+        # Progressive decentralisation: Pillar C multi-org reviewers deferred (never faked!).
+        # Pillar A (technical security) + Pillar B (scientific verification) + founder activation
+        # remain strictly mandatory.
+        human_sec_approvals = 0
+        independent_sec_verified = False
+        founder_auth_verified = bool(
+            evidence.get("founder_authorization_verified") is True
+            or checks.get("founder_launch_approval") is True
+            or checks.get("founder_challenge_activation_approval") is True
+        )
+        multi_quorum_verified = False
+        deferred_org_prereqs.extend(sorted(
+            c for c in _BOOTSTRAP_DEFERRED_STAGE12_CHECKS if c in STAGE_CHECKS[stage]
+        ))
+        if not (
+            checks.get("ephemeral_runner_cpu_isolation_verified") is True
+            or checks.get("dedicated_non_runner_host_cgroups_v2") is True
+        ):
+            blockers.append("ephemeral_runner_cpu_isolation_required")
+        if stage == "stage_2_competitive_race" and not (
+            checks.get("founder_challenge_activation_approval") is True
+            or checks.get("founder_launch_approval") is True
+            or evidence.get("founder_authorization_verified") is True
+        ):
+            blockers.append("founder_challenge_activation_approval_required")
     else:
         human_sec_approvals = _check_human_security_approval(evidence, blockers)
         independent_sec_verified = human_sec_approvals >= 1
@@ -433,7 +480,8 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         multi_quorum_verified = bool(
             evidence.get("multi_maintainer_quorum_verified") is True
         )
-    _check_independent_reviewers(stage, evidence, blockers)
+    if not is_bootstrap_governed_stage12:
+        _check_independent_reviewers(stage, evidence, blockers)
 
     if stage == "stage_4_optimiser_promotion":
         if evidence.get("autonomous_production_promotion_allowed") is not False:
@@ -447,6 +495,9 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
     for check_name in STAGE_CHECKS[stage]:
         if is_sole_founder_stage0 and check_name == "independent_human_security_approval":
             # Explicitly NOT required (and NOT faked as passed) under bootstrap_founder_only Stage 0!
+            continue
+        if is_bootstrap_governed_stage12 and check_name in _BOOTSTRAP_DEFERRED_STAGE12_CHECKS:
+            # Pillar C deferred under bootstrap_founder_governed; never faked as passed!
             continue
         if check_name not in checks or checks[check_name] is None:
             missing_checks.append(check_name)
@@ -478,6 +529,8 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         "decision": verdict,
         "allowed": allowed,
         "functionality_state": "eligible" if allowed else "disabled",
+        "governance_mode": gov_mode if isinstance(gov_mode, str) else None,
+        "deferred_organisational_prerequisites": deferred_org_prereqs,
         "ai_security_review_status": ai_review_status,
         "ai_assisted_review_present": ai_assisted_present,
         "automated_verification_passed": auto_checks_ok,
@@ -1432,9 +1485,11 @@ def evaluate_release_readiness(
     # Cross-artifact approval_policy.json consistency check.
     from security.approval_policy import (
         ApprovalPolicyError,
+        assert_governance_mode_consistent,
         assert_policy_consistent_with_release,
         load_approval_policy,
     )
+    eff_policy: Mapping[str, Any] | None = None
     try:
         eff_policy = load_approval_policy() if approval_policy is None else approval_policy
         binding_blockers.extend(
@@ -1446,6 +1501,13 @@ def evaluate_release_readiness(
                 strict_exact_mode=(approval_policy is not None),
             )
         )
+        binding_blockers.extend(assert_governance_mode_consistent(eff_policy, registry=reviewer_registry))
+        if isinstance(decision, Mapping) and "governance_mode" in decision:
+            dec_gm = decision.get("governance_mode")
+            if dec_gm != eff_policy.get("governance_mode"):
+                binding_blockers.append(
+                    f"governance_mode_mismatch:decision={dec_gm!r}!=policy={eff_policy.get('governance_mode')!r}"
+                )
     except ApprovalPolicyError as exc:
         binding_blockers.append(f"approval_policy_mismatch:{exc}")
 
@@ -1729,6 +1791,7 @@ def evaluate_release_readiness(
     )
     gate_evidence: dict[str, Any] = {
         "policy_mode": gh.get("policy_mode"),
+        "governance_mode": decision.get("governance_mode") if isinstance(decision, Mapping) else None,
         "authorization_mode": gh.get("authorization_mode"),
         "founder_authorization_verified": bool(gh.get("founder_authorization_verified")),
         "multi_maintainer_quorum_verified": bool(gh.get("multi_maintainer_quorum_verified")),
@@ -1976,18 +2039,23 @@ def _check_zero_practice_routes(site_root: Path) -> tuple[bool | None, str]:
     return True, "no practice routes in dist/"
 
 
-def _check_helpers_byte_identical(handoff_root: Path, site_root: Path) -> tuple[bool | None, str]:
+def _check_helpers_byte_identical(helpers_root: Path, site_root: Path) -> tuple[bool | None, str]:
     dist = site_root / "dist"
     if not dist.is_dir():
         return None, "dist directory absent"
+    public = site_root / "public"
     for helper in ("join.txt", "join.sh"):
-        ref = handoff_root / helper
+        ref = helpers_root / helper
         out = dist / helper
         if not ref.is_file() or not out.is_file():
-            return None, f"missing {helper} reference or dist copy"
-        if ref.read_bytes() != out.read_bytes():
-            return False, f"{helper} bytes differ from reviewed handoff copy"
-    return True, "join.txt and join.sh match reviewed handoff bytes exactly"
+            return None, f"missing {helper} canonical security/helpers or dist copy"
+        ref_bytes = ref.read_bytes()
+        if ref_bytes != out.read_bytes():
+            return False, f"{helper} bytes differ from canonical security/helpers copy"
+        pub = public / helper
+        if pub.is_file() and ref_bytes != pub.read_bytes():
+            return False, f"public/{helper} bytes differ from canonical security/helpers copy"
+    return True, "join.txt and join.sh match canonical security/helpers bytes exactly"
 
 
 def audit_current_repo_gates(
@@ -1997,11 +2065,11 @@ def audit_current_repo_gates(
     """Read-only behavioural live audit across Stages 0–4 (zero fabricated approvals/tests)."""
     eng_root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parent.parent
     web_root = Path(site_root) if site_root is not None else eng_root.parent / "race-to-zero.github.io"
-    handoff_root = eng_root.parent.parent
+    helpers_root = eng_root / "security" / "helpers"
 
     dist_ok, dist_note = _check_dist_clean(web_root)
     no_prac_ok, no_prac_note = _check_zero_practice_routes(web_root)
-    helpers_ok, helpers_note = _check_helpers_byte_identical(handoff_root, web_root)
+    helpers_ok, helpers_note = _check_helpers_byte_identical(helpers_root, web_root)
     pins_ok, pins_note = _check_workflows_sha_pinned(
         (eng_root / ".github" / "workflows", web_root / ".github" / "workflows")
     )
@@ -2135,21 +2203,54 @@ def audit_current_repo_gates(
             }
 
     # Load approval_policy.json & capabilities.json (authoritative CPU-first policy state).
-    approval_policy_info: dict[str, Any] = {"present": False, "valid": False, "stage_0_policy_mode": None}
+    approval_policy_info: dict[str, Any] = {
+        "present": False,
+        "valid": False,
+        "stage_0_policy_mode": None,
+        "governance_mode": None,
+        "target_governance_mode": None,
+    }
+    ap_doc_loaded: dict[str, Any] | None = None
     ap_path = eng_root / "security" / "approval_policy.json"
     if ap_path.is_file():
         try:
             from security.approval_policy import load_approval_policy
 
-            ap_doc = load_approval_policy(ap_path)
+            ap_doc_loaded = load_approval_policy(ap_path)
             approval_policy_info = {
                 "present": True,
                 "valid": True,
-                "stage_0_policy_mode": ap_doc["operations"]["static_website_launch"]["policy_mode"],
-                "gpu_production_status": ap_doc["operations"]["approved_gpu_benchmarking"]["production_status"],
+                "governance_mode": ap_doc_loaded.get("governance_mode"),
+                "target_governance_mode": ap_doc_loaded.get("target_governance_mode"),
+                "stage_0_policy_mode": ap_doc_loaded["operations"]["static_website_launch"]["policy_mode"],
+                "gpu_production_status": ap_doc_loaded["operations"]["approved_gpu_benchmarking"]["production_status"],
             }
         except Exception as exc:
-            approval_policy_info = {"present": True, "valid": False, "stage_0_policy_mode": None, "error": str(exc)}
+            approval_policy_info = {
+                "present": True,
+                "valid": False,
+                "governance_mode": None,
+                "target_governance_mode": None,
+                "stage_0_policy_mode": None,
+                "error": str(exc),
+            }
+
+    governance_mode = approval_policy_info.get("governance_mode")
+    target_governance_mode = approval_policy_info.get("target_governance_mode")
+    prerequisite_pillars = (
+        ap_doc_loaded.get("prerequisite_pillars") if isinstance(ap_doc_loaded, Mapping) else None
+    )
+    graduation_criteria = (
+        ap_doc_loaded.get("established_decentralised_graduation_criteria")
+        if isinstance(ap_doc_loaded, Mapping)
+        else None
+    )
+
+    if governance_mode == "bootstrap_founder_governed":
+        for st_key in ("stage_1_public_intake", "stage_2_competitive_race"):
+            ev_st = dict(evidence)
+            ev_st["governance_mode"] = governance_mode
+            stage_results[st_key] = evaluate_release_gate(st_key, ev_st)
 
     capabilities_info: dict[str, Any] = {"present": False, "valid": False, "runtime_consistent": False}
     capabilities_ok = False
@@ -2312,10 +2413,15 @@ def audit_current_repo_gates(
             "classification": "BLOCKED BY EXTERNAL PREREQUISITES",
             "policy_disabled": False,
             "gpu_required": False,
-            "independent_security_approval_required_for_current_scope": True,
+            "governance_mode": governance_mode,
+            "independent_security_approval_required_for_current_scope": governance_mode != "bootstrap_founder_governed",
             "independent_security_approval_required_for_future_scopes": True,
             "notes": (
-                "CPU-based public intake. No GPU required; awaits external isolated hosts, "
+                "CPU-based public intake (no GPU required). Under bootstrap_founder_governed, "
+                "multi-org organisational maturity prerequisites are deferred while all technical "
+                "security and scientific verification prerequisites remain strictly mandatory."
+                if governance_mode == "bootstrap_founder_governed"
+                else "CPU-based public intake. No GPU required; awaits external isolated hosts, "
                 "branch protection checks, and independent human review."
             ),
         },
@@ -2323,10 +2429,16 @@ def audit_current_repo_gates(
             "classification": "BLOCKED BY IMPLEMENTATION AND EXTERNAL PREREQUISITES",
             "policy_disabled": False,
             "gpu_required": False,
-            "independent_security_approval_required_for_current_scope": True,
+            "governance_mode": governance_mode,
+            "independent_security_approval_required_for_current_scope": governance_mode != "bootstrap_founder_governed",
             "independent_security_approval_required_for_future_scopes": True,
             "notes": (
-                "CPU-based formal competition. No GPU required; awaits competitive scoring completion, "
+                "CPU-based formal competition (no GPU required). Under bootstrap_founder_governed, "
+                "multi-org organisational maturity prerequisites are deferred while formal Lean "
+                "verification, licence clearance, strict cost reduction, and founder challenge "
+                "activation remain strictly mandatory."
+                if governance_mode == "bootstrap_founder_governed"
+                else "CPU-based formal competition. No GPU required; awaits competitive scoring completion, "
                 "cleared benchmark sources, Lean replay/witness infrastructure, and two independent human reviewers."
             ),
         },
@@ -2407,6 +2519,10 @@ def audit_current_repo_gates(
     return {
         "repo_root": str(eng_root),
         "site_root": str(web_root),
+        "governance_mode": governance_mode,
+        "target_governance_mode": target_governance_mode,
+        "prerequisite_pillars": prerequisite_pillars,
+        "established_decentralised_graduation_criteria": graduation_criteria,
         "snapshot": snap_info,
         "reviewer_registry": rev_reg_info,
         "approval_policy": approval_policy_info,

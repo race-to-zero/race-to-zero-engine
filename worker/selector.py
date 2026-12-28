@@ -163,6 +163,11 @@ def build_task_index_from_snapshot(
 
         has_adapter = race_id in SUPPORTED_SEARCH_ADAPTERS
         hw_class = _infer_hardware_class(race_id, phase, domain)
+        is_tutorial = (
+            status == "learn"
+            or race_id == "demo-spmv"
+            or race_id.startswith("demo-")
+        )
 
         # Deterministic scheduling heuristic (NOT a fabricated benchmark or proof!).
         base_headroom = 0.45
@@ -200,6 +205,10 @@ def build_task_index_from_snapshot(
             "work_unit": str(work_unit)[:256] if work_unit is not None else None,
             "blockers": [str(b)[:256] for b in blockers[:20]],
             "revoked": status == "retired",
+            "is_tutorial": is_tutorial,
+            "prior_unsuccessful_attempts": 0,
+            "recent_activity_count": exp_count,
+            "estimated_compute_units": 50 if hw_class == "gpu" else 10,
         }
 
     for race_id, race in sorted(open_by_id.items()):
@@ -301,7 +310,13 @@ def score_task(
     *,
     family_counts: Mapping[str, int] | None = None,
 ) -> tuple[float, dict[str, Any]]:
-    """Compute local selection weight & transparent breakdown for one task."""
+    """Compute local selection weight & transparent breakdown for one task.
+
+    Factors: headroom, underexplored challenges, contributor interests,
+    hardware capability, compute budgets, prior unsuccessful attempts,
+    independent reproduction/verification demand, recent activity, staleness,
+    family diversity, and diminishing returns.
+    """
     race_id = str(task.get("race_id") or "")
     family = str(task.get("family") or "")
     hw_class = str(task.get("hardware_class") or "any")
@@ -312,11 +327,21 @@ def score_task(
     days_stale = max(0.0, float(task.get("days_since_improvement") or 0.0))
     out_verif = max(0, int(task.get("outstanding_verifications") or 0))
     miss_repro = max(0, int(task.get("missing_reproductions") or 0))
+    prior_failures = max(0, int(task.get("prior_unsuccessful_attempts") or 0))
+    recent_activity = max(0, int(task.get("recent_activity_count") or 0))
+    est_compute = max(1, int(task.get("estimated_compute_units") or 10))
 
     underexplored = 1.0 / (1.0 + 0.35 * exp_count)
     staleness = min(1.0, days_stale / 14.0)
     verification_demand = min(1.0, out_verif / 4.0)
     repro_demand = min(1.0, miss_repro / 3.0)
+    unsuccessful_penalty = 1.0 / (1.0 + 0.25 * min(prior_failures, 20))
+    recent_activity_factor = 1.0 / (1.0 + 0.20 * min(recent_activity, 25))
+    diminishing_returns = 1.0 / (1.0 + 0.15 * exp_count)
+
+    # Compute budget fit from local policy time/CPU envelope.
+    budget_capacity = max(1.0, (policy.time_budget_seconds / 60.0) * max(1, policy.cpu_limit))
+    budget_fit = min(1.0, budget_capacity / float(est_compute))
 
     if policy.hardware_profile == "cpu-only":
         if hw_class == "cpu-only":
@@ -335,13 +360,22 @@ def score_task(
     diversity = 1.0 / (fam_size ** 0.5) if fam_size > 0 else 1.0
 
     raw_score = (
-        0.24 * headroom
-        + 0.22 * underexplored
-        + 0.10 * staleness
-        + 0.14 * verification_demand
-        + 0.12 * repro_demand
-        + 0.18 * hw_fit
-    ) * preference_boost * adapter_boost * (0.65 + 0.35 * diversity)
+        (
+            0.22 * headroom
+            + 0.20 * underexplored
+            + 0.08 * staleness
+            + 0.13 * verification_demand
+            + 0.11 * repro_demand
+            + 0.16 * hw_fit
+            + 0.10 * budget_fit
+        )
+        * preference_boost
+        * adapter_boost
+        * unsuccessful_penalty
+        * recent_activity_factor
+        * (0.55 + 0.45 * diminishing_returns)
+        * (0.65 + 0.35 * diversity)
+    )
 
     weight = round(max(0.001, raw_score), 6)
     breakdown = {
@@ -351,6 +385,10 @@ def score_task(
         "verification_demand": round(verification_demand, 4),
         "repro_demand": round(repro_demand, 4),
         "hardware_fit": round(hw_fit, 4),
+        "budget_fit": round(budget_fit, 4),
+        "unsuccessful_penalty": round(unsuccessful_penalty, 4),
+        "recent_activity_factor": round(recent_activity_factor, 4),
+        "diminishing_returns": round(diminishing_returns, 4),
         "preference_boost": preference_boost,
         "adapter_boost": adapter_boost,
         "diversity": round(diversity, 4),
@@ -359,16 +397,62 @@ def score_task(
     return weight, breakdown
 
 
+def empty_queue_response(
+    task_index: Mapping[str, Any],
+    policy: WorkerPolicy,
+) -> dict[str, Any]:
+    """Return an honest empty-queue payload without substituting solved tutorials."""
+    raw_tasks = task_index.get("tasks", [])
+    draft_count = 0
+    tutorial_count = 0
+    open_count = 0
+    if isinstance(raw_tasks, list):
+        for t in raw_tasks:
+            if not isinstance(t, Mapping):
+                continue
+            status = str(t.get("status") or "draft")
+            rid = str(t.get("race_id") or "")
+            is_tut = bool(t.get("is_tutorial", False)) or status == "learn" or rid.startswith("demo-")
+            if is_tut:
+                tutorial_count += 1
+            elif status == "draft":
+                draft_count += 1
+            elif status in ("open", "timing_only"):
+                open_count += 1
+    return {
+        "status": "no_eligible_open_tasks",
+        "intake_paused": bool(task_index.get("intake_paused", True)),
+        "open_tasks_count": open_count,
+        "draft_tasks_count": draft_count,
+        "tutorial_tasks_excluded": tutorial_count,
+        "hardware_profile": policy.hardware_profile,
+        "substituted_tutorial": False,
+        "message": (
+            "No eligible open competitive tasks match your local policy right now. "
+            "Draft specifications and the solved 8-row N03 tutorial are excluded from "
+            "competitive selection and are never substituted silently."
+        ),
+        "suggested_local_work": [
+            "Formalise or audit draft challenge contracts and Lean 4.14.0 proofs locally.",
+            "Build reproducible CPU reference baselines and counterexample test harnesses.",
+            "Review independent verification, screening, or security tooling locally.",
+            "Optionally run local unranked practice explicitly (never competitive).",
+        ],
+    }
+
+
 def select_tasks(
     task_index: Mapping[str, Any],
     policy: WorkerPolicy,
     *,
     seed: int | None = None,
     limit: int | None = None,
-    include_drafts: bool = True,
+    include_drafts: bool = False,
 ) -> list[dict[str, Any]]:
     """Decentralised weighted randomized selection without replacement.
 
+    Defaults to `include_drafts=False` so draft families and the solved 8-row
+    N03 tutorial (`demo-spmv`) never leak into competitive selection.
     No exclusive global locks are acquired; different seeds fan contributors
     out naturally across families and open verification/reproduction work.
     """
@@ -385,6 +469,12 @@ def select_tasks(
             continue
         race_id = str(task.get("race_id") or "")
         status = str(task.get("status") or "draft")
+        is_tutorial = (
+            bool(task.get("is_tutorial", False))
+            or status == "learn"
+            or race_id == "demo-spmv"
+            or race_id.startswith("demo-")
+        )
         if not race_id or race_id in excluded:
             continue
         if status == "retired" or bool(task.get("revoked", False)):
@@ -392,7 +482,7 @@ def select_tasks(
         revoked, _ = is_revoked(policy, race_id=race_id, release_id=str(task.get("task_id") or ""))
         if revoked:
             continue
-        if not include_drafts and status == "draft":
+        if not include_drafts and (status in ("draft", "in_review", "learn") or is_tutorial):
             continue
         fam = str(task.get("family") or "General")
         family_counts[fam] = family_counts.get(fam, 0) + 1

@@ -6,7 +6,7 @@
   "legacy_fallback_origins": [
     "https://race-to-zero.github.io/"
   ],
-  "updated_utc": "2026-12-28T17:40:31Z",
+  "updated_utc": "2026-12-28T22:00:25Z",
   "approved_repositories": [
     {
       "repo_slug": "race-to-zero/open-algorithm-agents",
@@ -66,15 +66,15 @@
   "policies": {
     "reviewer_registry": {
       "path": "security/reviewers.json",
-      "sha256": "853bb071bd591ea8ffd07542308bcb9e1f6d0a8402882e97459ae9a007f057eb"
+      "sha256": "0da798d355884b9691c14c3fb0633019fe5f931e045c906d2f49ad40961d7da9"
     },
     "race_contracts": {
       "path": "challenges/contracts/races.json",
-      "sha256": "97f580988d0cbea96a8d673285482a61d7e336198c4e7f0a462bd3829181acd0"
+      "sha256": "5eb8cf92b145dac6f3fd3476d77082f5a479999245d6a476004620f4cd1f715f"
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "f580b221f0dbdad07b6ce16834ba6f15f88a32da1795fbdea7c48f55819b0867"
+      "sha256": "14be72377ff40b9a0c9529d22f9602f12ed6538673b26407154db63953415f14"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

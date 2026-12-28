@@ -1,0 +1,92 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Gated PR submission verification workflow for open-algorithm-agents.
+# Security model:
+#   - Triggered ONLY via manual `workflow_dispatch` (never on issues/PRs/comments).
+#   - Default `GITHUB_TOKEN` permissions are strictly `contents: read`.
+#   - Gated behind explicit repository variable `RTZ_STAGE_1_2_ENABLED == 'true'`.
+#   - NEVER checks out untrusted PR code from `race-to-zero/submissions`!
+#   - All GitHub Actions are pinned to immutable 40-char commit SHAs.
+
+name: Verify Submission (Gated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      submissions_repo:
+        description: "Submissions repository slug (default: race-to-zero/submissions)."
+        required: true
+        default: "race-to-zero/submissions"
+        type: string
+      pr_number:
+        description: "Positive numeric Pull Request number in the submissions repository."
+        required: true
+        type: string
+      expected_head_sha:
+        description: "Exact 40-char lowercase hex commit SHA of the submission PR head."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-submission-pr-${{ inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  verify-submission:
+    name: Screen and verify pinned submission PR (Stage 1/2 gated)
+    if: ${{ vars.RTZ_STAGE_1_2_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Validate dispatch inputs (fail-closed)
+        env:
+          SUBMISSIONS_REPO: ${{ inputs.submissions_repo }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          repo = os.environ.get("SUBMISSIONS_REPO", "").strip()
+          pr = os.environ.get("PR_NUMBER", "").strip()
+          head = os.environ.get("EXPECTED_HEAD_SHA", "").strip()
+          if repo != "race-to-zero/submissions":
+              raise SystemExit(f"ERROR: unexpected submissions_repo {repo!r}")
+          if not re.fullmatch(r"[1-9][0-9]*", pr):
+              raise SystemExit(f"ERROR: invalid pr_number {pr!r}")
+          if not re.fullmatch(r"[0-9a-f]{40}", head):
+              raise SystemExit(f"ERROR: invalid expected_head_sha {head!r}")
+          PY
+
+      - name: Checkout trusted open-algorithm-agents default branch only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Confirm autonomous pipeline remains disabled without signed receipt and isolated host
+        env:
+          RTZ_STAGE_1_2_ENABLED: ${{ vars.RTZ_STAGE_1_2_ENABLED }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pipeline.flags import AUTONOMOUS_PIPELINE_ENABLED
+          print("AUTONOMOUS_PIPELINE_ENABLED =", AUTONOMOUS_PIPELINE_ENABLED)
+          if os.environ.get("RTZ_STAGE_1_2_ENABLED") != "true":
+              raise SystemExit("ERROR: RTZ_STAGE_1_2_ENABLED is not 'true'.")
+          if not AUTONOMOUS_PIPELINE_ENABLED:
+              raise SystemExit(
+                  "BLOCKED (fail-closed): AUTONOMOUS_PIPELINE_ENABLED is False. "
+                  "Live PR verification requires an approved isolated offline verifier host, "
+                  "asymmetric signing keyring, and explicit governance sign-off."
+              )
+          PY

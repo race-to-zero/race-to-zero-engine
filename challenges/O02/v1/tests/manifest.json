@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "O02",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_bubble_select",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 663,
+      "description": "Frozen bubble-select baseline (42 + 145 + 476 = 663)."
+    },
+    {
+      "name": "pruned_split_merge_improved",
+      "kind": "positive",
+      "artifact": "../examples/improved_candidate.json",
+      "expected_cost": 429,
+      "description": "Search-pruned split-merge candidate (35 + 102 + 292 = 429; -35.3%)."
+    },
+    {
+      "name": "missing_wire",
+      "kind": "negative",
+      "artifact": "missing_wire.json",
+      "expected_result": "reject",
+      "description": "Dropped merge comparator must fail 0-1 verification."
+    },
+    {
+      "name": "unsorted_topk_boundary",
+      "kind": "negative",
+      "artifact": "unsorted_topk_boundary.json",
+      "expected_result": "reject",
+      "description": "Unsorted top-k boundary in leaf4 must be rejected."
+    },
+    {
+      "name": "swapped_wire",
+      "kind": "negative",
+      "artifact": "swapped_wire.json",
+      "expected_result": "reject",
+      "description": "Reversed wire (3, 0) violating 0 <= i < j < N must be rejected."
+    },
+    {
+      "name": "out_of_bounds_wire",
+      "kind": "negative",
+      "artifact": "out_of_bounds_wire.json",
+      "expected_result": "reject",
+      "description": "Wire (0, 16) out of bounds for N=16 must be rejected."
+    },
+    {
+      "name": "wrong_duplicate_tiebreak",
+      "kind": "negative",
+      "artifact": "wrong_duplicate_tiebreak.json",
+      "expected_result": "reject",
+      "description": "Non-stable wire direction (1, 0) violating tie-breaking must be rejected."
+    }
+  ]
+}

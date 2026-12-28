@@ -1,0 +1,503 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Submission package builder and PR opener for `race-to-zero/submissions`.
+
+Builds strictly validated packages at:
+    submissions/<RACE>/<VERSION>/<SUBMISSION_ID>/
+      candidate.sbean | plan.json | candidate.obean (optimiser track OPT-* only)
+      metadata.json
+      notes.md (optional)
+
+Security posture:
+- Local `build` mode never touches the network or GitHub.
+- `submit` mode requires explicit `operator_config.allow_pr_submit == True` and
+  uses the contributor's existing local `gh` authentication (`gh auth status`).
+- Never prompts for, reads, prints, or persists GitHub tokens in chat or files.
+- Never bundles executable scripts, binaries, symlinks, secrets, or `.obean`
+  outside the optimiser track (`OPT-*`).
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any, Callable, Mapping, Sequence
+
+from tools.operator_config import OperatorConfig, OperatorConfigError, load_operator_config
+from transparency.cas import CASError, parse_strict_json_bytes
+
+DEFAULT_SUBMISSIONS_REPO = "race-to-zero/submissions"
+METADATA_SCHEMA_VERSION = "rtz-submission-metadata-v1"
+
+ALGORITHM_RACE_RE = re.compile(r"^[A-Z][0-9]{2}$")
+OPTIMISER_RACE_RE = re.compile(r"^OPT-[A-Z0-9][A-Z0-9-]{0,15}$")
+SUBMISSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+PARENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+BATCH_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+FILE_BYTE_LIMITS: dict[str, int] = {
+    "plan.json": 16 * 1024,
+    "candidate.sbean": 32 * 1024,
+    "candidate.obean": 64 * 1024,
+    "metadata.json": 8 * 1024,
+    "notes.md": 16 * 1024,
+}
+MAX_SBEAN_LINES = 400
+MAX_OBEAN_LINES = 1200
+
+_BINARY_MAGIC: tuple[bytes, ...] = (
+    b"\x7fELF", b"MZ", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
+    b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe",
+    b"PK\x03\x04", b"\x1f\x8b", b"\x00asm", b"#!",
+)
+
+_SECRET_RE = re.compile(
+    r"(?:ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,}|"
+    r"github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|"
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----)"
+)
+
+_NOTES_EXEC_FENCE_RE = re.compile(
+    r"```\s*(?:sh|bash|zsh|shell|powershell|ps1|bat|cmd|python|py|js|javascript|ts|typescript|"
+    r"lean|cuda|cu|c|cpp|rust|go|bean|gbean|cbean)\b",
+    re.IGNORECASE,
+)
+
+_FORBIDDEN_KEYS: frozenset[str] = frozenset({
+    "author", "author_id", "contributor_user_id", "owner", "owner_id", "owner_handle",
+    "handle", "github_id", "user_id", "role", "roles", "is_admin", "is_maintainer",
+    "is_reviewer", "is_staff", "agent_name", "agent_id", "assigned_name", "alias",
+    "transfer_owner", "transfer_to", "new_owner", "override_author", "spoof",
+    "verdict", "decision", "approved", "approved_by", "record_enabled",
+    "dispatch_enabled", "points", "reward", "score", "timing", "certificate",
+    "proof_receipt", "signature", "signed_by", "receipt",
+    "hook", "hooks", "init_hook", "extern", "externs", "callback", "callbacks",
+    "cflags", "oracle", "path", "file", "filename", "filepath", "script", "code",
+    "kernel", "binary", "executable", "plugin", "tactic", "import", "imports",
+    "url", "uri", "command", "cmd", "shell",
+})
+
+
+class SubmitPRError(ValueError):
+    """Raised when building or submitting a Race to Zero PR package fails closed."""
+
+
+@dataclass(frozen=True)
+class BuiltSubmissionPackage:
+    """Validated local submission package ready for inspection or PR submission."""
+
+    package_root: Path
+    rel_dir: str
+    race_id: str
+    spec_version: int
+    submission_id: str
+    track: str
+    candidate_file: str
+    candidate_sha256: str
+    metadata: dict[str, Any]
+    files: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "package_root": str(self.package_root),
+            "rel_dir": self.rel_dir,
+            "race_id": self.race_id,
+            "spec_version": self.spec_version,
+            "submission_id": self.submission_id,
+            "track": self.track,
+            "candidate_file": self.candidate_file,
+            "candidate_sha256": self.candidate_sha256,
+            "files": list(self.files),
+            "metadata": dict(self.metadata),
+        }
+
+
+def _check_no_forbidden_keys(obj: Any, label: str) -> None:
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            if str(k).lower() in _FORBIDDEN_KEYS:
+                raise SubmitPRError(f"{label}: forbidden self-declared/unsafe key {k!r} rejected.")
+            _check_no_forbidden_keys(v, label)
+    elif isinstance(obj, list):
+        for item in obj:
+            _check_no_forbidden_keys(item, label)
+
+
+def _read_regular_file(path: Path, *, max_bytes: int, label: str) -> bytes:
+    if path.is_symlink():
+        raise SubmitPRError(f"{label}: symlink rejected ({path}).")
+    if not path.is_file():
+        raise SubmitPRError(f"{label}: regular file not found ({path}).")
+    data = path.read_bytes()
+    if len(data) == 0:
+        raise SubmitPRError(f"{label}: empty file rejected.")
+    if len(data) > max_bytes:
+        raise SubmitPRError(f"{label}: size {len(data)} exceeds limit {max_bytes} bytes.")
+    if b"\x00" in data or any(data.startswith(m) for m in _BINARY_MAGIC):
+        raise SubmitPRError(f"{label}: binary/executable payload rejected.")
+    try:
+        text = data.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise SubmitPRError(f"{label}: invalid UTF-8 ({exc}).") from exc
+    if _SECRET_RE.search(text):
+        raise SubmitPRError(f"{label}: potential credential/token detected; refusing to package.")
+    return data
+
+
+def _resolve_candidate_filename(candidate_path: Path, track: str) -> str:
+    suffix = candidate_path.suffix.lower()
+    if suffix == ".sbean":
+        if track != "algorithm":
+            raise SubmitPRError("candidate.sbean is only permitted on track='algorithm'.")
+        return "candidate.sbean"
+    if suffix == ".json":
+        if track != "algorithm":
+            raise SubmitPRError("plan.json is only permitted on track='algorithm'.")
+        return "plan.json"
+    if suffix == ".obean":
+        if track != "optimiser":
+            raise SubmitPRError(".obean candidates are forbidden outside track='optimiser' (OPT-*).")
+        return "candidate.obean"
+    raise SubmitPRError(
+        f"Unsupported candidate extension {suffix!r}; allowed: .sbean, .json (algorithm), .obean (optimiser)."
+    )
+
+
+def build_submission_package(
+    *,
+    race_id: str,
+    spec_version: int,
+    submission_id: str,
+    candidate_path: str | Path,
+    out_dir: str | Path,
+    track: str = "algorithm",
+    parent_id: str | None = "baseline",
+    contract_sha256: str | None = None,
+    authorship_mode: str = "human",
+    notes_path: str | Path | None = None,
+    search_batch_id: str | None = None,
+    requested_slot: int | None = None,
+    request_new_slot: bool = False,
+    claimed_cost: int | None = None,
+    unpaid_ack: bool = False,
+    contribution_consent: bool = False,
+    operator_config: OperatorConfig | None = None,
+) -> BuiltSubmissionPackage:
+    """Validate inputs and write a clean `submissions/<RACE>/<VERSION>/<SUBMISSION_ID>/` package."""
+    if not unpaid_ack:
+        raise SubmitPRError("unpaid_ack=True is required before packaging a submission.")
+    if not contribution_consent:
+        raise SubmitPRError("contribution_consent=True is required before packaging a submission.")
+    if track not in ("algorithm", "optimiser"):
+        raise SubmitPRError(f"Invalid track {track!r}; expected 'algorithm' or 'optimiser'.")
+    if operator_config is not None and track not in operator_config.allowed_tracks:
+        raise SubmitPRError(
+            f"Operator config forbids track {track!r} (allowed: {list(operator_config.allowed_tracks)})."
+        )
+    if track == "algorithm" and not ALGORITHM_RACE_RE.fullmatch(race_id):
+        raise SubmitPRError(f"Invalid algorithm race_id {race_id!r} (expected ^[A-Z][0-9]{{2}}$).")
+    if track == "optimiser" and not OPTIMISER_RACE_RE.fullmatch(race_id):
+        raise SubmitPRError(f"Invalid optimiser race_id {race_id!r} (expected ^OPT-[A-Z0-9][A-Z0-9-]{{0,15}}$).")
+    if isinstance(spec_version, bool) or not isinstance(spec_version, int) or spec_version < 1 or spec_version > 9999:
+        raise SubmitPRError(f"Invalid spec_version {spec_version!r} (expected integer 1..9999).")
+    if not SUBMISSION_ID_RE.fullmatch(submission_id):
+        raise SubmitPRError(f"Invalid submission_id {submission_id!r}.")
+    if parent_id is not None and not PARENT_ID_RE.fullmatch(parent_id):
+        raise SubmitPRError(f"Invalid parent_id {parent_id!r}.")
+    if contract_sha256 is not None and not SHA256_RE.fullmatch(contract_sha256):
+        raise SubmitPRError("contract_sha256 must be null or 64-char lowercase hex SHA-256.")
+    if authorship_mode not in ("human", "ai_assisted", "agent"):
+        raise SubmitPRError("authorship_mode must be 'human', 'ai_assisted', or 'agent'.")
+    if search_batch_id is not None and not BATCH_ID_RE.fullmatch(search_batch_id):
+        raise SubmitPRError(f"Invalid search_batch_id {search_batch_id!r}.")
+    if requested_slot is not None and (isinstance(requested_slot, bool) or not isinstance(requested_slot, int) or requested_slot < 1 or requested_slot > 1000):
+        raise SubmitPRError("requested_slot must be null or integer in [1, 1000].")
+    if claimed_cost is not None and (isinstance(claimed_cost, bool) or not isinstance(claimed_cost, int) or claimed_cost < 0):
+        raise SubmitPRError("claimed_cost must be null or a non-negative integer.")
+
+    src = Path(candidate_path)
+    cand_name = _resolve_candidate_filename(src, track)
+    cand_bytes = _read_regular_file(src, max_bytes=FILE_BYTE_LIMITS[cand_name], label=cand_name)
+    cand_text = cand_bytes.decode("utf-8")
+
+    if cand_name == "plan.json":
+        try:
+            parsed_plan = parse_strict_json_bytes(cand_bytes)
+        except CASError as exc:
+            raise SubmitPRError(f"plan.json failed strict JSON validation: {exc}") from exc
+        if not isinstance(parsed_plan, dict):
+            raise SubmitPRError("plan.json root must be a JSON object.")
+        _check_no_forbidden_keys(parsed_plan, "plan.json")
+    elif cand_name == "candidate.sbean":
+        lines = cand_text.splitlines()
+        if len(lines) > MAX_SBEAN_LINES:
+            raise SubmitPRError(f"candidate.sbean exceeds MAX_SBEAN_LINES ({MAX_SBEAN_LINES}).")
+        if not lines or not lines[0].strip().startswith("#@sbean version=1"):
+            raise SubmitPRError("candidate.sbean must start with '#@sbean version=1'.")
+    elif cand_name == "candidate.obean":
+        lines = cand_text.splitlines()
+        if len(lines) > MAX_OBEAN_LINES:
+            raise SubmitPRError(f"candidate.obean exceeds MAX_OBEAN_LINES ({MAX_OBEAN_LINES}).")
+        if not lines or not lines[0].strip().startswith("#@obean version=1"):
+            raise SubmitPRError("candidate.obean must start with '#@obean version=1'.")
+
+    notes_bytes: bytes | None = None
+    if notes_path is not None:
+        np = Path(notes_path)
+        notes_bytes = _read_regular_file(np, max_bytes=FILE_BYTE_LIMITS["notes.md"], label="notes.md")
+        if _NOTES_EXEC_FENCE_RE.search(notes_bytes.decode("utf-8")):
+            raise SubmitPRError("notes.md may not contain executable code fenced blocks.")
+
+    cand_sha = hashlib.sha256(cand_bytes).hexdigest()
+    metadata: dict[str, Any] = {
+        "schema_version": METADATA_SCHEMA_VERSION,
+        "race_id": race_id,
+        "spec_version": spec_version,
+        "submission_id": submission_id,
+        "track": track,
+        "candidate_file": cand_name,
+        "candidate_sha256": cand_sha,
+        "parent_id": parent_id,
+        "contract_sha256": contract_sha256,
+        "authorship_mode": authorship_mode,
+        "unpaid_ack": True,
+        "contribution_consent": True,
+    }
+    if search_batch_id is not None:
+        metadata["search_batch_id"] = search_batch_id
+    if requested_slot is not None:
+        metadata["requested_slot"] = requested_slot
+    if request_new_slot:
+        metadata["request_new_slot"] = True
+    if claimed_cost is not None:
+        metadata["claimed_cost"] = claimed_cost
+
+    meta_bytes = (json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    if len(meta_bytes) > FILE_BYTE_LIMITS["metadata.json"]:
+        raise SubmitPRError("metadata.json exceeds 8 KiB ceiling.")
+
+    rel_dir = f"submissions/{race_id}/v{spec_version}/{submission_id}"
+    out_root = Path(out_dir)
+    target_dir = out_root / rel_dir
+    if target_dir.exists():
+        raise SubmitPRError(f"Target submission directory already exists: {target_dir}")
+    target_dir.mkdir(parents=True, exist_ok=False)
+
+    written: list[str] = []
+    (target_dir / cand_name).write_bytes(cand_bytes)
+    written.append(f"{rel_dir}/{cand_name}")
+    (target_dir / "metadata.json").write_bytes(meta_bytes)
+    written.append(f"{rel_dir}/metadata.json")
+    if notes_bytes is not None:
+        (target_dir / "notes.md").write_bytes(notes_bytes)
+        written.append(f"{rel_dir}/notes.md")
+
+    return BuiltSubmissionPackage(
+        package_root=out_root,
+        rel_dir=rel_dir,
+        race_id=race_id,
+        spec_version=spec_version,
+        submission_id=submission_id,
+        track=track,
+        candidate_file=cand_name,
+        candidate_sha256=cand_sha,
+        metadata=metadata,
+        files=tuple(sorted(written)),
+    )
+
+
+CommandRunner = Callable[[list[str], Path | None], subprocess.CompletedProcess[str]]
+
+
+def _default_runner(cmd: list[str], cwd: Path | None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        cmd,
+        cwd=str(cwd) if cwd is not None else None,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def open_submission_pr(
+    pkg: BuiltSubmissionPackage,
+    *,
+    operator_config: OperatorConfig,
+    repo: str = DEFAULT_SUBMISSIONS_REPO,
+    title: str | None = None,
+    body: str | None = None,
+    dry_run: bool = False,
+    runner: CommandRunner = _default_runner,
+) -> dict[str, Any]:
+    """Open a discovery PR using the contributor's existing local `gh` auth.
+
+    Never asks for or handles tokens directly; fails closed unless
+    `operator_config.allow_pr_submit is True`.
+    """
+    if not isinstance(operator_config, OperatorConfig):
+        raise SubmitPRError("operator_config must be an OperatorConfig.")
+    if not operator_config.allow_pr_submit:
+        raise SubmitPRError(
+            "Submission blocked: operator_config.allow_pr_submit is false. "
+            "Set allow_pr_submit=true with your GitHub login and numeric owner ID to open a PR."
+        )
+    if pkg.track not in operator_config.allowed_tracks:
+        raise SubmitPRError(f"Operator config forbids track {pkg.track!r}.")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise SubmitPRError(f"Invalid target repository slug: {repo!r}.")
+
+    pr_title = title or f"[{pkg.race_id} v{pkg.spec_version}] {pkg.submission_id}"
+    pr_body = body or (
+        f"Discovery submission `{pkg.rel_dir}`\n\n"
+        f"- Race: `{pkg.race_id}` v{pkg.spec_version}\n"
+        f"- Track: `{pkg.track}`\n"
+        f"- Candidate: `{pkg.candidate_file}` (sha256 `{pkg.candidate_sha256}`)\n"
+        f"- Parent: `{pkg.metadata.get('parent_id')}`\n"
+        "- Unpaid participation acknowledged in `metadata.json`.\n"
+    )
+    branch = f"submit/{pkg.race_id.lower()}-v{pkg.spec_version}-{pkg.submission_id.lower()}"
+    branch = re.sub(r"[^a-z0-9._/-]", "-", branch)
+
+    if dry_run:
+        return {
+            "status": "dry_run",
+            "repo": repo,
+            "branch": branch,
+            "rel_dir": pkg.rel_dir,
+            "files": list(pkg.files),
+            "title": pr_title,
+            "body": pr_body,
+        }
+
+    # Verify contributor already has local `gh` auth (never ask for tokens!).
+    auth_proc = runner(["gh", "auth", "status"], None)
+    if auth_proc.returncode != 0:
+        raise SubmitPRError(
+            "Local GitHub CLI is not authenticated. Run `gh auth login` yourself on this machine "
+            "(never paste tokens into AI chat)."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="rtz_submit_pr_") as td:
+        clone_dir = Path(td) / "submissions"
+        steps = [
+            (["gh", "repo", "clone", repo, str(clone_dir), "--", "--depth", "1"], None),
+            (["git", "checkout", "-b", branch], clone_dir),
+        ]
+        for cmd, cwd in steps:
+            res = runner(cmd, cwd)
+            if res.returncode != 0:
+                raise SubmitPRError(f"Command failed ({' '.join(cmd)}): {res.stderr.strip()}")
+
+        src_dir = pkg.package_root / pkg.rel_dir
+        dest_dir = clone_dir / pkg.rel_dir
+        if dest_dir.exists():
+            raise SubmitPRError(f"Submission directory already exists on remote main: {pkg.rel_dir}")
+        shutil.copytree(src_dir, dest_dir)
+
+        for cmd in (
+            ["git", "add", "--", pkg.rel_dir],
+            ["git", "commit", "-m", pr_title],
+            ["git", "push", "-u", "origin", branch],
+        ):
+            res = runner(cmd, clone_dir)
+            if res.returncode != 0:
+                raise SubmitPRError(f"Command failed ({' '.join(cmd)}): {res.stderr.strip()}")
+
+        pr_proc = runner(
+            [
+                "gh", "pr", "create",
+                "--repo", repo,
+                "--base", "main",
+                "--head", branch,
+                "--title", pr_title,
+                "--body", pr_body,
+            ],
+            clone_dir,
+        )
+        if pr_proc.returncode != 0:
+            raise SubmitPRError(f"gh pr create failed: {pr_proc.stderr.strip()}")
+
+    return {
+        "status": "submitted",
+        "repo": repo,
+        "branch": branch,
+        "rel_dir": pkg.rel_dir,
+        "pr_url": pr_proc.stdout.strip(),
+        "candidate_sha256": pkg.candidate_sha256,
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python3 -m tools.submit_pr",
+        description="Build and (with operator opt-in) open a PR in race-to-zero/submissions.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def _add_pkg_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--race", required=True, help="Race ID (e.g. A01, M03, N03, OPT-SEARCH)")
+        p.add_argument("--spec-version", type=int, required=True, help="Frozen spec version integer")
+        p.add_argument("--submission-id", required=True, help="Unique submission directory ID")
+        p.add_argument("--candidate", required=True, help="Path to .sbean, .json, or OPT-* .obean candidate")
+        p.add_argument("--track", choices=("algorithm", "optimiser"), default="algorithm")
+        p.add_argument("--parent-id", default="baseline")
+        p.add_argument("--contract-sha256", default=None)
+        p.add_argument("--authorship-mode", choices=("human", "ai_assisted", "agent"), default="human")
+        p.add_argument("--notes", default=None, help="Optional path to short notes.md")
+        p.add_argument("--claimed-cost", type=int, default=None)
+        p.add_argument("--unpaid-ack", action="store_true")
+        p.add_argument("--contribution-consent", action="store_true")
+        p.add_argument("--out-dir", required=True, help="Local directory where package is written")
+        p.add_argument("--operator-config", default=None, help="Path to rtz-operator-config-v1 JSON")
+
+    p_build = sub.add_parser("build", help="Validate and stage a submission package locally (no network).")
+    _add_pkg_args(p_build)
+
+    p_submit = sub.add_parser("submit", help="Stage and open a PR using existing local gh auth.")
+    _add_pkg_args(p_submit)
+    p_submit.add_argument("--repo", default=DEFAULT_SUBMISSIONS_REPO)
+    p_submit.add_argument("--dry-run", action="store_true")
+
+    args = parser.parse_args(argv)
+    try:
+        op_cfg = load_operator_config(args.operator_config) if args.operator_config else None
+        pkg = build_submission_package(
+            race_id=args.race,
+            spec_version=args.spec_version,
+            submission_id=args.submission_id,
+            candidate_path=args.candidate,
+            out_dir=args.out_dir,
+            track=args.track,
+            parent_id=args.parent_id or None,
+            contract_sha256=args.contract_sha256,
+            authorship_mode=args.authorship_mode,
+            notes_path=args.notes,
+            claimed_cost=args.claimed_cost,
+            unpaid_ack=args.unpaid_ack,
+            contribution_consent=args.contribution_consent,
+            operator_config=op_cfg,
+        )
+        if args.command == "build":
+            print(json.dumps(pkg.to_dict(), indent=2))
+            return 0
+        if op_cfg is None:
+            raise SubmitPRError("--operator-config is required for `submit`.")
+        res = open_submission_pr(pkg, operator_config=op_cfg, repo=args.repo, dry_run=args.dry_run)
+        print(json.dumps(res, indent=2))
+        return 0
+    except (SubmitPRError, OperatorConfigError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -91,17 +91,57 @@ class TestApprovalPolicy(unittest.TestCase):
         self.assertTrue(any("approval_policy_mismatch" in e for e in grad_errs))
 
     def test_consistency_with_capabilities_json(self) -> None:
-        from security.approval_policy import assert_approval_policy_matches_capabilities
+        from security.approval_policy import (
+            ORGANISATIONAL_MATURITY_PREREQUISITES,
+            SCIENTIFIC_VERIFICATION_PREREQUISITES,
+            TECHNICAL_SECURITY_PREREQUISITES,
+            assert_approval_policy_matches_capabilities,
+            assert_governance_mode_consistent,
+        )
         from security.capabilities import load_capabilities
 
         pol = load_approval_policy()
         caps = load_capabilities()
+        reg = json.loads((REPO_ROOT / "security" / "reviewers.json").read_text(encoding="utf-8"))
         self.assertEqual(assert_approval_policy_matches_capabilities(pol, caps), [])
+        self.assertEqual(assert_governance_mode_consistent(pol, registry=reg, capabilities_doc=caps), [])
+        self.assertEqual(pol["governance_mode"], "bootstrap_founder_governed")
+        self.assertEqual(pol["target_governance_mode"], "established_decentralised")
+        self.assertEqual(reg["governance_mode"], "bootstrap_founder_governed")
+        self.assertEqual(caps["governance_mode"], "bootstrap_founder_governed")
+        # Three-pillar invariants
+        pillars = pol["prerequisite_pillars"]
+        self.assertTrue(pillars["technical_security_prerequisites"]["mandatory_in_bootstrap"])
+        self.assertTrue(pillars["technical_security_prerequisites"]["mandatory_in_established"])
+        self.assertTrue(pillars["scientific_verification_prerequisites"]["mandatory_in_bootstrap"])
+        self.assertTrue(pillars["scientific_verification_prerequisites"]["mandatory_in_established"])
+        self.assertFalse(pillars["organisational_maturity_prerequisites"]["mandatory_in_bootstrap"])
+        self.assertTrue(pillars["organisational_maturity_prerequisites"]["mandatory_in_established"])
+        self.assertEqual(tuple(pillars["technical_security_prerequisites"]["items"]), TECHNICAL_SECURITY_PREREQUISITES)
+        self.assertEqual(tuple(pillars["scientific_verification_prerequisites"]["items"]), SCIENTIFIC_VERIFICATION_PREREQUISITES)
+        self.assertEqual(tuple(pillars["organisational_maturity_prerequisites"]["items"]), ORGANISATIONAL_MATURITY_PREREQUISITES)
+        # Bootstrap matrix & graduation criteria invariants
+        bm = pol["bootstrap_approval_matrix"]
+        self.assertEqual(len(bm["automatic_data_lane"]["operations"]), 9)
+        self.assertTrue(bm["automatic_data_lane"]["cannot_modify_trusted_software"])
+        self.assertEqual(bm["founder_authorisation_required"]["accountable_login"], "Chokyotager")
+        self.assertEqual(bm["founder_authorisation_required"]["accountable_github_user_id"], 39216971)
+        self.assertEqual(len(bm["founder_authorisation_required"]["operations"]), 6)
+        self.assertEqual(len(bm["disabled_by_policy"]["operations"]), 2)
+        grad = pol["established_decentralised_graduation_criteria"]
+        self.assertEqual(grad["steward_quorum_required"], 3)
+        self.assertEqual(grad["steward_count_target"], 5)
+        self.assertFalse(grad["auto_grant_from_points_or_volume"])
 
         bad_pol = copy.deepcopy(pol)
         bad_pol["operations"]["approved_gpu_benchmarking"]["production_status"] = "disabled_pending_prerequisites"
         errs = assert_approval_policy_matches_capabilities(bad_pol, caps)
         self.assertIn("approval_policy_gpu_status_mismatch:expected_disabled_by_policy", errs)
+
+        bad_reg = copy.deepcopy(reg)
+        bad_reg["governance_mode"] = "established_decentralised"
+        gm_errs = assert_governance_mode_consistent(pol, registry=bad_reg, capabilities_doc=caps)
+        self.assertTrue(any("governance_mode_mismatch:registry=" in e for e in gm_errs))
 
 
 if __name__ == "__main__":

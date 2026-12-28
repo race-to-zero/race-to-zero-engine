@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "A02",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_materialised_kv",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 1048576
+    },
+    {
+      "name": "improved_grouped_accum",
+      "kind": "positive",
+      "artifact": "../examples/improved_a02_1.json",
+      "expected_cost": 524288
+    },
+    {
+      "name": "bad_dropped_query_head",
+      "kind": "negative",
+      "artifact": "bad_dropped_query_head.json",
+      "expected_result": "reject"
+    }
+  ]
+}

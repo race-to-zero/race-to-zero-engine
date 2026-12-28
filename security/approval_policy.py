@@ -17,6 +17,43 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APPROVAL_POLICY_PATH = REPO_ROOT / "security" / "approval_policy.json"
 DEFAULT_APPROVAL_POLICY_SCHEMA_PATH = REPO_ROOT / "challenges" / "schemas" / "approval-policy.schema.json"
 APPROVAL_POLICY_SCHEMA_VERSION = "rtz-approval-policy-v1"
+GOVERNANCE_MODES: tuple[str, ...] = (
+    "bootstrap_founder_governed",
+    "established_decentralised",
+)
+DEFAULT_BOOTSTRAP_GOVERNANCE_MODE = "bootstrap_founder_governed"
+TARGET_GOVERNANCE_MODE = "established_decentralised"
+
+TECHNICAL_SECURITY_PREREQUISITES: tuple[str, ...] = (
+    "formal_verification_and_lean_axiom_audit",
+    "contract_binding_and_independent_cost_recomputation",
+    "declarative_only_submissions_zero_contributor_code",
+    "resource_bounds_and_ephemeral_runner_bwrap_isolation",
+    "zero_secrets_in_verification_job_and_zero_untrusted_pr_checkout",
+    "least_privilege_separation_of_verify_and_publish_authority",
+    "immutable_pr_head_sha_and_candidate_digest_binding",
+    "authenticated_verification_receipts_and_append_only_records",
+    "deterministic_scoring_and_duplicate_reward_hacking_protections",
+    "emergency_pause_and_recovery_controls",
+)
+SCIENTIFIC_VERIFICATION_PREREQUISITES: tuple[str, ...] = (
+    "maturity_level_4_plus",
+    "frozen_baseline_and_reference_verified",
+    "independent_cost_checker",
+    "negative_and_boundary_tests",
+    "lean_axioms_clean",
+    "clean_room_apache2_or_cleared_licence_provenance",
+    "strict_improvement_against_incumbent",
+)
+ORGANISATIONAL_MATURITY_PREREQUISITES: tuple[str, ...] = (
+    "multiple_independent_human_security_reviewers",
+    "distinct_institutional_representation",
+    "three_of_five_steward_quorum",
+    "dedicated_non_runner_hosts_cgroups_v2",
+    "independent_external_mirrors",
+    "third_party_c2sp_witnesses",
+    "founder_disappearance_succession_infrastructure",
+)
 
 AUTOMATED_OPERATIONAL_OPERATIONS: tuple[str, ...] = (
     "routine_website_updates",
@@ -192,6 +229,43 @@ def assert_policy_consistent_with_release(
     return list(dict.fromkeys(blockers))
 
 
+def assert_governance_mode_consistent(
+    policy: Mapping[str, Any],
+    registry: Mapping[str, Any] | None = None,
+    capabilities_doc: Mapping[str, Any] | None = None,
+) -> list[str]:
+    """Return blockers if ``governance_mode`` disagrees across policy, registry, and capabilities."""
+    errors: list[str] = []
+    try:
+        validate_approval_policy(policy)
+    except ApprovalPolicyError as exc:
+        return [f"approval_policy_invalid:{exc}"]
+
+    pol_gm = policy.get("governance_mode")
+    if pol_gm not in GOVERNANCE_MODES:
+        errors.append(f"invalid_governance_mode:{pol_gm!r}")
+        return errors
+
+    if isinstance(registry, Mapping) and "governance_mode" in registry:
+        reg_gm = registry.get("governance_mode")
+        if reg_gm != pol_gm:
+            errors.append(f"governance_mode_mismatch:registry={reg_gm!r}!=policy={pol_gm!r}")
+
+    if isinstance(capabilities_doc, Mapping) and "governance_mode" in capabilities_doc:
+        cap_gm = capabilities_doc.get("governance_mode")
+        if cap_gm != pol_gm:
+            errors.append(f"governance_mode_mismatch:capabilities={cap_gm!r}!=policy={pol_gm!r}")
+
+    grad = policy.get("established_decentralised_graduation_criteria")
+    if isinstance(grad, Mapping):
+        if grad.get("auto_grant_from_points_or_volume") is not False:
+            errors.append("graduation_auto_grant_forbidden")
+        if grad.get("steward_quorum_required") != 3 or grad.get("steward_count_target") != 5:
+            errors.append("graduation_requires_3_of_5_stewards")
+
+    return list(dict.fromkeys(errors))
+
+
 def assert_approval_policy_matches_capabilities(
     policy: Mapping[str, Any],
     capabilities_doc: Mapping[str, Any],
@@ -202,6 +276,8 @@ def assert_approval_policy_matches_capabilities(
         validate_approval_policy(policy)
     except ApprovalPolicyError as exc:
         return [f"approval_policy_invalid:{exc}"]
+
+    errors.extend(assert_governance_mode_consistent(policy, capabilities_doc=capabilities_doc))
 
     caps = capabilities_doc.get("capabilities")
     if not isinstance(caps, Mapping):

@@ -133,7 +133,7 @@ class TestSelectorAndCaching(unittest.TestCase):
         seen_races: set[str] = set()
         seen_families: set[str] = set()
         for seed in range(60):
-            chosen = w_selector.select_tasks(idx, pol, seed=seed, limit=1)
+            chosen = w_selector.select_tasks(idx, pol, seed=seed, limit=1, include_drafts=True)
             self.assertEqual(len(chosen), 1)
             seen_races.add(chosen[0]["race_id"])
             seen_families.add(chosen[0]["family"])
@@ -403,7 +403,7 @@ class TestWorkerSessionsAndCLI(unittest.TestCase):
             # Revoked race must also never be returned by select_tasks.
             snap = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
             idx = w_selector.build_task_index_from_snapshot(snap)
-            chosen = w_selector.select_tasks(idx, pol, seed=0, limit=1)
+            chosen = w_selector.select_tasks(idx, pol, seed=0, limit=1, include_drafts=True)
             self.assertNotEqual(chosen[0]["race_id"], "M03")
 
     def test_existing_rtz_cli_backward_compatibility(self) -> None:

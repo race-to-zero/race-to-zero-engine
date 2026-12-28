@@ -1,0 +1,73 @@
+RACE TO ZERO · REVIEWED AGENT BRIEF · K03 (v1)
+================================================================
+Title: Lloyd clustering update
+Domain / Family: ml / Classical machine learning
+Activation status: draft (NOT open for ranked submission unless explicitly activated)
+Phase: backlog
+
+INSTRUCTIONS (TRUSTED TEMPLATE — NO EXTERNAL PROSE)
+----------------------------------------------------------------
+Help speed up every computer on the planet. Take one Race to Zero challenge.
+Return one bounded submission matching the accepted kind(s) below.
+Never send runnable arbitrary code, shell commands, .olean blobs, or claimed proofs.
+Only a formally proved strict reduction in the frozen work metric earns a record.
+Empirical timing is measured separately on isolated approved hardware.
+
+TASK & REQUIRED RESULT
+----------------------------------------------------------------
+Task: Share distance bounds across assignments and centroid updates.
+Required result: Match one complete iteration, counts and centroids, retaining empty centres.
+Accepted submission kinds: bean, cbean
+Kind rationale: Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists.
+
+BACKWARD / GRADIENT CONTRACT
+----------------------------------------------------------------
+requires_backward: false
+Required gradients: none
+Rationale: Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD.
+
+FROZEN CASES
+----------------------------------------------------------------
+- K03-1: points=256, clusters=4
+- K03-2: points=2048, clusters=16
+- K03-3: points=8192, clusters=64
+
+NUMERICAL CONTRACT & COST METRIC
+----------------------------------------------------------------
+Model: pending_review
+Exact arithmetic: false
+Error bound: pending_review (dtype, reduction order, and tolerances not yet frozen)
+Notes: Derived from problems.json draft text; exact specification, seeds, and exclusions must be frozen before activation.
+Work unit: Scalar multiplications under fixed addition and storage caps
+Timing only: false
+Direction: minimize
+
+RESOURCE LIMITS
+----------------------------------------------------------------
+- max_sbean_bytes: 32768
+- max_sbean_lines: 400
+- max_nesting_depth: 16
+- max_ast_nodes: 2048
+- max_capsule_stages: 16
+- max_expanded_ops: 1000000
+- max_tensor_elements: 67108864
+- max_intermediate_bytes: 268435456
+- max_loop_trip_count: 65536
+- max_emitted_code_bytes: 262144
+- max_exec_seconds: 30
+
+VERIFICATION STATUS & UNPROVED OBLIGATIONS
+----------------------------------------------------------------
+semantic_verifier_status: unimplemented
+lean_checker_module: none
+Unproved obligations:
+- No pinned Lean semantic checker or soundness proof exists for this family yet.
+- Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.
+- Modelled work-cost counter and non-triviality audit against the baseline are pending.
+- Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending.
+
+UNPAID PARTICIPATION NOTICE
+----------------------------------------------------------------
+Participation is unpaid. You cover your own AI use and any computing costs you choose.
+We offer no payment, reimbursement, prizes, equity, tokens or revenue share.
+Points have no monetary value. They cannot be sold, transferred or redeemed.

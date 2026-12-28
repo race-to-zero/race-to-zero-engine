@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "O03",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_bubble_merge",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 2038
+    },
+    {
+      "name": "improved_batcher_merge",
+      "kind": "positive",
+      "artifact": "../examples/improved_batcher_merge.json",
+      "expected_cost": 223
+    },
+    {
+      "name": "bad_truncated_merge",
+      "kind": "negative",
+      "artifact": "bad_truncated_merge.json",
+      "expected_result": "reject"
+    }
+  ]
+}

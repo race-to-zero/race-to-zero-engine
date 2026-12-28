@@ -1,0 +1,32 @@
+{
+  "race_id": "K03",
+  "case_id": "K03-1",
+  "scope": "tile_plan_only",
+  "cost": 1024,
+  "groups": [
+    {
+      "group_id": 0,
+      "actual_rows": 96,
+      "tile_height": 32,
+      "tile_count": 3
+    },
+    {
+      "group_id": 1,
+      "actual_rows": 0,
+      "tile_height": 16,
+      "tile_count": 0
+    },
+    {
+      "group_id": 2,
+      "actual_rows": 80,
+      "tile_height": 16,
+      "tile_count": 5
+    },
+    {
+      "group_id": 3,
+      "actual_rows": 80,
+      "tile_height": 16,
+      "tile_count": 5
+    }
+  ]
+}

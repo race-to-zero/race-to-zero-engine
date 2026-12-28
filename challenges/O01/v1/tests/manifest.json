@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "O01",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_36",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 36
+    },
+    {
+      "name": "improved_median_9",
+      "kind": "positive",
+      "artifact": "../examples/improved_o01_1.json",
+      "expected_cost": 19
+    },
+    {
+      "name": "bad_missing_wire",
+      "kind": "negative",
+      "artifact": "bad_missing_wire.json",
+      "expected_result": "reject"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
   "schema_version": "rtz-capabilities-v1",
   "effective_utc": "2026-12-28T19:37:38Z",
   "launch_profile": "cpu_first_lean",
+  "governance_mode": "bootstrap_founder_governed",
+  "target_governance_mode": "established_decentralised",
   "gpu_required": false,
   "autonomous_production_promotion_allowed": false,
   "public_notices": {

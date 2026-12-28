@@ -78,6 +78,13 @@
         "multi_maintainer_quorum"
       ]
     },
+    "governance_mode": {
+      "type": "string",
+      "enum": [
+        "bootstrap_founder_governed",
+        "established_decentralised"
+      ]
+    },
     "authorization_mode": {
       "type": "string",
       "enum": [

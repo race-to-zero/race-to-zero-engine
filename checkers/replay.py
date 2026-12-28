@@ -46,6 +46,8 @@ SUPPORTED_RACES: frozenset[str] = frozenset({
     "demo-causal",
     "demo-ternary",
     "a01-training-tile",
+    "n03-competitive-v2",
+    "o02-topk-v1",
 })
 
 _PARENT_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
@@ -106,6 +108,39 @@ _A01_TRAINING_SPEC = {
 }
 _A01_TRAINING_ALLOWED_DIMS = frozenset({16, 32, 64})
 
+_N03_V2_SPECS: dict[str, dict[str, Any]] = {
+    "N03-1": {
+        "lean_spec": "RaceToZero.N03Competitive.case1Spec",
+        "num_rows": 16,
+        "cache_capacity": 5,
+        "perm_table_blocks": 1,
+        "restore_rows_per_block": 4,
+        "rows": ((8, 12, 13, 14, 15), (0, 1, 2, 3, 13), (4, 5, 6, 7, 14), (8, 9, 10, 11, 12), (5, 12, 13, 14, 15), (0, 1, 2, 3, 6), (0, 4, 5, 6, 7), (6, 8, 9, 10, 11), (4, 12, 13, 14, 15), (0, 1, 2, 3, 5), (0, 4, 5, 6, 7), (8, 9, 10, 11, 12), (6, 12, 13, 14, 15), (0, 1, 2, 3, 8), (4, 5, 6, 7, 10), (8, 9, 10, 11, 12)),
+    },
+    "N03-2": {
+        "lean_spec": "RaceToZero.N03Competitive.case2Spec",
+        "num_rows": 32,
+        "cache_capacity": 6,
+        "perm_table_blocks": 2,
+        "restore_rows_per_block": 4,
+        "rows": ((12, 13, 14, 15, 18), (0, 1, 2, 3, 12), (20, 21, 22, 23, 24), (8, 9, 10, 11, 21), (9, 28, 29, 30, 31), (16, 17, 18, 19, 21), (4, 5, 6, 7, 18), (24, 25, 26, 27, 29), (12, 13, 14, 15, 16), (0, 1, 2, 3, 13), (20, 21, 22, 23, 28), (8, 9, 10, 11, 18), (10, 28, 29, 30, 31), (16, 17, 18, 19, 25), (4, 5, 6, 7, 10), (0, 24, 25, 26, 27), (12, 13, 14, 15, 18), (0, 1, 2, 3, 5), (20, 21, 22, 23, 29), (8, 9, 10, 11, 20), (8, 28, 29, 30, 31), (16, 17, 18, 19, 20), (4, 5, 6, 7, 18), (1, 24, 25, 26, 27), (12, 13, 14, 15, 21), (0, 1, 2, 3, 12), (20, 21, 22, 23, 26), (8, 9, 10, 11, 22), (2, 28, 29, 30, 31), (16, 17, 18, 19, 30), (4, 5, 6, 7, 10), (24, 25, 26, 27, 30)),
+    },
+    "N03-3": {
+        "lean_spec": "RaceToZero.N03Competitive.case3Spec",
+        "num_rows": 64,
+        "cache_capacity": 7,
+        "perm_table_blocks": 4,
+        "restore_rows_per_block": 4,
+        "rows": ((24, 25, 26, 28, 41), (0, 1, 2, 6, 8), (1, 40, 41, 42, 44), (16, 17, 18, 22, 42), (16, 56, 57, 58, 63), (32, 33, 34, 37, 41), (8, 9, 10, 11, 32), (0, 48, 49, 50, 54), (24, 25, 26, 31, 32), (0, 1, 2, 7, 24), (1, 40, 41, 42, 47), (16, 17, 18, 22, 34), (18, 56, 57, 58, 61), (32, 33, 34, 38, 49), (8, 9, 10, 14, 16), (9, 48, 49, 50, 55), (24, 25, 26, 28, 42), (0, 1, 2, 4, 24), (40, 41, 42, 47, 57), (16, 17, 18, 20, 25), (8, 56, 57, 58, 63), (32, 33, 34, 39, 58), (8, 9, 10, 12, 17), (8, 48, 49, 50, 53), (24, 25, 26, 27, 49), (0, 1, 2, 6, 10), (1, 40, 41, 42, 43), (16, 17, 18, 20, 34), (17, 56, 57, 58, 60), (32, 33, 34, 39, 58), (8, 9, 10, 15, 16), (48, 49, 50, 52, 58), (24, 25, 26, 31, 32), (0, 1, 2, 4, 17), (40, 41, 42, 47, 49), (16, 17, 18, 21, 24), (1, 56, 57, 58, 63), (32, 33, 34, 37, 56), (8, 9, 10, 14, 26), (2, 48, 49, 50, 53), (24, 25, 26, 27, 32), (0, 1, 2, 5, 10), (40, 41, 42, 43, 57), (16, 17, 18, 20, 32), (1, 56, 57, 58, 60), (32, 33, 34, 37, 56), (8, 9, 10, 13, 16), (9, 48, 49, 50, 51), (24, 25, 26, 28, 32), (0, 1, 2, 4, 26), (0, 40, 41, 42, 47), (16, 17, 18, 21, 33), (1, 56, 57, 58, 63), (32, 33, 34, 36, 42), (8, 9, 10, 13, 34), (48, 49, 50, 53, 56), (24, 25, 26, 29, 34), (0, 1, 2, 4, 8), (40, 41, 42, 44, 50), (16, 17, 18, 23, 41), (0, 56, 57, 58, 62), (32, 33, 34, 38, 49), (8, 9, 10, 14, 24), (9, 48, 49, 50, 55)),
+    },
+}
+
+_O02_V1_SPECS: dict[str, dict[str, Any]] = {
+    "O02-1": {"lean_spec": "RaceToZero.O02TopK.case1Spec", "width": 16, "top_k": 3, "max_comparators": 256},
+    "O02-2": {"lean_spec": "RaceToZero.O02TopK.case2Spec", "width": 32, "top_k": 5, "max_comparators": 1024},
+    "O02-3": {"lean_spec": "RaceToZero.O02TopK.case3Spec", "width": 64, "top_k": 8, "max_comparators": 4096},
+}
+
 _ASSUMPTIONS_BY_RACE: dict[str, list[str]] = {
     "demo-spmv": [
         "Lean 4.14.0 kernel and Lake toolchain trusted (upstream Bean uses v4.36.0).",
@@ -129,6 +164,18 @@ _ASSUMPTIONS_BY_RACE: dict[str, list[str]] = {
         "Floating-point rounding, BF16/FP32 error bounds, softmax/exp/max/sum, 1/sqrt(D) scaling, dS elementwise ops, HBM traffic, and vendor CUDA/PTX lowering remain outside the proof.",
         "No GPU timing or performance claim follows from a proof receipt.",
     ],
+    "n03-competitive-v2": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted.",
+        "Clean-room Apache-2.0 competitive N03 v2 contract covering frozen cases N03-1 (64x64), N03-2 (256x256), and N03-3 (1024x1024).",
+        "Charges exact fully-associative LRU cache misses plus permutation-table transfer and output-row restoration writes; proves bijection and exact output restoration.",
+        "Floating-point SpMV arithmetic and wall-clock GPU timing remain separate from modelled block transfers.",
+    ],
+    "o02-topk-v1": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted.",
+        "Clean-room Apache-2.0 competitive O02 v1 contract covering frozen cases O02-1 (N=16,k=3), O02-2 (N=32,k=5), and O02-3 (N=64,k=8).",
+        "Universal stable top-k correctness with duplicate-key original-index tie-breaking proved via Knuth 0-1 Principle and compositional TopKCert soundness.",
+        "Hardware depth and wall-clock latency remain separate from compare-exchange work counts.",
+    ],
 }
 
 _THEOREM_BY_RACE: dict[str, str] = {
@@ -136,6 +183,8 @@ _THEOREM_BY_RACE: dict[str, str] = {
     "demo-causal": "RaceToZero.A01Tutorial.checkBands_sound",
     "demo-ternary": "RaceToZero.M03.checkM03_sound",
     "a01-training-tile": "RaceToZero.A01Training.checkA01Training_sound",
+    "n03-competitive-v2": "RaceToZero.N03Competitive.checkCase_sound",
+    "o02-topk-v1": "RaceToZero.O02TopK.checkO02Case_sound",
 }
 
 
@@ -517,8 +566,9 @@ def _validate_and_build_snippet(
     spec_version: int,
     raw_plan: Any,
 ) -> tuple[dict[str, Any], bool, int, str | None, str, list[str]]:
-    if spec_version != 1:
-        raise ValidationError(f"Unsupported spec_version {spec_version}; expected 1.")
+    expected_sv = 2 if race_id == "n03-competitive-v2" else 1
+    if spec_version != expected_sv:
+        raise ValidationError(f"Unsupported spec_version {spec_version}; expected {expected_sv}.")
 
     if race_id == "demo-spmv":
         plan = _require_exact_keys(raw_plan, frozenset({"order"}), label="plan")
@@ -689,6 +739,252 @@ def _validate_and_build_snippet(
         return canonical, ok, cost, err, snippet, [
             "replay_check",
             "RaceToZero.A01Training.checkA01Training_sound",
+        ]
+
+    if race_id == "n03-competitive-v2":
+        from checkers.families.permutation_cache import (
+            PermutationCacheCase,
+            PermutationCacheChecker,
+        )
+
+        plan = _require_exact_keys(raw_plan, frozenset({"case_id", "order"}), label="plan")
+        case_id = plan["case_id"]
+        if type(case_id) is not str or case_id not in _N03_V2_SPECS:
+            raise ValidationError(
+                f"plan.case_id must be one of {sorted(_N03_V2_SPECS)}; got {case_id!r}."
+            )
+        spec = _N03_V2_SPECS[case_id]
+        raw_order = plan["order"]
+        if not isinstance(raw_order, list) or len(raw_order) > 128:
+            raise ValidationError("plan.order must be a list of at most 128 integers.")
+        order = [
+            _require_strict_int(v, 0, 1024, f"plan.order[{i}]")
+            for i, v in enumerate(raw_order)
+        ]
+        canonical = {"case_id": case_id, "order": order}
+        checker = PermutationCacheChecker()
+        pcase = PermutationCacheCase(
+            race_id="N03",
+            case_id=case_id,
+            num_rows=spec["num_rows"],
+            cache_capacity=spec["cache_capacity"],
+            perm_table_blocks=spec["perm_table_blocks"],
+            restore_rows_per_block=spec["restore_rows_per_block"],
+            rows=spec["rows"],
+        )
+        res = checker.verify_case(pcase, order)
+        ok = res.valid
+        cost = res.cost if res.cost is not None else 0
+        err = res.error
+        list_lit = "[" + ", ".join(str(v) for v in order) + "]"
+        expected_bool = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.N03Competitive",
+            f"def replayOrder : List Nat := {list_lit}",
+            f"theorem replay_check : RaceToZero.N03Competitive.checkCase {spec['lean_spec']} replayOrder {cost} = {expected_bool} := by decide",
+            "#print axioms replay_check",
+            "#print axioms RaceToZero.N03Competitive.checkCase_sound",
+            "",
+        ])
+        return canonical, ok, cost, err, snippet, [
+            "replay_check",
+            "RaceToZero.N03Competitive.checkCase_sound",
+        ]
+
+    if race_id == "o02-topk-v1":
+        from checkers.families.comparator_network import (
+            ComparatorCase,
+            ComparatorNetworkChecker,
+        )
+
+        plan = _require_exact_keys(
+            raw_plan,
+            frozenset({"case_id", "wires", "cert_nodes"}),
+            label="plan",
+        )
+        case_id = plan["case_id"]
+        if type(case_id) is not str or case_id not in _O02_V1_SPECS:
+            raise ValidationError(
+                f"plan.case_id must be one of {sorted(_O02_V1_SPECS)}; got {case_id!r}."
+            )
+        spec = _O02_V1_SPECS[case_id]
+        raw_wires = plan["wires"]
+        if not isinstance(raw_wires, list) or len(raw_wires) > spec["max_comparators"]:
+            raise ValidationError(
+                f"plan.wires must be a list of at most {spec['max_comparators']} pairs."
+            )
+        wires: list[list[int]] = []
+        for idx, pair in enumerate(raw_wires):
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise ValidationError(f"plan.wires[{idx}] must be [i, j].")
+            a = _require_strict_int(pair[0], 0, spec["width"] - 1, f"plan.wires[{idx}][0]")
+            b = _require_strict_int(pair[1], 0, spec["width"] - 1, f"plan.wires[{idx}][1]")
+            wires.append([a, b])
+
+        raw_nodes = plan["cert_nodes"]
+        if not isinstance(raw_nodes, list) or not (1 <= len(raw_nodes) <= 64):
+            raise ValidationError("plan.cert_nodes must be a list of 1..64 DAG nodes.")
+        # Reconstruct nested cert dict + emit deduplicated Lean defs/lemmas (fast kernel replay!)
+        parsed_nodes: list[dict[str, Any]] = []
+        nested_nodes: list[dict[str, Any]] = []
+        for idx, rn in enumerate(raw_nodes):
+            if not isinstance(rn, dict) or "kind" not in rn:
+                raise ValidationError(f"plan.cert_nodes[{idx}] must be an object with 'kind'.")
+            kind = rn["kind"]
+            if kind == "leaf":
+                nd = _require_exact_keys(rn, frozenset({"kind", "width", "k", "wires"}), label=f"cert_nodes[{idx}]")
+                w = _require_strict_int(nd["width"], 1, 6, f"cert_nodes[{idx}].width")
+                k = _require_strict_int(nd["k"], 1, w, f"cert_nodes[{idx}].k")
+                rw = nd["wires"]
+                if not isinstance(rw, list) or len(rw) > 36:
+                    raise ValidationError(f"cert_nodes[{idx}].wires exceeds bound.")
+                ws = [
+                    [
+                        _require_strict_int(p[0], 0, w - 1, f"cert_nodes[{idx}].wires[{j}][0]"),
+                        _require_strict_int(p[1], 0, w - 1, f"cert_nodes[{idx}].wires[{j}][1]"),
+                    ]
+                    for j, p in enumerate(rw)
+                    if isinstance(p, list) and len(p) == 2
+                ]
+                if len(ws) != len(rw):
+                    raise ValidationError(f"cert_nodes[{idx}].wires entries must be [i, j].")
+                node_clean = {"kind": "leaf", "width": w, "k": k, "wires": ws}
+                parsed_nodes.append(node_clean)
+                nested_nodes.append(node_clean)
+            elif kind == "extract_max":
+                nd = _require_exact_keys(rn, frozenset({"kind", "width", "k"}), label=f"cert_nodes[{idx}]")
+                w = _require_strict_int(nd["width"], 1, 64, f"cert_nodes[{idx}].width")
+                k = _require_strict_int(nd["k"], 1, w, f"cert_nodes[{idx}].k")
+                node_clean = {"kind": "extract_max", "width": w, "k": k}
+                parsed_nodes.append(node_clean)
+                nested_nodes.append(node_clean)
+            elif kind == "split_merge":
+                nd = _require_exact_keys(
+                    rn,
+                    frozenset({"kind", "left", "right", "k", "merge_wires"}),
+                    label=f"cert_nodes[{idx}]",
+                )
+                l_idx = _require_strict_int(nd["left"], 0, idx - 1, f"cert_nodes[{idx}].left")
+                r_idx = _require_strict_int(nd["right"], 0, idx - 1, f"cert_nodes[{idx}].right")
+                k = _require_strict_int(nd["k"], 1, 64, f"cert_nodes[{idx}].k")
+                rmw = nd["merge_wires"]
+                if not isinstance(rmw, list) or len(rmw) > 128:
+                    raise ValidationError(f"cert_nodes[{idx}].merge_wires exceeds bound.")
+                mws = [
+                    [
+                        _require_strict_int(p[0], 0, 63, f"cert_nodes[{idx}].merge_wires[{j}][0]"),
+                        _require_strict_int(p[1], 0, 63, f"cert_nodes[{idx}].merge_wires[{j}][1]"),
+                    ]
+                    for j, p in enumerate(rmw)
+                    if isinstance(p, list) and len(p) == 2
+                ]
+                if len(mws) != len(rmw):
+                    raise ValidationError(f"cert_nodes[{idx}].merge_wires entries must be [i, j].")
+                parsed_nodes.append({
+                    "kind": "split_merge", "left": l_idx, "right": r_idx, "k": k, "merge_wires": mws
+                })
+                nested_nodes.append({
+                    "kind": "split_merge",
+                    "left": nested_nodes[l_idx],
+                    "right": nested_nodes[r_idx],
+                    "k": k,
+                    "merge_wires": mws,
+                })
+            else:
+                raise ValidationError(f"Unknown cert_nodes[{idx}].kind: {kind!r}.")
+
+        canonical = {"case_id": case_id, "wires": wires, "cert_nodes": parsed_nodes}
+        checker = ComparatorNetworkChecker()
+        ccase = ComparatorCase(
+            race_id="O02",
+            case_id=case_id,
+            width=spec["width"],
+            top_k=spec["top_k"],
+            max_comparators=spec["max_comparators"],
+            mode="topk",
+        )
+        res = checker.verify_case(ccase, {"wires": wires, "certificate": nested_nodes[-1]})
+        ok = res.valid
+        cost = res.cost if res.cost is not None else len(wires)
+        err = res.error
+
+        def _pairs_lit(ps: list[list[int]]) -> str:
+            return "[" + ", ".join(f"({a}, {b})" for a, b in ps) + "]"
+
+        lean_lines: list[str] = [
+            "import RaceToZero.O02TopK",
+            "open RaceToZero.Families.ComparatorNetwork",
+            "private theorem sm_ok (l r : TopKCert) (k : Nat) (mw : List (Nat × Nat))",
+            "    (hk : k ≤ l.width + r.width) (hk1 : l.outK = min k l.width) (hk2 : r.outK = min k r.width)",
+            "    (hl : l.check = true) (hr : r.check = true)",
+            "    (hmw : mw.all (validWire (l.outK + r.outK)) = true)",
+            "    (hm : checkMergeTopK01 l.outK r.outK (min k (l.width + r.width)) mw = true) :",
+            "    (TopKCert.splitMerge l r k mw).check = true := by",
+            "  simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]",
+            "  exact ⟨⟨⟨⟨⟨⟨hk, hk1⟩, hk2⟩, hl⟩, hr⟩, hmw⟩, hm⟩",
+        ]
+        # Track node width & outK for compositional lemma generation
+        widths: list[int] = []
+        out_ks: list[int] = []
+        for idx, nd in enumerate(parsed_nodes):
+            if nd["kind"] == "leaf":
+                widths.append(nd["width"])
+                out_ks.append(min(nd["k"], nd["width"]))
+                lean_lines.append(
+                    f"def node{idx} : TopKCert := .leaf {nd['width']} {nd['k']} {_pairs_lit(nd['wires'])}"
+                )
+                if ok:
+                    lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
+            elif nd["kind"] == "extract_max":
+                widths.append(nd["width"])
+                out_ks.append(min(nd["k"], nd["width"]))
+                lean_lines.append(f"def node{idx} : TopKCert := .extractMax {nd['width']} {nd['k']}")
+                if ok:
+                    lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
+            else:
+                li, ri = nd["left"], nd["right"]
+                w_tot = widths[li] + widths[ri]
+                ok_tot = min(nd["k"], w_tot)
+                widths.append(w_tot)
+                out_ks.append(ok_tot)
+                k1, k2 = out_ks[li], out_ks[ri]
+                lean_lines.append(f"def mw{idx} : List (Nat × Nat) := {_pairs_lit(nd['merge_wires'])}")
+                lean_lines.append(f"def node{idx} : TopKCert := .splitMerge node{li} node{ri} {nd['k']} mw{idx}")
+                if ok:
+                    lean_lines.append(f"theorem mw{idx}_val : mw{idx}.all (validWire {k1 + k2}) = true := by decide")
+                    lean_lines.append("set_option maxRecDepth 4096 in")
+                    lean_lines.append(f"theorem mw{idx}_chk : checkMergeTopK01 {k1} {k2} {ok_tot} mw{idx} = true := by decide")
+                    lean_lines.append(
+                        f"theorem node{idx}_ok : node{idx}.check = true :="
+                    )
+                    lean_lines.append(
+                        f"  sm_ok node{li} node{ri} {nd['k']} mw{idx} (by decide) rfl rfl node{li}_ok node{ri}_ok mw{idx}_val mw{idx}_chk"
+                    )
+
+        root_idx = len(parsed_nodes) - 1
+        lean_lines.append(f"def replayNet : List (Nat × Nat) := {_pairs_lit(wires)}")
+        if ok:
+            lean_lines.append("set_option maxRecDepth 8192 in")
+            lean_lines.append(f"theorem replay_flat_eq : node{root_idx}.flatten = replayNet := by decide")
+            lean_lines.append("set_option maxRecDepth 8192 in")
+            lean_lines.append(f"theorem replay_len_eq : replayNet.length = {cost} := by decide")
+            lean_lines.append(
+                f"theorem replay_check : RaceToZero.O02TopK.checkO02Case {spec['lean_spec']} replayNet node{root_idx} {cost} = true := by"
+            )
+            lean_lines.append("  simp only [RaceToZero.O02TopK.checkO02Case, checkTopKCert, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]")
+            lean_lines.append(f"  exact ⟨⟨⟨⟨⟨rfl, rfl⟩, replay_flat_eq⟩, replay_len_eq⟩, by rw [replay_len_eq]; decide⟩, node{root_idx}_ok⟩")
+        else:
+            lean_lines.append("set_option maxRecDepth 8192 in")
+            lean_lines.append(
+                f"theorem replay_check : RaceToZero.O02TopK.checkO02Case {spec['lean_spec']} replayNet node{root_idx} {cost} = false := by decide"
+            )
+        lean_lines.append("#print axioms replay_check")
+        lean_lines.append("#print axioms RaceToZero.O02TopK.checkO02Case_sound")
+        lean_lines.append("")
+        snippet = "\n".join(lean_lines)
+        return canonical, ok, cost, err, snippet, [
+            "replay_check",
+            "RaceToZero.O02TopK.checkO02Case_sound",
         ]
 
     raise ValidationError(f"Unsupported race_id: {race_id!r}.")

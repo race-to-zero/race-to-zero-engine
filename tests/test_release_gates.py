@@ -922,18 +922,33 @@ class TestSecurityReleaseGates(unittest.TestCase):
             },
         )
         self.assertEqual(audit["independent_human_security_approvals"], 0)
+        self.assertEqual(audit["governance_mode"], "bootstrap_founder_governed")
+        self.assertEqual(audit["target_governance_mode"], "established_decentralised")
+        self.assertIsNotNone(audit["prerequisite_pillars"])
+        self.assertIsNotNone(audit["established_decentralised_graduation_criteria"])
         for stage in STAGES:
             self.assertEqual(audit["stages"][stage]["decision"], "BLOCKED", stage)
+        self.assertIn(
+            "two_independent_human_reviewers",
+            audit["stages"]["stage_2_competitive_race"]["deferred_organisational_prerequisites"],
+        )
+        self.assertEqual(
+            audit["stages"]["stage_2_competitive_race"]["independent_human_security_approvals"],
+            0,
+        )
+        self.assertFalse(
+            audit["stages"]["stage_2_competitive_race"]["independent_human_security_approval_verified"]
+        )
 
         # Stage 0 founder-only readiness reporting (§10) and Stage 0–4 classifications (§11).
         eng_root = Path(__file__).resolve().parent.parent
         dist_dir = eng_root.parent / "race-to-zero.github.io" / "dist"
-        handoff_root = eng_root.parent.parent
+        helpers_root = eng_root / "security" / "helpers"
         expected_unavailable: list[str] = []
         if not dist_dir.is_dir():
             expected_unavailable.extend(["verify_dist_clean", "zero_practice_routes", "helpers_byte_identical"])
         elif not all(
-            (handoff_root / h).is_file() and (dist_dir / h).is_file()
+            (helpers_root / h).is_file() and (dist_dir / h).is_file()
             for h in ("join.txt", "join.sh")
         ):
             expected_unavailable.append("helpers_byte_identical")
@@ -1072,11 +1087,20 @@ class TestSecurityReleaseGates(unittest.TestCase):
         web_root = eng_src.parent / "race-to-zero.github.io"
 
         def _make_temp_eng(td: Path) -> Path:
-            (td / "security").mkdir(parents=True)
+            (td / "security" / "helpers").mkdir(parents=True)
             (td / "snapshots" / "public").mkdir(parents=True)
             (td / ".github" / "workflows").mkdir(parents=True)
-            for rel in ("security/reviewers.json", "security/approval_policy.json", "security/capabilities.json", "snapshots/public/snapshot.json"):
-                shutil.copy2(eng_src / rel, td / rel)
+            for rel in (
+                "security/reviewers.json",
+                "security/approval_policy.json",
+                "security/capabilities.json",
+                "security/helpers/join.txt",
+                "security/helpers/join.sh",
+                "snapshots/public/snapshot.json",
+            ):
+                src = eng_src / rel
+                if src.is_file():
+                    shutil.copy2(src, td / rel)
             return td
 
         # 1. capabilities runtime mismatch
@@ -1145,6 +1169,74 @@ class TestSecurityReleaseGates(unittest.TestCase):
             self.assertFalse(r_sn_miss["readiness_breakdown"]["software_prerequisites_satisfied"])
             self.assertEqual(r_sn_miss["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY UNAVAILABLE EVIDENCE")
             self.assertIn("unavailable_prerequisite:snapshot_paused_and_empty", r_sn_miss["stages"]["stage_0_static_website"]["blockers"])
+
+    def test_progressive_decentralisation_stage12_pillars_and_stage34_locked(self) -> None:
+        base_checks = {
+            k: True
+            for k in STAGE_CHECKS["stage_2_competitive_race"]
+            if k not in {
+                "independent_human_security_approval",
+                "independent_human_reviewer",
+                "two_independent_human_reviewers",
+                "dedicated_non_runner_host_cgroups_v2",
+                "signed_transparency_checkpoint_and_witness",
+            }
+        }
+        base_checks["ephemeral_runner_cpu_isolation_verified"] = True
+        base_checks["founder_challenge_activation_approval"] = True
+
+        # 1. Under bootstrap_founder_governed, Stage 1 & 2 pass with Pillar A+B + founder activation
+        #    while honestly keeping independent_human_security_approvals == 0 and listing deferred Pillar C.
+        ev_boot = {
+            "governance_mode": "bootstrap_founder_governed",
+            "ai_security_review_status": "non_authoritative_separate_from_human_approval",
+            "findings": [],
+            "checks": dict(base_checks),
+            "autonomous_production_promotion_allowed": False,
+        }
+        for st in ("stage_1_public_intake", "stage_2_competitive_race"):
+            res = evaluate_release_gate(st, ev_boot)
+            self.assertEqual(res["decision"], "PASS", f"{st}: {res['blockers']}")
+            self.assertEqual(res["governance_mode"], "bootstrap_founder_governed")
+            self.assertFalse(res["independent_human_security_approval_verified"])
+            self.assertEqual(res["independent_human_security_approvals"], 0)
+            self.assertFalse(res["multi_maintainer_quorum_verified"])
+            self.assertTrue(res["deferred_organisational_prerequisites"])
+
+        # 2. Removing ANY Pillar A/B check or founder activation or ephemeral isolation STILL fails closed.
+        for drop_key in (
+            "lean_axioms_clean",
+            "maturity_level_4_plus",
+            "frozen_baseline_verified",
+            "ephemeral_runner_cpu_isolation_verified",
+        ):
+            bad_ev = copy.deepcopy(ev_boot)
+            bad_ev["checks"][drop_key] = False  # type: ignore[index]
+            bad_res = evaluate_release_gate("stage_2_competitive_race", bad_ev)
+            self.assertEqual(bad_res["decision"], "BLOCKED", f"missing {drop_key} must block")
+
+        no_act = copy.deepcopy(ev_boot)
+        no_act["checks"]["founder_challenge_activation_approval"] = False  # type: ignore[index]
+        no_act["checks"]["founder_launch_approval"] = False  # type: ignore[index]
+        self.assertEqual(
+            evaluate_release_gate("stage_2_competitive_race", no_act)["decision"],
+            "BLOCKED",
+        )
+
+        # 3. Under established_decentralised, the same evidence FAILS CLOSED because Pillar C is mandatory.
+        ev_est = copy.deepcopy(ev_boot)
+        ev_est["governance_mode"] = "established_decentralised"
+        res_est = evaluate_release_gate("stage_2_competitive_race", ev_est)
+        self.assertEqual(res_est["decision"], "BLOCKED")
+        self.assertIn("independent_human_security_approval_required", " ".join(res_est["blockers"]))
+        self.assertEqual(res_est["deferred_organisational_prerequisites"], [])
+
+        # 4. Stage 3 & 4 NEVER defer Pillar C even under bootstrap_founder_governed.
+        for locked_st in ("stage_3_gpu_benchmarking", "stage_4_optimiser_promotion"):
+            ev_lock = copy.deepcopy(ev_boot)
+            res_lock = evaluate_release_gate(locked_st, ev_lock)
+            self.assertEqual(res_lock["decision"], "BLOCKED", locked_st)
+            self.assertEqual(res_lock["deferred_organisational_prerequisites"], [])
 
 
 if __name__ == "__main__":

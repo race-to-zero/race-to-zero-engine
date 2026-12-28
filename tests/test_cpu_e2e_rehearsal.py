@@ -91,7 +91,7 @@ class TestCpuE2ERehearsal(unittest.TestCase):
         with (
             mock.patch.object(cpu_e2e_rehearsal, "WEBSITE_DIST", missing / "dist"),
             mock.patch.object(cpu_e2e_rehearsal, "WEBSITE_PUBLIC", missing / "public"),
-            mock.patch.object(cpu_e2e_rehearsal, "HANDOFF_JOIN_TXT", missing / "join.txt"),
+            mock.patch.object(cpu_e2e_rehearsal, "CANONICAL_JOIN_TXT", missing / "join.txt"),
         ):
             report = cpu_e2e_rehearsal.run_cpu_e2e_rehearsal()
         self.assertTrue(report["passed"], report)

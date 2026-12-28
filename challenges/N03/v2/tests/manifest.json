@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "N03",
+  "version": "v2",
+  "tests": [
+    {
+      "name": "baseline_identity",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 524,
+      "description": "Identity order across all 3 cases (72 + 155 + 297 = 524)."
+    },
+    {
+      "name": "sa_improved",
+      "kind": "positive",
+      "artifact": "../examples/improved_candidate.json",
+      "expected_cost": 208,
+      "description": "SA-discovered permutation (28 + 62 + 118 = 208; -60.3%)."
+    },
+    {
+      "name": "duplicate_row",
+      "kind": "negative",
+      "artifact": "duplicate_row.json",
+      "expected_result": "reject",
+      "description": "Duplicate row index 14 must be rejected."
+    },
+    {
+      "name": "out_of_bounds",
+      "kind": "negative",
+      "artifact": "out_of_bounds.json",
+      "expected_result": "reject",
+      "description": "Row index 16 out of bounds [0, 15] must be rejected."
+    },
+    {
+      "name": "wrong_length",
+      "kind": "negative",
+      "artifact": "wrong_length.json",
+      "expected_result": "reject",
+      "description": "8-row tutorial permutation rejected on 16-row competitive N03-1."
+    },
+    {
+      "name": "missing_row",
+      "kind": "negative",
+      "artifact": "missing_row.json",
+      "expected_result": "reject",
+      "description": "31-row truncated permutation rejected on 32-row N03-2."
+    },
+    {
+      "name": "underreported_cost",
+      "kind": "negative",
+      "artifact": "underreported_cost.json",
+      "expected_result": "reject",
+      "description": "Claimed cost strictly below exact LRU+reordering total must be rejected."
+    }
+  ]
+}

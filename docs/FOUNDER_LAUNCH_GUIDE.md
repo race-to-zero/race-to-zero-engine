@@ -6,8 +6,9 @@
 
 Use this chronological checklist to move Race to Zero through four strictly separate scopes defined in [`security/capabilities.json`](../security/capabilities.json) (`launch_profile: "cpu_first_lean"`) and [`security/release_gates.py`](../security/release_gates.py). Never bundle these approvals together.
 
+- **Governance mode:** **`bootstrap_founder_governed`** (`@Chokyotager`, `39216971`, sole accountable maintainer; `0` independent human security reviewers registered yet). Technical security (**Pillar A**) and scientific verification (**Pillar B**) remain strictly mandatory; multi-org organisational maturity (**Pillar C**: multiple independent human reviewers, external mirrors, third-party C2SP witnesses, dedicated non-runner hosts, succession) is deferred transparently until graduation to **`established_decentralised`** (`3-of-5` steward quorum, never auto-granted from points/volume).
 - **Stage 0** — Initial static website launch (`bootstrap_founder_only`, `sole_founder_dispatch_and_commit`, paused & empty) — **`READY FOR EXPLICIT FOUNDER AUTHORISATION`**
-- **Stage 1–2** — CPU-only public intake & competitive races (`N03` primary, `O02` secondary, `CL-13`/`CL-01`/`CL-19`; **not `M03`** until `gm` legal clearance) — **`BLOCKED`**
+- **Stage 1–2** — CPU-only public intake & competitive races (`N03` primary, `O02` secondary, `CL-13`/`CL-01`/`CL-19`; **not `M03`** until `gm` legal clearance). Under `bootstrap_founder_governed`, Stage 1–2 require ALL Pillar A + Pillar B prerequisites + ephemeral runner `bwrap` isolation (zero secrets, zero untrusted PR checkout) + explicit founder challenge activation; Pillar C organisational items are deferred, never faked — **`BLOCKED`** pending Pillar A/B & activation evidence
 - **Stage 3** — GPU benchmarking (deferred) — **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** (*"GPU benchmarking is planned for a future release."*)
 - **Stage 4** — Autonomous production optimiser promotion (deferred) — **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** (*"Discover and compare new optimisers. Production promotion is currently disabled."*)
 

@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "O02"
+version = "v1"
+title = "Top-k network"
+domain = "general"
+family = "Ordering and compression"
+activation_status = "draft"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).", "Upstream catalogue references pb/cc remain pending_upstream_review (O02 v1 specification is 100% clean-room Apache-2.0 with zero imported external code/data)."]
+
+[spec]
+task = "Prune comparators that cannot affect the first k results across O02-1 (N=16,k=3), O02-2 (N=32,k=5), and O02-3 (N=64,k=8)."
+required_result = "Return the ordered k largest (value, original_index) pairs with ascending original index as deterministic tie-breaker."
+contract_ref = "challenges/contracts/races.json#/races/O02"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+
+[numerical_contract]
+model = "exact_total_order_with_index_tiebreak"
+exact_arithmetic = true
+error_bound = "0 (universal 0-1 principle + compositional soundness over all inputs)"
+requires_backward = false
+required_gradients = []
+notes = "Descending key order; equal keys break to smaller original input index. Every wire satisfies 0 <= i < j < N and places the larger (key, -orig_idx) pair on wire i."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan", "bean", "cbean"]
+rationale = "Bounded declarative JSON comparator networks + compositional TopKCert DAGs verified in pure core Lean 4.14.0 (RaceToZero.O02TopK)."
+
+[cost_metric]
+unit = "Compare-exchanges"
+direction = "minimize"
+timing_only = false
+description = "Strict proved reduction in exact compare-exchange count across O02-1 (N=16,k=3), O02-2 (N=32,k=5), and O02-3 (N=64,k=8)."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.O02TopK"
+unproved_obligations = ["Hardware depth/latency is excluded from compare-exchange work count.", "Global minimum comparator counts for (16,3), (32,5), and (64,8) remain open discovery targets."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.json"
+baseline_spec = "baseline.json"
+incumbent_ref = "examples/improved_candidate.json"
+contract_lean = "contract.lean"
+checker_lean = "checker.lean"
+tests_manifest = "tests/manifest.json"

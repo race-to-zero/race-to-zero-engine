@@ -24,6 +24,16 @@ python3 -m security.release_gates --mode evaluate-release --stage stage_0_static
 python3 -m security.release_rehearsal
 ```
 
+## Progressive Decentralisation (`bootstrap_founder_governed` → `established_decentralised`)
+
+- **`governance_mode: "bootstrap_founder_governed"` (active now):** sole accountable maintainer `@Chokyotager` (`github_user_id: 39216971`, `0` independent human security reviewers registered yet; AI review is never human approval). Residual single-founder trust assumptions are disclosed publicly.
+- **Three-pillar prerequisite separation (`security/approval_policy.json`, `security/release_gates.py`):**
+  - **Pillar A — `technical_security_prerequisites` (MANDATORY in both modes):** formal verification & Lean axiom audit, contract binding & independent cost recomputation, declarative-only submissions (zero contributor code), resource bounds & ephemeral runner `bwrap`/rlimit isolation (CPU-only declarative verification satisfies isolation during bootstrap), zero secrets in verification job & zero untrusted PR checkout, least-privilege verify/publish separation, immutable PR head SHA + candidate digest binding, authenticated receipts & append-only records, deterministic scoring & anti-gaming protections, emergency pause & recovery.
+  - **Pillar B — `scientific_verification_prerequisites` (MANDATORY in both modes):** `maturity_level >= 4`, frozen baseline & reference verified, independent cost checker, negative/boundary tests, clean Lean axioms, clean-room Apache-2.0 or cleared licence provenance, strict improvement vs incumbent.
+  - **Pillar C — `organisational_maturity_prerequisites` (DEFERRED under `bootstrap_founder_governed`, ENFORCED under `established_decentralised`):** `independent_human_security_approval`, `independent_human_reviewer`, `two_independent_human_reviewers`, `dedicated_non_runner_host_cgroups_v2`, third-party C2SP witnesses, independent external mirrors, and founder-disappearance succession infrastructure. Never faked as passed (`independent_human_security_approval_verified: false`, `independent_human_security_approvals: 0`).
+- **`stage_3_gpu_benchmarking` and `stage_4_optimiser_promotion`** remain **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** in both governance modes.
+- **Graduation to `established_decentralised`:** requires explicit steward sign-off meeting all `3-of-5` criteria (`auto_grant_from_points_or_volume: false`).
+
 ## AI Review vs Human Security Approval
 
 - **`ai_security_review`** (e.g., an independent AI review such as `@security`) is surfaced separately as `ai_security_review_status` (`non_authoritative_separate_from_human_approval`) as supporting evidence only.

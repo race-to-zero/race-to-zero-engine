@@ -1,0 +1,3708 @@
+{
+  "api_notes": {
+    "candidate_outcome_signature": "CandidateOutcome(fingerprint, fitness, error, cosine=1.0, feasible=True, trainable=False, mechanism='default', failed=False, fidelity='full', payload=None)",
+    "evolution_space_signature": "EvolutionSpace(seeds, fingerprint_fn, mutate_fn, crossover_fn=None, schedule_mutate_fn=None, mechanism_fn=None, features_fn=None, continuous_get_fn=None, continuous_set_fn=None)",
+    "make_schema_proposer_none_divergence": "DIVERGENCE: cubeans.evolve.optimizers.make_schema_proposer(schema, optimizer=None) bypasses resolve_optimizer(None) and directly instantiates SurrogateMAPElites (2D EHVI + 1-knob neighbors) instead of wrapping PTEMCSurrogateOptimizer via SchemaOptimizerAdapter. Always pass optimizer='pt_emc' explicitly if PT-EMC is desired.",
+    "native_cpp_dispatch_flag": "cubeans/runtime/native.py hardcodes '-std=c++17', which fails against PyTorch 2.16+ headers requiring C++20 (#error C++20 or later compatible compiler is required to use PyTorch); CuBeans warns and falls back to Python custom_op. CXXFLAGS does not override the hardcoded flag in native.py.",
+    "pinned_commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+    "pt_emc_methods": "bind(space, *, seed=20261223) -> EvolutionaryOptimizer; ask() -> Optional[Tuple[Any, str]]; ask_batch(batch_size=4) -> List[Tuple[Any, str]]; tell(candidate, outcome) -> None; stats() -> Dict[str, Any]",
+    "resolve_optimizer_none": "cubeans.evolve.optimizers.resolve_optimizer(None) returns PTEMCSurrogateOptimizer()."
+  },
+  "classification": "private_development_evidence_non_competitive",
+  "experiment_a": {
+    "baseline_gpu_cpu_smoke_checks": {
+      "N03-dev-256": {
+        "baseline_cost_cpu": 440,
+        "baseline_cost_gpu": 440,
+        "discrepancy": 0
+      },
+      "N03-dev-64": {
+        "baseline_cost_cpu": 70,
+        "baseline_cost_gpu": 70,
+        "discrepancy": 0
+      },
+      "O02-dev-16-3": {
+        "baseline_cost_cpu": 63,
+        "baseline_cost_gpu": 63,
+        "discrepancy": 0
+      }
+    },
+    "classification": "private_development_evidence_non_competitive",
+    "compute_capability": "sm_120",
+    "cuda_version": "13.2",
+    "device_name": "NVIDIA GeForce RTX 5070",
+    "experiment": "A_gpu_assisted_algorithmic_discovery",
+    "pt_emc_hyperparameters": {
+      "inner_schedule_steps": 2,
+      "n_replicas": 8,
+      "pool_size": 96,
+      "refit_every": 8,
+      "warmup_evals": 16
+    },
+    "torch_version": "2.16.0+cu132",
+    "workloads": [
+      {
+        "baseline_cost": 70.0,
+        "batch_size": 8,
+        "budget": 256,
+        "honest_winner_by_best_cost": "pt_emc",
+        "honest_winner_by_mean_cost": "pt_emc",
+        "metadata": {
+          "block_size": 8,
+          "cache_cap": 4,
+          "classification": "private_development_fixture_non_competitive",
+          "cols": 64,
+          "reordering_cost_rule": "ceil(moved_rows / block_size) + (1 if moved_rows > 0 else 0)",
+          "rows": 64
+        },
+        "metric_name": "lru_block_transfers_incl_reordering",
+        "pt_emc_beat_all_by_mean": true,
+        "runs": [
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 61,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 3.0393,
+            "evals_per_second": 84.23,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.054,
+              "inner_schedule_evals": 10,
+              "mh_accepts": 183,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 3,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.311,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3517,
+              "pt_swaps": 1544,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.0371,
+                0.0687,
+                0.1273,
+                0.2355,
+                0.4358,
+                0.8068,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "inner_sched": 10,
+              "pt_mut_r0": 3,
+              "pt_mut_r1": 7,
+              "pt_mut_r2": 18,
+              "pt_mut_r3": 21,
+              "pt_mut_r4": 15,
+              "pt_mut_r5": 19,
+              "pt_mut_r6": 20,
+              "pt_mut_r7": 16,
+              "pt_sched_r0": 6,
+              "pt_sched_r1": 7,
+              "pt_xover_r0": 12,
+              "pt_xover_r1": 17,
+              "pt_xover_r2": 13,
+              "pt_xover_r3": 11,
+              "pt_xover_r4": 17,
+              "pt_xover_r5": 13,
+              "pt_xover_r6": 12,
+              "pt_xover_r7": 16,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.039732,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.35794,
+                "eval": 33,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 3.013589,
+                "eval": 254,
+                "tag": "pt_xover_r5"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 21.0,
+            "best_detail_cpu": {
+              "lru_misses": 12,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 21
+            },
+            "best_saving_pct": 70.0,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.169,
+            "evals_per_second": 219.0,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.345,
+                "sched": 0.339,
+                "xover": 0.343
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "mut": 86,
+              "reseed": 5,
+              "sched": 82,
+              "seed": 3,
+              "xover": 80
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036966,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.395756,
+                "eval": 82,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 22.0,
+            "best_detail_cpu": {
+              "lru_misses": 13,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 22
+            },
+            "best_saving_pct": 68.571,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.195,
+            "evals_per_second": 214.22,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036314,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.0964,
+            "evals_per_second": 233.5,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.035265,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.138346,
+                "eval": 28,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 0.309849,
+                "eval": 69,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 62,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 3.0353,
+            "evals_per_second": 84.34,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.1028,
+              "inner_schedule_evals": 12,
+              "mh_accepts": 181,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 4,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.313,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3517,
+              "pt_swaps": 1530,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.0371,
+                0.0687,
+                0.1275,
+                0.2342,
+                0.4369,
+                0.8078,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "inner_sched": 12,
+              "pt_mut_r0": 5,
+              "pt_mut_r1": 8,
+              "pt_mut_r2": 19,
+              "pt_mut_r3": 11,
+              "pt_mut_r4": 18,
+              "pt_mut_r5": 17,
+              "pt_mut_r6": 22,
+              "pt_mut_r7": 19,
+              "pt_sched_r0": 4,
+              "pt_sched_r1": 9,
+              "pt_xover_r0": 10,
+              "pt_xover_r1": 14,
+              "pt_xover_r2": 12,
+              "pt_xover_r3": 21,
+              "pt_xover_r4": 14,
+              "pt_xover_r5": 15,
+              "pt_xover_r6": 10,
+              "pt_xover_r7": 13,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.037727,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 1.422549,
+                "eval": 123,
+                "tag": "pt_mut_r2"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 2.711568,
+                "eval": 228,
+                "tag": "pt_xover_r3"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.1634,
+            "evals_per_second": 220.04,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.339,
+                "sched": 0.363,
+                "xover": 0.344
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "mut": 76,
+              "reseed": 5,
+              "sched": 94,
+              "seed": 3,
+              "xover": 78
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036398,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.945883,
+                "eval": 205,
+                "tag": "mut"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 1.056473,
+                "eval": 230,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 22.0,
+            "best_detail_cpu": {
+              "lru_misses": 13,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 22
+            },
+            "best_saving_pct": 68.571,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.1667,
+            "evals_per_second": 219.42,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036078,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 64,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.0902,
+            "evals_per_second": 234.83,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036178,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.137673,
+                "eval": 32,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 0.476997,
+                "eval": 107,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 64,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 2.9694,
+            "evals_per_second": 86.21,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.1028,
+              "inner_schedule_evals": 12,
+              "mh_accepts": 179,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 3,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.315,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3517,
+              "pt_swaps": 1507,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.0374,
+                0.0686,
+                0.1273,
+                0.2364,
+                0.4346,
+                0.8077,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "inner_sched": 12,
+              "pt_mut_r0": 3,
+              "pt_mut_r1": 6,
+              "pt_mut_r2": 12,
+              "pt_mut_r3": 14,
+              "pt_mut_r4": 16,
+              "pt_mut_r5": 14,
+              "pt_mut_r6": 15,
+              "pt_mut_r7": 16,
+              "pt_sched_r0": 8,
+              "pt_sched_r1": 9,
+              "pt_xover_r0": 8,
+              "pt_xover_r1": 16,
+              "pt_xover_r2": 19,
+              "pt_xover_r3": 18,
+              "pt_xover_r4": 16,
+              "pt_xover_r5": 18,
+              "pt_xover_r6": 17,
+              "pt_xover_r7": 16,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036423,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 1.571408,
+                "eval": 142,
+                "tag": "pt_xover_r5"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 2.25043,
+                "eval": 196,
+                "tag": "pt_mut_r3"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.1494,
+            "evals_per_second": 222.72,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.358,
+                "sched": 0.348,
+                "xover": 0.348
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "mut": 85,
+              "reseed": 5,
+              "sched": 80,
+              "seed": 3,
+              "xover": 83
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.036479,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 21.0,
+                "elapsed_s": 0.358618,
+                "eval": 77,
+                "tag": "sched"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 0.358636,
+                "eval": 80,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 22.0,
+            "best_detail_cpu": {
+              "lru_misses": 13,
+              "moved_rows": 63,
+              "reordering_cost": 9,
+              "total_cost": 22
+            },
+            "best_saving_pct": 68.571,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.1909,
+            "evals_per_second": 214.96,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.035582,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          },
+          {
+            "baseline_cost": 70.0,
+            "batch_size": 8,
+            "best_cost": 20.0,
+            "best_detail_cpu": {
+              "lru_misses": 11,
+              "moved_rows": 62,
+              "reordering_cost": 9,
+              "total_cost": 20
+            },
+            "best_saving_pct": 71.429,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 1.0993,
+            "evals_per_second": 232.88,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 22.0,
+                "elapsed_s": 0.034726,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 20.0,
+                "elapsed_s": 1.099277,
+                "eval": 250,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-64"
+          }
+        ],
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "space_kind": "permutation",
+        "summaries": [
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 70.0,
+            "best_cost_max": 20.0,
+            "best_cost_mean": 20.0,
+            "best_cost_median": 20.0,
+            "best_cost_min": 20.0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "mean_elapsed_seconds": 3.0147,
+            "mean_evals_per_second": 84.93,
+            "mean_saving_pct": 71.429,
+            "optimizer": "pt_emc",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 70.0,
+            "best_cost_max": 21.0,
+            "best_cost_mean": 20.333,
+            "best_cost_median": 20.0,
+            "best_cost_min": 20.0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "mean_elapsed_seconds": 1.1606,
+            "mean_evals_per_second": 220.59,
+            "mean_saving_pct": 70.953,
+            "optimizer": "map_elites",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 70.0,
+            "best_cost_max": 22.0,
+            "best_cost_mean": 22.0,
+            "best_cost_median": 22.0,
+            "best_cost_min": 22.0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "mean_elapsed_seconds": 1.1842,
+            "mean_evals_per_second": 216.2,
+            "mean_saving_pct": 68.571,
+            "optimizer": "random",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 70.0,
+            "best_cost_max": 20.0,
+            "best_cost_mean": 20.0,
+            "best_cost_median": 20.0,
+            "best_cost_min": 20.0,
+            "max_cuda_memory_allocated_bytes": 294400,
+            "mean_elapsed_seconds": 1.0953,
+            "mean_evals_per_second": 233.74,
+            "mean_saving_pct": 71.429,
+            "optimizer": "local_search",
+            "runs": 3
+          }
+        ],
+        "workload": "N03-dev-64"
+      },
+      {
+        "baseline_cost": 440.0,
+        "batch_size": 8,
+        "budget": 256,
+        "honest_winner_by_best_cost": "local_search",
+        "honest_winner_by_mean_cost": "local_search",
+        "metadata": {
+          "block_size": 8,
+          "cache_cap": 8,
+          "classification": "private_development_fixture_non_competitive",
+          "cols": 256,
+          "reordering_cost_rule": "ceil(moved_rows / block_size) + (1 if moved_rows > 0 else 0)",
+          "rows": 256
+        },
+        "metric_name": "lru_block_transfers_incl_reordering",
+        "pt_emc_beat_all_by_mean": false,
+        "runs": [
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 121.0,
+            "best_detail_cpu": {
+              "lru_misses": 88,
+              "moved_rows": 254,
+              "reordering_cost": 33,
+              "total_cost": 121
+            },
+            "best_saving_pct": 72.5,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 7.0029,
+            "evals_per_second": 36.56,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.141,
+              "inner_schedule_evals": 12,
+              "mh_accepts": 196,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 4,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.315,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3746,
+              "pt_swaps": 1541,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.0372,
+                0.0686,
+                0.1272,
+                0.2354,
+                0.4348,
+                0.8074,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "inner_sched": 12,
+              "pt_mut_r0": 2,
+              "pt_mut_r1": 13,
+              "pt_mut_r2": 19,
+              "pt_mut_r3": 20,
+              "pt_mut_r4": 20,
+              "pt_mut_r5": 15,
+              "pt_mut_r6": 16,
+              "pt_mut_r7": 18,
+              "pt_sched_r0": 11,
+              "pt_sched_r1": 6,
+              "pt_xover_r0": 6,
+              "pt_xover_r1": 12,
+              "pt_xover_r2": 12,
+              "pt_xover_r3": 12,
+              "pt_xover_r4": 12,
+              "pt_xover_r5": 17,
+              "pt_xover_r6": 16,
+              "pt_xover_r7": 14,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.151623,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 122.0,
+                "elapsed_s": 0.745038,
+                "eval": 25,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 121.0,
+                "elapsed_s": 3.597123,
+                "eval": 129,
+                "tag": "pt_xover_r0"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 123.0,
+            "best_detail_cpu": {
+              "lru_misses": 90,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 123
+            },
+            "best_saving_pct": 72.045,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.6938,
+            "evals_per_second": 54.54,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.328,
+                "sched": 0.336,
+                "xover": 0.356
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "mut": 64,
+              "reseed": 5,
+              "sched": 83,
+              "seed": 3,
+              "xover": 101
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.14392,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 123.0,
+            "best_detail_cpu": {
+              "lru_misses": 90,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 123
+            },
+            "best_saving_pct": 72.045,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 5.0608,
+            "evals_per_second": 50.58,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.146922,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 118.0,
+            "best_detail_cpu": {
+              "lru_misses": 85,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 118
+            },
+            "best_saving_pct": 73.182,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.5809,
+            "evals_per_second": 55.88,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 0,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.146996,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 122.0,
+                "elapsed_s": 0.856784,
+                "eval": 45,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 121.0,
+                "elapsed_s": 2.442251,
+                "eval": 134,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 119.0,
+                "elapsed_s": 3.303181,
+                "eval": 180,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 118.0,
+                "elapsed_s": 3.593608,
+                "eval": 195,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 122.0,
+            "best_detail_cpu": {
+              "lru_misses": 89,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 122
+            },
+            "best_saving_pct": 72.273,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 7.0718,
+            "evals_per_second": 36.2,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.1005,
+              "inner_schedule_evals": 6,
+              "mh_accepts": 198,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 3,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.308,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3697,
+              "pt_swaps": 1571,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.0371,
+                0.0688,
+                0.1268,
+                0.2352,
+                0.4371,
+                0.8069,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "inner_sched": 6,
+              "pt_mut_r0": 2,
+              "pt_mut_r1": 16,
+              "pt_mut_r2": 20,
+              "pt_mut_r3": 17,
+              "pt_mut_r4": 19,
+              "pt_mut_r5": 15,
+              "pt_mut_r6": 12,
+              "pt_mut_r7": 15,
+              "pt_sched_r0": 13,
+              "pt_sched_r1": 4,
+              "pt_xover_r0": 10,
+              "pt_xover_r1": 11,
+              "pt_xover_r2": 11,
+              "pt_xover_r3": 15,
+              "pt_xover_r4": 13,
+              "pt_xover_r5": 17,
+              "pt_xover_r6": 20,
+              "pt_xover_r7": 17,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.151689,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 122.0,
+                "elapsed_s": 5.711117,
+                "eval": 201,
+                "tag": "pt_xover_r0"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 120.0,
+            "best_detail_cpu": {
+              "lru_misses": 87,
+              "moved_rows": 254,
+              "reordering_cost": 33,
+              "total_cost": 120
+            },
+            "best_saving_pct": 72.727,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.6722,
+            "evals_per_second": 54.79,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.344,
+                "sched": 0.396,
+                "xover": 0.356
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "mut": 63,
+              "reseed": 5,
+              "sched": 114,
+              "seed": 3,
+              "xover": 71
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.143977,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 121.0,
+                "elapsed_s": 1.164234,
+                "eval": 58,
+                "tag": "sched"
+              },
+              {
+                "cost": 120.0,
+                "elapsed_s": 1.306726,
+                "eval": 72,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 120.0,
+            "best_detail_cpu": {
+              "lru_misses": 87,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 120
+            },
+            "best_saving_pct": 72.727,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.8061,
+            "evals_per_second": 53.27,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.14506,
+                "eval": 2,
+                "tag": "seed"
+              },
+              {
+                "cost": 120.0,
+                "elapsed_s": 1.338412,
+                "eval": 68,
+                "tag": "rand"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 119.0,
+            "best_detail_cpu": {
+              "lru_misses": 86,
+              "moved_rows": 256,
+              "reordering_cost": 33,
+              "total_cost": 119
+            },
+            "best_saving_pct": 72.955,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.4496,
+            "evals_per_second": 57.53,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 1,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.145418,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 122.0,
+                "elapsed_s": 0.961358,
+                "eval": 54,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 119.0,
+                "elapsed_s": 1.926862,
+                "eval": 109,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 123.0,
+            "best_detail_cpu": {
+              "lru_misses": 90,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 123
+            },
+            "best_saving_pct": 72.045,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 7.0594,
+            "evals_per_second": 36.26,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": -1.054,
+              "inner_schedule_evals": 4,
+              "mh_accepts": 202,
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 2,
+              "n_replicas": 8,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.301,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 1.3648,
+              "pt_swaps": 1586,
+              "surrogate_active": true,
+              "surrogate_picks": 240,
+              "temps": [
+                0.02,
+                0.037,
+                0.0686,
+                0.1266,
+                0.2362,
+                0.4354,
+                0.808,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "inner_sched": 4,
+              "pt_mut_r0": 5,
+              "pt_mut_r1": 13,
+              "pt_mut_r2": 17,
+              "pt_mut_r3": 19,
+              "pt_mut_r4": 20,
+              "pt_mut_r5": 16,
+              "pt_mut_r6": 20,
+              "pt_mut_r7": 15,
+              "pt_sched_r0": 11,
+              "pt_sched_r1": 5,
+              "pt_xover_r0": 11,
+              "pt_xover_r1": 13,
+              "pt_xover_r2": 14,
+              "pt_xover_r3": 13,
+              "pt_xover_r4": 12,
+              "pt_xover_r5": 16,
+              "pt_xover_r6": 12,
+              "pt_xover_r7": 17,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.148644,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 123.0,
+            "best_detail_cpu": {
+              "lru_misses": 90,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 123
+            },
+            "best_saving_pct": 72.045,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.7081,
+            "evals_per_second": 54.37,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_niches": 5,
+              "n_seen": 256,
+              "operator_means": {
+                "mut": 0.355,
+                "sched": 0.361,
+                "xover": 0.372
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "mut": 70,
+              "reseed": 5,
+              "sched": 85,
+              "seed": 3,
+              "xover": 93
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.146681,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 123.0,
+            "best_detail_cpu": {
+              "lru_misses": 90,
+              "moved_rows": 255,
+              "reordering_cost": 33,
+              "total_cost": 123
+            },
+            "best_saving_pct": 72.045,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.7502,
+            "evals_per_second": 53.89,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "n_failed": 0,
+              "n_seen": 256,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "rand": 253,
+              "seed": 3
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.142708,
+                "eval": 2,
+                "tag": "seed"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          },
+          {
+            "baseline_cost": 440.0,
+            "batch_size": 8,
+            "best_cost": 116.0,
+            "best_detail_cpu": {
+              "lru_misses": 83,
+              "moved_rows": 254,
+              "reordering_cost": 33,
+              "total_cost": 116
+            },
+            "best_saving_pct": 73.636,
+            "budget": 256,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 0,
+            "elapsed_seconds": 4.3883,
+            "evals_per_second": 58.34,
+            "fallback_reason": null,
+            "feasible_count": 256,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "max_cuda_memory_reserved_bytes": 2097152,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 256,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 256,
+            "seed": 2,
+            "tags_seen": {
+              "local_mut": 256
+            },
+            "trajectory": [
+              {
+                "cost": 123.0,
+                "elapsed_s": 0.139868,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 122.0,
+                "elapsed_s": 0.686894,
+                "eval": 35,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 120.0,
+                "elapsed_s": 1.923678,
+                "eval": 107,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 119.0,
+                "elapsed_s": 2.328605,
+                "eval": 132,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 117.0,
+                "elapsed_s": 2.589579,
+                "eval": 145,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 116.0,
+                "elapsed_s": 3.853014,
+                "eval": 218,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 256,
+            "workload": "N03-dev-256"
+          }
+        ],
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "space_kind": "permutation",
+        "summaries": [
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 440.0,
+            "best_cost_max": 123.0,
+            "best_cost_mean": 122.0,
+            "best_cost_median": 122.0,
+            "best_cost_min": 121.0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "mean_elapsed_seconds": 7.0447,
+            "mean_evals_per_second": 36.34,
+            "mean_saving_pct": 72.273,
+            "optimizer": "pt_emc",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 440.0,
+            "best_cost_max": 123.0,
+            "best_cost_mean": 122.0,
+            "best_cost_median": 123.0,
+            "best_cost_min": 120.0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "mean_elapsed_seconds": 4.6914,
+            "mean_evals_per_second": 54.57,
+            "mean_saving_pct": 72.272,
+            "optimizer": "map_elites",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 440.0,
+            "best_cost_max": 123.0,
+            "best_cost_mean": 122.0,
+            "best_cost_median": 123.0,
+            "best_cost_min": 120.0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "mean_elapsed_seconds": 4.8724,
+            "mean_evals_per_second": 52.58,
+            "mean_saving_pct": 72.272,
+            "optimizer": "random",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 440.0,
+            "best_cost_max": 119.0,
+            "best_cost_mean": 117.667,
+            "best_cost_median": 118.0,
+            "best_cost_min": 116.0,
+            "max_cuda_memory_allocated_bytes": 326656,
+            "mean_elapsed_seconds": 4.4729,
+            "mean_evals_per_second": 57.25,
+            "mean_saving_pct": 73.258,
+            "optimizer": "local_search",
+            "runs": 3
+          }
+        ],
+        "workload": "N03-dev-256"
+      },
+      {
+        "baseline_cost": 63.0,
+        "batch_size": 8,
+        "budget": 320,
+        "honest_winner_by_best_cost": "local_search",
+        "honest_winner_by_mean_cost": "local_search",
+        "metadata": {
+          "baseline_algorithm": "batcher_odd_even_mergesort",
+          "baseline_wire_count": 63,
+          "classification": "private_development_fixture_non_competitive",
+          "k": 3,
+          "n": 16,
+          "tie_break": "lower_original_index_first",
+          "verification": "exact_knuth_0_1_principle_all_65536_patterns"
+        },
+        "metric_name": "compare_exchanges",
+        "pt_emc_beat_all_by_mean": false,
+        "runs": [
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 58.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 58
+            },
+            "best_saving_pct": 7.937,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 3.8293,
+            "evals_per_second": 83.57,
+            "fallback_reason": null,
+            "feasible_count": 174,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": 0.0844,
+              "inner_schedule_evals": 10,
+              "mh_accepts": 114,
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 12,
+              "n_replicas": 8,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.23,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 0.6496,
+              "pt_swaps": 1931,
+              "surrogate_active": true,
+              "surrogate_picks": 304,
+              "temps": [
+                0.02,
+                0.0368,
+                0.0688,
+                0.1267,
+                0.2353,
+                0.4354,
+                0.807,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 320,
+            "seed": 0,
+            "tags_seen": {
+              "inner_sched": 10,
+              "pt_mut_r0": 13,
+              "pt_mut_r1": 13,
+              "pt_mut_r2": 20,
+              "pt_mut_r3": 21,
+              "pt_mut_r4": 24,
+              "pt_mut_r5": 24,
+              "pt_mut_r6": 25,
+              "pt_mut_r7": 22,
+              "pt_sched_r0": 4,
+              "pt_sched_r1": 5,
+              "pt_xover_r0": 12,
+              "pt_xover_r1": 22,
+              "pt_xover_r2": 20,
+              "pt_xover_r3": 19,
+              "pt_xover_r4": 16,
+              "pt_xover_r5": 16,
+              "pt_xover_r6": 15,
+              "pt_xover_r7": 18,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.012368,
+                "eval": 6,
+                "tag": "pt_mut_r5"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.210821,
+                "eval": 25,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 2.976993,
+                "eval": 255,
+                "tag": "pt_mut_r6"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 3.077386,
+                "eval": 259,
+                "tag": "pt_mut_r2"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 44.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 44
+            },
+            "best_saving_pct": 30.159,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3886,
+            "evals_per_second": 823.56,
+            "fallback_reason": null,
+            "feasible_count": 61,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 54,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.227,
+                "sched": 0.232,
+                "xover": 0.254
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 320,
+            "seed": 0,
+            "tags_seen": {
+              "mut": 82,
+              "reseed": 7,
+              "sched": 107,
+              "seed": 1,
+              "xover": 123
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.01049,
+                "eval": 5,
+                "tag": "reseed"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.020481,
+                "eval": 13,
+                "tag": "sched"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.031275,
+                "eval": 17,
+                "tag": "sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.041279,
+                "eval": 28,
+                "tag": "mut"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.050773,
+                "eval": 36,
+                "tag": "sched"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.059939,
+                "eval": 42,
+                "tag": "sched"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.067753,
+                "eval": 49,
+                "tag": "mut"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.07785,
+                "eval": 64,
+                "tag": "mut"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.086757,
+                "eval": 66,
+                "tag": "mut"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.095035,
+                "eval": 75,
+                "tag": "sched"
+              },
+              {
+                "cost": 52.0,
+                "elapsed_s": 0.106885,
+                "eval": 88,
+                "tag": "mut"
+              },
+              {
+                "cost": 51.0,
+                "elapsed_s": 0.113999,
+                "eval": 89,
+                "tag": "mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.133285,
+                "eval": 106,
+                "tag": "mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.267721,
+                "eval": 217,
+                "tag": "sched"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.297692,
+                "eval": 244,
+                "tag": "sched"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.305754,
+                "eval": 250,
+                "tag": "sched"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.315733,
+                "eval": 264,
+                "tag": "sched"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.323992,
+                "eval": 267,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 58.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 58
+            },
+            "best_saving_pct": 7.937,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3767,
+            "evals_per_second": 849.58,
+            "fallback_reason": null,
+            "feasible_count": 11,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_seen": 320,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 320,
+            "seed": 0,
+            "tags_seen": {
+              "rand": 319,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.008673,
+                "eval": 5,
+                "tag": "rand"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.055934,
+                "eval": 47,
+                "tag": "rand"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.066516,
+                "eval": 51,
+                "tag": "rand"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.141147,
+                "eval": 113,
+                "tag": "rand"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 35.0,
+            "best_detail_cpu": {
+              "depth": 9,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 35
+            },
+            "best_saving_pct": 44.444,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.2823,
+            "evals_per_second": 1133.52,
+            "fallback_reason": null,
+            "feasible_count": 72,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 320,
+            "seed": 0,
+            "tags_seen": {
+              "local_mut": 320
+            },
+            "trajectory": [
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.008828,
+                "eval": 6,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.027234,
+                "eval": 21,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.036675,
+                "eval": 28,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.044595,
+                "eval": 34,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.044598,
+                "eval": 40,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.061553,
+                "eval": 52,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.078165,
+                "eval": 65,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.087165,
+                "eval": 75,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 51.0,
+                "elapsed_s": 0.094385,
+                "eval": 81,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.102818,
+                "eval": 89,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.109779,
+                "eval": 99,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.124654,
+                "eval": 119,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.131269,
+                "eval": 125,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.139229,
+                "eval": 132,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.145542,
+                "eval": 144,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 43.0,
+                "elapsed_s": 0.159275,
+                "eval": 159,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 42.0,
+                "elapsed_s": 0.178723,
+                "eval": 177,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 41.0,
+                "elapsed_s": 0.186069,
+                "eval": 186,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 40.0,
+                "elapsed_s": 0.220802,
+                "eval": 227,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 39.0,
+                "elapsed_s": 0.232542,
+                "eval": 247,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 38.0,
+                "elapsed_s": 0.244098,
+                "eval": 264,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 37.0,
+                "elapsed_s": 0.261015,
+                "eval": 287,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 35.0,
+                "elapsed_s": 0.267644,
+                "eval": 294,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 56.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 56
+            },
+            "best_saving_pct": 11.111,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 3.7604,
+            "evals_per_second": 85.1,
+            "fallback_reason": null,
+            "feasible_count": 160,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": 0.0322,
+              "inner_schedule_evals": 12,
+              "mh_accepts": 98,
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 8,
+              "n_replicas": 8,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.222,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 0.6707,
+              "pt_swaps": 1945,
+              "surrogate_active": true,
+              "surrogate_picks": 304,
+              "temps": [
+                0.02,
+                0.0365,
+                0.0686,
+                0.127,
+                0.2352,
+                0.4351,
+                0.8076,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 320,
+            "seed": 1,
+            "tags_seen": {
+              "inner_sched": 12,
+              "pt_mut_r0": 9,
+              "pt_mut_r1": 20,
+              "pt_mut_r2": 24,
+              "pt_mut_r3": 24,
+              "pt_mut_r4": 28,
+              "pt_mut_r5": 23,
+              "pt_mut_r6": 25,
+              "pt_mut_r7": 18,
+              "pt_sched_r0": 6,
+              "pt_sched_r1": 2,
+              "pt_xover_r0": 12,
+              "pt_xover_r1": 18,
+              "pt_xover_r2": 16,
+              "pt_xover_r3": 16,
+              "pt_xover_r4": 12,
+              "pt_xover_r5": 17,
+              "pt_xover_r6": 15,
+              "pt_xover_r7": 22,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.664855,
+                "eval": 69,
+                "tag": "pt_mut_r4"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.757547,
+                "eval": 73,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.943792,
+                "eval": 89,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 1.261662,
+                "eval": 120,
+                "tag": "pt_mut_r7"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 1.413842,
+                "eval": 129,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 1.6074,
+                "eval": 150,
+                "tag": "pt_mut_r5"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 39.0,
+            "best_detail_cpu": {
+              "depth": 9,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 39
+            },
+            "best_saving_pct": 38.095,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3748,
+            "evals_per_second": 853.86,
+            "fallback_reason": null,
+            "feasible_count": 96,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 51,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.243,
+                "sched": 0.271,
+                "xover": 0.271
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 320,
+            "seed": 1,
+            "tags_seen": {
+              "mut": 77,
+              "reseed": 7,
+              "sched": 119,
+              "seed": 1,
+              "xover": 116
+            },
+            "trajectory": [
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.010495,
+                "eval": 2,
+                "tag": "reseed"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.018854,
+                "eval": 9,
+                "tag": "sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.028603,
+                "eval": 20,
+                "tag": "sched"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.039722,
+                "eval": 25,
+                "tag": "sched"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.048102,
+                "eval": 38,
+                "tag": "mut"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.057045,
+                "eval": 43,
+                "tag": "sched"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.064788,
+                "eval": 53,
+                "tag": "sched"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.073497,
+                "eval": 59,
+                "tag": "sched"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.080858,
+                "eval": 67,
+                "tag": "mut"
+              },
+              {
+                "cost": 52.0,
+                "elapsed_s": 0.100293,
+                "eval": 82,
+                "tag": "sched"
+              },
+              {
+                "cost": 51.0,
+                "elapsed_s": 0.117873,
+                "eval": 97,
+                "tag": "sched"
+              },
+              {
+                "cost": 50.0,
+                "elapsed_s": 0.126504,
+                "eval": 109,
+                "tag": "mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.134184,
+                "eval": 114,
+                "tag": "mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.190754,
+                "eval": 154,
+                "tag": "sched"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.199822,
+                "eval": 166,
+                "tag": "sched"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.207985,
+                "eval": 170,
+                "tag": "sched"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.215564,
+                "eval": 180,
+                "tag": "sched"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.230481,
+                "eval": 196,
+                "tag": "sched"
+              },
+              {
+                "cost": 43.0,
+                "elapsed_s": 0.279357,
+                "eval": 233,
+                "tag": "sched"
+              },
+              {
+                "cost": 42.0,
+                "elapsed_s": 0.294207,
+                "eval": 250,
+                "tag": "sched"
+              },
+              {
+                "cost": 40.0,
+                "elapsed_s": 0.346754,
+                "eval": 291,
+                "tag": "mut"
+              },
+              {
+                "cost": 39.0,
+                "elapsed_s": 0.358044,
+                "eval": 303,
+                "tag": "mut"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 58.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 58
+            },
+            "best_saving_pct": 7.937,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3707,
+            "evals_per_second": 863.25,
+            "fallback_reason": null,
+            "feasible_count": 19,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_seen": 320,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 320,
+            "seed": 1,
+            "tags_seen": {
+              "rand": 319,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.008862,
+                "eval": 2,
+                "tag": "rand"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.028986,
+                "eval": 19,
+                "tag": "rand"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.037634,
+                "eval": 30,
+                "tag": "rand"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 37.0,
+            "best_detail_cpu": {
+              "depth": 9,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 37
+            },
+            "best_saving_pct": 41.27,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.2897,
+            "evals_per_second": 1104.66,
+            "fallback_reason": null,
+            "feasible_count": 84,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 320,
+            "seed": 1,
+            "tags_seen": {
+              "local_mut": 320
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.009878,
+                "eval": 2,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.018564,
+                "eval": 12,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.028183,
+                "eval": 21,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.036257,
+                "eval": 25,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.045452,
+                "eval": 36,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.062403,
+                "eval": 51,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.062409,
+                "eval": 52,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.078908,
+                "eval": 66,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.095181,
+                "eval": 87,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 52.0,
+                "elapsed_s": 0.102344,
+                "eval": 94,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 51.0,
+                "elapsed_s": 0.110986,
+                "eval": 98,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 50.0,
+                "elapsed_s": 0.110993,
+                "eval": 102,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.117829,
+                "eval": 105,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.132777,
+                "eval": 125,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.154248,
+                "eval": 146,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.176854,
+                "eval": 171,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.183402,
+                "eval": 179,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.197458,
+                "eval": 193,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 43.0,
+                "elapsed_s": 0.210679,
+                "eval": 211,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 42.0,
+                "elapsed_s": 0.216481,
+                "eval": 219,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 41.0,
+                "elapsed_s": 0.229542,
+                "eval": 240,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 40.0,
+                "elapsed_s": 0.235139,
+                "eval": 246,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 39.0,
+                "elapsed_s": 0.247462,
+                "eval": 258,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 38.0,
+                "elapsed_s": 0.272282,
+                "eval": 295,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 37.0,
+                "elapsed_s": 0.289664,
+                "eval": 315,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 55.0,
+            "best_detail_cpu": {
+              "depth": 12,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 55
+            },
+            "best_saving_pct": 12.698,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 3.741,
+            "evals_per_second": 85.54,
+            "fallback_reason": null,
+            "feasible_count": 159,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "pt_emc",
+            "optimizer_stats": {
+              "cma_updates": 0,
+              "cold_energy": 0.2264,
+              "inner_schedule_evals": 16,
+              "mh_accepts": 103,
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 9,
+              "n_replicas": 8,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.227,
+                "sched": 0.6,
+                "xover": 0.5
+              },
+              "optimizer": "pt_emc",
+              "pareto_hv": 0.6815,
+              "pt_swaps": 1926,
+              "surrogate_active": true,
+              "surrogate_picks": 304,
+              "temps": [
+                0.02,
+                0.037,
+                0.0686,
+                0.127,
+                0.2354,
+                0.4345,
+                0.8078,
+                1.5
+              ]
+            },
+            "proposals_evaluated": 320,
+            "seed": 2,
+            "tags_seen": {
+              "inner_sched": 16,
+              "pt_mut_r0": 13,
+              "pt_mut_r1": 20,
+              "pt_mut_r2": 27,
+              "pt_mut_r3": 25,
+              "pt_mut_r4": 26,
+              "pt_mut_r5": 26,
+              "pt_mut_r6": 25,
+              "pt_mut_r7": 29,
+              "pt_sched_r0": 2,
+              "pt_sched_r1": 2,
+              "pt_xover_r0": 8,
+              "pt_xover_r1": 18,
+              "pt_xover_r2": 13,
+              "pt_xover_r3": 15,
+              "pt_xover_r4": 14,
+              "pt_xover_r5": 14,
+              "pt_xover_r6": 15,
+              "pt_xover_r7": 11,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.112722,
+                "eval": 17,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 1.427547,
+                "eval": 129,
+                "tag": "pt_mut_r0"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 1.621216,
+                "eval": 145,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 1.718271,
+                "eval": 153,
+                "tag": "pt_sched_r0"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 1.815377,
+                "eval": 161,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 2.20116,
+                "eval": 193,
+                "tag": "inner_sched"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 2.338621,
+                "eval": 208,
+                "tag": "pt_mut_r7"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 2.68771,
+                "eval": 233,
+                "tag": "inner_sched"
+              }
+            ],
+            "upstream_class": "PTEMCSurrogateOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 43.0,
+            "best_detail_cpu": {
+              "depth": 9,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 43
+            },
+            "best_saving_pct": 31.746,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3849,
+            "evals_per_second": 831.34,
+            "fallback_reason": null,
+            "feasible_count": 80,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "map_elites",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_niches": 50,
+              "n_seen": 320,
+              "operator_means": {
+                "mut": 0.25,
+                "sched": 0.228,
+                "xover": 0.258
+              },
+              "optimizer": "map_elites"
+            },
+            "proposals_evaluated": 320,
+            "seed": 2,
+            "tags_seen": {
+              "mut": 102,
+              "reseed": 7,
+              "sched": 89,
+              "seed": 1,
+              "xover": 121
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.010373,
+                "eval": 2,
+                "tag": "reseed"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.010388,
+                "eval": 4,
+                "tag": "reseed"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.018737,
+                "eval": 10,
+                "tag": "sched"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.03003,
+                "eval": 20,
+                "tag": "mut"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.039716,
+                "eval": 28,
+                "tag": "sched"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.047762,
+                "eval": 36,
+                "tag": "mut"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.05701,
+                "eval": 43,
+                "tag": "sched"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.064861,
+                "eval": 51,
+                "tag": "sched"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.074499,
+                "eval": 61,
+                "tag": "sched"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.092754,
+                "eval": 80,
+                "tag": "sched"
+              },
+              {
+                "cost": 52.0,
+                "elapsed_s": 0.100318,
+                "eval": 87,
+                "tag": "mut"
+              },
+              {
+                "cost": 50.0,
+                "elapsed_s": 0.109368,
+                "eval": 93,
+                "tag": "mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.116512,
+                "eval": 103,
+                "tag": "mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.207132,
+                "eval": 168,
+                "tag": "mut"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.215451,
+                "eval": 176,
+                "tag": "mut"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.225105,
+                "eval": 184,
+                "tag": "mut"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.300345,
+                "eval": 243,
+                "tag": "sched"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.309183,
+                "eval": 251,
+                "tag": "sched"
+              },
+              {
+                "cost": 43.0,
+                "elapsed_s": 0.362947,
+                "eval": 301,
+                "tag": "sched"
+              }
+            ],
+            "upstream_class": "MAPElitesOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 58.0,
+            "best_detail_cpu": {
+              "depth": 10,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 58
+            },
+            "best_saving_pct": 7.937,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.3801,
+            "evals_per_second": 841.9,
+            "fallback_reason": null,
+            "feasible_count": 39,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "random",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "n_failed": 0,
+              "n_seen": 320,
+              "optimizer": "random"
+            },
+            "proposals_evaluated": 320,
+            "seed": 2,
+            "tags_seen": {
+              "rand": 319,
+              "seed": 1
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.009897,
+                "eval": 2,
+                "tag": "rand"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.00991,
+                "eval": 4,
+                "tag": "rand"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.028975,
+                "eval": 22,
+                "tag": "rand"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.057751,
+                "eval": 44,
+                "tag": "rand"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.313979,
+                "eval": 257,
+                "tag": "rand"
+              }
+            ],
+            "upstream_class": "RandomSearchOptimizer",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          },
+          {
+            "baseline_cost": 63.0,
+            "batch_size": 8,
+            "best_cost": 37.0,
+            "best_detail_cpu": {
+              "depth": 9,
+              "failing_01_patterns": 0,
+              "failure_rate": 0.0,
+              "total_01_patterns": 65536,
+              "valid_top_k": true,
+              "wire_count": 37
+            },
+            "best_saving_pct": 41.27,
+            "budget": 320,
+            "cpu_gpu_discrepancy": 0.0,
+            "cpu_verified": true,
+            "duplicate_key_cases_checked": 250,
+            "elapsed_seconds": 0.2998,
+            "evals_per_second": 1067.22,
+            "fallback_reason": null,
+            "feasible_count": 94,
+            "invalid_count": 0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "max_cuda_memory_reserved_bytes": 4194304,
+            "optimizer": "local_search",
+            "optimizer_stats": {
+              "n_evaluated": 320,
+              "optimizer": "local_search"
+            },
+            "proposals_evaluated": 320,
+            "seed": 2,
+            "tags_seen": {
+              "local_mut": 320
+            },
+            "trajectory": [
+              {
+                "cost": 62.0,
+                "elapsed_s": 0.02895,
+                "eval": 18,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 61.0,
+                "elapsed_s": 0.028957,
+                "eval": 24,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 60.0,
+                "elapsed_s": 0.038658,
+                "eval": 25,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 59.0,
+                "elapsed_s": 0.046805,
+                "eval": 33,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 58.0,
+                "elapsed_s": 0.056301,
+                "eval": 46,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 57.0,
+                "elapsed_s": 0.064144,
+                "eval": 56,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 56.0,
+                "elapsed_s": 0.081074,
+                "eval": 70,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 55.0,
+                "elapsed_s": 0.090353,
+                "eval": 76,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 54.0,
+                "elapsed_s": 0.107135,
+                "eval": 93,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 53.0,
+                "elapsed_s": 0.114687,
+                "eval": 99,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 52.0,
+                "elapsed_s": 0.12338,
+                "eval": 105,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 51.0,
+                "elapsed_s": 0.130648,
+                "eval": 115,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 50.0,
+                "elapsed_s": 0.154702,
+                "eval": 137,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 49.0,
+                "elapsed_s": 0.161782,
+                "eval": 150,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 48.0,
+                "elapsed_s": 0.170063,
+                "eval": 155,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 47.0,
+                "elapsed_s": 0.183661,
+                "eval": 170,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 46.0,
+                "elapsed_s": 0.206317,
+                "eval": 198,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 45.0,
+                "elapsed_s": 0.220274,
+                "eval": 209,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 44.0,
+                "elapsed_s": 0.226756,
+                "eval": 219,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 42.0,
+                "elapsed_s": 0.232997,
+                "eval": 225,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 41.0,
+                "elapsed_s": 0.240357,
+                "eval": 234,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 40.0,
+                "elapsed_s": 0.253415,
+                "eval": 253,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 39.0,
+                "elapsed_s": 0.259104,
+                "eval": 261,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 38.0,
+                "elapsed_s": 0.271611,
+                "eval": 275,
+                "tag": "local_mut"
+              },
+              {
+                "cost": 37.0,
+                "elapsed_s": 0.277289,
+                "eval": 287,
+                "tag": "local_mut"
+              }
+            ],
+            "upstream_class": "RaceToZeroLocalSearchBatched",
+            "valid_count": 320,
+            "workload": "O02-dev-16-3"
+          }
+        ],
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "space_kind": "comparator_network",
+        "summaries": [
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 63.0,
+            "best_cost_max": 58.0,
+            "best_cost_mean": 56.333,
+            "best_cost_median": 56.0,
+            "best_cost_min": 55.0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "mean_elapsed_seconds": 3.7769,
+            "mean_evals_per_second": 84.74,
+            "mean_saving_pct": 10.582,
+            "optimizer": "pt_emc",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 63.0,
+            "best_cost_max": 44.0,
+            "best_cost_mean": 42.0,
+            "best_cost_median": 43.0,
+            "best_cost_min": 39.0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "mean_elapsed_seconds": 0.3828,
+            "mean_evals_per_second": 836.25,
+            "mean_saving_pct": 33.333,
+            "optimizer": "map_elites",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 63.0,
+            "best_cost_max": 58.0,
+            "best_cost_mean": 58.0,
+            "best_cost_median": 58.0,
+            "best_cost_min": 58.0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "mean_elapsed_seconds": 0.3758,
+            "mean_evals_per_second": 851.58,
+            "mean_saving_pct": 7.937,
+            "optimizer": "random",
+            "runs": 3
+          },
+          {
+            "all_cpu_verified": true,
+            "baseline_cost": 63.0,
+            "best_cost_max": 37.0,
+            "best_cost_mean": 36.333,
+            "best_cost_median": 37.0,
+            "best_cost_min": 35.0,
+            "max_cuda_memory_allocated_bytes": 2372608,
+            "mean_elapsed_seconds": 0.2906,
+            "mean_evals_per_second": 1101.8,
+            "mean_saving_pct": 42.328,
+            "optimizer": "local_search",
+            "runs": 3
+          }
+        ],
+        "workload": "O02-dev-16-3"
+      }
+    ]
+  },
+  "experiment_b": {
+    "classification": "private_development_evidence_non_competitive",
+    "elapsed_seconds": 21.048,
+    "experiment": "B_cubeans_hil_kernel_evolution",
+    "result": {
+      "autotune_test": {
+        "arch": "sm_120",
+        "best_ms": 0.02971,
+        "best_q_vec": [
+          2,
+          0,
+          1,
+          2,
+          1,
+          2,
+          2,
+          0,
+          0
+        ],
+        "default_ms": 0.03278,
+        "dtype": "bf16",
+        "elapsed_s": 3.02,
+        "evaluated": 12,
+        "max_cuda_memory_allocated_bytes": 150999040,
+        "note": "verify_strict=False (host Lean 4.14.0 != pinned 4.36.0; bean-lang 0.5.2 != 0.5.3)",
+        "optimizer_passed": "pt_emc",
+        "pareto_len": 3,
+        "regs": 26,
+        "smem_bytes": 0,
+        "spec_id": "norm/rmsnorm_fwd",
+        "speedup": 1.1035,
+        "spill_bytes": 0,
+        "status": "ok",
+        "strategy": "surrogate"
+      },
+      "classification": "private_development_evidence_non_competitive",
+      "compute_capability": [
+        12,
+        0
+      ],
+      "cubeans_file": "/datab/CuBeans/cubeans/__init__.py",
+      "cubeans_version": "0.1.0a1",
+      "cuda_version": "13.2",
+      "device_name": "NVIDIA GeForce RTX 5070",
+      "evolve_bean_kernel_test": {
+        "best_ms": 0.026655999943614006,
+        "best_q_vec": [
+          2,
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          0,
+          0
+        ],
+        "budget": 16,
+        "compile_ms": 1.7613680101931095,
+        "elapsed_s": 0.634,
+        "evals_per_sec": 64.15,
+        "gpu_duty_pct": 12.6,
+        "gpu_wall_s": 0.249,
+        "max_cuda_memory_allocated_bytes": 0,
+        "max_err_aligned": 0.0,
+        "max_err_irregular": 0.0,
+        "max_err_unseen": 0.0,
+        "note": "verify_strict=False; non-competitive dev smoke test only. PyTorch reports 0 B because libcubean_evo_worker.so allocates via CUDA driver API outside PyTorch's caching allocator.",
+        "passed": true,
+        "regs": 27,
+        "sampler": "pt_emc",
+        "schema_dim": 9,
+        "smem_bytes": 0,
+        "spec_path": "/datab/CuBeans/specs/norm/rmsnorm_fwd.bean",
+        "speedup_vs_seed": 1.0,
+        "spill_bytes": 0,
+        "status": "ok",
+        "strict_v1_ok": null,
+        "summary_keys": [
+          "artifacts",
+          "budget",
+          "dims",
+          "dtype",
+          "evals_per_sec",
+          "evolved_best",
+          "exhaustive_global_opt",
+          "gpu_duty_pct",
+          "gpu_wall_s",
+          "matched_random_best",
+          "mode_consts",
+          "out_prefix",
+          "pareto_front",
+          "regime_champions",
+          "sampler",
+          "schema_dim",
+          "seed",
+          "spec_hash",
+          "spec_path",
+          "speedup_vs_matched_random",
+          "speedup_vs_seed",
+          "tier1_evals",
+          "total_space"
+        ],
+        "tier1_evals": 16,
+        "total_space": 34560
+      },
+      "hardware_info": {
+        "arch": "sm_120",
+        "backend": "cuda",
+        "has_nvcc": true,
+        "name": null,
+        "nvcc_path": "/usr/local/cuda/bin/nvcc"
+      },
+      "max_cuda_memory_allocated_bytes": 0,
+      "native_cpp_dispatcher_loaded": false,
+      "python": "3.14.11 | packaged by conda-forge | (main, Dec  9 2026, 01:04:24) [GCC 15.3.0]",
+      "runtime_warnings": [
+        {
+          "category": "RuntimeWarning",
+          "message": "[cubeans] C++ TORCH_LIBRARY dispatcher build failed; falling back to Python custom_op:\nIn file included from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/extension.h:6,\n                 from /datab/CuBeans/cubeans/csrc/cubeans_dispatch.cpp:10:\n/home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/csrc/api/include/torch/all.h:9:2: error: #error C++20 or later compatible compiler is required to use PyTorch.\n    9 | #error C++20 or later compatible compiler is required to use PyTorch.\n      |  ^~~~~\nIn file included from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/csrc/api/include/torch/types.h:4,\n                 from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader_options.h:5,\n                 from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader/base.h:4,\n                 from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader/stateful.h:5,\n                 from /home/hilbert/miniconda3/envs/cubeans/lib/python3.14/site-packag"
+        }
+      ],
+      "torch": "2.16.0+cu132"
+    },
+    "returncode": 0,
+    "stderr_tail": "",
+    "stdout_tail": ""
+  },
+  "generated_at_utc": "2026-12-28T21:36:06.171621+00:00",
+  "host": {
+    "pinned_cubeans_commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "python": "3.14.11 | packaged by conda-forge | (main, Dec  9 2026, 01:04:24) [GCC 15.3.0]"
+  },
+  "official_gpu_benchmark_unlocked": false,
+  "probe": {
+    "bean_kernel_evo_available": false,
+    "cubeans_version": "0.1.0a1",
+    "fallback_reason": null,
+    "kernel_evo_reason": "bean-lang version mismatch (observed='0.5.2', pinned='0.5.3'); Lean version mismatch (observed='4.14.0', pinned='4.36.0')",
+    "nvcc_available": true,
+    "nvcc_path": "/usr/local/cuda/bin/nvcc",
+    "observed_bean_version": "0.5.2",
+    "observed_commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+    "observed_lean_version": "4.14.0",
+    "pinned_bean_version": "0.5.3",
+    "pinned_cubeans_commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+    "pinned_lean_version": "4.36.0",
+    "pt_emc_algorithmic_available": true,
+    "pt_emc_available": true,
+    "sklearn_available": true,
+    "strict_v1_available": false
+  },
+  "schema_version": "rtz-rtx5070-pt-emc-dev-report-v1"
+}

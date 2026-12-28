@@ -137,6 +137,7 @@ def run_experiment(
                 "actual_engine": engine_runs[0].actual_engine,
                 "pt_emc_available": engine_runs[0].pt_emc_available,
                 "fallback_reason": engine_runs[0].fallback_reason,
+                "optimizer_stats_sample": engine_runs[0].optimizer_stats,
                 "runs": len(engine_runs),
                 "negative_results": negative_runs,
                 "proposals_attempted": total_attempts,

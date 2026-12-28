@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "K03",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_uniform64",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 1792
+    },
+    {
+      "name": "improved_tight_tiles",
+      "kind": "positive",
+      "artifact": "../examples/improved_k03_1.json",
+      "expected_cost": 1024
+    },
+    {
+      "name": "bad_empty_cluster_dropped",
+      "kind": "negative",
+      "artifact": "bad_empty_cluster_dropped.json",
+      "expected_result": "reject"
+    }
+  ]
+}

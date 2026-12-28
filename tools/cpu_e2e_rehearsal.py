@@ -39,7 +39,7 @@ WEBSITE_ROOT = REPO_ROOT.parent / "race-to-zero.github.io"
 WEBSITE_DIST = WEBSITE_ROOT / "dist"
 WEBSITE_PUBLIC = WEBSITE_ROOT / "public"
 SNAPSHOT_PUBLIC = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
-HANDOFF_JOIN_TXT = Path("/data/RaceToZero/join.txt")
+CANONICAL_JOIN_TXT = REPO_ROOT / "security" / "helpers" / "join.txt"
 
 CHECK_AXIOMS_SCRIPT = REPO_ROOT / "checkers" / "lean" / "check_axioms.py"
 M03_BASELINE_SBEAN = REPO_ROOT / "challenges" / "M03" / "v1" / "baseline.sbean"
@@ -96,7 +96,7 @@ def _resolve_onboarding_files() -> dict[str, Any]:
     candidates: list[tuple[str, Path]] = [
         ("site_dist", WEBSITE_DIST / "join.txt"),
         ("site_public", WEBSITE_PUBLIC / "join.txt"),
-        ("handoff_dir", HANDOFF_JOIN_TXT),
+        ("canonical_helpers", CANONICAL_JOIN_TXT),
     ]
     found = next(((src, p) for src, p in candidates if p.is_file()), None)
     agent_path = WEBSITE_DIST / "agent.txt" if (WEBSITE_DIST / "agent.txt").is_file() else None

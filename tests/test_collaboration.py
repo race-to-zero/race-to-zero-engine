@@ -958,7 +958,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["schema_version"], "rtz-challenge-coverage-v1")
         self.assertEqual(cov["family_count"], 144)
         self.assertEqual(cov["total_case_count"], 433)
-        self.assertEqual(cov["by_level"], {"0": 137, "1": 6, "2": 0, "3": 1, "4": 0, "5": 0})
+        self.assertEqual(cov["by_level"], {"0": 129, "1": 14, "2": 0, "3": 1, "4": 0, "5": 0})
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
         self.assertEqual(m03["maturity_label"], "FORMALISED")
@@ -969,7 +969,18 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(m03["package_info"]["baseline_sbean_path"], "challenges/M03/v1/baseline.sbean")
         self.assertIn("#@sbean version=1", m03["package_info"]["reference_sbean_text"])
         self.assertEqual(len(m03["package_info"]["example_sbeans"]), 1)
-        self.assertFalse(fam_by_id["Z01"]["package_info"]["has_package"] if "Z01" in fam_by_id else fam_by_id["O02"]["package_info"]["has_package"])
+        self.assertTrue(fam_by_id["O02"]["package_info"]["has_package"])
+        self.assertFalse(fam_by_id["A03"]["package_info"]["has_package"])
+        # Wave 2 governance, submissions repo, and activation matrix summary fields.
+        self.assertEqual(prod["governance_mode"], "bootstrap_founder_governed")
+        self.assertEqual(prod["target_governance_mode"], "established_decentralised")
+        self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/submissions")
+        ams = prod["activation_matrix_summary"]
+        self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
+        self.assertEqual(ams["activated_count"], 0)
+        self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
+        self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
+        self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

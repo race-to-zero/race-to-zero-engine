@@ -454,6 +454,52 @@
         "reconstruct_cmd": { "type": "string", "minLength": 1 }
       }
     },
+    "governance_mode": {
+      "type": "string",
+      "enum": ["bootstrap_founder_governed", "established_decentralised"]
+    },
+    "target_governance_mode": {
+      "type": "string",
+      "const": "established_decentralised"
+    },
+    "submissions_repo_url": {
+      "type": "string",
+      "pattern": "^https://github\\.com/race-to-zero/submissions$"
+    },
+    "activation_matrix_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "activated_count",
+        "reusable_checker_family_count",
+        "catalogue_counts",
+        "operational_breakdown",
+        "licence_breakdown",
+        "source_digests"
+      ],
+      "properties": {
+        "schema_version": { "type": "string", "const": "rtz-activation-matrix-v1" },
+        "activated_count": { "type": "integer", "minimum": 0 },
+        "reusable_checker_family_count": { "type": "integer", "minimum": 0 },
+        "catalogue_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "operational_breakdown": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "licence_breakdown": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "source_digests": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
     "capabilities": {
       "type": "object",
       "additionalProperties": false,
@@ -470,6 +516,11 @@
         "schema_version": { "type": "string", "const": "rtz-capabilities-v1" },
         "effective_utc": { "$ref": "#/$defs/iso_utc" },
         "launch_profile": { "type": "string", "const": "cpu_first_lean" },
+        "governance_mode": {
+          "type": "string",
+          "enum": ["bootstrap_founder_governed", "established_decentralised"]
+        },
+        "target_governance_mode": { "type": "string", "const": "established_decentralised" },
         "gpu_required": { "type": "boolean", "const": false },
         "autonomous_production_promotion_allowed": { "type": "boolean", "const": false },
         "public_notices": {
@@ -2507,6 +2558,21 @@
               },
               "revoked": {
                 "type": "boolean"
+              },
+              "is_tutorial": {
+                "type": "boolean"
+              },
+              "prior_unsuccessful_attempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recent_activity_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "estimated_compute_units": {
+                "type": "integer",
+                "minimum": 1
               }
             }
           }

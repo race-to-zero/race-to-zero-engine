@@ -74,6 +74,8 @@ class TestCapabilities(unittest.TestCase):
         self.assertEqual(validate_capabilities_doc(cfg), [])
         self.assertEqual(cfg["schema_version"], "rtz-capabilities-v1")
         self.assertEqual(cfg["launch_profile"], "cpu_first_lean")
+        self.assertEqual(cfg["governance_mode"], "bootstrap_founder_governed")
+        self.assertEqual(cfg["target_governance_mode"], "established_decentralised")
         self.assertFalse(cfg["gpu_required"])
         self.assertFalse(cfg["autonomous_production_promotion_allowed"])
         self.assertEqual(

@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "M04",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_uniform64",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 16777216
+    },
+    {
+      "name": "improved_adaptive_tiles",
+      "kind": "positive",
+      "artifact": "../examples/improved_m04_1.json",
+      "expected_cost": 10485760
+    },
+    {
+      "name": "bad_underpacked_expert",
+      "kind": "negative",
+      "artifact": "bad_underpacked_expert.json",
+      "expected_result": "reject"
+    }
+  ]
+}

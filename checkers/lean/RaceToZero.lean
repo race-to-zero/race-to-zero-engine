@@ -7,4 +7,11 @@ import RaceToZero.M03
 import RaceToZero.A01Training
 import RaceToZero.ClassicalPilots
 import RaceToZero.ExpansionPilots
+import RaceToZero.Families.PermutationCache
+import RaceToZero.Families.ComparatorNetwork
+import RaceToZero.Families.ArithmeticCircuit
+import RaceToZero.Families.GraphDP
+import RaceToZero.Families.ExactTilingSchedule
+import RaceToZero.N03Competitive
+import RaceToZero.O02TopK
 import RaceToZero.AxiomCheck

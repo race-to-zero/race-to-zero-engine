@@ -1,0 +1,30 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "K03",
+  "version": "v1",
+  "activation_status": "draft",
+  "scope": "tile_plan_only",
+  "cases": [
+    {
+      "case_id": "K03-1",
+      "shape": {
+        "points": 256,
+        "clusters": 4
+      }
+    },
+    {
+      "case_id": "K03-2",
+      "shape": {
+        "points": 2048,
+        "clusters": 16
+      }
+    },
+    {
+      "case_id": "K03-3",
+      "shape": {
+        "points": 8192,
+        "clusters": 64
+      }
+    }
+  ]
+}

@@ -57,6 +57,8 @@ DEFAULT_DISCUSSIONS_CONFIG_PATH = REPO_ROOT / "community" / "discussions.config.
 DEFAULT_CONTINUITY_MANIFEST_PATH = REPO_ROOT / "transparency" / "continuity_manifest.json"
 DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_registry.json"
 DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
+DEFAULT_ACTIVATION_MATRIX_PATH = REPO_ROOT / "challenges" / "activation_matrix.json"
+SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/submissions"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
 MAX_PUBLIC_SNAPSHOT_BYTES = 950 * 1024
@@ -120,6 +122,10 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "expansion_summary",
         "community",
         "continuity",
+        "governance_mode",
+        "target_governance_mode",
+        "submissions_repo_url",
+        "activation_matrix_summary",
         "capabilities",
     }
 )
@@ -949,6 +955,29 @@ def _build_continuity_block(
     }
 
 
+def _build_activation_matrix_summary(
+    *,
+    matrix_path: Path = DEFAULT_ACTIVATION_MATRIX_PATH,
+) -> dict[str, Any]:
+    raw = json.loads(matrix_path.read_text(encoding="utf-8"))
+    entries = raw.get("entries", [])
+    activated_count = sum(
+        1
+        for entry in entries
+        if isinstance(entry, dict)
+        and (entry.get("record_enabled") is True or entry.get("activated_in_production") is True)
+    )
+    return {
+        "schema_version": str(raw["schema_version"]),
+        "activated_count": int(activated_count),
+        "reusable_checker_family_count": len(raw.get("reusable_checker_families", [])),
+        "catalogue_counts": {str(k): int(v) for k, v in raw["catalogue_counts"].items()},
+        "operational_breakdown": {str(k): int(v) for k, v in raw["operational_breakdown"].items()},
+        "licence_breakdown": {str(k): int(v) for k, v in raw["licence_breakdown"].items()},
+        "source_digests": {str(k): str(v) for k, v in raw["source_digests"].items()},
+    }
+
+
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     if set(snapshot.keys()) != EXACT_TOP_KEYS:
         extra = sorted(set(snapshot.keys()) - EXACT_TOP_KEYS)
@@ -972,6 +1001,14 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         )
     if snapshot["intake_paused"] is not True:
         raise RuntimeError("Pilot snapshot must keep intake_paused=True")
+    if snapshot["governance_mode"] not in ("bootstrap_founder_governed", "established_decentralised"):
+        raise RuntimeError(f"Invalid governance_mode: {snapshot['governance_mode']!r}")
+    if snapshot["target_governance_mode"] != "established_decentralised":
+        raise RuntimeError(f"Invalid target_governance_mode: {snapshot['target_governance_mode']!r}")
+    if snapshot["submissions_repo_url"] != SUBMISSIONS_REPO_URL:
+        raise RuntimeError(f"Unexpected submissions_repo_url: {snapshot['submissions_repo_url']!r}")
+    if snapshot["activation_matrix_summary"]["activated_count"] != 0:
+        raise RuntimeError("Activation matrix summary must report 0 activated entries while paused")
     if expected_mode == "production":
         counts = snapshot["counts"]
         if counts["open_races"] != 0 or counts["timing_only_races"] != 0:
@@ -1019,6 +1056,7 @@ def build_production_snapshot(
         if expansion_summary is not None
         else _build_expansion_artifacts()[0]
     )
+    activation_matrix_summary = _build_activation_matrix_summary()
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     open_races: list[dict[str, Any]] = []
@@ -1030,7 +1068,8 @@ def build_production_snapshot(
         "intake_status_message": (
             "Public competitive intake is paused while checkers, baselines, and "
             "isolated hardware reviews are completed. Browse all 144 draft challenges "
-            "and plain-text agent.txt briefs without signing in."
+            "and plain-text agent.txt briefs without signing in; future public "
+            "submissions use PRs to race-to-zero/submissions."
         ),
         "counts": _compute_counts(families, tutorials, open_races),
         "tutorials": tutorials,
@@ -1074,6 +1113,10 @@ def build_production_snapshot(
         "expansion_summary": exp_summary,
         "community": _build_community_block(),
         "continuity": _build_continuity_block(),
+        "governance_mode": str(capabilities_doc["governance_mode"]),
+        "target_governance_mode": str(capabilities_doc["target_governance_mode"]),
+        "submissions_repo_url": SUBMISSIONS_REPO_URL,
+        "activation_matrix_summary": activation_matrix_summary,
         "capabilities": capabilities_doc,
     }
     _enforce_publication_licence_gate(reg, open_races)
@@ -1113,6 +1156,7 @@ def build_dev_fixtures_snapshot(
         if expansion_summary is not None
         else _build_expansion_artifacts()[0]
     )
+    activation_matrix_summary = _build_activation_matrix_summary()
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     fam_by_id = {f["id"]: f for f in families}
@@ -1288,6 +1332,10 @@ def build_dev_fixtures_snapshot(
         "expansion_summary": exp_summary,
         "community": _build_community_block(),
         "continuity": _build_continuity_block(),
+        "governance_mode": str(capabilities_doc["governance_mode"]),
+        "target_governance_mode": str(capabilities_doc["target_governance_mode"]),
+        "submissions_repo_url": SUBMISSIONS_REPO_URL,
+        "activation_matrix_summary": activation_matrix_summary,
         "capabilities": capabilities_doc,
     }
     _attach_task_index(snapshot)

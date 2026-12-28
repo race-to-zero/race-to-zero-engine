@@ -5,8 +5,14 @@
 Security invariants:
 - Emits and verifies canonical `rtz-agent-instruction-manifest-v1` documents
   matching `challenges/schemas/agent-instruction-manifest.schema.json`.
-- Protects onboarding instructions (`CANONICAL_PROMPT_SENTENCE`, i.e.
-  `Read https://racetozero.dev/ and follow it.`).
+- Protects onboarding instructions:
+  - Primary discovery-first prompt: `PRIMARY_AGENT_PROMPT_SENTENCE`
+    (`Read https://racetozero.dev/agent.txt and follow it.`)
+  - Legacy root prompt (retained for existing signed manifests and tests):
+    `LEGACY_ROOT_PROMPT_SENTENCE` / `CANONICAL_PROMPT_SENTENCE`
+    (`Read https://racetozero.dev/ and follow it.`)
+  - Pure 7-bit printable ASCII discovery helpers: `security/helpers/{join.txt,join.sh}`
+  - Public PR-based submissions repository: `https://github.com/race-to-zero/submissions`
 - Default permitted capabilities are strictly `("read_only", "text_only")`.
   Optional `"local_validation_only"` is permitted within schema bounds.
 - Any manifest requesting forbidden web capabilities is rejected immediately.
@@ -45,6 +51,14 @@ from transparency.signing import (
 )
 
 INSTRUCTION_MANIFEST_VERSION = "rtz-agent-instruction-manifest-v1"
+PRIMARY_AGENT_TXT_URL = f"{CANONICAL_SITE_ORIGIN}agent.txt"
+PRIMARY_AGENT_PROMPT_SENTENCE = f"Read {PRIMARY_AGENT_TXT_URL} and follow it."
+LEGACY_ROOT_PROMPT_SENTENCE = CANONICAL_PROMPT_SENTENCE
+SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/submissions"
+CANONICAL_HELPER_PATHS: tuple[str, str] = (
+    "security/helpers/join.txt",
+    "security/helpers/join.sh",
+)
 DEFAULT_PERMITTED_CAPABILITIES: tuple[str, ...] = ("read_only", "text_only")
 ALLOWED_PERMITTED_CAPABILITIES: frozenset[str] = frozenset({
     "read_only",

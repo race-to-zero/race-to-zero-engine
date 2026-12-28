@@ -1,0 +1,25 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "G02",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_bellman_ford",
+      "kind": "positive",
+      "artifact": "../baseline.json",
+      "expected_cost": 40
+    },
+    {
+      "name": "improved_locality_pass",
+      "kind": "positive",
+      "artifact": "../examples/improved_g02_1.json",
+      "expected_cost": 4
+    },
+    {
+      "name": "bad_incomplete_relax",
+      "kind": "negative",
+      "artifact": "bad_incomplete_relax.json",
+      "expected_result": "reject"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "M04",
+  "version": "v1",
+  "activation_status": "draft",
+  "scope": "tile_plan_only",
+  "cases": [
+    {
+      "case_id": "M04-1",
+      "shape": {
+        "experts": 4,
+        "rows": 128,
+        "D": 256
+      },
+      "allowed_tile_heights": [
+        16,
+        32,
+        64
+      ],
+      "expert_counts": [
+        50,
+        0,
+        18,
+        60
+      ]
+    },
+    {
+      "case_id": "M04-2",
+      "shape": {
+        "experts": 8,
+        "rows": 512,
+        "D": 512
+      }
+    },
+    {
+      "case_id": "M04-3",
+      "shape": {
+        "experts": 16,
+        "rows": 1024,
+        "D": 1024
+      }
+    }
+  ]
+}

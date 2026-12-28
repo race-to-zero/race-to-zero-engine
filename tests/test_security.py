@@ -216,23 +216,38 @@ class TestJoinHelpersIntegrity(unittest.TestCase):
                     validate_join_sh_template(bad)
 
     def test_handoff_and_site_join_helpers(self) -> None:
-        handoff_sh = WORKSPACE_ROOT / "join.sh"
-        handoff_txt = WORKSPACE_ROOT / "join.txt"
+        canonical_sh = REPO_ROOT / "security" / "helpers" / "join.sh"
+        canonical_txt = REPO_ROOT / "security" / "helpers" / "join.txt"
         site_sh = SITE_REPO_ROOT / "public" / "join.sh"
         site_txt = SITE_REPO_ROOT / "public" / "join.txt"
+        legacy_handoff_sh = WORKSPACE_ROOT / "join.sh"
+        legacy_handoff_txt = WORKSPACE_ROOT / "join.txt"
 
         checked_any = False
-        for label, sh_path, txt_path in (
-            ("handoff", handoff_sh, handoff_txt),
-            ("site", site_sh, site_txt),
+        for label, sh_path, txt_path, require_ascii in (
+            ("canonical", canonical_sh, canonical_txt, True),
+            ("site", site_sh, site_txt, True),
+            ("legacy_handoff", legacy_handoff_sh, legacy_handoff_txt, False),
         ):
             if not sh_path.exists():
                 continue
             checked_any = True
-            sh_text = sh_path.read_text(encoding="utf-8")
+            sh_bytes = sh_path.read_bytes()
+            sh_text = sh_bytes.decode("utf-8")
+            if require_ascii:
+                self.assertTrue(
+                    all((32 <= b <= 126) or b == 10 for b in sh_bytes),
+                    f"{label} join.sh must contain pure printable 7-bit ASCII plus LF only",
+                )
             literal = validate_join_sh_template(sh_text)
             if txt_path.exists():
-                txt_text = txt_path.read_text(encoding="utf-8")
+                txt_bytes = txt_path.read_bytes()
+                if require_ascii:
+                    self.assertTrue(
+                        all((32 <= b <= 126) or b == 10 for b in txt_bytes),
+                        f"{label} join.txt must contain pure printable 7-bit ASCII plus LF only",
+                    )
+                txt_text = txt_bytes.decode("utf-8")
                 self.assertEqual(
                     literal,
                     txt_text.rstrip("\n"),
@@ -250,22 +265,23 @@ class TestJoinHelpersIntegrity(unittest.TestCase):
                 self.assertEqual(proc.stderr, "")
                 self.assertEqual(proc.stdout.rstrip("\n"), txt_text.rstrip("\n"))
 
-        if handoff_txt.exists() and site_txt.exists():
+        if canonical_txt.exists() and site_txt.exists():
             self.assertEqual(
                 site_txt.read_bytes(),
-                handoff_txt.read_bytes(),
-                "race-to-zero.github.io/public/join.txt must match /data/RaceToZero/join.txt byte-for-byte",
+                canonical_txt.read_bytes(),
+                "race-to-zero.github.io/public/join.txt must match security/helpers/join.txt byte-for-byte",
             )
-        if handoff_sh.exists() and site_sh.exists():
+        if canonical_sh.exists() and site_sh.exists():
             self.assertEqual(
                 site_sh.read_bytes(),
-                handoff_sh.read_bytes(),
-                "race-to-zero.github.io/public/join.sh must match /data/RaceToZero/join.sh byte-for-byte",
+                canonical_sh.read_bytes(),
+                "race-to-zero.github.io/public/join.sh must match security/helpers/join.sh byte-for-byte",
             )
 
-        # When running inside the full workspace, at least one pair must exist.
-        if (WORKSPACE_ROOT / "AGENTS.md").exists():
-            self.assertTrue(checked_any, "Expected reviewed join.sh to exist in workspace")
+        # Canonical discovery helpers must always exist in open-algorithm-agents.
+        self.assertTrue(canonical_sh.is_file(), "Expected security/helpers/join.sh to exist")
+        self.assertTrue(canonical_txt.is_file(), "Expected security/helpers/join.txt to exist")
+        self.assertTrue(checked_any, "Expected reviewed join.sh to exist in workspace")
 
 
 class TestWorkflowSecurityAudit(unittest.TestCase):

@@ -1,0 +1,75 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "N03"
+version = "v2"
+title = "Sparse matrix times vector (competitive v2)"
+domain = "general"
+family = "Numerical and scientific computing"
+activation_status = "draft"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Pending founder review and activation sign-off under bootstrap_founder_governed (@Chokyotager, 39216971).", "Upstream catalogue references ra/sc remain pending_upstream_review (N03 v2 matrices are 100% clean-room Apache-2.0 with zero imported external code/data)."]
+
+[spec]
+task = "Reorder fixed sparse block rows across N03-1 (64x64), N03-2 (256x256), and N03-3 (1024x1024) to minimise total block transfers including permutation table and output restoration."
+required_result = "Verified bijection on all block rows preserving intra-row block order and restoring exact original output row order."
+contract_ref = "challenges/contracts/races.json#/races/N03"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+related_tutorial = "demo-spmv"
+
+[numerical_contract]
+model = "exact_structural_permutation_lru_and_reordering_cost"
+exact_arithmetic = true
+error_bound = "0 (exact bijection, output restoration equivalence, and exact LRU+reordering transfer count)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 competitive v2 specification. Unlike solved 8-row tutorial demo-spmv (N03 v1), v2 charges permutation-table reads and output-row restoration writes alongside LRU x-block misses across 16, 32, and 64 block-row community-structured sparse matrices."
+
+[resource_budgets]
+max_sbean_bytes = 32768
+max_sbean_lines = 400
+max_nesting_depth = 16
+max_ast_nodes = 2048
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["json_plan"]
+rationale = "Bounded declarative JSON row permutations per registered case (N03-1, N03-2, N03-3), independently verified in pure core Lean 4.14.0 (RaceToZero.N03Competitive)."
+
+[cost_metric]
+unit = "Block transfers including reordering"
+direction = "minimize"
+timing_only = false
+description = "Exact sum of fully-associative LRU x-block misses plus permutation-table and output-restoration block transfers across N03-1, N03-2, and N03-3."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.N03Competitive"
+unproved_obligations = ["Floating-point SpMV arithmetic and wall-clock hardware latency are outside the discrete block-transfer model.", "Global combinatorial optimality on 16!, 32!, and 64! search spaces is open by design."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.json"
+baseline_spec = "baseline.json"
+incumbent_ref = "examples/improved_candidate.json"
+contract_lean = "contract.lean"
+checker_lean = "checker.lean"
+tests_manifest = "tests/manifest.json"

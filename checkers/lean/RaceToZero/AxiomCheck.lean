@@ -5,12 +5,19 @@ import RaceToZero.N03
 import RaceToZero.A01Tutorial
 import RaceToZero.M03
 import RaceToZero.A01Training
+import RaceToZero.Families.PermutationCache
+import RaceToZero.Families.ComparatorNetwork
+import RaceToZero.Families.ArithmeticCircuit
+import RaceToZero.Families.GraphDP
+import RaceToZero.Families.ExactTilingSchedule
+import RaceToZero.N03Competitive
+import RaceToZero.O02TopK
 
 -- Print axioms for every exported soundness and concrete theorem.
 -- `check_axioms.py` fails closed if any axiom outside
 -- {propext, Classical.choice, Quot.sound} appears or if any theorem is missing.
 
--- N03
+-- N03 (tutorial v1)
 #print axioms RaceToZero.N03.isPerm8_sound
 #print axioms RaceToZero.N03.checkN03_sound
 #print axioms RaceToZero.N03.checkN03_full_sound
@@ -56,3 +63,58 @@ import RaceToZero.A01Training
 #print axioms RaceToZero.A01Training.a01_1_baseline_causal_pairs
 #print axioms RaceToZero.A01Training.a01_1_baseline_check
 #print axioms RaceToZero.A01Training.a01_1_reject_missing_tile
+
+-- Reusable Checker Families (5 families)
+#print axioms RaceToZero.Families.PermutationCache.isPermutation_sound
+#print axioms RaceToZero.Families.PermutationCache.lruStep_preserves_wf
+#print axioms RaceToZero.Families.PermutationCache.restoreOrder_perm_eq
+#print axioms RaceToZero.Families.PermutationCache.reorderingCost_identity_zero
+#print axioms RaceToZero.Families.PermutationCache.checkPermCache_sound
+
+#print axioms RaceToZero.Families.ComparatorNetwork.applyNet_map_monotone
+#print axioms RaceToZero.Families.ComparatorNetwork.checkTopK01Exhaustive_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkMergeTopK01_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.extractMaxNet_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.TopKCert.flatten_valid
+#print axioms RaceToZero.Families.ComparatorNetwork.TopKCert.check_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound
+
+#print axioms RaceToZero.Families.ArithmeticCircuit.dot_zipWith_applyOp
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound
+
+#print axioms RaceToZero.Families.GraphDP.checkShortestPathCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkEditScript_sound
+
+#print axioms RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound
+#print axioms RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound
+
+-- N03Competitive (v2)
+#print axioms RaceToZero.N03Competitive.checkCase_sound
+#print axioms RaceToZero.N03Competitive.checkAllCases_sound
+#print axioms RaceToZero.N03Competitive.n03_v2_case1_baseline
+#print axioms RaceToZero.N03Competitive.n03_v2_case2_baseline
+#print axioms RaceToZero.N03Competitive.n03_v2_case3_baseline
+#print axioms RaceToZero.N03Competitive.n03_v2_case1_improved
+#print axioms RaceToZero.N03Competitive.n03_v2_case2_improved
+#print axioms RaceToZero.N03Competitive.n03_v2_case3_improved
+#print axioms RaceToZero.N03Competitive.n03_v2_all_improved
+#print axioms RaceToZero.N03Competitive.n03_v2_strict_improvement
+#print axioms RaceToZero.N03Competitive.n03_v2_rejects_duplicate
+#print axioms RaceToZero.N03Competitive.n03_v2_rejects_oob
+#print axioms RaceToZero.N03Competitive.n03_v2_rejects_wrong_length
+#print axioms RaceToZero.N03Competitive.n03_v2_rejects_underreported_cost
+
+-- O02TopK (v1)
+#print axioms RaceToZero.O02TopK.checkO02Case_sound
+#print axioms RaceToZero.O02TopK.o02_v1_case1_baseline
+#print axioms RaceToZero.O02TopK.o02_v1_case2_baseline
+#print axioms RaceToZero.O02TopK.o02_v1_case3_baseline
+#print axioms RaceToZero.O02TopK.o02_v1_case1_improved
+#print axioms RaceToZero.O02TopK.o02_v1_case2_improved
+#print axioms RaceToZero.O02TopK.o02_v1_case3_improved
+#print axioms RaceToZero.O02TopK.o02_v1_strict_improvement
+#print axioms RaceToZero.O02TopK.o02_v1_case1_duplicate_tiebreak
+#print axioms RaceToZero.O02TopK.o02_v1_rejects_missing_wire
+#print axioms RaceToZero.O02TopK.o02_v1_rejects_swapped_wire
+#print axioms RaceToZero.O02TopK.o02_v1_rejects_oob_wire
+#print axioms RaceToZero.O02TopK.o02_v1_rejects_unsorted_boundary

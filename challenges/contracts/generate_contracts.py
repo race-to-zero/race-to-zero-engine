@@ -331,15 +331,15 @@ CURATED_IO: dict[str, dict[str, Any]] = {
             "values: sequence of N comparable elements with original indices ((N, k) in {(16,3), (32,5), (64,8)})",
         ],
         "required_outputs": [
-            "top_k: ordered k largest (value, original_index) pairs with original index tie-break",
+            "top_k: ordered k largest (value, original_index) pairs with ascending original index tie-break",
         ],
-        "accepted_kinds": ["bean", "cbean"],
-        "accepted_kinds_rationale": "Pure combinational comparator-network family; candidate for future bounded JSON wire-list schema alongside Bean/cbean.",
+        "accepted_kinds": ["json_plan", "bean", "cbean"],
+        "accepted_kinds_rationale": "Pure combinational comparator-network family verified via bounded JSON wire list + compositional TopKCert DAG in RaceToZero.O02TopK.",
         "numerical_contract": {
             "model": "exact_total_order_with_index_tiebreak",
             "exact_arithmetic": True,
-            "error_bound": "0 (universal correctness over all inputs required)",
-            "notes": "Tie-break direction (lower vs higher original index) and wire ordering convention still pending freeze.",
+            "error_bound": "0 (universal 0-1 principle + compositional soundness over all inputs)",
+            "notes": "Clean-room Apache-2.0 contract: descending key order with ascending original index tie-break; every wire satisfies 0 <= i < j < N.",
         },
     },
 }
@@ -414,10 +414,22 @@ def _verification_info(fid: str, *, requires_backward: bool, timing_only: bool, 
             "semantic_verifier_status": "implemented",
             "lean_checker_module": "RaceToZero.N03",
             "unproved_obligations": [
-                "RaceToZero.N03 covers only the 8-row N03-1 (demo-spmv) x-block-read tutorial instance.",
-                "Generalized competitive sparse patterns (64x64, 256x256, 1024x1024) and cache hierarchy parameters are not yet frozen.",
-                "Output-row reordering write costs and static W transfer accounting are not yet included in the Lean checker.",
-                "Optimality of 12 reads for demo-spmv is external exhaustive enumeration (not proved inside Lean).",
+                "RaceToZero.N03 covers the 8-row N03-1 (demo-spmv) tutorial instance; competitive v2 (64x64, 256x256, 1024x1024 with reordering cost) is formalized in RaceToZero.N03Competitive (challenges/N03/v2/).",
+                "Floating-point SpMV arithmetic and wall-clock hardware latency remain separate from modelled block transfers.",
+                "Founder activation review under bootstrap_founder_governed remains pending before opening.",
+            ],
+        }
+
+    if fid == "O02":
+        return {
+            "dimensions": list(VERIFICATION_DIMENSIONS),
+            "applicable_dimensions": applicable,
+            "semantic_verifier_status": "implemented",
+            "lean_checker_module": "RaceToZero.O02TopK",
+            "unproved_obligations": [
+                "Hardware depth and wall-clock latency are excluded from compare-exchange work counts.",
+                "Global minimum comparator counts for (16,3), (32,5), and (64,8) remain open discovery targets.",
+                "Founder activation review under bootstrap_founder_governed remains pending before opening.",
             ],
         }
 

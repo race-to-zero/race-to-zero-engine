@@ -1,0 +1,36 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "A02",
+  "version": "v1",
+  "activation_status": "draft",
+  "scope": "tile_plan_only",
+  "cases": [
+    {
+      "case_id": "A02-1",
+      "shape": {
+        "Hq": 8,
+        "Hkv": 2,
+        "N": 512,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A02-2",
+      "shape": {
+        "Hq": 16,
+        "Hkv": 4,
+        "N": 1024,
+        "D": 128
+      }
+    },
+    {
+      "case_id": "A02-3",
+      "shape": {
+        "Hq": 32,
+        "Hkv": 8,
+        "N": 2048,
+        "D": 128
+      }
+    }
+  ]
+}

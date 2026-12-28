@@ -1,0 +1,20 @@
+{
+  "race_id": "A02",
+  "case_id": "A02-1",
+  "scope": "tile_plan_only",
+  "cost": 524288,
+  "groups": [
+    {
+      "group_id": 0,
+      "actual_rows": 4,
+      "tile_height": 4,
+      "tile_count": 1
+    },
+    {
+      "group_id": 1,
+      "actual_rows": 4,
+      "tile_height": 4,
+      "tile_count": 1
+    }
+  ]
+}
