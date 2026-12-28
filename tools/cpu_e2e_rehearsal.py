@@ -33,6 +33,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WEBSITE_DIST = REPO_ROOT.parent / "race-to-zero.github.io" / "dist"
 WEBSITE_PUBLIC = REPO_ROOT.parent / "race-to-zero.github.io" / "public"
+SNAPSHOT_PUBLIC = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
 HANDOFF_JOIN_TXT = Path("/data/RaceToZero/join.txt")
 
 CHECK_AXIOMS_SCRIPT = REPO_ROOT / "checkers" / "lean" / "check_axioms.py"
@@ -87,24 +88,54 @@ def _loaded_gpu_modules() -> list[str]:
 
 
 def _resolve_onboarding_files() -> dict[str, Any]:
-    candidates = [
-        WEBSITE_DIST / "join.txt",
-        WEBSITE_PUBLIC / "join.txt",
-        HANDOFF_JOIN_TXT,
+    candidates: list[tuple[str, Path]] = [
+        ("site_dist", WEBSITE_DIST / "join.txt"),
+        ("site_public", WEBSITE_PUBLIC / "join.txt"),
+        ("handoff_dir", HANDOFF_JOIN_TXT),
     ]
-    join_path = next((p for p in candidates if p.is_file()), None)
+    found = next(((src, p) for src, p in candidates if p.is_file()), None)
     agent_path = WEBSITE_DIST / "agent.txt" if (WEBSITE_DIST / "agent.txt").is_file() else None
-    if join_path is None:
-        raise FileNotFoundError("Could not locate join.txt in sibling website dist/public or /data/RaceToZero/.")
-    join_bytes = join_path.read_bytes()
-    out: dict[str, Any] = {
-        "join_txt_path": str(join_path),
-        "join_txt_sha256": _sha256_bytes(join_bytes),
-        "join_txt_preview": join_bytes.decode("utf-8").strip().splitlines()[0],
-        "agent_txt_path": str(agent_path) if agent_path is not None else None,
-        "agent_txt_sha256": _sha256_bytes(agent_path.read_bytes()) if agent_path is not None else None,
+    if found is not None:
+        source_label, join_path = found
+        join_bytes = join_path.read_bytes()
+        return {
+            "onboarding_source": source_label,
+            "join_txt_path": str(join_path),
+            "join_txt_sha256": _sha256_bytes(join_bytes),
+            "join_txt_preview": join_bytes.decode("utf-8").strip().splitlines()[0],
+            "agent_txt_path": str(agent_path) if agent_path is not None else None,
+            "agent_txt_sha256": _sha256_bytes(agent_path.read_bytes()) if agent_path is not None else None,
+        }
+
+    # Standalone open-algorithm-agents checkout (e.g. CI lean-verification job):
+    # derive canonical N03 onboarding text deterministically from repo data.
+    source_path = SNAPSHOT_PUBLIC if SNAPSHOT_PUBLIC.is_file() else PROBLEMS_REGISTRY
+    raw_obj = json.loads(source_path.read_text(encoding="utf-8"))
+    tut = next(
+        (t for t in raw_obj.get("tutorials", []) if isinstance(t, dict) and t.get("id") == "demo-spmv"),
+        None,
+    )
+    if tut is None:
+        reg_obj = json.loads(PROBLEMS_REGISTRY.read_text(encoding="utf-8"))
+        tut = next(t for t in reg_obj["tutorials"] if t["id"] == "demo-spmv")
+    rows = tut["block_columns_by_row"]
+    row_spec = " ".join(f"{i}={''.join(str(v) for v in row)}" for i, row in enumerate(rows))
+    fallback_text = (
+        f"Reorder rows 0\u2013{len(rows) - 1} to minimise memory reads.\n"
+        f"{row_spec}\n"
+        "Read each row left to right. Start empty and keep the 3 most recently used "
+        "distinct digits across rows. Count a read when a digit is absent. "
+        "Return only the row numbers, each once. No tools.\n"
+    )
+    fallback_bytes = fallback_text.encode("utf-8")
+    return {
+        "onboarding_source": "repo_snapshot_fallback",
+        "join_txt_path": str(source_path),
+        "join_txt_sha256": _sha256_bytes(fallback_bytes),
+        "join_txt_preview": fallback_text.strip().splitlines()[0],
+        "agent_txt_path": None,
+        "agent_txt_sha256": None,
     }
-    return out
 
 
 def _summarize_contributors(contributors: list[dict[str, Any]]) -> dict[str, Any]:
@@ -214,12 +245,44 @@ def _independent_ledger_subprocess(ledger_path: Path, keyring_path: Path | None)
 
 def _check_website_dist() -> dict[str, Any]:
     if not WEBSITE_DIST.is_dir():
-        return {"checked": False, "reason": "sibling race-to-zero.github.io/dist/ not present"}
+        if not SNAPSHOT_PUBLIC.is_file():
+            return {
+                "checked": False,
+                "site_dist_checked": False,
+                "snapshot_fallback_checked": False,
+                "reason": "neither sibling race-to-zero.github.io/dist/ nor snapshots/public/snapshot.json present",
+            }
+        snap = json.loads(SNAPSHOT_PUBLIC.read_text(encoding="utf-8"))
+        fams = {
+            f["id"]: f
+            for f in snap.get("families", [])
+            if isinstance(f, dict) and f.get("id") in ("N03", "M03")
+        }
+        n03_fam = fams.get("N03", {})
+        m03_fam = fams.get("M03", {})
+        n03_refs = list(n03_fam.get("reference_ids", []))
+        m03_refs = list(m03_fam.get("reference_ids", []))
+        return {
+            "checked": True,
+            "site_dist_checked": False,
+            "snapshot_fallback_checked": True,
+            "snapshot_path": str(SNAPSHOT_PUBLIC),
+            "n03_no_gm_hold": "gm" not in n03_refs,
+            "m03_has_gm_hold": "gm" in m03_refs,
+            "zero_faster_pct": (
+                "% faster" not in json.dumps(n03_fam).lower()
+                and "% faster" not in json.dumps(m03_fam).lower()
+            ),
+        }
     n03_agent = WEBSITE_DIST / "races" / "N03" / "agent.txt"
     m03_agent = WEBSITE_DIST / "races" / "M03" / "agent.txt"
     join_txt = WEBSITE_DIST / "join.txt"
     agent_txt = WEBSITE_DIST / "agent.txt"
-    checks: dict[str, Any] = {"checked": True}
+    checks: dict[str, Any] = {
+        "checked": True,
+        "site_dist_checked": True,
+        "snapshot_fallback_checked": False,
+    }
     for label, path in (
         ("join_txt", join_txt),
         ("agent_txt", agent_txt),

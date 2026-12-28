@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import sys
 import unittest
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -70,6 +71,30 @@ class TestCpuE2ERehearsal(unittest.TestCase):
         self.assertEqual(s16["after_withdraw_A_through_B"]["assist_points"], 0)
         self.assertEqual(s16["after_withdraw_A_through_B"]["repro_points"], 0)
         self.assertFalse(s16["after_withdraw_A_through_B"]["incumbent_active"])
+
+    @unittest.skipUnless(
+        _lean_available() or os.environ.get("RTZ_REQUIRE_LEAN") == "1",
+        "Lean 4.14.0 binary absent on this runner",
+    )
+    def test_standalone_checkout_without_sibling_website_or_handoff(self) -> None:
+        missing = Path("/nonexistent/rtz-ci-absent")
+        with (
+            mock.patch.object(cpu_e2e_rehearsal, "WEBSITE_DIST", missing / "dist"),
+            mock.patch.object(cpu_e2e_rehearsal, "WEBSITE_PUBLIC", missing / "public"),
+            mock.patch.object(cpu_e2e_rehearsal, "HANDOFF_JOIN_TXT", missing / "join.txt"),
+        ):
+            report = cpu_e2e_rehearsal.run_cpu_e2e_rehearsal()
+        self.assertTrue(report["passed"], report)
+        s1 = report["steps"]["1_onboarding_files"]
+        self.assertEqual(s1["onboarding_source"], "repo_snapshot_fallback")
+        self.assertIn("Reorder rows 0\u20137", s1["join_txt_preview"])
+        s14 = report["steps"]["14_website_dist_check"]
+        self.assertTrue(s14["checked"])
+        self.assertFalse(s14["site_dist_checked"])
+        self.assertTrue(s14["snapshot_fallback_checked"])
+        self.assertTrue(s14["n03_no_gm_hold"])
+        self.assertTrue(s14["m03_has_gm_hold"])
+        self.assertTrue(s14["zero_faster_pct"])
 
 
 if __name__ == "__main__":
