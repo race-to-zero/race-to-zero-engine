@@ -297,7 +297,9 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "autonomy-config.schema.json",
         "challenge-coverage.schema.json",
         "challenge-package.schema.json",
+        "classical-backlog.schema.json",
         "dist-manifest.schema.json",
+        "family-aliases.schema.json",
         "federated-operator.schema.json",
         "obean-optimiser.schema.json",
         "optimiser-benchmark.schema.json",
@@ -743,7 +745,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 26",
+            "Schemas validated: 28",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):

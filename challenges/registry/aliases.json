@@ -1,0 +1,245 @@
+{
+  "schema_version": "rtz-family-aliases-v1",
+  "aliases": {
+    "A01": {
+      "display_aliases": [
+        "FlashAttention",
+        "Causal SDPA training",
+        "Scaled dot-product attention (causal)"
+      ],
+      "search_tokens": [
+        "flashattention",
+        "flash attention",
+        "sdpa",
+        "causal attention",
+        "softmax attention",
+        "dq dk dv"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "M01": {
+      "display_aliases": [
+        "Streaming GEMV",
+        "LLM decode GEMV",
+        "Matrix-vector multiply (streaming)"
+      ],
+      "search_tokens": [
+        "gemv",
+        "streaming gemv",
+        "decode",
+        "matvec",
+        "matrix vector"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "M02": {
+      "display_aliases": [
+        "Training GEMM",
+        "Linear projection training",
+        "GEMM forward + dX + dW"
+      ],
+      "search_tokens": [
+        "gemm",
+        "training gemm",
+        "linear backward",
+        "dx dw",
+        "matmul"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "M03": {
+      "display_aliases": [
+        "Fixed ternary GEMV",
+        "Ternary matvec CSE",
+        "Add/sub linear DAG"
+      ],
+      "search_tokens": [
+        "ternary",
+        "ternary gemv",
+        "1-bit",
+        "cse",
+        "signed addition graph"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "N03": {
+      "display_aliases": [
+        "SpMV data movement",
+        "Sparse matrix-vector reordering",
+        "Row-reordered SpMV"
+      ],
+      "search_tokens": [
+        "spmv",
+        "sparse matrix vector",
+        "data movement",
+        "cache reordering",
+        "lru"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "G01": {
+      "display_aliases": [
+        "BFS",
+        "Breadth-first search",
+        "Hop count traversal"
+      ],
+      "search_tokens": [
+        "bfs",
+        "breadth-first search",
+        "breadth first",
+        "hop count",
+        "frontier traversal",
+        "unweighted shortest paths"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Single-source unweighted hop counts only; does not cover weighted or point-to-point routing (CL-01).",
+      "related_classical_ids": [
+        "CL-01",
+        "CL-06"
+      ]
+    },
+    "G02": {
+      "display_aliases": [
+        "Dijkstra",
+        "Nonnegative shortest paths",
+        "Single-source shortest paths (nonnegative)"
+      ],
+      "search_tokens": [
+        "dijkstra",
+        "shortest path",
+        "nonnegative weights",
+        "sssp",
+        "edge relaxation"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Nonnegative edge weights only; separate from signed single-source paths (CL-03) and point-to-point guided routing (CL-01).",
+      "related_classical_ids": [
+        "CL-01",
+        "CL-02",
+        "CL-03"
+      ]
+    },
+    "G08": {
+      "display_aliases": [
+        "Prim",
+        "Kruskal",
+        "Minimum spanning tree",
+        "Minimum spanning forest"
+      ],
+      "search_tokens": [
+        "prim",
+        "kruskal",
+        "boruvka",
+        "mst",
+        "msf",
+        "minimum spanning tree",
+        "minimum spanning forest"
+      ],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "K03": {
+      "display_aliases": [
+        "Lloyd's k-means update",
+        "k-means single iteration"
+      ],
+      "search_tokens": [
+        "k-means",
+        "kmeans",
+        "lloyd",
+        "clustering update",
+        "single iteration"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Partial single Lloyd update only — separate from end-to-end k-means (CL-07), k-means++ seeding (CL-08), and E-Means (CL-10).",
+      "related_classical_ids": [
+        "CL-07",
+        "CL-08",
+        "CL-10"
+      ]
+    },
+    "K05": {
+      "display_aliases": [
+        "Gaussian mixture E-step",
+        "GMM E-step"
+      ],
+      "search_tokens": [
+        "gmm",
+        "gaussian mixture",
+        "e-step",
+        "responsibilities",
+        "diagonal precision"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Partial E-step responsibility update only — separate from full Gaussian mixture EM (CL-09).",
+      "related_classical_ids": [
+        "CL-09"
+      ]
+    },
+    "N05": {
+      "display_aliases": [
+        "FFT butterfly",
+        "Cooley-Tukey butterfly"
+      ],
+      "search_tokens": [
+        "fft",
+        "fft butterfly",
+        "cooley-tukey",
+        "radix-2",
+        "butterfly layout"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Partial rescheduling of an existing radix-2 butterfly graph only — separate from full Fourier transform (CL-31).",
+      "related_classical_ids": [
+        "CL-31"
+      ]
+    },
+    "H04": {
+      "display_aliases": [
+        "Conjugate gradient step",
+        "CG single step"
+      ],
+      "search_tokens": [
+        "conjugate gradient",
+        "cg",
+        "cg step",
+        "krylov",
+        "single iteration"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Partial single CG iteration only — separate from full iterative sparse solve to convergence (CL-34).",
+      "related_classical_ids": [
+        "CL-34"
+      ]
+    },
+    "K04": {
+      "display_aliases": [
+        "PCA covariance",
+        "Covariance matrix"
+      ],
+      "search_tokens": [
+        "pca",
+        "covariance",
+        "covariance matrix",
+        "gram matrix",
+        "pca covariance"
+      ],
+      "scope_label": "partial",
+      "partial_note": "Partial symmetric covariance formation only — separate from full PCA projection (CL-35).",
+      "related_classical_ids": [
+        "CL-35"
+      ]
+    }
+  }
+}

@@ -77,6 +77,25 @@ EXPECTED_THEOREMS: frozenset[str] = frozenset({
     "RaceToZero.A01Training.a01_1_reject_missing_tile",
 })
 
+CLASSICAL_PILOT_THEOREMS: frozenset[str] = frozenset({
+    # CL-01 (route finding)
+    "RaceToZero.ClassicalPilots.cl01_potential_lower_bound",
+    "RaceToZero.ClassicalPilots.cl01_optimal_witness_sound",
+    "RaceToZero.ClassicalPilots.cl01_unreachable_cut_sound",
+    # CL-13 (stable integer sorting)
+    "RaceToZero.ClassicalPilots.orderedPair_refl",
+    "RaceToZero.ClassicalPilots.orderedPair_trans",
+    "RaceToZero.ClassicalPilots.cl13_chain_sorted_stable",
+    # CL-19 (edit distance)
+    "RaceToZero.ClassicalPilots.cl19_empty_match_sound",
+    "RaceToZero.ClassicalPilots.cl19_empty_target_cost",
+    "RaceToZero.ClassicalPilots.cl19_edit_script_cost_bound",
+    "RaceToZero.ClassicalPilots.cl19_match_preserves_head",
+    # CL-07 (k-means deterministic nearest-centre tie-break)
+    "RaceToZero.ClassicalPilots.distSq_nonneg",
+    "RaceToZero.ClassicalPilots.cl07_select_nearest_sound",
+})
+
 _DEPENDS_RE = re.compile(
     r"^'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]\s*$"
 )
@@ -108,7 +127,9 @@ def verify_axioms_output(
     required_theorems: frozenset[str] | set[str] | None = None,
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Validate parsed `#print axioms` output. Returns `(parsed, errors)`."""
-    parsed = parse_axioms_output(text)
+    # Lean 4 wraps long `#print axioms` lists across multiple lines.
+    normalized = re.sub(r",\s*\n\s*", ", ", text)
+    parsed = parse_axioms_output(normalized)
     errors: list[str] = []
 
     if not parsed:
@@ -175,8 +196,46 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    all_used = sorted({ax for axs in parsed.values() for ax in axs})
-    print(f"AXIOM CHECK PASSED: {len(parsed)} theorems verified.")
+    # Also verify ClassicalPilots theorems without modifying AxiomCheck.lean.
+    cp_snippet = "import RaceToZero.ClassicalPilots\n" + "\n".join(
+        f"#print axioms {thm}" for thm in sorted(CLASSICAL_PILOT_THEOREMS)
+    ) + "\n"
+    try:
+        proc_cp = subprocess.run(
+            [lake, "env", "lean", "--stdin"],
+            input=cp_snippet,
+            cwd=lean_dir,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        print("ERROR: lake env lean (ClassicalPilots) timed out after 120s.", file=sys.stderr)
+        return 1
+
+    combined_cp = "\n".join(part for part in (proc_cp.stdout, proc_cp.stderr) if part)
+    if proc_cp.returncode != 0:
+        print(
+            f"ERROR: lake env lean (ClassicalPilots) failed with exit code {proc_cp.returncode}:",
+            file=sys.stderr,
+        )
+        print(combined_cp, file=sys.stderr)
+        return 1
+
+    parsed_cp, errors_cp = verify_axioms_output(combined_cp, CLASSICAL_PILOT_THEOREMS)
+    if errors_cp:
+        print("AXIOM CHECK FAILED (ClassicalPilots):", file=sys.stderr)
+        for err in errors_cp:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    merged = {**parsed, **parsed_cp}
+    all_used = sorted({ax for axs in merged.values() for ax in axs})
+    print(
+        f"AXIOM CHECK PASSED: {len(merged)} theorems verified "
+        f"({len(parsed)} core + {len(parsed_cp)} ClassicalPilots)."
+    )
     print(f"Allowed axioms observed: {all_used}")
     return 0
 

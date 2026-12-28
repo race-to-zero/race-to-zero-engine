@@ -74,6 +74,8 @@ jobs:
           tests/test_sandbox_isolation.py
           tests/test_sbean_interop.py
           tests/test_cross_repo_release_integration.py
+          tests/test_classical_backlog.py
+          tests/test_classical_pilots.py
           -v
 
       - name: Verify public production snapshot integrity (if present)

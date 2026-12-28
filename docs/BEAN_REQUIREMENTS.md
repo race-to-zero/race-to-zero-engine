@@ -33,3 +33,18 @@ Ranked by how many of the **144 proposed Race to Zero catalogue families** each 
 | 13 | **CPU-only / pure-stdlib packaging option for `CuBeans` PT-EMC + MAP-Elites** (no mandatory CUDA/torch import at discovery time) | Allows reproducible CPU-only comparison of PT-EMC vs our 16 reference optimisers (`optimisers/library.py`). Currently `cubeans==0.1.0a1` is `not_installed_cpu_only`. |
 | 14 | **Stable `strict_v1` certificate receipt binding** (canonical input SHA-256 + pinned Bean commit + Lean toolchain + core axiom list) | Simplifies direct cross-verification between `BeanCert.strict_ml_correct` and Race to Zero's independent task-contract Lean checkers. |
 | 15 | **Content-addressed sub-DAG / lemma reuse** (no arbitrary filesystem imports) | Enables larger multi-stage discoveries (`M03-3` 64×128, fused transformers) within Complexity Classes `M`/`L`. |
+
+## Priority 3 — Classical Algorithms `.sbean` / Bean Expressibility Gaps (42 Curated Draft Proposals)
+
+Across the 42 curated classical-algorithm draft proposals (7 areas, `official_race_id: null`; see [`docs/ADR.md`](ADR.md), ADR-020), the following constructs are **not yet expressible cleanly in `.sbean` v1 / `bean-lang==0.5.3`**. Unsupported constructs remain explicit gaps—**never invent proofs, substitute toy stand-ins, or weaken the mathematics to fit Bean.**
+
+| # | Missing Construct / Expressibility Gap | Representative Classical Proposals | Why Current `.sbean` / Bean Blocks It & Honest Impact |
+|---|---|---|---|
+| 16 | **Priority queues / mutable heaps** | Shortest paths, MST, event-driven scheduling, greedy codecs | `.sbean` lacks mutable indexed heap/decrease-key state with provable invariant and exact comparison/swap accounting. |
+| 17 | **Dynamic & irregular graph traversal** | BFS/DFS frontiers, connected components, irregular sparse adjacency | Fixed dense tensor shapes and static loop bounds cannot yet express variable-length frontier queues or data-dependent neighbour degrees cleanly. |
+| 18 | **Arbitrary-length strings crossing machine-word boundaries** | Substring search, edit distance, pattern matching, lexers/parsers | Word-crossing slices, unbounded byte buffers, and streaming boundary state fall outside fixed-shape numeric tensors. |
+| 19 | **Opaque comparator callbacks for comparison sorting** | General sorting, partial ordering, custom-key selection | Higher-order callbacks/function pointers are forbidden in `.sbean` v1 for safety; requires declarative total-order primitives and verified compare-exchange accounting. |
+| 20 | **Exact arbitrary-precision rationals** | Exact geometry, linear/rational solvers, exact simplex/pivoting | Fixed-width integer and real-stub types cannot represent unbounded numerator/denominator rationals with exact bit-cost charges. |
+| 21 | **Variable-length bitstreams** | Huffman coding, LZ77, range / entropy coding | Bit-level append/peek cursors, variable-width prefix codes, and exact round-trip invertibility proofs lack native primitives. |
+| 22 | **BVH / spatial tree ray traversal** | Ray tracing, collision detection, k-d / spatial acceleration | Recursive pointer-based trees and divergent ray-traversal stacks fall outside acyclic fixed-depth DAGs and bounded flat loops. |
+| 23 | **General multi-iteration convergence loops** | Iterative solvers, clustering (e.g., `CL-10` E-Means research item), optimisation loops | Unbounded convergence termination lacks a verified fuel/measure bridge and separate `quality_at_fixed_budget` / `approximate_proved_bound` error-bound contracts. |

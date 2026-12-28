@@ -380,3 +380,25 @@ This document captures the foundational engineering decisions for Race to Zero. 
 - **Consequences:**
   - Untrusted Lean/Bean verification runs cleanly inside disposable cgroups v2 sandboxes without false virtual-memory crashes or host credential exposure.
   - Lossy upstream conversions are caught explicitly and never laundered into exact proved records.
+
+---
+
+## ADR-020: Classical Algorithms Curated Draft Backlog, Searchable Aliases & Separated Evaluation Tracks
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Contributors searching for classic computing problems (shortest paths, sorting, compression, clustering, geometry, ray traversal, string matching) need an honest, discoverable roadmap without mutating the frozen 144-family `challenges/registry/problems.json`, without fabricating official race IDs before specs exist, and without conflating exact work reductions with approximate bounds or heuristic quality curves.
+- **Decision:** Add a curated classical-algorithm draft backlog alongside—never replacing—the verbatim 144-family registry:
+  1. **Preserve verbatim registry:** `challenges/registry/problems.json` (144 families: 100 ML, 44 general computing; 433 cases; 20 collections) stays unchanged byte-for-byte.
+  2. **42 curated draft proposals across 7 areas (`official_race_id: null`):** every proposal carries `official_race_id: null` until formally promoted via `docs/CHALLENGE_AUTHORING.md` (ADR-013). None is active or open for records.
+  3. **Research queue (`CL-10` E-Means):** track **`CL-10` E-Means** explicitly in the research queue, citing **Lu, Tong & Traore**; do not mislabel exploratory clustering heuristics as proved exact reductions.
+  4. **First 4 pilot candidates:** prioritise **`CL-01`**, **`CL-07`**, **`CL-13`**, and **`CL-19`** as the initial classical-draft specification pilots.
+  5. **Searchable aliases with honest partial-task labels:** map everyday algorithm names to existing catalogue families via searchable aliases while explicitly flagging **partial-task** coverage wherever an existing family only models one sub-problem (never imply full equivalence).
+  6. **Four strictly separated evaluation tracks:** never pool or compare scores across tracks:
+     - **`exact_proved_work`** — Lean-proved strict reduction in the frozen integer work metric (only track eligible for classic proved work records).
+     - **`approximate_proved_bound`** — separate versioned race carrying a formally proved error bound.
+     - **`quality_at_fixed_budget`** — empirical solution quality under a frozen evaluation/compute budget (e.g., clustering/meta-heuristics).
+     - **`timing_only`** — matched wall-clock performance with unchanged or unmodelled work.
+  7. **Explicit expressibility gaps & locked gates:** record missing `.sbean`/Bean constructs honestly in [`docs/BEAN_REQUIREMENTS.md`](BEAN_REQUIREMENTS.md) (Priority 3: heaps, irregular graphs, word-crossing strings, comparator callbacks, exact rationals, bitstreams, BVH traversal, general convergence loops). Never invent proofs or weaken mathematics to fit Bean. All draft, release, and autonomy gates stay locked (`Stage 0` `HOLD`, `Stages 1–4` `BLOCK`, all `AUTONOMOUS_*_ENABLED = False`).
+- **Consequences:**
+  - Classic algorithms become searchable and well-scoped while keeping official counts (`144` families, `0` open races), track definitions, and release gates rigorously honest.

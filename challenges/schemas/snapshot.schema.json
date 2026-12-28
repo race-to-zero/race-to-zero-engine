@@ -131,6 +131,90 @@
     },
     "coverage_summary": {
       "$ref": "#/$defs/coverage_summary"
+    },
+    "family_aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "aliases"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "rtz-family-aliases-v1"
+        },
+        "aliases": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "classical_backlog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "title",
+        "proposal_count",
+        "area_count",
+        "pilot_ids",
+        "research_queue_ids",
+        "areas",
+        "proposals"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "rtz-classical-backlog-v1"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposal_count": {
+          "type": "integer",
+          "const": 42
+        },
+        "area_count": {
+          "type": "integer",
+          "const": 7
+        },
+        "pilot_ids": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          }
+        },
+        "research_queue_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "object"
+          }
+        },
+        "proposals": {
+          "type": "array",
+          "minItems": 42,
+          "maxItems": 42,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
     }
   },
   "$defs": {

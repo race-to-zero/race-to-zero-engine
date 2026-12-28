@@ -49,7 +49,10 @@ DEFAULT_REPO_REGISTRY = REPO_ROOT / "challenges" / "registry" / "problems.json"
 DEFAULT_HANDOFF_REGISTRY = Path("/data/RaceToZero/Race-to-Zero-Problems.json")
 DEFAULT_CONTRACTS_PATH = REPO_ROOT / "challenges" / "contracts" / "races.json"
 DEFAULT_COVERAGE_PATH = REPO_ROOT / "challenges" / "coverage" / "matrix.json"
+DEFAULT_ALIASES_PATH = REPO_ROOT / "challenges" / "registry" / "aliases.json"
+DEFAULT_CLASSICAL_BACKLOG_PATH = REPO_ROOT / "challenges" / "classical" / "backlog.json"
 MAX_INLINE_SBEAN_BYTES = 8192
+MAX_SNAPSHOT_BYTES = 1_048_576
 DEFAULT_PROD_LEDGER = REPO_ROOT / "events" / "ledger.jsonl"
 DEFAULT_DEV_LEDGER = REPO_ROOT / "events" / "dev_fixtures.jsonl"
 DEFAULT_PUBLIC_DIR = REPO_ROOT / "snapshots" / "public"
@@ -104,6 +107,8 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "optimiser_discovery",
         "performance_evidence",
         "coverage_summary",
+        "family_aliases",
+        "classical_backlog",
     }
 )
 
@@ -687,6 +692,23 @@ def _compute_counts(
     }
 
 
+def _load_classical_and_aliases(
+    registry: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    from challenges.classical.validator import (
+        load_aliases,
+        load_backlog,
+        validate_aliases,
+        validate_backlog,
+    )
+
+    aliases_doc = load_aliases(DEFAULT_ALIASES_PATH)
+    backlog_doc = load_backlog(DEFAULT_CLASSICAL_BACKLOG_PATH)
+    validate_backlog(backlog_doc, registry=registry)
+    validate_aliases(aliases_doc, registry=registry, backlog=backlog_doc)
+    return aliases_doc, backlog_doc
+
+
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     if set(snapshot.keys()) != EXACT_TOP_KEYS:
         extra = sorted(set(snapshot.keys()) - EXACT_TOP_KEYS)
@@ -743,6 +765,7 @@ def build_production_snapshot(
             "before competitive release gates are approved"
         )
     coverage_summary, coverage_by_id = _load_coverage_matrix()
+    family_aliases, classical_backlog = _load_classical_and_aliases(reg)
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     open_races: list[dict[str, Any]] = []
@@ -793,6 +816,8 @@ def build_production_snapshot(
         "optimiser_discovery": _build_production_optimiser_discovery(),
         "performance_evidence": _build_production_performance_evidence(),
         "coverage_summary": coverage_summary,
+        "family_aliases": family_aliases,
+        "classical_backlog": classical_backlog,
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
@@ -817,6 +842,7 @@ def build_dev_fixtures_snapshot(
 
     replay = replay_events(events)
     coverage_summary, coverage_by_id = _load_coverage_matrix()
+    family_aliases, classical_backlog = _load_classical_and_aliases(reg)
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     fam_by_id = {f["id"]: f for f in families}
@@ -987,6 +1013,8 @@ def build_dev_fixtures_snapshot(
         "optimiser_discovery": _build_dev_optimiser_discovery(),
         "performance_evidence": _build_dev_performance_evidence(),
         "coverage_summary": coverage_summary,
+        "family_aliases": family_aliases,
+        "classical_backlog": classical_backlog,
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="development_only")
@@ -1017,6 +1045,10 @@ def write_snapshot_bundle(snapshot: dict[str, Any], out_dir: Path) -> str:
     encoded = (
         json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False, sort_keys=False) + "\n"
     ).encode("utf-8")
+    if len(encoded) > MAX_SNAPSHOT_BYTES:
+        raise RuntimeError(
+            f"Snapshot exceeds strict 1 MiB cap: {len(encoded)} > {MAX_SNAPSHOT_BYTES} bytes"
+        )
     digest = _sha256_bytes(encoded)
     _write_atomic(out_dir / "snapshot.json", encoded)
     manifest = f"{digest}  snapshot.json\n".encode("utf-8")

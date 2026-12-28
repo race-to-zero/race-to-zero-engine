@@ -15,9 +15,9 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 47,
+    "total_features": 49,
     "by_status": {
-      "implemented": 21,
+      "implemented": 23,
       "independently_tested": 13,
       "simulated": 6,
       "blocked": 6,
@@ -26,16 +26,16 @@
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 30
+      "none": 32
     },
     "by_repo": {
       "race-to-zero.github.io": 11,
-      "open-algorithm-agents": 33,
+      "open-algorithm-agents": 35,
       "both": 3
     },
     "by_category": {
       "website": 10,
-      "challenges": 7,
+      "challenges": 9,
       "verification": 8,
       "transparency_and_comms": 3,
       "search_and_optimisers": 5,
@@ -44,7 +44,7 @@
       "governance_and_launch": 5
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 34,
+      "infrastructure": 36,
       "supplied_example": 4,
       "n/a": 4,
       "novel_discovery_capable": 5
@@ -330,6 +330,43 @@
       "automated_test": "tests/test_challenge_packages.py (verifies Level 0 honesty)",
       "supplied_example_vs_novel": "n/a",
       "notes": "Catalogue prose entries and stub contracts exist; machine-readable specs, .sbean references/baselines, Lean checkers, and strong baselines are not built yet."
+    },
+    {
+      "id": "challenges-classical-backlog-and-aliases",
+      "name": "Curated 42-proposal classical draft backlog & searchable family aliases",
+      "repo": "open-algorithm-agents",
+      "category": "challenges",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "challenges/classical/backlog.json",
+        "challenges/classical/validator.py",
+        "challenges/registry/aliases.json",
+        "challenges/schemas/classical-backlog.schema.json",
+        "challenges/schemas/family-aliases.schema.json",
+        "tests/test_classical_backlog.py"
+      ],
+      "automated_test": "tests/test_classical_backlog.py + tests/test_registry.py (28 schemas) + tests/test_collaboration.py (51/51 OK)",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "42 draft proposals across 7 areas (official_race_id=null, record_enabled=false, dispatch_enabled=false) kept strictly separate from frozen problems.json (144 families / 433 cases). CL-10 E-Means in research queue (pending_objective_agreement, Lu, Tong and Traore provisional interpretation). Embedded in compact snapshots (< 1 MiB)."
+    },
+    {
+      "id": "challenges-classical-4-pilots",
+      "name": "4 classical draft pilot modules (CL-01 route, CL-07 k-means, CL-13 stable sort, CL-19 edit distance)",
+      "repo": "open-algorithm-agents",
+      "category": "challenges",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "challenges/classical/pilots/cl01_route_finding.py",
+        "challenges/classical/pilots/cl07_kmeans.py",
+        "challenges/classical/pilots/cl13_stable_sort.py",
+        "challenges/classical/pilots/cl19_edit_distance.py",
+        "tests/test_classical_pilots.py"
+      ],
+      "automated_test": "tests/test_classical_pilots.py (wired into ci.yml)",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Draft pilot prototypes only; remain publication='draft', official_race_id=null, record_enabled=false, dispatch_enabled=false."
     },
     {
       "id": "verify-sbean-allowlist",
