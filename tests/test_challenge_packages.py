@@ -61,14 +61,17 @@ class TestCoverageMatrix(unittest.TestCase):
         by_id = {e["race_id"]: e for e in doc["families"]}
         self.assertEqual(len(by_id), 144)
         for e in doc["families"]:
-            self.assertEqual(e["activation_status"], "draft")
+            expected_act = "open" if e["race_id"] in ("N03", "O02") else "draft"
+            self.assertEqual(e["activation_status"], expected_act, e["race_id"])
             self.assertEqual(e["maturity_label"], MATURITY_LEVELS[e["maturity_level"]])
             self.assertGreaterEqual(e["maturity_level"], 0)
             self.assertLessEqual(e["maturity_level"], 5)
 
-        # Zero fake promotion: level 2/3 requires real files on disk
+        # Zero fake promotion: non-open families without .sbean refs/baselines stay < Level 2
         for e in doc["families"]:
-            if not (e["reference_sbean_exists"] and e["baseline_exists"]):
+            if e["race_id"] in ("N03", "O02"):
+                self.assertEqual(e["maturity_level"], 4)
+            elif not (e["reference_sbean_exists"] and e["baseline_exists"]):
                 self.assertLess(e["maturity_level"], 2, e["race_id"])
 
         # Domain totals match registry (100 ML, 44 general)

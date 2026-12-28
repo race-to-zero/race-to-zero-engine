@@ -67,7 +67,7 @@ class TestO02TopKV1(unittest.TestCase):
         self.assertTrue(rep["valid"])
         self.assertEqual(rep["race_id"], "O02")
         self.assertEqual(rep["version"], "v1")
-        self.assertEqual(rep["activation_status"], "draft")
+        self.assertEqual(rep["activation_status"], "open")
         self.assertEqual(rep["case_count"], 3)
 
     def test_baseline_and_improved_all_three_cases(self) -> None:

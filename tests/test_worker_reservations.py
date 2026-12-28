@@ -27,8 +27,16 @@ class TestSelectorCompetitiveDefaults(unittest.TestCase):
         snap = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
         idx = w_selector.build_task_index_from_snapshot(snap)
         pol = w_policy.build_default_policy()
-        # Production snapshot has zero open races and 144 drafts -> default MUST return [].
-        self.assertEqual(w_selector.select_tasks(idx, pol, seed=0), [])
+        # Live Stage 2 snapshot opens only clean-room N03 v2 & O02 v1 (never drafts, tutorials, or M03).
+        live_selected = w_selector.select_tasks(idx, pol, seed=0, limit=5)
+        self.assertTrue(live_selected)
+        self.assertTrue({t["race_id"] for t in live_selected}.issubset({"N03", "O02"}))
+
+        # Empty open_races snapshot -> default MUST return [].
+        empty_snap = {**snap, "intake_paused": True, "open_races": []}
+        empty_snap["families"] = [{**f, "publication": "draft", "status": "draft", "record_enabled": False} for f in snap["families"]]
+        empty_idx = w_selector.build_task_index_from_snapshot(empty_snap)
+        self.assertEqual(w_selector.select_tasks(empty_idx, pol, seed=0), [])
 
         # Even if demo-spmv is marked open/learn, competitive selection must exclude it.
         mixed_index = {
@@ -72,8 +80,13 @@ class TestSelectorCompetitiveDefaults(unittest.TestCase):
 
     def test_empty_queue_never_substitutes_n03_tutorial(self) -> None:
         with tempfile.TemporaryDirectory(prefix="rtz_empty_q_") as td:
+            snap = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
+            empty_snap = {**snap, "intake_paused": True, "open_races": []}
+            empty_snap["families"] = [{**f, "publication": "draft", "status": "draft", "record_enabled": False} for f in snap["families"]]
+            empty_path = Path(td) / "empty_snapshot.json"
+            empty_path.write_text(json.dumps(empty_snap), encoding="utf-8")
             rep = w_session.run_discover_session(
-                snapshot_path=SNAPSHOT_PATH,
+                snapshot_path=empty_path,
                 state_dir=td,
                 seed=7,
             )

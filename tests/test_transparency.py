@@ -646,7 +646,7 @@ class TestCLIEndToEnd(unittest.TestCase):
         self.assertEqual(out["merkle_root"], log.EMPTY_TREE_ROOT)
         self.assertTrue(out["empty_tree_root_match"])
         self.assertIn("awaiting founder", out["status"].lower())
-        self.assertEqual(out["keyring_key_count"], 0)
+        self.assertEqual(out["keyring_key_count"], 2)
 
     def test_verify_rtz_000184_with_real_lean4_replay_correction_and_revocation(self) -> None:
         # Store real N03 example plan (cost 12).

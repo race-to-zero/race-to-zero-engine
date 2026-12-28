@@ -52,7 +52,7 @@ class TestN03CompetitiveV2(unittest.TestCase):
         self.assertTrue(rep_v2["valid"])
         self.assertEqual(rep_v2["race_id"], "N03")
         self.assertEqual(rep_v2["version"], "v2")
-        self.assertEqual(rep_v2["activation_status"], "draft")
+        self.assertEqual(rep_v2["activation_status"], "open")
         self.assertEqual(rep_v2["case_count"], 3)
 
     def test_baseline_and_improved_exact_costs_and_reordering_accounting(self) -> None:
