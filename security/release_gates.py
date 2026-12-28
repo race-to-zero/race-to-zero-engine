@@ -418,19 +418,26 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         checks = {}
         blockers.append("missing_checks_mapping")
 
+    gov_mode = evidence.get("governance_mode")
+    is_bootstrap_governed_stage12 = (
+        gov_mode == "bootstrap_founder_governed"
+        and stage in ("stage_1_public_intake", "stage_2_competitive_race")
+    )
     is_sole_founder_stage0 = (
         stage == "stage_0_static_website"
         and evidence.get("policy_mode") == "bootstrap_founder_only"
         and evidence.get("founder_authorization_verified") is True
     )
-    is_sole_founder_dispatch = (
-        is_sole_founder_stage0
+    is_sole_founder_stage2 = (
+        stage == "stage_2_competitive_race"
+        and is_bootstrap_governed_stage12
+        and evidence.get("policy_mode") == "bootstrap_founder_only"
         and evidence.get("authorization_mode") == "sole_founder_dispatch_and_commit"
+        and evidence.get("founder_authorization_verified") is True
     )
-    gov_mode = evidence.get("governance_mode")
-    is_bootstrap_governed_stage12 = (
-        gov_mode == "bootstrap_founder_governed"
-        and stage in ("stage_1_public_intake", "stage_2_competitive_race")
+    is_sole_founder_dispatch = (
+        (is_sole_founder_stage0 or is_sole_founder_stage2)
+        and evidence.get("authorization_mode") == "sole_founder_dispatch_and_commit"
     )
     deferred_org_prereqs: list[str] = []
 

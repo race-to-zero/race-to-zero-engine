@@ -221,7 +221,15 @@ def assert_policy_consistent_with_release(
                     f"approval_policy_mismatch:registry={reg_mode!r}_weaker_than_policy={pol_mode!r}"
                 )
 
-    if stage != "stage_0_static_website" and (
+    is_s2_bootstrap_open = (
+        stage == "stage_2_competitive_race"
+        and policy.get("governance_mode") == "bootstrap_founder_governed"
+        and isinstance(decision, Mapping)
+        and decision.get("governance_mode") == "bootstrap_founder_governed"
+        and decision.get("authorization_mode") == "sole_founder_dispatch_and_commit"
+        and decision.get("intake_status") == "open"
+    )
+    if stage != "stage_0_static_website" and not is_s2_bootstrap_open and (
         dec_mode == "bootstrap_founder_only" or reg_mode == "bootstrap_founder_only"
     ):
         blockers.append(f"approval_policy_mismatch:bootstrap_founder_only_forbidden_for_stage:{stage}")

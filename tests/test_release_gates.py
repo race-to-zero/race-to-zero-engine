@@ -1303,6 +1303,165 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 f"{bad_races}: {bad_blockers}",
             )
 
+    def test_stage2_bootstrap_founder_governed_readiness_pass_and_guards(self) -> None:
+        from security.approval_policy import load_approval_policy
+        from security.release_rehearsal import _make_attestation_entries, _make_synthetic_dist_and_tar
+
+        eng_root = Path(__file__).resolve().parent.parent
+        snap_bytes = (eng_root / "snapshots" / "public" / "snapshot.json").read_bytes()
+        snap_sha = hashlib.sha256(snap_bytes).hexdigest()
+        tar_bytes, dm = _make_synthetic_dist_and_tar(snap_bytes)
+        dm_bytes = _canon_bytes(dm)
+        tar_sha = hashlib.sha256(tar_bytes).hexdigest()
+        dm_sha = hashlib.sha256(dm_bytes).hexdigest()
+
+        policy = load_approval_policy()
+        reg = json.loads((eng_root / "security" / "reviewers.json").read_text(encoding="utf-8"))
+        reg_bytes = (eng_root / "security" / "reviewers.json").read_bytes()
+        reg_sha = hashlib.sha256(reg_bytes).hexdigest()
+
+        eng_sha = "1" * 40
+        site_a = "2" * 40
+        pr_b = "3" * 40
+        run_id = 999001
+        repo_name = "race-to-zero/race-to-zero.github.io"
+        ae = {
+            "schema_version": "rtz-artifact-evidence-v1",
+            "eng_repo_commit_sha": eng_sha,
+            "site_repo_commit_sha": site_a,
+            "snapshot_sha256": snap_sha,
+            "dist_manifest_sha256": dm_sha,
+            "artifact_tar_sha256": tar_sha,
+            "candidate_run_id": run_id,
+            "candidate_workflow": TRUSTED_CANDIDATE_WORKFLOW,
+            "candidate_repository": repo_name,
+            "deterministic_tar": True,
+            "created_utc": "2026-12-28T23:00:00Z",
+            "cross_repo_provenance": {
+                "eng_repo": "race-to-zero/open-algorithm-agents",
+                "eng_repo_commit_sha": eng_sha,
+                "snapshot_manifest_sha256": "a" * 64,
+                "expansion_catalogue_sha256": "b" * 64,
+                "contracts_sha256": "c" * 64,
+                "reviewer_registry_sha256": reg_sha,
+            },
+            "attestations": _make_attestation_entries(
+                tar_sha=tar_sha,
+                manifest_sha=dm_sha,
+                snapshot_sha=snap_sha,
+                commit_sha=site_a,
+                run_id=run_id,
+            ),
+        }
+        ae_bytes = _canon_bytes(ae)
+        ae_sha = hashlib.sha256(ae_bytes).hexdigest()
+
+        stage2_checks = {
+            "verify_dist_clean": True,
+            "zero_practice_routes": True,
+            "helpers_byte_identical": True,
+            "actions_all_sha_pinned": True,
+            "contract_drift_zero": True,
+            "sbean_conformance_13_of_13": True,
+            "invariants_15_of_15": True,
+            "comms_safety_behaviour_verified": True,
+            "privacy_sanitizer_behaviour_verified": True,
+            "fairness_caps_behaviour_verified": True,
+            "instruction_manifest_schema_aligned": True,
+            "ephemeral_runner_cpu_isolation_verified": True,
+            "intake_paused_explicitly_reviewed": True,
+            "maturity_level_4_plus": True,
+            "frozen_baseline_verified": True,
+            "lean_axioms_clean": True,
+            "upstream_cbean_strict_verified_or_not_cbean": True,
+            "founder_challenge_activation_approval": True,
+        }
+
+        def _eval(stage: str, checks_map: dict[str, bool]) -> dict[str, object]:
+            te = {
+                "schema_version": "rtz-test-evidence-v1",
+                "eng_repo_commit_sha": eng_sha,
+                "site_repo_commit_sha": site_a,
+                "snapshot_sha256": snap_sha,
+                "generated_utc": "2026-12-28T23:00:00Z",
+                "expires_utc": "2026-12-29T01:00:00Z",
+                "ai_security_review_status": "non_authoritative_passed",
+                "autonomous_production_promotion_allowed": False,
+                "checks": dict(checks_map),
+                "findings": [],
+            }
+            te_bytes = _canon_bytes(te)
+            te_sha = hashlib.sha256(te_bytes).hexdigest()
+            dec = {
+                "schema_version": "rtz-release-decision-v1",
+                "detached": True,
+                "stage": stage,
+                "eng_repo_commit_sha": eng_sha,
+                "site_repo_commit_sha": site_a,
+                "candidate_run_id": run_id,
+                "snapshot_sha256": snap_sha,
+                "artifact_tar_sha256": tar_sha,
+                "dist_manifest_sha256": dm_sha,
+                "artifact_evidence_sha256": ae_sha,
+                "reviewer_registry_sha256": reg_sha,
+                "policy_mode": "bootstrap_founder_only",
+                "governance_mode": "bootstrap_founder_governed",
+                "authorization_mode": "sole_founder_dispatch_and_commit",
+                "intake_status": "open",
+                "release_pr_repo": repo_name,
+                "release_pr_number": 11,
+                "authorized_human_reviewers": [
+                    {"github_login": "Chokyotager", "github_user_id": 39216971, "org_id": "race-to-zero-founder"}
+                ],
+                "test_evidence_sha256": te_sha,
+                "created_utc": "2026-12-28T23:00:00Z",
+                "expires_utc": "2026-12-29T01:00:00Z",
+            }
+            pr = {
+                "number": 11,
+                "base": {"repo": {"full_name": repo_name}},
+                "head": {"sha": pr_b},
+                "user": {"login": "Chokyotager", "id": 39216971, "type": "User"},
+            }
+            return evaluate_release_readiness(
+                stage,
+                decision=dec,
+                github_pr=pr,
+                github_reviews=[],
+                test_evidence=te,
+                artifact_manifest=dm,
+                artifact_evidence=ae,
+                reviewer_registry=reg,
+                reviewer_registry_bytes=reg_bytes,
+                approval_policy=policy,
+                expected_artifact_tar_sha256=tar_sha,
+                dispatcher_login="Chokyotager",
+                dispatcher_user_id=39216971,
+                snapshot_bytes=snap_bytes,
+                artifact_tar_bytes=tar_bytes,
+                artifact_manifest_bytes=dm_bytes,
+                artifact_evidence_bytes=ae_bytes,
+                test_evidence_bytes=te_bytes,
+                now_utc="2026-12-28T23:25:00Z",
+            )
+
+        res_ok = _eval("stage_2_competitive_race", stage2_checks)
+        self.assertEqual(res_ok["decision"], "PASS", res_ok["blockers"])
+        self.assertEqual(res_ok["blockers"], [])
+        self.assertFalse(res_ok["independent_human_security_approval_verified"])
+        self.assertEqual(res_ok["independent_human_security_approvals"], 0)
+
+        # Dropping ANY Pillar A/B check MUST block Stage 2 fail-closed.
+        for drop_key in ("lean_axioms_clean", "maturity_level_4_plus", "frozen_baseline_verified", "invariants_15_of_15"):
+            bad_ch = dict(stage2_checks)
+            bad_ch[drop_key] = False
+            res_bad = _eval("stage_2_competitive_race", bad_ch)
+            self.assertEqual(res_bad["decision"], "BLOCKED", drop_key)
+
+        # Stage 3 MUST stay unconditionally BLOCKED under bootstrap_founder_only / sole_founder_dispatch_and_commit.
+        res_s3 = _eval("stage_3_gpu_benchmarking", stage2_checks)
+        self.assertEqual(res_s3["decision"], "BLOCKED", res_s3["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()
