@@ -52,9 +52,12 @@ Summary: **`operational: 2` · `simulated: 6` · `unprovisioned: 2` · `passed: 
 | `mirror_unavailable_or_inconsistent` | **`unprovisioned`** | All 3 mirror/witness slots in `transparency/continuity_manifest.json` (`codeberg_git_mirror`, `archival_bundle_mirror`, `c2sp_external_witness`) are `planned_unprovisioned` (`url: null`, `auto_trust_on_primary_outage: false`) |
 
 ### Release & publication integrity gates verified in consolidation wave
+- **Strict null-free evidence model:** rejects explicit `null` or missing affirmative evidence (`explicit_null_evidence:*` / `missing_affirmative_evidence:*`) across `tools/scoring.py`, `checkers/`, `security/sandbox.py`, `bench/federation.py`, `pipeline/network.py`, and `optimisers/` — never silently coercing missing/`null` evidence to pass.
+- **Authoritative descendant revalidation & replay invariants:** requires fresh authoritative `descendant_revalidated` receipts before reinstating downstream entries and verifies **`assert_replay_invariants()`** on every replay.
 - **`signature_status` strict verification:** distinguishes `signed_verified`, `unsigned_genesis`, and fail-closed `invalid_signature`.
 - **Current-governance revocation enforcement (`25_revoked_in_current_governance`):** blocks a previously authorised reviewer who is revoked in current `security/reviewers.json` at release time.
 - **`open_races` licence gate (`26_uncleared_licence_open_race`):** blocks activation/publication of any race citing uncleared reciprocity licences (`gm`).
+- **`30`-case cross-repo release parity:** incl. `29_sole_founder_author_and_dispatcher_valid` and `30_sole_founder_mismatched_artifact_intent` (`expected_artifact_tar_sha256_mismatch`).
 - **`deploy.yml` `L-11` attestation-before-checkout ordering:** verifies external provenance/attestation strictly before checking out candidate payloads.
 
 ---

@@ -86,15 +86,15 @@
     },
     {
       "path": "checkers/bean/sbean.py",
-      "sha256": "273884da14277b5eb4cfe68a1604bb1924dfaee508c19635a154b10fdb8defb2",
-      "bytes": 84325,
+      "sha256": "a0f953770087af046353d50eac64dbcf5da494f13d8bf3c7a82828e4be9a6f60",
+      "bytes": 92392,
       "role": "Positive AST allowlist & resource analyzer for .sbean",
       "required": true
     },
     {
       "path": "security/sandbox.py",
-      "sha256": "c474f9d51e05465d236001e42f0006d8b900ef0eb9f50f7ca174f09b861f906a",
-      "bytes": 30572,
+      "sha256": "a011b83d71906ae5f42a6cfe27291a9f0e08e5475aa27b65d493b434b6fa70fa",
+      "bytes": 31198,
       "role": "Disposable bwrap + cgroups v2 CPU isolation sandbox",
       "required": true
     },

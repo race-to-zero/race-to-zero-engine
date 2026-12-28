@@ -411,6 +411,55 @@ class TestSandboxLiveIsolation(unittest.TestCase):
         self.assertTrue(w_res["isolation_receipt"]["enforced_isolation"]["network_namespace"])
         self.assertTrue(w_res["isolation_receipt"]["enforced_isolation"]["systemd_run_cgroup_v2"])
 
+    def test_strict_policy_and_capability_type_audit(self) -> None:
+        """Wave 1C: reject null, non-bool, NaN/Infinity, and bool-as-int in sandbox APIs."""
+        for bad_flag in (None, "false", "true", 1, 0):
+            for field in (
+                "require_hard_isolation",
+                "require_cgroup_limits",
+                "require_network_isolation",
+                "require_fs_isolation",
+            ):
+                with self.assertRaises(ValueError):
+                    sandbox.IsolationPolicy(mode="production", **{field: bad_flag})  # type: ignore[arg-type]
+                with self.assertRaises(ValueError):
+                    sandbox.IsolationPolicy(mode="development", **{field: bad_flag})  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                sandbox.run_isolated_cpu_command(["/usr/bin/true"], require_hard_isolation=bad_flag)  # type: ignore[arg-type]
+            if bad_flag is not None:
+                with self.assertRaises(ValueError):
+                    sandbox.run_isolated_cpu_command(["/usr/bin/true"], require_cgroup_limits=bad_flag)  # type: ignore[arg-type]
+
+        for bad_num in (True, False, float("nan"), float("inf"), None, 0, -1):
+            for field in ("memory_max_mb", "cpu_seconds", "pids_max", "fsize_mb", "wall_timeout_seconds"):
+                with self.assertRaises(ValueError):
+                    sandbox.IsolationPolicy(mode="development", **{field: bad_num})  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                sandbox.run_isolated_cpu_command(["/usr/bin/true"], timeout_seconds=bad_num, require_hard_isolation=False)  # type: ignore[arg-type]
+
+        with tempfile.TemporaryDirectory() as td:
+            for bad_num in (True, False, float("nan"), float("inf"), 0):
+                with self.assertRaises(ValueError):
+                    sandbox.build_sandbox_command(["/usr/bin/true"], workdir=pathlib.Path(td), memory_max_mb=bad_num)  # type: ignore[arg-type]
+                with self.assertRaises(ValueError):
+                    sandbox.build_sandbox_command(["/usr/bin/true"], workdir=pathlib.Path(td), tasks_max=bad_num)  # type: ignore[arg-type]
+
+        # Non-bool truthy values ("false", "true", 1) in capability dict MUST fail closed!
+        spoofed_caps = {
+            "bwrap": "false",
+            "unshare": 1,
+            "systemd_run_cgroup_v2": "true",
+            "rlimit_cpu": 1,
+            "rlimit_fsize": "true",
+            "hard_network_isolation": "false",
+            "hard_fs_isolation": 1,
+            "hard_cgroup_limits": "true",
+        }
+        receipt = sandbox.evaluate_isolation_policy(sandbox.production_isolation_policy(), spoofed_caps)
+        self.assertEqual(receipt.sandbox_status, "unavailable")
+        self.assertFalse(any(receipt.available_isolation.values()))
+        self.assertFalse(any(receipt.enforced_isolation.values()))
+
 
 if __name__ == "__main__":
     unittest.main()

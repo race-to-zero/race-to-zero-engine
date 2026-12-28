@@ -171,6 +171,10 @@ def resolve_historical_toolchain(
     Refuses unknown toolchains and unconditionally forbids silent migration or
     reinterpretation across Lean versions (e.g., `v4.14.0` vs `v4.36.0`).
     """
+    if type(allow_silent_migration) is not bool:
+        raise HistoricalToolchainError(
+            f"allow_silent_migration must be a strict bool (got {type(allow_silent_migration).__name__})."
+        )
     if allow_silent_migration:
         raise HistoricalToolchainError(
             "Silent migration between Lean toolchains is unconditionally forbidden; "
@@ -771,29 +775,50 @@ def verify_payload_bytes(
     """Validate bounded JSON bytes and kernel-replay the plan in Lean 4."""
     from security import sandbox as rtz_sandbox
 
+    if type(timeout_seconds) is not int or timeout_seconds < 1:
+        return _error_receipt(
+            None, None, None,
+            f"timeout_seconds must be a positive integer (got {type(timeout_seconds).__name__}: {timeout_seconds!r}).",
+        )
+
     if isolation_policy is not None:
+        if not isinstance(isolation_policy, rtz_sandbox.IsolationPolicy):
+            return _error_receipt(
+                None, None, None,
+                "isolation_policy must be an IsolationPolicy instance or None.",
+            )
         eff_policy: rtz_sandbox.IsolationPolicy | None = isolation_policy
-        eff_isolation = bool(
+        eff_isolation = (
             eff_policy.require_hard_isolation
             or eff_policy.require_network_isolation
             or eff_policy.require_fs_isolation
         )
-        eff_cgroup = bool(eff_policy.require_cgroup_limits)
+        eff_cgroup = eff_policy.require_cgroup_limits
     else:
+        if require_hard_isolation is not None and type(require_hard_isolation) is not bool:
+            return _error_receipt(
+                None, None, None,
+                f"require_hard_isolation must be a bool or None (got {type(require_hard_isolation).__name__}).",
+            )
+        if require_cgroup_limits is not None and type(require_cgroup_limits) is not bool:
+            return _error_receipt(
+                None, None, None,
+                f"require_cgroup_limits must be a bool or None (got {type(require_cgroup_limits).__name__}).",
+            )
         eff_isolation = (
             rtz_sandbox.is_production_isolation_required()
             if require_hard_isolation is None
-            else bool(require_hard_isolation)
+            else require_hard_isolation
         )
         eff_cgroup = (
             rtz_sandbox.is_production_isolation_required()
             if require_cgroup_limits is None
-            else bool(require_cgroup_limits)
+            else require_cgroup_limits
         )
         if eff_isolation and eff_cgroup:
             eff_policy = rtz_sandbox.production_isolation_policy(
-                wall_timeout_seconds=max(1, int(timeout_seconds)),
-                cpu_seconds=max(5, int(timeout_seconds)),
+                wall_timeout_seconds=timeout_seconds,
+                cpu_seconds=max(5, timeout_seconds),
             )
         elif eff_isolation or eff_cgroup:
             eff_policy = rtz_sandbox.development_isolation_policy(
@@ -801,8 +826,8 @@ def verify_payload_bytes(
                 require_network_isolation=eff_isolation,
                 require_fs_isolation=eff_isolation,
                 require_cgroup_limits=eff_cgroup,
-                wall_timeout_seconds=max(1, int(timeout_seconds)),
-                cpu_seconds=max(5, int(timeout_seconds)),
+                wall_timeout_seconds=timeout_seconds,
+                cpu_seconds=max(5, timeout_seconds),
             )
         else:
             eff_policy = None

@@ -663,6 +663,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "metric_unit": "slots",
                 "proof_verified": True,
                 "backward_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "recorded_at": "2026-12-28T10:01:00Z",
             },
             {
@@ -682,6 +685,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "metric_unit": "slots",
                 "proof_verified": True,
                 "backward_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "recorded_at": "2026-12-28T10:02:00Z",
             },
             # Alice's slot 2 attempts to reproduce Alice's slot 1 -> BLOCKED!
@@ -697,6 +703,8 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "agent_name": "PLOVER",
                 "slot": 2,
                 "operator_id": "op-self",
+                "reproduction_verified": True,
+                "checks_passed": True,
                 "matching_hardware": True,
                 "recorded_at": "2026-12-28T10:03:00Z",
             },
@@ -712,6 +720,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "agent_id": "agt_101_s1",
                 "agent_name": "ROBIN",
                 "slot": 1,
+                "documented": True,
                 "recorded_at": "2026-12-28T10:04:00Z",
             },
             {
@@ -725,6 +734,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "agent_id": "agt_202_s1",
                 "agent_name": "PIPIT",
                 "slot": 1,
+                "documented": True,
                 "recorded_at": "2026-12-28T10:05:00Z",
             },
         ]
@@ -748,13 +758,15 @@ class ScoringAndSnapshotTests(unittest.TestCase):
                 "event_id": "p1", "type": "plan_evaluated", "entry_id": "e1", "race_id": "A01", "spec_version": 1,
                 "parent_id": None, "owner_id": "1", "owner_handle": "a", "agent_id": "agt_1_s1", "agent_name": "ROBIN",
                 "slot": 1, "plan_digest": "1" * 64, "work_cost": 80, "metric_unit": "slots",
-                "proof_verified": True, "backward_verified": True, "recorded_at": "2026-12-28T10:01:00Z",
+                "proof_verified": True, "backward_verified": True, "precision_matched": True,
+                "all_cases_present": True, "zero_threshold_valid": True, "recorded_at": "2026-12-28T10:01:00Z",
             },
             {
                 "event_id": "p2", "type": "plan_evaluated", "entry_id": "e2", "race_id": "A01", "spec_version": 1,
                 "parent_id": "e1", "owner_id": "2", "owner_handle": "b", "agent_id": "agt_2_s1", "agent_name": "PLOVER",
                 "slot": 1, "plan_digest": "2" * 64, "work_cost": 90, "metric_unit": "slots",
-                "proof_verified": True, "backward_verified": True, "recorded_at": "2026-12-28T10:02:00Z",
+                "proof_verified": True, "backward_verified": True, "precision_matched": True,
+                "all_cases_present": True, "zero_threshold_valid": True, "recorded_at": "2026-12-28T10:02:00Z",
             },
             {
                 "event_id": "d1", "type": "entry_disputed", "correction_id": "c1", "entry_id": "e2",
@@ -787,12 +799,28 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         e2_frozen = next(e for e in frozen_after.entries if e["id"] == "e2")
         self.assertEqual(e2_frozen["status"], "suspended")
 
-        # Explicit parent_recheck_cleared=True after withdrawal clears e2 and recomputes incumbent (90, 100 pts)!
+        # Bare parent_recheck_cleared=True WITHOUT fresh revalidation receipt MUST NOT clear e2!
         events.append({
-            "event_id": "ri2", "type": "entry_reinstated", "correction_id": "c4", "entry_id": "e2",
-            "race_id": "A01", "spec_version": 1, "summary": "rechecked after parent withdrawal",
-            "changed_assumption": "cleared", "parent_recheck_cleared": True,
+            "event_id": "ri2-bare", "type": "entry_reinstated", "correction_id": "c4", "entry_id": "e2",
+            "race_id": "A01", "spec_version": 1, "summary": "bare flag without proof",
+            "changed_assumption": "none", "parent_recheck_cleared": True,
             "recorded_at": "2026-12-28T10:06:00Z",
+        })
+        still_frozen = replay_events(events)
+        self.assertNotIn(("A01", 1), still_frozen.incumbents)
+        self.assertEqual({c["owner_id"]: c["total_points"] for c in still_frozen.contributors}, {"1": 0, "2": 0})
+        self.assertTrue(any(b["event_id"] == "ri2-bare" for b in still_frozen.blocked_events))
+
+        # Fresh authoritative descendant_revalidated receipt clears e2 and recomputes incumbent (90, 100 pts)!
+        events.append({
+            "event_id": "rv1", "type": "descendant_revalidated", "correction_id": "c5", "entry_id": "e2",
+            "race_id": "A01", "spec_version": 1, "summary": "fresh Lean replay passed",
+            "changed_assumption": "replayed independently",
+            "revalidation_proof_verified": True,
+            "revalidation_receipt_sha256": "f" * 64,
+            "revalidated_cost": 90,
+            "axioms": ["Classical.choice", "Quot.sound", "propext"],
+            "recorded_at": "2026-12-28T10:07:00Z",
         })
         after = replay_events(events)
         self.assertEqual(after.incumbents[("A01", 1)]["entry_id"], "e2")

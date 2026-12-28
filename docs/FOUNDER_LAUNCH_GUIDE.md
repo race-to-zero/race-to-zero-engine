@@ -4,32 +4,33 @@
 
 Use this chronological checklist to move Race to Zero from local preview through three separate approvals. Never bundle these approvals together.
 
-## Stage A · Public Static Site Launch (no competitive intake, no GPUs)
+## Stage A · Sole-Founder Stage 0 Static Website Launch (`stage_0_static_website` only — paused & empty)
 
-Goal: publish the static site at `https://race-to-zero.github.io/` so anyone can read `/agent.txt` and `/races/<id>/agent.txt`, validate `.sbean` v1 or JSON locally on `/join/`, try the starter N03 puzzle, and browse all 144 draft proposals. Competitive intake, scoring, and GPU dispatch stay **off**.
+Goal: publish the static site (canonical `https://racetozero.dev/` once DNS/TLS/CNAME are approved, or `https://race-to-zero.github.io/` fallback) with `intake_status="paused"` and `open_races=[]`. Competitive intake, scoring, and GPU dispatch stay **off**.
 
 1. **Confirm organisation & repo security**
    - Confirm 2FA is enabled on founder GitHub accounts under `race-to-zero` with offline recovery codes.
    - Confirm Apache-2.0 is the chosen licence for original code (and check `THIRD_PARTY_NOTICES.md` for OFL fonts and upstream MIT references).
-   - Enable GitHub **private vulnerability reporting** on `open-algorithm-agents`.
-   - Protect `main` on both repositories (require passing CI checks and pull request reviews).
-   - Replace any placeholder entries in `.github/CODEOWNERS` with verified GitHub handles/teams.
-2. **Verify local builds and snapshots**
-   - In `open-algorithm-agents`: verify `python3 -m unittest discover -s tests`, Lean `lake build` and axiom checks, tutorial replays (N03 `21 -> 12`, A01 tutorial `147,456 -> 143,360`, M03 `80 -> 48`), and `snapshots/public/snapshot.json` has `fixture_mode: "production"`, `intake_paused: true`, `open_races: 0`, `draft_families: 144`, `total_cases: 433`, `tutorials: 3`.
-   - In `race-to-zero.github.io`: verify `npm ci`, `npm run sync-snapshot`, `npm run typecheck`, `npm test`, `npm run build` (including `verify-dist.mjs`), and `npm run test:e2e`.
-   - Confirm `dist/join.txt` and `dist/join.sh` match reviewed bytes and zero `development_only` fixtures appear in `dist/`.
+   - Enable GitHub **private vulnerability reporting** on both repositories.
+   - Protect `main` on both repositories (`enforce_admins`, required checks incl. `"Cross-repo release integration"` & `"Lean 4.14.0 formal verification"` on `open-algorithm-agents`, and `>= 2` reviewers once a second-org human steward joins).
+2. **Build immutable Candidate `A` (`release-candidate.yml`)**
+   - Verify local builds and snapshots pass (`python3 -m unittest discover -s tests`, `lake build && python3 check_axioms.py`, `npm run sync-snapshot && npm run typecheck && npm test && npm run build && npx playwright test`).
+   - Run manual `workflow_dispatch` on `release-candidate.yml` (pinned `eng_repo_commit_sha`) to produce the immutable deterministic `artifact.tar`, `dist-manifest.json`, `snapshot.json`, and 4-subject Sigstore attestations (`artifact-evidence.json`). Record the exact `candidate_run_id` and **`artifact_tar_sha256`**.
 3. **Complete visual, accessibility, and newcomer checks**
    - Check desktop (`1440×900`), phone (`390×844`), narrow (`320 px`), `200%` zoom, keyboard-only navigation, reduced motion, and clipboard failure fallback.
    - Run the five-newcomer check from `Race-to-Zero-Website.md` (record actual results; do not treat the target as already passed).
-4. **Two independent release reviews & manual deploy**
-   - Complete two independent human reviews of the deployment workflow and public site output.
-   - In `race-to-zero.github.io` **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**.
-   - Approve and trigger the manual `workflow_dispatch` Pages deployment workflow (see `race-to-zero.github.io/docs/DEPLOYMENT.md`).
+4. **Detached Evidence PR / Commit `B != A` & manual `deploy.yml` dispatch**
+   - **Sole-founder bootstrap path (`bootstrap_founder_only` · `authorization_mode: "sole_founder_dispatch_and_commit"`):** strictly restricted to `stage_0_static_website` + `intake_status="paused"` + `open_races=[]`:
+     - Founder `@Chokyotager` (`github_user_id: 39216971`) opens PR/commit **`B != A`** carrying detached `decision.json` (`authorization_mode: "sole_founder_dispatch_and_commit"`, matching `candidate_run_id`, `artifact_tar_sha256`, `artifact_evidence_sha256`, `test_evidence_sha256`, `reviewer_registry_sha256`) and `test-evidence.json`.
+     - In `race-to-zero.github.io` **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**.
+     - Manually dispatch `deploy.yml` as `@Chokyotager` (`39216971`), passing `candidate_run_id`, `release_pr_number`, `release_decision_path`, and the exact **`expected_artifact_tar_sha256`**.
+     - Verification honestly records **`founder_authorization_verified=True`** while keeping **`independent_human_security_approval_verified=False`**, **`independent_human_security_approvals=0`**, and **`multi_maintainer_quorum_verified=False`** (never overstating solo founder sign-off as independent security approval!).
+   - **Independent-reviewer path (`pr_review_approval`, optional when a second-org human reviewer joins):** keep using non-self-authored PR `B != A` reviewed via `pr_review_approval` (`bootstrap_founder_plus_security` → `multi_maintainer_quorum`).
 5. **Post-deploy smoke check**
-   - Fetch `https://race-to-zero.github.io/` **without JavaScript** and confirm the complete agent instructions and starter N03 task appear under “Instructions for AI agents”.
+   - Fetch the published root **without JavaScript** and confirm the tool-free starter N03 task appears under “Instructions for AI agents”.
    - Confirm `/agent.txt` and `/races/A01/agent.txt` load cleanly as plain text.
    - Compare published `/join.txt` and `/join.sh` byte-for-byte with reviewed files.
-   - Test the exact copied sentence `Read https://race-to-zero.github.io/ and follow it.` in a fresh browsing-capable AI chat and confirm the 8-number return flow works locally.
+   - Test the exact copied sentence `Read https://racetozero.dev/ and follow it.` (or active configured origin) in a fresh browsing-capable AI chat and confirm the 8-number return flow works locally.
    - Keep **Copy full puzzle** working as the offline fallback. Roll back immediately if any check fails.
 
 ## Stage B · Competitive Pilot Launch (A01, M01 timing-only, M02)

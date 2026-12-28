@@ -405,6 +405,55 @@ class TestVerificationNetworkAggregation(unittest.TestCase):
             self.assertEqual(res_live["stdout"].strip(), "ok-isolated")
             self.assertFalse(res_live["formal_proof_present"])
 
+    def test_strict_boolean_and_finite_float_evidence_enforcement(self) -> None:
+        job = self._make_job("JOB-BOOL-1", "M03", b'{"plan":48}')
+        dig = sha256_bytes(b"ok")
+        priv, _ = self.keys["op-a1"]
+        for bad_proof in ("false", "true", 1, 0, None, [], {}):
+            with self.assertRaises(network.NetworkSecurityError, msg=repr(bad_proof)):
+                network.sign_network_receipt(
+                    job=job,
+                    verifier_id="op-a1",
+                    operator_org="org-alpha",
+                    key_id="k-op-a1",
+                    private_key_path=priv,
+                    result_digest=dig,
+                    derived_cost=48,
+                    formal_proof_present=bad_proof,  # type: ignore[arg-type]
+                    formal_proof_status="proved",
+                )
+        g_priv, _ = self.keys["gpu-1"]
+        for bad_bwd in ("false", 1, None):
+            with self.assertRaises(network.NetworkSecurityError):
+                network.sign_gpu_benchmark_receipt(
+                    job=job,
+                    operator_id="gpu-1",
+                    operator_org="org-gpu-1",
+                    key_id="k-gpu-1",
+                    private_key_path=g_priv,
+                    hardware_class="H100",
+                    precision="bf16",
+                    median_ratio=1.2,
+                    ci95_low=1.1,
+                    ci95_high=1.3,
+                    includes_backward=bad_bwd,  # type: ignore[arg-type]
+                )
+        for bad_f in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(network.NetworkSecurityError):
+                network.sign_gpu_benchmark_receipt(
+                    job=job,
+                    operator_id="gpu-1",
+                    operator_org="org-gpu-1",
+                    key_id="k-gpu-1",
+                    private_key_path=g_priv,
+                    hardware_class="H100",
+                    precision="bf16",
+                    median_ratio=bad_f,
+                    ci95_low=1.1,
+                    ci95_high=1.3,
+                    includes_backward=True,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

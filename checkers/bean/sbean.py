@@ -556,6 +556,39 @@ def _get_contract_for_race(race_id: str) -> dict[str, Any]:
         raise SBeanError(f"Unknown race/tutorial contract ID: {race_id!r}") from exc
 
 
+def _require_strict_int(
+    val: Any, name: str, *, min_val: int = 0, max_val: int | None = None
+) -> int:
+    if type(val) is not int:
+        raise SBeanError(f"{name} must be an integer (got {type(val).__name__})")
+    if val < min_val:
+        raise SBeanError(f"{name}={val} must be >= {min_val}")
+    if max_val is not None and val > max_val:
+        raise SBeanError(f"{name}={val} exceeds maximum {max_val}")
+    return val
+
+
+def _require_optional_nonneg_int(val: Any, name: str) -> int | None:
+    if val is None:
+        return None
+    return _require_strict_int(val, name, min_val=0)
+
+
+_STRICT_INT_LIMIT_KEYS: frozenset[str] = frozenset(
+    {
+        "max_nesting_depth",
+        "max_loop_nesting_depth",
+        "max_loop_trip_count",
+        "max_expanded_ops",
+        "max_tensor_elements",
+        "max_intermediate_bytes",
+        "max_emitted_code_bytes",
+        "max_ast_nodes",
+        "max_capsule_stages",
+    }
+)
+
+
 def _resolve_limits(
     race_id: str, overrides: Mapping[str, Any] | None = None, *, include_contract_case_dims: bool = False
 ) -> dict[str, Any]:
@@ -571,13 +604,22 @@ def _resolve_limits(
     merged.setdefault("symbolic_dim_bounds", base_dims)
     if overrides:
         for key, val in overrides.items():
-            if key == "symbolic_dim_bounds" and isinstance(val, Mapping):
+            if key == "symbolic_dim_bounds":
+                if not isinstance(val, Mapping):
+                    raise SBeanError("symbolic_dim_bounds override must be a mapping")
                 dims = dict(merged.get("symbolic_dim_bounds", {}))
                 for dk, dv in val.items():
-                    dims[str(dk)] = int(dv)
+                    if not isinstance(dk, str) or not dk:
+                        raise SBeanError(f"symbolic_dim_bounds key must be a non-empty string, got {dk!r}")
+                    dims[dk] = _require_strict_int(dv, f"symbolic_dim_bounds.{dk}", min_val=1)
                 merged["symbolic_dim_bounds"] = dims
+            elif key in _STRICT_INT_LIMIT_KEYS:
+                merged[key] = _require_strict_int(val, f"limits.{key}", min_val=0)
             else:
                 merged[key] = val
+    for lk in _STRICT_INT_LIMIT_KEYS:
+        if lk in merged:
+            merged[lk] = _require_strict_int(merged[lk], f"limits.{lk}", min_val=0)
     return merged
 
 
@@ -851,8 +893,10 @@ def _scan_safe_leaf(val: Any, *, depth: int, max_depth: int, path: str, allow_ra
 def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> int:
     """Enforce explicit positive key/value allowlist over `.cbean` capsule_json."""
     _require_allowed_keys(data, _CBEAN_TOP_KEYS, context="capsule_json")
-    if data.get("format") not in (None, "cbean") or data.get("version") != 1:
-        raise SBeanError("capsule_json must declare format='cbean' and version=1")
+    fmt_val = data["format"] if "format" in data else "cbean"
+    ver_val = data.get("version")
+    if fmt_val != "cbean" or type(ver_val) is not int or ver_val != 1:
+        raise SBeanError("capsule_json must declare format='cbean' and integer version=1")
     if data.get("assumptions", []) != []:
         raise SBeanError("Capsule 'assumptions' must be empty [] in .sbean v1")
     if not isinstance(data.get("name"), str) or not data["name"]:
@@ -868,6 +912,14 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
             raise SBeanError(f"io_sig.{list_name} must be a bounded list")
         for idx, p in enumerate(items):
             _require_allowed_keys(p, _CBEAN_PARAM_KEYS, context=f"io_sig.{list_name}[{idx}]")
+            if "dtype" in p and (not isinstance(p["dtype"], str) or not p["dtype"]):
+                raise SBeanError(f"io_sig.{list_name}[{idx}].dtype must be a non-empty string")
+            if "shape" in p:
+                if not isinstance(p["shape"], list):
+                    raise SBeanError(f"io_sig.{list_name}[{idx}].shape must be a list")
+                for sd in p["shape"]:
+                    if isinstance(sd, bool) or not isinstance(sd, (str, int)):
+                        raise SBeanError(f"io_sig.{list_name}[{idx}].shape element must be str or int")
             depth = max(depth, _scan_safe_leaf(p, depth=3, max_depth=max_depth, path=f"$.io_sig.{list_name}[{idx}]"))
 
     # state_sig
@@ -876,8 +928,11 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
         raise SBeanError("state_sig must be a bounded list")
     for idx, sp in enumerate(state_sig):
         _require_allowed_keys(sp, _CBEAN_STATE_KEYS, context=f"state_sig[{idx}]")
-        if str(sp.get("init_kind", "")).lower() == "custom":
-            raise SBeanError(f"Custom state initialiser rejected at state_sig[{idx}]")
+        if "init_kind" in sp:
+            if not isinstance(sp["init_kind"], str):
+                raise SBeanError(f"state_sig[{idx}].init_kind must be a string")
+            if sp["init_kind"].lower() == "custom":
+                raise SBeanError(f"Custom state initialiser rejected at state_sig[{idx}]")
         depth = max(depth, _scan_safe_leaf(sp, depth=2, max_depth=max_depth, path=f"$.state_sig[{idx}]"))
 
     # mut_state
@@ -886,19 +941,26 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
         raise SBeanError("mut_state must be a bounded list")
     for idx, ms in enumerate(mut_state):
         _require_allowed_keys(ms, _CBEAN_MUT_STATE_KEYS, context=f"mut_state[{idx}]")
-        if str(ms.get("init_kind", "")).lower() == "custom":
-            raise SBeanError(f"Custom state initialiser rejected at mut_state[{idx}]")
+        if "init_kind" in ms:
+            if not isinstance(ms["init_kind"], str):
+                raise SBeanError(f"mut_state[{idx}].init_kind must be a string")
+            if ms["init_kind"].lower() == "custom":
+                raise SBeanError(f"Custom state initialiser rejected at mut_state[{idx}]")
         depth = max(depth, _scan_safe_leaf(ms, depth=2, max_depth=max_depth, path=f"$.mut_state[{idx}]"))
 
     # dim_args
     depth = max(depth, _scan_safe_leaf(data.get("dim_args", []), depth=1, max_depth=max_depth, path="$.dim_args"))
 
-    # metadata positive allowlist (rejects hooks, externs, oracles, arbitrary keys)
+    # metadata positive allowlist (rejects hooks, externs, oracles, arbitrary keys, null, and type coercion)
     meta = data.get("metadata", {})
     _require_allowed_keys(meta, _CBEAN_ALLOWED_METADATA_KEYS, context="metadata")
     for mk, mv in meta.items():
-        if not isinstance(mv, (str, int, bool)) or mv is None:
-            raise SBeanError(f"metadata.{mk} must be a scalar str/int/bool")
+        if mk == "is_parser_fixture":
+            if type(mv) is not bool:
+                raise SBeanError("metadata.is_parser_fixture must be a boolean")
+        else:
+            if not isinstance(mv, str):
+                raise SBeanError(f"metadata.{mk} must be a string")
         depth = max(depth, _scan_safe_leaf(mv, depth=2, max_depth=max_depth, path=f"$.metadata.{mk}"))
 
     # fwd_dag and optional bwd_dag
@@ -908,6 +970,9 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
         _require_allowed_keys(ctrl, _CBEAN_CONTROL_KEYS, context=ctx)
         if ctrl.get("kind") not in _CBEAN_ALLOWED_CONTROL_KINDS:
             raise SBeanError(f"Disallowed control.kind {ctrl.get('kind')!r} at {ctx}")
+        for int_key in ("cond_id", "max_iters", "smem_bytes"):
+            if int_key in ctrl:
+                _require_strict_int(ctrl[int_key], f"{ctx}.{int_key}", min_val=0)
         if cur_depth > max_depth:
             raise SBeanError(f"Control nesting depth {cur_depth} exceeds limit {max_depth}")
         best = cur_depth
@@ -926,12 +991,30 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
                 raise SBeanError(f"{dag_name}.{extra_k} must be a list")
             for idx, p in enumerate(items):
                 _require_allowed_keys(p, _CBEAN_PARAM_KEYS, context=f"{dag_name}.{extra_k}[{idx}]")
+                if "dtype" in p and (not isinstance(p["dtype"], str) or not p["dtype"]):
+                    raise SBeanError(f"{dag_name}.{extra_k}[{idx}].dtype must be a non-empty string")
+                if "shape" in p:
+                    if not isinstance(p["shape"], list):
+                        raise SBeanError(f"{dag_name}.{extra_k}[{idx}].shape must be a list")
+                    for sd in p["shape"]:
+                        if isinstance(sd, bool) or not isinstance(sd, (str, int)):
+                            raise SBeanError(f"{dag_name}.{extra_k}[{idx}].shape element must be str or int")
                 depth = max(depth, _scan_safe_leaf(p, depth=3, max_depth=max_depth, path=f"$.{dag_name}.{extra_k}[{idx}]"))
         inters = dag.get("intermediates", [])
         if not isinstance(inters, list):
             raise SBeanError(f"{dag_name}.intermediates must be a list")
         for idx, buf in enumerate(inters):
             _require_allowed_keys(buf, _CBEAN_INTERMEDIATE_KEYS, context=f"{dag_name}.intermediates[{idx}]")
+            if "alignment_bytes" in buf:
+                _require_strict_int(buf["alignment_bytes"], f"{dag_name}.intermediates[{idx}].alignment_bytes", min_val=0)
+            if "dtype" in buf and (not isinstance(buf["dtype"], str) or not buf["dtype"]):
+                raise SBeanError(f"{dag_name}.intermediates[{idx}].dtype must be a non-empty string")
+            if "shape" in buf:
+                if not isinstance(buf["shape"], list):
+                    raise SBeanError(f"{dag_name}.intermediates[{idx}].shape must be a list")
+                for sd in buf["shape"]:
+                    if isinstance(sd, bool) or not isinstance(sd, (str, int)):
+                        raise SBeanError(f"{dag_name}.intermediates[{idx}].shape element must be str or int")
             depth = max(depth, _scan_safe_leaf(buf, depth=3, max_depth=max_depth, path=f"$.{dag_name}.intermediates[{idx}]"))
 
         stages = dag.get("stages")
@@ -953,6 +1036,12 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
                 raise SBeanError(f"fallback_bean_spec rejected at {ctx}")
             if st.get("schedule_ir") is not None:
                 raise SBeanError(f"Unreviewed schedule_ir object rejected at {ctx}")
+            if "workspace_bytes" in st:
+                _require_strict_int(st["workspace_bytes"], f"{ctx}.workspace_bytes", min_val=0)
+            if "regs_per_thread_est" in st:
+                _require_strict_int(st["regs_per_thread_est"], f"{ctx}.regs_per_thread_est", min_val=0)
+            if "smem_bytes_override" in st:
+                _require_optional_nonneg_int(st["smem_bytes_override"], f"{ctx}.smem_bytes_override")
             gb_text = st.get("gbean_v2_text")
             if not isinstance(gb_text, str) or not gb_text.strip():
                 raise SBeanError(f"Stage {st.get('stage_id')!r} must include non-empty gbean_v2_text")
@@ -1098,13 +1187,19 @@ def _shape_elements_and_bytes(
     dim_bounds: Mapping[str, int],
     unbounded: set[str],
 ) -> tuple[int | None, int]:
+    if not isinstance(dtype, str) or not dtype:
+        unbounded.add(f"<invalid_dtype:{dtype!r}>")
+        return None, 0
     elems = 1
     for dim in shape:
+        if isinstance(dim, bool) or not isinstance(dim, (str, int)):
+            unbounded.add(f"<invalid_dim:{dim!r}>")
+            return None, 0
         dim_s = str(dim).strip()
         if _INT_LITERAL_RE.match(dim_s):
             val = int(dim_s)
         elif dim_s in dim_bounds:
-            val = int(dim_bounds[dim_s])
+            val = _require_strict_int(dim_bounds[dim_s], f"symbolic_dim_bounds.{dim_s}", min_val=0)
         else:
             unbounded.add(dim_s)
             return None, 0
@@ -1123,7 +1218,7 @@ def _resolve_loop_bound(
     if _INT_LITERAL_RE.match(s):
         return int(s)
     if s in dim_bounds:
-        return int(dim_bounds[s])
+        return _require_strict_int(dim_bounds[s], f"symbolic_dim_bounds.{s}", min_val=0)
     unbounded.add(s)
     return None
 
@@ -1145,14 +1240,18 @@ def analyze_sbean_resources(
         include_contract_case_dims=(doc.header.kind == "cbean"),
     )
     dim_bounds: dict[str, int] = dict(eff.get("symbolic_dim_bounds", {}))
-    max_loop_depth = int(eff.get("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH))
-    max_loop_trip = int(eff["max_loop_trip_count"])
-    max_expanded_ops = int(eff["max_expanded_ops"])
-    max_tensor_elems = int(eff["max_tensor_elements"])
-    max_inter_bytes = int(eff["max_intermediate_bytes"])
-    max_code_bytes = int(eff["max_emitted_code_bytes"])
-    max_ast_nodes = int(eff["max_ast_nodes"])
-    max_stages = int(eff["max_capsule_stages"])
+    max_loop_depth = _require_strict_int(
+        eff.get("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH),
+        "limits.max_loop_nesting_depth",
+        min_val=0,
+    )
+    max_loop_trip = _require_strict_int(eff["max_loop_trip_count"], "limits.max_loop_trip_count", min_val=0)
+    max_expanded_ops = _require_strict_int(eff["max_expanded_ops"], "limits.max_expanded_ops", min_val=0)
+    max_tensor_elems = _require_strict_int(eff["max_tensor_elements"], "limits.max_tensor_elements", min_val=0)
+    max_inter_bytes = _require_strict_int(eff["max_intermediate_bytes"], "limits.max_intermediate_bytes", min_val=0)
+    max_code_bytes = _require_strict_int(eff["max_emitted_code_bytes"], "limits.max_emitted_code_bytes", min_val=0)
+    max_ast_nodes = _require_strict_int(eff["max_ast_nodes"], "limits.max_ast_nodes", min_val=0)
+    max_stages = _require_strict_int(eff["max_capsule_stages"], "limits.max_capsule_stages", min_val=0)
 
     violations: list[str] = []
     unbounded_symbols: set[str] = set()
@@ -1347,11 +1446,18 @@ def analyze_sbean_resources(
                     estimated_inter_bytes += b
             for st in dag.get("stages", ()):
                 stage_count += 1
-                estimated_inter_bytes += int(st.get("workspace_bytes", 0) or 0)
-                if st.get("smem_bytes_override"):
-                    estimated_inter_bytes += int(st["smem_bytes_override"])
-                gb_txt = str(st.get("gbean_v2_text", ""))
-                gbean_bytes += len(gb_txt.encode("utf-8"))
+                ws_raw = st["workspace_bytes"] if "workspace_bytes" in st else 0
+                estimated_inter_bytes += _require_strict_int(
+                    ws_raw, f"{dag_key}.stage.workspace_bytes", min_val=0
+                )
+                if "smem_bytes_override" in st and st["smem_bytes_override"] is not None:
+                    estimated_inter_bytes += _require_strict_int(
+                        st["smem_bytes_override"], f"{dag_key}.stage.smem_bytes_override", min_val=0
+                    )
+                gb_raw = st.get("gbean_v2_text", "")
+                if not isinstance(gb_raw, str):
+                    raise SBeanError(f"{dag_key}.stage.gbean_v2_text must be a string")
+                gbean_bytes += len(gb_raw.encode("utf-8"))
         capsule_stage_count = stage_count
         declared_tensor_elems = total_elems if tensor_ok else None
         estimated_expanded_ops = stage_count * 64
@@ -1421,8 +1527,8 @@ def analyze_sbean_resources(
 def _validate_bean_kind(
     doc: SBeanDocument, eff_limits: Mapping[str, Any]
 ) -> SBeanValidationResult:
-    max_depth = int(eff_limits["max_nesting_depth"])
-    max_ast_nodes = int(eff_limits["max_ast_nodes"])
+    max_depth = _require_strict_int(eff_limits["max_nesting_depth"], "limits.max_nesting_depth", min_val=0)
+    max_ast_nodes = _require_strict_int(eff_limits["max_ast_nodes"], "limits.max_ast_nodes", min_val=0)
     _scan_forbidden_text(doc.body, allow_range_dotdot=True, allow_extern_word=False)
     delim_depth = _bracket_depth(doc.body)
     if delim_depth > max_depth:
@@ -1458,9 +1564,9 @@ def _validate_bean_kind(
         bean_lang_checked = True
 
     res_report = analyze_sbean_resources(doc, limits=eff_limits)
-    if not res_report["within_limits"]:
+    if res_report.get("within_limits") is not True:
         raise SBeanError(
-            "Resource bounds exceeded: " + "; ".join(res_report["violations"])
+            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ()))
         )
 
     return SBeanValidationResult(
@@ -1492,8 +1598,8 @@ def _validate_cbean_kind(
     contract: Mapping[str, Any],
     eff_limits: Mapping[str, Any],
 ) -> SBeanValidationResult:
-    max_depth = int(eff_limits["max_nesting_depth"])
-    max_stages = int(eff_limits["max_capsule_stages"])
+    max_depth = _require_strict_int(eff_limits["max_nesting_depth"], "limits.max_nesting_depth", min_val=0)
+    max_stages = _require_strict_int(eff_limits["max_capsule_stages"], "limits.max_capsule_stages", min_val=0)
     preamble, json_text = _extract_cbean_json_block(doc.body)
     _scan_forbidden_text(preamble, allow_range_dotdot=False, allow_extern_word=False)
 
@@ -1525,7 +1631,12 @@ def _validate_cbean_kind(
     if total_stages > max_stages:
         raise SBeanError(f"Capsule stage count {total_stages} exceeds limit {max_stages}")
 
-    if contract.get("requires_backward") is True and not has_bwd:
+    req_bwd = contract.get("requires_backward")
+    if type(req_bwd) is not bool:
+        raise SBeanError(
+            f"Contract for {doc.header.race!r} has invalid non-boolean requires_backward={req_bwd!r}; failing closed"
+        )
+    if req_bwd and not has_bwd:
         raise SBeanError(
             f"Training race {doc.header.race} requires a non-empty bwd_dag in .sbean kind=cbean "
             "(per authoritative challenges.contracts)"
@@ -1569,14 +1680,14 @@ def _validate_cbean_kind(
                     raise SBeanError(f"Stage {st.stage_id!r} gbean_v2 contains forbidden assumption(s)")
         if parsed_total > max_stages:
             raise SBeanError(f"Parsed capsule stage count {parsed_total} exceeds limit {max_stages}")
-        if contract.get("requires_backward") is True and capsule.bwd_dag is None:
+        if req_bwd and capsule.bwd_dag is None:
             raise SBeanError(f"Training race {doc.header.race} requires a non-empty bwd_dag")
         bean_lang_checked = True
 
     res_report = analyze_sbean_resources(doc, limits=eff_limits)
-    if not res_report["within_limits"]:
+    if res_report.get("within_limits") is not True:
         raise SBeanError(
-            "Resource bounds exceeded: " + "; ".join(res_report["violations"])
+            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ()))
         )
 
     return SBeanValidationResult(
@@ -1611,7 +1722,12 @@ def validate_sbean(
     """Parse and run static safety, authoritative contract, positive allowlist, and resource gates."""
     doc = parse_sbean(raw)
     contract = _get_contract_for_race(doc.header.race)
-    accepted_kinds = list(contract.get("accepted_kinds", ()))
+    accepted_raw = contract.get("accepted_kinds")
+    if not isinstance(accepted_raw, (list, tuple)) or not all(isinstance(k, str) for k in accepted_raw):
+        raise SBeanError(
+            f"Contract for {doc.header.race!r} has invalid accepted_kinds={accepted_raw!r}; failing closed"
+        )
+    accepted_kinds = list(accepted_raw)
     if doc.header.kind not in accepted_kinds:
         raise SBeanError(
             f"Race {doc.header.race!r} does not accept #@kind {doc.header.kind!r}; "
@@ -1724,7 +1840,7 @@ try:
         axioms = sorted(str(a) for a in (getattr(vr, "axioms", None) or ()))
         axioms_ok = set(axioms).issubset(allowed_axioms) and ("sorryAx" not in axioms)
         out = {
-            "ok": bool(vr.ok and axioms_ok),
+            "ok": (vr.ok is True) and axioms_ok,
             "sbean_sha256": sbean_sha,
             "mode": str(vr.mode),
             "theorem_name": getattr(vr, "theorem_name", None),
@@ -1740,7 +1856,7 @@ try:
             cap, dims, verify_lean=True, verify_hybrid_plan=True, verify_leaves_strict_v1=True
         )
         out = {
-            "ok": bool(rep.passed and rep.lean_verified and not rep.errors),
+            "ok": (rep.passed is True) and (rep.lean_verified is True) and (not rep.errors),
             "sbean_sha256": sbean_sha,
             "mode": "cbean_strict_v1",
             "theorem_name": getattr(rep, "cert_tier", None),
@@ -1787,6 +1903,12 @@ def verify_sbean_strict(
     - `status="verified"` ONLY on genuine exit-0 strict verification bound to the
       exact canonical `sbean_sha256` with allowed core axioms only.
     """
+    if type(timeout_s) is not int or timeout_s < 1:
+        raise ValueError(f"timeout_s must be an integer >= 1, got {timeout_s!r}")
+    if require_hard_isolation is not None and type(require_hard_isolation) is not bool:
+        raise ValueError(f"require_hard_isolation must be a bool or None, got {require_hard_isolation!r}")
+    if require_cgroup_limits is not None and type(require_cgroup_limits) is not bool:
+        raise ValueError(f"require_cgroup_limits must be a bool or None, got {require_cgroup_limits!r}")
     doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
     reconstructed = (
         f"#@sbean version={doc.header.version}\n"
@@ -1826,12 +1948,21 @@ def verify_sbean_strict(
 
     if isolation_policy is not None:
         eff_policy: rtz_sandbox.IsolationPolicy | None = isolation_policy
-        eff_isolation = bool(
+        for attr in (
+            "require_hard_isolation",
+            "require_network_isolation",
+            "require_fs_isolation",
+            "require_cgroup_limits",
+        ):
+            val = getattr(eff_policy, attr, None)
+            if type(val) is not bool:
+                raise ValueError(f"isolation_policy.{attr} must be a bool, got {val!r}")
+        eff_isolation = (
             eff_policy.require_hard_isolation
             or eff_policy.require_network_isolation
             or eff_policy.require_fs_isolation
         )
-        eff_cgroup = bool(eff_policy.require_cgroup_limits)
+        eff_cgroup = eff_policy.require_cgroup_limits
     else:
         eff_isolation = (
             rtz_sandbox.is_production_isolation_required()
@@ -1904,7 +2035,7 @@ def verify_sbean_strict(
         missing.append(
             f"bean-lang=={PINNED_BEAN_PYPI_VERSION} (observed={installed_pypi!r})"
         )
-    if not probe["beanc_available"]:
+    if probe.get("beanc_available") is not True:
         missing.append("beanc CLI binary")
     if not toolchain_ready:
         missing.append(f"elan toolchain {lean_toolchain}")
@@ -1925,10 +2056,10 @@ def verify_sbean_strict(
             "sbean_kind": validation.kind,
             "sbean_sha256": validation.sha256,
             "bean_version": probe["bean_version"],
-            "beanc_installed": bool(probe["beanc_available"]),
+            "beanc_installed": probe.get("beanc_available") is True,
             "observed_lean_version": probe["lean_version"],
             "pinned_lean_version": pinned_lean,
-            "lean_version_mismatch": bool(probe["lean_version_mismatch"]),
+            "lean_version_mismatch": probe.get("lean_version_mismatch") is True,
             "lean_workspace_present": resolved_lean_dir is not None,
             "lean_toolchain_ready": toolchain_ready,
             "missing_preconditions": missing,
@@ -2074,13 +2205,21 @@ def verify_sbean_strict(
             proc_stderr = proc.stderr
 
     try:
-        worker_out = json.loads(proc_stdout.strip() or "{}")
-    except json.JSONDecodeError:
-        worker_out = {}
+        parsed_worker = json.loads(
+            proc_stdout.strip() or "{}",
+            object_pairs_hook=_reject_dup_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (json.JSONDecodeError, SBeanError):
+        parsed_worker = {}
+    worker_out: dict[str, Any] = parsed_worker if isinstance(parsed_worker, dict) else {}
 
-    axioms = list(worker_out.get("axioms", ()))
-    digest_ok = worker_out.get("sbean_sha256") == doc.sha256
-    axioms_ok = set(axioms).issubset(ALLOWED_STRICT_AXIOMS) and ("sorryAx" not in axioms)
+    raw_axioms = worker_out.get("axioms")
+    axioms_shape_ok = isinstance(raw_axioms, list) and all(type(a) is str for a in raw_axioms)
+    axioms: list[str] = list(raw_axioms) if axioms_shape_ok else []
+    digest_val = worker_out.get("sbean_sha256")
+    digest_ok = type(digest_val) is str and digest_val == doc.sha256
+    axioms_ok = axioms_shape_ok and set(axioms).issubset(ALLOWED_STRICT_AXIOMS) and ("sorryAx" not in axioms)
     verified = proc_returncode == 0 and worker_out.get("ok") is True and digest_ok and axioms_ok
 
     return {

@@ -144,12 +144,64 @@ def _rejected(
     )
 
 
+_META_ALLOWED_KEYS: frozenset[str] = frozenset(
+    {"version", "kind", "race", "spec_version", "parent"}
+)
+
+
+def _require_pos_int(val: Any, name: str) -> int:
+    if type(val) is not int or val < 1:
+        raise SBeanError(f"{name} must be an integer >= 1 (got {val!r})")
+    return val
+
+
+def _require_bool_arg(val: Any, name: str) -> bool:
+    if type(val) is not bool:
+        raise SBeanError(f"{name} must be a boolean (got {val!r})")
+    return val
+
+
+def _validate_meta_mapping(raw_meta: Any, *, context: str) -> dict[str, Any]:
+    if not isinstance(raw_meta, Mapping):
+        raise SBeanError(f"{context} must be a JSON object")
+    unknown = sorted(set(raw_meta.keys()) - _META_ALLOWED_KEYS)
+    if unknown:
+        raise SBeanError(f"Unknown key(s) in {context}: {unknown}")
+    out: dict[str, Any] = {}
+    if "version" in raw_meta:
+        ver = raw_meta["version"]
+        if type(ver) is not int or ver != 1:
+            raise SBeanError(f"{context}.version must be integer 1 (got {ver!r})")
+        out["version"] = 1
+    if "kind" in raw_meta:
+        kind = raw_meta["kind"]
+        if kind not in ("bean", "cbean"):
+            raise SBeanError(f"{context}.kind must be 'bean' or 'cbean' (got {kind!r})")
+        out["kind"] = kind
+    if "race" in raw_meta:
+        race = raw_meta["race"]
+        if not isinstance(race, str) or not race:
+            raise SBeanError(f"{context}.race must be a non-empty string")
+        out["race"] = race
+    if "spec_version" in raw_meta:
+        out["spec_version"] = _require_pos_int(raw_meta["spec_version"], f"{context}.spec_version")
+    if "parent" in raw_meta:
+        parent = raw_meta["parent"]
+        if parent is not None and (not isinstance(parent, str) or not parent):
+            raise SBeanError(f"{context}.parent must be a non-empty string or null")
+        out["parent"] = parent
+    return out
+
+
 def _format_header(kind: str, race: str, spec_version: int, parent: str | None) -> str:
+    sv = _require_pos_int(spec_version, "spec_version")
+    if parent is not None and (not isinstance(parent, str) or not parent):
+        raise SBeanError(f"parent must be a non-empty string or None (got {parent!r})")
     return (
         "#@sbean version=1\n"
         f"#@kind {kind}\n"
         f"#@race {race}\n"
-        f"#@spec_version {int(spec_version)}\n"
+        f"#@spec_version {sv}\n"
         f"#@parent {parent if parent else 'none'}\n"
     )
 
@@ -170,15 +222,15 @@ def _extract_meta_comment(body: str) -> tuple[dict[str, Any] | None, str]:
     kept: list[str] = []
     for ln in body.splitlines():
         m = _META_COMMENT_RE.match(ln)
-        if m and found is None:
+        if m:
+            if found is not None:
+                raise SBeanError("Duplicate rtz_sbean_meta comment rejected")
             parsed = json.loads(
                 m.group(1),
                 object_pairs_hook=_reject_dup_keys,
                 parse_constant=_reject_non_finite,
             )
-            if not isinstance(parsed, dict):
-                raise SBeanError("rtz_sbean_meta comment must be a JSON object")
-            found = parsed
+            found = _validate_meta_mapping(parsed, context="rtz_sbean_meta")
             continue
         kept.append(ln)
     return found, ("\n".join(kept) + "\n") if kept else ""
@@ -190,16 +242,18 @@ def _run_reverification(race: str, sbean_text: str) -> tuple[bool | None, dict[s
     except ImportError as exc:
         return None, {"status": "unavailable", "detail": f"checkers.semantic unavailable: {exc}"}
     res = verify_race_semantics(race, sbean_text, replay_lean=False)
+    math_ok = res.math_ok is True
     detail = {
         "race_id": res.race_id,
         "status": res.status,
-        "math_ok": bool(res.math_ok),
+        "math_ok": math_ok,
+        "math_ok_strict_bool": type(res.math_ok) is bool,
         "derived_cost": res.derived_cost,
         "cost_metric": res.cost_metric,
         "parser_mode": res.parser_mode,
         "detail": res.detail,
     }
-    return bool(res.math_ok), detail
+    return (math_ok if type(res.math_ok) is bool else False), detail
 
 
 def _import_bean_gbean() -> tuple[Any, Any, Any] | None:
@@ -273,20 +327,27 @@ def _bean_to_sbean(
     src_text = _clean_text(raw, max_bytes=MAX_SBEAN_BYTES)
     src_sha = _hash_text(src_text)
     try:
+        spec_v = _require_pos_int(spec_version, "spec_version")
+        _require_bool_arg(reverify, "reverify")
         embedded_meta, stripped = _extract_meta_comment(src_text)
         _scan_forbidden_text(stripped, allow_range_dotdot=True, allow_extern_word=False)
+        hdr_meta = (
+            embedded_meta
+            if embedded_meta is not None
+            else (_validate_meta_mapping(metadata, context="metadata") if metadata is not None else {})
+        )
+        eff_race = race if race is not None else hdr_meta.get("race")
+        eff_spec = hdr_meta.get("spec_version", spec_v) if race is None else spec_v
+        eff_spec = _require_pos_int(eff_spec, "spec_version")
+        eff_parent = parent if parent is not None else hdr_meta.get("parent")
     except (SBeanError, json.JSONDecodeError) as exc:
         return _rejected("bean", "sbean", src_sha, str(exc))
 
-    hdr_meta = embedded_meta or (dict(metadata) if metadata else {})
-    eff_race = race or hdr_meta.get("race")
-    eff_spec = int(hdr_meta.get("spec_version", spec_version)) if race is None else int(spec_version)
-    eff_parent = parent if parent is not None else hdr_meta.get("parent")
-    if not eff_race:
+    if not eff_race or not isinstance(eff_race, str):
         return _rejected("bean", "sbean", src_sha, "Missing required race ID (--race or rtz_sbean_meta comment)")
 
-    out_text = _format_header("bean", str(eff_race), eff_spec, eff_parent) + stripped
     try:
+        out_text = _format_header("bean", eff_race, eff_spec, eff_parent) + stripped
         validate_sbean(out_text)
     except SBeanError as exc:
         return _rejected("bean", "sbean", src_sha, str(exc))
@@ -366,19 +427,26 @@ def _cbean_to_sbean(
     src_text = _clean_text(raw, max_bytes=MAX_CONVERT_BYTES)
     src_sha = _hash_text(src_text)
     try:
+        spec_v = _require_pos_int(spec_version, "spec_version")
+        _require_bool_arg(reverify, "reverify")
         embedded_meta, stripped = _extract_meta_comment(src_text)
+        hdr_meta = (
+            embedded_meta
+            if embedded_meta is not None
+            else (_validate_meta_mapping(metadata, context="metadata") if metadata is not None else {})
+        )
+        eff_race = race if race is not None else hdr_meta.get("race")
+        eff_spec = hdr_meta.get("spec_version", spec_v) if race is None else spec_v
+        eff_spec = _require_pos_int(eff_spec, "spec_version")
+        eff_parent = parent if parent is not None else hdr_meta.get("parent")
     except (SBeanError, json.JSONDecodeError) as exc:
         return _rejected("cbean", "sbean", src_sha, str(exc))
 
-    hdr_meta = embedded_meta or (dict(metadata) if metadata else {})
-    eff_race = race or hdr_meta.get("race")
-    eff_spec = int(hdr_meta.get("spec_version", spec_version)) if race is None else int(spec_version)
-    eff_parent = parent if parent is not None else hdr_meta.get("parent")
-    if not eff_race:
+    if not eff_race or not isinstance(eff_race, str):
         return _rejected("cbean", "sbean", src_sha, "Missing required race ID (--race or rtz_sbean_meta comment)")
 
-    out_text = _format_header("cbean", str(eff_race), eff_spec, eff_parent) + stripped
     try:
+        out_text = _format_header("cbean", eff_race, eff_spec, eff_parent) + stripped
         validate_sbean(out_text)
     except SBeanError as exc:
         return _rejected("cbean", "sbean", src_sha, str(exc))
@@ -533,11 +601,17 @@ def _gbean_to_sbean(
             status="unavailable",
         )
     _, bean_gbean, bean_gbean_v2 = mods
-    hdr_meta = dict(metadata) if metadata else {}
-    eff_race = race or hdr_meta.get("race")
-    eff_spec = int(hdr_meta.get("spec_version", spec_version)) if race is None else int(spec_version)
-    eff_parent = parent if parent is not None else hdr_meta.get("parent")
-    if not eff_race:
+    try:
+        spec_v = _require_pos_int(spec_version, "spec_version")
+        _require_bool_arg(reverify, "reverify")
+        hdr_meta = _validate_meta_mapping(metadata, context="metadata") if metadata is not None else {}
+        eff_race = race if race is not None else hdr_meta.get("race")
+        eff_spec = hdr_meta.get("spec_version", spec_v) if race is None else spec_v
+        eff_spec = _require_pos_int(eff_spec, "spec_version")
+        eff_parent = parent if parent is not None else hdr_meta.get("parent")
+    except SBeanError as exc:
+        return _rejected("gbean", "sbean", src_sha, str(exc))
+    if not eff_race or not isinstance(eff_race, str):
         return _rejected("gbean", "sbean", src_sha, "Missing required race ID (--race)")
 
     try:
@@ -633,10 +707,14 @@ def extract_gbean_stages(raw: str | bytes) -> dict[str, dict[str, Any]]:
         if not isinstance(dag, Mapping):
             continue
         for st in dag.get("stages", ()):
-            sid = str(st["stage_id"])
+            sid = st.get("stage_id")
+            if not isinstance(sid, str) or not sid:
+                raise SBeanError("Stage missing valid string stage_id")
             if st.get("kind") != "gbean_v2":
                 raise SBeanError(f"Refusing to extract non-gbean_v2 stage {sid!r}")
-            gb_text = str(st["gbean_v2_text"])
+            gb_text = st.get("gbean_v2_text")
+            if not isinstance(gb_text, str) or not gb_text.strip():
+                raise SBeanError(f"Stage {sid!r} missing valid string gbean_v2_text")
             out[sid] = {
                 "dag": dag_key,
                 "gbean_v2_text": gb_text,
@@ -660,21 +738,25 @@ def reconstruct_cbean_from_stages(
     src_text = _clean_text(base_sbean_or_cbean, max_bytes=MAX_CONVERT_BYTES)
     src_sha = _hash_text(src_text)
     try:
+        spec_v = _require_pos_int(spec_version, "spec_version")
+        _require_bool_arg(reverify, "reverify")
+        if not isinstance(stage_updates, Mapping):
+            raise SBeanError("stage_updates must be a mapping")
         if src_text.lstrip().startswith("#@"):
             doc = parse_sbean(src_text)
             validate_sbean(src_text)
             if doc.header.kind != "cbean":
                 raise SBeanError("Base document must be kind=cbean")
-            eff_race = race or doc.header.race
-            eff_spec = spec_version if race is not None else doc.header.spec_version
+            eff_race = race if race is not None else doc.header.race
+            eff_spec = spec_v if race is not None else doc.header.spec_version
             eff_parent = parent if parent is not None else doc.header.parent
             body = doc.body
         else:
             embedded, body = _extract_meta_comment(src_text)
-            eff_race = race or (embedded or {}).get("race")
-            eff_spec = int((embedded or {}).get("spec_version", spec_version)) if race is None else int(spec_version)
+            eff_race = race if race is not None else (embedded or {}).get("race")
+            eff_spec = _require_pos_int((embedded or {}).get("spec_version", spec_v), "spec_version") if race is None else spec_v
             eff_parent = parent if parent is not None else (embedded or {}).get("parent")
-            if not eff_race:
+            if not eff_race or not isinstance(eff_race, str):
                 raise SBeanError("Missing required race ID")
 
         preamble, json_text = _extract_cbean_json_block(body)
@@ -692,8 +774,10 @@ def reconstruct_cbean_from_stages(
                     known_stages[str(st["stage_id"])] = st
 
         for sid, new_gb in stage_updates.items():
-            if sid not in known_stages:
+            if not isinstance(sid, str) or sid not in known_stages:
                 raise SBeanError(f"Unknown stage_id {sid!r}; known={sorted(known_stages)}")
+            if not isinstance(new_gb, str):
+                raise SBeanError(f"Stage update for {sid!r} must be a string")
             cleaned_gb = _clean_text(new_gb, max_bytes=MAX_SBEAN_BYTES)
             _scan_forbidden_text(cleaned_gb, allow_range_dotdot=True, allow_extern_word=False)
             known_stages[sid]["gbean_v2_text"] = cleaned_gb
@@ -744,10 +828,17 @@ def convert_format(
     reverify: bool = False,
 ) -> ConversionReport:
     """Convert between `sbean`, `bean`, `gbean`, and `cbean` with explicit loss/safety reporting."""
+    raw_bytes = raw if isinstance(raw, bytes) else (raw.encode("utf-8", errors="replace") if isinstance(raw, str) else b"")
+    src_sha = sha256_hex(raw_bytes)
+    if not isinstance(source_format, str) or not isinstance(target_format, str):
+        return _rejected(str(source_format), str(target_format), src_sha, "source_format and target_format must be strings", status="unsupported")
     src_fmt = source_format.lower()
     dst_fmt = target_format.lower()
-    raw_bytes = raw if isinstance(raw, bytes) else raw.encode("utf-8", errors="replace")
-    src_sha = sha256_hex(raw_bytes)
+    try:
+        _require_pos_int(spec_version, "spec_version")
+        _require_bool_arg(reverify, "reverify")
+    except SBeanError as exc:
+        return _rejected(src_fmt, dst_fmt, src_sha, str(exc))
     if src_fmt not in ALLOWED_FORMATS or dst_fmt not in ALLOWED_FORMATS:
         return _rejected(
             src_fmt,

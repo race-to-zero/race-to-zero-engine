@@ -152,7 +152,11 @@ class BenchmarkTask:
                 cost_charged=1,
                 metadata={"error": f"{type(exc).__name__}: {exc}"},
             )
-        if not fb.valid or not isinstance(fb.objective, (int, float)) or isinstance(fb.objective, bool):
+        if (
+            fb.valid is not True
+            or not isinstance(fb.objective, (int, float))
+            or isinstance(fb.objective, bool)
+        ):
             return EvaluationFeedback(
                 objective=math.inf,
                 valid=False,
@@ -955,8 +959,8 @@ def make_meta_optimiser_task(
     """
     if not sub_tasks:
         raise ValueError("sub_tasks must be non-empty")
-    if budget_evals < 1:
-        raise ValueError("budget_evals must be >= 1")
+    if type(budget_evals) is not int or budget_evals < 1:
+        raise ValueError("budget_evals must be an integer >= 1")
     if split not in VALID_SPLITS:
         raise ValueError(f"Unsupported split {split!r}")
 

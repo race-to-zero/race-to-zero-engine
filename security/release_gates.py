@@ -279,8 +279,12 @@ def _check_findings(evidence: Mapping[str, Any], blockers: list[str]) -> None:
             blockers.append(f"invalid_findings_evidence: findings[{idx}] must be a mapping")
             continue
         sev = str(f.get("severity", "")).strip().lower()
-        resolved = f.get("resolved") is True
-        if sev in ("critical", "high") and not resolved:
+        raw_resolved = f.get("resolved")
+        if type(raw_resolved) is not bool:
+            fid = str(f.get("id", f"index:{idx}"))
+            blockers.append(f"invalid_finding_resolved_type:{fid}")
+            continue
+        if sev in ("critical", "high") and raw_resolved is not True:
             fid = str(f.get("id", f"index:{idx}"))
             blockers.append(f"unresolved_critical_or_high_finding: {fid} (severity={sev})")
 
@@ -370,7 +374,12 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
             "allowed": False,
             "functionality_state": "disabled",
             "ai_security_review_status": "not_run",
+            "ai_assisted_review_present": False,
+            "automated_verification_passed": False,
+            "founder_authorization_verified": False,
+            "independent_human_security_approval_verified": False,
             "independent_human_security_approvals": 0,
+            "multi_maintainer_quorum_verified": False,
             "blockers": ["missing_or_invalid_evidence", "independent_human_security_approval_required"],
             "passed_checks": [],
             "failed_checks": [],
@@ -384,14 +393,46 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
     missing_checks: list[str] = []
 
     ai_review_status = _extract_ai_review_status(evidence)
+    ai_assisted_present = ai_review_status not in (
+        "not_run",
+        "non_authoritative_separate_from_human_approval",
+        "",
+    )
     checks = evidence.get("checks")
     if not isinstance(checks, Mapping):
         checks = {}
         blockers.append("missing_checks_mapping")
 
-    _check_no_self_approval(evidence, blockers)
+    is_sole_founder_stage0 = (
+        stage == "stage_0_static_website"
+        and evidence.get("policy_mode") == "bootstrap_founder_only"
+        and evidence.get("founder_authorization_verified") is True
+    )
+    is_sole_founder_dispatch = (
+        is_sole_founder_stage0
+        and evidence.get("authorization_mode") == "sole_founder_dispatch_and_commit"
+    )
+
+    if not is_sole_founder_dispatch:
+        _check_no_self_approval(evidence, blockers)
     _check_findings(evidence, blockers)
-    human_sec_approvals = _check_human_security_approval(evidence, blockers)
+
+    if is_sole_founder_stage0:
+        # Cleanly separate founder authorization from independent human security approval!
+        human_sec_approvals = 0
+        independent_sec_verified = False
+        founder_auth_verified = True
+        multi_quorum_verified = False
+    else:
+        human_sec_approvals = _check_human_security_approval(evidence, blockers)
+        independent_sec_verified = human_sec_approvals >= 1
+        founder_auth_verified = bool(
+            evidence.get("founder_authorization_verified") is True
+            or checks.get("founder_launch_approval") is True
+        )
+        multi_quorum_verified = bool(
+            evidence.get("multi_maintainer_quorum_verified") is True
+        )
     _check_independent_reviewers(stage, evidence, blockers)
 
     if stage == "stage_4_optimiser_promotion":
@@ -401,13 +442,27 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
                 "autonomous_production_promotion_allowed must be explicitly False (research archive only)"
             )
 
+    _non_tech_checks = {"independent_human_security_approval", "founder_launch_approval"}
+    auto_checks_ok = True
     for check_name in STAGE_CHECKS[stage]:
+        if is_sole_founder_stage0 and check_name == "independent_human_security_approval":
+            # Explicitly NOT required (and NOT faked as passed) under bootstrap_founder_only Stage 0!
+            continue
         if check_name not in checks or checks[check_name] is None:
             missing_checks.append(check_name)
+            if check_name not in _non_tech_checks:
+                auto_checks_ok = False
+        elif type(checks[check_name]) is not bool:
+            failed_checks.append(check_name)
+            blockers.append(f"invalid_check_boolean_type:{check_name}")
+            if check_name not in _non_tech_checks:
+                auto_checks_ok = False
         elif checks[check_name] is True:
             passed_checks.append(check_name)
         else:
             failed_checks.append(check_name)
+            if check_name not in _non_tech_checks:
+                auto_checks_ok = False
 
     if missing_checks:
         blockers.append(f"missing_required_checks: {missing_checks}")
@@ -424,7 +479,12 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         "allowed": allowed,
         "functionality_state": "eligible" if allowed else "disabled",
         "ai_security_review_status": ai_review_status,
+        "ai_assisted_review_present": ai_assisted_present,
+        "automated_verification_passed": auto_checks_ok,
+        "founder_authorization_verified": founder_auth_verified,
+        "independent_human_security_approval_verified": independent_sec_verified,
         "independent_human_security_approvals": human_sec_approvals,
+        "multi_maintainer_quorum_verified": multi_quorum_verified,
         "blockers": dedup_blockers,
         "passed_checks": passed_checks,
         "failed_checks": failed_checks,
@@ -556,6 +616,8 @@ def verify_github_approval_evidence(
     github_reviews: Sequence[Mapping[str, Any]],
     *,
     dispatcher_login: str,
+    dispatcher_user_id: int | None = None,
+    expected_artifact_tar_sha256: str | None = None,
     reviewer_registry: Mapping[str, Any] | None = None,
     reviewer_registry_source: str = "trusted_eng_repo",
     reviewer_registry_bytes: bytes | None = None,
@@ -573,6 +635,10 @@ def verify_github_approval_evidence(
             "qualifying_count": 0,
             "security_approver_approved": False,
             "founder_approved": False,
+            "founder_authorization_verified": False,
+            "independent_human_security_approval_verified": False,
+            "multi_maintainer_quorum_verified": False,
+            "authorization_mode": "pr_review_approval",
             "policy_mode": None,
             "approval_pr_head_sha": None,
             "reviewer_registry_sha256_actual": "",
@@ -630,6 +696,7 @@ def verify_github_approval_evidence(
         "artifact_evidence_sha256",
         "reviewer_registry_sha256",
         "policy_mode",
+        "authorization_mode",
         "intake_status",
         "release_pr_repo",
         "release_pr_number",
@@ -639,20 +706,26 @@ def verify_github_approval_evidence(
         "expires_utc",
         "notes",
     }
-    _required_decision_keys = _allowed_decision_keys - {"notes"}
+    _required_decision_keys = _allowed_decision_keys - {"notes", "authorization_mode"}
     missing_dec_keys = sorted(_required_decision_keys - set(decision.keys()))
     extra_dec_keys = sorted(set(decision.keys()) - _allowed_decision_keys)
     if missing_dec_keys:
         blockers.append(f"missing_decision_fields: {missing_dec_keys}")
     if extra_dec_keys:
         blockers.append(f"unexpected_decision_fields: {extra_dec_keys}")
-    if decision.get("detached") is not True:
+    if type(decision.get("detached")) is not bool or decision.get("detached") is not True:
         blockers.append("decision_must_be_detached")
     if not _is_strict_int(decision.get("candidate_run_id")) or int(decision["candidate_run_id"]) < 1:
         blockers.append("invalid_candidate_run_id")
     dec_policy_mode = decision.get("policy_mode")
     if dec_policy_mode not in POLICY_MODES:
         blockers.append(f"invalid_policy_mode:{dec_policy_mode!r}")
+    auth_mode = decision.get("authorization_mode", "pr_review_approval")
+    if auth_mode not in ("pr_review_approval", "sole_founder_dispatch_and_commit"):
+        blockers.append(f"invalid_authorization_mode:{auth_mode!r}")
+        auth_mode = "pr_review_approval"
+    if auth_mode == "sole_founder_dispatch_and_commit" and dec_policy_mode != "bootstrap_founder_only":
+        blockers.append("sole_founder_mode_only_allowed_in_bootstrap_founder_only")
     if decision.get("intake_status") not in ("paused", "open"):
         blockers.append(f"invalid_intake_status: {decision.get('intake_status')!r}")
     if decision.get("stage") not in STAGES:
@@ -813,7 +886,9 @@ def verify_github_approval_evidence(
         if _is_strict_int(pr_user_id) and u_id == pr_user_id:
             rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "pr_author_self_approval"})
             continue
-        if disp_norm and u_login_norm == disp_norm:
+        # Under bootstrap_founder_only, founder may also dispatch deploy.yml;
+        # all other policy modes strictly forbid dispatcher self-approval!
+        if disp_norm and u_login_norm == disp_norm and dec_policy_mode != "bootstrap_founder_only":
             rejected_reviews.append({"review_id": rid, "user": u_login, "reason": "dispatcher_self_approval"})
             continue
         auth_entry = auth_map.get((u_login_norm, u_id))
@@ -844,29 +919,91 @@ def verify_github_approval_evidence(
         )
 
     # P0 #3: Explicit role enforcement from trusted reviewer_registry (NOT counts!).
+    # Cleanly separate all 5 evidence types — founder approval NEVER increments
+    # independent_human_security_approvals or sets independent_human_security_approval_verified!
     effective_mode = reg_policy_mode if reg_ok else (dec_policy_mode if dec_policy_mode in POLICY_MODES else None)
     security_approver_approved = False
     founder_approved = False
-
-    if not qualifying_reviewers:
-        blockers.append("no_valid_github_human_approvals")
+    founder_auth_verified = False
+    multi_quorum_verified = False
 
     if effective_mode == "bootstrap_founder_only":
         if decision.get("stage") != "stage_0_static_website":
             blockers.append(f"bootstrap_founder_only_forbidden_for_stage:{decision.get('stage')}")
         if decision.get("intake_status") != "paused":
             blockers.append("bootstrap_founder_only_requires_paused_intake")
-        founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
-        if not founders:
-            blockers.append("missing_required_role:founder")
-            blockers.append("bootstrap_founder_only_not_satisfied")
-        elif (
+        stage0_paused_ok = (
             decision.get("stage") == "stage_0_static_website"
             and decision.get("intake_status") == "paused"
-        ):
-            security_approver_approved = True
-            founder_approved = True
+        )
+        if auth_mode == "sole_founder_dispatch_and_commit":
+            # Legitimate sole-founder launch flow: PR/commit B != A authored by active founder
+            # + manual dispatch by the EXACT same authenticated founder + matching artifact_tar_sha256 intent!
+            pr_user_type = (github_pr.get("user") or {}).get("type") if isinstance(github_pr, Mapping) else None
+            founder_entry = (
+                auth_map.get((pr_user_login, int(pr_user_id)))
+                if (pr_user_login and _is_strict_int(pr_user_id) and pr_user_id > 0)
+                else None
+            )
+            if pr_user_type != "User" or founder_entry is None or "founder" not in founder_entry["roles"]:
+                blockers.append("sole_founder_pr_author_must_be_active_founder")
+            elif _looks_like_ai_or_bot_login(str(founder_entry["login"])):
+                blockers.append("bot_or_ai_login_marker")
+            else:
+                expected_f_login = _norm(founder_entry["login"])
+                expected_f_uid = int(founder_entry["user_id"])
+                if not disp_norm or disp_norm != expected_f_login:
+                    blockers.append("sole_founder_dispatcher_login_mismatch")
+                if not _is_strict_int(dispatcher_user_id) or int(dispatcher_user_id) != expected_f_uid:
+                    blockers.append("sole_founder_dispatcher_user_id_mismatch")
+                if not isinstance(expected_artifact_tar_sha256, str) or not _SHA64_RE.match(expected_artifact_tar_sha256):
+                    blockers.append("missing_expected_artifact_tar_sha256")
+                elif not hmac.compare_digest(
+                    expected_artifact_tar_sha256, str(decision.get("artifact_tar_sha256", ""))
+                ):
+                    blockers.append("expected_artifact_tar_sha256_mismatch")
+
+                # Check no blocking error occurred on founder identity/intent.
+                sole_errs = {
+                    "sole_founder_dispatcher_login_mismatch",
+                    "sole_founder_dispatcher_user_id_mismatch",
+                    "missing_expected_artifact_tar_sha256",
+                    "expected_artifact_tar_sha256_mismatch",
+                    "circular_pr_head_equals_candidate_a",
+                    "invalid_pr_head_sha",
+                }
+                if stage0_paused_ok and not any(b.split(":")[0] in sole_errs for b in blockers):
+                    founder_auth_verified = True
+                    founder_approved = True
+                    if not qualifying_reviewers:
+                        qualifying_reviewers.append(
+                            {
+                                "id": f"github:{expected_f_uid}",
+                                "login": founder_entry["login"],
+                                "operator_id": founder_entry["operator_id"],
+                                "org_id": founder_entry["org_id"],
+                                "roles": list(founder_entry["roles"]),
+                                "is_human": True,
+                                "commit_id": pr_head_sha,
+                                "authorization_mode": "sole_founder_dispatch_and_commit",
+                            }
+                        )
+        else:
+            if not qualifying_reviewers:
+                blockers.append("no_valid_github_human_approvals")
+            founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
+            if not founders:
+                blockers.append("missing_required_role:founder")
+                blockers.append("bootstrap_founder_only_not_satisfied")
+            elif stage0_paused_ok:
+                founder_auth_verified = True
+                founder_approved = True
+        # NEVER fake independent human security approval under bootstrap_founder_only!
+        security_approver_approved = False
+        multi_quorum_verified = False
     elif effective_mode == "bootstrap_founder_plus_security":
+        if not qualifying_reviewers:
+            blockers.append("no_valid_github_human_approvals")
         founders = [r for r in qualifying_reviewers if "founder" in r["roles"]]
         sec_revs = [r for r in qualifying_reviewers if "security_reviewer" in r["roles"]]
         has_distinct_pair = any(
@@ -878,6 +1015,8 @@ def verify_github_approval_evidence(
         )
         security_approver_approved = len(sec_revs) >= 1
         founder_approved = has_distinct_pair
+        founder_auth_verified = len(founders) >= 1
+        multi_quorum_verified = False
         if not founders:
             blockers.append("missing_required_role:founder")
         if not sec_revs:
@@ -885,6 +1024,8 @@ def verify_github_approval_evidence(
         if founders and sec_revs and not has_distinct_pair:
             blockers.append("distinct_founder_and_security_reviewer_required")
     elif effective_mode == "multi_maintainer_quorum":
+        if not qualifying_reviewers:
+            blockers.append("no_valid_github_human_approvals")
         quorum_revs = [
             r
             for r in qualifying_reviewers
@@ -892,6 +1033,8 @@ def verify_github_approval_evidence(
         ]
         security_approver_approved = len(quorum_revs) >= 1
         founder_approved = len(quorum_revs) >= min_distinct_orgs
+        founder_auth_verified = len(quorum_revs) >= min_distinct_orgs
+        multi_quorum_verified = len(quorum_revs) >= min_distinct_orgs
         if len(quorum_revs) < min_distinct_orgs:
             blockers.append(
                 f"multi_maintainer_quorum_not_met: found {len(quorum_revs)}/{min_distinct_orgs} "
@@ -901,11 +1044,14 @@ def verify_github_approval_evidence(
         blockers.append("independent_human_security_approval_required: policy mode unavailable")
         blockers.append("founder_launch_approval_required: policy mode unavailable")
 
-    if effective_mode in POLICY_MODES:
+    if effective_mode in ("bootstrap_founder_plus_security", "multi_maintainer_quorum"):
         if not security_approver_approved:
             blockers.append("independent_human_security_approval_required: no qualifying security reviewer APPROVED review")
         if not founder_approved:
             blockers.append("founder_launch_approval_required: role-based approval quorum not satisfied")
+    elif effective_mode == "bootstrap_founder_only":
+        if not founder_auth_verified:
+            blockers.append("founder_launch_approval_required: founder authorization not satisfied")
 
     return {
         "verified": len(blockers) == 0,
@@ -913,6 +1059,10 @@ def verify_github_approval_evidence(
         "qualifying_count": len(qualifying_reviewers),
         "security_approver_approved": security_approver_approved,
         "founder_approved": founder_approved,
+        "founder_authorization_verified": founder_auth_verified,
+        "independent_human_security_approval_verified": security_approver_approved,
+        "multi_maintainer_quorum_verified": multi_quorum_verified,
+        "authorization_mode": auth_mode,
         "policy_mode": effective_mode,
         "approval_pr_head_sha": pr_head_sha if isinstance(pr_head_sha, str) else None,
         "reviewer_registry_sha256_actual": actual_reg_sha,
@@ -1246,6 +1396,9 @@ def evaluate_release_readiness(
     reviewer_registry: Mapping[str, Any] | None = None,
     reviewer_registry_source: str = "trusted_eng_repo",
     current_governance_registry: Mapping[str, Any] | None = None,
+    approval_policy: Mapping[str, Any] | None = None,
+    expected_artifact_tar_sha256: str | None = None,
+    dispatcher_user_id: int | None = None,
     snapshot_bytes: bytes,
     artifact_tar_bytes: bytes | None = None,
     artifact_manifest_bytes: bytes | None = None,
@@ -1276,11 +1429,33 @@ def evaluate_release_readiness(
             te_schema_ok = False
             binding_blockers.append(f"forbidden_self_declared_checks_in_test_evidence:{bad_self_checks}")
 
+    # Cross-artifact approval_policy.json consistency check.
+    from security.approval_policy import (
+        ApprovalPolicyError,
+        assert_policy_consistent_with_release,
+        load_approval_policy,
+    )
+    try:
+        eff_policy = load_approval_policy() if approval_policy is None else approval_policy
+        binding_blockers.extend(
+            assert_policy_consistent_with_release(
+                eff_policy,
+                reviewer_registry,
+                decision,
+                stage,
+                strict_exact_mode=(approval_policy is not None),
+            )
+        )
+    except ApprovalPolicyError as exc:
+        binding_blockers.append(f"approval_policy_mismatch:{exc}")
+
     gh = verify_github_approval_evidence(
         decision,
         github_pr,
         github_reviews,
         dispatcher_login=dispatcher_login,
+        dispatcher_user_id=dispatcher_user_id,
+        expected_artifact_tar_sha256=expected_artifact_tar_sha256,
         reviewer_registry=reviewer_registry,
         reviewer_registry_source=reviewer_registry_source,
         reviewer_registry_bytes=reviewer_registry_bytes,
@@ -1532,8 +1707,16 @@ def evaluate_release_readiness(
         and tar_parity_ok
         and attestations_ok
     )
-    merged_checks["independent_human_security_approval"] = bool(gh["security_approver_approved"])
-    merged_checks["founder_launch_approval"] = bool(gh["founder_approved"])
+    merged_checks["independent_human_security_approval"] = bool(gh["independent_human_security_approval_verified"])
+    merged_checks["founder_launch_approval"] = bool(gh["founder_authorization_verified"])
+
+    if (
+        gh.get("authorization_mode") == "sole_founder_dispatch_and_commit"
+        and isinstance(expected_artifact_tar_sha256, str)
+        and actual_tar_sha is not None
+        and not hmac.compare_digest(expected_artifact_tar_sha256, actual_tar_sha)
+    ):
+        binding_blockers.append("expected_artifact_tar_sha256_mismatch")
 
     if isinstance(decision, Mapping) and decision.get("stage") != stage:
         binding_blockers.append(
@@ -1545,6 +1728,10 @@ def evaluate_release_readiness(
         gh["qualifying_reviewers"][0] if gh["qualifying_reviewers"] else None,
     )
     gate_evidence: dict[str, Any] = {
+        "policy_mode": gh.get("policy_mode"),
+        "authorization_mode": gh.get("authorization_mode"),
+        "founder_authorization_verified": bool(gh.get("founder_authorization_verified")),
+        "multi_maintainer_quorum_verified": bool(gh.get("multi_maintainer_quorum_verified")),
         "author_id": gh["pr_author_id"],
         "author_operator_id": gh["pr_author_id"],
         "security_approver_id": sec_rev["id"] if sec_rev else None,
@@ -1992,6 +2179,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reviewer-registry")
     parser.add_argument("--reviewer-registry-source", default="trusted_eng_repo")
     parser.add_argument("--current-governance-registry")
+    parser.add_argument("--approval-policy")
+    parser.add_argument("--expected-artifact-tar-sha256")
+    parser.add_argument("--dispatcher-user-id", type=int)
     parser.add_argument("--snapshot")
     parser.add_argument("--artifact-tar")
     parser.add_argument("--dispatcher")
@@ -2034,6 +2224,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.current_governance_registry
                 else None
             ),
+            approval_policy=(
+                json.loads(Path(args.approval_policy).read_text(encoding="utf-8"))
+                if args.approval_policy
+                else None
+            ),
+            expected_artifact_tar_sha256=args.expected_artifact_tar_sha256,
+            dispatcher_user_id=args.dispatcher_user_id,
             snapshot_bytes=Path(args.snapshot).read_bytes(),
             artifact_tar_bytes=Path(args.artifact_tar).read_bytes() if args.artifact_tar else None,
             artifact_manifest_bytes=dm_bytes,

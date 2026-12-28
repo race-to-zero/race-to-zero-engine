@@ -643,6 +643,143 @@ def run_detached_release_lifecycle_demo() -> dict[str, Any]:
     }
 
 
+def run_sole_founder_stage0_rehearsal() -> dict[str, Any]:
+    """Realistic single-founder Stage 0 launch rehearsal (Items U, V, W, X).
+
+    Models `@Chokyotager` (`39216971`) authoring PR B != A and manually
+    dispatching `deploy.yml` with matching `expected_artifact_tar_sha256` under
+    `bootstrap_founder_only` — cleanly separating `founder_authorization_verified`
+    from `independent_human_security_approvals` (`0`)!
+    """
+    from security.approval_policy import (
+        ApprovalPolicyError,
+        assert_operation_allowed,
+        load_approval_policy,
+    )
+
+    base = _build_baseline_fixture()
+    pol = load_approval_policy()
+    reg = json.loads((_REPO_ROOT / "security" / "reviewers.json").read_text(encoding="utf-8"))
+    # Align rehearsal timestamps so the real founder registry structure works cleanly.
+    reg_eff = copy.deepcopy(reg)
+    reg_eff["updated_utc"] = _CREATED
+    reg_eff["expires_utc"] = _REG_EXPIRES
+    reg_sha = _canonical_sha256(reg_eff)
+
+    ae = copy.deepcopy(base["artifact_evidence"])
+    ae["cross_repo_provenance"]["reviewer_registry_sha256"] = reg_sha
+    ae_sha = _canonical_sha256(ae)
+    tar_sha = hashlib.sha256(base["artifact_tar_bytes"]).hexdigest()
+
+    dec = copy.deepcopy(base["decision"])
+    dec["policy_mode"] = "bootstrap_founder_only"
+    dec["authorization_mode"] = "sole_founder_dispatch_and_commit"
+    dec["reviewer_registry_sha256"] = reg_sha
+    dec["artifact_evidence_sha256"] = ae_sha
+    dec["authorized_human_reviewers"] = [
+        {
+            "github_login": "Chokyotager",
+            "github_user_id": 39216971,
+            "org_id": "race-to-zero-founder",
+        }
+    ]
+    pr = {
+        "number": _PR_NUMBER,
+        "base": {"repo": {"full_name": _REPO_NAME}},
+        "head": {"sha": _PR_HEAD_B_SHA},
+        "user": {"login": "Chokyotager", "id": 39216971, "type": "User"},
+    }
+
+    def _eval(
+        stage: str,
+        *,
+        d: dict[str, Any] = dec,
+        p: dict[str, Any] = pr,
+        r: list[dict[str, Any]] | None = None,
+        disp_login: str = "Chokyotager",
+        disp_uid: int | None = 39216971,
+        exp_tar_sha: str | None = tar_sha,
+        ap: dict[str, Any] = pol,
+    ) -> dict[str, Any]:
+        return evaluate_release_readiness(
+            stage,
+            decision=d,
+            github_pr=p,
+            github_reviews=[] if r is None else r,
+            test_evidence=base["test_evidence"],
+            artifact_manifest=base["artifact_manifest"],
+            artifact_evidence=ae,
+            reviewer_registry=reg_eff,
+            current_governance_registry=reg_eff,
+            approval_policy=ap,
+            expected_artifact_tar_sha256=exp_tar_sha,
+            dispatcher_user_id=disp_uid,
+            snapshot_bytes=base["snapshot_bytes"],
+            artifact_tar_bytes=base["artifact_tar_bytes"],
+            dispatcher_login=disp_login,
+            now_utc=_NOW,
+        )
+
+    # Item U: valid sole-founder Stage 0 launch -> PASS with honest 0 independent security approvals.
+    u_ok = _eval("stage_0_static_website")
+
+    # Item V: missing authorization (wrong/missing dispatcher intent) -> BLOCKED.
+    v_missing_intent = _eval("stage_0_static_website", exp_tar_sha=None)
+
+    # Item W: bootstrap_founder_only on Stage 1 -> BLOCKED.
+    d_s1 = copy.deepcopy(dec)
+    d_s1["stage"] = "stage_1_public_intake"
+    w_stage1 = _eval("stage_1_public_intake", d=d_s1)
+
+    wrong_tar = _eval("stage_0_static_website", exp_tar_sha="f" * 64)
+    wrong_disp = _eval("stage_0_static_website", disp_login="someone-else", disp_uid=9999)
+
+    bad_pol = copy.deepcopy(pol)
+    bad_pol["operations"]["static_website_launch"]["policy_mode"] = "multi_maintainer_quorum"
+    pol_mismatch = _eval("stage_0_static_website", ap=bad_pol)
+
+    # Item X: routine automation attempting protected governance operation -> blocked!
+    x_blocked = False
+    try:
+        assert_operation_allowed("changes_to_verification_logic", actor_kind="automation", policy=pol)
+    except ApprovalPolicyError:
+        x_blocked = True
+
+    return {
+        "banner": REHEARSAL_BANNER,
+        "item_u_valid_stage0": {
+            "decision": u_ok["decision"],
+            "founder_authorization_verified": u_ok["founder_authorization_verified"],
+            "independent_human_security_approval_verified": u_ok["independent_human_security_approval_verified"],
+            "independent_human_security_approvals": u_ok["independent_human_security_approvals"],
+            "multi_maintainer_quorum_verified": u_ok["multi_maintainer_quorum_verified"],
+            "automated_verification_passed": u_ok["automated_verification_passed"],
+            "ai_assisted_review_present": u_ok["ai_assisted_review_present"],
+        },
+        "negative_checks": {
+            "item_v_missing_artifact_intent": v_missing_intent["decision"],
+            "item_w_stage1_blocked": w_stage1["decision"],
+            "wrong_expected_tar_sha256": wrong_tar["decision"],
+            "wrong_dispatcher": wrong_disp["decision"],
+            "approval_policy_mismatch": pol_mismatch["decision"],
+            "item_x_protected_op_by_automation": "BLOCKED" if x_blocked else "UNEXPECTED_PASS",
+        },
+        "all_ok": bool(
+            u_ok["decision"] == "PASS"
+            and u_ok["founder_authorization_verified"] is True
+            and u_ok["independent_human_security_approval_verified"] is False
+            and u_ok["independent_human_security_approvals"] == 0
+            and u_ok["multi_maintainer_quorum_verified"] is False
+            and v_missing_intent["decision"] == "BLOCKED"
+            and w_stage1["decision"] == "BLOCKED"
+            and wrong_tar["decision"] == "BLOCKED"
+            and wrong_disp["decision"] == "BLOCKED"
+            and pol_mismatch["decision"] == "BLOCKED"
+            and x_blocked
+        ),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 -m security.release_rehearsal",

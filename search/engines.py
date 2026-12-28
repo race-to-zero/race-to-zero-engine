@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import importlib.util
+import math
 import os
 from pathlib import Path
 import random
@@ -51,6 +52,35 @@ class Proposal:
     origin: str = "engine"
 
 
+def _require_strict_int(
+    val: Any, name: str, *, min_val: int | None = None, max_val: int | None = None
+) -> int:
+    if type(val) is not int:
+        raise ValueError(f"{name} must be an integer, got {type(val).__name__}: {val!r}")
+    if min_val is not None and val < min_val:
+        raise ValueError(f"{name} must be >= {min_val}, got {val}")
+    if max_val is not None and val > max_val:
+        raise ValueError(f"{name} must be <= {max_val}, got {val}")
+    return val
+
+
+def _require_strict_bool(val: Any, name: str) -> bool:
+    if type(val) is not bool:
+        raise ValueError(f"{name} must be a boolean, got {type(val).__name__}: {val!r}")
+    return val
+
+
+def _require_finite_number(val: Any, name: str, *, gt: float | None = None) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite number, got {type(val).__name__}: {val!r}")
+    fval = float(val)
+    if not math.isfinite(fval):
+        raise ValueError(f"{name} must be finite, got {val!r}")
+    if gt is not None and not (fval > gt):
+        raise ValueError(f"{name} must be > {gt}, got {val!r}")
+    return fval
+
+
 @dataclass(frozen=True)
 class EvaluationResult:
     """Independent re-scoring output produced by a task evaluator."""
@@ -61,6 +91,12 @@ class EvaluationResult:
     reason: str
     changes_work_metric: bool
     canonical_key: str
+
+    def __post_init__(self) -> None:
+        _require_strict_bool(self.valid, "EvaluationResult.valid")
+        _require_strict_bool(self.changes_work_metric, "EvaluationResult.changes_work_metric")
+        if self.cost is not None:
+            _require_finite_number(self.cost, "EvaluationResult.cost")
 
 
 @dataclass(frozen=True)
@@ -95,6 +131,8 @@ class SearchTask:
     )
 
     def __post_init__(self) -> None:
+        _require_strict_int(self.spec_version, "SearchTask.spec_version", min_val=1)
+        _require_strict_bool(self.changes_work_metric_allowed, "SearchTask.changes_work_metric_allowed")
         if self.search_mode not in ("algorithm", "schedule"):
             raise ValueError(f"Unsupported search_mode: {self.search_mode!r}")
         if self.search_mode == "schedule" and self.changes_work_metric_allowed:
@@ -105,6 +143,10 @@ class SearchTask:
 
     def evaluate(self, plan: Any) -> EvaluationResult:
         result = self.evaluator(plan)
+        _require_strict_bool(result.valid, "EvaluationResult.valid")
+        _require_strict_bool(result.changes_work_metric, "EvaluationResult.changes_work_metric")
+        if result.cost is not None:
+            _require_finite_number(result.cost, "EvaluationResult.cost")
         if self.search_mode == "schedule" and result.changes_work_metric:
             raise ValueError(
                 "Evaluator violated schedule-mode contract by marking changes_work_metric=True"
@@ -205,8 +247,11 @@ def _build_shortlist(
     changes_work_metric: bool,
 ) -> list[ShortlistedCandidate]:
     """Shortlist at most 4 distinct valid candidates: best, diverse elites, and optional exploration."""
-    if shortlist_cap < 1 or shortlist_cap > MAX_ALLOWED_SHORTLIST_CAP:
-        raise ValueError(f"shortlist_cap must be in [1, {MAX_ALLOWED_SHORTLIST_CAP}]")
+    shortlist_cap = _require_strict_int(
+        shortlist_cap, "shortlist_cap", min_val=1, max_val=MAX_ALLOWED_SHORTLIST_CAP
+    )
+    _require_strict_bool(allow_higher_cost_slot, "allow_higher_cost_slot")
+    _require_strict_bool(changes_work_metric, "changes_work_metric")
     if not valid_records:
         return []
 
@@ -321,12 +366,12 @@ class SearchEngine:
         extra_proposals: Sequence[Proposal] = (),
         clock: Callable[[], float] | None = None,
     ) -> SearchResult:
-        if max_proposals < 1:
-            raise ValueError(f"max_proposals must be >= 1, got {max_proposals}")
-        if max_seconds <= 0:
-            raise ValueError(f"max_seconds must be > 0, got {max_seconds}")
-        if shortlist_cap < 1 or shortlist_cap > MAX_ALLOWED_SHORTLIST_CAP:
-            raise ValueError(f"shortlist_cap must be in [1, {MAX_ALLOWED_SHORTLIST_CAP}]")
+        seed = _require_strict_int(seed, "seed")
+        max_proposals = _require_strict_int(max_proposals, "max_proposals", min_val=1)
+        max_seconds = _require_finite_number(max_seconds, "max_seconds", gt=0.0)
+        shortlist_cap = _require_strict_int(
+            shortlist_cap, "shortlist_cap", min_val=1, max_val=MAX_ALLOWED_SHORTLIST_CAP
+        )
 
         now = clock if clock is not None else time.monotonic
         rng = random.Random(seed)
@@ -486,7 +531,9 @@ class LocalSearch(SearchEngine):
     fallback_reason = None
 
     def __init__(self, *, restart_after_stale: int = 16) -> None:
-        self.restart_after_stale = max(1, restart_after_stale)
+        self.restart_after_stale = _require_strict_int(
+            restart_after_stale, "restart_after_stale", min_val=1
+        )
 
     def _init_state(
         self,
@@ -536,7 +583,7 @@ class MapElitesSearch(SearchEngine):
     fallback_reason = None
 
     def __init__(self, *, warmup_random: int = 4) -> None:
-        self.warmup_random = max(0, warmup_random)
+        self.warmup_random = _require_strict_int(warmup_random, "warmup_random", min_val=0)
 
     def _init_state(
         self,
@@ -636,7 +683,7 @@ def probe_cubeans_availability(
                     f"expected={pinned_commit}); using transparent cpu_local_fallback."
                 ),
             }
-        if not toolchain["beanc_available"] or not toolchain["lean_matches_pin"]:
+        if toolchain["beanc_available"] is not True or toolchain["lean_matches_pin"] is not True:
             return {
                 "pt_emc_available": False,
                 "pinned_cubeans_commit": pinned_commit,
@@ -681,7 +728,7 @@ class CuBeansPTEMCAdapter(LocalSearch):
         super().__init__(restart_after_stale=restart_after_stale)
         probe = probe_cubeans_availability(cubeans_root=cubeans_root, pins_path=pins_path)
         self.requested_engine = "cubeans_pt_emc"
-        self.pt_emc_available = bool(probe["pt_emc_available"])
+        self.pt_emc_available = probe["pt_emc_available"] is True
         self.pinned_cubeans_commit = str(probe["pinned_cubeans_commit"])
         if self.pt_emc_available:
             self.actual_engine = "cubeans_pt_emc"

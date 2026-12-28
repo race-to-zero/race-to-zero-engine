@@ -225,7 +225,7 @@
       ],
       "automated_test": "tests/test_registry.py (26/26 OK) + generate_contracts --check",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Single source of truth for all 144 draft families + 3 tutorials + 36 training-backward contracts (reconciled D05 into requires_backward=true; K07 kept forward directional derivative with explicit rationale) and 31 Draft 2020-12 schemas; all 144 families stay activation_status='draft'."
+      "notes": "Single source of truth for all 144 draft families + 3 tutorials + 36 training-backward contracts (reconciled D05 into requires_backward=true; K07 kept forward directional derivative with explicit rationale) and 37 Draft 2020-12 schemas (incl. approval-policy.schema.json); all 144 families stay activation_status='draft'."
     },
     {
       "id": "challenges-coverage-matrix",
@@ -741,11 +741,14 @@
         ".github/workflows/deploy.yml",
         "security/reviewers.json",
         "challenges/schemas/reviewer-registry.schema.json",
-        "challenges/corpus/release/manifest.json"
+        "challenges/corpus/release/manifest.json",
+        "security/approval_policy.json",
+        "challenges/schemas/approval-policy.schema.json",
+        "tests/test_approval_policy.py"
       ],
       "automated_test": "tests/test_registry.py (27/27 OK, 26 schemas) + tests/test_release_gates.py + tests/test_cross_repo_release_integration.py + tests/unit/release-approval.test.ts",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Two-commit A (engineering) vs B (website) release integrity binding cross_repo_provenance in artifact-evidence.schema.json, independent security/reviewers.json trust root with explicit roles/expiry/revocation and policy_mode in release-decision.schema.json, verify_attestation_statement(), 26-case release corpus parity, and sibling race-to-zero.github.io/scripts/verify-cross-repo-provenance.mjs. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
+      "notes": "Two-commit A (engineering) vs B (website) release integrity binding cross_repo_provenance, independent security/reviewers.json trust root, governed security/approval_policy.json (approval-policy.schema.json, supporting sole-founder/multi-maintainer policies with strict artifact-intent checks), verify_attestation_statement(), 30-case release corpus, and sibling race-to-zero.github.io/scripts/verify-cross-repo-provenance.mjs. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
     },
     {
       "id": "pipeline-autonomous-and-flags",
@@ -964,7 +967,7 @@
       ],
       "automated_test": "TestWorkflowSecurityAudit + tools.sbom --check --include-site",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1, and covers 49/49 tests/test_*.py files across python-tests and lean-verification. Local verification passed; remote GitHub Actions run still pending push."
+      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1, and covers 51/51 tests/test_*.py files across python-tests and lean-verification. Local verification passed; remote GitHub Actions run still pending push."
     },
     {
       "id": "community-discussions-and-handoffs",
@@ -1056,9 +1059,10 @@
         "tools/identity.py",
         "tools/export_snapshot.py",
         "tests/test_scoring_eligibility.py",
-        "tests/test_attribution_e2e.py"
+        "tests/test_attribution_e2e.py",
+        "tests/test_scoring_lifecycle.py"
       ],
-      "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py",
+      "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py + tests/test_scoring_lifecycle.py",
       "supplied_example_vs_novel": "infrastructure",
       "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, and per-agent agent_breakdown across scoring, ledger replay, and snapshot export (empty agent_id/agent_name allowed for direct human/AI-assisted entries). Competitive points remain disabled in production (intake_paused=true)."
     }

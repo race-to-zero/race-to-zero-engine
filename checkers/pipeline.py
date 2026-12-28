@@ -125,7 +125,11 @@ def _check_resources(
     if callable(analyze_fn):
         try:
             res = analyze_fn(raw_bytes)
-            ok = bool(res.get("within_limits", res.get("ok", False))) if isinstance(res, dict) else bool(getattr(res, "within_limits", getattr(res, "ok", False)))
+            if isinstance(res, dict):
+                within = res["within_limits"] if "within_limits" in res else res.get("ok")
+            else:
+                within = getattr(res, "within_limits", getattr(res, "ok", None))
+            ok = within is True
             detail = _canonical_json(res) if isinstance(res, dict) else str(res)
             return ("passed" if ok else "failed", "sbean.analyze_sbean_resources", detail)
         except Exception as exc:
@@ -184,6 +188,10 @@ def run_sbean_pipeline(
     else:
         raise TypeError(f"Unsupported sbean_input type: {type(sbean_input).__name__}.")
 
+    if type(replay_lean) is not bool:
+        raise ValueError(f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).")
+    if type(strict_bean) is not bool:
+        raise ValueError(f"strict_bean must be a strict bool (got {type(strict_bean).__name__}).")
     if incumbent_cost is not None and (type(incumbent_cost) is not int or incumbent_cost < 0):
         raise ValueError("incumbent_cost must be a non-negative integer or None.")
 
@@ -248,7 +256,7 @@ def run_sbean_pipeline(
         and any(tok in val_error.lower() for tok in ("exceeds limit", "node count", "depth", "lines", "bytes"))
     )
 
-    if val_result is not None and val_result.valid:
+    if val_result is not None and val_result.valid is True:
         safety_detail = (
             f"Static safety gate passed (bean_lang_checked={val_result.bean_lang_checked}; "
             "no forbidden externs/oracles/assumes/hooks/paths)."
@@ -343,7 +351,7 @@ def run_sbean_pipeline(
         )
 
         # Cost dimension derived solely from semantic checker / Lean proof.
-        if sem_result.math_ok and sem_result.derived_cost is not None:
+        if sem_result.math_ok is True and type(sem_result.derived_cost) is int and sem_result.derived_cost >= 0:
             cost_status = "proved" if sem_result.status == "proved" else "passed"
             cost_detail = (
                 f"Derived cost = {sem_result.derived_cost} {sem_result.cost_metric or 'units'}"
@@ -389,7 +397,7 @@ def run_sbean_pipeline(
 
     # Stage 8: compiler and lowering correctness (Bean strict v4.36.0 when requested).
     strict_iso_receipt: dict[str, Any] | None = None
-    if strict_bean and doc is not None and val_result is not None and val_result.valid:
+    if strict_bean and doc is not None and val_result is not None and val_result.valid is True:
         try:
             strict_res = sbean.verify_sbean_strict(doc, isolation_policy=isolation_policy)
             strict_iso_receipt = strict_res.get("isolation_receipt")
@@ -454,7 +462,16 @@ def run_sbean_pipeline(
         "Independent reproduction pending.",
     )
 
-    derived_cost = sem_result.derived_cost if sem_result is not None and sem_result.math_ok else None
+    derived_cost = (
+        sem_result.derived_cost
+        if (
+            sem_result is not None
+            and sem_result.math_ok is True
+            and type(sem_result.derived_cost) is int
+            and sem_result.derived_cost >= 0
+        )
+        else None
+    )
     strict_reduction: bool | None = None
     savings_pct: float | None = None
     if derived_cost is not None and incumbent_cost is not None:

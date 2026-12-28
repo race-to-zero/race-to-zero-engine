@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -38,6 +39,11 @@ POINTS_PROVED_STEP = 100
 POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
 POINTS_CONFIRMED_BUG = 50
+EVENT_SCHEMA_VERSION = "rtz-event-v1"
+ALLOWED_REVALIDATION_AXIOMS: frozenset[str] = frozenset(
+    {"propext", "Classical.choice", "Quot.sound"}
+)
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 @dataclass(frozen=True)
@@ -96,29 +102,71 @@ ELIGIBILITY_MATRIX: dict[str, AwardEligibilityPolicy] = {
 
 
 def _is_exact_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
+    return type(value) is int
+
+
+def _is_finite_number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
 
 
 def _strict_bool(
     mapping: dict[str, Any],
     key: str,
     *,
-    default: bool | None = None,
-) -> tuple[bool, bool]:
-    """Read a strictly typed boolean from ``mapping``.
+    required_affirmative: bool = False,
+    optional_default: bool | None = None,
+) -> tuple[bool, bool, str | None]:
+    """Read a strictly typed boolean from ``mapping`` without conflating absent and null.
 
-    Returns ``(value, is_valid_type)``. Any non-bool value (e.g., ``"false"``,
-    ``"true"``, ``1``, ``0``, ``["no"]``, ``{}``) returns ``(False, False)`` so
-    truthiness can never silently pass an evidence gate.
+    Returns ``(value, is_valid, error_code)``:
+    - Present with explicit ``None`` -> ``(False, False, f"explicit_null_evidence:{key}")``
+    - Present with non-bool -> ``(False, False, f"non_boolean_evidence:{key}")``
+    - Absent with ``required_affirmative=True`` (or ``optional_default=None``)
+      -> ``(False, False, f"missing_affirmative_evidence:{key}")``
+    - Absent with non-None ``optional_default`` -> ``(optional_default, True, None)``
+    - Present with strict ``bool`` -> ``(val, True, None)``
     """
-    if key not in mapping or mapping[key] is None:
-        if default is None:
-            return False, False
-        return default, True
-    val = mapping[key]
-    if type(val) is bool:
-        return val, True
-    return False, False
+    if key in mapping:
+        val = mapping[key]
+        if val is None:
+            return False, False, f"explicit_null_evidence:{key}"
+        if type(val) is not bool:
+            return False, False, f"non_boolean_evidence:{key}"
+        return val, True, None
+    if required_affirmative or optional_default is None:
+        return False, False, f"missing_affirmative_evidence:{key}"
+    return optional_default, True, None
+
+
+def _validate_revalidation_receipt(
+    ev: dict[str, Any],
+    *,
+    raw_target: dict[str, Any] | None,
+) -> tuple[bool, str | None]:
+    """Require fresh, authoritative proof replay evidence to clear a withdrawn-parent suspension."""
+    if raw_target is None:
+        return False, "unknown_entry"
+    pv, ok_pv, err_pv = _strict_bool(ev, "revalidation_proof_verified", required_affirmative=True)
+    if not ok_pv:
+        return False, err_pv
+    if not pv:
+        return False, "revalidation_proof_failed"
+    receipt_sha = ev.get("revalidation_receipt_sha256")
+    if type(receipt_sha) is not str or not _SHA256_HEX_RE.fullmatch(receipt_sha):
+        return False, "invalid_revalidation_receipt_sha256"
+    rev_cost = ev.get("revalidated_cost")
+    target_cost = raw_target.get("work_cost")
+    if not _is_exact_int(rev_cost) or rev_cost < 0:
+        return False, "invalid_revalidated_cost"
+    if not _is_exact_int(target_cost) or rev_cost != target_cost:
+        return False, "revalidated_cost_mismatch"
+    axioms = ev.get("axioms")
+    if not isinstance(axioms, list) or not all(type(ax) is str for ax in axioms):
+        return False, "missing_or_invalid_revalidation_axioms"
+    disallowed = [ax for ax in axioms if ax not in ALLOWED_REVALIDATION_AXIOMS]
+    if disallowed:
+        return False, f"disallowed_revalidation_axioms:{','.join(sorted(disallowed))}"
+    return True, None
 
 
 def evaluate_award_eligibility(
@@ -140,9 +188,9 @@ def evaluate_award_eligibility(
     rec = record or {}
 
     if kind == "confirmed_bug":
-        confirmed, ok_type = _strict_bool(rec, "confirmed", default=True)
+        confirmed, ok_type, err_code = _strict_bool(rec, "confirmed", required_affirmative=True)
         if not ok_type:
-            return False, None, "non_boolean_evidence:confirmed"
+            return False, None, err_code
         if not confirmed:
             return False, None, "unconfirmed_bug"
         return True, "active", None
@@ -155,32 +203,32 @@ def evaluate_award_eligibility(
         reason = "self_assist_blocked" if kind == "assist" else "self_replication_blocked"
         return False, None, reason
 
-    # Check actor's own qualifying evidence with strict booleans before inspecting target status.
+    # Check actor's own qualifying affirmative evidence before inspecting target status.
     if kind == "assist":
-        documented, ok_doc = _strict_bool(rec, "documented", default=True)
+        documented, ok_doc, err_doc = _strict_bool(rec, "documented", required_affirmative=True)
         if not ok_doc:
-            return False, None, "non_boolean_evidence:documented"
+            return False, None, err_doc
         if not documented:
             return False, None, "undocumented_assist"
-        if "reason" in rec and (not isinstance(rec["reason"], str) or not rec["reason"].strip()):
+        if "reason" in rec and (type(rec["reason"]) is not str or not rec["reason"].strip()):
             return False, None, "missing_assist_evidence"
     elif kind == "reproduction":
-        rep_ver, ok_rv = _strict_bool(rec, "reproduction_verified", default=True)
+        rep_ver, ok_rv, err_rv = _strict_bool(rec, "reproduction_verified", required_affirmative=True)
         if not ok_rv:
-            return False, None, "non_boolean_evidence:reproduction_verified"
+            return False, None, err_rv
         if not rep_ver:
             return False, None, "unverified_reproduction"
-        chk_ok, ok_chk = _strict_bool(rec, "checks_passed", default=True)
+        chk_ok, ok_chk, err_chk = _strict_bool(rec, "checks_passed", required_affirmative=True)
         if not ok_chk:
-            return False, None, "non_boolean_evidence:checks_passed"
+            return False, None, err_chk
         if not chk_ok:
             return False, None, "reproduction_checks_failed"
-        hw_ok, ok_hw = _strict_bool(rec, "matching_hardware", default=False)
+        hw_ok, ok_hw, err_hw = _strict_bool(rec, "matching_hardware", optional_default=False)
         if not ok_hw:
-            return False, None, "non_boolean_evidence:matching_hardware"
-        replayed, ok_rp = _strict_bool(rec, "proof_replayed", default=False)
+            return False, None, err_hw
+        replayed, ok_rp, err_rp = _strict_bool(rec, "proof_replayed", optional_default=False)
         if not ok_rp:
-            return False, None, "non_boolean_evidence:proof_replayed"
+            return False, None, err_rp
         formal_ok = rec.get("reproduction_kind") == "formal_proof" and replayed
         if not (hw_ok or formal_ok):
             return False, None, "hardware_mismatch"
@@ -190,10 +238,10 @@ def evaluate_award_eligibility(
     rt = raw_target or {}
 
     # Withdrawn targets never pay active points; preserve reversed audit row ONLY
-    # if the target had previously been formally proved with strict bools.
+    # if the target had previously been formally proved with strict affirmative bools.
     if decision == "withdrawn":
-        was_proved, ok_pv = _strict_bool(rt, "proof_verified", default=False)
-        had_prior, ok_hp = _strict_bool(rt, "had_prior_record", default=True)
+        was_proved, ok_pv, _ = _strict_bool(rt, "proof_verified", required_affirmative=True)
+        had_prior, ok_hp, _ = _strict_bool(rt, "had_prior_record", optional_default=True)
         if ok_pv and ok_hp and was_proved and (kind not in ("assist", "proved_step") or had_prior):
             return True, policy.withdrawn_target_status or "reversed", None
         return False, None, "ineligible_target_decision:withdrawn_unproved"
@@ -409,9 +457,15 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         return None
 
     # Pass 1: gather races, submissions, timings, disputes, withdrawals, revocations, logs.
+    revalidation_events: list[dict[str, Any]] = []
     for ev in ordered:
         ev_type = ev.get("type")
         ts = str(ev.get("recorded_at", ""))
+
+        if "schema_version" in ev and ev["schema_version"] != EVENT_SCHEMA_VERSION:
+            raise ScoringError(
+                f"Unsupported event schema_version {ev['schema_version']!r}; expected {EVENT_SCHEMA_VERSION!r}"
+            )
 
         if ev_type in BLOCKED_EVENT_TYPES:
             blocked_events.append(
@@ -424,16 +478,19 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
 
         if ev_type == "race_registered":
             race_id = str(ev["race_id"])
-            spec_version = int(ev["spec_version"])
+            raw_sv = ev.get("spec_version")
+            if not _is_exact_int(raw_sv) or raw_sv < 1:
+                raise ScoringError(f"spec_version for {race_id} must be a positive int, got {raw_sv!r}")
+            spec_version = raw_sv
             baseline_cost = ev.get("baseline_cost")
             if baseline_cost is not None and (not _is_exact_int(baseline_cost) or baseline_cost <= 0):
                 raise ScoringError(f"baseline_cost for {race_id} v{spec_version} must be a positive int or None")
-            timing_only, ok_to = _strict_bool(ev, "timing_only", default=False)
+            timing_only, ok_to, err_to = _strict_bool(ev, "timing_only", optional_default=False)
             if not ok_to:
-                raise ScoringError(f"Non-boolean timing_only for {race_id} v{spec_version}")
-            require_backward, ok_rb = _strict_bool(ev, "require_backward", default=True)
+                raise ScoringError(f"Invalid timing_only ({err_to}) for {race_id} v{spec_version}")
+            require_backward, ok_rb, err_rb = _strict_bool(ev, "require_backward", optional_default=True)
             if not ok_rb:
-                raise ScoringError(f"Non-boolean require_backward for {race_id} v{spec_version}")
+                raise ScoringError(f"Invalid require_backward ({err_rb}) for {race_id} v{spec_version}")
             spec = RaceSpec(
                 race_id=race_id,
                 spec_version=spec_version,
@@ -567,11 +624,11 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         elif ev_type == "entry_reinstated":
             target = str(ev["entry_id"])
             disputed_entries.discard(target)
-            cleared, ok_clr = _strict_bool(ev, "parent_recheck_cleared", default=False)
+            cleared, ok_clr, err_clr = _strict_bool(ev, "parent_recheck_cleared", optional_default=False)
             if not ok_clr:
-                raise ScoringError(f"Non-boolean parent_recheck_cleared on {ev['event_id']}")
+                raise ScoringError(f"Invalid parent_recheck_cleared ({err_clr}) on {ev['event_id']}")
             if cleared:
-                recheck_cleared_at[target] = ts
+                revalidation_events.append(dict(ev))
             corrections.append(
                 {
                     "id": str(ev["correction_id"]),
@@ -582,6 +639,26 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                     "status": "reinstated",
                     "summary": str(ev["summary"]),
                     "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "descendant_revalidated":
+            revalidation_events.append(dict(ev))
+            target = str(ev["entry_id"])
+            corrections.append(
+                {
+                    "id": str(ev.get("correction_id", ev["event_id"])),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": target,
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "revalidated",
+                    "summary": str(ev.get("summary", "Fresh descendant revalidation submitted")),
+                    "changed_assumption": str(ev.get("changed_assumption", "Fresh proof replay")),
                     "discovered_by_handle": ev.get("discovered_by_handle"),
                     "discovered_by_agent": ev.get("discovered_by_agent"),
                     "issue_url": ev.get("issue_url"),
@@ -662,9 +739,9 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                 slot,
                 ts,
             )
-            is_example, ok_ex = _strict_bool(ev, "is_example", default=False)
+            is_example, ok_ex, err_ex = _strict_bool(ev, "is_example", optional_default=False)
             if not ok_ex:
-                raise ScoringError(f"Non-boolean is_example on {ev['event_id']}")
+                raise ScoringError(f"Invalid is_example ({err_ex}) on {ev['event_id']}")
             log_entries.append(
                 {
                     "id": str(ev["log_id"]),
@@ -718,8 +795,25 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                 descendants_needing_recheck.append(child)
                 stack.append((child, w_ts))
 
-    # Descendants stay suspended unless an explicit parent_recheck_cleared=True
-    # reinstatement occurred strictly AFTER the latest ancestor withdrawal.
+    # Validate fresh authoritative revalidation receipts against actual raw_entries.
+    for rev in revalidation_events:
+        target = str(rev["entry_id"])
+        rev_ok, rev_err = _validate_revalidation_receipt(rev, raw_target=raw_entries.get(target))
+        if not rev_ok:
+            blocked_events.append(
+                {
+                    "event_id": str(rev["event_id"]),
+                    "reason": rev_err or "invalid_revalidation_receipt",
+                }
+            )
+            continue
+        r_ts = str(rev.get("recorded_at", ""))
+        prev_clr = recheck_cleared_at.get(target, "")
+        if r_ts > prev_clr:
+            recheck_cleared_at[target] = r_ts
+
+    # Descendants stay suspended unless a VALID fresh revalidation receipt occurred
+    # strictly AFTER the latest ancestor withdrawal.
     suspended_descendants: set[str] = {
         did
         for did in seen_desc
@@ -744,12 +838,24 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         raw_entry = raw_entries.get(eid)
         job_id = tev.get("job_id")
         revoked = (job_id is not None and str(job_id) in revoked_jobs) or (tid in invalidated_timings)
-        checks_passed, ok_cp = _strict_bool(tev, "checks_passed", default=False)
-        omitted_slow, ok_os = _strict_bool(tev, "omitted_slow_case", default=False)
-        zero_thresh_ok, ok_zt = _strict_bool(tev, "zero_threshold_valid", default=True)
-        is_regression_flag, ok_reg = _strict_bool(tev, "is_regression", default=False)
-        is_equal_work_flag, ok_eqw = _strict_bool(tev, "is_equal_work", default=False)
-        is_fixture_flag, ok_fix = _strict_bool(tev, "is_fixture", default=False)
+        checks_passed, ok_cp, err_cp = _strict_bool(tev, "checks_passed", required_affirmative=True)
+        omitted_slow, ok_os, err_os = _strict_bool(tev, "omitted_slow_case", optional_default=False)
+        zero_thresh_ok, ok_zt, err_zt = _strict_bool(tev, "zero_threshold_valid", required_affirmative=True)
+        is_regression_flag, ok_reg, err_reg = _strict_bool(tev, "is_regression", optional_default=False)
+        is_equal_work_flag, ok_eqw, err_eqw = _strict_bool(tev, "is_equal_work", optional_default=False)
+        is_fixture_flag, ok_fix, err_fix = _strict_bool(tev, "is_fixture", optional_default=False)
+        num_err: str | None = None
+        for nf in ("median_ratio", "ci95_low", "ci95_high", "geomean_ratio", "forward_ms", "backward_ms", "total_ms", "baseline_total_ms", "peak_memory_mb"):
+            if nf in tev and tev[nf] is not None:
+                if not _is_finite_number(tev[nf]) or tev[nf] < 0:
+                    num_err = f"Invalid non-finite or negative numeric timing field: {nf}"
+                    break
+        if num_err is None:
+            for inf_k in ("warmups", "paired_blocks"):
+                if inf_k in tev and tev[inf_k] is not None:
+                    if not _is_exact_int(tev[inf_k]) or tev[inf_k] < 0:
+                        num_err = f"Invalid integer timing field: {inf_k}"
+                        break
         precision_ok = True
         spec = race_versions.get((str(tev["race_id"]), int(tev["spec_version"])))
         if spec is not None and str(tev.get("precision", "")) != spec.expected_precision:
@@ -763,15 +869,31 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         elif not ok_cp:
             checks_passed = False
             operator_status = "failed"
-            failed_reason = failed_reason or "Non-boolean evidence field: checks_passed"
+            failed_reason = failed_reason or err_cp
         elif not ok_os:
             checks_passed = False
             operator_status = "failed"
-            failed_reason = failed_reason or "Non-boolean evidence field: omitted_slow_case"
+            failed_reason = failed_reason or err_os
         elif not ok_zt:
             checks_passed = False
             operator_status = "failed"
-            failed_reason = failed_reason or "Non-boolean evidence field: zero_threshold_valid"
+            failed_reason = failed_reason or err_zt
+        elif not ok_reg:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or err_reg
+        elif not ok_eqw:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or err_eqw
+        elif not ok_fix:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or err_fix
+        elif num_err is not None:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or num_err
         elif omitted_slow:
             checks_passed = False
             operator_status = "failed"
@@ -792,11 +914,14 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             primary_op = str(tev.get("operator_id", ""))
             rep_ops = [str(o) for o in tev.get("replication_operator_ids", []) if o and str(o) != primary_op]
             for rep in repro_records:
-                rep_hw, ok_rhw = _strict_bool(rep, "matching_hardware", default=False)
+                rep_hw, ok_rhw, _ = _strict_bool(rep, "matching_hardware", optional_default=False)
+                rep_ver, ok_rv, _ = _strict_bool(rep, "reproduction_verified", required_affirmative=True)
+                rep_cp, ok_rcp, _ = _strict_bool(rep, "checks_passed", required_affirmative=True)
                 if (
                     str(rep.get("entry_id")) == eid
-                    and ok_rhw
-                    and rep_hw
+                    and ok_rhw and rep_hw
+                    and ok_rv and rep_ver
+                    and ok_rcp and rep_cp
                     and str(rep.get("timing_id", tid)) == tid
                 ):
                     rep_owner = str(rep["owner_id"])
@@ -873,42 +998,47 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         is_disputed = eid in disputed_entries
         needs_suspension = is_disputed or (eid in suspended_descendants)
 
-        # Check all scientific gates with STRICT booleans before allowing record comparison.
-        proof_ok, ok_proof = _strict_bool(ev, "proof_verified", default=False)
-        bwd_ok, ok_bwd = _strict_bool(ev, "backward_verified", default=False)
-        prec_ok, ok_prec = _strict_bool(ev, "precision_matched", default=True)
-        cases_ok, ok_cases = _strict_bool(ev, "all_cases_present", default=True)
-        zt_ok, ok_zt = _strict_bool(ev, "zero_threshold_valid", default=True)
-        _, ok_hpr = _strict_bool(ev, "had_prior_record", default=True)
-        ent_is_fixture, ok_efix = _strict_bool(ev, "is_fixture", default=False)
+        # Check all scientific gates with STRICT affirmative booleans (never conflate absent & null).
+        proof_ok, ok_proof, err_proof = _strict_bool(ev, "proof_verified", required_affirmative=True)
+        if spec is not None and spec.require_backward:
+            bwd_ok, ok_bwd, err_bwd = _strict_bool(ev, "backward_verified", required_affirmative=True)
+        else:
+            bwd_ok, ok_bwd, err_bwd = _strict_bool(ev, "backward_verified", optional_default=False)
+        prec_ok, ok_prec, err_prec = _strict_bool(ev, "precision_matched", required_affirmative=True)
+        cases_ok, ok_cases, err_cases = _strict_bool(ev, "all_cases_present", required_affirmative=True)
+        zt_ok, ok_zt, err_zt = _strict_bool(ev, "zero_threshold_valid", required_affirmative=True)
+        _, ok_hpr, err_hpr = _strict_bool(ev, "had_prior_record", optional_default=True)
+        ent_is_fixture, ok_efix, err_efix = _strict_bool(ev, "is_fixture", optional_default=False)
 
         rejection_reason: str | None = ev.get("rejection_reason")
         if spec is None:
             rejection_reason = rejection_reason or f"Unregistered race/version {race_id} v{spec_version}"
+        elif not _is_exact_int(ev.get("spec_version")) or ev["spec_version"] < 1:
+            rejection_reason = rejection_reason or "Invalid spec_version"
         elif not ok_proof:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: proof_verified"
+            rejection_reason = rejection_reason or err_proof
         elif not proof_ok:
             rejection_reason = rejection_reason or "Proof verification failed or missing"
-        elif not ok_bwd and (spec.require_backward or "backward_verified" in ev and ev["backward_verified"] is not None):
-            rejection_reason = rejection_reason or "Non-boolean evidence field: backward_verified"
+        elif not ok_bwd:
+            rejection_reason = rejection_reason or err_bwd
         elif spec.require_backward and not bwd_ok:
             rejection_reason = rejection_reason or "Backward gradient check missing or failed"
         elif not ok_prec:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: precision_matched"
+            rejection_reason = rejection_reason or err_prec
         elif not prec_ok:
             rejection_reason = rejection_reason or "Precision does not match frozen race contract"
         elif not ok_cases:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: all_cases_present"
+            rejection_reason = rejection_reason or err_cases
         elif not cases_ok:
             rejection_reason = rejection_reason or "One or more frozen workload cases omitted"
         elif not ok_zt:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: zero_threshold_valid"
+            rejection_reason = rejection_reason or err_zt
         elif not zt_ok:
             rejection_reason = rejection_reason or "Zero-threshold check failed"
         elif not ok_hpr:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: had_prior_record"
+            rejection_reason = rejection_reason or err_hpr
         elif not ok_efix:
-            rejection_reason = rejection_reason or "Non-boolean evidence field: is_fixture"
+            rejection_reason = rejection_reason or err_efix
         elif ev.get("metric_unit") is not None and spec.work_unit is not None and ev["metric_unit"] != spec.work_unit:
             rejection_reason = rejection_reason or (
                 f"Metric mismatch: got {ev['metric_unit']!r}, expected {spec.work_unit!r}"
@@ -1285,3 +1415,71 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         revoked_jobs=revoked_jobs,
         revoked_entries=revoked_entries,
     )
+
+
+def assert_replay_invariants(result: ReplayResult) -> None:
+    """Verify all executable scoring, attribution, and incumbent invariants."""
+    entry_by_id = {e["id"]: e for e in result.entries}
+    active_awards_by_owner: dict[str, int] = {}
+    for aw in result.awards:
+        if aw["status"] != "active":
+            continue
+        owner_id = aw["owner_id"]
+        active_awards_by_owner[owner_id] = active_awards_by_owner.get(owner_id, 0) + int(aw["points"])
+        kind = aw["kind"]
+        eid = aw.get("entry_id")
+        if kind in ("proved_step", "assist", "reproduction"):
+            if eid not in entry_by_id:
+                raise ScoringError(f"Invariant failed: active {kind} award references unknown entry {eid!r}")
+            ent = entry_by_id[eid]
+            if ent["status"] in ("suspended", "withdrawn", "failed_check"):
+                raise ScoringError(
+                    f"Invariant failed: active {kind} award references {ent['status']} entry {eid!r}"
+                )
+            if kind in ("proved_step", "assist") and ent["decision"] != "accepted_record":
+                raise ScoringError(
+                    f"Invariant failed: active {kind} award on non-record decision {ent['decision']!r}"
+                )
+            if kind == "reproduction" and ent["decision"] not in (
+                "accepted_record",
+                "accepted_equal_work",
+                "accepted_timing_only",
+            ):
+                raise ScoringError(
+                    f"Invariant failed: active reproduction award on {ent['decision']!r}"
+                )
+            if kind in ("assist", "reproduction") and owner_id == ent["owner_id"]:
+                raise ScoringError(f"Invariant failed: self-{kind} active award on {eid!r}")
+
+    for c in result.contributors:
+        oid = c["owner_id"]
+        expected_active = active_awards_by_owner.get(oid, 0)
+        if c["total_points"] != expected_active:
+            raise ScoringError(
+                f"Invariant failed: owner {oid} total_points={c['total_points']} != active awards={expected_active}"
+            )
+        part_sum = c["direct_human_points"] + sum(a["total_points"] for a in c["agent_breakdown"])
+        if part_sum != c["total_points"]:
+            raise ScoringError(
+                f"Invariant failed: owner {oid} breakdown sum={part_sum} != total_points={c['total_points']}"
+            )
+
+    for (race_id, spec_ver), inc in result.incumbents.items():
+        eid = inc["entry_id"]
+        if eid not in entry_by_id:
+            raise ScoringError(f"Invariant failed: incumbent {eid!r} missing from entries")
+        ent = entry_by_id[eid]
+        if ent["decision"] != "accepted_record":
+            raise ScoringError(
+                f"Invariant failed: incumbent {eid!r} has decision {ent['decision']!r}"
+            )
+        if ent["status"] in ("suspended", "withdrawn", "failed_check"):
+            raise ScoringError(
+                f"Invariant failed: incumbent {eid!r} has disallowed status {ent['status']!r}"
+            )
+        if ent["baseline_cost"] is None or ent["work_cost"] >= ent["baseline_cost"]:
+            raise ScoringError(
+                f"Invariant failed: incumbent {eid!r} cost {ent['work_cost']} not < baseline {ent['baseline_cost']}"
+            )
+        if ent["race_id"] != race_id or ent["spec_version"] != spec_ver:
+            raise ScoringError(f"Invariant failed: incumbent key mismatch for {eid!r}")

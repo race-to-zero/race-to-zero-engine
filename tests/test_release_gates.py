@@ -752,7 +752,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         pol_path = Path(__file__).resolve().parent.parent / "security" / "approval_policy.json"
         policy = json.loads(pol_path.read_text(encoding="utf-8"))
         ops = policy["operations"]
-        self.assertEqual(len(ops), 11)
+        self.assertEqual(len(ops), 14)
         self.assertEqual(ops["static_website_launch"]["human_approval"], "founder_only_initially")
         self.assertEqual(ops["static_website_launch"]["graduates_to"], "multi_maintainer_quorum")
         for auto_op in (
@@ -771,6 +771,9 @@ class TestSecurityReleaseGates(unittest.TestCase):
             "changes_to_sandbox_isolation",
             "changes_to_deployment_permissions",
             "changes_to_governance_or_trust_roots",
+            "scoring_rule_changes",
+            "new_competitive_race_activation",
+            "production_optimiser_promotion_policy",
         ):
             self.assertEqual(ops[prot_op]["human_approval"], "required", prot_op)
             self.assertTrue(ops[prot_op]["cannot_be_automated"], prot_op)
@@ -820,6 +823,12 @@ class TestSecurityReleaseGates(unittest.TestCase):
 
         ok = _eval(_bf_fix())
         self.assertEqual(ok["decision"], "PASS", ok["blockers"])
+        # Clean 5-way evidence separation: founder approval NEVER fakes independent security approval!
+        self.assertTrue(ok["founder_authorization_verified"])
+        self.assertFalse(ok["independent_human_security_approval_verified"])
+        self.assertEqual(ok["independent_human_security_approvals"], 0)
+        self.assertFalse(ok["multi_maintainer_quorum_verified"])
+        self.assertTrue(ok["automated_verification_passed"])
 
         # Blocked on Stages 1–4.
         for st in STAGES[1:]:
@@ -852,18 +861,32 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertEqual(r_races["decision"], "BLOCKED")
         self.assertIn("bootstrap_founder_only_requires_no_open_races", r_races["blockers"])
 
-        # Blocked on PR author self-approval and dispatcher self-approval.
+        # In pr_review_approval mode, PR-author self-approval is still blocked,
+        # while founder may also dispatch deploy.yml under bootstrap_founder_only!
         f_self = _bf_fix()
         f_self["github_pr"]["user"] = {"login": "founder-human-bob", "id": 1002, "type": "User"}  # type: ignore[index]
         r_self = _eval(f_self)
         self.assertEqual(r_self["decision"], "BLOCKED")
         self.assertTrue(any(x["reason"] == "pr_author_self_approval" for x in r_self["github_approval_audit"]["rejected_reviews"]))  # type: ignore[index]
 
-        f_disp = _bf_fix()
-        f_disp["dispatcher_login"] = "founder-human-bob"
-        r_disp = _eval(f_disp)
-        self.assertEqual(r_disp["decision"], "BLOCKED")
-        self.assertTrue(any(x["reason"] == "dispatcher_self_approval" for x in r_disp["github_approval_audit"]["rejected_reviews"]))  # type: ignore[index]
+        f_disp_ok = _bf_fix()
+        f_disp_ok["dispatcher_login"] = "founder-human-bob"
+        r_disp_ok = _eval(f_disp_ok)
+        self.assertEqual(r_disp_ok["decision"], "PASS", r_disp_ok["blockers"])
+        self.assertEqual(r_disp_ok["independent_human_security_approvals"], 0)
+
+        # Strict boolean rejection in evaluate_release_gate checks & findings.
+        ev_bad_bool = _passing_evidence("stage_0_static_website")
+        ev_bad_bool["checks"]["verify_dist_clean"] = "false"  # type: ignore[index]
+        r_bad_bool = evaluate_release_gate("stage_0_static_website", ev_bad_bool)
+        self.assertEqual(r_bad_bool["decision"], "BLOCKED")
+        self.assertIn("invalid_check_boolean_type:verify_dist_clean", r_bad_bool["blockers"])
+
+        ev_bad_res = _passing_evidence("stage_0_static_website")
+        ev_bad_res["findings"] = [{"id": "F1", "severity": "low", "resolved": "true"}]
+        r_bad_res = evaluate_release_gate("stage_0_static_website", ev_bad_res)
+        self.assertEqual(r_bad_res["decision"], "BLOCKED")
+        self.assertIn("invalid_finding_resolved_type:F1", r_bad_res["blockers"])
 
     def test_audit_current_repo_gates_runs_real_behavioural_probes(self) -> None:
         audit = audit_current_repo_gates()

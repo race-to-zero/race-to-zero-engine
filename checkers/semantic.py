@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import math
 import re
 from typing import Any
 
@@ -110,13 +111,12 @@ class SemanticResult:
 
 
 def _exact_int_from_num(val: Any, label: str) -> int:
-    if isinstance(val, bool):
-        raise SemanticExtractionError(f"{label} cannot be boolean.")
-    if isinstance(val, int):
+    if type(val) is int:
         return val
-    if isinstance(val, float) and val.is_integer():
+    # bean-lang==0.5.3 `bean_ast` parses integer index literals like `x[p, 0]` as `0.0`.
+    if type(val) is float and math.isfinite(val) and val.is_integer():
         return int(val)
-    raise SemanticExtractionError(f"{label} must be an exact integer (got {val!r}).")
+    raise SemanticExtractionError(f"{label} must be an exact integer (got {type(val).__name__}: {val!r}).")
 
 
 def _parse_shape_dims(raw_shape: list[str] | str) -> tuple[int, bool]:
@@ -406,6 +406,22 @@ def verify_m03_sbean_semantics(
     isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Verify M03 exact integer matrix-vector semantics against `RaceToZero.M03`."""
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="M03",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="binary_add_sub_ops",
+            derived_cost=None,
+            theorem="RaceToZero.M03.checkM03_sound",
+            lean_version=None,
+            parser_mode="none",
+            gradient_status="not_applicable",
+            numerical_status="failed",
+            numerical_detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
     try:
         prog, parser_mode, meta = extract_m03_program_from_sbean(sbean_text)
     except (sbean.SBeanError, SemanticExtractionError) as exc:
@@ -484,7 +500,7 @@ def verify_m03_sbean_semantics(
         json.dumps(payload).encode("utf-8"),
         isolation_policy=isolation_policy,
     )
-    accepted = bool(receipt.get("accepted"))
+    accepted = receipt.get("accepted") is True
     axioms = tuple(receipt.get("axioms", []))
     bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
     iso_receipt = receipt.get("isolation_receipt")
@@ -551,6 +567,21 @@ def verify_n03_semantics(
     isolation_policy: Any | None = None,
 ) -> SemanticResult:
     """Verify N03 (`demo-spmv`) row-permutation LRU miss count via `RaceToZero.N03`."""
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="N03",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="lru_block_reads",
+            derived_cost=None,
+            theorem="RaceToZero.N03.checkN03_full_sound",
+            lean_version=None,
+            parser_mode="json_plan",
+            gradient_status="not_applicable",
+            numerical_status="not_applicable",
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
     try:
         if isinstance(submission, list):
             payload: dict[str, Any] = {
@@ -626,7 +657,7 @@ def verify_n03_semantics(
         json.dumps(payload).encode("utf-8"),
         isolation_policy=isolation_policy,
     )
-    accepted = bool(receipt.get("accepted"))
+    accepted = receipt.get("accepted") is True
     axioms = tuple(receipt.get("axioms", []))
     bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
     iso_receipt = receipt.get("isolation_receipt")
@@ -727,6 +758,23 @@ def verify_a01_semantics(
     """
     tile_result: dict[str, Any] | None = None
     tile_iso: dict[str, Any] | None = None
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="A01",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="fwd_bwd_scalar_macs",
+            derived_cost=None,
+            theorem=None,
+            lean_version=None,
+            parser_mode="none",
+            gradient_status="failed",
+            numerical_status="unimplemented",
+            numerical_detail="Full SDPA floating-point/softmax numerical proof unimplemented.",
+            unproved_obligations=A01_UNPROVED_OBLIGATIONS,
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
     if tile_plan is not None and replay_lean:
         tile_result = lean_replay.verify_payload_bytes(
             json.dumps(tile_plan).encode("utf-8"),

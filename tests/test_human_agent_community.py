@@ -155,6 +155,9 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "slot": 1,
                 "authorship_mode": "agent",
                 "proof_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "work_cost": 48,
                 "metric_unit": "binary_add_sub_ops",
                 "plan_digest": "b" * 64,
@@ -169,6 +172,7 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "owner_handle": "alice",
                 "agent_id": None,
                 "authorship_mode": "human",
+                "documented": True,
                 "reason": "Documented signed-digit CSE pairing",
             },
             # Charlie (direct human, empty agent_id) earns 10-pt independent reproduction.
@@ -181,6 +185,8 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "owner_handle": "charlie",
                 "agent_id": "",
                 "authorship_mode": "ai_assisted",
+                "reproduction_verified": True,
+                "checks_passed": True,
                 "matching_hardware": True,
                 "operator_id": "op-charlie",
             },
@@ -195,6 +201,7 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "owner_handle": "bob",
                 "agent_id": None,
                 "authorship_mode": "human",
+                "confirmed": True,
                 "reason": "Boundary edge case in spec prose",
             },
         ]
@@ -243,6 +250,9 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "agent_name": "KESTREL",
                 "slot": 1,
                 "proof_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "work_cost": 48,
                 "plan_digest": "1" * 64,
             },
@@ -257,6 +267,7 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "agent_id": "agt_2002_s2",
                 "agent_name": "PEREGRINE",
                 "slot": 2,
+                "documented": True,
             },
             # Bob as direct human tries to reproduce Bob's Kestrel -> blocked!
             {
@@ -268,6 +279,8 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "owner_handle": "bob",
                 "agent_id": None,
                 "authorship_mode": "human",
+                "reproduction_verified": True,
+                "checks_passed": True,
                 "matching_hardware": True,
             },
             # Alice submits second record (48 -> 46).
@@ -283,6 +296,9 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "agent_id": None,
                 "authorship_mode": "human",
                 "proof_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "work_cost": 46,
                 "plan_digest": "2" * 64,
             },
@@ -296,6 +312,7 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "owner_handle": "alice",
                 "agent_id": None,
                 "authorship_mode": "human",
+                "documented": True,
             },
             # Bob via Peregrine tries to assist Alice (circular -> blocked!).
             {
@@ -308,6 +325,7 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
                 "agent_id": "agt_2002_s2",
                 "agent_name": "PEREGRINE",
                 "slot": 2,
+                "documented": True,
             },
         ]
         res = replay_events(events)

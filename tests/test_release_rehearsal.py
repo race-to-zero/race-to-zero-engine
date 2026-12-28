@@ -17,6 +17,7 @@ from security.release_rehearsal import (
     main as rehearsal_main,
     run_all_rehearsals,
     run_detached_release_lifecycle_demo,
+    run_sole_founder_stage0_rehearsal,
 )
 
 
@@ -83,6 +84,19 @@ class TestReleaseRehearsal(unittest.TestCase):
                 "tampered_tar_1byte": "BLOCKED",
             },
         )
+
+    def test_sole_founder_stage0_rehearsal(self) -> None:
+        res = run_sole_founder_stage0_rehearsal()
+        self.assertTrue(res["all_ok"], res)
+        u = res["item_u_valid_stage0"]
+        self.assertEqual(u["decision"], "PASS")
+        self.assertTrue(u["founder_authorization_verified"])
+        self.assertFalse(u["independent_human_security_approval_verified"])
+        self.assertEqual(u["independent_human_security_approvals"], 0)
+        self.assertFalse(u["multi_maintainer_quorum_verified"])
+        self.assertTrue(u["automated_verification_passed"])
+        for k, v in res["negative_checks"].items():
+            self.assertEqual(v, "BLOCKED", k)
 
     def test_cli_json_exits_zero(self) -> None:
         buf = io.StringIO()

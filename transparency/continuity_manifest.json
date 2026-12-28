@@ -66,7 +66,7 @@
   "policies": {
     "reviewer_registry": {
       "path": "security/reviewers.json",
-      "sha256": "1a444dd047ddf4c34c6b42fde952ea9ec42deaa5a487f89cb138bea1aec7490c"
+      "sha256": "853bb071bd591ea8ffd07542308bcb9e1f6d0a8402882e97459ae9a007f057eb"
     },
     "race_contracts": {
       "path": "challenges/contracts/races.json",

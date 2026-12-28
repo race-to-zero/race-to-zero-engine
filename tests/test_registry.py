@@ -293,6 +293,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "gpu-job-manifest.schema.json",
         "snapshot.schema.json",
         "agent-instruction-manifest.schema.json",
+        "approval-policy.schema.json",
         "artifact-evidence.schema.json",
         "autonomy-config.schema.json",
         "challenge-coverage.schema.json",
@@ -797,7 +798,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 36",
+            "Schemas validated: 37",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):

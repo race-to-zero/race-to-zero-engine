@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/approval-policy-v1.schema.json",
+  "title": "Race to Zero Operation Approval Policy (rtz-approval-policy-v1)",
+  "description": "Machine-enforced 14-operation approval matrix distinguishing initial sole-founder Stage 0 launch, the disabled routine operational lane (data-only), and the 7 protected human-governed trust boundaries.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "effective_utc",
+    "policy_principle",
+    "operations",
+    "outstanding_infrastructure"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-approval-policy-v1"
+    },
+    "effective_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "policy_principle": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 600
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "static_website_launch",
+        "routine_website_updates",
+        "sbean_submissions",
+        "formal_verification",
+        "leaderboard_and_points",
+        "approved_gpu_benchmarking",
+        "optimiser_discovery",
+        "changes_to_verification_logic",
+        "changes_to_sandbox_isolation",
+        "changes_to_deployment_permissions",
+        "changes_to_governance_or_trust_roots",
+        "scoring_rule_changes",
+        "new_competitive_race_activation",
+        "production_optimiser_promotion_policy"
+      ],
+      "properties": {
+        "static_website_launch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "human_approval",
+            "stage",
+            "policy_mode",
+            "graduates_to",
+            "constraints"
+          ],
+          "properties": {
+            "human_approval": {
+              "type": "string",
+              "enum": [
+                "founder_only_initially",
+                "founder_plus_security",
+                "multi_maintainer_quorum"
+              ]
+            },
+            "stage": {
+              "type": "string",
+              "const": "stage_0_static_website"
+            },
+            "policy_mode": {
+              "type": "string",
+              "enum": [
+                "bootstrap_founder_only",
+                "bootstrap_founder_plus_security",
+                "multi_maintainer_quorum"
+              ]
+            },
+            "graduates_to": {
+              "type": "string",
+              "const": "multi_maintainer_quorum"
+            },
+            "constraints": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "routine_website_updates": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "sbean_submissions": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "formal_verification": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "leaderboard_and_points": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "approved_gpu_benchmarking": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "optimiser_discovery": {
+          "$ref": "#/$defs/automated_op"
+        },
+        "changes_to_verification_logic": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "changes_to_sandbox_isolation": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "changes_to_deployment_permissions": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "changes_to_governance_or_trust_roots": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "scoring_rule_changes": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "new_competitive_race_activation": {
+          "$ref": "#/$defs/protected_human_op"
+        },
+        "production_optimiser_promotion_policy": {
+          "$ref": "#/$defs/protected_human_op"
+        }
+      }
+    },
+    "outstanding_infrastructure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "independent_human_security_reviewer",
+        "mandatory_lean_and_cross_repo_branch_checks",
+        "github_discussions",
+        "independent_recovery_mirrors",
+        "offline_recovery",
+        "benchmark_licence_clearance"
+      ],
+      "properties": {
+        "independent_human_security_reviewer": { "type": "string" },
+        "mandatory_lean_and_cross_repo_branch_checks": { "type": "string" },
+        "github_discussions": { "type": "string" },
+        "independent_recovery_mirrors": { "type": "integer", "minimum": 0 },
+        "offline_recovery": { "type": "string" },
+        "benchmark_licence_clearance": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "automated_op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_approval",
+        "production_status",
+        "cannot_modify_trusted_software"
+      ],
+      "properties": {
+        "human_approval": { "type": "string", "const": "automated" },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "production_status": { "type": "string", "const": "disabled_pending_prerequisites" },
+        "cannot_modify_trusted_software": { "type": "boolean", "const": true }
+      }
+    },
+    "protected_human_op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_approval",
+        "cannot_be_automated",
+        "requires_multi_maintainer_target"
+      ],
+      "properties": {
+        "human_approval": { "type": "string", "const": "required" },
+        "cannot_be_automated": { "type": "boolean", "const": true },
+        "requires_multi_maintainer_target": { "type": "boolean", "const": true }
+      }
+    }
+  }
+}

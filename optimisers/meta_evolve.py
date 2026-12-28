@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -78,12 +79,26 @@ class MetaEvolveConfig:
             raise ValueError(f"candidates_per_gen must be in [1, {HARD_MAX_CANDIDATES_PER_GEN}].")
         if type(self.budget_evals) is not int or self.budget_evals < 1:
             raise ValueError("budget_evals must be an integer >= 1.")
-        if self.wall_budget_s <= 0:
-            raise ValueError("wall_budget_s must be > 0.")
-        if self.max_memory_mb < 16:
-            raise ValueError("max_memory_mb must be >= 16.")
+        if (
+            isinstance(self.wall_budget_s, bool)
+            or not isinstance(self.wall_budget_s, (int, float))
+            or not math.isfinite(float(self.wall_budget_s))
+            or not (float(self.wall_budget_s) > 0.0)
+        ):
+            raise ValueError("wall_budget_s must be a finite number > 0.")
+        if type(self.max_memory_mb) is not int or self.max_memory_mb < 16:
+            raise ValueError("max_memory_mb must be an integer >= 16.")
         if type(self.shortlist_size) is not int or self.shortlist_size < 1:
             raise ValueError("shortlist_size must be >= 1.")
+        if type(self.rng_seed) is not int:
+            raise ValueError("rng_seed must be an integer.")
+        if (
+            isinstance(self.min_confirmation_delta, bool)
+            or not isinstance(self.min_confirmation_delta, (int, float))
+            or not math.isfinite(float(self.min_confirmation_delta))
+            or float(self.min_confirmation_delta) < 0.0
+        ):
+            raise ValueError("min_confirmation_delta must be a finite number >= 0.")
         if not self.dev_seeds or not self.confirmation_seeds:
             raise ValueError("dev_seeds and confirmation_seeds must be non-empty.")
 

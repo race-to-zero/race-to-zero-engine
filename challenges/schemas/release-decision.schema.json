@@ -78,6 +78,13 @@
         "multi_maintainer_quorum"
       ]
     },
+    "authorization_mode": {
+      "type": "string",
+      "enum": [
+        "pr_review_approval",
+        "sole_founder_dispatch_and_commit"
+      ]
+    },
     "intake_status": {
       "type": "string",
       "enum": [

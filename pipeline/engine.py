@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import time
@@ -401,6 +402,16 @@ class AutonomousPipeline:
         if not safe_handle[0].isalnum():
             safe_handle = f"u{safe_handle}"
 
+        if isinstance(cost_claim, bool) or not isinstance(cost_claim, int) or cost_claim < 0:
+            raise ValueError(f"cost_claim must be a non-negative integer, got {cost_claim!r}.")
+        if isinstance(spec_version, bool) or not isinstance(spec_version, int) or spec_version < 1:
+            raise ValueError(f"spec_version must be a positive integer, got {spec_version!r}.")
+        if isinstance(estimated_compute_units, bool) or not isinstance(estimated_compute_units, int) or estimated_compute_units < 0:
+            raise ValueError(f"estimated_compute_units must be a non-negative integer, got {estimated_compute_units!r}.")
+        if isinstance(payload, Mapping):
+            # Reject NaN/Infinity cleanly before screening.
+            json.dumps(dict(payload), allow_nan=False)
+
         spoof_err = _check_self_declared_identity_conflict(
             payload,
             auth_uid=uid,
@@ -609,6 +620,8 @@ class AutonomousPipeline:
     ) -> dict[str, Any]:
         """Record an empirical GPU timing observation (separate from formal work records)."""
         self._assert_not_suspended(race_id=race_id, subsystem="benchmarking")
+        if type(median_speedup) not in (int, float) or not math.isfinite(median_speedup) or median_speedup <= 0:
+            raise ValueError(f"median_speedup must be a positive finite number, got {median_speedup!r}.")
         obs = {
             "discovery_id": discovery_id,
             "race_id": race_id,

@@ -41,21 +41,34 @@ Never collapse these five roles into a single account, workflow, or key:
 
 ---
 
-## 3. Operation Approval Matrix (`security/approval_policy.json`, `rtz-approval-policy-v1`)
+## 3. Operation Approval Matrix (`security/approval_policy.json` · `security/approval_policy.py`)
+
+Enforced in code (`rtz-approval-policy-v1`, **14 operations** — `1` founder-only initially, `6` automated target lanes disabled pending prerequisites, `7` human-required `cannot_be_automated: true`):
 
 | Operation | Human approval | Current posture & constraint |
 |---|---|---|
-| `Static website launch` | **Founder only, initially** | `bootstrap_founder_only` strictly on `stage_0_static_website`: `intake_status` `paused`, `open_races=[]`, two-commit `A != B`, no PR-author/dispatcher self-approval; **graduates to `multi_maintainer_quorum`** |
-| `Routine website updates` | **Automated** *(target lane)* | Validated snapshot/data only (`cannot_modify_trusted_software: true`); `disabled_pending_prerequisites` |
-| `.sbean submissions` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
-| `Formal verification` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
-| `Leaderboard and points` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
-| `Approved GPU benchmarking` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
-| `Optimiser discovery` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
-| `Changes to verification logic` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
-| `Changes to sandbox isolation` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
-| `Changes to deployment permissions` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
-| `Changes to governance or trust roots` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `static_website_launch` | **Founder only, initially** | `bootstrap_founder_only` strictly on `stage_0_static_website`: `intake_status` `paused`, `open_races=[]`, two-commit `A != B`, `artifact_tar_sha256` intent binding for `sole_founder_dispatch_and_commit`; **graduates to `multi_maintainer_quorum`** |
+| `routine_website_updates` | **Automated** *(target lane)* | Validated snapshot/data only (`cannot_modify_trusted_software: true`); `disabled_pending_prerequisites` |
+| `sbean_submissions` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `formal_verification` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `leaderboard_and_points` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `approved_gpu_benchmarking` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `optimiser_discovery` | **Automated** *(target lane)* | `cannot_modify_trusted_software: true`; `disabled_pending_prerequisites` |
+| `changes_to_verification_logic` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `changes_to_sandbox_isolation` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `changes_to_deployment_permissions` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `changes_to_governance_or_trust_roots` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `scoring_rule_changes` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `new_competitive_race_activation` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+| `production_optimiser_promotion_policy` | **Required** | Human review mandatory (`cannot_be_automated: true`, multi-maintainer target) |
+
+### Five strictly distinct release evidence types *(never conflate)*
+
+1. **`founder_authorization_verified`** — founder identity, commit `B != A`, and `expected_artifact_tar_sha256` intent verified under `bootstrap_founder_only`.
+2. **`independent_human_security_approval_verified`** — distinct-org human security reviewer approval (`false` / `0` under `bootstrap_founder_only`).
+3. **`automated_verification_passed`** — CI, tests, `verify-dist.mjs`, Sigstore/SLSA checks, and schema gates passed.
+4. **`ai_assisted_review_present`** — informational only; **never** satisfies human approval or security quorum.
+5. **`multi_maintainer_quorum_verified`** — `>= 2` distinct-org human maintainers approved (`false` under `bootstrap_founder_only`).
 
 ### Outstanding infrastructure *(honest current state)*
 

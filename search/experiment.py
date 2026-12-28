@@ -20,6 +20,7 @@ from typing import Any, Callable, Sequence
 
 from .engines import (
     DEFAULT_SHORTLIST_CAP,
+    MAX_ALLOWED_SHORTLIST_CAP,
     CuBeansPTEMCAdapter,
     LocalSearch,
     MapElitesSearch,
@@ -28,6 +29,8 @@ from .engines import (
     SearchEngine,
     SearchResult,
     SearchTask,
+    _require_finite_number,
+    _require_strict_int,
     make_n03_task,
 )
 
@@ -49,12 +52,14 @@ def run_experiment(
     clock: Callable[[], float] | None = None,
 ) -> dict[str, Any]:
     """Run a reproducible multi-seed comparison across search engines on CPU."""
-    if max_proposals < 1:
-        raise ValueError(f"max_proposals must be >= 1, got {max_proposals}")
-    if max_seconds <= 0:
-        raise ValueError(f"max_seconds must be > 0, got {max_seconds}")
+    max_proposals = _require_strict_int(max_proposals, "max_proposals", min_val=1)
+    max_seconds = _require_finite_number(max_seconds, "max_seconds", gt=0.0)
+    shortlist_cap = _require_strict_int(
+        shortlist_cap, "shortlist_cap", min_val=1, max_val=MAX_ALLOWED_SHORTLIST_CAP
+    )
     if not seeds:
         raise ValueError("seeds must be non-empty")
+    validated_seeds = [_require_strict_int(s, "seeds[]") for s in seeds]
 
     chosen_engines: list[SearchEngine] = (
         list(engines)
@@ -77,11 +82,11 @@ def run_experiment(
     runs: list[dict[str, Any]] = []
     by_engine: dict[str, list[SearchResult]] = {}
 
-    for seed, start_plan in zip(seeds, starts):
+    for seed, start_plan in zip(validated_seeds, starts):
         for engine in chosen_engines:
             result = engine.run(
                 task,
-                seed=int(seed),
+                seed=seed,
                 starting_plan=start_plan,
                 max_proposals=max_proposals,
                 max_seconds=max_seconds,
@@ -164,7 +169,7 @@ def run_experiment(
         "gpu_time_seconds": 0.0,
         "max_proposals": max_proposals,
         "max_seconds": max_seconds,
-        "seeds": [int(s) for s in seeds],
+        "seeds": validated_seeds,
         "shortlist_cap": shortlist_cap,
         "negative_results_published": True,
         "verification_weakened": False,

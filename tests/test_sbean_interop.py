@@ -90,6 +90,34 @@ class TestSBeanInterop(unittest.TestCase):
         wrong_kind = convert_format(SAMPLE_SBEAN_CBEAN, "sbean", "bean")
         self.assertEqual(wrong_kind.status, "unsupported")
 
+    def test_convert_rejects_null_bool_as_int_non_bool_and_duplicate_meta(self) -> None:
+        raw_bean = "\n".join(ln for ln in SAMPLE_SBEAN_BEAN.splitlines() if not ln.startswith("#@")) + "\n"
+        # bool-as-int and explicit null / string spec_version and non-bool reverify
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", race="M03", spec_version=True).status, "rejected")  # type: ignore[arg-type]
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", race="M03", spec_version=None).status, "rejected")  # type: ignore[arg-type]
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", race="M03", spec_version=0).status, "rejected")
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", race="M03", reverify="false").status, "rejected")  # type: ignore[arg-type]
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", race="M03", reverify=None).status, "rejected")  # type: ignore[arg-type]
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", metadata={"race": "M03", "spec_version": True}).status, "rejected")
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", metadata={"race": "M03", "spec_version": None}).status, "rejected")
+        self.assertEqual(convert_format(raw_bean, "bean", "sbean", metadata={"race": "M03", "unknown": 1}).status, "rejected")
+
+        # Duplicate rtz_sbean_meta comment lines must fail closed instead of taking only the first.
+        meta_line = '// rtz_sbean_meta: {"kind":"bean","parent":null,"race":"M03","spec_version":1,"version":1}\n'
+        dup_meta_bean = meta_line + meta_line + raw_bean
+        self.assertEqual(convert_format(dup_meta_bean, "bean", "sbean").status, "rejected")
+
+        # Embedded meta with bool-as-int version or null race must fail closed.
+        bad_ver = '// rtz_sbean_meta: {"kind":"bean","parent":null,"race":"M03","spec_version":1,"version":true}\n' + raw_bean
+        self.assertEqual(convert_format(bad_ver, "bean", "sbean").status, "rejected")
+        null_race = '// rtz_sbean_meta: {"kind":"bean","parent":null,"race":null,"spec_version":1,"version":1}\n' + raw_bean
+        self.assertEqual(convert_format(null_race, "bean", "sbean").status, "rejected")
+
+        # reconstruct_cbean_from_stages rejects non-string stage update / bool spec_version / non-bool reverify.
+        self.assertEqual(reconstruct_cbean_from_stages(SAMPLE_SBEAN_CBEAN, {"fwd_copy": None}).status, "rejected")  # type: ignore[dict-item]
+        self.assertEqual(reconstruct_cbean_from_stages(SAMPLE_SBEAN_CBEAN, {"fwd_copy": "version 2\n"}, spec_version=True).status, "rejected")  # type: ignore[arg-type]
+        self.assertEqual(reconstruct_cbean_from_stages(SAMPLE_SBEAN_CBEAN, {"fwd_copy": "version 2\n"}, reverify="true").status, "rejected")  # type: ignore[arg-type]
+
     def test_gbean_conversion_honest_with_or_without_bean_lang(self) -> None:
         src = M03_48.read_text(encoding="utf-8")
         rep_to_g = convert_format(src, "sbean", "gbean")

@@ -223,6 +223,88 @@
     "content_sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "proof_verified": {
+      "type": "boolean"
+    },
+    "backward_verified": {
+      "type": "boolean"
+    },
+    "precision_matched": {
+      "type": "boolean"
+    },
+    "all_cases_present": {
+      "type": "boolean"
+    },
+    "zero_threshold_valid": {
+      "type": "boolean"
+    },
+    "checks_passed": {
+      "type": "boolean"
+    },
+    "omitted_slow_case": {
+      "type": "boolean"
+    },
+    "documented": {
+      "type": "boolean"
+    },
+    "reproduction_verified": {
+      "type": "boolean"
+    },
+    "matching_hardware": {
+      "type": "boolean"
+    },
+    "proof_replayed": {
+      "type": "boolean"
+    },
+    "confirmed": {
+      "type": "boolean"
+    },
+    "parent_recheck_cleared": {
+      "type": "boolean"
+    },
+    "revalidation_proof_verified": {
+      "type": "boolean"
+    },
+    "revalidation_receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "revalidated_cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "axioms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    },
+    "timing_only": {
+      "type": "boolean"
+    },
+    "require_backward": {
+      "type": "boolean"
+    },
+    "had_prior_record": {
+      "type": "boolean"
+    },
+    "is_fixture": {
+      "type": "boolean"
+    },
+    "is_example": {
+      "type": "boolean"
+    },
+    "is_regression": {
+      "type": "boolean"
+    },
+    "is_equal_work": {
+      "type": "boolean"
     }
   }
 }

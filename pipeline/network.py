@@ -382,6 +382,10 @@ def sign_network_receipt(
         raise NetworkSecurityError(f"Invalid acceptance_tier: {acceptance_tier!r}.")
     if not _SHA256_RE.match(result_digest):
         raise NetworkSecurityError("result_digest must be 64 lowercase hex chars.")
+    if type(formal_proof_present) is not bool:
+        raise NetworkSecurityError("formal_proof_present must be a strict boolean.")
+    if derived_cost is not None and (isinstance(derived_cost, bool) or not isinstance(derived_cost, int)):
+        raise NetworkSecurityError("derived_cost must be an integer or None.")
 
     body: dict[str, Any] = {
         "schema_version": NETWORK_SCHEMA_VERSION,
@@ -396,7 +400,7 @@ def sign_network_receipt(
         "toolchain_version": job.toolchain_version,
         "result_digest": result_digest,
         "derived_cost": derived_cost,
-        "formal_proof_present": bool(formal_proof_present),
+        "formal_proof_present": formal_proof_present,
         "formal_proof_status": formal_proof_status,
         "acceptance_tier": acceptance_tier,
         "timestamp_utc": timestamp_utc or _utc_now(),
@@ -445,16 +449,23 @@ def sign_gpu_benchmark_receipt(
     timestamp_utc: str | None = None,
 ) -> dict[str, Any]:
     """Build and asymmetrically sign a separate empirical GPU benchmark receipt."""
+    import math as _math
+
     alg = validate_asymmetric_scheme(algorithm)
     if alg == t_signing.ALG_HYBRID:
         raise NetworkSecurityError("Use sign_network_receipt pattern or Ed25519/ML-DSA-65 for single GPU operator key.")
+    if type(includes_backward) is not bool:
+        raise NetworkSecurityError("includes_backward must be a strict boolean.")
+    for fname, fval in (("median_ratio", median_ratio), ("ci95_low", ci95_low), ("ci95_high", ci95_high)):
+        if isinstance(fval, bool) or not isinstance(fval, (int, float)) or not _math.isfinite(float(fval)):
+            raise NetworkSecurityError(f"{fname} must be a finite number.")
     result_digest = sha256_bytes(canonical_json_bytes({
         "hardware_class": hardware_class,
         "precision": precision,
         "median_ratio": round(float(median_ratio), 6),
         "ci95_low": round(float(ci95_low), 6),
         "ci95_high": round(float(ci95_high), 6),
-        "includes_backward": bool(includes_backward),
+        "includes_backward": includes_backward,
     }))
     body: dict[str, Any] = {
         "schema_version": NETWORK_SCHEMA_VERSION,
@@ -472,7 +483,7 @@ def sign_gpu_benchmark_receipt(
         "median_ratio": float(median_ratio),
         "ci95_low": float(ci95_low),
         "ci95_high": float(ci95_high),
-        "includes_backward": bool(includes_backward),
+        "includes_backward": includes_backward,
         "disclaimer": BENCHMARK_INTEGRITY_DISCLAIMER,
         "timestamp_utc": timestamp_utc or _utc_now(),
     }
@@ -684,9 +695,14 @@ class DecentralisedVerifierNetwork:
                 "rejected_receipts": rejected,
             }
 
-        # Disagreement check across independent orgs.
+        # Disagreement check across independent orgs (strict boolean formal_proof_present!).
         outcomes = {
-            (r.get("result_digest"), r.get("derived_cost"), r.get("formal_proof_status"), bool(r.get("formal_proof_present")))
+            (
+                r.get("result_digest"),
+                r.get("derived_cost"),
+                r.get("formal_proof_status"),
+                r.get("formal_proof_present") if type(r.get("formal_proof_present")) is bool else None,
+            )
             for r in accepted_by_org.values()
         }
         if len(outcomes) > 1:
@@ -710,7 +726,7 @@ class DecentralisedVerifierNetwork:
         result_digest, derived_cost, proof_status, proof_present = next(iter(outcomes))
 
         # HARD INVARIANT: multiple valid signatures NEVER substitute for formal proof!
-        if not proof_present or proof_status != "proved":
+        if proof_present is not True or proof_status != "proved":
             return {
                 "job_id": job.job_id,
                 "race_id": job.race_id,

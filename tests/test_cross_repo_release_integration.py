@@ -77,6 +77,8 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
         artifact_evidence=json.loads(ae_bytes.decode("utf-8")) if ae_bytes is not None else None,
         reviewer_registry=rr_obj,
         current_governance_registry=cur_obj,
+        expected_artifact_tar_sha256=case.get("expected_artifact_tar_sha256"),  # type: ignore[arg-type]
+        dispatcher_user_id=case.get("dispatcher_user_id"),  # type: ignore[arg-type]
         snapshot_bytes=(CORPUS_ROOT / files["snapshot"]).read_bytes(),
         artifact_tar_bytes=(CORPUS_ROOT / files["artifact_tar"]).read_bytes(),
         artifact_manifest_bytes=dm_bytes,
@@ -122,12 +124,12 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 self.fail(msg)
             self.skipTest(msg)
 
-    def test_python_evaluates_all_28_corpus_cases(self) -> None:
+    def test_python_evaluates_all_30_corpus_cases(self) -> None:
         manifest = _load_corpus_manifest()
         cases = manifest["cases"]
         self.assertEqual(manifest["schema_version"], "rtz-release-corpus-v1")
-        self.assertEqual(manifest["case_count"], 28)
-        self.assertEqual(len(cases), 28)  # type: ignore[arg-type]
+        self.assertEqual(manifest["case_count"], 30)
+        self.assertEqual(len(cases), 30)  # type: ignore[arg-type]
 
         for case in cases:  # type: ignore[union-attr]
             res = _eval_case_python(case)
@@ -137,6 +139,11 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 case["expected_decision"],
                 f"{cid}: expected={case['expected_decision']} got={res['decision']} blockers={res['blockers']}",
             )
+            if cid == "29_sole_founder_author_and_dispatcher_valid":
+                self.assertTrue(res["founder_authorization_verified"])
+                self.assertFalse(res["independent_human_security_approval_verified"])
+                self.assertEqual(res["independent_human_security_approvals"], 0)
+                self.assertFalse(res["multi_maintainer_quorum_verified"])
             reason_sub = str(case["expected_reason_substring"])
             if reason_sub:
                 haystack = json.dumps(
@@ -147,14 +154,16 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 )
                 self.assertIn(reason_sub, haystack, f"{cid}: missing {reason_sub!r} in {haystack}")
 
-    def test_node_verifier_matches_python_on_all_28_corpus_cases(self) -> None:
+    def test_node_verifier_matches_python_on_all_30_corpus_cases(self) -> None:
         self._ensure_cross_repo_ready(need_npm=False)
+        node_src = NODE_VERIFIER.read_text(encoding="utf-8")
         supports_registry = _node_supports_reviewer_registry()
-        supports_cur_gov = "--current-governance-registry" in NODE_VERIFIER.read_text(encoding="utf-8")
-        supports_bf_only = "bootstrap_founder_only" in NODE_VERIFIER.read_text(encoding="utf-8")
+        supports_cur_gov = "--current-governance-registry" in node_src
+        supports_bf_only = "bootstrap_founder_only" in node_src
+        supports_sole_founder = "sole_founder_dispatch_and_commit" in node_src
 
         manifest = _load_corpus_manifest()
-        self.assertEqual(len(manifest["cases"]), 28)  # type: ignore[arg-type]
+        self.assertEqual(len(manifest["cases"]), 30)  # type: ignore[arg-type]
         mismatches: list[str] = []
         pending_registry_parity: list[str] = []
 
@@ -184,6 +193,10 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 cmd.extend(["--reviewer-registry", str(CORPUS_ROOT / files["reviewer_registry"])])
             if supports_cur_gov and files.get("current_governance_registry"):
                 cmd.extend(["--current-governance-registry", str(CORPUS_ROOT / files["current_governance_registry"])])
+            if supports_sole_founder and case.get("dispatcher_user_id") is not None:
+                cmd.extend(["--dispatcher-user-id", str(case["dispatcher_user_id"])])
+            if supports_sole_founder and case.get("expected_artifact_tar_sha256") is not None:
+                cmd.extend(["--expected-artifact-tar-sha256", str(case["expected_artifact_tar_sha256"])])
             proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
             node_decision = "PASS" if proc.returncode == 0 else "BLOCKED"
             if node_decision != py_res["decision"]:
@@ -203,6 +216,11 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 elif not supports_bf_only and case["case_id"] in {
                     "27_bootstrap_founder_only_stage0_valid",
                     "28_bootstrap_founder_only_missing_founder",
+                }:
+                    pending_registry_parity.append(msg)
+                elif not supports_sole_founder and case["case_id"] in {
+                    "29_sole_founder_author_and_dispatcher_valid",
+                    "30_sole_founder_mismatched_artifact_intent",
                 }:
                     pending_registry_parity.append(msg)
                 else:

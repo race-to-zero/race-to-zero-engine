@@ -344,5 +344,134 @@ class TestAxiomHygiene(unittest.TestCase):
         self.assertTrue(any("RaceToZero.Fake.missing" in e for e in errors), msg=errors)
 
 
+class TestStrictEvidenceAudit(unittest.TestCase):
+    """Wave 1C: explicit null, non-bool, NaN/Infinity, and bool-as-int inputs fail closed."""
+
+    def test_replay_rejects_non_bool_flags_non_finite_and_invalid_timeout(self) -> None:
+        valid = b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[0,2,6,3,4,7,1,5]}}'
+        for bad_flag in ("false", "true", 1, 0):
+            r1 = replay.verify_payload_bytes(valid, require_hard_isolation=bad_flag)  # type: ignore[arg-type]
+            self.assertFalse(r1["accepted"])
+            self.assertIn("require_hard_isolation", r1["error"] or "")
+            r2 = replay.verify_payload_bytes(valid, require_cgroup_limits=bad_flag)  # type: ignore[arg-type]
+            self.assertFalse(r2["accepted"])
+            self.assertIn("require_cgroup_limits", r2["error"] or "")
+
+        for bad_timeout in (True, False, 0, -5, float("nan"), float("inf"), None, "30"):
+            rt = replay.verify_payload_bytes(valid, timeout_seconds=bad_timeout)  # type: ignore[arg-type]
+            self.assertFalse(rt["accepted"])
+            self.assertIn("timeout_seconds", rt["error"] or "")
+
+        for bad_json in (
+            b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[Infinity,1,2,3,4,5,6,7]}}',
+            b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[-Infinity,1,2,3,4,5,6,7]}}',
+            b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[NaN,1,2,3,4,5,6,7]}}',
+        ):
+            rj = replay.verify_payload_bytes(bad_json)
+            self.assertFalse(rj["accepted"])
+
+        for bad_mig in (None, "false", 1, 0):
+            with self.assertRaises(replay.HistoricalToolchainError):
+                replay.resolve_historical_toolchain(
+                    "leanprover/lean4:v4.14.0",
+                    allow_silent_migration=bad_mig,  # type: ignore[arg-type]
+                )
+
+    def test_semantic_and_pipeline_reject_non_bool_and_non_finite(self) -> None:
+        from unittest import mock
+        from checkers import pipeline, semantic
+        from checkers.bean import sbean
+
+        cand_bytes = (REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean").read_bytes()
+        for bad_bool in (None, "false", "true", 1, 0):
+            self.assertEqual(
+                semantic.verify_m03_sbean_semantics(cand_bytes, replay_lean=bad_bool).status,  # type: ignore[arg-type]
+                "failed",
+            )
+            self.assertEqual(
+                semantic.verify_n03_semantics([0, 2, 6, 3, 4, 7, 1, 5], replay_lean=bad_bool).status,  # type: ignore[arg-type]
+                "failed",
+            )
+            self.assertEqual(
+                semantic.verify_a01_semantics(cand_bytes, replay_lean=bad_bool).status,  # type: ignore[arg-type]
+                "failed",
+            )
+            with self.assertRaises(ValueError):
+                pipeline.run_sbean_pipeline(cand_bytes, replay_lean=bad_bool)  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                pipeline.run_sbean_pipeline(cand_bytes, replay_lean=False, strict_bean=bad_bool)  # type: ignore[arg-type]
+
+        # String "false" / int 1 / None in receipt["accepted"] MUST fail closed (strict `is True`).
+        for bad_accepted in ("false", "true", 1, 0, None):
+            fake_receipt = {"accepted": bad_accepted, "cost": 48, "axioms": [], "theorem": "t", "lean_version": "4.14.0"}
+            with mock.patch.object(replay, "verify_payload_bytes", return_value=fake_receipt):
+                res_m03 = semantic.verify_m03_sbean_semantics(cand_bytes, replay_lean=True)
+                res_n03 = semantic.verify_n03_semantics([0, 2, 6, 3, 4, 7, 1, 5], replay_lean=True)
+            self.assertFalse(res_m03.math_ok)
+            self.assertFalse(res_n03.math_ok)
+
+        # bool-as-int and NaN/Infinity incumbent_cost rejected.
+        for bad_inc in (True, False, float("nan"), float("inf"), -1, "80"):
+            with self.assertRaises(ValueError):
+                pipeline.run_sbean_pipeline(cand_bytes, incumbent_cost=bad_inc, replay_lean=False)  # type: ignore[arg-type]
+
+        # Non-bool resource-analyzer verdict ("false", 1, None) MUST fail closed.
+        for bad_within in ("false", "true", 1, 0, None):
+            with mock.patch.object(
+                sbean, "analyze_sbean_resources", return_value={"within_limits": bad_within, "violations": []}
+            ):
+                rp = pipeline.run_sbean_pipeline(cand_bytes, replay_lean=False)
+            self.assertEqual(rp["dimensions"]["resource_boundedness"]["status"], "failed")
+            self.assertFalse(rp["eligible_for_record"])
+
+        # Exact 10 distinct dimensions, zero collapsed "verified" flag.
+        rp_clean = pipeline.run_sbean_pipeline(cand_bytes, replay_lean=False)
+        self.assertEqual(len(rp_clean["dimensions"]), 10)
+        self.assertNotIn("verified", rp_clean)
+
+        # _exact_int_from_num accepts exact int and finite integral float (bean_ast 0.5.3 `0.0`),
+        # while strictly rejecting 0.5, NaN, Inf, -Inf, bool, None, and strings.
+        self.assertEqual(semantic._exact_int_from_num(0, "idx"), 0)
+        self.assertEqual(semantic._exact_int_from_num(0.0, "idx"), 0)
+        self.assertEqual(semantic._exact_int_from_num(31.0, "idx"), 31)
+        for bad_num in (0.5, float("nan"), float("inf"), float("-inf"), True, False, None, "0"):
+            with self.assertRaises(semantic.SemanticExtractionError):
+                semantic._exact_int_from_num(bad_num, "idx")
+
+    def test_discussions_config_and_reputation_strict_types(self) -> None:
+        import copy
+        from comms import discussions
+
+        cfg_path = REPO_ROOT / "community" / "discussions.config.json"
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        discussions.validate_discussions_config(cfg)
+
+        for flag in ("enabled", "requires_founder_authorisation", "allow_workflow_triggers", "allow_auto_llm_acceptance"):
+            for bad_val in (None, "false", "true", 1, 0):
+                bad = copy.deepcopy(cfg)
+                bad[flag] = bad_val
+                with self.assertRaises(discussions.DiscussionSecurityError):
+                    discussions.validate_discussions_config(bad)
+
+        bad_cat = copy.deepcopy(cfg)
+        bad_cat["categories"][0]["allow_execution_triggers"] = "false"
+        with self.assertRaises(discussions.DiscussionSecurityError):
+            discussions.validate_discussions_config(bad_cat)
+
+        for bad_kwargs in (
+            {"reputation_points": True},
+            {"reputation_points": float("nan")},
+            {"reputation_points": float("inf")},
+            {"reputation_points": None},
+            {"upvotes": True},
+            {"upvotes": -1},
+            {"maintainer_badge": "false"},
+            {"maintainer_badge": 1},
+            {"maintainer_badge": None},
+        ):
+            with self.assertRaises(discussions.DiscussionSecurityError):
+                discussions.assert_no_reputation_trust_elevation("PUBLIC_DISCUSSION", **bad_kwargs)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -698,6 +698,13 @@ def create_federated_receipt(
     stats = compute_sample_stats(baseline_ms, candidate_ms)
     if not _is_finite_positive(ci_low) or not _is_finite_positive(ci_high) or ci_low > ci_high:
         raise FederationError("ci_low and ci_high must be finite positive floats with ci_low <= ci_high")
+    if type(correctness_passed) is not bool or type(gradients_passed) is not bool:
+        raise FederationError("correctness_passed and gradients_passed must be strict booleans")
+    if type(proof_verified_reduction) is not bool:
+        raise FederationError("proof_verified_reduction must be a strict boolean")
+    for wname, wval in (("work_cost_baseline", work_cost_baseline), ("work_cost_candidate", work_cost_candidate)):
+        if wval is not None and (isinstance(wval, bool) or not isinstance(wval, (int, float)) or not math.isfinite(float(wval))):
+            raise FederationError(f"{wname} must be a finite number or None")
 
     receipt: dict[str, Any] = {
         "receipt_version": FEDERATED_RECEIPT_VERSION,
@@ -728,11 +735,11 @@ def create_federated_receipt(
             "ci_low": float(ci_low),
             "ci_high": float(ci_high),
         },
-        "correctness_passed": bool(correctness_passed),
-        "gradients_passed": bool(gradients_passed),
+        "correctness_passed": correctness_passed,
+        "gradients_passed": gradients_passed,
         "work_cost_baseline": work_cost_baseline,
         "work_cost_candidate": work_cost_candidate,
-        "proof_verified_reduction": bool(proof_verified_reduction),
+        "proof_verified_reduction": proof_verified_reduction,
         "operator_id": operator_id,
         "created_utc": created_utc,
         "expires_utc": expires_utc,
@@ -1144,8 +1151,8 @@ def evaluate_replication_status(
         "candidate_sha256": ref_cohort[3],
     }
 
-    # Any correctness or gradient failure/disagreement immediately quarantines the record!
-    if any((not r["correctness_passed"]) or (not r["gradients_passed"]) for r in distinct):
+    # Any correctness or gradient failure/disagreement (or non-bool) immediately quarantines the record!
+    if any(r["correctness_passed"] is not True or r["gradients_passed"] is not True for r in distinct):
         return {
             "status": "disputed_quarantined",
             "quarantined": True,
@@ -1271,7 +1278,7 @@ def build_device_leaderboard(
                 target_candidate_sha256=cand_sha,
             )
             med = rep["median_speedup"]
-            proof_red = any(bool(r["proof_verified_reduction"]) for r in cand_receipts)
+            proof_red = any(r["proof_verified_reduction"] is True for r in cand_receipts)
             entries.append(
                 {
                     "candidate_sha256": cand_sha,
@@ -1633,10 +1640,10 @@ def evaluate_performance_evidence(
 
     # Separate numerical failures from passing qualifying measurements.
     num_failed = [
-        r for r in qualifying if (not r["correctness_passed"]) or (not r["gradients_passed"])
+        r for r in qualifying if r["correctness_passed"] is not True or r["gradients_passed"] is not True
     ]
     num_passed = [
-        r for r in qualifying if r["correctness_passed"] and r["gradients_passed"]
+        r for r in qualifying if r["correctness_passed"] is True and r["gradients_passed"] is True
     ]
     numerical_ok = len(num_failed) == 0 and len(num_passed) > 0
 

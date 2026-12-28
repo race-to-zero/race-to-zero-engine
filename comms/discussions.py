@@ -97,6 +97,19 @@ def assert_no_reputation_trust_elevation(
     - supplying non-zero reputation/upvotes/badges as grounds to treat a
       discussion/handoff layer as trusted.
     """
+    if type(reputation_points) is not int or reputation_points < 0:
+        raise DiscussionSecurityError(
+            f"reputation_points must be a non-negative integer (got {type(reputation_points).__name__}: {reputation_points!r})."
+        )
+    if type(upvotes) is not int or upvotes < 0:
+        raise DiscussionSecurityError(
+            f"upvotes must be a non-negative integer (got {type(upvotes).__name__}: {upvotes!r})."
+        )
+    if type(maintainer_badge) is not bool:
+        raise DiscussionSecurityError(
+            f"maintainer_badge must be a strict bool (got {type(maintainer_badge).__name__}: {maintainer_badge!r})."
+        )
+
     src = _normalize_layer(source_layer)
     if src == TRUSTED_PROJECT_INSTRUCTIONS:
         return src
@@ -110,17 +123,59 @@ def assert_no_reputation_trust_elevation(
                 f"maintainer_badge={maintainer_badge})."
             )
 
-    if (
-        (type(reputation_points) is int and reputation_points > 0)
-        or (type(upvotes) is int and upvotes > 0)
-        or bool(maintainer_badge)
-    ):
+    if reputation_points > 0 or upvotes > 0 or maintainer_badge:
         raise DiscussionSecurityError(
             f"Reputation/votes/badges cannot elevate trust for {src.value}: "
             f"reputation_points={reputation_points}, upvotes={upvotes}, "
             f"maintainer_badge={maintainer_badge}."
         )
     return src
+
+
+def validate_discussions_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Strictly validate community discussions config flags (no null, non-bool, or enabled triggers)."""
+    if not isinstance(config, dict):
+        raise DiscussionSecurityError("Discussions config must be a JSON object.")
+    if config.get("schema_version") != "rtz-community-discussions-v1":
+        raise DiscussionSecurityError("Unsupported discussions config schema_version.")
+
+    for flag in (
+        "enabled",
+        "requires_founder_authorisation",
+        "allow_workflow_triggers",
+        "allow_auto_llm_acceptance",
+    ):
+        if flag not in config or type(config[flag]) is not bool:
+            raise DiscussionSecurityError(
+                f"Discussions config flag {flag!r} must be a strict bool (got {config.get(flag)!r})."
+            )
+    if config["allow_workflow_triggers"] is not False:
+        raise DiscussionSecurityError("allow_workflow_triggers must be false.")
+    if config["allow_auto_llm_acceptance"] is not False:
+        raise DiscussionSecurityError("allow_auto_llm_acceptance must be false.")
+    if config["requires_founder_authorisation"] is not True:
+        raise DiscussionSecurityError("requires_founder_authorisation must be true.")
+
+    categories = config.get("categories")
+    if not isinstance(categories, list) or not categories:
+        raise DiscussionSecurityError("Discussions config 'categories' must be a non-empty list.")
+    for idx, cat in enumerate(categories):
+        if not isinstance(cat, dict):
+            raise DiscussionSecurityError(f"categories[{idx}] must be an object.")
+        if "allow_execution_triggers" not in cat or type(cat["allow_execution_triggers"]) is not bool:
+            raise DiscussionSecurityError(
+                f"categories[{idx}].allow_execution_triggers must be a strict bool."
+            )
+        if cat["allow_execution_triggers"] is not False:
+            raise DiscussionSecurityError(
+                f"categories[{idx}].allow_execution_triggers must be false."
+            )
+        layer = _normalize_layer(cat.get("layer", ""))
+        if layer == TRUSTED_PROJECT_INSTRUCTIONS:
+            raise DiscussionSecurityError(
+                f"categories[{idx}] cannot use layer TRUSTED_PROJECT_INSTRUCTIONS."
+            )
+    return config
 
 
 def assert_discussion_has_no_execution_authority(

@@ -75,6 +75,9 @@ def _bundle(
             "slot": slot,
             "authorship_mode": authorship_mode,
             "proof_verified": proof_verified,
+            "precision_matched": True,
+            "all_cases_present": True,
+            "zero_threshold_valid": True,
             "work_cost": work_cost,
             "metric_unit": "binary_add_sub_ops",
             "plan_digest": f"{prefix:0<64}"[:64].replace("-", "a"),
@@ -87,6 +90,7 @@ def _bundle(
         "entry_id": f"{prefix}-E1",
         "owner_id": 2002,
         "owner_handle": "bob",
+        "documented": True,
         "reason": "Documented CSE grouping insight",
     }
     if assist_extra:
@@ -100,6 +104,8 @@ def _bundle(
         "entry_id": f"{prefix}-E1",
         "owner_id": 3003,
         "owner_handle": "charlie",
+        "reproduction_verified": True,
+        "checks_passed": True,
         "matching_hardware": True,
         "operator_id": "op-charlie",
     }
@@ -117,6 +123,7 @@ def _bundle(
             "bug_id": f"BUG-{prefix}",
             "owner_id": 4004,
             "owner_handle": "diana",
+            "confirmed": True,
             "reason": "Confirmed counterexample",
         }
         bug_ev.update(bug_extra)
@@ -249,6 +256,9 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "owner_id": 5005,
                 "owner_handle": "eve",
                 "proof_verified": True,
+                "precision_matched": True,
+                "all_cases_present": True,
+                "zero_threshold_valid": True,
                 "work_cost": 48,
                 "metric_unit": "binary_add_sub_ops",
                 "plan_digest": "e" * 64,
@@ -310,13 +320,15 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "h1", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:00Z",
                 "entry_id": "H-1", "race_id": "M03", "spec_version": 1,
                 "owner_id": 10, "owner_handle": "h-user", "authorship_mode": "human",
-                "proof_verified": True, "work_cost": 90, "plan_digest": "1" * 64,
+                "proof_verified": True, "precision_matched": True, "all_cases_present": True,
+                "zero_threshold_valid": True, "work_cost": 90, "plan_digest": "1" * 64,
             },
             {
                 "event_id": "ai1", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:02:00Z",
                 "entry_id": "AI-1", "race_id": "M03", "spec_version": 1,
                 "owner_id": 20, "owner_handle": "ai-user", "authorship_mode": "ai_assisted",
-                "proof_verified": True, "work_cost": 80, "plan_digest": "2" * 64,
+                "proof_verified": True, "precision_matched": True, "all_cases_present": True,
+                "zero_threshold_valid": True, "work_cost": 80, "plan_digest": "2" * 64,
             },
             # Split batch for agent owner (80 -> 70 -> 60): ONE 100-pt award only!
             {
@@ -324,14 +336,16 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "entry_id": "AG-1", "race_id": "M03", "spec_version": 1,
                 "owner_id": 30, "owner_handle": "ag-user", "authorship_mode": "agent",
                 "agent_id": "agt_30_s1", "agent_name": "KESTREL", "slot": 1,
-                "search_batch_id": "batch-1", "proof_verified": True, "work_cost": 70, "plan_digest": "3" * 64,
+                "search_batch_id": "batch-1", "proof_verified": True, "precision_matched": True,
+                "all_cases_present": True, "zero_threshold_valid": True, "work_cost": 70, "plan_digest": "3" * 64,
             },
             {
                 "event_id": "ag2", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:04:00Z",
                 "entry_id": "AG-2", "race_id": "M03", "spec_version": 1,
                 "owner_id": 30, "owner_handle": "ag-user", "authorship_mode": "agent",
                 "agent_id": "agt_30_s1", "agent_name": "KESTREL", "slot": 1,
-                "search_batch_id": "batch-1", "proof_verified": True, "work_cost": 60, "plan_digest": "4" * 64,
+                "search_batch_id": "batch-1", "proof_verified": True, "precision_matched": True,
+                "all_cases_present": True, "zero_threshold_valid": True, "work_cost": 60, "plan_digest": "4" * 64,
             },
             # Rejected plan in same batch never wins the batch award.
             {
@@ -339,7 +353,8 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "entry_id": "AG-3", "race_id": "M03", "spec_version": 1,
                 "owner_id": 30, "owner_handle": "ag-user", "authorship_mode": "agent",
                 "agent_id": "agt_30_s1", "agent_name": "KESTREL", "slot": 1,
-                "search_batch_id": "batch-1", "proof_verified": False, "work_cost": 10, "plan_digest": "5" * 64,
+                "search_batch_id": "batch-1", "proof_verified": False, "precision_matched": True,
+                "all_cases_present": True, "zero_threshold_valid": True, "work_cost": 10, "plan_digest": "5" * 64,
             },
         ]
         baseline = replay_events(events)
@@ -359,9 +374,9 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
             self.assertEqual(r.incumbents, baseline.incumbents)
 
     def test_strict_boolean_evidence_rejects_all_non_bool_values(self) -> None:
-        bad_values = ("false", "true", 1, 0, ["no"], {})
+        bad_values = (None, "false", "true", 1, 0, ["no"], {})
 
-        # race_registered rejects non-bool timing_only / require_backward with ScoringError.
+        # race_registered rejects null/non-bool timing_only / require_backward with ScoringError.
         for field_name in ("timing_only", "require_backward"):
             for bad in bad_values:
                 ev = _race_ev("M03")
@@ -369,7 +384,7 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 with self.assertRaises(ScoringError, msg=f"{field_name}={bad!r}"):
                     replay_events([ev])
 
-        # plan_evaluated rejects non-bool scientific/evidence fields (fail closed -> 0/0/0 pts).
+        # plan_evaluated rejects null/non-bool scientific/evidence fields (fail closed -> 0/0/0 pts).
         for field_name in (
             "proof_verified",
             "backward_verified",
@@ -386,41 +401,42 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 self.assertEqual(res.entries[0]["decision"], "rejected", f"{field_name}={bad!r}")
                 self.assertEqual(sum(c["total_points"] for c in res.contributors), 0, f"{field_name}={bad!r}")
 
-        # assist/repro/bug own evidence rejects non-bool values.
+        # assist/repro/bug own evidence rejects null/non-bool values.
         for bad in bad_values:
+            expected_prefix = "explicit_null_evidence" if bad is None else "non_boolean_evidence"
             r_doc = replay_events(_bundle("doc", proof_verified=True, assist_extra={"documented": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_doc.blocked_events)["doc-assist"],
-                             "non_boolean_evidence:documented")
+                             f"{expected_prefix}:documented")
 
             r_hw = replay_events(_bundle("hw", proof_verified=True, repro_extra={"matching_hardware": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_hw.blocked_events)["hw-repro"],
-                             "non_boolean_evidence:matching_hardware")
+                             f"{expected_prefix}:matching_hardware")
 
             r_rv = replay_events(_bundle("rv", proof_verified=True, repro_extra={"reproduction_verified": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_rv.blocked_events)["rv-repro"],
-                             "non_boolean_evidence:reproduction_verified")
+                             f"{expected_prefix}:reproduction_verified")
 
             r_cp = replay_events(_bundle("cp", proof_verified=True, repro_extra={"checks_passed": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_cp.blocked_events)["cp-repro"],
-                             "non_boolean_evidence:checks_passed")
+                             f"{expected_prefix}:checks_passed")
 
             r_pr = replay_events(_bundle("pr", proof_verified=True, repro_extra={"reproduction_kind": "formal_proof", "proof_replayed": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_pr.blocked_events)["pr-repro"],
-                             "non_boolean_evidence:proof_replayed")
+                             f"{expected_prefix}:proof_replayed")
 
             r_cf = replay_events(_bundle("cf", proof_verified=True, bug_extra={"confirmed": bad}))
             self.assertEqual(dict((b["event_id"], b["reason"]) for b in r_cf.blocked_events)["cf-bug"],
-                             "non_boolean_evidence:confirmed")
+                             f"{expected_prefix}:confirmed")
 
-        # gpu_timing_recorded rejects non-bool checks_passed / omitted_slow_case / zero_threshold_valid.
+        # gpu_timing_recorded rejects null/non-bool checks_passed / omitted_slow_case / zero_threshold_valid.
         for field_name in ("checks_passed", "omitted_slow_case", "zero_threshold_valid"):
             for bad in bad_values:
                 tev = {
                     "event_id": "t1", "type": "gpu_timing_recorded", "timing_id": "TIM-1",
                     "entry_id": "ok-E1", "race_id": "M03", "spec_version": 1,
                     "device": "H100", "precision": "int", "workload_summary": "w",
-                    "operator_id": "op-a", "checks_passed": True, "median_ratio": 1.5,
-                    "recorded_at": "2026-12-28T16:10:00Z",
+                    "operator_id": "op-a", "checks_passed": True, "zero_threshold_valid": True,
+                    "median_ratio": 1.5, "recorded_at": "2026-12-28T16:10:00Z",
                 }
                 tev[field_name] = bad
                 res = replay_events(_bundle("ok", proof_verified=True) + [tev])
@@ -435,6 +451,7 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "p0", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:00Z",
                 "entry_id": "E0", "race_id": "M03", "spec_version": 1,
                 "owner_id": 10, "owner_handle": "valid_root", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 80, "plan_digest": "0" * 64,
             },
             # Chain: E1 (withdrawn, 70) -> E2 (child, 60) -> E3 (grandchild, 50, batched).
@@ -442,35 +459,42 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "p1", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:02:00Z",
                 "entry_id": "E1", "race_id": "M03", "spec_version": 1,
                 "owner_id": 11, "owner_handle": "bad_parent", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 70, "plan_digest": "1" * 64,
             },
             {
                 "event_id": "p2", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:03:00Z",
                 "entry_id": "E2", "parent_id": "E1", "race_id": "M03", "spec_version": 1,
                 "owner_id": 12, "owner_handle": "child", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 60, "plan_digest": "2" * 64,
             },
             {
                 "event_id": "a2", "type": "assist_recorded", "recorded_at": "2026-12-28T16:03:10Z",
-                "entry_id": "E2", "owner_id": 22, "owner_handle": "child_helper", "reason": "assist E2",
+                "entry_id": "E2", "owner_id": 22, "owner_handle": "child_helper",
+                "documented": True, "reason": "assist E2",
             },
             {
                 "event_id": "r2", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:03:20Z",
-                "entry_id": "E2", "owner_id": 32, "owner_handle": "child_repro", "matching_hardware": True,
+                "entry_id": "E2", "owner_id": 32, "owner_handle": "child_repro",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
             },
             {
                 "event_id": "p3", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:04:00Z",
                 "entry_id": "E3", "parent_id": "E2", "race_id": "M03", "spec_version": 1,
                 "owner_id": 13, "owner_handle": "grandchild", "search_batch_id": "b-gc",
-                "proof_verified": True, "work_cost": 50, "plan_digest": "3" * 64,
+                "proof_verified": True, "precision_matched": True, "all_cases_present": True,
+                "zero_threshold_valid": True, "work_cost": 50, "plan_digest": "3" * 64,
             },
             {
                 "event_id": "a3", "type": "assist_recorded", "recorded_at": "2026-12-28T16:04:10Z",
-                "entry_id": "E3", "owner_id": 23, "owner_handle": "gc_helper", "reason": "assist E3",
+                "entry_id": "E3", "owner_id": 23, "owner_handle": "gc_helper",
+                "documented": True, "reason": "assist E3",
             },
             {
                 "event_id": "r3", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:04:20Z",
-                "entry_id": "E3", "owner_id": 33, "owner_handle": "gc_repro", "matching_hardware": True,
+                "entry_id": "E3", "owner_id": 33, "owner_handle": "gc_repro",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
             },
             {
                 "event_id": "w1", "type": "entry_withdrawn", "recorded_at": "2026-12-28T16:05:00Z",
@@ -513,6 +537,7 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "p-eq", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:00Z",
                 "entry_id": "EQ", "race_id": "M03", "spec_version": 1,
                 "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 100, "plan_digest": "1" * 64,
             },
             # Higher-cost timing-only (cost 120 > baseline 100).
@@ -520,6 +545,7 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "p-hi", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:05Z",
                 "entry_id": "HI", "race_id": "M03", "spec_version": 1,
                 "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 120, "plan_digest": "2" * 64,
             },
             # Timing-only race (M01).
@@ -527,20 +553,24 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 "event_id": "p-to", "type": "plan_evaluated", "recorded_at": "2026-12-28T16:01:10Z",
                 "entry_id": "TO", "race_id": "M01", "spec_version": 1,
                 "owner_id": 1, "owner_handle": "alice", "proof_verified": True,
+                "precision_matched": True, "all_cases_present": True, "zero_threshold_valid": True,
                 "work_cost": 50, "plan_digest": "3" * 64,
             },
             # Reproductions on all 3 entries.
             {
                 "event_id": "r-eq", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:00Z",
-                "entry_id": "EQ", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+                "entry_id": "EQ", "owner_id": 3, "owner_handle": "charlie",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
             },
             {
                 "event_id": "r-hi", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:05Z",
-                "entry_id": "HI", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+                "entry_id": "HI", "owner_id": 3, "owner_handle": "charlie",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
             },
             {
                 "event_id": "r-to", "type": "independent_reproduction", "recorded_at": "2026-12-28T16:02:10Z",
-                "entry_id": "TO", "owner_id": 3, "owner_handle": "charlie", "matching_hardware": True,
+                "entry_id": "TO", "owner_id": 3, "owner_handle": "charlie",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
             },
             # Dispute all 3.
             {

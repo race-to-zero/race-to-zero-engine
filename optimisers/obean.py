@@ -853,10 +853,16 @@ class ObeanOptimiser(Optimiser):
         for req, fb in zip(requests, feedbacks):
             self._step += 1
             prev_best = self._best_objective
-            improved_best = self._update_best(req.candidate, fb)
+            fb_ok = (
+                fb.valid is True
+                and not isinstance(fb.objective, bool)
+                and isinstance(fb.objective, (int, float))
+                and math.isfinite(float(fb.objective))
+            )
+            improved_best = self._update_best(req.candidate, fb) if fb_ok else False
             accepted = False
 
-            if not fb.valid or not math.isfinite(fb.objective):
+            if not fb_ok:
                 self._stale += 1
                 self._accept_history.append(0)
             else:
