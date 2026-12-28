@@ -88,6 +88,7 @@ jobs:
           tests/test_attribution_e2e.py
           tests/test_scoring_lifecycle.py
           tests/test_approval_policy.py
+          tests/test_capabilities.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -204,6 +205,7 @@ jobs:
           tests/test_transparency.py
           tests/test_lean_toolchain_continuity.py
           tests/test_continuity_rehearsal.py
+          tests/test_cpu_e2e_rehearsal.py
           -v
 
   security-audit:
@@ -228,6 +230,9 @@ jobs:
 
       - name: Verify pinned SBOM and supply-chain checks (engineering repo)
         run: python3 -m tools.sbom --check --no-include-site
+
+      - name: Verify authoritative CPU-first capabilities consistency
+        run: python3 -m security.capabilities --check
 
       - name: Verify licence provenance audit, offline manifest, and continuity manifest
         run: |
@@ -259,7 +264,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: a6fb778b7cf80050bba20c47a64a8ed34523521f
+          ref: 7a5782e6f06cbc947a8b9c882bb68352a29bc6e0
           path: race-to-zero.github.io
           persist-credentials: false
 
@@ -280,6 +285,9 @@ jobs:
 
       - name: Verify cross-repo offline dependency manifest (incl. website lockfile & fonts)
         run: cd open-algorithm-agents && python3 -m tools.offline_manifest --check --include-site
+
+      - name: Run isolated non-empty snapshot website E2E build test
+        run: cd race-to-zero.github.io && node scripts/test-nonempty-snapshot-e2e.mjs
 
       - name: Run non-skipping cross-repo integration, security, and release tests
         env:

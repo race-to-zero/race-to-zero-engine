@@ -56,6 +56,7 @@ from tools.intake import (
 from tools.scoring import (
     UNPAID_FULL_NOTICE,
     UNPAID_SHORT_NOTICE,
+    build_revalidation_receipt,
     load_events_jsonl,
     replay_events,
 )
@@ -812,12 +813,30 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertTrue(any(b["event_id"] == "ri2-bare" for b in still_frozen.blocked_events))
 
         # Fresh authoritative descendant_revalidated receipt clears e2 and recomputes incumbent (90, 100 pts)!
+        rv_receipt, rv_sha = build_revalidation_receipt(
+            entry_id="e2",
+            submission_sha256="2" * 64,
+            race_id="A01",
+            spec_version=1,
+            contract_sha256="0" * 64,
+            applicable_invalidation_event_id="w1",
+            checker_version="rtz-checker-v1",
+            toolchain_version="Lean 4.14.0",
+            theorem="RaceToZero.A01.check_sound",
+            axioms=["Classical.choice", "Quot.sound", "propext"],
+            recomputed_work_cost=90,
+            replay_result="proved",
+            verifier_id="indep-verifier-1",
+            verifier_provenance="offline_lean_replay",
+            verifier_owner_id="999",
+        )
         events.append({
             "event_id": "rv1", "type": "descendant_revalidated", "correction_id": "c5", "entry_id": "e2",
             "race_id": "A01", "spec_version": 1, "summary": "fresh Lean replay passed",
             "changed_assumption": "replayed independently",
             "revalidation_proof_verified": True,
-            "revalidation_receipt_sha256": "f" * 64,
+            "revalidation_receipt_sha256": rv_sha,
+            "revalidation_receipt": rv_receipt,
             "revalidated_cost": 90,
             "axioms": ["Classical.choice", "Quot.sound", "propext"],
             "recorded_at": "2026-12-28T10:07:00Z",
@@ -827,6 +846,10 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(after.incumbents[("A01", 1)]["work_cost"], 90)
         self.assertEqual({c["owner_id"]: c["total_points"] for c in after.contributors}, {"1": 0, "2": 100})
         self.assertIn("e2", after.descendants_needing_recheck)
+        corr_by_ev = {c["event_id"]: c for c in after.corrections}
+        self.assertEqual(corr_by_ev["ri1"]["status"], "pending_verification")
+        self.assertEqual(corr_by_ev["ri2-bare"]["status"], "rejected")
+        self.assertEqual(corr_by_ev["rv1"]["status"], "successfully_revalidated")
 
     def test_snapshot_contracts_and_manifest_sha256(self) -> None:
         prod = build_production_snapshot()
@@ -856,8 +879,10 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         fam_by_id = {f["id"]: f for f in prod["families"]}
         self.assertIsNone(fam_by_id["M01"]["proposed_work_unit"])
         self.assertIsNone(fam_by_id["E08"]["proposed_work_unit"])
-        self.assertIn("Timing-only", fam_by_id["M01"]["blockers"][0])
-        self.assertIn("Timing-only", fam_by_id["E08"]["blockers"][0])
+        self.assertTrue(any("Timing-only" in b for b in fam_by_id["M01"]["blockers"]))
+        self.assertTrue(any("disabled_by_policy" in b for b in fam_by_id["M01"]["blockers"]))
+        self.assertTrue(any("Timing-only" in b for b in fam_by_id["E08"]["blockers"]))
+        self.assertTrue(any("disabled_by_policy" in b for b in fam_by_id["E08"]["blockers"]))
 
         dev = build_dev_fixtures_snapshot()
         self.assertEqual(set(dev.keys()), EXACT_TOP_KEYS)

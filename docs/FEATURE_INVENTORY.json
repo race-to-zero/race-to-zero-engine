@@ -15,36 +15,36 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 59,
+    "total_features": 61,
     "by_status": {
       "independently_tested": 13,
-      "implemented": 33,
+      "implemented": 34,
       "blocked": 6,
       "unimplemented": 1,
-      "simulated": 6
+      "simulated": 7
     },
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 42
+      "none": 44
     },
     "by_repo": {
       "race-to-zero.github.io": 12,
-      "open-algorithm-agents": 44,
+      "open-algorithm-agents": 46,
       "both": 3
     },
     "by_category": {
       "website": 11,
       "challenges": 11,
-      "verification": 11,
+      "verification": 12,
       "transparency_and_comms": 4,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
-      "security_and_supply_chain": 6,
+      "security_and_supply_chain": 7,
       "governance_and_launch": 7
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 44,
+      "infrastructure": 46,
       "supplied_example": 5,
       "n/a": 4,
       "novel_discovery_capable": 6
@@ -225,7 +225,7 @@
       ],
       "automated_test": "tests/test_registry.py (26/26 OK) + generate_contracts --check",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Single source of truth for all 144 draft families + 3 tutorials + 36 training-backward contracts (reconciled D05 into requires_backward=true; K07 kept forward directional derivative with explicit rationale) and 37 Draft 2020-12 schemas (incl. approval-policy.schema.json); all 144 families stay activation_status='draft'."
+      "notes": "Single source of truth for all 144 draft families + 3 tutorials + 36 training-backward contracts (D05 reconciled; K07 forward directional derivative) and 38 Draft 2020-12 schemas (incl. capabilities.schema.json); all 144 families stay activation_status='draft'."
     },
     {
       "id": "challenges-coverage-matrix",
@@ -967,7 +967,7 @@
       ],
       "automated_test": "TestWorkflowSecurityAudit + tools.sbom --check --include-site",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1, and covers 51/51 tests/test_*.py files across python-tests and lean-verification. Local verification passed; remote GitHub Actions run still pending push."
+      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites (incl. test_cpu_e2e_rehearsal.py) with RTZ_REQUIRE_LEAN=1, adds security.capabilities --check in security-audit and test-nonempty-snapshot-e2e.mjs in cross-repo-integration, and covers 53/53 tests/test_*.py files. Local verification passed; remote GitHub Actions run still pending push."
     },
     {
       "id": "community-discussions-and-handoffs",
@@ -1064,7 +1064,39 @@
       ],
       "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py + tests/test_scoring_lifecycle.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, and per-agent agent_breakdown across scoring, ledger replay, and snapshot export (empty agent_id/agent_name allowed for direct human/AI-assisted entries). Competitive points remain disabled in production (intake_paused=true)."
+      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, per-agent agent_breakdown, cascading withdrawals, and revalidation receipts across 7 explicit correction lifecycle statuses (requested, pending_verification, rejected, successfully_revalidated, reinstated, withdrawn, suspended). Production scoring remains paused."
+    },
+    {
+      "id": "security-capabilities-cpu-first",
+      "name": "Authoritative CPU-first capability configuration (rtz-capabilities-v1)",
+      "repo": "open-algorithm-agents",
+      "category": "security_and_supply_chain",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "security/capabilities.json",
+        "security/capabilities.py",
+        "challenges/schemas/capabilities.schema.json",
+        "tests/test_capabilities.py"
+      ],
+      "automated_test": "python3 -m security.capabilities --check + tests/test_capabilities.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Declares launch_profile='cpu_first_lean', gpu_required=false, autonomous_production_promotion_allowed=false, gpu_benchmarking='disabled_by_policy', and optimiser_research='research_only'; enforced fail-closed in export_snapshot.py and security-audit CI."
+    },
+    {
+      "id": "cpu-e2e-rehearsal-harness",
+      "name": "Offline CPU end-to-end rehearsal harness (tools/cpu_e2e_rehearsal.py)",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "simulated",
+      "independent_review_type": "none",
+      "files": [
+        "tools/cpu_e2e_rehearsal.py",
+        "tests/test_cpu_e2e_rehearsal.py"
+      ],
+      "automated_test": "tests/test_cpu_e2e_rehearsal.py (wired in lean-verification with RTZ_REQUIRE_LEAN=1)",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "DEV FIXTURE \u2014 NOT REAL: isolated offline CPU rehearsal exercising end-to-end replay, assert_replay_invariants(), and recovery flows without GPU execution or live intake."
     }
   ]
 }

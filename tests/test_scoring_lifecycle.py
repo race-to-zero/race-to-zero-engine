@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import random
 import sys
+import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -18,7 +19,10 @@ from tools.intake import IntakeValidationError, parse_strict_json
 from tools.scoring import (
     ScoringError,
     assert_replay_invariants,
+    build_revalidation_receipt,
+    load_events_jsonl,
     replay_events,
+    write_events_jsonl,
 )
 
 
@@ -311,10 +315,29 @@ class TestFullLifecycleAToT(unittest.TestCase):
         self.assertEqual(pts_wd["8008"], 0)
 
         # M/N. Fresh authoritative descendant_revalidated receipt on E-CHILD2 (cost 55) restores eligibility & updates incumbent!
+        child2_plan = next(e for e in events if e.get("entry_id") == "E-CHILD2")
+        rv_receipt, rv_sha = build_revalidation_receipt(
+            entry_id="E-CHILD2",
+            submission_sha256=child2_plan["plan_digest"],
+            race_id="M03",
+            spec_version=1,
+            contract_sha256="0" * 64,
+            applicable_invalidation_event_id="w-ec",
+            checker_version="rtz-checker-v1",
+            toolchain_version="Lean 4.14.0",
+            theorem="RaceToZero.M03.checkM03_sound",
+            axioms=["Classical.choice", "Quot.sound", "propext"],
+            recomputed_work_cost=55,
+            replay_result="proved",
+            verifier_id="indep-verifier-1",
+            verifier_provenance="offline_lean_replay",
+            verifier_owner_id=9999,
+        )
         events.append({
             "event_id": "rv-ok", "type": "descendant_revalidated", "recorded_at": "2026-12-28T10:15:00Z",
             "correction_id": "CORR-RV1", "race_id": "M03", "spec_version": 1, "entry_id": "E-CHILD2",
-            "revalidation_proof_verified": True, "revalidation_receipt_sha256": "a" * 64,
+            "revalidation_proof_verified": True, "revalidation_receipt_sha256": rv_sha,
+            "revalidation_receipt": rv_receipt,
             "revalidated_cost": 55, "axioms": ["Classical.choice", "Quot.sound", "propext"],
         })
         res_final = replay_events(events)
@@ -327,34 +350,315 @@ class TestFullLifecycleAToT(unittest.TestCase):
         self.assertEqual(by_id_final["E-CHILD1"]["status"], "suspended")
         self.assertEqual(by_id_final["E-GRAND"]["status"], "suspended")
 
-        # S/T. Clean restart determinism across random shuffles -> byte-identical canonical JSON!
-        canon_ref = json.dumps(
-            {
-                "contributors": res_final.contributors,
-                "awards": res_final.awards,
-                "entries": res_final.entries,
-                "incumbents": {f"{k[0]}:v{k[1]}": v for k, v in sorted(res_final.incumbents.items())},
-                "blocked": res_final.blocked_events,
-            },
-            sort_keys=True,
-        )
+        # S/T. Clean restart determinism (JSONL write -> reload -> identical replay) + 10 random shuffles.
+        def _canon_proj(rep) -> str:
+            return json.dumps(
+                {
+                    "contributors": rep.contributors,
+                    "awards": rep.awards,
+                    "entries": rep.entries,
+                    "corrections": rep.corrections,
+                    "incumbents": {f"{k[0]}:v{k[1]}": v for k, v in sorted(rep.incumbents.items())},
+                    "blocked": rep.blocked_events,
+                },
+                sort_keys=True,
+            )
+
+        canon_ref = _canon_proj(res_final)
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "ledger.jsonl"
+            write_events_jsonl(lp, events)
+            reloaded = replay_events(load_events_jsonl(lp))
+            assert_replay_invariants(reloaded)
+            self.assertEqual(_canon_proj(reloaded), canon_ref)
+
         rng = random.Random(20261228)
         for _ in range(10):
             shuffled = list(events)
             rng.shuffle(shuffled)
             rep = replay_events(shuffled)
             assert_replay_invariants(rep)
-            canon = json.dumps(
-                {
-                    "contributors": rep.contributors,
-                    "awards": rep.awards,
-                    "entries": rep.entries,
-                    "incumbents": {f"{k[0]}:v{k[1]}": v for k, v in sorted(rep.incumbents.items())},
-                    "blocked": rep.blocked_events,
-                },
-                sort_keys=True,
+            self.assertEqual(_canon_proj(rep), canon_ref)
+
+
+def _mk_reval_event(
+    event_id: str,
+    ts: str,
+    plan_ev: dict,
+    *,
+    invalidation_event_id: str,
+    contract_sha256: str = "0" * 64,
+    verifier_owner_id: int = 9999,
+    overrides: dict | None = None,
+    ev_overrides: dict | None = None,
+) -> dict:
+    kwargs = {
+        "entry_id": plan_ev["entry_id"],
+        "submission_sha256": plan_ev["plan_digest"],
+        "race_id": plan_ev["race_id"],
+        "spec_version": plan_ev["spec_version"],
+        "contract_sha256": contract_sha256,
+        "applicable_invalidation_event_id": invalidation_event_id,
+        "checker_version": "rtz-checker-v1",
+        "toolchain_version": "Lean 4.14.0",
+        "theorem": plan_ev.get("theorem", "RaceToZero.M03.checkM03_sound"),
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "recomputed_work_cost": plan_ev["work_cost"],
+        "replay_result": "proved",
+        "verifier_id": "indep-verifier-1",
+        "verifier_provenance": "offline_lean_replay",
+        "verifier_owner_id": verifier_owner_id,
+    }
+    if overrides:
+        kwargs.update(overrides)
+    receipt, sha = build_revalidation_receipt(**kwargs)
+    ev = {
+        "event_id": event_id,
+        "type": "descendant_revalidated",
+        "recorded_at": ts,
+        "correction_id": f"CORR-{event_id}",
+        "race_id": plan_ev["race_id"],
+        "spec_version": plan_ev["spec_version"],
+        "entry_id": plan_ev["entry_id"],
+        "revalidation_proof_verified": True,
+        "revalidation_receipt_sha256": sha,
+        "revalidation_receipt": receipt,
+        "revalidated_cost": kwargs["recomputed_work_cost"],
+        "axioms": list(kwargs["axioms"]),
+    }
+    if ev_overrides:
+        ev.update(ev_overrides)
+    return ev
+
+
+class TestWave1AFullAncestryAndReceipts(unittest.TestCase):
+    def test_p0_audit_bug_a_b_c_withdraw_b_revalidate_c_then_withdraw_a(self) -> None:
+        p_a = _valid_plan("A", 101, "alice", 90, "2026-12-28T10:01:00Z")
+        p_b = _valid_plan("B", 102, "bob", 80, "2026-12-28T10:02:00Z", parent_id="A")
+        p_c = _valid_plan("C", 103, "carol", 70, "2026-12-28T10:03:00Z", parent_id="B")
+        p_c["theorem"] = "RaceToZero.M03.checkM03_sound"
+        events = [
+            _race("M03", baseline_cost=100),
+            p_a, p_b, p_c,
+            {
+                "event_id": "ass-c", "type": "assist_recorded", "recorded_at": "2026-12-28T10:03:10Z",
+                "entry_id": "C", "owner_id": 201, "owner_handle": "helper", "documented": True, "reason": "hint",
+            },
+            {
+                "event_id": "rep-c", "type": "independent_reproduction", "recorded_at": "2026-12-28T10:03:20Z",
+                "entry_id": "C", "owner_id": 202, "owner_handle": "repro",
+                "reproduction_verified": True, "checks_passed": True, "matching_hardware": True,
+            },
+            # 1. Withdraw B -> C suspended (0 pts for C, helper, repro), A is incumbent.
+            {
+                "event_id": "w-b", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:04:00Z",
+                "correction_id": "C-WB", "race_id": "M03", "spec_version": 1, "entry_id": "B",
+                "summary": "B withdrawn", "changed_assumption": "bug",
+            },
+        ]
+        r1 = replay_events(events)
+        assert_replay_invariants(r1)
+        self.assertEqual(r1.incumbents[("M03", 1)]["entry_id"], "A")
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in r1.contributors}["carol"], 0)
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in r1.contributors}["helper"], 0)
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in r1.contributors}["repro"], 0)
+
+        # 2. Validly revalidate C after w-b -> C becomes incumbent again (100+25+10).
+        events.append(_mk_reval_event("rv-b", "2026-12-28T10:05:00Z", p_c, invalidation_event_id="w-b"))
+        r2 = replay_events(events)
+        assert_replay_invariants(r2)
+        self.assertEqual(r2.incumbents[("M03", 1)]["entry_id"], "C")
+        pts2 = {c["owner_handle"]: c["total_points"] for c in r2.contributors}
+        self.assertEqual((pts2["carol"], pts2["helper"], pts2["repro"]), (100, 25, 10))
+
+        # 3. Withdraw A (above already-withdrawn B!) -> MUST cascade through B and suspend C again!
+        events.append({
+            "event_id": "w-a", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:06:00Z",
+            "correction_id": "C-WA", "race_id": "M03", "spec_version": 1, "entry_id": "A",
+            "summary": "A withdrawn", "changed_assumption": "root bug",
+        })
+        # Attempting to reuse stale invalidation_event_id="w-b" MUST be rejected!
+        events.append(_mk_reval_event("rv-stale", "2026-12-28T10:07:00Z", p_c, invalidation_event_id="w-b"))
+        r3 = replay_events(events)
+        assert_replay_invariants(r3)
+        by_id = {e["id"]: e for e in r3.entries}
+        self.assertEqual(by_id["A"]["status"], "withdrawn")
+        self.assertEqual(by_id["B"]["status"], "withdrawn")
+        self.assertEqual(by_id["C"]["status"], "suspended")
+        self.assertNotIn(("M03", 1), r3.incumbents)
+        pts3 = {c["owner_handle"]: c["total_points"] for c in r3.contributors}
+        self.assertEqual((pts3["carol"], pts3["helper"], pts3["repro"]), (0, 0, 0))
+        corr_by_ev = {c["event_id"]: c for c in r3.corrections}
+        self.assertEqual(corr_by_ev["rv-stale"]["status"], "rejected")
+
+        # 4. Sequential valid revalidation covering w-a restores C cleanly!
+        events.append(_mk_reval_event("rv-a", "2026-12-28T10:08:00Z", p_c, invalidation_event_id="w-a"))
+        r4 = replay_events(events)
+        assert_replay_invariants(r4)
+        self.assertEqual(r4.incumbents[("M03", 1)]["entry_id"], "C")
+        pts4 = {c["owner_handle"]: c["total_points"] for c in r4.contributors}
+        self.assertEqual((pts4["carol"], pts4["helper"], pts4["repro"]), (100, 25, 10))
+
+    def test_deep_chain_branching_overlapping_disputes_and_simultaneous_corrections(self) -> None:
+        p_a = _valid_plan("A", 1, "u1", 90, "2026-12-28T10:01:00Z")
+        p_b = _valid_plan("B", 2, "u2", 80, "2026-12-28T10:02:00Z", parent_id="A")
+        p_c = _valid_plan("C", 3, "u3", 70, "2026-12-28T10:03:00Z", parent_id="A")
+        p_d = _valid_plan("D", 4, "u4", 60, "2026-12-28T10:04:00Z", parent_id="B")
+        p_e = _valid_plan("E", 5, "u5", 50, "2026-12-28T10:05:00Z", parent_id="B")
+        events = [
+            _race("M03", baseline_cost=100),
+            p_a, p_b, p_c, p_d, p_e,
+            # Simultaneous corrections at identical timestamp (10:10:00Z): dispute D, withdraw A & B!
+            {
+                "event_id": "d-d", "type": "entry_disputed", "recorded_at": "2026-12-28T10:10:00Z",
+                "correction_id": "CD", "race_id": "M03", "spec_version": 1, "entry_id": "D",
+                "summary": "dispute D", "changed_assumption": "q",
+            },
+            {
+                "event_id": "w-a", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:10:00Z",
+                "correction_id": "WA", "race_id": "M03", "spec_version": 1, "entry_id": "A",
+                "summary": "withdraw A", "changed_assumption": "bugA",
+            },
+            {
+                "event_id": "w-b", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:10:00Z",
+                "correction_id": "WB", "race_id": "M03", "spec_version": 1, "entry_id": "B",
+                "summary": "withdraw B", "changed_assumption": "bugB",
+            },
+            # Orthogonal clearing check on D: revalidate D while dispute stays active -> STILL suspended!
+            _mk_reval_event("rv-d", "2026-12-28T10:11:00Z", p_d, invalidation_event_id="w-b"),
+            # Clearing dispute on C while A remains uncleared -> pending_verification, STILL suspended!
+            {
+                "event_id": "d-c", "type": "entry_disputed", "recorded_at": "2026-12-28T10:10:00Z",
+                "correction_id": "DC", "race_id": "M03", "spec_version": 1, "entry_id": "C",
+                "summary": "dispute C", "changed_assumption": "q",
+            },
+            {
+                "event_id": "ri-c", "type": "entry_reinstated", "recorded_at": "2026-12-28T10:12:00Z",
+                "correction_id": "RIC", "race_id": "M03", "spec_version": 1, "entry_id": "C",
+                "summary": "dispute closed", "changed_assumption": "ok",
+            },
+        ]
+        res = replay_events(events)
+        assert_replay_invariants(res)
+        by_id = {e["id"]: e for e in res.entries}
+        for dep in ("C", "D", "E"):
+            self.assertEqual(by_id[dep]["status"], "suspended")
+        self.assertEqual(sum(c["total_points"] for c in res.contributors), 0)
+        corr_by_ev = {c["event_id"]: c for c in res.corrections}
+        self.assertEqual(corr_by_ev["rv-d"]["status"], "successfully_revalidated")
+        self.assertEqual(corr_by_ev["ri-c"]["status"], "pending_verification")
+
+        # Now clear dispute on D -> D is now active & incumbent (60)!
+        events.append({
+            "event_id": "ri-d", "type": "entry_reinstated", "recorded_at": "2026-12-28T10:13:00Z",
+            "correction_id": "RID", "race_id": "M03", "spec_version": 1, "entry_id": "D",
+            "summary": "dispute closed on D", "changed_assumption": "ok",
+        })
+        res2 = replay_events(events)
+        assert_replay_invariants(res2)
+        self.assertEqual(res2.incumbents[("M03", 1)]["entry_id"], "D")
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in res2.contributors}["u4"], 100)
+
+        # Shuffled order invariance across simultaneous corrections!
+        rng = random.Random(42)
+        for _ in range(10):
+            sh = list(events)
+            rng.shuffle(sh)
+            sr = replay_events(sh)
+            assert_replay_invariants(sr)
+            self.assertEqual(sr.corrections, res2.corrections)
+            self.assertEqual(sr.incumbents, res2.incumbents)
+            self.assertEqual(sr.contributors, res2.contributors)
+
+    def test_invalid_ancestry_rejected(self) -> None:
+        # Self-parent
+        with self.assertRaises(ScoringError):
+            replay_events([_race("M03"), _valid_plan("SELF", 1, "a", 80, "2026-12-28T10:01:00Z", parent_id="SELF")])
+        # Cycle (X -> Y -> X at same timestamp)
+        with self.assertRaises(ScoringError):
+            replay_events([
+                _race("M03"),
+                _valid_plan("X", 1, "a", 80, "2026-12-28T10:01:00Z", parent_id="Y"),
+                _valid_plan("Y", 2, "b", 70, "2026-12-28T10:01:00Z", parent_id="X"),
+            ])
+        # Cross-race parent
+        with self.assertRaises(ScoringError):
+            replay_events([
+                _race("M03"), _race("N03"),
+                _valid_plan("P", 1, "a", 80, "2026-12-28T10:01:00Z", race_id="M03"),
+                _valid_plan("Q", 2, "b", 70, "2026-12-28T10:02:00Z", race_id="N03", parent_id="P"),
+            ])
+        # Cross-spec_version parent
+        r2 = _race("M03")
+        r2["event_id"] = "race-M03-v2"
+        r2["spec_version"] = 2
+        q_v2 = _valid_plan("Q2", 2, "b", 70, "2026-12-28T10:02:00Z", race_id="M03", parent_id="P")
+        q_v2["spec_version"] = 2
+        with self.assertRaises(ScoringError):
+            replay_events([
+                _race("M03"), r2,
+                _valid_plan("P", 1, "a", 80, "2026-12-28T10:01:00Z", race_id="M03"),
+                q_v2,
+            ])
+        # Child recorded strictly before parent
+        with self.assertRaises(ScoringError):
+            replay_events([
+                _race("M03"),
+                _valid_plan("P", 1, "a", 80, "2026-12-28T10:05:00Z"),
+                _valid_plan("Q", 2, "b", 70, "2026-12-28T10:01:00Z", parent_id="P"),
+            ])
+
+    def test_forged_metadata_only_and_invalid_revalidation_receipts_rejected(self) -> None:
+        p_a = _valid_plan("A", 1, "alice", 90, "2026-12-28T10:01:00Z")
+        p_b = _valid_plan("B", 2, "bob", 70, "2026-12-28T10:02:00Z", parent_id="A")
+        p_b["theorem"] = "RaceToZero.M03.checkM03_sound"
+        base = [
+            _race("M03", baseline_cost=100),
+            p_a, p_b,
+            {
+                "event_id": "w-a", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:03:00Z",
+                "correction_id": "WA", "race_id": "M03", "spec_version": 1, "entry_id": "A",
+                "summary": "withdrawn", "changed_assumption": "bug",
+            },
+        ]
+        bad_cases = [
+            # Metadata-only (no revalidation_receipt dict)
+            {"ev_overrides": {"revalidation_receipt": None}},
+            # Digest mismatch
+            {"ev_overrides": {"revalidation_receipt_sha256": "f" * 64}},
+            # Wrong submission_sha256
+            {"overrides": {"submission_sha256": "e" * 64}},
+            # Wrong contract_sha256
+            {"overrides": {"contract_sha256": "d" * 64}},
+            # Wrong recomputed cost
+            {"overrides": {"recomputed_work_cost": 65}},
+            # Wrong theorem
+            {"overrides": {"theorem": "Fake.theorem"}},
+            # Disallowed axiom
+            {"overrides": {"axioms": ["sorryAx"]}},
+            # Failed replay result
+            {"overrides": {"replay_result": "failed"}},
+            # Self-revalidation by owner 2
+            {"overrides": {"verifier_owner_id": 2}},
+            # Unrelated invalidation event id
+            {"overrides": {"applicable_invalidation_event_id": "w-unrelated"}},
+        ]
+        for idx, cfg in enumerate(bad_cases):
+            rv = _mk_reval_event(
+                f"rv-bad-{idx}",
+                "2026-12-28T10:04:00Z",
+                p_b,
+                invalidation_event_id="w-a",
+                overrides=cfg.get("overrides"),
+                ev_overrides=cfg.get("ev_overrides"),
             )
-            self.assertEqual(canon, canon_ref)
+            res = replay_events(base + [rv])
+            assert_replay_invariants(res)
+            self.assertEqual(next(e for e in res.entries if e["id"] == "B")["status"], "suspended", f"case {idx}")
+            self.assertNotIn(("M03", 1), res.incumbents, f"case {idx}")
+            self.assertEqual(sum(c["total_points"] for c in res.contributors), 0, f"case {idx}")
+            corr = next(c for c in res.corrections if c["event_id"] == f"rv-bad-{idx}")
+            self.assertEqual(corr["status"], "rejected", f"case {idx}")
 
 
 if __name__ == "__main__":

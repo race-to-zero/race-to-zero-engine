@@ -1,0 +1,95 @@
+{
+  "schema_version": "rtz-capabilities-v1",
+  "effective_utc": "2026-12-28T19:37:38Z",
+  "launch_profile": "cpu_first_lean",
+  "gpu_required": false,
+  "autonomous_production_promotion_allowed": false,
+  "public_notices": {
+    "public_summary": "Race to Zero currently focuses on CPU-based discovery and Lean-verified improvements. No GPU is required.",
+    "gpu_notice": "GPU benchmarking is planned for a future release.",
+    "rsi_notice": "Discover and compare new optimisers. Production promotion is currently disabled.",
+    "cpu_accessibility_tagline": "You don't need a GPU to help make computing faster."
+  },
+  "capabilities": {
+    "static_website_launch": {
+      "status": "awaiting_explicit_release_authorisation",
+      "enabled_in_production": false,
+      "available_locally": true,
+      "gpu_required": false,
+      "summary": "Static website launch (paused intake, empty open races) awaits explicit founder release authorisation and live provenance.",
+      "blockers": [
+        "founder_authorisation_pending",
+        "candidate_artifact_not_yet_generated",
+        "live_provenance_not_yet_verified",
+        "external_configuration_pending"
+      ]
+    },
+    "cpu_discovery": {
+      "status": "available_locally",
+      "enabled_in_production": false,
+      "available_locally": true,
+      "gpu_required": false,
+      "summary": "Local CPU-based algorithm discovery works without a GPU."
+    },
+    "lean_verification": {
+      "status": "available_locally",
+      "enabled_in_production": false,
+      "available_locally": true,
+      "gpu_required": false,
+      "summary": "Local Lean formal proof checking and axiom verification work on CPU."
+    },
+    "cpu_proof_reproduction": {
+      "status": "available_locally",
+      "enabled_in_production": false,
+      "available_locally": true,
+      "gpu_required": false,
+      "summary": "Independent local CPU proof replay is available on an existing Lean 4.14.0 installation."
+    },
+    "competitive_submission": {
+      "status": "awaiting_infrastructure",
+      "enabled_in_production": false,
+      "available_locally": false,
+      "gpu_required": false,
+      "summary": "Public competitive CPU submission intake awaits dedicated isolated hosts, governance reviewers, and branch checks.",
+      "blockers": [
+        "external_infrastructure_pending",
+        "independent_human_security_reviewer_pending"
+      ]
+    },
+    "competitive_scoring": {
+      "status": "awaiting_implementation",
+      "enabled_in_production": false,
+      "available_locally": false,
+      "gpu_required": false,
+      "summary": "Live competitive CPU scoring and point awards remain closed pending completed eligibility/scoring checks and release approval.",
+      "blockers": [
+        "competitive_scoring_implementation_pending",
+        "independent_human_security_reviewer_pending"
+      ]
+    },
+    "gpu_benchmarking": {
+      "status": "disabled_by_policy",
+      "enabled_in_production": false,
+      "available_locally": false,
+      "gpu_required": true,
+      "dev_fixtures_isolated": true,
+      "summary": "GPU benchmarking code and synthetic CPU test harnesses are preserved, but execution is disabled by product policy.",
+      "future_release_note": "GPU benchmarking is planned for a future release."
+    },
+    "optimiser_research": {
+      "status": "research_only",
+      "enabled_in_production": false,
+      "available_locally": true,
+      "gpu_required": false,
+      "summary": "CPU-based optimiser discovery, comparison, and research archive are available locally; production promotion is disabled."
+    },
+    "autonomous_optimiser_promotion": {
+      "status": "disabled_by_policy",
+      "enabled_in_production": false,
+      "available_locally": false,
+      "gpu_required": false,
+      "summary": "Autonomous promotion of discovered optimisers into production is disabled by product policy.",
+      "future_release_note": "Discover and compare new optimisers. Production promotion is currently disabled."
+    }
+  }
+}

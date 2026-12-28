@@ -34,7 +34,12 @@ class TestApprovalPolicy(unittest.TestCase):
         self.assertEqual(ops["static_website_launch"]["human_approval"], "founder_only_initially")
         self.assertEqual(ops["static_website_launch"]["graduates_to"], "multi_maintainer_quorum")
         for op in AUTOMATED_OPERATIONAL_OPERATIONS:
-            self.assertEqual(ops[op]["production_status"], "disabled_pending_prerequisites")
+            expected_status = (
+                "disabled_by_policy"
+                if op == "approved_gpu_benchmarking"
+                else "disabled_pending_prerequisites"
+            )
+            self.assertEqual(ops[op]["production_status"], expected_status, op)
             self.assertTrue(ops[op]["cannot_modify_trusted_software"])
         for op in PROTECTED_HUMAN_OPERATIONS:
             self.assertEqual(ops[op]["human_approval"], "required")
@@ -60,7 +65,12 @@ class TestApprovalPolicy(unittest.TestCase):
         for op in AUTOMATED_OPERATIONAL_OPERATIONS:
             r = assert_operation_allowed(op, actor_kind="automation", policy=pol)
             self.assertTrue(r["cannot_modify_trusted_software"])
-            self.assertEqual(r["production_status"], "disabled_pending_prerequisites")
+            expected_status = (
+                "disabled_by_policy"
+                if op == "approved_gpu_benchmarking"
+                else "disabled_pending_prerequisites"
+            )
+            self.assertEqual(r["production_status"], expected_status)
 
     def test_cross_artifact_policy_consistency_checks(self) -> None:
         pol = load_approval_policy()
@@ -79,6 +89,19 @@ class TestApprovalPolicy(unittest.TestCase):
         grad_pol["operations"]["static_website_launch"]["policy_mode"] = "multi_maintainer_quorum"
         grad_errs = assert_policy_consistent_with_release(grad_pol, reg, dec, "stage_0_static_website", strict_exact_mode=False)
         self.assertTrue(any("approval_policy_mismatch" in e for e in grad_errs))
+
+    def test_consistency_with_capabilities_json(self) -> None:
+        from security.approval_policy import assert_approval_policy_matches_capabilities
+        from security.capabilities import load_capabilities
+
+        pol = load_approval_policy()
+        caps = load_capabilities()
+        self.assertEqual(assert_approval_policy_matches_capabilities(pol, caps), [])
+
+        bad_pol = copy.deepcopy(pol)
+        bad_pol["operations"]["approved_gpu_benchmarking"]["production_status"] = "disabled_pending_prerequisites"
+        errs = assert_approval_policy_matches_capabilities(bad_pol, caps)
+        self.assertIn("approval_policy_gpu_status_mismatch:expected_disabled_by_policy", errs)
 
 
 if __name__ == "__main__":

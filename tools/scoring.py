@@ -25,6 +25,8 @@ Scientific contract (Race-to-Zero-Agent.md §5, §6, §8):
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import math
 import re
@@ -40,10 +42,53 @@ POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
 POINTS_CONFIRMED_BUG = 50
 EVENT_SCHEMA_VERSION = "rtz-event-v1"
+REVALIDATION_RECEIPT_SCHEMA = "rtz-revalidation-receipt-v1"
 ALLOWED_REVALIDATION_AXIOMS: frozenset[str] = frozenset(
     {"propext", "Classical.choice", "Quot.sound"}
 )
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+
+_EVENT_TYPE_PRECEDENCE: dict[str, int] = {
+    "race_registered": 10,
+    "plan_evaluated": 20,
+    "gpu_timing_recorded": 30,
+    "assist_recorded": 40,
+    "independent_reproduction": 40,
+    "bug_confirmed": 40,
+    "entry_disputed": 50,
+    "entry_withdrawn": 60,
+    "descendant_revalidated": 70,
+    "entry_reinstated": 80,
+    "job_revoked": 90,
+    "timing_invalidated": 90,
+    "log_recorded": 100,
+}
+
+_REVALIDATION_RECEIPT_REQUIRED_KEYS: frozenset[str] = frozenset(
+    {
+        "schema_version",
+        "entry_id",
+        "submission_sha256",
+        "race_id",
+        "spec_version",
+        "contract_sha256",
+        "applicable_invalidation_event_id",
+        "checker_version",
+        "toolchain_version",
+        "theorem",
+        "axioms",
+        "recomputed_work_cost",
+        "replay_result",
+        "verifier_id",
+        "verifier_provenance",
+    }
+)
+_REVALIDATION_RECEIPT_OPTIONAL_KEYS: frozenset[str] = frozenset(
+    {"verifier_owner_id", "signature"}
+)
+_REVALIDATION_RECEIPT_ALLOWED_KEYS: frozenset[str] = (
+    _REVALIDATION_RECEIPT_REQUIRED_KEYS | _REVALIDATION_RECEIPT_OPTIONAL_KEYS
+)
 
 
 @dataclass(frozen=True)
@@ -138,12 +183,83 @@ def _strict_bool(
     return optional_default, True, None
 
 
+def _event_order_key(ev: dict[str, Any]) -> tuple[str, int, str]:
+    ev_type = str(ev.get("type", ""))
+    return (
+        str(ev.get("recorded_at", "")),
+        _EVENT_TYPE_PRECEDENCE.get(ev_type, 50),
+        str(ev.get("event_id", "")),
+    )
+
+
+def compute_revalidation_receipt_sha256(receipt: dict[str, Any]) -> str:
+    """Compute canonical SHA-256 over a revalidation receipt excluding optional signature."""
+    body = {k: v for k, v in receipt.items() if k != "signature"}
+    canon = json.dumps(
+        body,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canon).hexdigest()
+
+
+def build_revalidation_receipt(
+    *,
+    entry_id: str,
+    submission_sha256: str,
+    race_id: str,
+    spec_version: int,
+    contract_sha256: str,
+    applicable_invalidation_event_id: str,
+    checker_version: str,
+    toolchain_version: str,
+    theorem: str,
+    axioms: list[str] | tuple[str, ...],
+    recomputed_work_cost: int,
+    replay_result: str = "proved",
+    verifier_id: str,
+    verifier_provenance: str | dict[str, Any],
+    verifier_owner_id: str | int | None = None,
+    signature: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Construct a canonical `rtz-revalidation-receipt-v1` dict and its SHA-256 digest."""
+    receipt: dict[str, Any] = {
+        "schema_version": REVALIDATION_RECEIPT_SCHEMA,
+        "entry_id": entry_id,
+        "submission_sha256": submission_sha256,
+        "race_id": race_id,
+        "spec_version": spec_version,
+        "contract_sha256": contract_sha256,
+        "applicable_invalidation_event_id": applicable_invalidation_event_id,
+        "checker_version": checker_version,
+        "toolchain_version": toolchain_version,
+        "theorem": theorem,
+        "axioms": list(axioms),
+        "recomputed_work_cost": recomputed_work_cost,
+        "replay_result": replay_result,
+        "verifier_id": verifier_id,
+        "verifier_provenance": verifier_provenance,
+    }
+    if verifier_owner_id is not None:
+        receipt["verifier_owner_id"] = normalize_owner_id(verifier_owner_id)
+    digest = compute_revalidation_receipt_sha256(receipt)
+    if signature is not None:
+        receipt["signature"] = signature
+    return receipt, digest
+
+
 def _validate_revalidation_receipt(
     ev: dict[str, Any],
     *,
     raw_target: dict[str, Any] | None,
+    race_spec: RaceSpec | None,
+    ancestor_withdrawal_events_at_time: set[str],
+    latest_invalidation_event_id_at_time: str | None,
+    verifier_keyring: dict[str, Any] | None = None,
 ) -> tuple[bool, str | None]:
-    """Require fresh, authoritative proof replay evidence to clear a withdrawn-parent suspension."""
+    """Verify an authoritative offline `rtz-revalidation-receipt-v1` against full ancestry & contract."""
     if raw_target is None:
         return False, "unknown_entry"
     pv, ok_pv, err_pv = _strict_bool(ev, "revalidation_proof_verified", required_affirmative=True)
@@ -151,21 +267,118 @@ def _validate_revalidation_receipt(
         return False, err_pv
     if not pv:
         return False, "revalidation_proof_failed"
-    receipt_sha = ev.get("revalidation_receipt_sha256")
-    if type(receipt_sha) is not str or not _SHA256_HEX_RE.fullmatch(receipt_sha):
+
+    ev_sha = ev.get("revalidation_receipt_sha256")
+    if type(ev_sha) is not str or not _SHA256_HEX_RE.fullmatch(ev_sha):
         return False, "invalid_revalidation_receipt_sha256"
-    rev_cost = ev.get("revalidated_cost")
+
+    receipt = ev.get("revalidation_receipt")
+    if type(receipt) is not dict:
+        return False, "missing_revalidation_receipt_object"
+    if receipt.get("schema_version") != REVALIDATION_RECEIPT_SCHEMA:
+        return False, "invalid_revalidation_receipt_schema_version"
+
+    missing_keys = sorted(_REVALIDATION_RECEIPT_REQUIRED_KEYS - set(receipt.keys()))
+    if missing_keys:
+        return False, f"incomplete_revalidation_receipt:missing={','.join(missing_keys)}"
+    extra_keys = sorted(set(receipt.keys()) - _REVALIDATION_RECEIPT_ALLOWED_KEYS)
+    if extra_keys:
+        return False, f"invalid_revalidation_receipt_fields:{','.join(extra_keys)}"
+
+    # Non-empty string checks on metadata bindings.
+    for s_key in ("checker_version", "toolchain_version", "theorem", "verifier_id", "contract_sha256", "applicable_invalidation_event_id"):
+        val = receipt.get(s_key)
+        if type(val) is not str or not val.strip():
+            return False, f"invalid_revalidation_receipt_{s_key}"
+    prov = receipt.get("verifier_provenance")
+    if not ((type(prov) is str and bool(prov.strip())) or (type(prov) is dict and bool(prov))):
+        return False, "invalid_revalidation_receipt_verifier_provenance"
+
+    # Canonical target, race, spec, submission, theorem, and contract bindings.
+    if receipt["entry_id"] != str(ev.get("entry_id")) or receipt["entry_id"] != str(raw_target.get("entry_id")):
+        return False, "revalidation_entry_id_mismatch"
+    sub_sha = receipt.get("submission_sha256")
+    target_digest = raw_target.get("plan_digest")
+    if type(sub_sha) is not str or not _SHA256_HEX_RE.fullmatch(sub_sha) or sub_sha != target_digest:
+        return False, "revalidation_submission_sha256_mismatch"
+    if receipt["race_id"] != str(raw_target.get("race_id")) or receipt["race_id"] != str(ev.get("race_id")):
+        return False, "revalidation_race_id_mismatch"
+    r_sv = receipt.get("spec_version")
+    if not _is_exact_int(r_sv) or r_sv != raw_target.get("spec_version") or r_sv != ev.get("spec_version"):
+        return False, "revalidation_spec_version_mismatch"
+
+    if race_spec is not None:
+        expected_contract = race_spec.metadata.get("contract_sha256") or race_spec.baseline_plan_digest
+        if expected_contract and receipt["contract_sha256"] != expected_contract:
+            return False, "revalidation_contract_sha256_mismatch"
+
+    target_thm = raw_target.get("theorem")
+    if type(target_thm) is str and target_thm.strip() and receipt["theorem"] != target_thm:
+        return False, "revalidation_theorem_mismatch"
+
+    # Replay result & exact cost consistency.
+    if receipt.get("replay_result") != "proved":
+        return False, f"revalidation_replay_result_not_proved:{receipt.get('replay_result')!r}"
+
+    rev_cost = receipt.get("recomputed_work_cost")
     target_cost = raw_target.get("work_cost")
     if not _is_exact_int(rev_cost) or rev_cost < 0:
         return False, "invalid_revalidated_cost"
     if not _is_exact_int(target_cost) or rev_cost != target_cost:
         return False, "revalidated_cost_mismatch"
-    axioms = ev.get("axioms")
+    for alias_key in ("revalidated_cost", "recomputed_cost"):
+        if alias_key in ev and ev[alias_key] is not None:
+            if not _is_exact_int(ev[alias_key]) or ev[alias_key] != rev_cost:
+                return False, f"{alias_key}_mismatch"
+
+    # Axioms check (strict list of strings within allowed Lean standard axioms).
+    axioms = receipt.get("axioms")
     if not isinstance(axioms, list) or not all(type(ax) is str for ax in axioms):
         return False, "missing_or_invalid_revalidation_axioms"
     disallowed = [ax for ax in axioms if ax not in ALLOWED_REVALIDATION_AXIOMS]
     if disallowed:
         return False, f"disallowed_revalidation_axioms:{','.join(sorted(disallowed))}"
+    if "axioms" in ev and ev["axioms"] is not None:
+        if ev["axioms"] != axioms:
+            return False, "revalidation_axioms_mismatch"
+
+    # Independence check: reject explicit self-revalidation by the same numeric owner_id.
+    if "verifier_owner_id" in receipt and receipt["verifier_owner_id"] is not None:
+        try:
+            v_oid = normalize_owner_id(receipt["verifier_owner_id"])
+        except Exception:
+            return False, "invalid_verifier_owner_id"
+        if v_oid == str(raw_target.get("owner_id", "")):
+            return False, "self_revalidation_blocked"
+
+    # Bind to the actual latest ancestral invalidation event ID at or before this event!
+    app_inv_id = receipt["applicable_invalidation_event_id"]
+    if app_inv_id not in ancestor_withdrawal_events_at_time:
+        return False, "revalidation_unknown_ancestor_invalidation_event"
+    if latest_invalidation_event_id_at_time is None or app_inv_id != latest_invalidation_event_id_at_time:
+        return False, "stale_revalidation_invalidation_event_id"
+
+    # Canonical digest verification (constant-time compare).
+    try:
+        canonical_digest = compute_revalidation_receipt_sha256(receipt)
+    except (ValueError, TypeError):
+        return False, "non_canonical_revalidation_receipt"
+    if not hmac.compare_digest(canonical_digest, ev_sha):
+        return False, "revalidation_receipt_sha256_mismatch"
+
+    # Optional offline cryptographic signature check (zero network calls).
+    sig_present = "signature" in receipt and receipt["signature"] is not None
+    if verifier_keyring is not None:
+        if not sig_present:
+            return False, "missing_revalidation_signature"
+        from transparency.signing import verify_receipt_signature
+
+        sig_ok, sig_err = verify_receipt_signature(receipt, verifier_keyring, required_role="verifier")
+        if not sig_ok:
+            return False, f"invalid_revalidation_signature:{sig_err}"
+    elif sig_present and type(receipt["signature"]) is not dict:
+        return False, "invalid_revalidation_signature_block"
+
     return True, None
 
 
@@ -310,6 +523,10 @@ class ReplayResult:
     descendants_needing_recheck: list[str]
     revoked_jobs: set[str]
     revoked_entries: set[str]
+    ancestors_of: dict[str, list[str]] = field(default_factory=dict)
+    latest_withdrawn_ancestor_invalidation: dict[str, str] = field(default_factory=dict)
+    covered_invalidations: dict[str, list[str]] = field(default_factory=dict)
+    blocked_event_ids: set[str] = field(default_factory=set)
 
 
 def _compute_savings_pct(cost: int, baseline_cost: int) -> float:
@@ -362,7 +579,11 @@ def write_events_jsonl(path: Path, events: Iterable[dict[str, Any]]) -> None:
     path.write_text(payload, encoding="utf-8")
 
 
-def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
+def replay_events(
+    events: Iterable[dict[str, Any]],
+    *,
+    verifier_keyring: dict[str, Any] | None = None,
+) -> ReplayResult:
     """Deterministically replay all reviewed events into records, timings, corrections, and points."""
     event_list = list(events)
     seen_event_ids: set[str] = set()
@@ -374,11 +595,8 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             raise ScoringError(f"Duplicate event_id rejected: {ev_id}")
         seen_event_ids.add(ev_id)
 
-    # Sort deterministically by (recorded_at, event_id) for receipt order.
-    ordered = sorted(
-        event_list,
-        key=lambda e: (str(e.get("recorded_at", "")), str(e.get("event_id", ""))),
-    )
+    # Sort deterministically by (recorded_at, event_type_precedence, event_id).
+    ordered = sorted(event_list, key=_event_order_key)
 
     races: dict[str, RaceSpec] = {}
     race_versions: dict[tuple[str, int], RaceSpec] = {}
@@ -386,8 +604,8 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
     entry_order: list[str] = []
     disputed_entries: set[str] = set()
     withdrawn_entries: dict[str, dict[str, Any]] = {}
-    recheck_cleared_at: dict[str, str] = {}
     corrections: list[dict[str, Any]] = []
+    correction_events_raw: list[tuple[tuple[str, int, str], dict[str, Any]]] = []
     timings_by_id: dict[str, dict[str, Any]] = {}
     timing_order: list[str] = []
     repro_records: list[dict[str, Any]] = []
@@ -602,91 +820,22 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             bug_records.append(rec)
 
         elif ev_type == "entry_disputed":
-            target = str(ev["entry_id"])
-            disputed_entries.add(target)
-            corrections.append(
-                {
-                    "id": str(ev["correction_id"]),
-                    "race_id": str(ev["race_id"]),
-                    "spec_version": int(ev["spec_version"]),
-                    "entry_id": target,
-                    "previous_entry_id": ev.get("previous_entry_id"),
-                    "status": "suspended",
-                    "summary": str(ev["summary"]),
-                    "changed_assumption": str(ev["changed_assumption"]),
-                    "discovered_by_handle": ev.get("discovered_by_handle"),
-                    "discovered_by_agent": ev.get("discovered_by_agent"),
-                    "issue_url": ev.get("issue_url"),
-                    "recorded_at": ts,
-                }
-            )
+            correction_events_raw.append((_event_order_key(ev), dict(ev)))
 
         elif ev_type == "entry_reinstated":
-            target = str(ev["entry_id"])
-            disputed_entries.discard(target)
             cleared, ok_clr, err_clr = _strict_bool(ev, "parent_recheck_cleared", optional_default=False)
             if not ok_clr:
                 raise ScoringError(f"Invalid parent_recheck_cleared ({err_clr}) on {ev['event_id']}")
-            if cleared:
-                revalidation_events.append(dict(ev))
-            corrections.append(
-                {
-                    "id": str(ev["correction_id"]),
-                    "race_id": str(ev["race_id"]),
-                    "spec_version": int(ev["spec_version"]),
-                    "entry_id": target,
-                    "previous_entry_id": ev.get("previous_entry_id"),
-                    "status": "reinstated",
-                    "summary": str(ev["summary"]),
-                    "changed_assumption": str(ev["changed_assumption"]),
-                    "discovered_by_handle": ev.get("discovered_by_handle"),
-                    "discovered_by_agent": ev.get("discovered_by_agent"),
-                    "issue_url": ev.get("issue_url"),
-                    "recorded_at": ts,
-                }
-            )
+            correction_events_raw.append((_event_order_key(ev), dict(ev)))
 
         elif ev_type == "descendant_revalidated":
-            revalidation_events.append(dict(ev))
-            target = str(ev["entry_id"])
-            corrections.append(
-                {
-                    "id": str(ev.get("correction_id", ev["event_id"])),
-                    "race_id": str(ev["race_id"]),
-                    "spec_version": int(ev["spec_version"]),
-                    "entry_id": target,
-                    "previous_entry_id": ev.get("previous_entry_id"),
-                    "status": "revalidated",
-                    "summary": str(ev.get("summary", "Fresh descendant revalidation submitted")),
-                    "changed_assumption": str(ev.get("changed_assumption", "Fresh proof replay")),
-                    "discovered_by_handle": ev.get("discovered_by_handle"),
-                    "discovered_by_agent": ev.get("discovered_by_agent"),
-                    "issue_url": ev.get("issue_url"),
-                    "recorded_at": ts,
-                }
-            )
+            correction_events_raw.append((_event_order_key(ev), dict(ev)))
 
         elif ev_type == "entry_withdrawn":
             target = str(ev["entry_id"])
-            disputed_entries.discard(target)
             withdrawn_entries[target] = dict(ev)
             revoked_entries.add(target)
-            corrections.append(
-                {
-                    "id": str(ev["correction_id"]),
-                    "race_id": str(ev["race_id"]),
-                    "spec_version": int(ev["spec_version"]),
-                    "entry_id": target,
-                    "previous_entry_id": ev.get("previous_entry_id"),
-                    "status": "withdrawn",
-                    "summary": str(ev["summary"]),
-                    "changed_assumption": str(ev["changed_assumption"]),
-                    "discovered_by_handle": ev.get("discovered_by_handle"),
-                    "discovered_by_agent": ev.get("discovered_by_agent"),
-                    "issue_url": ev.get("issue_url"),
-                    "recorded_at": ts,
-                }
-            )
+            correction_events_raw.append((_event_order_key(ev), dict(ev)))
 
         elif ev_type == "job_revoked":
             job_id = str(ev["job_id"])
@@ -767,57 +916,212 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         else:
             raise ScoringError(f"Unknown event type: {ev_type!r}")
 
-    # Pass 2: compute descendant set for any withdrawn entries (transitively)
-    # and track latest ancestor withdrawal timestamp per descendant.
-    children_map: dict[str, list[str]] = {}
+    # Pass 2: validate in-ledger ancestry (self-parent, cycles, cross-race/spec, ordering)
+    # and walk FULL upward ancestry (straight through already-withdrawn intermediates!).
     for eid in entry_order:
-        parent = raw_entries[eid].get("parent_id")
-        if parent:
-            children_map.setdefault(str(parent), []).append(eid)
-
-    descendants_needing_recheck: list[str] = []
-    seen_desc: set[str] = set()
-    latest_ancestor_withdraw_ts: dict[str, str] = {}
-    stack: list[tuple[str, str]] = [
-        (wid, str(w_ev.get("recorded_at", "")))
-        for wid, w_ev in withdrawn_entries.items()
-    ]
-    while stack:
-        cur, w_ts = stack.pop()
-        for child in children_map.get(cur, ()):
-            if child in withdrawn_entries:
-                continue
-            prev_ts = latest_ancestor_withdraw_ts.get(child)
-            if prev_ts is None or w_ts > prev_ts:
-                latest_ancestor_withdraw_ts[child] = w_ts
-            if child not in seen_desc:
-                seen_desc.add(child)
-                descendants_needing_recheck.append(child)
-                stack.append((child, w_ts))
-
-    # Validate fresh authoritative revalidation receipts against actual raw_entries.
-    for rev in revalidation_events:
-        target = str(rev["entry_id"])
-        rev_ok, rev_err = _validate_revalidation_receipt(rev, raw_target=raw_entries.get(target))
-        if not rev_ok:
-            blocked_events.append(
-                {
-                    "event_id": str(rev["event_id"]),
-                    "reason": rev_err or "invalid_revalidation_receipt",
-                }
-            )
+        ev = raw_entries[eid]
+        pid = ev.get("parent_id")
+        if pid is None or pid == "":
             continue
-        r_ts = str(rev.get("recorded_at", ""))
-        prev_clr = recheck_cleared_at.get(target, "")
-        if r_ts > prev_clr:
-            recheck_cleared_at[target] = r_ts
+        pid_str = str(pid)
+        if pid_str == eid:
+            raise ScoringError(f"Invalid ancestry: self-parent on entry {eid!r}")
+        parent_ev = raw_entries.get(pid_str)
+        if parent_ev is None:
+            # Preserve compatibility with external seed/baseline parent references.
+            continue
+        if str(parent_ev["race_id"]) != str(ev["race_id"]):
+            raise ScoringError(
+                f"Invalid ancestry: cross-race parent {pid_str!r} ({parent_ev['race_id']}) "
+                f"for entry {eid!r} ({ev['race_id']})"
+            )
+        if parent_ev["spec_version"] != ev["spec_version"]:
+            raise ScoringError(
+                f"Invalid ancestry: cross-spec_version parent {pid_str!r} "
+                f"(v{parent_ev['spec_version']}) for entry {eid!r} (v{ev['spec_version']})"
+            )
+        if str(ev.get("recorded_at", "")) < str(parent_ev.get("recorded_at", "")):
+            raise ScoringError(
+                f"Invalid ancestry: child {eid!r} ({ev.get('recorded_at')}) "
+                f"recorded strictly before parent {pid_str!r} ({parent_ev.get('recorded_at')})"
+            )
 
-    # Descendants stay suspended unless a VALID fresh revalidation receipt occurred
-    # strictly AFTER the latest ancestor withdrawal.
+    # 3-color DFS cycle detection across raw_entries (0=unvisited, 1=visiting, 2=done).
+    color: dict[str, int] = {}
+    for start in entry_order:
+        if color.get(start, 0) != 0:
+            continue
+        dfs_stack: list[tuple[str, bool]] = [(start, False)]
+        while dfs_stack:
+            node, exiting = dfs_stack.pop()
+            if exiting:
+                color[node] = 2
+                continue
+            state = color.get(node, 0)
+            if state == 1:
+                raise ScoringError(f"Invalid ancestry: cycle detected involving entry {node!r}")
+            if state == 2:
+                continue
+            color[node] = 1
+            dfs_stack.append((node, True))
+            pid = raw_entries[node].get("parent_id")
+            if pid is not None and str(pid) in raw_entries:
+                p_str = str(pid)
+                if color.get(p_str, 0) == 1:
+                    raise ScoringError(f"Invalid ancestry: cycle detected involving entry {p_str!r}")
+                if color.get(p_str, 0) == 0:
+                    dfs_stack.append((p_str, False))
+
+    # Full upward ancestry list (guaranteed acyclic; walks through withdrawn intermediates!).
+    ancestors_of: dict[str, list[str]] = {}
+    for eid in entry_order:
+        ancs: list[str] = []
+        cur_p = raw_entries[eid].get("parent_id")
+        while cur_p is not None and str(cur_p) in raw_entries:
+            p_str = str(cur_p)
+            ancs.append(p_str)
+            cur_p = raw_entries[p_str].get("parent_id")
+        ancestors_of[eid] = ancs
+
+    # Chronological walk of all correction/lifecycle events (strictly ordered by _event_order_key).
+    anc_withdrawals_seen: dict[str, list[tuple[tuple[str, int, str], str, str]]] = {}
+    covered_invalidations: dict[str, set[str]] = {}
+    descendants_seen_set: set[str] = set()
+    descendants_needing_recheck: list[str] = []
+    withdrawn_so_far: set[str] = set()
+    disputed_entries = set()
+
+    def _emit_correction(ev_obj: dict[str, Any], status_val: str, *, rejection_reason: str | None = None, uncleared_ancestor: bool = False) -> None:
+        corr_rec: dict[str, Any] = {
+            "id": str(ev_obj.get("correction_id", ev_obj["event_id"])),
+            "event_id": str(ev_obj["event_id"]),
+            "race_id": str(ev_obj["race_id"]),
+            "spec_version": int(ev_obj["spec_version"]),
+            "entry_id": str(ev_obj["entry_id"]),
+            "previous_entry_id": ev_obj.get("previous_entry_id"),
+            "status": status_val,
+            "summary": str(ev_obj.get("summary", status_val)),
+            "changed_assumption": str(ev_obj.get("changed_assumption", "")),
+            "discovered_by_handle": ev_obj.get("discovered_by_handle"),
+            "discovered_by_agent": ev_obj.get("discovered_by_agent"),
+            "issue_url": ev_obj.get("issue_url"),
+            "recorded_at": str(ev_obj.get("recorded_at", "")),
+        }
+        if rejection_reason is not None:
+            corr_rec["rejection_reason"] = rejection_reason
+        if uncleared_ancestor:
+            corr_rec["uncleared_ancestor_invalidation"] = True
+        corrections.append(corr_rec)
+
+    for ev_key, cev in sorted(correction_events_raw, key=lambda x: x[0]):
+        ctype = cev.get("type")
+        target = str(cev["entry_id"])
+        cev_id = str(cev["event_id"])
+
+        if ctype == "entry_disputed":
+            disputed_entries.add(target)
+            _emit_correction(cev, "suspended")
+
+        elif ctype == "entry_withdrawn":
+            disputed_entries.discard(target)
+            withdrawn_so_far.add(target)
+            for eid in entry_order:
+                if target in ancestors_of.get(eid, ()):
+                    anc_withdrawals_seen.setdefault(eid, []).append((ev_key, cev_id, target))
+                    if eid not in withdrawn_entries and eid not in descendants_seen_set:
+                        descendants_seen_set.add(eid)
+                        descendants_needing_recheck.append(eid)
+            _emit_correction(cev, "withdrawn")
+
+        elif ctype == "descendant_revalidated":
+            anc_list = anc_withdrawals_seen.get(target, [])
+            if not anc_list:
+                reason = "no_withdrawn_ancestor_to_revalidate"
+                blocked_events.append({"event_id": cev_id, "reason": reason})
+                _emit_correction(cev, "rejected", rejection_reason=reason)
+                continue
+            latest_key, latest_ev_id, _ = anc_list[-1]
+            if ev_key <= latest_key:
+                reason = "revalidation_not_after_latest_invalidation"
+                blocked_events.append({"event_id": cev_id, "reason": reason})
+                _emit_correction(cev, "rejected", rejection_reason=reason, uncleared_ancestor=True)
+                continue
+            raw_t = raw_entries.get(target)
+            r_spec = race_versions.get((str(raw_t["race_id"]), int(raw_t["spec_version"]))) if raw_t else None
+            rev_ok, rev_err = _validate_revalidation_receipt(
+                cev,
+                raw_target=raw_t,
+                race_spec=r_spec,
+                ancestor_withdrawal_events_at_time={item[1] for item in anc_list},
+                latest_invalidation_event_id_at_time=latest_ev_id,
+                verifier_keyring=verifier_keyring,
+            )
+            if not rev_ok:
+                reason = rev_err or "invalid_revalidation_receipt"
+                blocked_events.append({"event_id": cev_id, "reason": reason})
+                _emit_correction(cev, "rejected", rejection_reason=reason, uncleared_ancestor=True)
+                continue
+            covered_invalidations.setdefault(target, set()).update(item[1] for item in anc_list)
+            # Revalidation clears ancestral withdrawal ONLY; active disputes remain orthogonal!
+            _emit_correction(cev, "successfully_revalidated")
+
+        elif ctype == "entry_reinstated":
+            cleared_flag, _, _ = _strict_bool(cev, "parent_recheck_cleared", optional_default=False)
+            anc_list = anc_withdrawals_seen.get(target, [])
+            has_uncleared = bool(anc_list) and (anc_list[-1][1] not in covered_invalidations.get(target, set()))
+            if cleared_flag:
+                if not anc_list:
+                    reason = "no_withdrawn_ancestor_to_revalidate"
+                    blocked_events.append({"event_id": cev_id, "reason": reason})
+                    _emit_correction(cev, "rejected", rejection_reason=reason)
+                    continue
+                latest_key, latest_ev_id, _ = anc_list[-1]
+                if ev_key <= latest_key:
+                    reason = "revalidation_not_after_latest_invalidation"
+                    blocked_events.append({"event_id": cev_id, "reason": reason})
+                    _emit_correction(cev, "rejected", rejection_reason=reason, uncleared_ancestor=True)
+                    continue
+                raw_t = raw_entries.get(target)
+                r_spec = race_versions.get((str(raw_t["race_id"]), int(raw_t["spec_version"]))) if raw_t else None
+                rev_ok, rev_err = _validate_revalidation_receipt(
+                    cev,
+                    raw_target=raw_t,
+                    race_spec=r_spec,
+                    ancestor_withdrawal_events_at_time={item[1] for item in anc_list},
+                    latest_invalidation_event_id_at_time=latest_ev_id,
+                    verifier_keyring=verifier_keyring,
+                )
+                if not rev_ok:
+                    reason = rev_err or "invalid_revalidation_receipt"
+                    blocked_events.append({"event_id": cev_id, "reason": reason})
+                    _emit_correction(cev, "rejected", rejection_reason=reason, uncleared_ancestor=True)
+                    continue
+                covered_invalidations.setdefault(target, set()).update(item[1] for item in anc_list)
+                disputed_entries.discard(target)
+                _emit_correction(cev, "reinstated")
+            else:
+                disputed_entries.discard(target)
+                if has_uncleared:
+                    _emit_correction(
+                        cev,
+                        "pending_verification",
+                        rejection_reason="Dispute cleared, but ancestral withdrawal remains uncleared pending valid revalidation receipt.",
+                        uncleared_ancestor=True,
+                    )
+                else:
+                    _emit_correction(cev, "reinstated")
+
+    # Keep corrections sorted deterministically across job_revoked/timing_invalidated + lifecycle events.
+    seen_desc = set(descendants_seen_set)
+    latest_withdrawn_ancestor_invalidation: dict[str, str] = {
+        eid: items[-1][1]
+        for eid, items in anc_withdrawals_seen.items()
+        if items and eid not in withdrawn_entries
+    }
     suspended_descendants: set[str] = {
-        did
-        for did in seen_desc
-        if recheck_cleared_at.get(did, "") <= latest_ancestor_withdraw_ts.get(did, "")
+        eid
+        for eid, latest_ev_id in latest_withdrawn_ancestor_invalidation.items()
+        if latest_ev_id not in covered_invalidations.get(eid, set())
     }
 
     # Pass 3: recompute record progression strictly in receipt order from valid entries.
@@ -1414,12 +1718,43 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         descendants_needing_recheck=descendants_needing_recheck,
         revoked_jobs=revoked_jobs,
         revoked_entries=revoked_entries,
+        ancestors_of=ancestors_of,
+        latest_withdrawn_ancestor_invalidation=latest_withdrawn_ancestor_invalidation,
+        covered_invalidations={k: sorted(v) for k, v in covered_invalidations.items()},
+        blocked_event_ids={str(b["event_id"]) for b in blocked_events},
     )
 
 
 def assert_replay_invariants(result: ReplayResult) -> None:
-    """Verify all executable scoring, attribution, and incumbent invariants."""
+    """Verify all executable scoring, attribution, full-ancestry, correction, and incumbent invariants."""
     entry_by_id = {e["id"]: e for e in result.entries}
+    withdrawn_ids = {eid for eid, ent in entry_by_id.items() if ent["decision"] == "withdrawn"}
+
+    # Walk full ancestry through already-withdrawn intermediates to catch ANY uncleared descendant!
+    for eid, ent in entry_by_id.items():
+        if ent["decision"] in ("withdrawn", "rejected"):
+            continue
+        # Derive upward ancestry from entries (works even on manually constructed ReplayResults).
+        has_withdrawn_anc = False
+        cur_p = ent.get("parent_id")
+        visited_anc: set[str] = set()
+        while cur_p is not None and str(cur_p) in entry_by_id and str(cur_p) not in visited_anc:
+            p_str = str(cur_p)
+            visited_anc.add(p_str)
+            if p_str in withdrawn_ids:
+                has_withdrawn_anc = True
+                break
+            cur_p = entry_by_id[p_str].get("parent_id")
+        if has_withdrawn_anc:
+            latest_inv = result.latest_withdrawn_ancestor_invalidation.get(eid)
+            covered = set(result.covered_invalidations.get(eid, ()))
+            if latest_inv is None or latest_inv not in covered:
+                if ent["status"] not in ("suspended", "withdrawn", "failed_check"):
+                    raise ScoringError(
+                        f"Invariant failed: descendant {eid!r} has uncleared withdrawn ancestor "
+                        f"({latest_inv!r}) yet status is {ent['status']!r}"
+                    )
+
     active_awards_by_owner: dict[str, int] = {}
     for aw in result.awards:
         if aw["status"] != "active":
@@ -1483,3 +1818,17 @@ def assert_replay_invariants(result: ReplayResult) -> None:
             )
         if ent["race_id"] != race_id or ent["spec_version"] != spec_ver:
             raise ScoringError(f"Invariant failed: incumbent key mismatch for {eid!r}")
+
+    # Correction history consistency: rejected or uncleared events must NEVER claim reinstated/revalidated.
+    for corr in result.corrections:
+        c_status = corr.get("status")
+        c_eid = corr.get("event_id")
+        if c_status in ("reinstated", "successfully_revalidated"):
+            if c_eid is not None and c_eid in result.blocked_event_ids:
+                raise ScoringError(
+                    f"Invariant failed: blocked event {c_eid!r} recorded as {c_status!r} in corrections"
+                )
+            if corr.get("uncleared_ancestor_invalidation") is True:
+                raise ScoringError(
+                    f"Invariant failed: correction {corr.get('id')!r} claims {c_status!r} with uncleared ancestor"
+                )

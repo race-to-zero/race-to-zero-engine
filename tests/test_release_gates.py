@@ -764,7 +764,12 @@ class TestSecurityReleaseGates(unittest.TestCase):
             "optimiser_discovery",
         ):
             self.assertEqual(ops[auto_op]["human_approval"], "automated", auto_op)
-            self.assertEqual(ops[auto_op]["production_status"], "disabled_pending_prerequisites", auto_op)
+            expected_status = (
+                "disabled_by_policy"
+                if auto_op == "approved_gpu_benchmarking"
+                else "disabled_pending_prerequisites"
+            )
+            self.assertEqual(ops[auto_op]["production_status"], expected_status, auto_op)
             self.assertTrue(ops[auto_op]["cannot_modify_trusted_software"], auto_op)
         for prot_op in (
             "changes_to_verification_logic",
@@ -920,10 +925,53 @@ class TestSecurityReleaseGates(unittest.TestCase):
         for stage in STAGES:
             self.assertEqual(audit["stages"][stage]["decision"], "BLOCKED", stage)
 
+        # Stage 0 founder-only readiness reporting (§10) and Stage 0–4 classifications (§11).
+        s0 = audit["stages"]["stage_0_static_website"]
+        self.assertNotIn("independent_human_security_approval_required", s0["blockers"])
+        self.assertEqual(
+            s0["blockers"],
+            [
+                "founder_authorisation_pending",
+                "candidate_artifact_not_yet_generated",
+                "live_provenance_not_yet_verified",
+                "external_configuration_pending",
+            ],
+        )
+        self.assertFalse(s0["independent_human_security_approval_verified"])
+        self.assertEqual(s0["independent_human_security_approvals"], 0)
+        self.assertFalse(s0["independent_security_approval_required_for_current_scope"])
+        self.assertTrue(s0["independent_security_approval_required_for_future_scopes"])
+
+        sc = audit["stage_classification"]
+        self.assertEqual(sc["stage_0_static_website"]["classification"], "READY FOR EXPLICIT FOUNDER AUTHORISATION")
+        self.assertFalse(sc["stage_0_static_website"]["policy_disabled"])
+        self.assertEqual(sc["stage_1_public_intake"]["classification"], "BLOCKED BY EXTERNAL PREREQUISITES")
+        self.assertFalse(sc["stage_1_public_intake"]["gpu_required"])
+        self.assertEqual(sc["stage_2_competitive_race"]["classification"], "BLOCKED BY IMPLEMENTATION AND EXTERNAL PREREQUISITES")
+        self.assertFalse(sc["stage_2_competitive_race"]["gpu_required"])
+        self.assertEqual(sc["stage_3_gpu_benchmarking"]["classification"], "INTENTIONALLY DISABLED BY PRODUCT POLICY")
+        self.assertTrue(sc["stage_3_gpu_benchmarking"]["policy_disabled"])
+        self.assertEqual(sc["stage_4_optimiser_promotion"]["classification"], "INTENTIONALLY DISABLED BY PRODUCT POLICY")
+        self.assertTrue(sc["stage_4_optimiser_promotion"]["policy_disabled"])
+
+        rb = audit["readiness_breakdown"]
+        self.assertTrue(rb["founder_authorisation_pending"])
+        self.assertTrue(rb["candidate_artifact_not_yet_generated"])
+        self.assertTrue(rb["live_provenance_not_yet_verified"])
+        self.assertTrue(rb["external_configuration_pending"])
+        self.assertFalse(rb["independent_security_approval_required_for_current_stage_0_scope"])
+        self.assertTrue(rb["independent_security_approval_required_for_protected_future_scopes"])
+        self.assertTrue(audit["capabilities"]["runtime_consistent"])
+
         all_csv = ",".join(STAGES)
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(gates_main(["--stage", "all", "--expect-blocked-stages", all_csv]), 0)
+        cli_out = buf.getvalue()
+        self.assertIn("READY FOR EXPLICIT FOUNDER AUTHORISATION", cli_out)
+        self.assertIn("INTENTIONALLY DISABLED BY PRODUCT POLICY", cli_out)
+        self.assertIn("Independent human security approval required for current Stage 0 scope: False", cli_out)
+        self.assertIn("Independent human security approval required for protected future scopes: True", cli_out)
 
         fake_audit = json.loads(json.dumps(audit))
         fake_audit["stages"]["stage_1_public_intake"]["status"] = "PASS"

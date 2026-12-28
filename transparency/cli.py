@@ -823,9 +823,33 @@ def _benchmark_cmd(args: argparse.Namespace) -> int:
 
 
 def _status_cmd(args: argparse.Namespace) -> int:
+    from security.capabilities import compact_capabilities_summary
     from worker.session import read_status
 
-    _emit(read_status(args.state_dir), args.json)
+    payload = dict(read_status(args.state_dir))
+    payload["capabilities"] = compact_capabilities_summary()
+    _emit(payload, args.json)
+    return 0
+
+
+def _capabilities_cmd(args: argparse.Namespace) -> int:
+    from security.capabilities import load_capabilities
+
+    try:
+        cfg = load_capabilities(args.path)
+    except Exception as exc:
+        _emit({"command": "capabilities", "status": "error", "error": str(exc)}, args.json)
+        return 1
+    payload = {
+        "command": "capabilities",
+        "schema_version": cfg["schema_version"],
+        "launch_profile": cfg["launch_profile"],
+        "gpu_required": cfg["gpu_required"],
+        "autonomous_production_promotion_allowed": cfg["autonomous_production_promotion_allowed"],
+        "public_notices": cfg["public_notices"],
+        "capabilities": cfg["capabilities"],
+    }
+    _emit(payload, args.json)
     return 0
 
 
@@ -1516,7 +1540,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_bench = sub.add_parser(
         "benchmark",
-        help="GPU benchmark dry-run (fail-closed: GPU dispatch disabled by default).",
+        help="GPU benchmark dry-run (disabled_by_policy: GPU benchmarking is planned for a future release).",
     )
     p_bench.add_argument("--race", default=None, help="Optional race ID.")
     p_bench.add_argument("--time", default=None, help="Optional time budget (e.g. 30m).")
@@ -1529,6 +1553,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_stat.add_argument("--state-dir", default=str(DEFAULT_STATE_DIR), help="Worker state directory.")
     p_stat.add_argument("--json", action="store_true", help="Output JSON.")
     p_stat.set_defaults(func=_status_cmd)
+
+    p_caps = sub.add_parser(
+        "capabilities",
+        help="Show authoritative CPU-first launch profile, public notices, and capability statuses.",
+    )
+    p_caps.add_argument("--path", default=None, help="Optional path to capabilities JSON file.")
+    p_caps.add_argument("--json", action="store_true", help="Output JSON.")
+    p_caps.set_defaults(func=_capabilities_cmd)
 
     p_stop = sub.add_parser("stop", help="Write local STOP file to halt worker gracefully.")
     p_stop.add_argument("--state-dir", default=str(DEFAULT_STATE_DIR), help="Worker state directory.")
@@ -1576,7 +1608,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_eopt = sub.add_parser(
         "evolve-optimiser",
-        help="Evolve a parent .obean optimiser (never auto-deploys to production).",
+        help="Evolve a parent .obean optimiser (research_only: CPU research archive; production promotion disabled by policy).",
     )
     p_eopt.add_argument("--parent", required=True, help="Parent .obean ID or file path.")
     p_eopt.add_argument("--generations", type=int, required=True, help="Max generations.")

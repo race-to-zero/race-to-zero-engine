@@ -308,7 +308,27 @@ class OperatorRegistry:
     def revocation_audit(self) -> tuple[dict[str, Any], ...]:
         return tuple(self._revocation_audit)
 
-    def register(self, record: Mapping[str, Any]) -> OperatorRecord:
+    def register_production_operator(self, record: Mapping[str, Any]) -> OperatorRecord:
+        """Register an active production GPU operator (fails closed while disabled by policy)."""
+        return self.register(record, production_workload=True)
+
+    def register(
+        self,
+        record: Mapping[str, Any],
+        *,
+        production_workload: bool = False,
+    ) -> OperatorRecord:
+        """Validate and register an operator record.
+
+        Active production workload registration MUST pass ``production_workload=True``
+        (or call ``register_production_operator``), which fails closed against
+        ``security/capabilities.json``. ``production_workload=False`` is retained
+        solely for isolated synthetic CPU dev-fixture and simulation tests.
+        """
+        if production_workload:
+            from security.capabilities import assert_capability_enabled
+
+            assert_capability_enabled("gpu_benchmarking", context="production")
         if not isinstance(record, Mapping):
             raise FederationError("Operator record must be a mapping")
         try:

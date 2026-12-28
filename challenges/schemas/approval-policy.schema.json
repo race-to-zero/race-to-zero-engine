@@ -165,7 +165,10 @@
       "properties": {
         "human_approval": { "type": "string", "const": "automated" },
         "scope": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "production_status": { "type": "string", "const": "disabled_pending_prerequisites" },
+        "production_status": {
+          "type": "string",
+          "enum": ["disabled_pending_prerequisites", "disabled_by_policy"]
+        },
         "cannot_modify_trusted_software": { "type": "boolean", "const": true }
       }
     },

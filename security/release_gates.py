@@ -2124,11 +2124,171 @@ def audit_current_repo_gates(
             "stage_0_quorum_possible": distinct_pair,
         }
 
+    # Load approval_policy.json & capabilities.json (authoritative CPU-first policy state).
+    approval_policy_info: dict[str, Any] = {"present": False, "valid": False, "stage_0_policy_mode": None}
+    ap_path = eng_root / "security" / "approval_policy.json"
+    if ap_path.is_file():
+        try:
+            from security.approval_policy import load_approval_policy
+
+            ap_doc = load_approval_policy(ap_path)
+            approval_policy_info = {
+                "present": True,
+                "valid": True,
+                "stage_0_policy_mode": ap_doc["operations"]["static_website_launch"]["policy_mode"],
+                "gpu_production_status": ap_doc["operations"]["approved_gpu_benchmarking"]["production_status"],
+            }
+        except Exception as exc:
+            approval_policy_info = {"present": True, "valid": False, "stage_0_policy_mode": None, "error": str(exc)}
+
+    capabilities_info: dict[str, Any] = {"present": False, "valid": False, "runtime_consistent": False}
+    capabilities_ok = False
+    cap_path = eng_root / "security" / "capabilities.json"
+    if cap_path.is_file():
+        try:
+            from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
+
+            cap_doc = load_capabilities(cap_path)
+            rt_check = assert_runtime_matches_capabilities(
+                cap_doc,
+                approval_policy_path=ap_path if ap_path.is_file() else None,
+            )
+            capabilities_ok = bool(rt_check["ok"])
+            capabilities_info = {
+                "present": True,
+                "valid": True,
+                "runtime_consistent": capabilities_ok,
+                "launch_profile": cap_doc["launch_profile"],
+                "gpu_required": cap_doc["gpu_required"],
+                "gpu_benchmarking_status": cap_doc["capabilities"]["gpu_benchmarking"]["status"],
+                "autonomous_optimiser_promotion_status": cap_doc["capabilities"]["autonomous_optimiser_promotion"]["status"],
+            }
+        except Exception as exc:
+            capabilities_info = {"present": True, "valid": False, "runtime_consistent": False, "error": str(exc)}
+
+    stage_0_founder_only = (
+        rev_reg_info.get("policy_mode") == "bootstrap_founder_only"
+        and rev_reg_info.get("schema_valid") is True
+        and approval_policy_info.get("stage_0_policy_mode") in (None, "bootstrap_founder_only")
+        and approval_policy_info.get("valid") is not False
+        and snap_info.get("intake_paused") is True
+        and snap_info.get("open_races_count") == 0
+    )
+
+    stage_classification: dict[str, dict[str, Any]] = {
+        "stage_0_static_website": {
+            "classification": (
+                "READY FOR EXPLICIT FOUNDER AUTHORISATION"
+                if stage_0_founder_only
+                else "BLOCKED BY EXTERNAL PREREQUISITES"
+            ),
+            "policy_disabled": False,
+            "gpu_required": False,
+            "independent_security_approval_required_for_current_scope": not stage_0_founder_only,
+            "independent_security_approval_required_for_future_scopes": True,
+            "notes": (
+                "Static website only (paused intake, empty open races). Software prerequisites satisfied; "
+                "awaits explicit founder authorisation, candidate artifact generation, live provenance "
+                "verification, and external configuration."
+            ),
+        },
+        "stage_1_public_intake": {
+            "classification": "BLOCKED BY EXTERNAL PREREQUISITES",
+            "policy_disabled": False,
+            "gpu_required": False,
+            "independent_security_approval_required_for_current_scope": True,
+            "independent_security_approval_required_for_future_scopes": True,
+            "notes": (
+                "CPU-based public intake. No GPU required; awaits external isolated hosts, "
+                "branch protection checks, and independent human review."
+            ),
+        },
+        "stage_2_competitive_race": {
+            "classification": "BLOCKED BY IMPLEMENTATION AND EXTERNAL PREREQUISITES",
+            "policy_disabled": False,
+            "gpu_required": False,
+            "independent_security_approval_required_for_current_scope": True,
+            "independent_security_approval_required_for_future_scopes": True,
+            "notes": (
+                "CPU-based formal competition. No GPU required; awaits competitive scoring completion, "
+                "cleared benchmark sources, Lean replay/witness infrastructure, and two independent human reviewers."
+            ),
+        },
+        "stage_3_gpu_benchmarking": {
+            "classification": "INTENTIONALLY DISABLED BY PRODUCT POLICY",
+            "policy_disabled": True,
+            "gpu_required": True,
+            "independent_security_approval_required_for_current_scope": True,
+            "independent_security_approval_required_for_future_scopes": True,
+            "notes": "GPU benchmarking is planned for a future release. Code and synthetic harnesses are preserved as disabled.",
+        },
+        "stage_4_optimiser_promotion": {
+            "classification": "INTENTIONALLY DISABLED BY PRODUCT POLICY",
+            "policy_disabled": True,
+            "gpu_required": False,
+            "independent_security_approval_required_for_current_scope": True,
+            "independent_security_approval_required_for_future_scopes": True,
+            "notes": "Discover and compare new optimisers. Production promotion is currently disabled.",
+        },
+    }
+
+    if stage_0_founder_only:
+        s0 = dict(stage_results["stage_0_static_website"])
+        s0["policy_mode"] = "bootstrap_founder_only"
+        s0["founder_authorization_verified"] = False
+        s0["independent_human_security_approval_verified"] = False
+        s0["independent_human_security_approvals"] = 0
+        s0["independent_security_approval_required_for_current_scope"] = False
+        s0["independent_security_approval_required_for_future_scopes"] = True
+        s0["decision"] = "BLOCKED"
+        s0["status"] = "BLOCKED"
+        s0["allowed"] = False
+        s0["functionality_state"] = "disabled"
+        s0["blockers"] = [
+            "founder_authorisation_pending",
+            "candidate_artifact_not_yet_generated",
+            "live_provenance_not_yet_verified",
+            "external_configuration_pending",
+        ]
+        stage_results["stage_0_static_website"] = s0
+
+    for st_name, cls_info in stage_classification.items():
+        stage_results[st_name]["classification"] = cls_info["classification"]
+        stage_results[st_name]["policy_disabled"] = cls_info["policy_disabled"]
+        stage_results[st_name]["gpu_required"] = cls_info["gpu_required"]
+
+    readiness_breakdown = {
+        "stage_0_policy_mode": rev_reg_info.get("policy_mode"),
+        "software_prerequisites_satisfied": bool(
+            drift_ok is True
+            and comms_ok is True
+            and privacy_ok is True
+            and fairness_ok is True
+            and pins_ok is True
+            and dist_ok is not False
+            and no_prac_ok is not False
+            and helpers_ok is not False
+            and dispatch_disabled is True
+            and autonomous_pipeline_disabled is True
+            and capabilities_ok is True
+        ),
+        "founder_authorisation_pending": True,
+        "candidate_artifact_not_yet_generated": True,
+        "live_provenance_not_yet_verified": True,
+        "external_configuration_pending": True,
+        "independent_security_approval_required_for_current_stage_0_scope": not stage_0_founder_only,
+        "independent_security_approval_required_for_protected_future_scopes": True,
+    }
+
     return {
         "repo_root": str(eng_root),
         "site_root": str(web_root),
         "snapshot": snap_info,
         "reviewer_registry": rev_reg_info,
+        "approval_policy": approval_policy_info,
+        "capabilities": capabilities_info,
+        "readiness_breakdown": readiness_breakdown,
+        "stage_classification": stage_classification,
         "gpu_default_dispatch_disabled": dispatch_disabled,
         "autonomous_pipeline_disabled": autonomous_pipeline_disabled,
         "autonomous_production_promotion_allowed": False,
@@ -2278,17 +2438,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
         print(json.dumps(payload, indent=2))
     else:
+        rb = audit["readiness_breakdown"]
         print("Race to Zero — Mandatory Security Release Gates (Behavioural Live Audit)")
         print(f"Snapshot: {audit['snapshot']}")
+        print(f"Capabilities: {audit['capabilities']}")
         print(f"GPU default dispatch disabled: {audit['gpu_default_dispatch_disabled']}")
         print(f"Autonomous production optimiser promotion allowed: {audit['autonomous_production_promotion_allowed']}")
         print(f"AI security review status (non-authoritative): {audit['ai_security_review_status']}")
         print(f"Independent human security approvals: {audit['independent_human_security_approvals']}")
+        print("Stage 0 readiness breakdown:")
+        print(f"  - Software prerequisites satisfied: {rb['software_prerequisites_satisfied']}")
+        print(f"  - Founder authorisation pending: {rb['founder_authorisation_pending']}")
+        print(f"  - Candidate artifact not yet generated: {rb['candidate_artifact_not_yet_generated']}")
+        print(f"  - Live provenance not yet verified: {rb['live_provenance_not_yet_verified']}")
+        print(f"  - External configuration pending: {rb['external_configuration_pending']}")
+        print(
+            "  - Independent human security approval required for current Stage 0 scope: "
+            f"{rb['independent_security_approval_required_for_current_stage_0_scope']}"
+        )
+        print(
+            "  - Independent human security approval required for protected future scopes: "
+            f"{rb['independent_security_approval_required_for_protected_future_scopes']}"
+        )
         print("-" * 72)
         for stage, res in selected.items():
+            cls_label = audit["stage_classification"][stage]["classification"]
             print(
-                f"[{stage}] {res['decision']} (functionality={res['functionality_state']}) "
-                f"passed={len(res['passed_checks'])} failed={len(res['failed_checks'])} missing={len(res['missing_checks'])}"
+                f"[{stage}] {res['decision']} — {cls_label} "
+                f"(functionality={res['functionality_state']}, policy_disabled={res['policy_disabled']}, "
+                f"gpu_required={res['gpu_required']})"
             )
             for b in res["blockers"]:
                 print(f"  - BLOCKED: {b}")

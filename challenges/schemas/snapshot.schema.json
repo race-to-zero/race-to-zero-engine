@@ -453,9 +453,106 @@
         "verify_cmd": { "type": "string", "minLength": 1 },
         "reconstruct_cmd": { "type": "string", "minLength": 1 }
       }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "effective_utc",
+        "launch_profile",
+        "gpu_required",
+        "autonomous_production_promotion_allowed",
+        "public_notices",
+        "capabilities"
+      ],
+      "properties": {
+        "schema_version": { "type": "string", "const": "rtz-capabilities-v1" },
+        "effective_utc": { "$ref": "#/$defs/iso_utc" },
+        "launch_profile": { "type": "string", "const": "cpu_first_lean" },
+        "gpu_required": { "type": "boolean", "const": false },
+        "autonomous_production_promotion_allowed": { "type": "boolean", "const": false },
+        "public_notices": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "public_summary",
+            "gpu_notice",
+            "rsi_notice",
+            "cpu_accessibility_tagline"
+          ],
+          "properties": {
+            "public_summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+            "gpu_notice": { "type": "string", "minLength": 10, "maxLength": 300 },
+            "rsi_notice": { "type": "string", "minLength": 10, "maxLength": 300 },
+            "cpu_accessibility_tagline": { "type": "string", "minLength": 10, "maxLength": 200 }
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "static_website_launch",
+            "cpu_discovery",
+            "lean_verification",
+            "cpu_proof_reproduction",
+            "competitive_submission",
+            "competitive_scoring",
+            "gpu_benchmarking",
+            "optimiser_research",
+            "autonomous_optimiser_promotion"
+          ],
+          "properties": {
+            "static_website_launch": { "$ref": "#/$defs/capability_entry" },
+            "cpu_discovery": { "$ref": "#/$defs/capability_entry" },
+            "lean_verification": { "$ref": "#/$defs/capability_entry" },
+            "cpu_proof_reproduction": { "$ref": "#/$defs/capability_entry" },
+            "competitive_submission": { "$ref": "#/$defs/capability_entry" },
+            "competitive_scoring": { "$ref": "#/$defs/capability_entry" },
+            "gpu_benchmarking": { "$ref": "#/$defs/capability_entry" },
+            "optimiser_research": { "$ref": "#/$defs/capability_entry" },
+            "autonomous_optimiser_promotion": { "$ref": "#/$defs/capability_entry" }
+          }
+        }
+      }
     }
   },
   "$defs": {
+    "capability_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "enabled_in_production",
+        "available_locally",
+        "gpu_required",
+        "summary"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "available_locally",
+            "available_for_public_contribution",
+            "research_only",
+            "disabled_by_policy",
+            "awaiting_implementation",
+            "awaiting_infrastructure",
+            "awaiting_explicit_release_authorisation"
+          ]
+        },
+        "enabled_in_production": { "type": "boolean" },
+        "available_locally": { "type": "boolean" },
+        "gpu_required": { "type": "boolean" },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "dev_fixtures_isolated": { "type": "boolean" },
+        "future_release_note": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "blockers": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+        }
+      }
+    },
     "agents_session": {
       "type": "object",
       "additionalProperties": false,
@@ -1746,6 +1843,10 @@
           "type": "string",
           "minLength": 1
         },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
         "race_id": {
           "type": "string",
           "minLength": 1
@@ -1769,6 +1870,10 @@
           "enum": [
             "pending",
             "reproduced",
+            "requested",
+            "pending_verification",
+            "rejected",
+            "successfully_revalidated",
             "withdrawn",
             "superseded",
             "suspended",

@@ -190,3 +190,44 @@ def assert_policy_consistent_with_release(
         blockers.append(f"approval_policy_mismatch:bootstrap_founder_only_forbidden_for_stage:{stage}")
 
     return list(dict.fromkeys(blockers))
+
+
+def assert_approval_policy_matches_capabilities(
+    policy: Mapping[str, Any],
+    capabilities_doc: Mapping[str, Any],
+) -> list[str]:
+    """Return error codes if ``approval_policy.json`` contradicts ``capabilities.json``."""
+    errors: list[str] = []
+    try:
+        validate_approval_policy(policy)
+    except ApprovalPolicyError as exc:
+        return [f"approval_policy_invalid:{exc}"]
+
+    caps = capabilities_doc.get("capabilities")
+    if not isinstance(caps, Mapping):
+        return ["capabilities_missing_map"]
+    ops = policy["operations"]
+
+    gpu_cap = caps.get("gpu_benchmarking")
+    gpu_op = ops["approved_gpu_benchmarking"]
+    if isinstance(gpu_cap, Mapping):
+        if gpu_cap.get("status") == "disabled_by_policy" and gpu_op["production_status"] != "disabled_by_policy":
+            errors.append("approval_policy_gpu_status_mismatch:expected_disabled_by_policy")
+        if gpu_cap.get("enabled_in_production") is True and gpu_op["production_status"] == "disabled_by_policy":
+            errors.append("approval_policy_gpu_enabled_contradiction")
+    else:
+        errors.append("capabilities_missing_gpu_benchmarking")
+
+    promo_cap = caps.get("autonomous_optimiser_promotion")
+    promo_op = ops["production_optimiser_promotion_policy"]
+    if isinstance(promo_cap, Mapping):
+        if promo_cap.get("status") == "disabled_by_policy":
+            if promo_op["human_approval"] != "required" or promo_op["cannot_be_automated"] is not True:
+                errors.append("approval_policy_autonomous_promo_not_locked")
+    else:
+        errors.append("capabilities_missing_autonomous_optimiser_promotion")
+
+    if capabilities_doc.get("autonomous_production_promotion_allowed") is not False:
+        errors.append("capabilities_autonomous_promotion_must_be_false")
+
+    return list(dict.fromkeys(errors))

@@ -42,7 +42,7 @@ from tools.handoff import (
     ReplayedFact,
     assess_handoff_status,
 )
-from tools.scoring import load_events_jsonl, replay_events
+from tools.scoring import assert_replay_invariants, load_events_jsonl, replay_events
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REPO_REGISTRY = REPO_ROOT / "challenges" / "registry" / "problems.json"
@@ -120,6 +120,7 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "expansion_summary",
         "community",
         "continuity",
+        "capabilities",
     }
 )
 
@@ -325,12 +326,13 @@ def _load_verified_registry(
 def _draft_blockers(fam: dict[str, Any]) -> list[str]:
     blockers: list[str] = []
     if fam.get("proposed_work_unit") is None:
+        blockers.append("GPU benchmarking is planned for a future release (disabled_by_policy).")
         blockers.append("Timing-only candidate: no integer work metric approved yet")
     else:
         blockers.append("Lean checker soundness proof and instance replay not yet approved")
     blockers.append("Frozen baseline plan, numerical contract, and tolerances pending review")
     if fam.get("phase") == "launch_benchmark":
-        blockers.append("Isolated GPU host and two-operator replication sign-off pending")
+        blockers.append("Not yet promoted from draft into active race review")
     else:
         blockers.append("Not yet promoted from backlog into launch suite")
     blockers.append("Two-reviewer release approval pending")
@@ -1003,6 +1005,10 @@ def build_production_snapshot(
             f"Refusing to emit production snapshot from non-empty ledger ({len(events)} events) "
             "before competitive release gates are approved"
         )
+    from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
+
+    assert_runtime_matches_capabilities()
+    capabilities_doc = load_capabilities()
     coverage_summary, coverage_by_id = _load_coverage_matrix()
     family_aliases, classical_backlog = _load_classical_and_aliases(reg)
     exp_summary = (
@@ -1065,6 +1071,7 @@ def build_production_snapshot(
         "expansion_summary": exp_summary,
         "community": _build_community_block(),
         "continuity": _build_continuity_block(),
+        "capabilities": capabilities_doc,
     }
     _enforce_publication_licence_gate(reg, open_races)
     _attach_task_index(snapshot)
@@ -1090,6 +1097,11 @@ def build_dev_fixtures_snapshot(
             )
 
     replay = replay_events(events)
+    assert_replay_invariants(replay)
+    from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
+
+    assert_runtime_matches_capabilities()
+    capabilities_doc = load_capabilities()
     coverage_summary, coverage_by_id = _load_coverage_matrix()
     family_aliases, classical_backlog = _load_classical_and_aliases(reg)
     exp_summary = (
@@ -1272,6 +1284,7 @@ def build_dev_fixtures_snapshot(
         "expansion_summary": exp_summary,
         "community": _build_community_block(),
         "continuity": _build_continuity_block(),
+        "capabilities": capabilities_doc,
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="development_only")

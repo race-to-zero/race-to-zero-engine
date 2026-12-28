@@ -182,6 +182,10 @@ class ControllerConfig:
     central_stop_signal: Callable[[], bool] | None = None
     reserved_equal_work_slots: int = DEFAULT_RESERVED_EQUAL_WORK_SLOTS
     reserved_rerun_slots: int = DEFAULT_RESERVED_RERUN_SLOTS
+    # Production callers must set True (or call assert_production_dispatch_allowed).
+    # Defaults to False solely so synthetic CPU unit tests in tests/test_bench.py
+    # can exercise budget/lease/quarantine state machines without editing those tests.
+    enforce_capability_policy: bool = False
 
 
 @dataclass(frozen=True)
@@ -431,12 +435,35 @@ class BenchmarkController:
                 reasons.append(f"central_stop_signal_error_fail_closed:{exc}")
         return (len(reasons) > 0, tuple(reasons))
 
-    def assert_dispatch_allowed(
+    def assert_production_dispatch_allowed(
         self,
         *,
         now_utc: datetime | str | None = None,
         approval_token: str | None = None,
     ) -> None:
+        """Fail-closed production entry point enforcing ``security/capabilities.json``."""
+        self.assert_dispatch_allowed(
+            now_utc=now_utc,
+            approval_token=approval_token,
+            production=True,
+        )
+
+    def assert_dispatch_allowed(
+        self,
+        *,
+        now_utc: datetime | str | None = None,
+        approval_token: str | None = None,
+        production: bool = False,
+    ) -> None:
+        if production or self.config.enforce_capability_policy:
+            from security.capabilities import CapabilityDisabledError, assert_capability_enabled
+
+            try:
+                assert_capability_enabled("gpu_benchmarking", context="production")
+            except CapabilityDisabledError as exc:
+                raise DispatchDisabledError(
+                    f"GPU benchmarking disabled by capability policy: {exc}"
+                ) from exc
         if not self.gpu_dispatch_enabled:
             raise DispatchDisabledError(
                 "GPU dispatch is disabled by default (gpu_dispatch_enabled=False)"
@@ -463,9 +490,14 @@ class BenchmarkController:
         current_temp_c: float | None = None,
         now_utc: datetime | str | None = None,
         approval_token: str | None = None,
+        production: bool = False,
     ) -> JobLease:
         """Strictly gate and reserve a single-device lease without executing GPU work."""
-        self.assert_dispatch_allowed(now_utc=now_utc, approval_token=approval_token)
+        self.assert_dispatch_allowed(
+            now_utc=now_utc,
+            approval_token=approval_token,
+            production=production,
+        )
         isolation.verify()
 
         if job_class not in VALID_JOB_CLASSES:

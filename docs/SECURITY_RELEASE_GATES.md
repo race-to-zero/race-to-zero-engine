@@ -2,7 +2,9 @@
 
 > **Governing rule:** Security supersedes velocity, deadlines, convenience, performance, and feature completeness. Independent security assurance has authority to **BLOCK** any stage. Missing independent human review keeps affected functionality **disabled**.
 
-Implemented in [`security/release_gates.py`](../security/release_gates.py) (pure Python 3.12+ stdlib, behavioural probes, zero `.is_file()` security shortcuts) with offline rehearsal in [`security/release_rehearsal.py`](../security/release_rehearsal.py).
+Implemented in [`security/release_gates.py`](../security/release_gates.py) (pure Python 3.12+ stdlib, behavioural probes, zero `.is_file()` security shortcuts) reading the single authoritative [`security/capabilities.json`](../security/capabilities.json) (`rtz-capabilities-v1`, `launch_profile: "cpu_first_lean"`, `gpu_required: false`, `autonomous_production_promotion_allowed: false`), with offline rehearsal in [`security/release_rehearsal.py`](../security/release_rehearsal.py).
+
+> **Race to Zero currently focuses on CPU-based discovery and Lean-verified improvements. No GPU is required.** · **GPU benchmarking is planned for a future release.** · **Discover and compare new optimisers. Production promotion is currently disabled.**
 
 ## CLI Usage
 
@@ -24,25 +26,37 @@ python3 -m security.release_rehearsal
 
 ## AI Review vs Human Security Approval
 
-- **`ai_security_review`** (e.g., an independent AI review such as `@security`) is surfaced separately as `ai_security_review_status` as supporting evidence only.
-- **AI review NEVER satisfies `independent_human_security_approval`.** Every stage (`stage_0`–`stage_4`) requires an explicit human approver (`user.type == "User"`, no `[bot]` or AI login markers, `is_human === True`, distinct `user_id`, `operator_id`, and `org_id` from the PR author and dispatcher).
+- **`ai_security_review`** (e.g., an independent AI review such as `@security`) is surfaced separately as `ai_security_review_status` (`non_authoritative_separate_from_human_approval`) as supporting evidence only.
+- **AI review NEVER satisfies `independent_human_security_approval`.**
+- Under paused, empty **`stage_0_static_website`** (`bootstrap_founder_only` / `sole_founder_dispatch_and_commit`), `independent_security_approval_required_for_current_scope` is **`false`** while **`independent_security_approval_required_for_protected_future_scopes`** stays **`true`** — verification honestly reports `founder_authorization_verified=true` alongside `independent_human_security_approval_verified=false`, `independent_human_security_approvals=0`, and `multi_maintainer_quorum_verified=false`.
+- Every protected future stage (`stage_1`–`stage_4`) requires explicit human approvers (`user.type == "User"`, no `[bot]` or AI login markers, `is_human === True`, distinct `user_id`, `operator_id`, and `org_id` from the PR author and dispatcher).
 
-## Reconciled Stage Gate Matrix (1-to-1 with `security/release_gates.py`)
+## Reconciled Stage Gate Matrix (1-to-1 with `security/release_gates.py` & `security/capabilities.json`)
 
-| Stage | Required Checks (cumulative) | Human Approval Requirement |
-|---|---|---|
-| `stage_0_static_website` | `verify_dist_clean`, `zero_practice_routes`, `helpers_byte_identical`, `actions_all_sha_pinned`, `contract_drift_zero`, `sbean_conformance_13_of_13`, `artifact_digest_bound_and_attested`, `independent_human_security_approval`, `founder_launch_approval` | Authorized `security_approver` + `founder` `APPROVED` reviews on exact `site_repo_commit_sha` |
-| `stage_1_public_intake` | All Stage 0 + `invariants_15_of_15`, `comms_safety_behaviour_verified`, `privacy_sanitizer_behaviour_verified`, `fairness_caps_behaviour_verified`, `instruction_manifest_schema_aligned`, `dedicated_non_runner_host_cgroups_v2`, `intake_paused_explicitly_reviewed`, `independent_human_reviewer` | Stage 0 + `>= 1` distinct independent human reviewer |
-| `stage_2_competitive_race` | All Stage 1 + `maturity_level_4_plus`, `frozen_baseline_verified`, `lean_axioms_clean`, `signed_transparency_checkpoint_and_witness`, `upstream_cbean_strict_verified_or_not_cbean`, `two_independent_human_reviewers` | Stage 1 + `>= 2` distinct independent human reviewers (distinct `user_id` & `org_id`) |
-| `stage_3_gpu_benchmarking` | All Stage 2 + `dedicated_non_runner_gpu_hosts_isolated`, `asymmetric_keyring_no_hmac`, `calibration_and_emergency_stop_verified`, `explicit_operator_gpu_unlock` | Stage 2 + explicit operator GPU unlock |
-| `stage_4_optimiser_promotion` | **Full Stage 2 (Stages 0–2 maturity)** + `research_archive_only` + hard invariant `autonomous_production_promotion_allowed === False` | Stage 2 + `founder_launch_approval` (autonomous production promotion unconditionally `BLOCKED`) |
+| Stage | Current Verdict (`release_gates.py`) | Policy / GPU | Required Checks (cumulative) | Human Approval Requirement |
+|---|---|---|---|---|
+| `stage_0_static_website` | **`READY FOR EXPLICIT FOUNDER AUTHORISATION`** *(paused & empty; software prerequisites satisfied `True`)* | `policy_disabled=False`, `gpu_required=False` | `verify_dist_clean`, `zero_practice_routes`, `helpers_byte_identical`, `actions_all_sha_pinned`, `contract_drift_zero`, `sbean_conformance_13_of_13`, `artifact_digest_bound_and_attested`, `founder_authorization_verified` (`bootstrap_founder_only`) | Founder `@Chokyotager` (`39216971`) `sole_founder_dispatch_and_commit` (`B != A` + `expected_artifact_tar_sha256`); `independent_security_approval_required_for_current_scope: false`. Graduates to `bootstrap_founder_plus_security` → `multi_maintainer_quorum` |
+| `stage_1_public_intake` | **`BLOCKED BY EXTERNAL PREREQUISITES`** *(CPU-only)* | `policy_disabled=False`, `gpu_required=False` | All Stage 0 + `invariants_15_of_15`, `comms_safety_behaviour_verified`, `privacy_sanitizer_behaviour_verified`, `fairness_caps_behaviour_verified`, `instruction_manifest_schema_aligned`, `dedicated_non_runner_host_cgroups_v2`, `intake_paused_explicitly_reviewed`, `independent_human_reviewer` | Stage 0 + `>= 1` distinct independent human reviewer (`0/1` today) |
+| `stage_2_competitive_race` | **`BLOCKED BY IMPLEMENTATION AND EXTERNAL PREREQUISITES`** *(CPU-only)* | `policy_disabled=False`, `gpu_required=False` | All Stage 1 + `maturity_level_4_plus`, `frozen_baseline_verified`, `lean_axioms_clean`, `signed_transparency_checkpoint_and_witness`, `upstream_cbean_strict_verified_or_not_cbean`, `two_independent_human_reviewers` | Stage 1 + `>= 2` distinct independent human reviewers (`0/2` today; distinct `user_id` & `org_id`) |
+| `stage_3_gpu_benchmarking` | **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** *(deferred future release)* | `policy_disabled=True`, `gpu_required=True` | All Stage 2 + `dedicated_non_runner_gpu_hosts_isolated`, `asymmetric_keyring_no_hmac`, `calibration_and_emergency_stop_verified`, `explicit_operator_gpu_unlock` | Stage 2 + explicit operator GPU unlock (disabled by `capabilities.json` & `approval_policy.json`) |
+| `stage_4_optimiser_promotion` | **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** *(deferred; research archive only)* | `policy_disabled=True`, `gpu_required=False` | **Full Stage 2 (Stages 0–2 maturity)** + `research_archive_only` + hard invariant `autonomous_production_promotion_allowed === False` | Stage 2 + `founder_launch_approval` (autonomous production promotion unconditionally `BLOCKED`) |
+
+### Stage 0 readiness breakdown (live output)
+
+- `software_prerequisites_satisfied`: **`True`**
+- `founder_authorisation_pending`: **`True`**
+- `candidate_artifact_not_yet_generated`: **`True`**
+- `live_provenance_not_yet_verified`: **`True`**
+- `external_configuration_pending`: **`True`**
+- `independent_human_security_approval_required_for_current_scope`: **`False`** *(paused/empty `bootstrap_founder_only` only)*
+- `independent_human_security_approval_required_for_protected_future_scopes`: **`True`**
 
 ## Behavioural Probes & Evidence Schemas
 
 - **`_probe_comms_safety_behaviour()`**: exercises `comms.sanitizer.format_message` + `comms.bridge.WorkerInputGate` against synthetic ANSI/BiDi/tag/prompt-injection input and verifies neutralization, nonce framing, and fail-closed rejection.
 - **`_probe_privacy_sanitizer_behaviour()`**: exercises `security.privacy.find_privacy_violations` + `sanitize_for_publication` against synthetic token, `/home/...`, IP, serial, and PEM markers and verifies zero residual violations.
 - **`_probe_fairness_caps_behaviour()`**: exercises `security.fairness.ContributionFairnessGate` confirming duplicate, over-cost, and over-window rejections.
-- **`_probe_contract_drift_behaviour()`**: verifies `challenges/contracts/races.json` (35 `requires_backward` families) matches `checkers.bean.sbean.get_training_races_requiring_bwd()`, zero hardcoded `TRAINING_RACES_REQUIRING_BWD` literals in `sbean.py`, matching `snapshot.json` SHA-256 across repos, and zero hardcoded `A01|M02` / `SBEAN_TRAINING_RACES` literals in website `agent.txt.ts` / `src/lib/sbean.ts`.
+- **`_probe_contract_drift_behaviour()`**: verifies `challenges/contracts/races.json` (36 `requires_backward` families) matches `checkers.bean.sbean.get_training_races_requiring_bwd()`, zero hardcoded `TRAINING_RACES_REQUIRING_BWD` literals in `sbean.py`, matching `snapshot.json` SHA-256 across repos, and zero hardcoded `A01|M02` / `SBEAN_TRAINING_RACES` literals in website `agent.txt.ts` / `src/lib/sbean.ts`.
 - **`rtz-release-decision-v1`**: binds `pr_number`, `site_repo`, `eng_repo_commit_sha`, `site_repo_commit_sha`, `snapshot_sha256`, `dist_manifest_sha256`, `artifact_tar_sha256`, `test_evidence_sha256`, `created_utc`, `expires_utc`, `findings`, `autonomous_production_promotion_allowed`, and `authorized_human_reviewers`.
 - **`rtz-test-evidence-v1`**: binds `eng_repo_commit_sha`, `site_repo_commit_sha`, `snapshot_sha256`, `generated_utc`, `expires_utc`, and explicit boolean `checks`. All digests are recomputed directly from raw bytes / canonical JSON by `evaluate_release_readiness(...)`.
 
@@ -52,4 +66,4 @@ python3 -m security.release_rehearsal
 2. `unresolved_critical_or_high_finding` — unresolved `critical`/`high` findings block every stage.
 3. `independent_human_security_approval_required` — AI review alone never passes any stage.
 4. `autonomous_production_promotion_forbidden` — Stage 4 blocks unconditionally unless `autonomous_production_promotion_allowed === False`.
-5. **Current live posture:** `independent_human_security_approvals = 0`, `open_races = []`, `intake_paused = True`, `bench.DEFAULT_DISPATCH_ENABLED = False`, so Stages 0–4 remain `BLOCKED` today.
+5. **Current live posture:** `launch_profile = "cpu_first_lean"`, `independent_human_security_approvals = 0`, `open_races = []`, `intake_paused = True`, `bench.DEFAULT_DISPATCH_ENABLED = False`, `gpu_benchmarking = "disabled_by_policy"`, `autonomous_optimiser_promotion = "disabled_by_policy"`. All 5 stages remain `BLOCKED` from automatic activation today (`stage_0_static_website`: `READY FOR EXPLICIT FOUNDER AUTHORISATION`; `stage_1_public_intake`: `BLOCKED BY EXTERNAL PREREQUISITES`; `stage_2_competitive_race`: `BLOCKED BY IMPLEMENTATION AND EXTERNAL PREREQUISITES`; `stage_3_gpu_benchmarking` & `stage_4_optimiser_promotion`: `INTENTIONALLY DISABLED BY PRODUCT POLICY`).

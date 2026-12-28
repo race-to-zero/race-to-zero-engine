@@ -296,6 +296,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "approval-policy.schema.json",
         "artifact-evidence.schema.json",
         "autonomy-config.schema.json",
+        "capabilities.schema.json",
         "challenge-coverage.schema.json",
         "challenge-package.schema.json",
         "classical-backlog.schema.json",
@@ -798,7 +799,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 37",
+            "Schemas validated: 38",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):

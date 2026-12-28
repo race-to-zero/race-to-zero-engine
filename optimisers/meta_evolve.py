@@ -197,13 +197,40 @@ def _stopped(config: MetaEvolveConfig, start_monotonic: float) -> tuple[bool, st
     return False, None
 
 
+def assert_production_promotion_disabled(doc: dict[str, Any] | None = None) -> None:
+    """Fail closed unless autonomous production optimiser promotion is disabled by policy."""
+    from security.capabilities import CapabilityDisabledError, get_capability, load_capabilities
+
+    cfg = load_capabilities() if doc is None else doc
+    if cfg.get("autonomous_production_promotion_allowed") is not False:
+        raise CapabilityDisabledError(
+            "autonomous_production_promotion_allowed must be false in capabilities.json."
+        )
+    entry = get_capability("autonomous_optimiser_promotion", doc=cfg)
+    if entry["status"] != "disabled_by_policy" or entry["enabled_in_production"] is not False:
+        raise CapabilityDisabledError(
+            "autonomous_optimiser_promotion must remain disabled_by_policy with "
+            "enabled_in_production=false."
+        )
+
+
+def promote_optimiser_to_production(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+    """Disabled production promotion entry point — unconditionally fails closed."""
+    from security.capabilities import assert_capability_enabled
+
+    # Always raises CapabilityDisabledError while disabled_by_policy.
+    assert_capability_enabled("autonomous_optimiser_promotion", context="production")
+    raise RuntimeError("Autonomous production optimiser promotion is prohibited by policy.")
+
+
 def run_meta_evolution(
     parent_obean_text: str,
     config: MetaEvolveConfig,
     *,
     reference_names: tuple[str, ...] = DEFAULT_REFERENCE_NAMES,
 ) -> dict[str, Any]:
-    """Execute the 11-step bounded recursive self-improvement loop."""
+    """Execute the 11-step bounded recursive self-improvement loop (research archive only)."""
+    assert_production_promotion_disabled()
     from . import benchmarks as benchmarks_mod
     from . import evaluator as evaluator_mod
     from . import library as library_mod

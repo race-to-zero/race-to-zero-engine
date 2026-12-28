@@ -1123,14 +1123,26 @@ def run_benchmark_session(
     time_budget_seconds: int | None = None,
     state_dir: str | Path = DEFAULT_STATE_DIR,
 ) -> dict[str, Any]:
-    """Fail-closed CPU dry-run respecting `bench.DEFAULT_DISPATCH_ENABLED == False`."""
+    """Fail-closed CPU dry-run respecting ``security/capabilities.json`` and ``bench.DEFAULT_DISPATCH_ENABLED``."""
     sdir = Path(state_dir)
     sdir.mkdir(parents=True, exist_ok=True)
     eff_policy = policy if policy is not None else build_default_policy()
     dispatch_enabled = bool(getattr(bench, "DEFAULT_DISPATCH_ENABLED", False))
+    try:
+        from security.capabilities import get_capability, load_capabilities
+
+        caps_doc = load_capabilities()
+        gpu_cap = get_capability("gpu_benchmarking", doc=caps_doc)
+        capability_status = str(gpu_cap["status"])
+        gpu_notice = str(caps_doc["public_notices"]["gpu_notice"])
+    except Exception:
+        capability_status = "disabled_by_policy"
+        gpu_notice = "GPU benchmarking is planned for a future release."
     report = {
         "command": "benchmark",
         "status": "gpu_dispatch_disabled",
+        "capability_status": capability_status,
+        "notice": gpu_notice,
         "race_id": race_id,
         "time_budget_seconds": (
             eff_policy.time_budget_seconds
@@ -1142,9 +1154,8 @@ def run_benchmark_session(
         "cuda_invoked": False,
         "spend_usd": 0.0,
         "reason": (
-            "GPU dispatch is DISABLED by default (bench.DEFAULT_DISPATCH_ENABLED == False). "
-            "Empirical GPU benchmarks require an approved dedicated isolated host, signed "
-            "job manifest, operator approval, and paired protocol execution. "
+            f"{gpu_notice} GPU benchmarking is {capability_status} "
+            "(bench.DEFAULT_DISPATCH_ENABLED == False). "
             "Zero GPU/CUDA commands were executed."
         ),
         "local_quota_notice": LOCAL_QUOTA_NOTICE,
