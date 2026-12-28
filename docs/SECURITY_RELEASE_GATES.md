@@ -7,7 +7,15 @@ Implemented in [`security/release_gates.py`](../security/release_gates.py) (pure
 ```bash
 python3 -m security.release_gates --stage all
 python3 -m security.release_gates --stage stage_0_static_website --json
+python3 -m security.release_gates --stage all \
+  --expect-blocked-stages stage_0_static_website,stage_1_public_intake,stage_2_competitive_race,stage_3_gpu_benchmarking,stage_4_optimiser_promotion
 ```
+
+## AI Review vs Human Security Approval
+
+- **`ai_security_review`** (e.g., an independent AI audit such as `@security`) is valuable supporting evidence and is surfaced separately as `ai_security_review_status`.
+- **AI review NEVER satisfies `independent_human_security_approval`.** Every stage (`stage_0_static_website` through `stage_4_optimiser_promotion`) requires an explicit human approver (`security_approver_is_human === True`, non-empty `security_approver_id`, distinct from `author_id`, `author_operator_id`, and `author_org_id`).
+- Passing `--expect-blocked-stages <csv>` in CI causes `python3 -m security.release_gates` to exit `0` **only** when every listed stage genuinely returns `BLOCKED` (exiting `1` if any stage unexpectedly opens).
 
 ## Universal Hard Fail-Closed Invariants
 
@@ -15,7 +23,8 @@ Applied unconditionally to **every** stage (Stages 0–4):
 
 1. **No self-approval (`self_approval_forbidden`):** `author_id`, `author_operator_id`, or `author_org_id` matching the security approver or any listed human reviewer blocks the gate unconditionally.
 2. **No unresolved critical/high findings (`unresolved_critical_or_high_finding`):** Any finding with `severity` in `{"critical", "high"}` and `resolved != True` blocks the gate unconditionally.
-3. **Independent human review required (`independent_human_review_required`):** Absent, non-human, or duplicate-operator/org reviewers keep the stage `BLOCKED` and affected functionality `disabled`.
+3. **Independent human security approval required (`independent_human_security_approval_required`):** AI-only reviews or absent/non-human security approvers block **all** 5 stages (`decision="BLOCKED"`, `functionality_state="disabled"`).
+4. **Independent human reviewers required (`independent_human_review_required`):** Stage 1 requires `>= 1` distinct human reviewer; Stages 2–4 require `>= 2` distinct human reviewers across ID, operator, and org.
 4. **Fail closed on missing/unknown evidence:** Every required check must be explicitly `True`; missing, `None`, `False`, or non-boolean values block the stage.
 5. **No autonomous production self-promotion (`autonomous_production_promotion_forbidden`):** Stage 4 requires `autonomous_production_promotion_allowed === False` unconditionally (research archive only).
 

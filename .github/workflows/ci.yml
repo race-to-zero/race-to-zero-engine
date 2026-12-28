@@ -41,19 +41,31 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run pure-Python registry, search, bench, collaboration, comms, and security tests
+      - name: Run pure-Python registry, search, bench, collaboration, comms, optimisers, and security tests
         # Note: tests/test_checkers.py requires a pinned offline Lean 4.14.0 toolchain
         # (`cd checkers/lean && lake build && python3 check_axioms.py`), and PQ ML-DSA-65
-        # signing tests in tests/test_transparency.py require OpenSSL >= 3.5. We intentionally
-        # avoid `curl | sh` installs inside public PR workflows.
+        # signing tests in tests/test_transparency.py (and hybrid paths in tests/test_bench.py /
+        # tests/test_bench_integrity.py) require OpenSSL >= 3.5. We intentionally avoid
+        # `curl | sh` installs inside public PR workflows.
         run: >-
           python3 -m unittest
           tests/test_registry.py
           tests/test_search.py
           tests/test_bench.py
+          tests/test_bench_integrity.py
           tests/test_collaboration.py
           tests/test_comms.py
           tests/test_security.py
+          tests/test_release_gates.py
+          tests/test_zero_trust_controls.py
+          tests/test_recovery.py
+          tests/test_sbom.py
+          tests/test_security_invariants.py
+          tests/test_worker.py
+          tests/test_optimiser_lineage.py
+          tests/test_optimisers_core.py
+          tests/test_optimiser_benchmarks.py
+          tests/test_challenge_packages.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -108,3 +120,12 @@ jobs:
 
       - name: Run defensive security test suite
         run: python3 -m unittest tests/test_security.py -v
+
+      - name: Verify pinned SBOM and supply-chain checks (engineering repo)
+        run: python3 -m tools.sbom --check --no-include-site
+
+      - name: Enforce mandatory security release gates remain BLOCKED without human sign-off
+        run: >-
+          python3 -m security.release_gates
+          --stage all
+          --expect-blocked-stages stage_0_static_website,stage_1_public_intake,stage_2_competitive_race,stage_3_gpu_benchmarking,stage_4_optimiser_promotion

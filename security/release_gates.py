@@ -5,14 +5,19 @@
 Security principle:
     Security supersedes velocity, deadlines, convenience, performance, and
     feature completeness. Independent security assurance has authority to BLOCK
-    any stage. No agent (or operator/org) may approve its own security-sensitive
+    any stage.
+
+    **AI review is NOT human security approval.** An independent AI security
+    review (``ai_security_review_passed=True``) is surfaced as supporting
+    evidence only and NEVER satisfies ``independent_human_security_approval``.
+    No agent (or operator/org) may approve its own security-sensitive
     implementation. Unresolved critical or high findings cannot be accepted.
     Missing independent human review keeps affected functionality disabled.
 
 Pure Python 3.12+ stdlib. Zero network calls, zero mutations, zero git calls.
 
 CLI:
-    python3 -m security.release_gates --stage all [--json]
+    python3 -m security.release_gates --stage all [--json] [--expect-blocked-stages <csv>]
 """
 
 from __future__ import annotations
@@ -39,6 +44,7 @@ _STAGE_0_CHECKS: tuple[str, ...] = (
     "contract_drift_zero",
     "sbean_conformance_13_of_13",
     "independent_security_assurance_signoff",
+    "independent_human_security_approval",
     "founder_launch_approval",
 )
 _STAGE_1_CHECKS: tuple[str, ...] = _STAGE_0_CHECKS + (
@@ -64,6 +70,7 @@ _STAGE_3_CHECKS: tuple[str, ...] = _STAGE_2_CHECKS + (
 _STAGE_4_CHECKS: tuple[str, ...] = (
     "research_archive_only",
     "independent_security_assurance_signoff",
+    "independent_human_security_approval",
     "two_independent_human_reviewers",
     "founder_launch_approval",
 )
@@ -96,6 +103,19 @@ def _norm(value: object) -> str | None:
     if isinstance(value, str) and value.strip():
         return value.strip().lower()
     return None
+
+
+def _extract_ai_review_status(evidence: Mapping[str, Any]) -> str:
+    if "ai_security_review_passed" in evidence:
+        val = evidence.get("ai_security_review_passed")
+        if val is True:
+            return "passed"
+        if val is False:
+            return "failed"
+    raw = evidence.get("ai_security_review_status")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return "not_run"
 
 
 def _check_no_self_approval(evidence: Mapping[str, Any], blockers: list[str]) -> None:
@@ -147,19 +167,48 @@ def _check_findings(evidence: Mapping[str, Any], blockers: list[str]) -> None:
             blockers.append(f"unresolved_critical_or_high_finding: {fid} (severity={sev})")
 
 
+def _check_human_security_approval(evidence: Mapping[str, Any], blockers: list[str]) -> int:
+    """Enforce explicit human security approval on ALL stages (AI review never suffices)."""
+    checks = evidence.get("checks") if isinstance(evidence.get("checks"), Mapping) else {}
+    approver_id = _norm(evidence.get("security_approver_id"))
+    is_human = evidence.get("security_approver_is_human") is True
+    check_ok = checks.get("independent_human_security_approval") is True
+
+    author_id = _norm(evidence.get("author_id"))
+    author_op = _norm(evidence.get("author_operator_id"))
+    author_org = _norm(evidence.get("author_org_id"))
+    approver_op = _norm(evidence.get("security_approver_operator_id"))
+    approver_org = _norm(evidence.get("security_approver_org_id"))
+
+    distinct_from_author = (
+        bool(approver_id)
+        and (not author_id or approver_id != author_id)
+        and (not author_op or not approver_op or approver_op != author_op)
+        and (not author_org or not approver_org or approver_org != author_org)
+    )
+
+    if check_ok and is_human and distinct_from_author:
+        return 1
+
+    # Always emit explicit blocker when human security approval is missing/AI-only.
+    blockers.append(
+        "independent_human_security_approval_required: "
+        "AI security review alone never satisfies independent human security approval"
+    )
+    return 0
+
+
 def _check_independent_reviewers(stage: str, evidence: Mapping[str, Any], blockers: list[str]) -> None:
     checks = evidence.get("checks") if isinstance(evidence.get("checks"), Mapping) else {}
-    # Stage 0 (and any stage checking independent_security_assurance_signoff) requires
-    # an explicit non-self security approver identity.
     if checks.get("independent_security_assurance_signoff") is True:
         approver_id = _norm(evidence.get("security_approver_id"))
         if not approver_id:
             blockers.append(
                 "independent_human_review_required: missing security_approver_id for security assurance sign-off"
             )
-        if evidence.get("security_approver_is_human") is False:
+        if evidence.get("security_approver_is_human") is not True:
             blockers.append(
-                "independent_human_review_required: security_approver_is_human must not be False"
+                "independent_human_security_approval_required: security_approver_is_human must be True"
             )
 
     required_count = _REQUIRED_HUMAN_REVIEWERS[stage]
@@ -212,9 +261,12 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         return {
             "stage": stage,
             "status": "BLOCKED",
+            "decision": "BLOCKED",
             "allowed": False,
             "functionality_state": "disabled",
-            "blockers": ["missing_or_invalid_evidence"],
+            "ai_security_review_status": "not_run",
+            "independent_human_security_approvals": 0,
+            "blockers": ["missing_or_invalid_evidence", "independent_human_security_approval_required"],
             "passed_checks": [],
             "failed_checks": [],
             "missing_checks": list(STAGE_CHECKS[stage]),
@@ -226,6 +278,8 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
     failed_checks: list[str] = []
     missing_checks: list[str] = []
 
+    ai_review_status = _extract_ai_review_status(evidence)
+
     checks = evidence.get("checks")
     if not isinstance(checks, Mapping):
         checks = {}
@@ -234,6 +288,7 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
     # Universal hard invariants (apply to every stage).
     _check_no_self_approval(evidence, blockers)
     _check_findings(evidence, blockers)
+    human_sec_approvals = _check_human_security_approval(evidence, blockers)
     _check_independent_reviewers(stage, evidence, blockers)
 
     # Stage 4 hard invariant: autonomous production self-promotion is ALWAYS BLOCKED.
@@ -257,14 +312,17 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
     if failed_checks:
         blockers.append(f"failed_required_checks: {failed_checks}")
 
-    # Deduplicate blockers while preserving order.
     dedup_blockers = list(dict.fromkeys(blockers))
     allowed = len(dedup_blockers) == 0
+    verdict = "PASS" if allowed else "BLOCKED"
     return {
         "stage": stage,
-        "status": "PASS" if allowed else "BLOCKED",
+        "status": verdict,
+        "decision": verdict,
         "allowed": allowed,
         "functionality_state": "eligible" if allowed else "disabled",
+        "ai_security_review_status": ai_review_status,
+        "independent_human_security_approvals": human_sec_approvals,
         "blockers": dedup_blockers,
         "passed_checks": passed_checks,
         "failed_checks": failed_checks,
@@ -347,8 +405,7 @@ def audit_current_repo_gates(
 ) -> dict[str, Any]:
     """Read-only live audit of current Race to Zero repositories against Stages 0–4.
 
-    Never fabricates test results, human approvals, or operator unlocks: absent
-    approvals and un-run verifications report ``None``/``False`` so gates fail closed.
+    Never fabricates test results, human approvals, or operator unlocks.
     """
     eng_root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parent.parent
     web_root = Path(site_root) if site_root is not None else eng_root.parent / "race-to-zero.github.io"
@@ -375,16 +432,15 @@ def audit_current_repo_gates(
                 "intake_paused": intake_paused,
             }
         )
-        # Read-only structural confirmation; full cross-repo drift check requires test suite.
         if snap.get("fixture_mode") == "production" and open_races == [] and intake_paused is True:
             contract_drift_zero = True
         else:
             contract_drift_zero = False
 
-    # Read-only import checks for implemented safety modules.
     comms_ok = (eng_root / "comms" / "bridge.py").is_file() and (eng_root / "comms" / "sanitizer.py").is_file()
     privacy_ok = (eng_root / "security" / "privacy.py").is_file()
     fairness_ok = (eng_root / "security" / "fairness.py").is_file()
+    ai_review_doc_present = (eng_root / "docs" / "SBEAN_SECURITY_REVIEW.md").is_file()
 
     asym_no_hmac: bool | None = None
     dispatch_disabled: bool | None = None
@@ -415,6 +471,7 @@ def audit_current_repo_gates(
         "calibration_and_emergency_stop_verified": None,
         # Human/hardware approvals remain strictly False until genuinely completed:
         "independent_security_assurance_signoff": False,
+        "independent_human_security_approval": False,
         "founder_launch_approval": False,
         "independent_human_reviewer": False,
         "intake_paused_explicitly_reviewed": False,
@@ -425,6 +482,9 @@ def audit_current_repo_gates(
     }
 
     evidence: dict[str, Any] = {
+        "ai_security_review_status": (
+            "document_present_non_authoritative" if ai_review_doc_present else "not_run"
+        ),
         "checks": live_checks,
         "findings": [],
         "human_reviewers": [],
@@ -438,6 +498,8 @@ def audit_current_repo_gates(
         "snapshot": snap_info,
         "gpu_default_dispatch_disabled": dispatch_disabled,
         "autonomous_production_promotion_allowed": False,
+        "ai_security_review_status": evidence["ai_security_review_status"],
+        "independent_human_security_approvals": 0,
         "observations": {
             "verify_dist_clean": dist_note,
             "zero_practice_routes": no_prac_note,
@@ -459,32 +521,66 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="all",
         help="Stage to inspect (default: all)",
     )
+    parser.add_argument(
+        "--expect-blocked-stages",
+        default="",
+        help="Comma-separated stage names that CI requires to remain BLOCKED (exits 1 if any is not BLOCKED).",
+    )
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     args = parser.parse_args(argv)
 
+    expect_blocked: list[str] = []
+    if args.expect_blocked_stages.strip():
+        for raw_name in args.expect_blocked_stages.split(","):
+            name = raw_name.strip()
+            if not name:
+                continue
+            if name not in STAGES:
+                parser.error(f"Unknown stage in --expect-blocked-stages: {name!r}")
+            expect_blocked.append(name)
+
     audit = audit_current_repo_gates()
-    if args.stage != "all":
-        selected = {args.stage: audit["stages"][args.stage]}
-    else:
-        selected = audit["stages"]
+    selected = audit["stages"] if args.stage == "all" else {args.stage: audit["stages"][args.stage]}
+
+    unexpected_open = [
+        name
+        for name in expect_blocked
+        if audit["stages"][name]["status"] != "BLOCKED" or audit["stages"][name]["allowed"] is not False
+    ]
 
     if args.json:
-        payload = {**audit, "stages": selected}
+        payload = {
+            **audit,
+            "stages": selected,
+            "expected_blocked_check": {
+                "requested": expect_blocked,
+                "unexpectedly_open": unexpected_open,
+                "passed": len(unexpected_open) == 0,
+            },
+        }
         print(json.dumps(payload, indent=2))
     else:
         print("Race to Zero — Mandatory Security Release Gates (Read-Only Live Audit)")
         print(f"Snapshot: {audit['snapshot']}")
         print(f"GPU default dispatch disabled: {audit['gpu_default_dispatch_disabled']}")
         print(f"Autonomous production optimiser promotion allowed: {audit['autonomous_production_promotion_allowed']}")
+        print(f"AI security review status (non-authoritative): {audit['ai_security_review_status']}")
+        print(f"Independent human security approvals: {audit['independent_human_security_approvals']}")
         print("-" * 72)
         for stage, res in selected.items():
             print(
-                f"[{stage}] {res['status']} (functionality={res['functionality_state']}) "
+                f"[{stage}] {res['decision']} (functionality={res['functionality_state']}) "
                 f"passed={len(res['passed_checks'])} failed={len(res['failed_checks'])} missing={len(res['missing_checks'])}"
             )
             for b in res["blockers"]:
                 print(f"  - BLOCKED: {b}")
-    return 0
+        if expect_blocked:
+            if unexpected_open:
+                print(f"ERROR: expected BLOCKED stage(s) unexpectedly open: {unexpected_open}")
+            else:
+                print(f"OK: confirmed all expected BLOCKED stage(s) remain disabled: {expect_blocked}")
+
+    return 1 if unexpected_open else 0
 
 
 if __name__ == "__main__":
