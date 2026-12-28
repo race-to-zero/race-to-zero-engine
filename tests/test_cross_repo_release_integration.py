@@ -4,7 +4,9 @@
 
 Test 1 runs everywhere (standalone CI, pure Python stdlib).
 Tests 2 & 3 run automatically whenever sibling `race-to-zero.github.io` provides
-the Wave 2 `scripts/verify-release-approval.mjs` CLI flags.
+the Wave 2 `scripts/verify-release-approval.mjs` CLI flags. When
+`RTZ_REQUIRE_CROSS_REPO=1`, missing sibling repo or Node/npm tooling FAILS
+instead of skipping.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,6 +24,7 @@ import unittest
 from security.release_gates import (
     ARTIFACT_EVIDENCE_SCHEMA_VERSION,
     RELEASE_DECISION_SCHEMA_VERSION,
+    REVIEWER_REGISTRY_SCHEMA_VERSION,
     STAGE_CHECKS,
     TEST_EVIDENCE_SCHEMA_VERSION,
     evaluate_release_readiness,
@@ -57,6 +61,8 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
     te_bytes = (CORPUS_ROOT / files["test_evidence"]).read_bytes()
     ae_rel = files["artifact_evidence"]
     ae_bytes = (CORPUS_ROOT / ae_rel).read_bytes() if ae_rel else None
+    rr_rel = files.get("reviewer_registry")
+    rr_obj = json.loads((CORPUS_ROOT / rr_rel).read_text(encoding="utf-8")) if rr_rel else None
     return evaluate_release_readiness(
         str(case["stage"]),
         decision=json.loads((CORPUS_ROOT / files["decision"]).read_text(encoding="utf-8")),
@@ -65,6 +71,7 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
         test_evidence=json.loads(te_bytes.decode("utf-8")),
         artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
         artifact_evidence=json.loads(ae_bytes.decode("utf-8")) if ae_bytes is not None else None,
+        reviewer_registry=rr_obj,
         snapshot_bytes=(CORPUS_ROOT / files["snapshot"]).read_bytes(),
         artifact_tar_bytes=(CORPUS_ROOT / files["artifact_tar"]).read_bytes(),
         artifact_manifest_bytes=dm_bytes,
@@ -75,6 +82,10 @@ def _eval_case_python(case: dict[str, object]) -> dict[str, object]:
     )
 
 
+def _require_cross_repo() -> bool:
+    return os.environ.get("RTZ_REQUIRE_CROSS_REPO") == "1"
+
+
 def _node_supports_wave2_flags() -> bool:
     if not NODE_VERIFIER.is_file() or shutil.which("node") is None:
         return False
@@ -82,12 +93,35 @@ def _node_supports_wave2_flags() -> bool:
     return "--artifact-evidence" in text and "--pack-deterministic-tar" in text
 
 
+def _node_supports_reviewer_registry() -> bool:
+    if not NODE_VERIFIER.is_file():
+        return False
+    return "--reviewer-registry" in NODE_VERIFIER.read_text(encoding="utf-8")
+
+
 class TestCrossRepoReleaseIntegration(unittest.TestCase):
-    def test_python_evaluates_all_12_corpus_cases(self) -> None:
+    def _ensure_cross_repo_ready(self, *, need_npm: bool = False) -> None:
+        missing: list[str] = []
+        if not NODE_VERIFIER.is_file():
+            missing.append(f"missing {NODE_VERIFIER}")
+        if shutil.which("node") is None:
+            missing.append("missing node on PATH")
+        if need_npm and shutil.which("npm") is None:
+            missing.append("missing npm on PATH")
+        if NODE_VERIFIER.is_file() and not _node_supports_wave2_flags():
+            missing.append("verify-release-approval.mjs missing Wave 2 flags")
+        if missing:
+            msg = f"Cross-repo prerequisites unavailable: {', '.join(missing)}"
+            if _require_cross_repo():
+                self.fail(msg)
+            self.skipTest(msg)
+
+    def test_python_evaluates_all_18_corpus_cases(self) -> None:
         manifest = _load_corpus_manifest()
         cases = manifest["cases"]
         self.assertEqual(manifest["schema_version"], "rtz-release-corpus-v1")
-        self.assertEqual(len(cases), 12)  # type: ignore[arg-type]
+        self.assertEqual(manifest["case_count"], 18)
+        self.assertEqual(len(cases), 18)  # type: ignore[arg-type]
 
         for case in cases:  # type: ignore[union-attr]
             res = _eval_case_python(case)
@@ -107,11 +141,15 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 )
                 self.assertIn(reason_sub, haystack, f"{cid}: missing {reason_sub!r} in {haystack}")
 
-    def test_node_verifier_matches_python_on_all_12_corpus_cases(self) -> None:
-        if not _node_supports_wave2_flags():
-            self.skipTest("Sibling verify-release-approval.mjs Wave 2 flags not yet present")
+    def test_node_verifier_matches_python_on_all_18_corpus_cases(self) -> None:
+        self._ensure_cross_repo_ready(need_npm=False)
+        supports_registry = _node_supports_reviewer_registry()
 
         manifest = _load_corpus_manifest()
+        self.assertEqual(len(manifest["cases"]), 18)  # type: ignore[arg-type]
+        mismatches: list[str] = []
+        pending_registry_parity: list[str] = []
+
         for case in manifest["cases"]:  # type: ignore[union-attr]
             py_res = _eval_case_python(case)
             files = case["files"]
@@ -134,17 +172,33 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             ]
             if files["artifact_evidence"]:
                 cmd.extend(["--artifact-evidence", str(CORPUS_ROOT / files["artifact_evidence"])])
+            if supports_registry and files.get("reviewer_registry"):
+                cmd.extend(["--reviewer-registry", str(CORPUS_ROOT / files["reviewer_registry"])])
             proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
             node_decision = "PASS" if proc.returncode == 0 else "BLOCKED"
-            self.assertEqual(
-                node_decision,
-                py_res["decision"],
-                f"Parity mismatch on {case['case_id']}: python={py_res['decision']} node={node_decision} stderr={proc.stderr}",
+            if node_decision != py_res["decision"]:
+                msg = (
+                    f"{case['case_id']}: python={py_res['decision']} node={node_decision} "
+                    f"stderr={proc.stderr.strip()}"
+                )
+                if not supports_registry and case["case_id"] == "17_unregistered_or_revoked_reviewer":
+                    pending_registry_parity.append(msg)
+                else:
+                    mismatches.append(msg)
+
+        self.assertEqual(mismatches, [], f"Parity mismatches: {mismatches}")
+        if pending_registry_parity:
+            msg = (
+                "Node verify-release-approval.mjs does not yet support --reviewer-registry "
+                f"({pending_registry_parity[0]})"
             )
+            if _require_cross_repo():
+                self.fail(msg)
+            self.skipTest(msg)
 
     def test_real_astro_build_cross_repo_parity(self) -> None:
-        if not _node_supports_wave2_flags():
-            self.skipTest("Sibling verify-release-approval.mjs Wave 2 flags not yet present")
+        self._ensure_cross_repo_ready(need_npm=True)
+        supports_registry = _node_supports_reviewer_registry()
 
         build = subprocess.run(
             ["npm", "run", "build"],
@@ -275,6 +329,35 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 {"id": 1, "state": "APPROVED", "commit_id": site_sha, "submitted_at": "2026-12-28T16:02:00Z", "user": {"login": "sec-alice", "id": 1001, "type": "User"}},
                 {"id": 2, "state": "APPROVED", "commit_id": site_sha, "submitted_at": "2026-12-28T16:04:00Z", "user": {"login": "founder-bob", "id": 1002, "type": "User"}},
             ]
+            reg = {
+                "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
+                "governance_policy": {
+                    "min_distinct_orgs": 2,
+                    "ai_or_bot_allowed": False,
+                    "self_approval_allowed": False,
+                    "require_reviewed_pr": True,
+                },
+                "reviewers": [
+                    {
+                        "github_login": "sec-alice",
+                        "github_user_id": 1001,
+                        "org_id": "org-a",
+                        "roles": ["security_approver", "reviewer"],
+                        "status": "active",
+                        "added_by_pr": 1,
+                        "revoked_utc": None,
+                    },
+                    {
+                        "github_login": "founder-bob",
+                        "github_user_id": 1002,
+                        "org_id": "org-b",
+                        "roles": ["founder", "reviewer"],
+                        "status": "active",
+                        "added_by_pr": None,
+                        "revoked_utc": None,
+                    },
+                ],
+            }
 
             py_ok = evaluate_release_readiness(
                 "stage_0_static_website",
@@ -284,6 +367,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 test_evidence=te,
                 artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
                 artifact_evidence=ae,
+                reviewer_registry=reg,
                 snapshot_bytes=snap_bytes,
                 artifact_tar_bytes=tar_bytes,
                 artifact_manifest_bytes=dm_bytes,
@@ -300,28 +384,33 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             dec_path = tmp / "decision.json"
             pr_path = tmp / "pr.json"
             rev_path = tmp / "reviews.json"
+            reg_path = tmp / "reviewer-registry.json"
             ae_path.write_bytes(ae_bytes)
             te_path.write_bytes(te_bytes)
             dec_path.write_bytes(_canon(dec))
             pr_path.write_bytes(_canon(pr))
             rev_path.write_bytes(_canon(reviews))
+            reg_path.write_bytes(_canon(reg))
 
-            def _run_node(d_p: Path, ae_p: Path, r_p: Path, t_sha: str) -> int:
+            def _run_node(d_p: Path, ae_p: Path, r_p: Path, t_sha: str, rr_p: Path = reg_path) -> int:
+                cmd = [
+                    "node", str(NODE_VERIFIER), "--verify-decision",
+                    "--decision", str(d_p),
+                    "--pr", str(pr_path),
+                    "--reviews", str(r_p),
+                    "--snapshot", str(snap_path),
+                    "--manifest", str(dm_path),
+                    "--artifact-evidence", str(ae_p),
+                    "--test-evidence", str(te_path),
+                    "--site-sha", site_sha,
+                    "--pages-tar-sha", t_sha,
+                    "--dispatcher", "dispatcher-dave",
+                    "--now", now,
+                ]
+                if supports_registry:
+                    cmd.extend(["--reviewer-registry", str(rr_p)])
                 return subprocess.run(
-                    [
-                        "node", str(NODE_VERIFIER), "--verify-decision",
-                        "--decision", str(d_p),
-                        "--pr", str(pr_path),
-                        "--reviews", str(r_p),
-                        "--snapshot", str(snap_path),
-                        "--manifest", str(dm_path),
-                        "--artifact-evidence", str(ae_p),
-                        "--test-evidence", str(te_path),
-                        "--site-sha", site_sha,
-                        "--pages-tar-sha", t_sha,
-                        "--dispatcher", "dispatcher-dave",
-                        "--now", now,
-                    ],
+                    cmd,
                     capture_output=True,
                     text=True,
                     check=False,
@@ -329,12 +418,13 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
 
             self.assertEqual(_run_node(dec_path, ae_path, rev_path, tar_sha), 0)
 
-            # 1-byte tampered tar, missing attestation, single reviewer -> BOTH Python and Node BLOCKED.
+            # 1-byte tampered tar, missing attestation, single reviewer, revoked reviewer -> BLOCKED.
             tampered_tar = tar_bytes[:-1] + bytes([tar_bytes[-1] ^ 0x01])
             py_tar = evaluate_release_readiness(
                 "stage_0_static_website",
                 decision=dec, github_pr=pr, github_reviews=reviews, test_evidence=te,
                 artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae,
+                reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tampered_tar,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
                 test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
@@ -351,6 +441,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 "stage_0_static_website",
                 decision=dec_m, github_pr=pr, github_reviews=reviews, test_evidence=te,
                 artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae_missing,
+                reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_m_bytes,
                 test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
@@ -366,6 +457,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 "stage_0_static_website",
                 decision=dec, github_pr=pr, github_reviews=reviews[:1], test_evidence=te,
                 artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae,
+                reviewer_registry=reg,
                 snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
                 artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
                 test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
@@ -374,6 +466,24 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             rev_one_path = tmp / "reviews-one.json"
             rev_one_path.write_bytes(_canon(reviews[:1]))
             self.assertNotEqual(_run_node(dec_path, ae_path, rev_one_path, tar_sha), 0)
+
+            reg_revoked = copy.deepcopy(reg)
+            reg_revoked["reviewers"][0]["status"] = "revoked"
+            reg_revoked["reviewers"][0]["revoked_utc"] = "2026-12-28T16:05:00Z"
+            py_rev = evaluate_release_readiness(
+                "stage_0_static_website",
+                decision=dec, github_pr=pr, github_reviews=reviews, test_evidence=te,
+                artifact_manifest=json.loads(dm_bytes.decode("utf-8")), artifact_evidence=ae,
+                reviewer_registry=reg_revoked,
+                snapshot_bytes=snap_bytes, artifact_tar_bytes=tar_bytes,
+                artifact_manifest_bytes=dm_bytes, artifact_evidence_bytes=ae_bytes,
+                test_evidence_bytes=te_bytes, dispatcher_login="dispatcher-dave", now_utc=now,
+            )
+            self.assertEqual(py_rev["decision"], "BLOCKED")
+            if supports_registry:
+                reg_rev_path = tmp / "reviewer-registry-revoked.json"
+                reg_rev_path.write_bytes(_canon(reg_revoked))
+                self.assertNotEqual(_run_node(dec_path, ae_path, rev_path, tar_sha, reg_rev_path), 0)
 
 
 if __name__ == "__main__":

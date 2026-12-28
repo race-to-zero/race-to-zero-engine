@@ -298,12 +298,15 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "challenge-coverage.schema.json",
         "challenge-package.schema.json",
         "classical-backlog.schema.json",
+        "coverage-audit.schema.json",
         "dist-manifest.schema.json",
         "family-aliases.schema.json",
         "federated-operator.schema.json",
         "obean-optimiser.schema.json",
         "optimiser-benchmark.schema.json",
+        "proposal-map.schema.json",
         "release-decision.schema.json",
+        "reviewer-registry.schema.json",
         "task-index.schema.json",
         "test-evidence.schema.json",
         "verification-bundle.schema.json",
@@ -745,7 +748,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 28",
+            "Schemas validated: 31",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):
@@ -775,6 +778,9 @@ class TestSchemasAndSpecs(unittest.TestCase):
 
 class TestRaceContracts(unittest.TestCase):
     def test_generate_contracts_check_matches_byte_for_byte(self) -> None:
+        from challenges.contracts import training_races_requiring_backward
+
+        expected_n = len(training_races_requiring_backward())
         proc = subprocess.run(
             [sys.executable, "-m", "challenges.contracts.generate_contracts", "--check"],
             cwd=str(REPO_ROOT),
@@ -783,7 +789,10 @@ class TestRaceContracts(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
-        self.assertIn("CONTRACTS CHECK PASS: 144 families, 3 tutorials, 35 training_backward", proc.stdout)
+        self.assertIn(
+            f"CONTRACTS CHECK PASS: 144 families, 3 tutorials, {expected_n} training_backward",
+            proc.stdout,
+        )
 
     def test_races_json_validates_against_schema_and_invariants(self) -> None:
         from challenges.contracts import (
@@ -796,9 +805,9 @@ class TestRaceContracts(unittest.TestCase):
         )
         expected_training_backward = frozenset({
             "A01", "A02", "A03", "B02", "B03", "B04", "B06", "C01", "C05", "C08",
-            "D01", "D02", "D04", "D07", "D08", "E02", "E04", "E07", "F01", "F02",
-            "F03", "F04", "F05", "M02", "M05", "P01", "P06", "P08", "Q07", "Q08",
-            "R02", "R06", "S04", "V02", "V03",
+            "D01", "D02", "D04", "D05", "D07", "D08", "E02", "E04", "E07", "F01",
+            "F02", "F03", "F04", "F05", "M02", "M05", "P01", "P06", "P08", "Q07",
+            "Q08", "R02", "R06", "S04", "V02", "V03",
         })
 
         schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "race-contracts.schema.json")
@@ -809,15 +818,19 @@ class TestRaceContracts(unittest.TestCase):
         self.assertEqual(doc["family_count"], 144)
         self.assertEqual(len(doc["races"]), 144)
         self.assertEqual(len(doc["tutorials"]), 3)
-        self.assertEqual(doc["training_backward_count"], 35)
+        self.assertEqual(doc["training_backward_count"], len(expected_training_backward))
 
         reg = load_registry()
         reg_ids = {f["id"] for f in reg["families"]}
         self.assertEqual(set(doc["races"].keys()), reg_ids)
 
         bwd_ids = training_races_requiring_backward()
-        self.assertEqual(len(bwd_ids), 35)
+        self.assertEqual(len(bwd_ids), doc["training_backward_count"])
         self.assertEqual(bwd_ids, expected_training_backward)
+        self.assertIn("D05", bwd_ids)
+        self.assertNotIn("K07", bwd_ids)
+        self.assertFalse(get_race_contract("K07")["requires_backward"])
+        self.assertIn("directional", get_race_contract("K07")["backward_rationale"].lower())
 
         for section in (doc["races"], doc["tutorials"]):
             for rid, contract in section.items():

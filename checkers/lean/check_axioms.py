@@ -96,6 +96,23 @@ CLASSICAL_PILOT_THEOREMS: frozenset[str] = frozenset({
     "RaceToZero.ClassicalPilots.cl07_select_nearest_sound",
 })
 
+EXPANSION_PILOT_THEOREMS: frozenset[str] = frozenset({
+    # ML01 / ML02 (SVM optimality gap & dual feasibility)
+    "RaceToZero.ExpansionPilots.svm_weak_duality_gap_sound",
+    "RaceToZero.ExpansionPilots.svm_dual_box_feasible_sound",
+    "RaceToZero.ExpansionPilots.svm_equality_check_sound",
+    "RaceToZero.ExpansionPilots.svm_equality_rejects_nonzero",
+    # ML28 (decoder causal mask & saved-state memory budget)
+    "RaceToZero.ExpansionPilots.ml28_causal_mask_blocks_future",
+    "RaceToZero.ExpansionPilots.ml28_causal_mask_allows_past_and_self",
+    "RaceToZero.ExpansionPilots.ml28_memory_budget_sound",
+    "RaceToZero.ExpansionPilots.ml28_fused_reduces_saved_state",
+    # ML39 (MoE capacity-bounded routing & token conservation)
+    "RaceToZero.ExpansionPilots.ml39_token_conservation",
+    "RaceToZero.ExpansionPilots.ml39_expert_capacity_sound",
+    "RaceToZero.ExpansionPilots.ml39_empty_expert_valid",
+})
+
 _DEPENDS_RE = re.compile(
     r"^'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]\s*$"
 )
@@ -230,11 +247,46 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    merged = {**parsed, **parsed_cp}
+    # Also verify ExpansionPilots theorems without modifying AxiomCheck.lean.
+    ep_snippet = "import RaceToZero.ExpansionPilots\n" + "\n".join(
+        f"#print axioms {thm}" for thm in sorted(EXPANSION_PILOT_THEOREMS)
+    ) + "\n"
+    try:
+        proc_ep = subprocess.run(
+            [lake, "env", "lean", "--stdin"],
+            input=ep_snippet,
+            cwd=lean_dir,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        print("ERROR: lake env lean (ExpansionPilots) timed out after 120s.", file=sys.stderr)
+        return 1
+
+    combined_ep = "\n".join(part for part in (proc_ep.stdout, proc_ep.stderr) if part)
+    if proc_ep.returncode != 0:
+        print(
+            f"ERROR: lake env lean (ExpansionPilots) failed with exit code {proc_ep.returncode}:",
+            file=sys.stderr,
+        )
+        print(combined_ep, file=sys.stderr)
+        return 1
+
+    parsed_ep, errors_ep = verify_axioms_output(combined_ep, EXPANSION_PILOT_THEOREMS)
+    if errors_ep:
+        print("AXIOM CHECK FAILED (ExpansionPilots):", file=sys.stderr)
+        for err in errors_ep:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    merged = {**parsed, **parsed_cp, **parsed_ep}
     all_used = sorted({ax for axs in merged.values() for ax in axs})
     print(
         f"AXIOM CHECK PASSED: {len(merged)} theorems verified "
-        f"({len(parsed)} core + {len(parsed_cp)} ClassicalPilots)."
+        f"({len(parsed)} core + {len(parsed_cp)} ClassicalPilots "
+        f"+ {len(parsed_ep)} ExpansionPilots)."
     )
     print(f"Allowed axioms observed: {all_used}")
     return 0

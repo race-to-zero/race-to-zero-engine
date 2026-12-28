@@ -3,7 +3,7 @@
   "source_registry": "challenges/registry/problems.json",
   "source_registry_sha256": "45ba1a5e02ea44bf2b11c56e3b209f38b90d811ed308ddbab3b1c9254fae1e6d",
   "family_count": 144,
-  "training_backward_count": 35,
+  "training_backward_count": 36,
   "races": {
     "A01": {
       "race_id": "A01",
@@ -579,7 +579,7 @@
       ],
       "accepted_kinds_rationale": "Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists.",
       "requires_backward": false,
-      "backward_rationale": "Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD. [REVIEW NOTE: Title says 'Batch normalisation training', but required_result specifies normalised outputs and running buffers without explicit dX/dScale/dBias. Not in sbean.py TRAINING_RACES_REQUIRING_BWD; clarify before activation.]",
+      "backward_rationale": "Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD. [REVIEW NOTE: Title says 'Batch normalisation training', but required_result specifies normalised outputs and running buffers without explicit dX/dScale/dBias. Not in TRAINING_BACKWARD_RATIONALE; clarify before activation.]",
       "required_inputs": [
         "Frozen case inputs for B01-1, B01-2, B01-3 (exact generator, dtype, layout, and seeds pending review)"
       ],
@@ -2404,15 +2404,17 @@
         "cbean"
       ],
       "accepted_kinds_rationale": "Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists.",
-      "requires_backward": false,
-      "backward_rationale": "Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD.",
+      "requires_backward": true,
+      "backward_rationale": "Distillation KL divergence explicitly requires student derivatives alongside temperature-scaled divergence.",
       "required_inputs": [
         "Frozen case inputs for D05-1, D05-2, D05-3 (exact generator, dtype, layout, and seeds pending review)"
       ],
       "required_outputs": [
         "Match temperature-scaled divergence and student derivatives."
       ],
-      "required_gradients": [],
+      "required_gradients": [
+        "dStudent_logits"
+      ],
       "numerical_contract": {
         "model": "pending_review",
         "exact_arithmetic": false,
@@ -2456,6 +2458,7 @@
           "structural_safety",
           "resource_boundedness",
           "mathematical_correctness",
+          "gradient_correctness",
           "numerical_correctness",
           "computational_cost_correctness",
           "compiler_and_lowering_correctness",
@@ -2467,6 +2470,7 @@
         "unproved_obligations": [
           "No pinned Lean semantic checker or soundness proof exists for this family yet.",
           "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
+          "Backward/gradient obligations must be formally specified and independently checked before opening.",
           "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
           "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
         ]
@@ -6540,7 +6544,7 @@
       ],
       "accepted_kinds_rationale": "Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists.",
       "requires_backward": false,
-      "backward_rationale": "Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD. [REVIEW NOTE: Logistic regression curvature specifies a Hessian-vector product (directional derivative of regularised gradient), not a training backward DAG.]",
+      "backward_rationale": "Forward/non-gradient family per problems.json and checkers/bean/sbean.py:TRAINING_RACES_REQUIRING_BWD. [REVIEW NOTE: Forward directional derivative (Hessian-vector product, HVP) of the regularised logistic objective — requires_backward stays false; distinct from full logistic/softmax fitting (ML06) and from training backward DAGs.]",
       "required_inputs": [
         "Frozen case inputs for K07-1, K07-2, K07-3 (exact generator, dtype, layout, and seeds pending review)"
       ],

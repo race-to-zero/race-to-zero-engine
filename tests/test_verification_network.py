@@ -9,12 +9,14 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from pipeline import network  # noqa: E402
+from security import sandbox  # noqa: E402
 from transparency import signing as t_signing  # noqa: E402
 from transparency.cas import sha256_bytes  # noqa: E402
 from worker.policy import WorkerPolicy  # noqa: E402
@@ -269,6 +271,139 @@ class TestVerificationNetworkAggregation(unittest.TestCase):
         self.assertTrue(demo["aggregation"]["official_acceptance_eligible"])
         self.assertTrue(demo["gpu_aggregation"]["reproduced_gain"])
         self.assertFalse(demo["gpu_aggregation"]["earns_record"])
+
+    def test_hybrid_operator_requires_ml_dsa_65_public_key(self) -> None:
+        """L-10b: hybrid operator registration fails closed without ML-DSA-65 pubkey."""
+        ed_pem = self.keys["op-a1"][1].read_text("utf-8")
+        with self.assertRaises(network.NetworkSecurityError):
+            network.VerificationOperator(
+                "op-hyb-missing",
+                "org-hyb",
+                "k-hyb-ed",
+                "hybrid-ed25519-ml-dsa-65",
+                "independent_verification_worker",
+                ed_pem,
+            )
+
+    def test_hybrid_receipt_fail_closed_when_ml_dsa_65_unavailable(self) -> None:
+        """L-10b: OpenSSL < 3.5 must fail closed on hybrid receipts (never skip PQ check)."""
+        job = self._make_job("JOB-HYB-NOCRYPTO", "M03", b'{"plan":48}')
+        ed_pem = self.keys["op-a1"][1].read_text("utf-8")
+        op = network.VerificationOperator(
+            "op-hyb-fc",
+            "org-hyb-fc",
+            "k-hyb-ed",
+            "hybrid-ed25519-ml-dsa-65",
+            "independent_verification_worker",
+            ed_pem,
+            ml_dsa_65_public_key_pem="-----BEGIN PUBLIC KEY-----\nPLACEHOLDER\n-----END PUBLIC KEY-----\n",
+            ml_dsa_65_key_id="k-hyb-pq",
+        )
+        reg = network.OperatorRegistry()
+        reg.register(op)
+        fake_receipt = {
+            "job_id": job.job_id,
+            "submission_sha256": job.submission_sha256,
+            "race_id": job.race_id,
+            "spec_version": job.spec_version,
+            "toolchain_version": job.toolchain_version,
+            "verifier_id": "op-hyb-fc",
+            "operator_org": "org-hyb-fc",
+            "result_digest": sha256_bytes(b"ok"),
+        }
+        payload_sha = sha256_bytes(network._receipt_signing_bytes(fake_receipt))
+        fake_receipt["signature"] = {
+            "algorithm": "hybrid-ed25519-ml-dsa-65",
+            "payload_sha256": payload_sha,
+            "signatures": [],
+        }
+        with mock.patch.object(t_signing, "supports_ml_dsa_65", return_value=False):
+            ok, err = network.verify_network_receipt(fake_receipt, job, reg)
+        self.assertFalse(ok)
+        self.assertEqual(err, t_signing.ML_DSA_65_REQUIRED_MSG)
+
+    @unittest.skipUnless(t_signing.supports_ml_dsa_65(), "OpenSSL >= 3.5 required for live ML-DSA-65")
+    def test_live_hybrid_ed25519_ml_dsa_65_receipt_and_tamper(self) -> None:
+        """L-10b: end-to-end dual-key hybrid Ed25519 + ML-DSA-65 signing, verification & tamper check."""
+        ed_priv, ed_pub = t_signing.generate_ed25519_keypair(self.td, "k-hyb-ed-1")
+        pq_priv, pq_pub = t_signing.generate_ml_dsa_65_keypair(self.td, "k-hyb-pq-1")
+        self.reg.register(
+            network.VerificationOperator(
+                "op-hyb-1",
+                "org-hyb-1",
+                "k-hyb-ed-1",
+                "hybrid-ed25519-ml-dsa-65",
+                "independent_verification_worker",
+                ed_pub.read_text("utf-8"),
+                ml_dsa_65_public_key_pem=pq_pub.read_text("utf-8"),
+                ml_dsa_65_key_id="k-hyb-pq-1",
+            )
+        )
+        job = self._make_job("JOB-HYB-LIVE", "M03", b'{"plan":48}')
+        dig = sha256_bytes(b"proved:hybrid:48")
+        r_hyb = network.sign_network_receipt(
+            job=job,
+            verifier_id="op-hyb-1",
+            operator_org="org-hyb-1",
+            key_id="k-hyb-ed-1",
+            private_key_path=ed_priv,
+            algorithm="hybrid-ed25519-ml-dsa-65",
+            result_digest=dig,
+            derived_cost=48,
+            formal_proof_present=True,
+            formal_proof_status="proved",
+            pq_private_key_path=pq_priv,
+            pq_key_id="k-hyb-pq-1",
+        )
+        ok, err = network.verify_network_receipt(r_hyb, job, self.reg)
+        self.assertTrue(ok, err)
+
+        # Tamper with PQ signature leg -> MUST fail!
+        tampered_pq = copy.deepcopy(r_hyb)
+        pq_b64 = tampered_pq["signature"]["signatures"][1]["sig_b64"]
+        tampered_pq["signature"]["signatures"][1]["sig_b64"] = ("A" if pq_b64[0] != "A" else "B") + pq_b64[1:]
+        ok_bad, _ = network.verify_network_receipt(tampered_pq, job, self.reg)
+        self.assertFalse(ok_bad)
+
+        # Tamper with PQ key_id -> MUST fail!
+        tampered_kid = copy.deepcopy(r_hyb)
+        tampered_kid["signature"]["signatures"][1]["key_id"] = "k-wrong-pq"
+        ok_kid, _ = network.verify_network_receipt(tampered_kid, job, self.reg)
+        self.assertFalse(ok_kid)
+
+        # Hybrid receipt + second distinct org reaches quorum; duplicate hybrid replay rejected!
+        r_b = self._sign(job, "op-b1", "org-beta", dig)
+        agg = self.net.aggregate_job(job, [r_hyb, r_hyb, r_b])
+        self.assertEqual(agg["status"], "official_acceptance_eligible")
+        self.assertEqual(agg["distinct_verifier_orgs"], ["org-beta", "org-hyb-1"])
+        self.assertEqual(len(agg["rejected_receipts"]), 1)
+
+    def test_execute_verification_in_sandbox_fail_closed_and_live(self) -> None:
+        job = self._make_job("JOB-SB-1", "M03", b'{"plan":48}')
+        no_caps = {
+            "bwrap": False, "bwrap_path": None,
+            "unshare": False, "unshare_path": None,
+            "systemd_run_cgroup_v2": False, "systemd_run_path": None,
+            "rlimit_cpu": True, "rlimit_fsize": True,
+            "hard_network_isolation": False, "hard_fs_isolation": False, "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_caps):
+            res_unavail = network.execute_verification_in_sandbox(
+                job, ["/usr/bin/python3", "-c", "raise RuntimeError('nope')"], require_hard_isolation=True
+            )
+        self.assertEqual(res_unavail["status"], "unavailable")
+        self.assertFalse(res_unavail["executed"])
+        self.assertFalse(res_unavail["formal_proof_present"])
+
+        caps = sandbox.probe_sandbox_capabilities()
+        if caps["bwrap"]:
+            res_live = network.execute_verification_in_sandbox(
+                job, ["/usr/bin/python3", "-c", "print('ok-isolated')"], require_hard_isolation=True
+            )
+            self.assertEqual(res_live["status"], "completed")
+            self.assertTrue(res_live["executed"])
+            self.assertEqual(res_live["stdout"].strip(), "ok-isolated")
+            self.assertFalse(res_live["formal_proof_present"])
 
 
 if __name__ == "__main__":

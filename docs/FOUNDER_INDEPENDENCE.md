@@ -30,7 +30,7 @@ Never let an automated competition bot modify the rules, code, or keys that judg
 No language model votes on, interprets, or approves a competitive record.
 
 1. **Receive & freeze:** `BOT_INTAKE_SCREENER` hashes and validates incoming bounded JSON / `.sbean` v1 input against the frozen `race_id` + `spec_version` (rejecting unsafe syntax, raw `.bean`/`.cbean`/`.lean`/`.cu`, forged identity, and stale versions).
-2. **Independent deterministic verification:** disposable isolated `BOT_VERIFIER_RUNNER` instances reconstruct from internal templates, enforce resource bounds, check semantics, and replay the **pinned Lean 4 kernel + axiom audit**.
+2. **Independent deterministic verification (`P1.1` verified offline):** disposable isolated `BOT_VERIFIER_RUNNER` instances reconstruct from internal templates, enforce resource bounds, check semantics, and replay the **pinned Lean 4 kernel + axiom audit**. Demonstrated offline with **real Lean `4.14.0` M03 proof replay** (`baseline 80 -> candidate 48` accepted as `RTZ-000002`, `0` founder actions).
    - **Worker agreement is NOT proof.** Two or ten workers agreeing on an unproved claim earns zero record status.
 3. **Deterministic acceptance & incumbent update:** accept a work-metric **record** *only* if:
    - All required formal/semantic/gradient/resource checks pass or prove with allowed axioms only,
@@ -56,16 +56,27 @@ All autonomous pipeline components are built and rehearsed **behind disabled pro
 
 ## 4. Complete table of remaining human operator dependencies
 
-Even at full target maturity, **six narrow responsibilities remain human-governed**:
+Even at full target maturity, the **remaining founder-dependent / human-governed operations** are strictly bounded:
 
 | Dependency | Why humans retain control | Who acts |
 |---|---|---|
-| **1. Verifier, contract & code changes** | Changing math specs, Lean checkers, cost models, or pipeline code alters the ground truth of the competition | Multi-maintainer quorum (target 2-of-3; zero self-approval) |
-| **2. New trust roots & key ceremonies** | Generating, rotating, or revoking offline `hybrid-ed25519-ml-dsa-65` signing roots and appointing bot identities | Authorised offline key custodians + public keyring audit |
-| **3. New execution capabilities** | Enabling a new backend, Lean/Bean toolchain version, `.obean` capability, or GPU host class expands the TCB | Independent security review + maintainer quorum |
-| **4. Exceptional disputes** | Subtle specification ambiguities, suspected multi-account collusion, or appeals outside deterministic rules | Independent human reviewers in one public thread |
-| **5. Emergency suspension** | Immediately halting a compromised key, bad checker, runaway bot, or unsafe race without waiting for a full quorum | **Any authorised `T4`/`T5` security maintainer** (single-click pause/halt; resuming requires quorum!) |
-| **6. Organisation ownership & billing continuity** | GitHub org custody, registrar/domain renewal, optional CDN/mirror funding, and legal/licence sign-off | Org admin group (target ≥2 independent individuals) |
+| **1. Bootstrap reviewer registry (`security/reviewers.json`)** | Currently holds `@Chokyotager` (`39216971`, `race-to-zero-founder`) alone (`0` second-org security reviewers); onboarding a second-org human reviewer unlocks multi-org quorum | Reviewed PR (`require_reviewed_pr: true`, `min_distinct_orgs: 2`) |
+| **2. Verifier, contract & code changes** | Changing math specs, Lean checkers, cost models, or pipeline code alters the ground truth of the competition | Multi-maintainer quorum (target 2-of-3; zero self-approval) |
+| **3. Initial key / trust-root ceremony** | Generating, rotating, or revoking offline `hybrid-ed25519-ml-dsa-65` signing roots and appointing bot identities | Authorised offline key custodians + public keyring audit |
+| **4. New execution capabilities & unlocking Stages 0–4** | Enabling a new backend, Lean/Bean toolchain version, `.obean` capability, GPU host class, or advancing any Stage 0–4 release gate | Independent human security review + founder/maintainer quorum |
+| **5. Legal / licensing approval** | Reviewing non-permissive or reciprocity-licensed benchmarks (e.g., `gpu-mode/reference-kernels`, June 9 Researcher Reciprocity License) | Founder / legal review |
+| **6. Exceptional disputes & emergency suspension** | Subtle spec ambiguities/collusion appeals, or halting a compromised key/bad checker/runaway bot immediately | Public reviewer thread; unilateral pause by **any authorised `T4`/`T5` security maintainer** (quorum to resume) |
+| **7. Organisation ownership & billing continuity** | GitHub org custody, registrar/domain renewal, optional CDN/mirror funding | Org admin group (target ≥2 independent individuals) |
+
+---
+
+## 4b. Bounded recursive self-improvement (`RSI@home` · `/rsi-at-home/`)
+
+> **Mission:** *Help computers get better at getting better.*
+>
+> **“The optimisers can recursively improve themselves, but cannot rewrite the rules by which improvement is established.”**
+
+Level 2 MetaBean optimisers (`.obean` v1) evolve search strategies inside a human-reviewed **research archive only** (`autonomous_production_promotion_allowed: false`)—zero auto-deployment, zero mutation of evaluators, Lean verifiers, scoring rules, resource caps, or security policies. Empirical NAUC tracks (eval-count vs wall-clock) stay strictly separate from formal Level 1 Lean proof records.
 
 ---
 

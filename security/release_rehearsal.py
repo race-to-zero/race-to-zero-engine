@@ -29,10 +29,14 @@ from .release_gates import (
     ARTIFACT_EVIDENCE_SCHEMA_VERSION,
     DIST_MANIFEST_SCHEMA_VERSION,
     RELEASE_DECISION_SCHEMA_VERSION,
+    REVIEWER_REGISTRY_SCHEMA_VERSION,
     STAGE_CHECKS,
     TEST_EVIDENCE_SCHEMA_VERSION,
+    TRUSTED_CANDIDATE_WORKFLOW,
     evaluate_release_readiness,
+    verify_attestation_statement,
 )
+import tempfile
 
 REHEARSAL_BANNER = "SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL"
 _NOW = "2026-12-28T15:30:00Z"
@@ -368,6 +372,179 @@ def run_all_rehearsals() -> dict[str, Any]:
                 "blockers": s8["blockers"],
             },
         },
+    }
+
+
+def run_detached_release_lifecycle_demo() -> dict[str, Any]:
+    """End-to-end offline demo of the detached release lifecycle (P0.4).
+
+    Executes cleanly inside a temporary directory (zero external network/deploy):
+    1. Candidate build (dist/, pure dist-manifest.json, deterministic artifact.tar,
+       artifact-evidence.json, and structured SLSA v1 statement verification).
+    2. Governed reviewer-registry.json + PR + 2 distinct-org approvals -> detached
+       decision.json (outside commit S, zero circularity).
+    3. test-evidence.json with all 6 mandatory Stage 0 checks.
+    4. Full evaluate_release_readiness() -> PASS.
+    5. Simulated offline publication checking final deployed artifact.tar SHA-256.
+    6. Negative checks confirming BLOCKED on mismatched revision, untrusted
+       workflow, revoked reviewer, missing mandatory check, and 1-byte tampered tar.
+    """
+    base = _build_baseline_fixture()
+    reg = {
+        "schema_version": REVIEWER_REGISTRY_SCHEMA_VERSION,
+        "governance_policy": {
+            "min_distinct_orgs": 2,
+            "ai_or_bot_allowed": False,
+            "self_approval_allowed": False,
+            "require_reviewed_pr": True,
+        },
+        "reviewers": [
+            {
+                "github_login": "sec-human-alice",
+                "github_user_id": 1001,
+                "org_id": "org-security",
+                "roles": ["security_approver", "reviewer"],
+                "status": "active",
+                "added_by_pr": 1,
+                "revoked_utc": None,
+            },
+            {
+                "github_login": "founder-human-bob",
+                "github_user_id": 1002,
+                "org_id": "org-founder",
+                "roles": ["founder", "reviewer"],
+                "status": "active",
+                "added_by_pr": None,
+                "revoked_utc": None,
+            },
+        ],
+    }
+
+    tar_sha = hashlib.sha256(base["artifact_tar_bytes"]).hexdigest()
+    slsa_stmt = {
+        "predicateType": "https://slsa.dev/provenance/v1",
+        "subject": [{"name": "artifact.tar", "digest": {"sha256": tar_sha}}],
+        "predicate": {
+            "buildDefinition": {
+                "externalParameters": {
+                    "workflow": {
+                        "repository": _REPO_NAME,
+                        "path": TRUSTED_CANDIDATE_WORKFLOW,
+                        "ref": _SITE_SHA,
+                    }
+                },
+                "resolvedDependencies": [
+                    {"uri": f"git+https://github.com/{_REPO_NAME}", "digest": {"gitCommit": _SITE_SHA}}
+                ],
+            },
+            "runDetails": {
+                "metadata": {
+                    "invocationId": f"https://github.com/{_REPO_NAME}/actions/runs/{_CANDIDATE_RUN_ID}/attempts/1"
+                }
+            },
+        },
+    }
+    slsa_ok = verify_attestation_statement(
+        slsa_stmt,
+        expected_repo=_REPO_NAME,
+        expected_workflow_path=TRUSTED_CANDIDATE_WORKFLOW,
+        expected_commit_sha=_SITE_SHA,
+        expected_run_id=_CANDIDATE_RUN_ID,
+        expected_digest=tar_sha,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="rtz_lifecycle_") as td:
+        tmp = Path(td)
+        cand_dir = tmp / "candidate"
+        deploy_dir = tmp / "deployed"
+        cand_dir.mkdir()
+        deploy_dir.mkdir()
+
+        (cand_dir / "artifact.tar").write_bytes(base["artifact_tar_bytes"])
+        (cand_dir / "dist-manifest.json").write_bytes(_canonical_bytes(base["artifact_manifest"]))
+        (cand_dir / "artifact-evidence.json").write_bytes(_canonical_bytes(base["artifact_evidence"]))
+        (cand_dir / "snapshot.json").write_bytes(base["snapshot_bytes"])
+        (cand_dir / "decision.json").write_bytes(_canonical_bytes(base["decision"]))
+        (cand_dir / "test-evidence.json").write_bytes(_canonical_bytes(base["test_evidence"]))
+        (cand_dir / "reviewer-registry.json").write_bytes(_canonical_bytes(reg))
+
+        def _run(fix: dict[str, Any], registry: dict[str, Any] = reg) -> dict[str, Any]:
+            return evaluate_release_readiness(
+                "stage_0_static_website",
+                decision=fix["decision"],
+                github_pr=fix["github_pr"],
+                github_reviews=fix["github_reviews"],
+                test_evidence=fix["test_evidence"],
+                artifact_manifest=fix["artifact_manifest"],
+                artifact_evidence=fix["artifact_evidence"],
+                reviewer_registry=registry,
+                snapshot_bytes=fix["snapshot_bytes"],
+                artifact_tar_bytes=fix["artifact_tar_bytes"],
+                dispatcher_login=fix["dispatcher_login"],
+                now_utc=_NOW,
+            )
+
+        clean_res = _run(copy.deepcopy(base))
+        deployed_sha = ""
+        if clean_res["decision"] == "PASS" and slsa_ok["verified"]:
+            src_tar = (cand_dir / "artifact.tar").read_bytes()
+            (deploy_dir / "artifact.tar").write_bytes(src_tar)
+            deployed_sha = hashlib.sha256((deploy_dir / "artifact.tar").read_bytes()).hexdigest()
+
+        # Negative lifecycle checks.
+        f_rev = copy.deepcopy(base)
+        f_rev["github_pr"]["head"]["sha"] = "9" * 40
+        res_mismatch_rev = _run(f_rev)
+
+        bad_stmt = copy.deepcopy(slsa_stmt)
+        bad_stmt["predicate"]["buildDefinition"]["externalParameters"]["workflow"]["path"] = ".github/workflows/evil.yml"
+        slsa_untrusted = verify_attestation_statement(
+            bad_stmt,
+            expected_repo=_REPO_NAME,
+            expected_workflow_path=TRUSTED_CANDIDATE_WORKFLOW,
+            expected_commit_sha=_SITE_SHA,
+            expected_run_id=_CANDIDATE_RUN_ID,
+            expected_digest=tar_sha,
+        )
+
+        reg_revoked = copy.deepcopy(reg)
+        reg_revoked["reviewers"][0]["status"] = "revoked"
+        reg_revoked["reviewers"][0]["revoked_utc"] = "2026-12-28T15:15:00Z"
+        res_revoked = _run(copy.deepcopy(base), registry=reg_revoked)
+
+        f_miss_chk = copy.deepcopy(base)
+        del f_miss_chk["test_evidence"]["checks"]["contract_drift_zero"]
+        _rebind_test_evidence(f_miss_chk["decision"], f_miss_chk["test_evidence"])
+        res_miss_chk = _run(f_miss_chk)
+
+        f_tamper = copy.deepcopy(base)
+        f_tamper["artifact_tar_bytes"] = f_tamper["artifact_tar_bytes"][:-1] + bytes(
+            [f_tamper["artifact_tar_bytes"][-1] ^ 0x01]
+        )
+        res_tamper = _run(f_tamper)
+
+    return {
+        "banner": REHEARSAL_BANNER,
+        "slsa_statement_verified": slsa_ok["verified"],
+        "clean_decision": clean_res["decision"],
+        "deployed_tar_matches_attested": (deployed_sha == tar_sha),
+        "negative_checks": {
+            "mismatched_revision": res_mismatch_rev["decision"],
+            "untrusted_workflow_slsa": "BLOCKED" if not slsa_untrusted["verified"] else "UNEXPECTED_PASS",
+            "revoked_reviewer": res_revoked["decision"],
+            "missing_mandatory_check": res_miss_chk["decision"],
+            "tampered_tar_1byte": res_tamper["decision"],
+        },
+        "all_ok": bool(
+            slsa_ok["verified"]
+            and clean_res["decision"] == "PASS"
+            and deployed_sha == tar_sha
+            and res_mismatch_rev["decision"] == "BLOCKED"
+            and not slsa_untrusted["verified"]
+            and res_revoked["decision"] == "BLOCKED"
+            and res_miss_chk["decision"] == "BLOCKED"
+            and res_tamper["decision"] == "BLOCKED"
+        ),
     }
 
 

@@ -1,0 +1,57 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "M03",
+  "version": "v1",
+  "recorded_at_utc": "2026-12-28T16:25:00Z",
+  "scope": "M03-1 (demo-ternary) 16x32 unbounded-integer tutorial contract only; generalized M03-2/M03-3 competitive matrices and bounded-width overflow proofs remain pending.",
+  "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)",
+  "theorem": "RaceToZero.M03.checkM03_sound",
+  "allowed_axioms_observed": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "artifacts": {
+    "reference.sbean": {
+      "sha256": "4bb3fe8999508cfb36a55c96e220aee2c3f683186fd506fbe8fe455113bd0308",
+      "validate_sbean_valid": true,
+      "semantic_status": "proved",
+      "math_ok": true,
+      "derived_cost": 80
+    },
+    "baseline.sbean": {
+      "sha256": "63f782e50eb8302f7272e9f288e01e4ad8eb65c60ef42ad1976ef3621b9d873c",
+      "validate_sbean_valid": true,
+      "semantic_status": "proved",
+      "math_ok": true,
+      "derived_cost": 80
+    },
+    "examples/candidate_48ops.sbean": {
+      "sha256": "a1c93d5a23e753fa2c32474928648aa0071a22f5f12d67e3eaf9b3445f0a1416",
+      "validate_sbean_valid": true,
+      "semantic_status": "proved",
+      "math_ok": true,
+      "derived_cost": 48
+    },
+    "contract.lean": {
+      "sha256": "f2f9db67db622597f34465305cec247cd1128c868e25bbd8612c57b916a56917"
+    },
+    "checker.lean": {
+      "sha256": "f74727c6c1e409b39709eb50377dc3fc20e50ebb72c38d9160224eea4dd439db"
+    }
+  },
+  "checks_executed": [
+    "python3 -m unittest tests/test_m03_challenge_lean.py -v (3/3 OK)",
+    "python3 checkers/lean/check_axioms.py (62 theorems verified: 39 core + 12 ClassicalPilots + 11 ExpansionPilots)",
+    "checkers.semantic.verify_m03_sbean_semantics on reference.sbean (80), baseline.sbean (80), candidate_48ops.sbean (48)"
+  ],
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "human_review_note": "Zero independent second-human reviews recorded yet; activation_status stays 'draft'."
+}

@@ -2,244 +2,137 @@
   "schema_version": "rtz-family-aliases-v1",
   "aliases": {
     "A01": {
-      "display_aliases": [
-        "FlashAttention",
-        "Causal SDPA training",
-        "Scaled dot-product attention (causal)"
-      ],
-      "search_tokens": [
-        "flashattention",
-        "flash attention",
-        "sdpa",
-        "causal attention",
-        "softmax attention",
-        "dq dk dv"
-      ],
+      "display_aliases": ["FlashAttention", "Causal SDPA training", "Scaled dot-product attention (causal)"],
+      "search_tokens": ["flashattention", "flash attention", "sdpa", "causal attention", "softmax attention", "dq dk dv"],
       "scope_label": "full",
       "partial_note": null,
       "related_classical_ids": []
     },
     "M01": {
-      "display_aliases": [
-        "Streaming GEMV",
-        "LLM decode GEMV",
-        "Matrix-vector multiply (streaming)"
-      ],
-      "search_tokens": [
-        "gemv",
-        "streaming gemv",
-        "decode",
-        "matvec",
-        "matrix vector"
-      ],
+      "display_aliases": ["Streaming GEMV", "LLM decode GEMV", "Matrix-vector multiply (streaming)"],
+      "search_tokens": ["gemv", "streaming gemv", "decode", "matvec", "matrix vector"],
       "scope_label": "full",
       "partial_note": null,
       "related_classical_ids": []
     },
     "M02": {
-      "display_aliases": [
-        "Training GEMM",
-        "Linear projection training",
-        "GEMM forward + dX + dW"
-      ],
-      "search_tokens": [
-        "gemm",
-        "training gemm",
-        "linear backward",
-        "dx dw",
-        "matmul"
-      ],
+      "display_aliases": ["Training GEMM", "Linear projection training", "GEMM forward + dX + dW"],
+      "search_tokens": ["gemm", "training gemm", "linear backward", "dx dw", "matmul"],
       "scope_label": "full",
       "partial_note": null,
       "related_classical_ids": []
     },
     "M03": {
-      "display_aliases": [
-        "Fixed ternary GEMV",
-        "Ternary matvec CSE",
-        "Add/sub linear DAG"
-      ],
-      "search_tokens": [
-        "ternary",
-        "ternary gemv",
-        "1-bit",
-        "cse",
-        "signed addition graph"
-      ],
+      "display_aliases": ["Fixed ternary GEMV", "Ternary matvec CSE", "Add/sub linear DAG"],
+      "search_tokens": ["ternary", "ternary gemv", "1-bit", "cse", "signed addition graph"],
       "scope_label": "full",
       "partial_note": null,
       "related_classical_ids": []
     },
     "N03": {
-      "display_aliases": [
-        "SpMV data movement",
-        "Sparse matrix-vector reordering",
-        "Row-reordered SpMV"
-      ],
-      "search_tokens": [
-        "spmv",
-        "sparse matrix vector",
-        "data movement",
-        "cache reordering",
-        "lru"
-      ],
+      "display_aliases": ["SpMV data movement", "Sparse matrix-vector reordering", "Row-reordered SpMV"],
+      "search_tokens": ["spmv", "sparse matrix vector", "data movement", "cache reordering", "lru"],
+      "scope_label": "full",
+      "partial_note": null,
+      "related_classical_ids": []
+    },
+    "D05": {
+      "display_aliases": ["Distillation KL divergence", "KL distillation loss + student grads", "Teacher-student KL"],
+      "search_tokens": ["kl", "kl divergence", "distillation", "knowledge distillation", "student derivatives"],
       "scope_label": "full",
       "partial_note": null,
       "related_classical_ids": []
     },
     "G01": {
-      "display_aliases": [
-        "BFS",
-        "Breadth-first search",
-        "Hop count traversal"
-      ],
-      "search_tokens": [
-        "bfs",
-        "breadth-first search",
-        "breadth first",
-        "hop count",
-        "frontier traversal",
-        "unweighted shortest paths"
-      ],
+      "display_aliases": ["BFS", "Breadth-first search", "Hop count traversal"],
+      "search_tokens": ["bfs", "breadth-first search", "breadth first", "hop count", "frontier traversal", "unweighted shortest paths"],
       "scope_label": "partial",
-      "partial_note": "Single-source unweighted hop counts only; does not cover weighted or point-to-point routing (CL-01).",
-      "related_classical_ids": [
-        "CL-01",
-        "CL-06"
-      ]
+      "partial_note": "Single-source unweighted hop counts only; distinct from weighted/guided point-to-point route finding (CL-01 / A*).",
+      "related_classical_ids": ["CL-01", "CL-06"]
     },
     "G02": {
-      "display_aliases": [
-        "Dijkstra",
-        "Nonnegative shortest paths",
-        "Single-source shortest paths (nonnegative)"
-      ],
-      "search_tokens": [
-        "dijkstra",
-        "shortest path",
-        "nonnegative weights",
-        "sssp",
-        "edge relaxation"
-      ],
+      "display_aliases": ["Dijkstra", "Nonnegative shortest paths", "Single-source shortest paths (nonnegative)"],
+      "search_tokens": ["dijkstra", "shortest path", "nonnegative weights", "sssp", "edge relaxation", "a*", "floyd-warshall"],
       "scope_label": "partial",
-      "partial_note": "Nonnegative edge weights only; separate from signed single-source paths (CL-03) and point-to-point guided routing (CL-01).",
-      "related_classical_ids": [
-        "CL-01",
-        "CL-02",
-        "CL-03"
-      ]
+      "partial_note": "Nonnegative single-source distances only; separate from point-to-point routing (CL-01 / A*), all-pairs (CL-02 / Floyd-Warshall), and signed paths (CL-03).",
+      "related_classical_ids": ["CL-01", "CL-02", "CL-03"]
     },
     "G08": {
-      "display_aliases": [
-        "Prim",
-        "Kruskal",
-        "Minimum spanning tree",
-        "Minimum spanning forest"
-      ],
-      "search_tokens": [
-        "prim",
-        "kruskal",
-        "boruvka",
-        "mst",
-        "msf",
-        "minimum spanning tree",
-        "minimum spanning forest"
-      ],
+      "display_aliases": ["Prim", "Kruskal", "Minimum spanning tree", "Minimum spanning forest"],
+      "search_tokens": ["prim", "kruskal", "boruvka", "mst", "msf", "minimum spanning tree", "minimum spanning forest"],
       "scope_label": "full",
       "partial_note": null,
-      "related_classical_ids": []
-    },
-    "K03": {
-      "display_aliases": [
-        "Lloyd's k-means update",
-        "k-means single iteration"
-      ],
-      "search_tokens": [
-        "k-means",
-        "kmeans",
-        "lloyd",
-        "clustering update",
-        "single iteration"
-      ],
-      "scope_label": "partial",
-      "partial_note": "Partial single Lloyd update only — separate from end-to-end k-means (CL-07), k-means++ seeding (CL-08), and E-Means (CL-10).",
-      "related_classical_ids": [
-        "CL-07",
-        "CL-08",
-        "CL-10"
-      ]
-    },
-    "K05": {
-      "display_aliases": [
-        "Gaussian mixture E-step",
-        "GMM E-step"
-      ],
-      "search_tokens": [
-        "gmm",
-        "gaussian mixture",
-        "e-step",
-        "responsibilities",
-        "diagonal precision"
-      ],
-      "scope_label": "partial",
-      "partial_note": "Partial E-step responsibility update only — separate from full Gaussian mixture EM (CL-09).",
-      "related_classical_ids": [
-        "CL-09"
-      ]
-    },
-    "N05": {
-      "display_aliases": [
-        "FFT butterfly",
-        "Cooley-Tukey butterfly"
-      ],
-      "search_tokens": [
-        "fft",
-        "fft butterfly",
-        "cooley-tukey",
-        "radix-2",
-        "butterfly layout"
-      ],
-      "scope_label": "partial",
-      "partial_note": "Partial rescheduling of an existing radix-2 butterfly graph only — separate from full Fourier transform (CL-31).",
-      "related_classical_ids": [
-        "CL-31"
-      ]
+      "related_classical_ids": ["CL-12"]
     },
     "H04": {
-      "display_aliases": [
-        "Conjugate gradient step",
-        "CG single step"
-      ],
-      "search_tokens": [
-        "conjugate gradient",
-        "cg",
-        "cg step",
-        "krylov",
-        "single iteration"
-      ],
+      "display_aliases": ["Conjugate gradient step", "CG single step"],
+      "search_tokens": ["conjugate gradient", "cg", "cg step", "krylov", "single iteration"],
       "scope_label": "partial",
       "partial_note": "Partial single CG iteration only — separate from full iterative sparse solve to convergence (CL-34).",
-      "related_classical_ids": [
-        "CL-34"
-      ]
+      "related_classical_ids": ["CL-34"]
+    },
+    "N05": {
+      "display_aliases": ["FFT butterfly", "Cooley-Tukey butterfly"],
+      "search_tokens": ["fft", "fft butterfly", "cooley-tukey", "radix-2", "butterfly layout"],
+      "scope_label": "partial",
+      "partial_note": "Partial rescheduling of an existing radix-2 butterfly graph only — separate from full Fourier transform (CL-31).",
+      "related_classical_ids": ["CL-31"]
+    },
+    "K01": {
+      "display_aliases": ["Decision forest inference", "Random forest / GBDT inference", "Tree ensemble prediction"],
+      "search_tokens": ["decision tree", "random forest", "gbdt", "xgboost", "lightgbm", "tree inference"],
+      "scope_label": "partial",
+      "partial_note": "Inference over a fixed forest only — separate from random forest training (ML10) and GBDT training (ML11).",
+      "related_classical_ids": []
+    },
+    "K02": {
+      "display_aliases": ["k-NN classification", "5-NN exact search", "Nearest-neighbour classification"],
+      "search_tokens": ["knn", "k-nn", "nearest neighbour", "nearest neighbor", "distance bounds", "dbscan"],
+      "scope_label": "partial",
+      "partial_note": "Classification for 5 neighbours with fixed data only — separate from ANN/exact index build (ML22), dense retrieval (ML38), and DBSCAN (CL-11).",
+      "related_classical_ids": ["CL-11"]
+    },
+    "K03": {
+      "display_aliases": ["Lloyd's k-means update", "k-means single iteration", "Elkan/Hamerly step"],
+      "search_tokens": ["k-means", "kmeans", "lloyd", "elkan", "hamerly", "clustering update", "single iteration"],
+      "scope_label": "partial",
+      "partial_note": "Partial single Lloyd update only — separate from end-to-end k-means (CL-07 / ML15), k-means++ seeding (CL-08 / ML16), and E-Means (CL-10 / ML18).",
+      "related_classical_ids": ["CL-07", "CL-08", "CL-10"]
     },
     "K04": {
-      "display_aliases": [
-        "PCA covariance",
-        "Covariance matrix"
-      ],
-      "search_tokens": [
-        "pca",
-        "covariance",
-        "covariance matrix",
-        "gram matrix",
-        "pca covariance"
-      ],
+      "display_aliases": ["PCA covariance", "Covariance matrix", "Symmetric Gram covariance"],
+      "search_tokens": ["pca", "covariance", "covariance matrix", "gram matrix", "ridge", "lda", "qda"],
       "scope_label": "partial",
-      "partial_note": "Partial symmetric covariance formation only — separate from full PCA projection (CL-35).",
-      "related_classical_ids": [
-        "CL-35"
-      ]
+      "partial_note": "Partial symmetric covariance formation only — separate from full PCA projection (CL-35 / ML21), ridge/OLS (ML07), and LDA/QDA (ML14).",
+      "related_classical_ids": ["CL-35"]
+    },
+    "K05": {
+      "display_aliases": ["Gaussian mixture E-step", "GMM E-step"],
+      "search_tokens": ["gmm", "gaussian mixture", "e-step", "responsibilities", "diagonal precision", "em"],
+      "scope_label": "partial",
+      "partial_note": "Partial E-step responsibility update only — separate from full Gaussian mixture EM (CL-09 / ML17).",
+      "related_classical_ids": ["CL-09"]
+    },
+    "K06": {
+      "display_aliases": ["RBF SVM inference", "Kernel SVM prediction", "Support vector decision scores"],
+      "search_tokens": ["svm", "rbf svm", "smo", "svr", "one-class svm", "support vector", "kernel svm"],
+      "scope_label": "partial",
+      "partial_note": "RBF inference only — distinct from linear SVM fitting (ML01), kernel SVM SMO fitting (ML02), linear/poly prediction (ML03), SVR (ML04), and one-class SVM (ML05).",
+      "related_classical_ids": []
+    },
+    "K07": {
+      "display_aliases": ["Logistic regression HVP", "Logistic Hessian-vector product", "Curvature directional derivative"],
+      "search_tokens": ["logistic regression", "hvp", "hessian-vector product", "curvature", "lasso", "elastic net"],
+      "scope_label": "partial",
+      "partial_note": "Forward directional derivative (HVP) only — requires_backward stays false; distinct from full logistic/softmax fitting (ML06) and Lasso/elastic net (ML08).",
+      "related_classical_ids": []
+    },
+    "K08": {
+      "display_aliases": ["Histogram tree split", "GBDT split finding", "CART split candidate"],
+      "search_tokens": ["cart", "histogram split", "xgboost", "lightgbm", "tree split", "gbdt"],
+      "scope_label": "partial",
+      "partial_note": "Single histogram split selection only — separate from full CART induction (ML09), random forest training (ML10), and GBDT training (ML11).",
+      "related_classical_ids": []
     }
   }
 }

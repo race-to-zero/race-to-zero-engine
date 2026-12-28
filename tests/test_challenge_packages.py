@@ -110,19 +110,62 @@ class TestChallengePackages(unittest.TestCase):
             p.mkdir(parents=True)
             self.assertEqual(compute_live_maturity(p, has_spec=False), (0, "PROPOSED"))
             self.assertEqual(compute_live_maturity(p, has_spec=True), (1, "SPECIFIED"))
+            # File presence alone MUST stay Level 1 until execution/proof checks are recorded.
             (p / "reference.sbean").write_text("ref", encoding="utf-8")
             (p / "baseline.sbean").write_text("base", encoding="utf-8")
-            self.assertEqual(compute_live_maturity(p, has_spec=True), (2, "EXECUTABLE"))
             (p / "contract.lean").write_text("theorem t : True := trivial", encoding="utf-8")
             (p / "checker.lean").write_text("def c := true", encoding="utf-8")
-            self.assertEqual(compute_live_maturity(p, has_spec=True), (3, "FORMALISED"))
+            self.assertEqual(compute_live_maturity(p, has_spec=True), (1, "SPECIFIED"))
             self.assertEqual(
-                compute_live_maturity(p, has_spec=True, activation_status="open"),
+                compute_live_maturity(
+                    p,
+                    has_spec=True,
+                    recorded_checks={"reference_executed_ok": True, "baseline_executed_ok": True},
+                ),
+                (2, "EXECUTABLE"),
+            )
+            self.assertEqual(
+                compute_live_maturity(
+                    p,
+                    has_spec=True,
+                    recorded_checks={
+                        "reference_executed_ok": True,
+                        "baseline_executed_ok": True,
+                        "proof_replayed_ok": True,
+                        "axioms_clean": True,
+                    },
+                ),
+                (3, "FORMALISED"),
+            )
+            # Level 4 must NOT require circular activation_status="open".
+            self.assertEqual(
+                compute_live_maturity(
+                    p,
+                    has_spec=True,
+                    activation_status="draft",
+                    recorded_checks={
+                        "reference_executed_ok": True,
+                        "baseline_executed_ok": True,
+                        "proof_replayed_ok": True,
+                        "axioms_clean": True,
+                        "independent_readiness_reviewed": True,
+                    },
+                ),
                 (4, "COMPETITION_READY"),
             )
             self.assertEqual(
                 compute_live_maturity(
-                    p, has_spec=True, activation_status="open", independently_reproduced=True
+                    p,
+                    has_spec=True,
+                    activation_status="draft",
+                    recorded_checks={
+                        "reference_executed_ok": True,
+                        "baseline_executed_ok": True,
+                        "proof_replayed_ok": True,
+                        "axioms_clean": True,
+                        "independent_readiness_reviewed": True,
+                        "reproduction_receipts_verified": True,
+                    },
                 ),
                 (5, "INDEPENDENTLY_REPRODUCED"),
             )

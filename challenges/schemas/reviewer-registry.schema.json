@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/reviewer-registry.schema.json",
+  "title": "Race to Zero Governed Human Reviewer Registry (rtz-reviewer-registry-v1)",
+  "description": "Governed allowlist of authorized human release reviewers and organisation affiliations. Changes require a reviewed pull request. AI agents, bots, and self-approvals are strictly excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "governance_policy",
+    "reviewers"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-reviewer-registry-v1"
+    },
+    "governance_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_distinct_orgs",
+        "ai_or_bot_allowed",
+        "self_approval_allowed",
+        "require_reviewed_pr"
+      ],
+      "properties": {
+        "min_distinct_orgs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "ai_or_bot_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "self_approval_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_reviewed_pr": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "reviewers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reviewer_entry"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "$defs": {
+    "iso_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "reviewer_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "github_login",
+        "github_user_id",
+        "org_id",
+        "roles",
+        "status",
+        "added_by_pr",
+        "revoked_utc"
+      ],
+      "properties": {
+        "github_login": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+        },
+        "github_user_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "founder",
+              "security_approver",
+              "reviewer",
+              "release_operator"
+            ]
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "added_by_pr": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "revoked_utc": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/iso_utc"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

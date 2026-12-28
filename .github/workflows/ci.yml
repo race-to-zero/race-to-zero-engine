@@ -76,6 +76,9 @@ jobs:
           tests/test_cross_repo_release_integration.py
           tests/test_classical_backlog.py
           tests/test_classical_pilots.py
+          tests/test_expansion_catalogue.py
+          tests/test_ml_pilots.py
+          tests/test_autonomous_real_m03_proof.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -108,6 +111,19 @@ jobs:
               raise SystemExit(f"ERROR: unexpected schema_version={data.get('schema_version')!r}")
           if data.get("fixture_mode") != "production":
               raise SystemExit(f"ERROR: public snapshot fixture_mode must be 'production', got {data.get('fixture_mode')!r}")
+          for fname in ("snapshot.json", "expansion-catalogue.json"):
+              target = Path("snapshots/public") / fname
+              if fname == "expansion-catalogue.json" and not target.exists():
+                  continue
+              actual_f = hashlib.sha256(target.read_bytes()).hexdigest()
+              exp_f = None
+              for line in manifest.read_text(encoding="utf-8").splitlines():
+                  parts = line.strip().split()
+                  if len(parts) >= 2 and Path(parts[-1].lstrip("*")).name == fname:
+                      exp_f = parts[0].lower()
+                      break
+              if exp_f != actual_f:
+                  raise SystemExit(f"ERROR: {fname} SHA-256 mismatch: expected={exp_f} actual={actual_f}")
           print(f"Verified snapshots/public/snapshot.json ({len(raw)} bytes, sha256={actual[:12]}...)")
           PY
 
@@ -139,3 +155,53 @@ jobs:
           python3 -m security.release_gates
           --stage all
           --expect-blocked-stages stage_0_static_website,stage_1_public_intake,stage_2_competitive_race,stage_3_gpu_benchmarking,stage_4_optimiser_promotion
+
+  cross-repo-integration:
+    name: Cross-repo release integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout open-algorithm-agents
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: open-algorithm-agents
+          persist-credentials: false
+
+      - name: Checkout pinned race-to-zero.github.io
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: race-to-zero/race-to-zero.github.io
+          ref: a1d68120931f52a09f0ab0005b16cdb7b6574bd4
+          path: race-to-zero.github.io
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: race-to-zero.github.io/package-lock.json
+
+      - name: Install website dependencies
+        run: cd race-to-zero.github.io && npm ci
+
+      - name: Run non-skipping cross-repo integration, security, and release tests
+        env:
+          RTZ_REQUIRE_CROSS_REPO: "1"
+        run: >-
+          cd open-algorithm-agents &&
+          python3 -m unittest
+          tests/test_cross_repo_release_integration.py
+          tests/test_security.py
+          tests/test_release_gates.py
+          tests/test_release_rehearsal.py
+          tests/test_feature_inventory.py
+          tests/test_sbom.py
+          -v

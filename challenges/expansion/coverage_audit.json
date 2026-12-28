@@ -1,0 +1,624 @@
+{
+  "schema_version": "rtz-coverage-audit-v1",
+  "baseline": {
+    "baseline_commit": "9394b99",
+    "eng_commit": "fa67383",
+    "site_commit": "6fbbd1a",
+    "draft_families": 144,
+    "cases": 433,
+    "ml_families": 100,
+    "ml_cases": 301,
+    "backward_contracts": 36,
+    "previous_backward_contracts": 35,
+    "reconciliation_note": "D05 (Distillation KL divergence) added to requires_backward (35 -> 36). K07 (logistic HVP) kept forward directional derivative (requires_backward=false) with explicit rationale."
+  },
+  "phases": [
+    "forward",
+    "backward",
+    "inference",
+    "state_update",
+    "distributed"
+  ],
+  "model_family_matrix": [
+    {
+      "model_family": "Dense LLM Transformer",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "A01",
+            "M02",
+            "F01",
+            "F02",
+            "F04",
+            "ML28"
+          ],
+          "evidence": "Draft kernels exist; fused decoder layer proposed (ML28)."
+        },
+        "backward": {
+          "status": "partial",
+          "linked_ids": [
+            "A01",
+            "M02",
+            "F01",
+            "F02",
+            "F04",
+            "F05",
+            "ML28"
+          ],
+          "evidence": "A01 tile_plan_only; full BF16/softmax/cbean proofs missing."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "M01",
+            "A05",
+            "T01",
+            "T02",
+            "T03",
+            "ML26",
+            "ML33",
+            "ML34"
+          ],
+          "evidence": "M01 timing-only; continuous batching/speculative decode proposed."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "F06",
+            "E07",
+            "ML50"
+          ],
+          "evidence": "AdamW & clipping drafted; fused mixed-precision step proposed."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P01",
+            "P03",
+            "P08",
+            "ML54",
+            "ML55",
+            "ML56"
+          ],
+          "evidence": "No multi-device host or collective IR."
+        }
+      }
+    },
+    {
+      "model_family": "MoE LLM",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "M04",
+            "S05",
+            "V07",
+            "V08",
+            "ML39"
+          ],
+          "evidence": "Component kernels drafted; full MoE layer proposed (ML39)."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "ML39"
+          ],
+          "evidence": "Routing/drop-token backward composition unimplemented."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "M04",
+            "A05",
+            "ML26"
+          ],
+          "evidence": "Grouped expert GEMM drafted; full MoE serving unimplemented."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "F06",
+            "ML50"
+          ],
+          "evidence": "Shared optimiser drafts only."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P05",
+            "ML39",
+            "ML54"
+          ],
+          "evidence": "All-to-all dispatch requires multi-device hosts."
+        }
+      }
+    },
+    {
+      "model_family": "Long-Context / SSM / Mamba",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "R03",
+            "R04",
+            "R05",
+            "R07",
+            "R08",
+            "S04",
+            "ML40",
+            "ML41"
+          ],
+          "evidence": "Kernel drafts exist; full Mamba/DeltaNet proposed."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "ML40",
+            "ML41"
+          ],
+          "evidence": "Chunk-boundary backward proofs missing."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "R01",
+            "R02",
+            "R07",
+            "ML42"
+          ],
+          "evidence": "Incremental state caching proposed (ML42)."
+        },
+        "state_update": {
+          "status": "missing",
+          "linked_ids": [
+            "ML40",
+            "ML41",
+            "ML42"
+          ],
+          "evidence": "Carried matrix/conv state contracts unimplemented."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "ML55"
+          ],
+          "evidence": "Context-parallel scan/attention unimplemented."
+        }
+      }
+    },
+    {
+      "model_family": "Vision Transformer / CNN",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "C01",
+            "C02",
+            "C07",
+            "C08",
+            "B04",
+            "ML31",
+            "ML59",
+            "ML60"
+          ],
+          "evidence": "Layer drafts exist; composed ViT/U-Net proposed."
+        },
+        "backward": {
+          "status": "partial",
+          "linked_ids": [
+            "C01",
+            "C05",
+            "C08",
+            "ML59",
+            "ML60"
+          ],
+          "evidence": "Weight grad/pool/norm drafted; full 2D conv bwd pending."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "C02",
+            "C07",
+            "ML31"
+          ],
+          "evidence": "No frozen Vision reference baseline."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "F06",
+            "E01"
+          ],
+          "evidence": "Optimiser drafts only."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P04",
+            "P07"
+          ],
+          "evidence": "Spatial halo / distributed BN unimplemented."
+        }
+      }
+    },
+    {
+      "model_family": "Diffusion / DiT",
+      "phases": {
+        "forward": {
+          "status": "missing",
+          "linked_ids": [
+            "C08",
+            "A01",
+            "ML61",
+            "ML63",
+            "ML64"
+          ],
+          "evidence": "Composed DiT/denoising/VAE blocks not built."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "ML61",
+            "ML63",
+            "ML64"
+          ],
+          "evidence": "Conditioning/noise-param backward missing."
+        },
+        "inference": {
+          "status": "missing",
+          "linked_ids": [
+            "ML62"
+          ],
+          "evidence": "ODE/flow solver & schedule contracts missing."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "E08"
+          ],
+          "evidence": "EMA weights timing-only (proposed_work_unit=null)."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P01",
+            "ML54"
+          ],
+          "evidence": "Multi-device hosts absent."
+        }
+      }
+    },
+    {
+      "model_family": "Multimodal VLM",
+      "phases": {
+        "forward": {
+          "status": "missing",
+          "linked_ids": [
+            "C07",
+            "F03",
+            "ML65"
+          ],
+          "evidence": "Vision-language token fusion proposed (ML65)."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "ML65"
+          ],
+          "evidence": "Cross-encoder gradient flow unimplemented."
+        },
+        "inference": {
+          "status": "missing",
+          "linked_ids": [
+            "ML65",
+            "ML33"
+          ],
+          "evidence": "Ragged multimodal serving unimplemented."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "F06"
+          ],
+          "evidence": "Shared optimiser draft only."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P01",
+            "ML54"
+          ],
+          "evidence": "Multi-device hosts absent."
+        }
+      }
+    },
+    {
+      "model_family": "Speech / ASR",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "D03",
+            "S04",
+            "N05",
+            "H07",
+            "ML66"
+          ],
+          "evidence": "CTC & FFT drafts exist; STFT/mel feature extraction proposed."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "D03",
+            "ML67"
+          ],
+          "evidence": "D03 gradient requirement unresolved; streaming ASR unimplemented."
+        },
+        "inference": {
+          "status": "missing",
+          "linked_ids": [
+            "ML67"
+          ],
+          "evidence": "Streaming chunk decoder proposed (ML67)."
+        },
+        "state_update": {
+          "status": "missing",
+          "linked_ids": [
+            "ML67"
+          ],
+          "evidence": "Streaming chunk state unimplemented."
+        },
+        "distributed": {
+          "status": "inapplicable",
+          "linked_ids": [],
+          "evidence": "Single-stream audio pilot scope."
+        }
+      }
+    },
+    {
+      "model_family": "Recommender / DLRM",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "V01",
+            "V02",
+            "V03",
+            "ML44",
+            "ML45"
+          ],
+          "evidence": "Embedding/FM drafts exist; full DLRM/HSTU proposed."
+        },
+        "backward": {
+          "status": "partial",
+          "linked_ids": [
+            "V02",
+            "V03",
+            "ML44"
+          ],
+          "evidence": "Sparse table scatter drafted; full composition missing."
+        },
+        "inference": {
+          "status": "missing",
+          "linked_ids": [
+            "ML44",
+            "ML45",
+            "ML38"
+          ],
+          "evidence": "No retrieval/ranking baseline."
+        },
+        "state_update": {
+          "status": "partial",
+          "linked_ids": [
+            "E02",
+            "ML44"
+          ],
+          "evidence": "Sparse AdaGrad draft only."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P05",
+            "ML44"
+          ],
+          "evidence": "Embedding all-to-all absent."
+        }
+      }
+    },
+    {
+      "model_family": "RL / PPO / GRPO",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "D01",
+            "D08",
+            "S03",
+            "ML71",
+            "ML72",
+            "ML73",
+            "ML74"
+          ],
+          "evidence": "Loss drafts exist; full PPO/GAE/GRPO proposed."
+        },
+        "backward": {
+          "status": "partial",
+          "linked_ids": [
+            "D01",
+            "D08",
+            "ML71",
+            "ML73"
+          ],
+          "evidence": "Policy grads drafted; critic/entropy/DQN/SAC missing."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "T01",
+            "ML34"
+          ],
+          "evidence": "Rollout generation uncomposed."
+        },
+        "state_update": {
+          "status": "missing",
+          "linked_ids": [
+            "ML71",
+            "ML73",
+            "ML75",
+            "ML76"
+          ],
+          "evidence": "Target-network & replay updates unimplemented."
+        },
+        "distributed": {
+          "status": "missing",
+          "linked_ids": [
+            "P01",
+            "ML54"
+          ],
+          "evidence": "Multi-device hosts absent."
+        }
+      }
+    },
+    {
+      "model_family": "Classical Tabular / SVM / GBDT / Clustering",
+      "phases": {
+        "forward": {
+          "status": "partial",
+          "linked_ids": [
+            "K01",
+            "K03",
+            "K04",
+            "K05",
+            "K07",
+            "K08",
+            "CL07",
+            "ML01",
+            "ML02"
+          ],
+          "evidence": "Single-step K03/K04/K05/K08 drafts + CL07/ML01/ML02 proposed pilots; K07 HVP only."
+        },
+        "backward": {
+          "status": "missing",
+          "linked_ids": [
+            "ML01",
+            "ML02",
+            "ML04",
+            "ML06",
+            "ML08"
+          ],
+          "evidence": "Fitting/optimality-gap proofs pending."
+        },
+        "inference": {
+          "status": "partial",
+          "linked_ids": [
+            "K01",
+            "K02",
+            "K06",
+            "ML03"
+          ],
+          "evidence": "Fixed forest/5-NN/RBF-SVM inference drafted."
+        },
+        "state_update": {
+          "status": "missing",
+          "linked_ids": [
+            "CL09",
+            "CL10",
+            "ML17",
+            "ML18"
+          ],
+          "evidence": "Full EM and E-Means unimplemented."
+        },
+        "distributed": {
+          "status": "inapplicable",
+          "linked_ids": [],
+          "evidence": "Single-host CPU classical pilot scope."
+        }
+      }
+    }
+  ],
+  "external_references": [
+    {
+      "name": "MLCommons Training (MLPerf Training)",
+      "url": "https://github.com/mlcommons/training",
+      "version_or_edition": "v4.1 / v5.0 (reference guide only — unpinned)",
+      "license": "Apache-2.0 (verify exact repo LICENSE before any future import)",
+      "usage_boundary": "Coverage guide only for representative training workloads; zero imported code, weights, or datasets.",
+      "imported_assets": false
+    },
+    {
+      "name": "MLCommons Inference (MLPerf Inference)",
+      "url": "https://github.com/mlcommons/inference",
+      "version_or_edition": "Reference guide only — unpinned",
+      "license": "Apache-2.0 (verify exact repo LICENSE before any future import)",
+      "usage_boundary": "Coverage guide only for serving/decode/retrieval phases; zero imported code, weights, or datasets.",
+      "imported_assets": false
+    },
+    {
+      "name": "scikit-learn",
+      "url": "https://github.com/scikit-learn/scikit-learn",
+      "version_or_edition": "1.6 (reference guide only)",
+      "license": "BSD-3-Clause (verify exact tag before reuse)",
+      "usage_boundary": "Coverage guide for classical ML problem definitions (SVM, CART, clustering, PCA); zero imported code.",
+      "imported_assets": false
+    },
+    {
+      "name": "NetworkX",
+      "url": "https://github.com/networkx/networkx",
+      "version_or_edition": "3.4 (reference guide only)",
+      "license": "BSD-3-Clause (verify exact tag before reuse)",
+      "usage_boundary": "Coverage guide for classical graph problem definitions; zero imported code.",
+      "imported_assets": false
+    },
+    {
+      "name": "E-Means (Lu, Tong & Traore)",
+      "url": "https://citeseerx.ist.psu.edu/",
+      "version_or_edition": "Academic paper citation (exact PDF URL pending verification)",
+      "license": "Publisher copyright — reference citation only",
+      "usage_boundary": "Provisional research-queue citation for CL10/ML18; verify exact objective before any spec.",
+      "imported_assets": false
+    }
+  ],
+  "orientation_gaps": {
+    "label": "orientation_only_no_quotas",
+    "target_orientation_total": 360,
+    "areas": [
+      {
+        "area": "Modern ML",
+        "orientation_count": 180,
+        "current_existing_or_proposed": "84 existing ML + 54 proposed ML25-ML78 (drafts)",
+        "note": "Orientation estimate only, no quota."
+      },
+      {
+        "area": "Classical ML",
+        "orientation_count": 40,
+        "current_existing_or_proposed": "8 existing K01-K08 + 17 unique proposed ML01-ML14,ML22-ML24 (7 overlap CL)",
+        "note": "Orientation estimate only, no quota."
+      },
+      {
+        "area": "Classical algorithms",
+        "orientation_count": 60,
+        "current_existing_or_proposed": "24 existing + 36 non-compression/numerical CL drafts",
+        "note": "Orientation estimate only, no quota."
+      },
+      {
+        "area": "Numerical and scientific computing",
+        "orientation_count": 40,
+        "current_existing_or_proposed": "14 existing N/H + CL31-CL36 drafts",
+        "note": "Orientation estimate only, no quota."
+      },
+      {
+        "area": "Graphics and rendering",
+        "orientation_count": 20,
+        "current_existing_or_proposed": "6 existing I01-I06 + CL37-CL40 geometry/ray drafts",
+        "note": "Orientation estimate only, no quota."
+      },
+      {
+        "area": "Compression and data processing",
+        "orientation_count": 20,
+        "current_existing_or_proposed": "O04-O06 + CL25-CL30 drafts",
+        "note": "Orientation estimate only, no quota."
+      }
+    ]
+  }
+}

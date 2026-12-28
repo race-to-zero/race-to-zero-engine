@@ -20,9 +20,12 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import time
 from typing import Any, Mapping
 
+from checkers.semantic import ALLOWED_LEAN_AXIOMS, verify_m03_sbean_semantics
+from security.sandbox import probe_sandbox_capabilities
 from tools.handoff import (
     FactKind,
     HandoffSpec,
@@ -32,6 +35,7 @@ from tools.handoff import (
 )
 from tools.identity import IdentityRegistry
 from transparency.cas import canonical_json_bytes, sha256_bytes
+from transparency.recovery import find_dependent_discoveries
 from worker.selector import build_task_index_from_snapshot
 
 from .abuse import AbuseController, AbuseDecision
@@ -71,6 +75,150 @@ def _parse_utc(ts: str) -> datetime:
 def _synthetic_owner_id(contributor_id: str) -> int:
     """Stable positive integer owner ID when caller supplies a handle string only."""
     return 1_000_000 + (int(hashlib.sha256(contributor_id.encode("utf-8")).hexdigest()[:8], 16) % 900_000_000)
+
+
+def verify_m03_sbean_independently(
+    sbean_source: str | bytes,
+    *,
+    incumbent_cost: int | None,
+    use_sandbox: bool = False,
+) -> dict[str, Any]:
+    """Independently verify an M03 `.sbean` submission via real Lean 4.14.0 replay.
+
+    Enforces `RaceToZero.M03.checkM03_sound`, standard axiom allowlist
+    (`Classical.choice`, `Quot.sound`, `propext`), zero-LLM acceptance, and
+    strict cost reduction (`derived_cost < incumbent_cost`) when an incumbent
+    exists. Fails closed on invalid math, missing Lean tooling, disallowed
+    axioms, non-improving cost, or unbindable sandbox requests.
+    """
+    raw = sbean_source.encode("utf-8") if isinstance(sbean_source, str) else bytes(sbean_source)
+    canonical_sha256 = sha256_bytes(raw)
+
+    if incumbent_cost is not None and (
+        isinstance(incumbent_cost, bool) or not isinstance(incumbent_cost, int) or incumbent_cost < 0
+    ):
+        return {
+            "accepted": False,
+            "proof_verified": False,
+            "semantic_proved": False,
+            "strict_improvement": False,
+            "formal_replay_digest": canonical_sha256,
+            "cost": None,
+            "incumbent_cost": incumbent_cost,
+            "theorem": "RaceToZero.M03.checkM03_sound",
+            "lean_version": None,
+            "axioms": [],
+            "parser_mode": "none",
+            "receipt_sha256": None,
+            "canonical_plan_sha256": None,
+            "llm_judgement_used": False,
+            "sandbox_requested": bool(use_sandbox),
+            "sandbox_used": False,
+            "reason": "incumbent_cost must be None or a non-negative integer.",
+            "detail": "Invalid incumbent_cost parameter.",
+        }
+
+    if use_sandbox:
+        caps = probe_sandbox_capabilities()
+        if not (caps.get("hard_fs_isolation") and caps.get("hard_network_isolation")):
+            return {
+                "accepted": False,
+                "proof_verified": False,
+                "semantic_proved": False,
+                "strict_improvement": False,
+                "formal_replay_digest": canonical_sha256,
+                "cost": None,
+                "incumbent_cost": incumbent_cost,
+                "theorem": "RaceToZero.M03.checkM03_sound",
+                "lean_version": None,
+                "axioms": [],
+                "parser_mode": "none",
+                "receipt_sha256": None,
+                "canonical_plan_sha256": None,
+                "llm_judgement_used": False,
+                "sandbox_requested": True,
+                "sandbox_used": False,
+                "reason": "sandbox_unavailable",
+                "detail": "Hard bwrap isolation is unavailable; failing closed instead of bypassing use_sandbox=True.",
+            }
+        lean_bin = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
+        resolved_lean = str(Path(lean_bin).resolve()) if Path(lean_bin).exists() else lean_bin
+        reason_code = (
+            "sandbox_cannot_bind_lean_under_home"
+            if resolved_lean.startswith("/home/") or resolved_lean.startswith("/root/")
+            else "sandbox_lean_replay_not_wired"
+        )
+        return {
+            "accepted": False,
+            "proof_verified": False,
+            "semantic_proved": False,
+            "strict_improvement": False,
+            "formal_replay_digest": canonical_sha256,
+            "cost": None,
+            "incumbent_cost": incumbent_cost,
+            "theorem": "RaceToZero.M03.checkM03_sound",
+            "lean_version": None,
+            "axioms": [],
+            "parser_mode": "none",
+            "receipt_sha256": None,
+            "canonical_plan_sha256": None,
+            "llm_judgement_used": False,
+            "sandbox_requested": True,
+            "sandbox_used": False,
+            "reason": reason_code,
+            "detail": (
+                "Direct sandboxed `lake env lean` replay is unavailable for this Lean path "
+                f"({resolved_lean}); failing closed rather than running unsandboxed."
+            ),
+        }
+
+    sem = verify_m03_sbean_semantics(raw, replay_lean=True)
+    receipt = sem.replay_receipt or {}
+    axioms = list(sem.axioms)
+    disallowed = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+    semantic_proved = bool(
+        sem.status == "proved"
+        and sem.math_ok is True
+        and isinstance(sem.derived_cost, int)
+        and not isinstance(sem.derived_cost, bool)
+        and receipt.get("accepted") is True
+        and not disallowed
+    )
+    strict_improvement = bool(
+        semantic_proved and (incumbent_cost is None or sem.derived_cost < incumbent_cost)
+    )
+    eligible = bool(semantic_proved and strict_improvement)
+
+    if not semantic_proved:
+        reason = receipt.get("error") or sem.detail or "Lean 4 semantic verification failed."
+    elif not strict_improvement:
+        reason = (
+            f"No strict cost reduction: derived_cost {sem.derived_cost} is not strictly less "
+            f"than incumbent_cost {incumbent_cost}."
+        )
+    else:
+        reason = None
+
+    return {
+        "accepted": eligible,
+        "proof_verified": eligible,
+        "semantic_proved": semantic_proved,
+        "strict_improvement": strict_improvement,
+        "formal_replay_digest": canonical_sha256,
+        "cost": sem.derived_cost if semantic_proved else None,
+        "incumbent_cost": incumbent_cost,
+        "theorem": sem.theorem,
+        "lean_version": sem.lean_version,
+        "axioms": axioms,
+        "parser_mode": sem.parser_mode,
+        "receipt_sha256": receipt.get("receipt_sha256"),
+        "canonical_plan_sha256": receipt.get("canonical_plan_sha256"),
+        "llm_judgement_used": False,
+        "sandbox_requested": False,
+        "sandbox_used": False,
+        "reason": reason,
+        "detail": sem.detail,
+    }
 
 
 @dataclass
@@ -667,23 +815,39 @@ class AutonomousPipeline:
 
         if recheck_descendants:
             corr_id = f"CORR-REV-{discovery_id}"
-            for existing in list(self._events):
-                if (
-                    existing.get("event_type") == "discovery"
-                    and existing.get("payload", {}).get("parent_discovery_id") == discovery_id
-                ):
-                    self._seq += 1
-                    self._events.append({
-                        "event_type": "reverification_required",
-                        "discovery_id": existing["discovery_id"],
-                        "seq": self._seq,
-                        "timestamp_utc": _utc_now(),
-                        "payload": {
-                            "target_discovery_id": existing["discovery_id"],
-                            "correction_id": corr_id,
-                            "reason": f"Parent {discovery_id} revoked: {reason.strip()[:200]}",
-                        },
-                    })
+            # Transitive BFS across the entire descendant graph (handles diamonds & cycles safely).
+            descendants = [
+                did
+                for did in find_dependent_discoveries(
+                    self._events,
+                    affected_discovery_id=discovery_id,
+                )
+                if did != discovery_id
+            ]
+            already_flagged = {
+                (
+                    ev.get("payload", {}).get("target_discovery_id") or ev.get("discovery_id"),
+                    ev.get("payload", {}).get("correction_id"),
+                )
+                for ev in self._events
+                if ev.get("event_type") == "reverification_required"
+            }
+            for dep_id in descendants:
+                if (dep_id, corr_id) in already_flagged:
+                    continue
+                self._seq += 1
+                self._events.append({
+                    "event_type": "reverification_required",
+                    "discovery_id": dep_id,
+                    "seq": self._seq,
+                    "timestamp_utc": _utc_now(),
+                    "payload": {
+                        "target_discovery_id": dep_id,
+                        "correction_id": corr_id,
+                        "reason": f"Ancestor {discovery_id} revoked: {reason.strip()[:200]}",
+                    },
+                })
+                already_flagged.add((dep_id, corr_id))
 
         state = rebuild_state_from_events(self._events)
         self._incumbents = state["active_leaderboard"]

@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/coverage-audit.schema.json",
+  "title": "Race to Zero ML & Classical Coverage Audit (rtz-coverage-audit-v1)",
+  "description": "Coverage audit matrix across 10 representative model families and 5 execution phases, external benchmark references (guide only — zero imported code/weights/datasets), and 360-family orientation gaps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "baseline",
+    "phases",
+    "model_family_matrix",
+    "external_references",
+    "orientation_gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-coverage-audit-v1"
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline_commit",
+        "eng_commit",
+        "site_commit",
+        "draft_families",
+        "cases",
+        "ml_families",
+        "ml_cases",
+        "backward_contracts",
+        "previous_backward_contracts",
+        "reconciliation_note"
+      ],
+      "properties": {
+        "baseline_commit": {
+          "type": "string"
+        },
+        "eng_commit": {
+          "type": "string"
+        },
+        "site_commit": {
+          "type": "string"
+        },
+        "draft_families": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ml_families": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ml_cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backward_contracts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "previous_backward_contracts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reconciliation_note": {
+          "type": "string"
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "forward",
+          "backward",
+          "inference",
+          "state_update",
+          "distributed"
+        ]
+      }
+    },
+    "model_family_matrix": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/model_family_row"
+      }
+    },
+    "external_references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/external_ref"
+      }
+    },
+    "orientation_gaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "target_orientation_total",
+        "areas"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "const": "orientation_only_no_quotas"
+        },
+        "target_orientation_total": {
+          "type": "integer",
+          "const": 360
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "area",
+              "orientation_count",
+              "current_existing_or_proposed",
+              "note"
+            ],
+            "properties": {
+              "area": {
+                "type": "string"
+              },
+              "orientation_count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "current_existing_or_proposed": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "phase_cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "linked_ids",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "covered",
+            "partial",
+            "missing",
+            "inapplicable"
+          ]
+        },
+        "linked_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "model_family_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_family",
+        "phases"
+      ],
+      "properties": {
+        "model_family": {
+          "type": "string"
+        },
+        "phases": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "forward",
+            "backward",
+            "inference",
+            "state_update",
+            "distributed"
+          ],
+          "properties": {
+            "forward": {
+              "$ref": "#/$defs/phase_cell"
+            },
+            "backward": {
+              "$ref": "#/$defs/phase_cell"
+            },
+            "inference": {
+              "$ref": "#/$defs/phase_cell"
+            },
+            "state_update": {
+              "$ref": "#/$defs/phase_cell"
+            },
+            "distributed": {
+              "$ref": "#/$defs/phase_cell"
+            }
+          }
+        }
+      }
+    },
+    "external_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "version_or_edition",
+        "license",
+        "usage_boundary",
+        "imported_assets"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "version_or_edition": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "usage_boundary": {
+          "type": "string"
+        },
+        "imported_assets": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    }
+  }
+}

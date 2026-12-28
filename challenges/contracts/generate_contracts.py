@@ -33,8 +33,8 @@ from challenges.registry.validator import (
 
 OUTPUT_PATH = Path(__file__).resolve().parent / "races.json"
 
-# Exact 35 training/gradient families audited against checkers/bean/sbean.py:
-# TRAINING_RACES_REQUIRING_BWD and challenges/registry/problems.json.
+# Exact training/gradient families audited against challenges/registry/problems.json
+# (originally 35 from sbean.py; expanded to 36 after D05 student-derivative reconciliation).
 TRAINING_BACKWARD_RATIONALE: dict[str, tuple[list[str], str]] = {
     "A01": (
         ["dQ", "dK", "dV"],
@@ -87,6 +87,10 @@ TRAINING_BACKWARD_RATIONALE: dict[str, tuple[list[str], str]] = {
     "D04": (
         ["dEmbedA", "dEmbedB"],
         "Symmetric contrastive loss requires both embedding gradients at fixed temperature.",
+    ),
+    "D05": (
+        ["dStudent_logits"],
+        "Distillation KL divergence explicitly requires student derivatives alongside temperature-scaled divergence.",
     ),
     "D07": (
         ["dProbs"],
@@ -178,12 +182,20 @@ TRAINING_BACKWARD_RATIONALE: dict[str, tuple[list[str], str]] = {
     ),
 }
 
+FORWARD_DIRECTIONAL_DERIVATIVE_RATIONALE: dict[str, str] = {
+    "K07": (
+        "Forward directional derivative (Hessian-vector product, HVP) of the regularised "
+        "logistic objective — requires_backward stays false; distinct from full logistic/softmax "
+        "fitting (ML06) and from training backward DAGs."
+    ),
+}
+
 # Families whose registry descriptions warrant explicit review notes (not silently changed)
 REVIEW_NOTES: dict[str, str] = {
-    "B01": "Title says 'Batch normalisation training', but required_result specifies normalised outputs and running buffers without explicit dX/dScale/dBias. Not in sbean.py TRAINING_RACES_REQUIRING_BWD; clarify before activation.",
+    "B01": "Title says 'Batch normalisation training', but required_result specifies normalised outputs and running buffers without explicit dX/dScale/dBias. Not in TRAINING_BACKWARD_RATIONALE; clarify before activation.",
     "D03": "CTC alignment specifies forward/reverse alignment tables returning loss and posteriors; confirm whether input logits gradient is also required before activation.",
     "V04": "Sampled dense matrix product references a 'sparse training pattern' but required_result describes forward dot-product values only; verify whether backward dX/dY is required before activation.",
-    "K07": "Logistic regression curvature specifies a Hessian-vector product (directional derivative of regularised gradient), not a training backward DAG.",
+    "K07": FORWARD_DIRECTIONAL_DERIVATIVE_RATIONALE["K07"],
     "E08": "proposed_work_unit is null in problems.json; timing-only until a non-trivial work metric is approved.",
     "M01": "proposed_work_unit is null in problems.json; timing-only until a modelled block-transfer metric is approved.",
 }

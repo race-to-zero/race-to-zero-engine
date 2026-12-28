@@ -855,7 +855,11 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(len(dev["agents"]["roster"]), 3)
 
         # Wave Y checks: authoritative contracts, compact task_index, optimiser_discovery, performance_evidence.
-        self.assertEqual(sum(1 for f in prod["families"] if f["contract"]["requires_backward"]), 35)
+        from challenges.contracts import training_races_requiring_backward
+        self.assertEqual(
+            sum(1 for f in prod["families"] if f["contract"]["requires_backward"]),
+            len(training_races_requiring_backward()),
+        )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
         self.assertEqual(len(prod["task_index"]["tasks"]), 144)

@@ -46,6 +46,14 @@ _FORBIDDEN_BIND_SUBSTRINGS: tuple[str, ...] = (
     "/.aws",
     "/.config/gh",
 )
+_TRUSTED_HOME_TOOLCHAIN_RE = re.compile(
+    r"^/home/[^/]+/(?:\.elan/toolchains/[^/]+|\.cache/rtz-bean-lean/[^/]+)(?:/.*)?$"
+)
+
+
+def is_production_isolation_required() -> bool:
+    """Return True when `RTZ_PRODUCTION_ISOLATION=1` mandates hard sandbox + cgroups v2."""
+    return os.environ.get("RTZ_PRODUCTION_ISOLATION") == "1"
 
 
 @dataclass(frozen=True)
@@ -73,19 +81,57 @@ def _validate_relative_work_path(rel_path: str) -> str:
     return "/".join(parts)
 
 
+def _check_forbidden_bind_path(path: str, label: str) -> None:
+    for pref in _FORBIDDEN_BIND_PREFIXES:
+        if path == pref or path.startswith(pref + "/"):
+            raise ValueError(f"Forbidden sensitive bind path rejected ({label}): {path!r}.")
+    for sub in _FORBIDDEN_BIND_SUBSTRINGS:
+        if sub in path:
+            raise ValueError(f"Forbidden sensitive bind path segment rejected ({label}): {path!r}.")
+
+
 def _validate_extra_ro_bind(raw_path: str) -> str:
     if not isinstance(raw_path, str) or not raw_path.startswith("/"):
         raise ValueError(f"extra_ro_binds entry must be an absolute path: {raw_path!r}.")
     if "\x00" in raw_path:
         raise ValueError("NUL byte rejected in extra_ro_binds.")
     norm = os.path.normpath(raw_path)
-    for pref in _FORBIDDEN_BIND_PREFIXES:
-        if norm == pref or norm.startswith(pref + "/"):
-            raise ValueError(f"Forbidden sensitive bind path rejected: {norm!r}.")
-    for sub in _FORBIDDEN_BIND_SUBSTRINGS:
-        if sub in norm:
-            raise ValueError(f"Forbidden sensitive bind path segment rejected: {norm!r}.")
-    return norm
+    _check_forbidden_bind_path(norm, "normalized")
+    real = os.path.realpath(raw_path)
+    _check_forbidden_bind_path(real, "realpath")
+    return real
+
+
+def _validate_trusted_toolchain_bind(raw_src: str, raw_dst: str) -> tuple[str, str]:
+    """Validate an internal read-only toolchain mount mapped strictly under `/opt/`."""
+    if not isinstance(raw_src, str) or not raw_src.startswith("/") or "\x00" in raw_src:
+        raise ValueError(f"trusted_toolchain_binds source must be an absolute path: {raw_src!r}.")
+    if not isinstance(raw_dst, str) or not raw_dst.startswith("/opt/") or "\x00" in raw_dst:
+        raise ValueError(f"trusted_toolchain_binds target must live under /opt/: {raw_dst!r}.")
+    dst_norm = os.path.normpath(raw_dst)
+    if not dst_norm.startswith("/opt/") or dst_norm == "/opt":
+        raise ValueError(f"trusted_toolchain_binds target escaped /opt/: {raw_dst!r}.")
+
+    norm_src = os.path.normpath(raw_src)
+    real_src = os.path.realpath(raw_src)
+    if not os.path.exists(real_src):
+        raise ValueError(f"trusted_toolchain_binds source does not exist: {real_src!r}.")
+    for candidate in (norm_src, real_src):
+        if candidate == "/":
+            raise ValueError("Mounting '/' as a toolchain bind is forbidden.")
+        for sub in _FORBIDDEN_BIND_SUBSTRINGS:
+            if sub in candidate:
+                raise ValueError(f"Forbidden sensitive segment in toolchain bind: {candidate!r}.")
+        for pref in ("/root", "/etc/shadow", "/etc/gshadow", "/var/run", "/run/docker.sock"):
+            if candidate == pref or candidate.startswith(pref + "/"):
+                raise ValueError(f"Forbidden sensitive prefix in toolchain bind: {candidate!r}.")
+        if candidate == "/home" or candidate.startswith("/home/"):
+            if not _TRUSTED_HOME_TOOLCHAIN_RE.match(candidate):
+                raise ValueError(
+                    f"Home-directory toolchain bind outside narrow .elan/toolchains or "
+                    f".cache/rtz-bean-lean rejected: {candidate!r}."
+                )
+    return real_src, dst_norm
 
 
 def _probe_bwrap(bwrap_bin: str | None) -> bool:
@@ -174,6 +220,7 @@ def build_sandbox_command(
     memory_max_mb: int = 512,
     tasks_max: int = 32,
     extra_ro_binds: Sequence[str] = (),
+    trusted_toolchain_binds: Sequence[tuple[str, str]] = (),
     extra_env: Mapping[str, str] | None = None,
 ) -> list[str]:
     """Construct the exact `systemd-run` + `bwrap` argv without executing it."""
@@ -212,6 +259,10 @@ def build_sandbox_command(
         safe_bind = _validate_extra_ro_bind(raw_bind)
         argv.extend(["--ro-bind", safe_bind, safe_bind])
 
+    for raw_src, raw_dst in trusted_toolchain_binds:
+        safe_src, safe_dst = _validate_trusted_toolchain_bind(raw_src, raw_dst)
+        argv.extend(["--ro-bind", safe_src, safe_dst])
+
     if extra_env:
         for k, v in sorted(extra_env.items()):
             if _FORBIDDEN_ENV_RE.search(str(k)):
@@ -244,11 +295,18 @@ def run_isolated_cpu_command(
     tasks_max: int = 32,
     fsize_mb: int = 64,
     require_hard_isolation: bool = True,
+    require_cgroup_limits: bool | None = None,
     extra_ro_binds: Sequence[str] = (),
+    trusted_toolchain_binds: Sequence[tuple[str, str]] = (),
     extra_env: Mapping[str, str] | None = None,
 ) -> SandboxResult:
     """Execute a CPU command inside a disposable isolated sandbox (fails closed!)."""
     caps = probe_sandbox_capabilities()
+    eff_require_cgroup = (
+        is_production_isolation_required()
+        if require_cgroup_limits is None
+        else bool(require_cgroup_limits)
+    )
 
     if require_hard_isolation and not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
         return SandboxResult(
@@ -270,8 +328,26 @@ def run_isolated_cpu_command(
             ),
         )
 
+    if eff_require_cgroup and not caps["hard_cgroup_limits"]:
+        return SandboxResult(
+            status="unavailable",
+            executed=False,
+            returncode=None,
+            stdout="",
+            stderr="",
+            command=tuple(cmd),
+            isolation_used={
+                "bwrap": bool(caps["bwrap"]),
+                "systemd_run_cgroup_v2": False,
+                "rlimit_cpu": False,
+                "rlimit_fsize": False,
+            },
+            reason="cgroup_v2_limits_unavailable: systemd-run --user cgroups v2 is required but unavailable.",
+        )
+
     try:
         validated_binds = [_validate_extra_ro_bind(b) for b in extra_ro_binds]
+        validated_tc_binds = [_validate_trusted_toolchain_bind(s, d) for s, d in trusted_toolchain_binds]
         validated_files: list[tuple[str, bytes]] = []
         if workdir_files:
             for rel, content in workdir_files.items():
@@ -319,6 +395,7 @@ def run_isolated_cpu_command(
                 memory_max_mb=memory_max_mb,
                 tasks_max=tasks_max,
                 extra_ro_binds=validated_binds,
+                trusted_toolchain_binds=validated_tc_binds,
                 extra_env=extra_env,
             )
             child_cwd: Path | None = None

@@ -215,6 +215,60 @@
           }
         }
       }
+    },
+    "expansion_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "catalogue_file",
+        "catalogue_sha256",
+        "total_proposal_ids",
+        "unique_canonical_count",
+        "duplicate_count",
+        "backward_contracts",
+        "counts",
+        "pilots"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "rtz-expansion-summary-v1"
+        },
+        "catalogue_file": {
+          "type": "string",
+          "const": "expansion-catalogue.json"
+        },
+        "catalogue_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "total_proposal_ids": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unique_canonical_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "duplicate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backward_contracts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object"
+        },
+        "pilots": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
     }
   },
   "$defs": {

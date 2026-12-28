@@ -152,29 +152,52 @@ def compute_live_maturity(
     pkg_dir: Path,
     *,
     has_spec: bool,
+    recorded_checks: dict[str, Any] | None = None,
     activation_status: str = "draft",
     independently_reproduced: bool = False,
 ) -> tuple[int, str]:
-    """Compute honest maturity level 0..5 strictly from verified on-disk files."""
+    """Compute evidence-backed maturity level 0..5.
+
+    File presence of ``.sbean`` / ``.lean`` alone never promotes a family past
+    Level 1 (SPECIFIED). Levels 2..5 require explicit recorded check evidence
+    (either passed via ``recorded_checks`` or loaded from ``evidence_record.json``).
+    Level 4 has NO circular requirement that ``activation_status == "open"``.
+    """
     if not has_spec and not (pkg_dir / "challenge.toml").is_file():
         return (0, MATURITY_LEVELS[0])
+
+    checks: dict[str, Any] = {}
+    if recorded_checks is not None:
+        checks = dict(recorded_checks)
+    else:
+        ev_path = pkg_dir / "evidence_record.json"
+        if ev_path.is_file():
+            try:
+                loaded = load_json_strict(ev_path)
+                if isinstance(loaded, dict):
+                    raw_checks = loaded.get("recorded_checks", loaded)
+                    if isinstance(raw_checks, dict):
+                        checks = raw_checks
+            except Exception:
+                checks = {}
+
     level = 1  # SPECIFIED
-    ref_sbean = pkg_dir / "reference.sbean"
-    base_sbean = pkg_dir / "baseline.sbean"
-    if ref_sbean.is_file() and base_sbean.is_file() and ref_sbean.stat().st_size > 0 and base_sbean.stat().st_size > 0:
+    if (
+        checks.get("reference_executed_ok") is True
+        and checks.get("baseline_executed_ok") is True
+    ):
         level = 2  # EXECUTABLE
-        contract_lean = pkg_dir / "contract.lean"
-        checker_lean = pkg_dir / "checker.lean"
         if (
-            contract_lean.is_file()
-            and checker_lean.is_file()
-            and contract_lean.stat().st_size > 0
-            and checker_lean.stat().st_size > 0
+            checks.get("proof_replayed_ok") is True
+            and checks.get("axioms_clean") is True
         ):
             level = 3  # FORMALISED
-            if activation_status in ("open", "timing_only"):
-                level = 4  # COMPETITION_READY
-                if independently_reproduced:
+            if checks.get("independent_readiness_reviewed") is True:
+                level = 4  # COMPETITION_READY (independent of activation_status!)
+                if (
+                    independently_reproduced
+                    or checks.get("reproduction_receipts_verified") is True
+                ):
                     level = 5  # INDEPENDENTLY_REPRODUCED
     return (level, MATURITY_LEVELS[level])
 

@@ -382,6 +382,66 @@ class TestAutonomousPipelineEndToEnd(unittest.TestCase):
             with self.assertRaises(PipelineDisabledError):
                 pipe.submit(contributor_id="carol", race_id="N03", payload={"order": [0]}, cost_claim=12)
 
+    def test_transitive_revocation_chain_diamond_and_cycle_safety(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="rtz_rev_bfs_") as td:
+            root = Path(td)
+            pipe = AutonomousPipeline(root_dir=root, simulation_mode=True)
+
+            # Build A -> B -> C -> D plus diamond edge (D also has sibling E via B), and an unrelated root U.
+            def _accept(contrib: str, payload: dict, cost: int, parent: str | None = None) -> str:
+                sub = pipe.submit(
+                    contributor_id=contrib,
+                    race_id="M03",
+                    payload=payload,
+                    cost_claim=cost,
+                    parent_discovery_id=parent,
+                )
+                self.assertTrue(sub["accepted"])
+                job = pipe.claim_next_job("verifier-1")
+                assert job is not None
+                rec = pipe.record_verifier_receipt(
+                    job.job_id,
+                    "verifier-1",
+                    {
+                        "proof_verified": True,
+                        "formal_replay_digest": job.canonical_sha256,
+                        "cost": cost,
+                        "llm_judgement_used": False,
+                    },
+                )
+                self.assertTrue(rec["accepted"])
+                return sub["discovery_id"]
+
+            d_u = _accept("unrel", {"node": "U"}, 75, None)
+            d_a = _accept("a", {"node": "A"}, 70, None)
+            d_b = _accept("b", {"node": "B"}, 60, d_a)
+            d_c = _accept("c", {"node": "C"}, 50, d_b)
+            d_d = _accept("d", {"node": "D"}, 40, d_c)
+            d_e = _accept("e", {"node": "E"}, 45, d_b)
+            self.assertTrue(pipe.reconcile_and_publish_batch()["commit"]["committed"])
+            self.assertEqual(pipe.incumbents["M03:v1"]["discovery_id"], d_d)
+
+            # Inject a synthetic cyclic parent edge A -> D to prove BFS terminates cleanly.
+            for ev in pipe._events:
+                if ev.get("event_type") == "discovery" and ev.get("discovery_id") == d_a:
+                    ev["payload"]["parent_discovery_id"] = d_d
+
+            state = pipe.revoke_discovery(d_a, reason="Root proof bug", recheck_descendants=True)
+            self.assertIn(d_a, state["revoked_discoveries"])
+            for dep in (d_b, d_c, d_d, d_e):
+                self.assertIn(dep, state["suspended_discoveries"])
+                self.assertNotIn(dep, state["active_discoveries"])
+            # Unrelated discovery U remains active and becomes the active incumbent.
+            self.assertIn(d_u, state["active_discoveries"])
+            self.assertEqual(pipe.incumbents["M03:v1"]["discovery_id"], d_u)
+            self.assertEqual(pipe.incumbents["M03:v1"]["cost"], 75)
+
+            # Calling revoke_discovery again does not duplicate pending reverification events.
+            before_count = sum(1 for e in pipe.events if e.get("event_type") == "reverification_required")
+            pipe.revoke_discovery(d_a, reason="Duplicate revocation notice", recheck_descendants=True)
+            after_count = sum(1 for e in pipe.events if e.get("event_type") == "reverification_required")
+            self.assertEqual(before_count, after_count)
+
 
 if __name__ == "__main__":
     unittest.main()

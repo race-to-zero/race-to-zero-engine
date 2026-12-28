@@ -67,7 +67,7 @@ Enforced rules (pure-stdlib and via `bean_cbean.parse_cbean_text` when installed
 5. Every stage in `fwd_dag` and `bwd_dag` must have `kind == "gbean_v2"`, `extern_kind: null`, `extern_desc: {}`, `fallback_bean_spec: null`, `schedule_ir: null`, unique `stage_id`, and non-empty safe `gbean_v2_text` (no `oracles`, no `assumptions`, no `MegaExternNode`).
 6. Both `fwd_dag` and `bwd_dag` must be acyclic across dataflow and `explicit_edges`.
 7. Total stages across `fwd_dag` + `bwd_dag` must be `<= 16`.
-8. **Training-race backward obligation:** whenever `challenges.contracts.get_race_contract(race)["requires_backward"]` is `true` (35 catalogue families including `A01`, `M02`, `F01`, `C08`), `bwd_dag` must be present and non-empty.
+8. **Training-race backward obligation:** whenever `challenges.contracts.get_race_contract(race)["requires_backward"]` is `true` (36 catalogue families, derived dynamically from `challenges/contracts/races.json`, including `A01`, `D05`, `M02`, `F01`, `C08`), `bwd_dag` must be present and non-empty.
 
 ## Resource Bounds (`analyze_sbean_resources`)
 

@@ -402,3 +402,19 @@ This document captures the foundational engineering decisions for Race to Zero. 
   7. **Explicit expressibility gaps & locked gates:** record missing `.sbean`/Bean constructs honestly in [`docs/BEAN_REQUIREMENTS.md`](BEAN_REQUIREMENTS.md) (Priority 3: heaps, irregular graphs, word-crossing strings, comparator callbacks, exact rationals, bitstreams, BVH traversal, general convergence loops). Never invent proofs or weaken mathematics to fit Bean. All draft, release, and autonomy gates stay locked (`Stage 0` `HOLD`, `Stages 1–4` `BLOCK`, all `AUTONOMOUS_*_ENABLED = False`).
 - **Consequences:**
   - Classic algorithms become searchable and well-scoped while keeping official counts (`144` families, `0` open races), track definitions, and release gates rigorously honest.
+
+---
+
+## ADR-021: Unified 120-Proposal Expansion Map, Evidence-Backed Maturity & `D05`/`K07` Reconciliation
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Expanding beyond the frozen 144-family registry surfaced overlaps between the 42 classical proposals (`CL01–CL42`) and 78 ML expansion proposals (`ML01–ML78`), ambiguities over `D05` vs `K07` backward obligations, and the risk of treating file presence or open-race status as maturity proof.
+- **Decision:** Adopt a unified, evidence-backed expansion map (see [`docs/COVERAGE_AUDIT.md`](COVERAGE_AUDIT.md), companion to `challenges/expansion/coverage_audit.json`):
+  1. **Deduplicate `120` → `113` unique canonical proposals:** collapse the 7 exact cross-pool overlaps (`CL07↔ML15`, `CL08↔ML16`, `CL09↔ML17`, `CL10↔ML18`, `CL11↔ML19`, `CL12↔ML20`, `CL35↔ML21`) while preserving partial/related cross-references (`H04/CL34`, `N05/CL31`, `K02/ML22`, `D05/ML77`) without collapsing distinct objectives.
+  2. **Reconcile `D05` vs `K07` dynamically:** `D05` (*Distillation KL divergence*) requires `dStudent_logits` (**`requires_backward: true`**, moving the derived training-backward count from `35` to **`36`**), whereas `K07` (*Logistic regression curvature*) is a forward directional derivative / HVP (**`requires_backward: false`**, distinct from full fitting `ML06`). Derive counts from contracts, never hardcoded literals.
+  3. **Evidence-backed Maturity `0..5` without circularity:** derive maturity strictly from recorded passing checks (never file presence alone), and remove any circular open-race requirement from **Level 4** so a family can reach Level 4 while remaining `activation_status: draft`.
+  4. **Orientation-only breadth bands (`360` total):** treat the 360-family breakdown (`180` modern ML, `40` classical ML, `60` classical algorithms, `40` numerical/scientific, `20` graphics/rendering, `20` compression/data processing) strictly as orientation—never quotas or padding. Consulted external references (MLPerf Training/Inference, scikit-learn, NetworkX, Lu-Tong-Traore E-Means) are coverage guides only with zero imported code/weights/datasets.
+  5. **All new proposals remain locked:** `draft`, zero active races, `human_verified: 0`.
+- **Consequences:**
+  - Coverage reporting stays reproducible, deduplicated, and free of inflated counts or hidden backward omissions.

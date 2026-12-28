@@ -1774,6 +1774,8 @@ def verify_sbean_strict(
     lean_path: str | None = None,
     pins_path: Path | None = None,
     limits: Mapping[str, Any] | None = None,
+    require_hard_isolation: bool | None = None,
+    require_cgroup_limits: bool | None = None,
 ) -> dict[str, Any]:
     """Run pinned Bean strict_v1 verification in an isolated subprocess, failing closed.
 
@@ -1818,6 +1820,61 @@ def verify_sbean_strict(
             "lean_workspace_present": False,
             "reason": str(exc),
         }
+
+    from security import sandbox as rtz_sandbox
+
+    eff_isolation = (
+        rtz_sandbox.is_production_isolation_required()
+        if require_hard_isolation is None
+        else bool(require_hard_isolation)
+    )
+    eff_cgroup = (
+        rtz_sandbox.is_production_isolation_required()
+        if require_cgroup_limits is None
+        else bool(require_cgroup_limits)
+    )
+    if eff_isolation:
+        caps = rtz_sandbox.probe_sandbox_capabilities()
+        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+            return {
+                "status": "unavailable",
+                "verified": False,
+                "downgraded": False,
+                "strict_mode": strict_mode,
+                "proof_verified": False,
+                "compilation_is_proof": False,
+                "sbean_valid": validation.valid,
+                "sbean_kind": validation.kind,
+                "sbean_sha256": validation.sha256,
+                "bean_version": None,
+                "beanc_installed": False,
+                "observed_lean_version": None,
+                "pinned_lean_version": pinned_lean,
+                "lean_version_mismatch": False,
+                "lean_workspace_present": False,
+                "missing_preconditions": ["hard namespace/network/filesystem sandbox (bwrap)"],
+                "reason": "sandbox_unavailable: hard isolation (bwrap) required for strict Bean verification.",
+            }
+        if eff_cgroup and not caps["hard_cgroup_limits"]:
+            return {
+                "status": "unavailable",
+                "verified": False,
+                "downgraded": False,
+                "strict_mode": strict_mode,
+                "proof_verified": False,
+                "compilation_is_proof": False,
+                "sbean_valid": validation.valid,
+                "sbean_kind": validation.kind,
+                "sbean_sha256": validation.sha256,
+                "bean_version": None,
+                "beanc_installed": False,
+                "observed_lean_version": None,
+                "pinned_lean_version": pinned_lean,
+                "lean_version_mismatch": False,
+                "lean_workspace_present": False,
+                "missing_preconditions": ["cgroups v2 limits (systemd-run --user)"],
+                "reason": "cgroup_v2_limits_unavailable: systemd-run --user cgroups v2 required for strict Bean verification.",
+            }
 
     probe = probe_host_toolchain(
         beanc_path=beanc_path,
@@ -1869,40 +1926,57 @@ def verify_sbean_strict(
         }
 
     assert resolved_lean_dir is not None
-    with tempfile.TemporaryDirectory(prefix="rtz_sbean_strict_") as tmpdir:
-        req_path = Path(tmpdir) / "request.json"
-        req_path.write_text(
-            json.dumps(
-                {
-                    "kind": doc.header.kind,
-                    "body": doc.body,
-                    "sha256": doc.sha256,
-                    "timeout_s": int(timeout_s),
-                }
-            ),
-            encoding="utf-8",
-        )
-        env: dict[str, str] = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "HOME": os.environ.get("HOME", tmpdir),
-            "ELAN_HOME": os.environ.get("ELAN_HOME", str(Path.home() / ".elan")),
-            "ELAN_TOOLCHAIN": lean_toolchain,
-            "BEAN_LEAN_DIR": str(resolved_lean_dir),
-            "TMPDIR": tmpdir,
+    req_json = json.dumps(
+        {
+            "kind": doc.header.kind,
+            "body": doc.body,
+            "sha256": doc.sha256,
+            "timeout_s": int(timeout_s),
         }
-        try:
-            proc = subprocess.run(
-                [sys.executable, "-I", "-c", _ISOLATED_WORKER_CODE, str(req_path)],
-                cwd=tmpdir,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=max(1, int(timeout_s)),
-                check=False,
-                shell=False,
-                preexec_fn=_make_rlimit_preexec(int(timeout_s)) if os.name == "posix" else None,
-            )
-        except subprocess.TimeoutExpired:
+    )
+    if eff_isolation:
+        tc_dir_name = lean_toolchain.replace("/", "--").replace(":", "---")
+        elan_tc_dir = (Path(os.environ.get("ELAN_HOME", str(Path.home() / ".elan"))) / "toolchains" / tc_dir_name).resolve()
+        sb = rtz_sandbox.run_isolated_cpu_command(
+            [sys.executable, "-I", "-c", _ISOLATED_WORKER_CODE, "/work/request.json"],
+            workdir_files={"request.json": req_json},
+            timeout_seconds=max(1, int(timeout_s)),
+            cpu_seconds=max(1, int(timeout_s)),
+            memory_max_mb=1024,
+            tasks_max=32,
+            fsize_mb=64,
+            require_hard_isolation=True,
+            require_cgroup_limits=eff_cgroup,
+            trusted_toolchain_binds=(
+                (str(elan_tc_dir), "/opt/rtz-lean"),
+                (str(resolved_lean_dir.resolve()), "/opt/rtz-bean-lean"),
+            ),
+            extra_env={
+                "ELAN_TOOLCHAIN": lean_toolchain,
+                "BEAN_LEAN_DIR": "/opt/rtz-bean-lean",
+                "TMPDIR": "/tmp",
+            },
+        )
+        if sb.status == "unavailable":
+            return {
+                "status": "unavailable",
+                "verified": False,
+                "downgraded": False,
+                "strict_mode": strict_mode,
+                "proof_verified": False,
+                "compilation_is_proof": False,
+                "sbean_valid": True,
+                "sbean_kind": validation.kind,
+                "sbean_sha256": validation.sha256,
+                "bean_version": probe["bean_version"],
+                "beanc_installed": True,
+                "observed_lean_version": lean_toolchain,
+                "pinned_lean_version": pinned_lean,
+                "lean_version_mismatch": False,
+                "lean_workspace_present": True,
+                "reason": f"sandbox_unavailable: {sb.reason}",
+            }
+        if sb.status == "timeout":
             return {
                 "status": "failed",
                 "verified": False,
@@ -1921,35 +1995,84 @@ def verify_sbean_strict(
                 "lean_workspace_present": True,
                 "reason": f"Isolated strict Bean verification timed out after {timeout_s}s",
             }
-        except OSError as exc:
-            return {
-                "status": "failed",
-                "verified": False,
-                "downgraded": False,
-                "strict_mode": strict_mode,
-                "proof_verified": False,
-                "compilation_is_proof": False,
-                "sbean_valid": True,
-                "sbean_kind": validation.kind,
-                "sbean_sha256": validation.sha256,
-                "bean_version": probe["bean_version"],
-                "beanc_installed": True,
-                "observed_lean_version": lean_toolchain,
-                "pinned_lean_version": pinned_lean,
-                "lean_version_mismatch": False,
-                "lean_workspace_present": True,
-                "reason": f"Failed to spawn isolated verifier: {exc}",
+        proc_returncode = sb.returncode if sb.returncode is not None else 1
+        proc_stdout = sb.stdout
+        proc_stderr = sb.stderr
+    else:
+        with tempfile.TemporaryDirectory(prefix="rtz_sbean_strict_") as tmpdir:
+            req_path = Path(tmpdir) / "request.json"
+            req_path.write_text(req_json, encoding="utf-8")
+            env: dict[str, str] = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": os.environ.get("HOME", tmpdir),
+                "ELAN_HOME": os.environ.get("ELAN_HOME", str(Path.home() / ".elan")),
+                "ELAN_TOOLCHAIN": lean_toolchain,
+                "BEAN_LEAN_DIR": str(resolved_lean_dir),
+                "TMPDIR": tmpdir,
             }
+            try:
+                proc = subprocess.run(
+                    [sys.executable, "-I", "-c", _ISOLATED_WORKER_CODE, str(req_path)],
+                    cwd=tmpdir,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=max(1, int(timeout_s)),
+                    check=False,
+                    shell=False,
+                    preexec_fn=_make_rlimit_preexec(int(timeout_s)) if os.name == "posix" else None,
+                )
+            except subprocess.TimeoutExpired:
+                return {
+                    "status": "failed",
+                    "verified": False,
+                    "downgraded": False,
+                    "strict_mode": strict_mode,
+                    "proof_verified": False,
+                    "compilation_is_proof": False,
+                    "sbean_valid": True,
+                    "sbean_kind": validation.kind,
+                    "sbean_sha256": validation.sha256,
+                    "bean_version": probe["bean_version"],
+                    "beanc_installed": True,
+                    "observed_lean_version": lean_toolchain,
+                    "pinned_lean_version": pinned_lean,
+                    "lean_version_mismatch": False,
+                    "lean_workspace_present": True,
+                    "reason": f"Isolated strict Bean verification timed out after {timeout_s}s",
+                }
+            except OSError as exc:
+                return {
+                    "status": "failed",
+                    "verified": False,
+                    "downgraded": False,
+                    "strict_mode": strict_mode,
+                    "proof_verified": False,
+                    "compilation_is_proof": False,
+                    "sbean_valid": True,
+                    "sbean_kind": validation.kind,
+                    "sbean_sha256": validation.sha256,
+                    "bean_version": probe["bean_version"],
+                    "beanc_installed": True,
+                    "observed_lean_version": lean_toolchain,
+                    "pinned_lean_version": pinned_lean,
+                    "lean_version_mismatch": False,
+                    "lean_workspace_present": True,
+                    "reason": f"Failed to spawn isolated verifier: {exc}",
+                }
+            proc_returncode = proc.returncode
+            proc_stdout = proc.stdout
+            proc_stderr = proc.stderr
 
     try:
-        worker_out = json.loads(proc.stdout.strip() or "{}")
+        worker_out = json.loads(proc_stdout.strip() or "{}")
     except json.JSONDecodeError:
         worker_out = {}
 
     axioms = list(worker_out.get("axioms", ()))
     digest_ok = worker_out.get("sbean_sha256") == doc.sha256
     axioms_ok = set(axioms).issubset(ALLOWED_STRICT_AXIOMS) and ("sorryAx" not in axioms)
-    verified = proc.returncode == 0 and worker_out.get("ok") is True and digest_ok and axioms_ok
+    verified = proc_returncode == 0 and worker_out.get("ok") is True and digest_ok and axioms_ok
 
     return {
         "status": "verified" if verified else "failed",
@@ -1975,7 +2098,7 @@ def verify_sbean_strict(
             f"Isolated {strict_mode} translation validation succeeded for {doc.sha256} "
             "(independent task-contract Lean proof still required for a record)"
             if verified
-            else str(worker_out.get("error") or proc.stderr.strip() or f"exit {proc.returncode}")
+            else str(worker_out.get("error") or proc_stderr.strip() or f"exit {proc_returncode}")
         ),
     }
 

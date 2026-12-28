@@ -16,8 +16,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import bench  # noqa: E402
+from checkers import replay  # noqa: E402
+from checkers.bean import sbean  # noqa: E402
 from pipeline import boundaries, engine, flags, network  # noqa: E402
 from security import sandbox  # noqa: E402
+from worker import session as worker_session  # noqa: E402
 
 
 class TestSandboxAlwaysOn(unittest.TestCase):
@@ -97,6 +100,105 @@ class TestSandboxAlwaysOn(unittest.TestCase):
         )
         self.assertEqual(res.status, "rejected")
         self.assertFalse(res.executed)
+
+    def test_symlink_escape_and_toolchain_bind_guards(self) -> None:
+        """L-09: symlinks escaping into forbidden prefixes must be rejected."""
+        with tempfile.TemporaryDirectory() as td:
+            link_home = pathlib.Path(td) / "escape_home"
+            link_home.symlink_to("/home")
+            with self.assertRaises(ValueError):
+                sandbox._validate_extra_ro_bind(str(link_home))
+            with self.assertRaises(ValueError):
+                sandbox.build_sandbox_command(
+                    ["/usr/bin/true"], workdir=pathlib.Path(td), extra_ro_binds=[str(link_home)]
+                )
+            # Trusted toolchain mounts must reject /home root, non-/opt target, and sensitive subdirs.
+            for bad_src, bad_dst in (
+                ("/home", "/opt/bad"),
+                (str(pathlib.Path.home()), "/opt/bad"),
+                (str(link_home), "/opt/bad"),
+                ("/usr", "/etc/shadow"),
+                ("/usr", "/opt/../usr"),
+            ):
+                with self.assertRaises(ValueError):
+                    sandbox._validate_trusted_toolchain_bind(bad_src, bad_dst)
+
+    def test_fail_closed_when_cgroup_v2_unavailable_and_required(self) -> None:
+        """L-09: require_cgroup_limits=True and RTZ_PRODUCTION_ISOLATION=1 must fail closed."""
+        no_cg_caps = {
+            "bwrap": True,
+            "bwrap_path": "/usr/bin/bwrap",
+            "unshare": True,
+            "unshare_path": "/usr/bin/unshare",
+            "systemd_run_cgroup_v2": False,
+            "systemd_run_path": None,
+            "rlimit_cpu": True,
+            "rlimit_fsize": True,
+            "hard_network_isolation": True,
+            "hard_fs_isolation": True,
+            "hard_cgroup_limits": False,
+        }
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_cg_caps):
+            r1 = sandbox.run_isolated_cpu_command(
+                ["/usr/bin/python3", "-c", "raise RuntimeError('must not execute')"],
+                require_hard_isolation=True,
+                require_cgroup_limits=True,
+            )
+        self.assertEqual(r1.status, "unavailable")
+        self.assertFalse(r1.executed)
+        self.assertIn("cgroup_v2_limits_unavailable", r1.reason or "")
+
+        with mock.patch.dict(os.environ, {"RTZ_PRODUCTION_ISOLATION": "1"}):
+            self.assertTrue(sandbox.is_production_isolation_required())
+            with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_cg_caps):
+                r2 = sandbox.run_isolated_cpu_command(
+                    ["/usr/bin/python3", "-c", "raise RuntimeError('must not execute')"],
+                    require_hard_isolation=True,
+                )
+        self.assertEqual(r2.status, "unavailable")
+        self.assertFalse(r2.executed)
+        self.assertIn("cgroup_v2_limits_unavailable", r2.reason or "")
+
+    def test_entry_points_fail_closed_when_sandbox_unavailable(self) -> None:
+        """P0.3: replay, verify_sbean_strict, and worker.session fail closed without sandbox."""
+        no_caps = {
+            "bwrap": False,
+            "bwrap_path": None,
+            "unshare": False,
+            "unshare_path": None,
+            "systemd_run_cgroup_v2": False,
+            "systemd_run_path": None,
+            "rlimit_cpu": True,
+            "rlimit_fsize": True,
+            "hard_network_isolation": False,
+            "hard_fs_isolation": False,
+            "hard_cgroup_limits": False,
+        }
+        n03_payload = b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[0,2,6,3,4,7,1,5]}}'
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_caps):
+            rec = replay.verify_payload_bytes(n03_payload, require_hard_isolation=True)
+        self.assertFalse(rec["accepted"])
+        self.assertIn("sandbox_unavailable", rec["error"] or "")
+
+        minimal_sbean = (
+            "#@sbean version=1\n#@kind bean\n#@race M03\n#@spec_version 1\n#@parent none\n"
+            "bean f(x: i32[1, 1]) -> (y: i32[1, 1]) { y[0, 0] := x[0, 0] }\n"
+        )
+        with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_caps):
+            sb_res = sbean.verify_sbean_strict(minimal_sbean, require_hard_isolation=True)
+        self.assertEqual(sb_res["status"], "unavailable")
+        self.assertFalse(sb_res["verified"])
+        self.assertIn("sandbox_unavailable", sb_res["reason"])
+
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(sandbox, "probe_sandbox_capabilities", return_value=no_caps):
+                w_res = worker_session.run_verify_session(
+                    state_dir=td,
+                    production_isolation=True,
+                )
+        self.assertEqual(w_res["status"], "sandbox_unavailable")
+        self.assertIn("hard_cgroup_limits", w_res["missing_isolation"])
+        self.assertIn("hard_network_isolation", w_res["missing_isolation"])
 
     def test_entry_point_control_audit(self) -> None:
         """Audit pipeline, flags, boundaries, bench, and network entry-point controls."""
@@ -203,6 +305,18 @@ class TestSandboxLiveIsolation(unittest.TestCase):
         self.assertEqual(res.status, "timeout")
         self.assertTrue(res.executed)
         self.assertIn("timed out", (res.reason or "").lower())
+
+    def test_live_sandboxed_lean_replay_n03(self) -> None:
+        self._require_bwrap()
+        n03_payload = b'{"race_id":"demo-spmv","spec_version":1,"plan":{"order":[0,2,6,3,4,7,1,5]}}'
+        rec = replay.verify_payload_bytes(
+            n03_payload,
+            require_hard_isolation=True,
+            require_cgroup_limits=bool(self.caps["hard_cgroup_limits"]),
+        )
+        self.assertTrue(rec["accepted"], msg=f"receipt={rec}")
+        self.assertEqual(rec["cost"], 12)
+        self.assertEqual(rec["theorem"], "RaceToZero.N03.checkN03_full_sound")
 
 
 if __name__ == "__main__":

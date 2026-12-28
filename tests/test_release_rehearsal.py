@@ -16,6 +16,7 @@ from security.release_rehearsal import (
     _build_baseline_fixture,
     main as rehearsal_main,
     run_all_rehearsals,
+    run_detached_release_lifecycle_demo,
 )
 
 
@@ -58,6 +59,24 @@ class TestReleaseRehearsal(unittest.TestCase):
             {"pr_author_self", "dispatcher_self", "bot_account", "ai_agent_login", "unauthorised_user"},
         )
         self.assertTrue(all(v == "BLOCKED" for v in variants.values()))
+
+    def test_detached_release_lifecycle_demo(self) -> None:
+        res = run_detached_release_lifecycle_demo()
+        self.assertEqual(res["banner"], REHEARSAL_BANNER)
+        self.assertTrue(res["all_ok"], res)
+        self.assertTrue(res["slsa_statement_verified"])
+        self.assertEqual(res["clean_decision"], "PASS")
+        self.assertTrue(res["deployed_tar_matches_attested"])
+        self.assertEqual(
+            res["negative_checks"],
+            {
+                "mismatched_revision": "BLOCKED",
+                "untrusted_workflow_slsa": "BLOCKED",
+                "revoked_reviewer": "BLOCKED",
+                "missing_mandatory_check": "BLOCKED",
+                "tampered_tar_1byte": "BLOCKED",
+            },
+        )
 
     def test_cli_json_exits_zero(self) -> None:
         buf = io.StringIO()

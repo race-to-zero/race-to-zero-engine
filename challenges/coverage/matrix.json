@@ -1,7 +1,7 @@
 {
   "schema_version": "rtz-challenge-coverage-v1",
   "source_registry_sha256": "45ba1a5e02ea44bf2b11c56e3b209f38b90d811ed308ddbab3b1c9254fae1e6d",
-  "source_contracts_sha256": "60e03229eafa174a2b1f897422c0c449359039ab353066b101a5f2804510cc1b",
+  "source_contracts_sha256": "97f580988d0cbea96a8d673285482a61d7e336198c4e7f0a462bd3829181acd0",
   "family_count": 144,
   "total_case_count": 433,
   "maturity_rubric": {
@@ -54,8 +54,8 @@
       "upstream_cubeans_exists": 3,
       "reference_sbean_exists": 1,
       "baseline_exists": 1,
-      "requires_backward": 35,
-      "backward_supported": 109,
+      "requires_backward": 36,
+      "backward_supported": 108,
       "contract_formalisable": 19,
       "cost_independently_verifiable": 3
     }
@@ -811,8 +811,8 @@
       "upstream_cubeans_exists": false,
       "reference_sbean_exists": false,
       "baseline_exists": false,
-      "requires_backward": false,
-      "backward_supported": true,
+      "requires_backward": true,
+      "backward_supported": false,
       "contract_formalisable": false,
       "cost_independently_verifiable": false,
       "missing_primitives": [
@@ -820,6 +820,7 @@
         "bean_expressibility_audit_pending",
         "reference.sbean",
         "baseline.sbean",
+        "verified_backward_contract",
         "independent_lean_cost_checker"
       ],
       "maturity_level": 0,

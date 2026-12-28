@@ -294,6 +294,8 @@ class VerificationOperator:
     status: str = "active"  # "active" | "revoked"
     revoked_at_utc: str | None = None
     revocation_reason: str | None = None
+    ml_dsa_65_public_key_pem: str | None = None
+    ml_dsa_65_key_id: str | None = None
 
     def __post_init__(self) -> None:
         if not _ID_RE.match(self.operator_id) or not _ID_RE.match(self.org_id) or not _ID_RE.match(self.key_id):
@@ -302,6 +304,17 @@ class VerificationOperator:
         if self.role not in ("independent_verification_worker", "approved_gpu_operator"):
             raise NetworkSecurityError(f"Invalid operator role: {self.role!r}.")
         t_signing.assert_no_private_key_material(self.public_key_pem, f"operator:{self.operator_id}")
+        if self.ml_dsa_65_public_key_pem is not None:
+            t_signing.assert_no_private_key_material(
+                self.ml_dsa_65_public_key_pem, f"operator:{self.operator_id}:ml_dsa_65"
+            )
+        if self.ml_dsa_65_key_id is not None and not _ID_RE.match(self.ml_dsa_65_key_id):
+            raise NetworkSecurityError("ml_dsa_65_key_id must match safe identifier syntax.")
+        if self.algorithm == t_signing.ALG_HYBRID:
+            if not self.ml_dsa_65_public_key_pem or not self.ml_dsa_65_key_id:
+                raise NetworkSecurityError(
+                    "Hybrid operator requires both ml_dsa_65_public_key_pem and ml_dsa_65_key_id."
+                )
         if self.status not in ("active", "revoked"):
             raise NetworkSecurityError(f"Invalid operator status: {self.status!r}.")
 
@@ -318,8 +331,12 @@ class OperatorRegistry:
             raise NetworkSecurityError(f"Duplicate operator_id: {op.operator_id!r}.")
         if op.key_id in self._keys:
             raise NetworkSecurityError(f"Duplicate key_id: {op.key_id!r}.")
+        if op.ml_dsa_65_key_id and (op.ml_dsa_65_key_id == op.key_id or op.ml_dsa_65_key_id in self._keys):
+            raise NetworkSecurityError(f"Duplicate key_id: {op.ml_dsa_65_key_id!r}.")
         self._operators[op.operator_id] = op
         self._keys[op.key_id] = op.operator_id
+        if op.ml_dsa_65_key_id:
+            self._keys[op.ml_dsa_65_key_id] = op.operator_id
 
     def get(self, operator_id: str) -> VerificationOperator | None:
         return self._operators.get(operator_id)
@@ -522,6 +539,10 @@ def verify_network_receipt(
     if alg == t_signing.ALG_HYBRID:
         if not t_signing.supports_ml_dsa_65():
             return False, t_signing.ML_DSA_65_REQUIRED_MSG
+        if op.algorithm != t_signing.ALG_HYBRID:
+            return False, f"Signature algorithm {alg!r} != operator key algorithm {op.algorithm!r}."
+        if not op.ml_dsa_65_public_key_pem or not op.ml_dsa_65_key_id:
+            return False, f"Operator '{verifier_id}' missing ml_dsa_65_public_key_pem or ml_dsa_65_key_id."
         legs = sig_block.get("signatures")
         if not isinstance(legs, list) or len(legs) != 2:
             return False, "Hybrid signature must contain exactly 2 legs."
@@ -529,21 +550,29 @@ def verify_network_receipt(
         for leg in legs:
             if not isinstance(leg, Mapping):
                 return False, "Hybrid signature leg must be an object."
-            l_alg = validate_asymmetric_scheme(str(leg.get("algorithm", "")))
-            if l_alg in seen:
-                return False, "Duplicate algorithm in hybrid signature."
+            try:
+                l_alg = validate_asymmetric_scheme(str(leg.get("algorithm", "")))
+            except NetworkSecurityError as exc:
+                return False, str(exc)
+            if l_alg in seen or l_alg not in t_signing.ALLOWED_KEY_ALGORITHMS:
+                return False, "Hybrid signature must contain exactly one Ed25519 and one ML-DSA-65 leg."
             seen.add(l_alg)
+            if l_alg == t_signing.ALG_ED25519:
+                expected_kid = op.key_id
+                pub_pem = op.public_key_pem
+            else:
+                expected_kid = op.ml_dsa_65_key_id
+                pub_pem = op.ml_dsa_65_public_key_pem
+            if leg.get("key_id") != expected_kid:
+                return False, f"Hybrid {l_alg} key_id {leg.get('key_id')!r} != registered {expected_kid!r}."
             try:
                 sig_bytes = base64.b64decode(str(leg.get("sig_b64", "")).encode("ascii"), validate=True)
-                # Use operator's registered public key for matching algorithm.
-                if l_alg == op.algorithm:
-                    pub_pem = op.public_key_pem
-                else:
-                    return False, f"Hybrid leg '{l_alg}' requires matching registered key."
                 if not t_signing.verify_signature(payload, sig_bytes, pub_pem, algorithm=l_alg):
                     return False, f"{l_alg} signature invalid."
             except Exception as exc:
                 return False, f"{l_alg} signature check failed: {exc}"
+        if seen != t_signing.ALLOWED_KEY_ALGORITHMS:
+            return False, "Hybrid signature must include both Ed25519 and ML-DSA-65."
         return True, None
 
     if sig_block.get("key_id") != op.key_id:
@@ -624,8 +653,13 @@ class DecentralisedVerifierNetwork:
 
             vid = str(rec["verifier_id"])
             org = str(rec["operator_org"])
-            kid = str(rec["signature"].get("key_id", ""))
-            if vid in seen_operators or (kid and kid in seen_keys):
+            sig_blk = rec["signature"]
+            if sig_blk.get("algorithm") == t_signing.ALG_HYBRID:
+                rec_kids = [str(leg.get("key_id", "")) for leg in sig_blk.get("signatures", ()) if leg.get("key_id")]
+            else:
+                single_kid = str(sig_blk.get("key_id", ""))
+                rec_kids = [single_kid] if single_kid else []
+            if vid in seen_operators or any(k in seen_keys for k in rec_kids):
                 rejected.append({"index": str(idx), "reason": f"duplicate receipt from operator/key ({vid})"})
                 continue
             if contributor_org is not None and org == contributor_org:
@@ -636,8 +670,7 @@ class DecentralisedVerifierNetwork:
                 continue
 
             seen_operators.add(vid)
-            if kid:
-                seen_keys.add(kid)
+            seen_keys.update(rec_kids)
             accepted_by_org[org] = rec
 
         if not accepted_by_org:
@@ -781,6 +814,60 @@ class DecentralisedVerifierNetwork:
             "rejected_receipts": rejected,
             "earns_record": False,
         }
+
+
+def execute_verification_in_sandbox(
+    job: VerificationJob,
+    cmd: Sequence[str],
+    *,
+    workdir_files: Mapping[str, bytes | str] | None = None,
+    timeout_seconds: int = 30,
+    cpu_seconds: int = 20,
+    memory_max_mb: int = 512,
+    tasks_max: int = 32,
+    fsize_mb: int = 64,
+    require_hard_isolation: bool = True,
+    require_cgroup_limits: bool | None = None,
+    trusted_toolchain_binds: Sequence[tuple[str, str]] = (),
+    extra_env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Execute one verification job inside the disposable CPU sandbox (fail closed).
+
+    Note: sandboxed command execution alone never asserts `formal_proof_present=True`;
+    callers must verify Lean kernel output and axioms separately before signing.
+    """
+    from security import sandbox as rtz_sandbox
+
+    sb = rtz_sandbox.run_isolated_cpu_command(
+        cmd,
+        workdir_files=workdir_files,
+        timeout_seconds=timeout_seconds,
+        cpu_seconds=cpu_seconds,
+        memory_max_mb=memory_max_mb,
+        tasks_max=tasks_max,
+        fsize_mb=fsize_mb,
+        require_hard_isolation=require_hard_isolation,
+        require_cgroup_limits=require_cgroup_limits,
+        trusted_toolchain_binds=trusted_toolchain_binds,
+        extra_env=extra_env,
+    )
+    return {
+        "schema_version": NETWORK_SCHEMA_VERSION,
+        "job_id": job.job_id,
+        "submission_sha256": job.submission_sha256,
+        "race_id": job.race_id,
+        "spec_version": job.spec_version,
+        "status": sb.status,
+        "executed": sb.executed,
+        "returncode": sb.returncode,
+        "stdout": sb.stdout,
+        "stderr": sb.stderr,
+        "stdout_sha256": sha256_bytes(sb.stdout.encode("utf-8")),
+        "stderr_sha256": sha256_bytes(sb.stderr.encode("utf-8")),
+        "isolation_used": dict(sb.isolation_used),
+        "reason": sb.reason,
+        "formal_proof_present": False,
+    }
 
 
 # ---------------------------------------------------------------------------

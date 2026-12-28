@@ -9,6 +9,7 @@ All writes occur strictly inside isolated temporary directories.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 import random
 import tempfile
 import time
@@ -18,9 +19,11 @@ from security.roles import ActorIdentity, Role, RoleRegistry
 
 from .abuse import AbuseController
 from .boundaries import BOT_DATA_PUBLISHER, validate_publication_changeset
-from .engine import AutonomousPipeline, PipelineDisabledError
+from .engine import AutonomousPipeline, PipelineDisabledError, verify_m03_sbean_independently
 from .flags import AutonomyConfig, SuspensionController
 from .reconciler import rebuild_state_from_events
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_primary_acceptance_test() -> dict[str, Any]:
@@ -517,3 +520,156 @@ def run_30day_founder_absence_sim(
             },
             "elapsed_s": round(time.monotonic() - t0, 4),
         }
+
+
+def run_real_m03_proof_demo(tmp_dir: str | Path) -> dict[str, Any]:
+    """End-to-end M03 demo using REAL Lean 4.14.0 kernel replay (zero synthetic flags).
+
+    Runs strictly in `simulation_mode=True` against caller-supplied isolated `tmp_dir`:
+      1. Initializes M03 at real `baseline.sbean` (80 ops).
+      2. Submits real `candidate_48ops.sbean` (48 ops), replays in Lean 4.14.0, accepts.
+      3. Submits real `wrong_math.sbean` — rejected by Lean 4.14.0, incumbent stays 48.
+      4. Resubmits exact `candidate_48ops.sbean` — rejected as duplicate, incumbent stays 48.
+      5. Submits non-duplicate 48-op variant — rejected for lacking strict cost reduction.
+    """
+    t0 = time.monotonic()
+    root = Path(tmp_dir)
+    baseline_bytes = (_REPO_ROOT / "challenges" / "M03" / "v1" / "baseline.sbean").read_bytes()
+    cand_bytes = (_REPO_ROOT / "challenges" / "M03" / "v1" / "examples" / "candidate_48ops.sbean").read_bytes()
+    wrong_bytes = (_REPO_ROOT / "challenges" / "M03" / "v1" / "tests" / "wrong_math.sbean").read_bytes()
+
+    pipe = AutonomousPipeline(root_dir=root, simulation_mode=True)
+
+    # 1. Baseline (80 ops).
+    s0 = pipe.submit(
+        contributor_id="baseline-seed",
+        contributor_user_id=1000,
+        race_id="M03",
+        payload=baseline_bytes,
+        cost_claim=80,
+        submitted_at="2026-12-28T16:00:00Z",
+    )
+    assert s0["accepted"]
+    j0 = pipe.claim_next_job("lean-verifier-1")
+    assert j0 is not None
+    v0 = verify_m03_sbean_independently(j0.payload_bytes, incumbent_cost=None, use_sandbox=False)
+    assert v0["proof_verified"] is True and v0["cost"] == 80
+    rec0 = pipe.record_verifier_receipt(j0.job_id, "lean-verifier-1", {
+        **v0,
+        "timestamp_utc": "2026-12-28T16:00:05Z",
+    })
+    assert rec0["accepted"]
+    pub0 = pipe.reconcile_and_publish_batch()
+    assert pub0["commit"]["committed"]
+
+    inc0 = pipe.get_current_incumbent("M03", 1)
+    assert inc0 is not None and inc0["cost"] == 80
+
+    # 2. Candidate 48 ops (strict reduction 80 -> 48).
+    s1 = pipe.submit(
+        contributor_id="alice",
+        contributor_user_id=1001,
+        race_id="M03",
+        payload=cand_bytes,
+        cost_claim=48,
+        submitted_at="2026-12-28T16:05:00Z",
+        parent_discovery_id=s0["discovery_id"],
+    )
+    assert s1["accepted"]
+    j1 = pipe.claim_next_job("lean-verifier-2")
+    assert j1 is not None
+    v1 = verify_m03_sbean_independently(
+        j1.payload_bytes,
+        incumbent_cost=inc0["cost"],
+        use_sandbox=False,
+    )
+    assert v1["proof_verified"] is True and v1["cost"] == 48 and v1["strict_improvement"] is True
+    rec1 = pipe.record_verifier_receipt(j1.job_id, "lean-verifier-2", {
+        **v1,
+        "timestamp_utc": "2026-12-28T16:05:10Z",
+    })
+    assert rec1["accepted"]
+    pub1 = pipe.reconcile_and_publish_batch()
+    assert pub1["commit"]["committed"]
+
+    inc1 = pipe.get_current_incumbent("M03", 1)
+    assert inc1 is not None and inc1["discovery_id"] == s1["discovery_id"] and inc1["cost"] == 48
+
+    # 3. Wrong math rejected by real Lean 4.14.0 semantic/proof replay.
+    s_bad = pipe.submit(
+        contributor_id="bob",
+        contributor_user_id=1002,
+        race_id="M03",
+        payload=wrong_bytes,
+        cost_claim=48,
+        submitted_at="2026-12-28T16:10:00Z",
+        parent_discovery_id=s1["discovery_id"],
+    )
+    assert s_bad["accepted"]
+    j_bad = pipe.claim_next_job("lean-verifier-2")
+    assert j_bad is not None
+    v_bad = verify_m03_sbean_independently(
+        j_bad.payload_bytes,
+        incumbent_cost=inc1["cost"],
+        use_sandbox=False,
+    )
+    assert v_bad["proof_verified"] is False and v_bad["semantic_proved"] is False
+    rec_bad = pipe.record_verifier_receipt(j_bad.job_id, "lean-verifier-2", v_bad)
+    assert rec_bad["accepted"] is False
+
+    # 4. Exact duplicate candidate_48ops.sbean rejected at intake.
+    s_dup = pipe.submit(
+        contributor_id="carol",
+        contributor_user_id=1003,
+        race_id="M03",
+        payload=cand_bytes,
+        cost_claim=48,
+        submitted_at="2026-12-28T16:15:00Z",
+        parent_discovery_id=s1["discovery_id"],
+    )
+    assert s_dup["accepted"] is False
+    assert s_dup["reason_code"] == "duplicate_canonical_sha256"
+
+    # 5. Non-duplicate equal-cost 48-op variant rejected for no strict cost reduction.
+    eq_bytes = cand_bytes + b"\n// equal-cost resubmission\n"
+    s_eq = pipe.submit(
+        contributor_id="carol",
+        contributor_user_id=1003,
+        race_id="M03",
+        payload=eq_bytes,
+        cost_claim=48,
+        submitted_at="2026-12-28T16:16:00Z",
+        parent_discovery_id=s1["discovery_id"],
+    )
+    assert s_eq["accepted"]
+    j_eq = pipe.claim_next_job("lean-verifier-2")
+    assert j_eq is not None
+    v_eq = verify_m03_sbean_independently(
+        j_eq.payload_bytes,
+        incumbent_cost=inc1["cost"],
+        use_sandbox=False,
+    )
+    assert v_eq["semantic_proved"] is True
+    assert v_eq["strict_improvement"] is False
+    assert v_eq["proof_verified"] is False
+    rec_eq = pipe.record_verifier_receipt(j_eq.job_id, "lean-verifier-2", v_eq)
+    assert rec_eq["accepted"] is False
+
+    pub_final = pipe.reconcile_and_publish_batch()
+    assert pub_final["commit"]["committed"]
+    final_inc = pipe.get_current_incumbent("M03", 1)
+    assert final_inc is not None and final_inc["discovery_id"] == s1["discovery_id"] and final_inc["cost"] == 48
+
+    return {
+        "passed": True,
+        "founder_actions": 0,
+        "baseline_receipt": v0,
+        "candidate_48ops_receipt": v1,
+        "wrong_math_rejection": v_bad,
+        "duplicate_rejection": s_dup,
+        "equal_cost_rejection": v_eq,
+        "alice_attribution": s1["display_attribution"],
+        "handoffs_emitted": len(pipe.handoffs),
+        "final_incumbent": final_inc,
+        "elapsed_s": round(time.monotonic() - t0, 4),
+    }

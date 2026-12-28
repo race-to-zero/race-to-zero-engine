@@ -51,6 +51,16 @@ RELEASE_DECISION_SCHEMA_VERSION = "rtz-release-decision-v1"
 TEST_EVIDENCE_SCHEMA_VERSION = "rtz-test-evidence-v1"
 DIST_MANIFEST_SCHEMA_VERSION = "rtz-dist-manifest-v1"
 ARTIFACT_EVIDENCE_SCHEMA_VERSION = "rtz-artifact-evidence-v1"
+REVIEWER_REGISTRY_SCHEMA_VERSION = "rtz-reviewer-registry-v1"
+TRUSTED_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
+STAGE_0_REQUIRED_TEST_CHECKS: tuple[str, ...] = (
+    "verify_dist_clean",
+    "zero_practice_routes",
+    "helpers_byte_identical",
+    "actions_all_sha_pinned",
+    "contract_drift_zero",
+    "sbean_conformance_13_of_13",
+)
 _REQUIRED_ATTESTATION_SUBJECTS: tuple[str, ...] = (
     "artifact.tar",
     "dist-manifest.json",
@@ -750,6 +760,129 @@ def _verify_tar_matches_dist_manifest(
     return True
 
 
+def verify_attestation_statement(
+    stmt: Mapping[str, Any],
+    *,
+    expected_repo: str,
+    expected_workflow_path: str = TRUSTED_CANDIDATE_WORKFLOW,
+    expected_commit_sha: str,
+    expected_run_id: int,
+    expected_digest: str,
+) -> dict[str, Any]:
+    """Structurally verify an in-toto SLSA v1 provenance statement (zero substring checks)."""
+    blockers: list[str] = []
+    if not isinstance(stmt, Mapping):
+        return {"verified": False, "blockers": ["attestation_statement_not_object"]}
+    if stmt.get("predicateType") != "https://slsa.dev/provenance/v1":
+        blockers.append(f"attestation_unexpected_predicate_type:{stmt.get('predicateType')!r}")
+
+    subjects = stmt.get("subject")
+    digest_matched = False
+    if isinstance(subjects, Sequence) and not isinstance(subjects, (str, bytes)):
+        for sub in subjects:
+            if not isinstance(sub, Mapping):
+                continue
+            dig = (sub.get("digest") or {}).get("sha256") if isinstance(sub.get("digest"), Mapping) else None
+            if isinstance(dig, str) and hmac.compare_digest(dig, expected_digest):
+                digest_matched = True
+                break
+    if not digest_matched:
+        blockers.append("attestation_subject_digest_mismatch")
+
+    pred = stmt.get("predicate") if isinstance(stmt.get("predicate"), Mapping) else {}
+    build_def = pred.get("buildDefinition") if isinstance(pred.get("buildDefinition"), Mapping) else {}
+    ext_params = build_def.get("externalParameters") if isinstance(build_def.get("externalParameters"), Mapping) else {}
+    workflow = ext_params.get("workflow") if isinstance(ext_params.get("workflow"), Mapping) else {}
+
+    wf_repo = workflow.get("repository")
+    if not isinstance(wf_repo, str) or wf_repo.strip().lower() != expected_repo.strip().lower():
+        blockers.append(f"attestation_workflow_repo_mismatch:{wf_repo!r}")
+
+    wf_path = workflow.get("path")
+    if wf_path != expected_workflow_path:
+        blockers.append(f"attestation_workflow_path_untrusted:{wf_path!r}")
+
+    # Verify exact expected_commit_sha inside structured provenance fields (no weak substring match).
+    commit_candidates: set[str] = set()
+    wf_ref = workflow.get("ref")
+    if isinstance(wf_ref, str) and wf_ref.strip():
+        commit_candidates.add(wf_ref.strip())
+    int_params = build_def.get("internalParameters") if isinstance(build_def.get("internalParameters"), Mapping) else {}
+    for key in ("commit_sha", "git_commit"):
+        if isinstance(int_params.get(key), str):
+            commit_candidates.add(int_params[key].strip())
+    wf_inputs = ext_params.get("inputs") if isinstance(ext_params.get("inputs"), Mapping) else {}
+    for key in ("commit_sha", "site_sha", "sha"):
+        if isinstance(wf_inputs.get(key), str):
+            commit_candidates.add(wf_inputs[key].strip())
+    resolved_deps = build_def.get("resolvedDependencies")
+    if isinstance(resolved_deps, Sequence) and not isinstance(resolved_deps, (str, bytes)):
+        for dep in resolved_deps:
+            if not isinstance(dep, Mapping):
+                continue
+            ddig = dep.get("digest") if isinstance(dep.get("digest"), Mapping) else {}
+            for dk in ("gitCommit", "sha1"):
+                if isinstance(ddig.get(dk), str):
+                    commit_candidates.add(ddig[dk].strip())
+    if expected_commit_sha not in commit_candidates:
+        blockers.append("attestation_commit_sha_not_bound")
+
+    run_details = pred.get("runDetails") if isinstance(pred.get("runDetails"), Mapping) else {}
+    metadata = run_details.get("metadata") if isinstance(run_details.get("metadata"), Mapping) else {}
+    invocation_id = metadata.get("invocationId")
+    run_pat = rf"/actions/runs/{re.escape(str(expected_run_id))}(?:/|$)"
+    if not isinstance(invocation_id, str) or not re.search(run_pat, invocation_id):
+        blockers.append(f"attestation_invocation_run_id_mismatch:{invocation_id!r}")
+
+    return {"verified": len(blockers) == 0, "blockers": blockers}
+
+
+def validate_reviewer_registry(registry: Mapping[str, Any]) -> list[str]:
+    """Validate governed reviewer registry against ``reviewer-registry.schema.json``."""
+    blockers: list[str] = []
+    _validate_doc_against_schema(registry, "reviewer-registry.schema.json", "reviewer_registry", blockers)
+    return blockers
+
+
+def _verify_authorized_reviewers_in_registry(
+    decision: Mapping[str, Any],
+    registry: Mapping[str, Any],
+    blockers: list[str],
+) -> None:
+    reg_blockers = validate_reviewer_registry(registry)
+    if reg_blockers:
+        blockers.extend(reg_blockers)
+        return
+
+    active_by_key: dict[tuple[str, int, str], Mapping[str, Any]] = {}
+    revoked_keys: set[tuple[str, int, str]] = set()
+    for entry in registry.get("reviewers", ()):
+        if not isinstance(entry, Mapping):
+            continue
+        key = (
+            str(entry.get("github_login", "")).strip().lower(),
+            int(entry.get("github_user_id", 0)),
+            str(entry.get("org_id", "")).strip().lower(),
+        )
+        if entry.get("status") == "active" and entry.get("revoked_utc") is None:
+            active_by_key[key] = entry
+        else:
+            revoked_keys.add(key)
+
+    for idx, auth in enumerate(decision.get("authorized_human_reviewers", ())):
+        if not isinstance(auth, Mapping):
+            continue
+        key = (
+            str(auth.get("github_login", "")).strip().lower(),
+            int(auth.get("github_user_id", 0)) if _is_strict_int(auth.get("github_user_id")) else 0,
+            str(auth.get("org_id", "")).strip().lower(),
+        )
+        if key in revoked_keys:
+            blockers.append(f"reviewer_revoked_in_registry:{auth.get('github_login')}")
+        elif key not in active_by_key:
+            blockers.append(f"reviewer_not_registered_active:{auth.get('github_login')}")
+
+
 def evaluate_release_readiness(
     stage: str,
     *,
@@ -759,6 +892,7 @@ def evaluate_release_readiness(
     test_evidence: Mapping[str, Any],
     artifact_manifest: Mapping[str, Any],
     artifact_evidence: Mapping[str, Any] | None = None,
+    reviewer_registry: Mapping[str, Any] | None = None,
     snapshot_bytes: bytes,
     artifact_tar_bytes: bytes | None = None,
     artifact_manifest_bytes: bytes | None = None,
@@ -796,6 +930,9 @@ def evaluate_release_readiness(
         now_utc=now_dt,
     )
     binding_blockers.extend(gh["blockers"])
+
+    if reviewer_registry is not None and isinstance(decision, Mapping):
+        _verify_authorized_reviewers_in_registry(decision, reviewer_registry, binding_blockers)
 
     eng_sha = decision.get("eng_repo_commit_sha") if isinstance(decision, Mapping) else None
     site_sha = decision.get("site_repo_commit_sha") if isinstance(decision, Mapping) else None
@@ -865,6 +1002,15 @@ def evaluate_release_readiness(
         if artifact_evidence.get("deterministic_tar") is not True:
             ae_ok = False
             binding_blockers.append("artifact_evidence_deterministic_tar_must_be_true")
+        expected_repo = str(decision.get("release_pr_repo", "")).strip() if isinstance(decision, Mapping) else ""
+        cand_wf = str(artifact_evidence.get("candidate_workflow", "")).strip()
+        cand_repo = str(artifact_evidence.get("candidate_repository", "")).strip()
+        if cand_wf != TRUSTED_CANDIDATE_WORKFLOW:
+            ae_ok = False
+            binding_blockers.append(f"untrusted_candidate_workflow:{cand_wf!r}")
+        if not expected_repo or cand_repo.lower() != expected_repo.lower():
+            ae_ok = False
+            binding_blockers.append(f"candidate_repository_mismatch:{cand_repo!r}!={expected_repo!r}")
         if not hmac.compare_digest(actual_snapshot_sha, str(artifact_evidence.get("snapshot_sha256", ""))):
             ae_ok = False
             binding_blockers.append("snapshot_sha256_mismatch_with_artifact_evidence")
@@ -882,7 +1028,7 @@ def evaluate_release_readiness(
             "dist-manifest.json": actual_manifest_sha,
             "snapshot.json": actual_snapshot_sha,
         }
-        cand_wf = str(artifact_evidence.get("candidate_workflow", "")).strip()
+        expected_wf_prefix = f"{expected_repo.lower()}/{TRUSTED_CANDIDATE_WORKFLOW.lower()}@"
         seen_subjects: set[str] = set()
         for entry in artifact_evidence.get("attestations", ()):
             if not isinstance(entry, Mapping):
@@ -910,9 +1056,14 @@ def evaluate_release_readiness(
                 ae_ok = False
                 binding_blockers.append(f"attestation_run_id_mismatch:{subj}")
             wf_ref = str(entry.get("workflow_ref", "")).strip()
-            if not wf_ref or (cand_wf and cand_wf not in wf_ref):
+            wf_ref_l = wf_ref.lower()
+            if (
+                not expected_repo
+                or not wf_ref_l.startswith(expected_wf_prefix)
+                or len(wf_ref) <= len(expected_wf_prefix)
+            ):
                 ae_ok = False
-                binding_blockers.append(f"attestation_workflow_ref_mismatch:{subj}")
+                binding_blockers.append(f"attestation_workflow_ref_untrusted:{subj}:{wf_ref}")
             if not str(entry.get("verified_by", "")).strip():
                 ae_ok = False
                 binding_blockers.append(f"attestation_missing_verified_by:{subj}")
@@ -947,6 +1098,17 @@ def evaluate_release_readiness(
             te_ok = False
             binding_blockers.append("stale_or_future_test_evidence")
         te_checks = dict(test_evidence["checks"])
+        for req_chk in STAGE_0_REQUIRED_TEST_CHECKS:
+            if te_checks.get(req_chk) is not True:
+                te_ok = False
+                binding_blockers.append(f"mandatory_stage0_test_check_failed_or_missing:{req_chk}")
+        for idx_f, finding in enumerate(test_evidence.get("findings", ())):
+            if isinstance(finding, Mapping):
+                sev = str(finding.get("severity", "")).lower()
+                if sev in ("critical", "high") and finding.get("resolved") is not True:
+                    binding_blockers.append(
+                        f"unresolved_critical_or_high_finding:{finding.get('id', idx_f)}"
+                    )
 
     # 5. Enforce paused intake & zero open races for Stage 0 static website.
     if stage == "stage_0_static_website":
@@ -1142,7 +1304,7 @@ def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[boo
         from checkers.bean.sbean import get_training_races_requiring_bwd
 
         actual_bwd = set(get_training_races_requiring_bwd())
-        if len(expected_bwd) != 35 or actual_bwd != expected_bwd:
+        if len(expected_bwd) == 0 or actual_bwd != expected_bwd:
             return False, (
                 f"training backward contract drift: contracts={len(expected_bwd)} "
                 f"sbean={len(actual_bwd)} diff={sorted(expected_bwd ^ actual_bwd)}"
@@ -1331,10 +1493,29 @@ def audit_current_repo_gates(
     }
 
     stage_results = {stage: evaluate_release_gate(stage, evidence) for stage in STAGES}
+    rev_reg_path = eng_root / "security" / "reviewers.json"
+    rev_reg_info: dict[str, Any] = {"present": rev_reg_path.is_file(), "active_reviewers": 0, "distinct_orgs": 0, "second_org_reviewer_present": False}
+    if rev_reg_path.is_file():
+        rr = json.loads(rev_reg_path.read_text(encoding="utf-8"))
+        rr_errors = validate_reviewer_registry(rr)
+        active = [
+            r for r in rr.get("reviewers", ())
+            if isinstance(r, Mapping) and r.get("status") == "active" and r.get("revoked_utc") is None
+        ]
+        orgs = {str(r.get("org_id", "")).strip().lower() for r in active if r.get("org_id")}
+        rev_reg_info = {
+            "present": True,
+            "schema_valid": len(rr_errors) == 0,
+            "active_reviewers": len(active),
+            "distinct_orgs": len(orgs),
+            "second_org_reviewer_present": len(orgs) >= 2,
+        }
+
     return {
         "repo_root": str(eng_root),
         "site_root": str(web_root),
         "snapshot": snap_info,
+        "reviewer_registry": rev_reg_info,
         "gpu_default_dispatch_disabled": dispatch_disabled,
         "autonomous_pipeline_disabled": autonomous_pipeline_disabled,
         "autonomous_production_promotion_allowed": False,
@@ -1382,6 +1563,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--test-evidence")
     parser.add_argument("--artifact-manifest")
     parser.add_argument("--artifact-evidence")
+    parser.add_argument("--reviewer-registry")
     parser.add_argument("--snapshot")
     parser.add_argument("--artifact-tar")
     parser.add_argument("--dispatcher")
@@ -1398,6 +1580,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dm_bytes = Path(args.artifact_manifest).read_bytes()
         ae_bytes = Path(args.artifact_evidence).read_bytes()
         te_bytes = Path(args.test_evidence).read_bytes()
+        rr_obj = json.loads(Path(args.reviewer_registry).read_text(encoding="utf-8")) if args.reviewer_registry else None
         result = evaluate_release_readiness(
             args.stage,
             decision=json.loads(Path(args.decision).read_text(encoding="utf-8")),
@@ -1406,6 +1589,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             test_evidence=json.loads(te_bytes.decode("utf-8")),
             artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
             artifact_evidence=json.loads(ae_bytes.decode("utf-8")),
+            reviewer_registry=rr_obj,
             snapshot_bytes=Path(args.snapshot).read_bytes(),
             artifact_tar_bytes=Path(args.artifact_tar).read_bytes() if args.artifact_tar else None,
             artifact_manifest_bytes=dm_bytes,

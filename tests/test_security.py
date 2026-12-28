@@ -446,6 +446,17 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
             self.assertIn("candidate_run_id", deploy_nc)
             self.assertIn("artifact.tar", deploy_nc)
             self.assertIn("deploy-pages", deploy_nc)
+            # M-08: cryptographic Sigstore attestation verification bound to signer workflow (no substring checks).
+            self.assertIn("gh attestation verify", deploy_nc)
+            self.assertIn("--signer-workflow", deploy_nc)
+            self.assertNotIn("stmtText.includes", deploy_nc)
+            # L-08: final deploy job downloads github-pages artifact and verifies .pages-artifact/artifact.tar SHA-256.
+            deploy_job_match = re.search(r"(?ms)^  deploy:\s*\n(.*)\Z", deploy_nc)
+            self.assertIsNotNone(deploy_job_match, "deploy.yml must define a top-level deploy job")
+            deploy_job = deploy_job_match.group(1) if deploy_job_match else ""
+            self.assertIn("name: github-pages", deploy_job)
+            self.assertIn(".pages-artifact/artifact.tar", deploy_job)
+            self.assertIn("sha256sum", deploy_job)
         else:
             # Pre-split layout still strictly manual, split build/attest/deploy, and attested.
             self.assertRegex(deploy_nc, r"(?m)^  build:\s*$")
@@ -1389,13 +1400,12 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         bwd_races = sorted(
             rid for rid, spec in races.items() if spec.get("requires_backward") is True
         )
-        self.assertEqual(
-            len(bwd_races),
-            35,
-            f"Expected 35 requires_backward training families, observed {len(bwd_races)}",
-        )
+        self.assertGreater(len(bwd_races), 0, "Expected non-empty requires_backward set")
+        self.assertEqual(len(bwd_races), doc["training_backward_count"])
+        self.assertIn("D05", bwd_races)
+        self.assertNotIn("K07", bwd_races)
 
-        # sbean.py MUST NOT hardcode a duplicate 35-race training list; it must read challenges.contracts.
+        # sbean.py MUST NOT hardcode a duplicate training list; it must read challenges.contracts.
         sbean_src = (REPO_ROOT / "checkers" / "bean" / "sbean.py").read_text(encoding="utf-8")
         self.assertNotIn(
             "TRAINING_RACES_REQUIRING_BWD",

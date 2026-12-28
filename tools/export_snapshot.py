@@ -51,8 +51,12 @@ DEFAULT_CONTRACTS_PATH = REPO_ROOT / "challenges" / "contracts" / "races.json"
 DEFAULT_COVERAGE_PATH = REPO_ROOT / "challenges" / "coverage" / "matrix.json"
 DEFAULT_ALIASES_PATH = REPO_ROOT / "challenges" / "registry" / "aliases.json"
 DEFAULT_CLASSICAL_BACKLOG_PATH = REPO_ROOT / "challenges" / "classical" / "backlog.json"
+DEFAULT_PROPOSAL_MAP_PATH = REPO_ROOT / "challenges" / "expansion" / "proposal_map.json"
+DEFAULT_COVERAGE_AUDIT_PATH = REPO_ROOT / "challenges" / "expansion" / "coverage_audit.json"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
+MAX_PUBLIC_SNAPSHOT_BYTES = 950 * 1024
+MAX_EXPANSION_CATALOGUE_BYTES = 300 * 1024
 DEFAULT_PROD_LEDGER = REPO_ROOT / "events" / "ledger.jsonl"
 DEFAULT_DEV_LEDGER = REPO_ROOT / "events" / "dev_fixtures.jsonl"
 DEFAULT_PUBLIC_DIR = REPO_ROOT / "snapshots" / "public"
@@ -109,6 +113,7 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "coverage_summary",
         "family_aliases",
         "classical_backlog",
+        "expansion_summary",
     }
 )
 
@@ -709,6 +714,71 @@ def _load_classical_and_aliases(
     return aliases_doc, backlog_doc
 
 
+def _build_expansion_artifacts(
+    *,
+    proposal_map_path: Path = DEFAULT_PROPOSAL_MAP_PATH,
+    coverage_audit_path: Path = DEFAULT_COVERAGE_AUDIT_PATH,
+) -> tuple[dict[str, Any], bytes, str]:
+    """Validate and package expansion proposal_map + coverage_audit into a split bundle."""
+    from challenges.expansion.validator import (
+        load_coverage_audit,
+        load_proposal_map,
+        validate_coverage_audit,
+        validate_proposal_map,
+    )
+
+    proposal_map = load_proposal_map(proposal_map_path)
+    coverage_audit = load_coverage_audit(coverage_audit_path)
+    validate_proposal_map(proposal_map)
+    validate_coverage_audit(coverage_audit)
+
+    catalogue_doc = {
+        "schema_version": "rtz-expansion-catalogue-v1",
+        "proposal_map": proposal_map,
+        "coverage_audit": coverage_audit,
+    }
+    catalogue_bytes = (
+        json.dumps(catalogue_doc, separators=(",", ":"), ensure_ascii=False, sort_keys=False)
+        + "\n"
+    ).encode("utf-8")
+    if len(catalogue_bytes) > MAX_EXPANSION_CATALOGUE_BYTES:
+        raise RuntimeError(
+            f"Expansion catalogue exceeds 300 KiB cap: "
+            f"{len(catalogue_bytes)} > {MAX_EXPANSION_CATALOGUE_BYTES} bytes"
+        )
+    catalogue_sha256 = _sha256_bytes(catalogue_bytes)
+
+    pilots: list[dict[str, Any]] = []
+    for entry in proposal_map["proposals"]:
+        if entry.get("pilot_module") and entry.get("duplicate_of") is None:
+            pilots.append(
+                {
+                    "proposal_id": entry["proposal_id"],
+                    "title": entry["title"],
+                    "priority": entry["priority"],
+                    "domain": entry["domain"],
+                    "pilot_module": entry["pilot_module"],
+                    "maturity_level": int(entry["maturity_level"]),
+                    "test_evidence_status": entry["test_evidence_status"],
+                    "aliases": list(entry.get("aliases", [])),
+                    "related_existing_ids": list(entry.get("related_existing_ids", [])),
+                }
+            )
+
+    expansion_summary: dict[str, Any] = {
+        "schema_version": "rtz-expansion-summary-v1",
+        "catalogue_file": "expansion-catalogue.json",
+        "catalogue_sha256": catalogue_sha256,
+        "total_proposal_ids": int(proposal_map["total_proposal_ids"]),
+        "unique_canonical_count": int(proposal_map["unique_canonical_count"]),
+        "duplicate_count": int(proposal_map["duplicate_count"]),
+        "backward_contracts": int(coverage_audit["baseline"]["backward_contracts"]),
+        "counts": dict(proposal_map["counts"]),
+        "pilots": pilots,
+    }
+    return expansion_summary, catalogue_bytes, catalogue_sha256
+
+
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     if set(snapshot.keys()) != EXACT_TOP_KEYS:
         extra = sorted(set(snapshot.keys()) - EXACT_TOP_KEYS)
@@ -756,6 +826,7 @@ def build_production_snapshot(
     registry: dict[str, Any] | None = None,
     ledger_path: Path = DEFAULT_PROD_LEDGER,
     generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
+    expansion_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry if registry is not None else _load_verified_registry()
     events = load_events_jsonl(ledger_path) if ledger_path.exists() else []
@@ -766,6 +837,11 @@ def build_production_snapshot(
         )
     coverage_summary, coverage_by_id = _load_coverage_matrix()
     family_aliases, classical_backlog = _load_classical_and_aliases(reg)
+    exp_summary = (
+        expansion_summary
+        if expansion_summary is not None
+        else _build_expansion_artifacts()[0]
+    )
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     open_races: list[dict[str, Any]] = []
@@ -818,6 +894,7 @@ def build_production_snapshot(
         "coverage_summary": coverage_summary,
         "family_aliases": family_aliases,
         "classical_backlog": classical_backlog,
+        "expansion_summary": exp_summary,
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
@@ -829,6 +906,7 @@ def build_dev_fixtures_snapshot(
     registry: dict[str, Any] | None = None,
     dev_ledger_path: Path = DEFAULT_DEV_LEDGER,
     generated_at: str = DEFAULT_DEV_GENERATED_AT,
+    expansion_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry if registry is not None else _load_verified_registry()
     events = load_events_jsonl(dev_ledger_path)
@@ -843,6 +921,11 @@ def build_dev_fixtures_snapshot(
     replay = replay_events(events)
     coverage_summary, coverage_by_id = _load_coverage_matrix()
     family_aliases, classical_backlog = _load_classical_and_aliases(reg)
+    exp_summary = (
+        expansion_summary
+        if expansion_summary is not None
+        else _build_expansion_artifacts()[0]
+    )
     tutorials = _order_tutorials(reg["tutorials"])
     families = _build_draft_families(reg["families"], coverage_by_id=coverage_by_id)
     fam_by_id = {f["id"]: f for f in families}
@@ -1015,6 +1098,7 @@ def build_dev_fixtures_snapshot(
         "coverage_summary": coverage_summary,
         "family_aliases": family_aliases,
         "classical_backlog": classical_backlog,
+        "expansion_summary": exp_summary,
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="development_only")
@@ -1035,23 +1119,36 @@ def _write_atomic(target: Path, data: bytes) -> None:
         raise
 
 
-def write_snapshot_bundle(snapshot: dict[str, Any], out_dir: Path) -> str:
+def write_snapshot_bundle(
+    snapshot: dict[str, Any],
+    out_dir: Path,
+    *,
+    extra_files: dict[str, bytes] | None = None,
+    max_bytes: int = MAX_SNAPSHOT_BYTES,
+) -> str:
     """Write deterministic compact snapshot.json and manifest.sha256, returning hex SHA-256.
 
     Compact serialization keeps both public and dev-fixture bundles well under
     the 1 MiB strict JSON loader limit even with 144 embedded contracts,
-    task_index, coverage_summary, optimiser_discovery, and performance_evidence.
+    task_index, coverage_summary, optimiser_discovery, performance_evidence,
+    classical_backlog, and expansion_summary.
     """
     encoded = (
         json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False, sort_keys=False) + "\n"
     ).encode("utf-8")
-    if len(encoded) > MAX_SNAPSHOT_BYTES:
+    if len(encoded) > max_bytes:
         raise RuntimeError(
-            f"Snapshot exceeds strict 1 MiB cap: {len(encoded)} > {MAX_SNAPSHOT_BYTES} bytes"
+            f"Snapshot exceeds strict byte cap: {len(encoded)} > {max_bytes} bytes"
         )
     digest = _sha256_bytes(encoded)
     _write_atomic(out_dir / "snapshot.json", encoded)
-    manifest = f"{digest}  snapshot.json\n".encode("utf-8")
+    manifest_lines = [f"{digest}  snapshot.json"]
+    if extra_files:
+        for rel_name in sorted(extra_files):
+            payload = extra_files[rel_name]
+            _write_atomic(out_dir / rel_name, payload)
+            manifest_lines.append(f"{_sha256_bytes(payload)}  {rel_name}")
+    manifest = ("\n".join(manifest_lines) + "\n").encode("utf-8")
     _write_atomic(out_dir / "manifest.sha256", manifest)
     return digest
 
@@ -1064,15 +1161,23 @@ def export_all(
     dev_generated_at: str = DEFAULT_DEV_GENERATED_AT,
 ) -> tuple[str, str]:
     registry = _load_verified_registry()
+    exp_summary, catalogue_bytes, _catalogue_sha = _build_expansion_artifacts()
     prod_snapshot = build_production_snapshot(
         registry=registry,
         generated_at=prod_generated_at,
+        expansion_summary=exp_summary,
     )
-    prod_sha = write_snapshot_bundle(prod_snapshot, public_dir)
+    prod_sha = write_snapshot_bundle(
+        prod_snapshot,
+        public_dir,
+        extra_files={"expansion-catalogue.json": catalogue_bytes},
+        max_bytes=MAX_PUBLIC_SNAPSHOT_BYTES,
+    )
 
     dev_snapshot = build_dev_fixtures_snapshot(
         registry=registry,
         generated_at=dev_generated_at,
+        expansion_summary=exp_summary,
     )
     dev_sha = write_snapshot_bundle(dev_snapshot, dev_dir)
     return prod_sha, dev_sha

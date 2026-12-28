@@ -15,28 +15,28 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 49,
+    "total_features": 53,
     "by_status": {
-      "implemented": 23,
       "independently_tested": 13,
-      "simulated": 6,
+      "implemented": 27,
       "blocked": 6,
-      "unimplemented": 1
+      "unimplemented": 1,
+      "simulated": 6
     },
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 32
+      "none": 36
     },
     "by_repo": {
-      "race-to-zero.github.io": 11,
-      "open-algorithm-agents": 35,
+      "race-to-zero.github.io": 12,
+      "open-algorithm-agents": 38,
       "both": 3
     },
     "by_category": {
-      "website": 10,
-      "challenges": 9,
-      "verification": 8,
+      "website": 11,
+      "challenges": 11,
+      "verification": 9,
       "transparency_and_comms": 3,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
@@ -44,10 +44,10 @@
       "governance_and_launch": 5
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 36,
-      "supplied_example": 4,
+      "infrastructure": 38,
+      "supplied_example": 5,
       "n/a": 4,
-      "novel_discovery_capable": 5
+      "novel_discovery_capable": 6
     }
   },
   "features": [
@@ -224,7 +224,7 @@
       ],
       "automated_test": "tests/test_registry.py (26/26 OK) + generate_contracts --check",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Covers all 144 families (all activation_status='draft'), 35 training backward families matching sbean.py, and 3 tutorials; max_ast_nodes=2048 calibrated from real M03 AST measurements."
+      "notes": "Single source of truth for all 144 draft families + 3 tutorials + 36 training-backward contracts (reconciled D05 into requires_backward=true; K07 kept forward directional derivative with explicit rationale) and 31 Draft 2020-12 schemas; all 144 families stay activation_status='draft'."
     },
     {
       "id": "challenges-coverage-matrix",
@@ -243,7 +243,7 @@
       ],
       "automated_test": "tests/test_challenge_packages.py (7/7 OK) + generate_coverage --check",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Audits 144 families / 433 cases honestly: 137 Level 0 (PROPOSED), 6 Level 1 (SPECIFIED), 1 Level 3 (M03 FORMALISED), 0 Level 4-5."
+      "notes": "Honest audit of 144 families / 433 cases using evidence-backed compute_live_maturity (file presence alone stays Level 1; Level 4 requires independent_readiness_reviewed without circular open-race status). Current distribution: 137 Level 0, 6 Level 1, 0 Level 2, 1 Level 3 (M03), 0 Level 4, 0 Level 5."
     },
     {
       "id": "challenge-m03-package",
@@ -259,11 +259,12 @@
         "challenges/M03/v1/examples/candidate_48ops.sbean",
         "challenges/M03/v1/contract.lean",
         "challenges/M03/v1/checker.lean",
-        "challenges/M03/v1/tests/manifest.json"
+        "challenges/M03/v1/tests/manifest.json",
+        "challenges/M03/v1/evidence_record.json"
       ],
       "automated_test": "tests/test_challenge_packages.py + tests/test_m03_challenge_lean.py",
       "supplied_example_vs_novel": "supplied_example",
-      "notes": "The 80->48 demo-ternary DAG is a supplied worked example (no optimality claim). Package live maturity is Level 3 FORMALISED while activation_status remains 'draft'; generalized M03-2/M03-3 matrices and bounded-width overflow proofs remain pending."
+      "notes": "M03 v1 draft package with supplied 80->48 example .sbean, Lean 4.14.0 contract/checker, and live observed evidence_record.json (reference/baseline/proof/axioms true; independent_readiness_reviewed=false; activation_status='draft')."
     },
     {
       "id": "challenge-n03-tutorial",
@@ -348,7 +349,7 @@
       ],
       "automated_test": "tests/test_classical_backlog.py + tests/test_registry.py (28 schemas) + tests/test_collaboration.py (51/51 OK)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "42 draft proposals across 7 areas (official_race_id=null, record_enabled=false, dispatch_enabled=false) kept strictly separate from frozen problems.json (144 families / 433 cases). CL-10 E-Means in research queue (pending_objective_agreement, Lu, Tong and Traore provisional interpretation). Embedded in compact snapshots (< 1 MiB)."
+      "notes": "42 classical draft proposals across 7 areas (official_race_id=null, record_enabled=false, dispatch_enabled=false; CL-10 E-Means in research queue) and expanded searchable family aliases covering 19 existing families (A01, M01-M03, N03, D05, G01, G02, G08, H04, N05, K01-K08)."
     },
     {
       "id": "challenges-classical-4-pilots",
@@ -459,7 +460,7 @@
       ],
       "automated_test": "tests/test_sandbox_isolation.py (always-on unit/control audit + host-gated live probes)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Fail-closed bwrap + systemd-run --user --scope cgroups v2 + RLIMIT_CPU/RLIMIT_FSIZE wrapper (no /home, .git, .ssh, or secrets; avoids RLIMIT_AS/RLIMIT_DATA for Lean 4). Returns status='unavailable' when hard isolation is absent. Not yet deployed on production non-runner hosts."
+      "notes": "Disposable bwrap + cgroups v2 CPU sandbox with symlink realpath containment, fail-closed cgroups v2 enforcement (L-09), and live sandboxed Lean N03 replay path; zero GPU access."
     },
     {
       "id": "verify-sbean-interop-convert",
@@ -736,11 +737,14 @@
         "tests/unit/release-approval.test.ts",
         "tests/test_cross_repo_release_integration.py",
         ".github/workflows/release-candidate.yml",
-        ".github/workflows/deploy.yml"
+        ".github/workflows/deploy.yml",
+        "security/reviewers.json",
+        "challenges/schemas/reviewer-registry.schema.json",
+        "challenges/corpus/release/manifest.json"
       ],
       "automated_test": "tests/test_registry.py (27/27 OK, 26 schemas) + tests/test_release_gates.py + tests/test_cross_repo_release_integration.py + tests/unit/release-approval.test.ts",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Detached rtz-release-decision-v1 (M-07 resolved, min 2 reviewers) binds exact candidate_run_id, artifact.tar, dist-manifest.json, snapshot.json, artifact-evidence.json, and test-evidence.json. Zero independent human approvals recorded yet (human_verified: 0)."
+      "notes": "Canonical 4-schema release verification plus governed reviewers.json allowlist (rtz-reviewer-registry-v1), verify_attestation_statement(), and 18-case release corpus. AI security review remains strictly non-authoritative; zero human reviewers approved yet."
     },
     {
       "id": "pipeline-autonomous-and-flags",
@@ -791,7 +795,7 @@
       ],
       "automated_test": "tests/test_verification_network.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Defines 5 distinct verification-network roles, data-only publication, independence invariants, and asymmetric-only signing; not yet deployed with real external operators."
+      "notes": "5 narrowly scoped verification roles with asymmetric signing, transitive BFS revocation, and dual-key hybrid ML-DSA-65 receipts (L-10); production autonomy remains disabled by default."
     },
     {
       "id": "security-release-rehearsal",
@@ -806,7 +810,7 @@
       ],
       "automated_test": "tests/test_release_rehearsal.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: 8 synthetic offline rehearsal scenarios exercising release-gate checks without real human approvals or deployment."
+      "notes": "DEV FIXTURE \u2014 NOT REAL: synthetic offline release-gate rehearsal scenarios plus run_detached_release_lifecycle_demo() exercising detached post-build approvals without real human approvals or deployment."
     },
     {
       "id": "security-recovery-and-readiness",
@@ -874,6 +878,77 @@
       "automated_test": "tests/test_registry.py (both snapshots schema-validated)",
       "supplied_example_vs_novel": "infrastructure",
       "notes": "DEV FIXTURE \u2014 NOT REAL: snapshots/dev-fixtures/ demonstrates equal-work speedup, slower proved record, failed gradient, withdrawal, and revoked job; excluded from production builds."
+    },
+    {
+      "id": "challenges-expansion-proposal-map-and-audit",
+      "name": "Unified 120-proposal expansion map (113 canonical), ML coverage audit & split snapshot export",
+      "repo": "open-algorithm-agents",
+      "category": "challenges",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "challenges/expansion/generate_expansion.py",
+        "challenges/expansion/validator.py",
+        "challenges/expansion/proposal_map.json",
+        "challenges/expansion/coverage_audit.json",
+        "challenges/schemas/proposal-map.schema.json",
+        "challenges/schemas/coverage-audit.schema.json",
+        "snapshots/public/expansion-catalogue.json",
+        "tools/export_snapshot.py"
+      ],
+      "automated_test": "tests/test_expansion_catalogue.py + challenges.expansion.validator",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Maps all 120 proposal IDs (CL01-CL42 + ML01-ML78), deduplicated to 113 canonical proposals (7 overlaps ML15..ML21 -> CL07..CL12/CL35), 10 representative model families x 5 phases, 5 external references (coverage guide only), and 360 orientation-only gaps (no quotas). All proposals remain draft/closed. Split export keeps public snapshot.json at 800,061 B and expansion-catalogue.json at 108,118 B with manifest.sha256 covering both."
+    },
+    {
+      "id": "challenges-ml-pilots",
+      "name": "4 ML expansion pilot modules (ML01 linear SVM, ML02 kernel SVM SMO, ML28 decoder block, ML39 MoE training)",
+      "repo": "open-algorithm-agents",
+      "category": "challenges",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "challenges/expansion/pilots/ml01_linear_svm.py",
+        "challenges/expansion/pilots/ml02_kernel_svm_smo.py",
+        "challenges/expansion/pilots/ml28_decoder_block.py",
+        "challenges/expansion/pilots/ml39_moe_training.py",
+        "tests/test_ml_pilots.py"
+      ],
+      "automated_test": "tests/test_ml_pilots.py",
+      "supplied_example_vs_novel": "novel_discovery_capable",
+      "notes": "Pure-Python prototype verifiers wired into CI and proposal_map.json as prototype_unit_tested (maturity Level 1 SPECIFIED); all remain draft/closed with Lean proofs and baselines pending."
+    },
+    {
+      "id": "pipeline-real-m03-lean-proof",
+      "name": "End-to-end autonomous pipeline with real Lean 4.14.0 M03 proof replay (P1.1)",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "pipeline/engine.py",
+        "checkers/replay.py",
+        "tests/test_autonomous_real_m03_proof.py"
+      ],
+      "automated_test": "tests/test_autonomous_real_m03_proof.py (skips cleanly if lean absent on runner)",
+      "supplied_example_vs_novel": "supplied_example",
+      "notes": "Connects autonomous pipeline verification path to live Lean 4.14.0 replay for M03-1 (80->48 tutorial example) rather than mocked checker responses; production intake and autonomous promotion remain disabled."
+    },
+    {
+      "id": "site-rsi-at-home-page",
+      "name": "RSI@Home community overview page (/rsi-at-home/)",
+      "repo": "race-to-zero.github.io",
+      "category": "website",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "src/pages/rsi-at-home/index.astro",
+        "src/pages/optimisers/index.astro",
+        "tests/e2e/site.e2e.ts"
+      ],
+      "automated_test": "tests/e2e/site.e2e.ts",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Introduces RSI@Home ('Help computers get better at getting better.') with links to /optimisers/ and explicit research-archive-only trust boundary (no auto-deployment or autonomous production promotion; participation is unpaid)."
     }
   ]
 }

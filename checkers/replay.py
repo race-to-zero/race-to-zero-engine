@@ -616,6 +616,20 @@ def _validate_and_build_snippet(
     raise ValidationError(f"Unsupported race_id: {race_id!r}.")
 
 
+def _detect_lean_sysroot(lake_bin: str) -> pathlib.Path:
+    proc = subprocess.run(
+        [lake_bin, "env", "printenv", "LEAN_SYSROOT"],
+        cwd=_LEAN_DIR,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        raise RuntimeError(f"lake env printenv LEAN_SYSROOT failed: {proc.stderr.strip()}")
+    return pathlib.Path(proc.stdout.strip()).resolve()
+
+
 def _detect_lean_version() -> str:
     lean_bin = shutil.which("lean")
     if not lean_bin:
@@ -673,6 +687,9 @@ def _error_receipt(
 def verify_payload_bytes(
     raw_bytes: bytes,
     timeout_seconds: int = LEAN_TIMEOUT_SECONDS,
+    *,
+    require_hard_isolation: bool | None = None,
+    require_cgroup_limits: bool | None = None,
 ) -> dict[str, Any]:
     """Validate bounded JSON bytes and kernel-replay the plan in Lean 4."""
     try:
@@ -705,6 +722,36 @@ def verify_payload_bytes(
         "plan": canonical_plan,
     }))
 
+    from security import sandbox as rtz_sandbox
+
+    eff_isolation = (
+        rtz_sandbox.is_production_isolation_required()
+        if require_hard_isolation is None
+        else bool(require_hard_isolation)
+    )
+    eff_cgroup = (
+        rtz_sandbox.is_production_isolation_required()
+        if require_cgroup_limits is None
+        else bool(require_cgroup_limits)
+    )
+
+    if eff_isolation:
+        caps = rtz_sandbox.probe_sandbox_capabilities()
+        if not (caps["hard_fs_isolation"] and caps["hard_network_isolation"]):
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                "sandbox_unavailable: hard namespace/network/filesystem isolation (bwrap) unavailable.",
+            )
+        if eff_cgroup and not caps["hard_cgroup_limits"]:
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                "sandbox_unavailable: cgroup_v2_limits_unavailable.",
+            )
+
     try:
         lake = _CHECK_AXIOMS.find_lake_binary()
         lean_version = _detect_lean_version()
@@ -720,36 +767,106 @@ def verify_payload_bytes(
             lean_version=lean_version,
         )
 
-    try:
-        with tempfile.TemporaryDirectory(prefix="rtz_replay_") as tmpdir:
-            snippet_path = pathlib.Path(tmpdir) / "Replay.lean"
-            snippet_path.write_text(snippet, encoding="utf-8")
-            proc = subprocess.run(
-                [lake, "env", "lean", str(snippet_path)],
-                cwd=_LEAN_DIR,
-                capture_output=True,
-                text=True,
-                timeout=timeout_seconds,
-                check=False,
+    if eff_isolation:
+        try:
+            lean_sysroot = _detect_lean_sysroot(lake)
+        except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Lean sysroot unavailable: {exc}",
+                lean_version=lean_version,
             )
-    except subprocess.TimeoutExpired:
-        return _error_receipt(
-            race_id,
-            spec_version,
-            plan_digest,
-            f"Lean replay timed out after {timeout_seconds}s.",
-            lean_version=lean_version,
+        lean_lib_dir = (_LEAN_DIR / ".lake" / "build" / "lib").resolve()
+        if not lean_lib_dir.is_dir():
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Compiled Lean library dir missing ({lean_lib_dir}); run lake build first.",
+                lean_version=lean_version,
+            )
+        sb = rtz_sandbox.run_isolated_cpu_command(
+            ["/opt/rtz-lean/bin/lean", "/work/Replay.lean"],
+            workdir_files={"Replay.lean": snippet},
+            timeout_seconds=timeout_seconds,
+            cpu_seconds=max(5, int(timeout_seconds)),
+            memory_max_mb=1024,
+            tasks_max=32,
+            fsize_mb=64,
+            require_hard_isolation=True,
+            require_cgroup_limits=eff_cgroup,
+            trusted_toolchain_binds=(
+                (str(lean_sysroot), "/opt/rtz-lean"),
+                (str(lean_lib_dir), "/opt/rtz-lean-lib"),
+            ),
+            extra_env={"LEAN_PATH": "/opt/rtz-lean-lib"},
         )
+        if sb.status == "unavailable":
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"sandbox_unavailable: {sb.reason}",
+                lean_version=lean_version,
+            )
+        if sb.status == "rejected":
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"sandbox_rejected: {sb.reason}",
+                lean_version=lean_version,
+            )
+        if sb.status == "timeout":
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Lean replay timed out after {timeout_seconds}s.",
+                lean_version=lean_version,
+            )
+        combined = "\n".join(part for part in (sb.stdout, sb.stderr) if part)
+        if sb.status != "completed" or sb.returncode != 0:
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Lean replay failed (exit {sb.returncode}): {combined.strip()}",
+                lean_version=lean_version,
+            )
+    else:
+        try:
+            with tempfile.TemporaryDirectory(prefix="rtz_replay_") as tmpdir:
+                snippet_path = pathlib.Path(tmpdir) / "Replay.lean"
+                snippet_path.write_text(snippet, encoding="utf-8")
+                proc = subprocess.run(
+                    [lake, "env", "lean", str(snippet_path)],
+                    cwd=_LEAN_DIR,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_seconds,
+                    check=False,
+                )
+        except subprocess.TimeoutExpired:
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Lean replay timed out after {timeout_seconds}s.",
+                lean_version=lean_version,
+            )
 
-    combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
-    if proc.returncode != 0:
-        return _error_receipt(
-            race_id,
-            spec_version,
-            plan_digest,
-            f"Lean replay failed (exit {proc.returncode}): {combined.strip()}",
-            lean_version=lean_version,
-        )
+        combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
+        if proc.returncode != 0:
+            return _error_receipt(
+                race_id,
+                spec_version,
+                plan_digest,
+                f"Lean replay failed (exit {proc.returncode}): {combined.strip()}",
+                lean_version=lean_version,
+            )
 
     parsed_axioms, axiom_errors = _CHECK_AXIOMS.verify_axioms_output(
         combined, set(required_thms)
@@ -791,6 +908,16 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--input", type=pathlib.Path, help="Path to bounded JSON plan file.")
     group.add_argument("--stdin", action="store_true", help="Read bounded JSON plan from stdin.")
+    parser.add_argument(
+        "--isolated",
+        action="store_true",
+        help="Run Lean 4 replay inside disposable bubblewrap sandbox (fail closed if unavailable).",
+    )
+    parser.add_argument(
+        "--production-isolation",
+        action="store_true",
+        help="Require both bwrap namespace isolation and systemd-run cgroups v2 limits (fail closed).",
+    )
     args = parser.parse_args(argv)
 
     if args.stdin:
@@ -799,7 +926,13 @@ def main(argv: list[str] | None = None) -> int:
         with args.input.open("rb") as fh:
             raw = fh.read(MAX_PAYLOAD_BYTES + 1)
 
-    receipt = verify_payload_bytes(raw)
+    req_iso: bool | None = True if (args.isolated or args.production_isolation) else None
+    req_cg: bool | None = True if args.production_isolation else None
+    receipt = verify_payload_bytes(
+        raw,
+        require_hard_isolation=req_iso,
+        require_cgroup_limits=req_cg,
+    )
     print(json.dumps(receipt, indent=2, sort_keys=True))
     return 0 if receipt["accepted"] else 1
 
