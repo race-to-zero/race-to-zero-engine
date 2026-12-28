@@ -486,3 +486,17 @@ This document captures the foundational engineering decisions for Race to Zero. 
   4. **Verification hardening & end-to-end CPU proof:** enforce cascading withdrawals `A → B → C` with signed canonical **`rtz-revalidation-receipt-v1`** (`tools/scoring.py`), verify the **16-step CPU-only Lean `4.14.0` rehearsal** (`tools/cpu_e2e_rehearsal.py`, `tests/test_cpu_e2e_rehearsal.py`, `"% fewer"` never `"% faster"`), grow repo coverage to **38 schemas** and **53/53 CI-covered Python test suites**, and add the **`browser-e2e`** job to `race-to-zero.github.io/.github/workflows/ci.yml` alongside target-specific `/join/` templates with full stale-state reset.
 - **Consequences:**
   - Keeps GPU code and dual-chart paths preserved without advertising disabled capabilities as live, eliminates confusion around founder-only paused Stage 0 vs independent human review for protected future scopes, and anchors public claims on a single validated JSON contract.
+
+---
+
+## ADR-026: Separation of Formal Verification Status from Performance Evidence, Production Revalidation Keyrings, and 5-State Readiness Reporting
+
+- **Status:** Accepted *(local Stage 0 hardening on `55e9ba1` / `205576a`; awaiting final wave verification & Stage 0 authorisation)*
+- **Date:** 2026-12-28
+- **Context:** Combining formal proof status with pending GPU state (e.g., `pending_gpu`), allowing unsigned revalidation receipts in production replay, or collapsing unavailable/failed checks into binary booleans weakens audit clarity and risks overstating sandbox or launch readiness.
+- **Decision:**
+  1. **Orthogonal formal vs performance fields (`tools/scoring.py`):** replace the coupled `pending_gpu` status with three independent fields: **`formal_status`** (e.g., `"verified"` for Lean-proved CPU reductions), **`performance_evidence`** (`"T0"` when unmeasured, keeping future `"T1"`–`"T3"` hardware evidence strictly separate), and **`gpu_benchmarking`** (sourced directly from `security/capabilities.json`, currently `"disabled_by_policy"`).
+  2. **Production revalidation keyring requirement (`tools/scoring.py`):** under `mode="production"`, `rtz-revalidation-receipt-v1` reinstatement strictly requires an approved **`verifier_keyring`** with an active verifier key, valid offline **cryptographic signature** (`verify_receipt_signature`), non-synthetic verifier provenance, and a **numeric independent `verifier_owner_id`** (blocking self-revalidation).
+  3. **5-state `evidence_states`, 14-prerequisite Stage 0 check, and 4-state `sandbox_assurance` (`security/release_gates.py`):** classify every audit check into **`passed`**, **`failed`**, **`missing`**, **`unavailable`**, or **`pending`**. Require all **14** local Stage 0 prerequisites strictly `True` for `software_prerequisites_satisfied` (any `False` → `BLOCKED BY IMPLEMENTATION`; any `None` → `BLOCKED BY UNAVAILABLE EVIDENCE`). Report sandbox posture via four distinct fields (`sandbox_implementation_present`, `sandbox_unit_tests_passed`, `live_isolation_demonstrated`, `production_host_approved: false`) so host OS probes never substitute for an approved production verification host.
+- **Consequences:**
+  - CPU-verified discoveries stand on their own without implying GPU work is active or pending, production descendant revalidation cannot bypass cryptographic verifier provenance, and launch-gate diagnostics never hide failed or unavailable evidence.

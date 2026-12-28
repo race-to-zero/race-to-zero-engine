@@ -41,15 +41,41 @@ python3 -m security.release_rehearsal
 | `stage_3_gpu_benchmarking` | **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** *(deferred future release)* | `policy_disabled=True`, `gpu_required=True` | All Stage 2 + `dedicated_non_runner_gpu_hosts_isolated`, `asymmetric_keyring_no_hmac`, `calibration_and_emergency_stop_verified`, `explicit_operator_gpu_unlock` | Stage 2 + explicit operator GPU unlock (disabled by `capabilities.json` & `approval_policy.json`) |
 | `stage_4_optimiser_promotion` | **`INTENTIONALLY DISABLED BY PRODUCT POLICY`** *(deferred; research archive only)* | `policy_disabled=True`, `gpu_required=False` | **Full Stage 2 (Stages 0–2 maturity)** + `research_archive_only` + hard invariant `autonomous_production_promotion_allowed === False` | Stage 2 + `founder_launch_approval` (autonomous production promotion unconditionally `BLOCKED`) |
 
-### Stage 0 readiness breakdown (live output)
+### Stage 0 readiness breakdown & 5-state `evidence_states` (live output)
 
-- `software_prerequisites_satisfied`: **`True`**
-- `founder_authorisation_pending`: **`True`**
-- `candidate_artifact_not_yet_generated`: **`True`**
-- `live_provenance_not_yet_verified`: **`True`**
-- `external_configuration_pending`: **`True`**
-- `independent_human_security_approval_required_for_current_scope`: **`False`** *(paused/empty `bootstrap_founder_only` only)*
-- `independent_human_security_approval_required_for_protected_future_scopes`: **`True`**
+`security/release_gates.py` classifies every audit check into **five strictly distinct `evidence_states`** — never collapsing absent, failed, unavailable, or pending checks into `passed`:
+
+| State | Meaning | Current live count |
+|---|---|---:|
+| **`passed`** | Behaviourally verified `True` (`14` local Stage 0 prerequisites + `asymmetric_keyring_no_hmac` + `research_archive_only`) | `16` |
+| **`failed`** | Explicit `False` on a check that is not a pending release control | `0` |
+| **`missing`** | Check key absent or unexpected non-boolean/non-`None` value | `0` |
+| **`unavailable`** | Probe returned `None` (e.g., missing snapshot or unmeasurable evidence) | `0` |
+| **`pending`** | Release/external approvals and future-stage controls not yet executed | `18` |
+
+**Strict 14-prerequisite `software_prerequisites_satisfied`:** `stage_0_local_prereqs` requires **all 14** keys to be strictly `True`: `verify_dist_clean`, `zero_practice_routes`, `helpers_byte_identical`, `actions_all_sha_pinned`, `contract_drift_zero`, `comms_safety_behaviour_verified`, `privacy_sanitizer_behaviour_verified`, `fairness_caps_behaviour_verified`, `capabilities_runtime_consistent`, `gpu_default_dispatch_disabled`, `autonomous_pipeline_disabled`, `approval_policy_valid`, `reviewer_registry_valid`, and `snapshot_paused_and_empty`.
+
+- **Any `False` prerequisite** → Stage 0 immediately becomes **`BLOCKED BY IMPLEMENTATION`**.
+- **Any `None` (unavailable) prerequisite** → Stage 0 immediately becomes **`BLOCKED BY UNAVAILABLE EVIDENCE`** (unavailable checks are never treated as verified).
+- Only when all 14 pass under paused/empty `bootstrap_founder_only` does Stage 0 report **`READY FOR EXPLICIT FOUNDER AUTHORISATION`**:
+  - `software_prerequisites_satisfied`: **`True`**
+  - `founder_authorisation_pending`: **`True`**
+  - `candidate_artifact_not_yet_generated`: **`True`**
+  - `live_provenance_not_yet_verified`: **`True`**
+  - `external_configuration_pending`: **`True`**
+  - `independent_human_security_approval_required_for_current_scope`: **`False`** *(paused/empty `bootstrap_founder_only` only)*
+  - `independent_human_security_approval_required_for_protected_future_scopes`: **`True`**
+
+### 4-state `sandbox_assurance`
+
+`security/release_gates.py` reports four distinct sandbox dimensions instead of a single boolean (host OS primitives never certify a production verification host):
+
+| Field | Current live value | Meaning |
+|---|---|---|
+| **`sandbox_implementation_present`** | `true` | `security/sandbox.py` implementation is present |
+| **`sandbox_unit_tests_passed`** | `null` | Not executed inside the static gate audit (`unit_tests_passed` is never assumed `true`) |
+| **`live_isolation_demonstrated`** | `true` *(basis: `os_primitives_live_probe`)* | Host OS exposes `bwrap`, `unshare`, `systemd-run` cgroups v2, `rlimit_cpu`, `rlimit_fsize` (`live_isolation_test_passed: null`) |
+| **`production_host_approved`** | **`false`** | Dedicated non-runner verification host, resource limits, network/filesystem isolation, and process cleanup remain unverified on production hosts |
 
 ## Behavioural Probes & Evidence Schemas
 

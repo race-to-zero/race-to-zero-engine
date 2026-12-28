@@ -427,6 +427,15 @@ class TestSchemasAndSpecs(unittest.TestCase):
         self.assertEqual(dev_snap["fixture_mode"], "development_only")
         self.assertGreater(len(dev_snap["entries"]), 0)
         self.assertGreater(len(dev_snap["gpu_timings"]), 0)
+        for entry in dev_snap["entries"]:
+            self.assertNotEqual(entry["status"], "pending_gpu")
+            self.assertIn(entry["formal_status"], {"verified", "suspended", "withdrawn", "failed_check"})
+            self.assertIn(entry["performance_evidence"], {"T0", "T1", "T2", "T3"})
+            self.assertEqual(entry["gpu_benchmarking"], "disabled_by_policy")
+        bad_pending = json.loads(json.dumps(dev_snap))
+        bad_pending["entries"][0]["status"] = "pending_gpu"
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_pending, schema)
 
         # Reject legacy boolean fixture_mode and wrong counts keys
         bad_mode = dict(public_snap, fixture_mode=False)

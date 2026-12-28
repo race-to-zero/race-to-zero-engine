@@ -2096,33 +2096,43 @@ def audit_current_repo_gates(
         "stage_0_quorum_possible": False,
     }
     if rev_reg_path.is_file():
-        rr = json.loads(rev_reg_path.read_text(encoding="utf-8"))
-        rr_errors = validate_reviewer_registry(rr)
-        active = [
-            r for r in rr.get("reviewers", ())
-            if isinstance(r, Mapping) and r.get("status") == "active" and r.get("revoked_utc") is None
-        ]
-        founders = [r for r in active if "founder" in r.get("roles", ())]
-        sec_revs = [r for r in active if "security_reviewer" in r.get("roles", ())]
-        orgs = {str(r.get("org_id", "")).strip().lower() for r in active if r.get("org_id")}
-        distinct_pair = any(
-            str(f.get("org_id", "")).lower() != str(s.get("org_id", "")).lower()
-            and str(f.get("operator_id", "")).lower() != str(s.get("operator_id", "")).lower()
-            and f.get("github_user_id") != s.get("github_user_id")
-            for f in founders
-            for s in sec_revs
-        )
-        rev_reg_info = {
-            "present": True,
-            "schema_valid": len(rr_errors) == 0,
-            "policy_mode": (rr.get("governance_policy") or {}).get("stage_0_policy_mode"),
-            "active_reviewers": len(active),
-            "founders_count": len(founders),
-            "security_reviewers_count": len(sec_revs),
-            "distinct_orgs": len(orgs),
-            "second_org_reviewer_present": len(orgs) >= 2,
-            "stage_0_quorum_possible": distinct_pair,
-        }
+        try:
+            rr = json.loads(rev_reg_path.read_text(encoding="utf-8"))
+            if not isinstance(rr, Mapping):
+                raise ValueError("reviewer registry must be a JSON object")
+            rr_errors = validate_reviewer_registry(rr)
+            active = [
+                r for r in rr.get("reviewers", ())
+                if isinstance(r, Mapping) and r.get("status") == "active" and r.get("revoked_utc") is None
+            ]
+            founders = [r for r in active if "founder" in r.get("roles", ())]
+            sec_revs = [r for r in active if "security_reviewer" in r.get("roles", ())]
+            orgs = {str(r.get("org_id", "")).strip().lower() for r in active if r.get("org_id")}
+            distinct_pair = any(
+                str(f.get("org_id", "")).lower() != str(s.get("org_id", "")).lower()
+                and str(f.get("operator_id", "")).lower() != str(s.get("operator_id", "")).lower()
+                and f.get("github_user_id") != s.get("github_user_id")
+                for f in founders
+                for s in sec_revs
+            )
+            rev_reg_info = {
+                "present": True,
+                "schema_valid": len(rr_errors) == 0,
+                "policy_mode": (rr.get("governance_policy") or {}).get("stage_0_policy_mode"),
+                "active_reviewers": len(active),
+                "founders_count": len(founders),
+                "security_reviewers_count": len(sec_revs),
+                "distinct_orgs": len(orgs),
+                "second_org_reviewer_present": len(orgs) >= 2,
+                "stage_0_quorum_possible": distinct_pair,
+            }
+        except Exception as exc:
+            rev_reg_info = {
+                **rev_reg_info,
+                "present": True,
+                "schema_valid": False,
+                "error": str(exc),
+            }
 
     # Load approval_policy.json & capabilities.json (authoritative CPU-first policy state).
     approval_policy_info: dict[str, Any] = {"present": False, "valid": False, "stage_0_policy_mode": None}
@@ -2166,31 +2176,137 @@ def audit_current_repo_gates(
         except Exception as exc:
             capabilities_info = {"present": True, "valid": False, "runtime_consistent": False, "error": str(exc)}
 
+    # 4-state sandbox assurance summary (never fabricates unit-test or live-isolation results).
+    from security.sandbox import sandbox_assurance_summary
+
+    sandbox_assurance = sandbox_assurance_summary(
+        unit_tests_passed=None,
+        live_isolation_verified=None,
+    )
+
+    snapshot_paused_and_empty: bool | None
+    if snap_info.get("present") is not True:
+        snapshot_paused_and_empty = None
+    else:
+        snapshot_paused_and_empty = (
+            snap_info.get("fixture_mode") == "production"
+            and snap_info.get("intake_paused") is True
+            and snap_info.get("open_races_count") == 0
+        )
+
+    stage_0_local_prereqs: dict[str, bool | None] = {
+        "verify_dist_clean": dist_ok,
+        "zero_practice_routes": no_prac_ok,
+        "helpers_byte_identical": helpers_ok,
+        "actions_all_sha_pinned": pins_ok,
+        "contract_drift_zero": drift_ok,
+        "comms_safety_behaviour_verified": comms_ok,
+        "privacy_sanitizer_behaviour_verified": privacy_ok,
+        "fairness_caps_behaviour_verified": fairness_ok,
+        "capabilities_runtime_consistent": capabilities_info.get("runtime_consistent") is True,
+        "gpu_default_dispatch_disabled": dispatch_disabled is True,
+        "autonomous_pipeline_disabled": autonomous_pipeline_disabled is True,
+        "approval_policy_valid": approval_policy_info.get("valid") is True,
+        "reviewer_registry_valid": rev_reg_info.get("schema_valid") is True,
+        "snapshot_paused_and_empty": snapshot_paused_and_empty,
+    }
+
+    pending_release_controls: frozenset[str] = frozenset({
+        "founder_launch_approval",
+        "artifact_digest_bound_and_attested",
+        "sbean_conformance_13_of_13",
+        "invariants_15_of_15",
+        "instruction_manifest_schema_aligned",
+        "maturity_level_4_plus",
+        "frozen_baseline_verified",
+        "lean_axioms_clean",
+        "signed_transparency_checkpoint_and_witness",
+        "upstream_cbean_strict_verified_or_not_cbean",
+        "calibration_and_emergency_stop_verified",
+        "independent_human_security_approval",
+        "dedicated_non_runner_host_cgroups_v2",
+        "intake_paused_explicitly_reviewed",
+        "independent_human_reviewer",
+        "two_independent_human_reviewers",
+        "dedicated_non_runner_gpu_hosts_isolated",
+        "explicit_operator_gpu_unlock",
+    })
+
+    # Merge local prereqs + non-overlapping live checks into 5 explicit evidence states.
+    all_audit_checks: dict[str, bool | None] = dict(stage_0_local_prereqs)
+    for k, v in live_checks.items():
+        if k not in all_audit_checks:
+            all_audit_checks[k] = v
+
+    evidence_states: dict[str, list[str]] = {
+        "passed": [],
+        "failed": [],
+        "missing": [],
+        "unavailable": [],
+        "pending": [],
+    }
+    for check_name, val in all_audit_checks.items():
+        if val is True:
+            evidence_states["passed"].append(check_name)
+        elif check_name in pending_release_controls:
+            evidence_states["pending"].append(check_name)
+        elif val is False:
+            evidence_states["failed"].append(check_name)
+        elif val is None:
+            evidence_states["unavailable"].append(check_name)
+        else:
+            evidence_states["missing"].append(check_name)
+
+    required_stage_0_prereqs = tuple(stage_0_local_prereqs.keys())
+    failed_local_prereqs = [k for k in required_stage_0_prereqs if stage_0_local_prereqs[k] is False]
+    unavailable_local_prereqs = [k for k in required_stage_0_prereqs if stage_0_local_prereqs[k] is None]
+    software_prerequisites_satisfied = (
+        not failed_local_prereqs
+        and not unavailable_local_prereqs
+        and all(stage_0_local_prereqs[k] is True for k in required_stage_0_prereqs)
+    )
+
     stage_0_founder_only = (
         rev_reg_info.get("policy_mode") == "bootstrap_founder_only"
         and rev_reg_info.get("schema_valid") is True
-        and approval_policy_info.get("stage_0_policy_mode") in (None, "bootstrap_founder_only")
-        and approval_policy_info.get("valid") is not False
-        and snap_info.get("intake_paused") is True
-        and snap_info.get("open_races_count") == 0
+        and approval_policy_info.get("valid") is True
+        and approval_policy_info.get("stage_0_policy_mode") == "bootstrap_founder_only"
+        and snapshot_paused_and_empty is True
     )
+
+    if failed_local_prereqs:
+        stage_0_cls = "BLOCKED BY IMPLEMENTATION"
+        stage_0_note = (
+            f"Local Stage 0 prerequisite failure(s) detected: {failed_local_prereqs}. "
+            "Cannot be marked ready for founder authorisation until all local prerequisites pass."
+        )
+    elif unavailable_local_prereqs:
+        stage_0_cls = "BLOCKED BY UNAVAILABLE EVIDENCE"
+        stage_0_note = (
+            f"Local Stage 0 prerequisite evidence unavailable: {unavailable_local_prereqs}. "
+            "Unavailable checks are never treated as verified."
+        )
+    elif stage_0_founder_only and software_prerequisites_satisfied:
+        stage_0_cls = "READY FOR EXPLICIT FOUNDER AUTHORISATION"
+        stage_0_note = (
+            "Static website only (paused intake, empty open races). All local software prerequisites "
+            "passed; awaits explicit founder authorisation, candidate artifact generation, live "
+            "provenance verification, and external configuration."
+        )
+    else:
+        stage_0_cls = "BLOCKED BY EXTERNAL PREREQUISITES"
+        stage_0_note = (
+            "Static website launch awaits required governance policy / independent human security review."
+        )
 
     stage_classification: dict[str, dict[str, Any]] = {
         "stage_0_static_website": {
-            "classification": (
-                "READY FOR EXPLICIT FOUNDER AUTHORISATION"
-                if stage_0_founder_only
-                else "BLOCKED BY EXTERNAL PREREQUISITES"
-            ),
+            "classification": stage_0_cls,
             "policy_disabled": False,
             "gpu_required": False,
             "independent_security_approval_required_for_current_scope": not stage_0_founder_only,
             "independent_security_approval_required_for_future_scopes": True,
-            "notes": (
-                "Static website only (paused intake, empty open races). Software prerequisites satisfied; "
-                "awaits explicit founder authorisation, candidate artifact generation, live provenance "
-                "verification, and external configuration."
-            ),
+            "notes": stage_0_note,
         },
         "stage_1_public_intake": {
             "classification": "BLOCKED BY EXTERNAL PREREQUISITES",
@@ -2232,25 +2348,43 @@ def audit_current_repo_gates(
         },
     }
 
-    if stage_0_founder_only:
-        s0 = dict(stage_results["stage_0_static_website"])
-        s0["policy_mode"] = "bootstrap_founder_only"
-        s0["founder_authorization_verified"] = False
-        s0["independent_human_security_approval_verified"] = False
-        s0["independent_human_security_approvals"] = 0
-        s0["independent_security_approval_required_for_current_scope"] = False
-        s0["independent_security_approval_required_for_future_scopes"] = True
-        s0["decision"] = "BLOCKED"
-        s0["status"] = "BLOCKED"
-        s0["allowed"] = False
-        s0["functionality_state"] = "disabled"
-        s0["blockers"] = [
-            "founder_authorisation_pending",
-            "candidate_artifact_not_yet_generated",
-            "live_provenance_not_yet_verified",
-            "external_configuration_pending",
-        ]
-        stage_results["stage_0_static_website"] = s0
+    # Build Stage 0 blockers WITHOUT ever overwriting genuine failures or unavailable evidence.
+    s0_blockers: list[str] = []
+    for name in failed_local_prereqs:
+        s0_blockers.append(f"failed_prerequisite:{name}")
+    for name in unavailable_local_prereqs:
+        s0_blockers.append(f"unavailable_prerequisite:{name}")
+    if capabilities_info.get("runtime_consistent") is not True:
+        s0_blockers.append("capabilities_runtime_mismatch")
+    if approval_policy_info.get("valid") is not True:
+        s0_blockers.append("invalid_approval_policy")
+    if rev_reg_info.get("schema_valid") is not True:
+        s0_blockers.append("invalid_reviewer_registry")
+    if snapshot_paused_and_empty is False:
+        s0_blockers.append("snapshot_not_paused_or_empty")
+    if not stage_0_founder_only:
+        for b in stage_results["stage_0_static_website"]["blockers"]:
+            s0_blockers.append(b)
+    s0_blockers.extend([
+        "founder_authorisation_pending",
+        "candidate_artifact_not_yet_generated",
+        "live_provenance_not_yet_verified",
+        "external_configuration_pending",
+    ])
+
+    s0 = dict(stage_results["stage_0_static_website"])
+    s0["policy_mode"] = rev_reg_info.get("policy_mode")
+    s0["founder_authorization_verified"] = False
+    s0["independent_human_security_approval_verified"] = False
+    s0["independent_human_security_approvals"] = 0
+    s0["independent_security_approval_required_for_current_scope"] = not stage_0_founder_only
+    s0["independent_security_approval_required_for_future_scopes"] = True
+    s0["decision"] = "BLOCKED"
+    s0["status"] = "BLOCKED"
+    s0["allowed"] = False
+    s0["functionality_state"] = "disabled"
+    s0["blockers"] = list(dict.fromkeys(s0_blockers))
+    stage_results["stage_0_static_website"] = s0
 
     for st_name, cls_info in stage_classification.items():
         stage_results[st_name]["classification"] = cls_info["classification"]
@@ -2259,19 +2393,9 @@ def audit_current_repo_gates(
 
     readiness_breakdown = {
         "stage_0_policy_mode": rev_reg_info.get("policy_mode"),
-        "software_prerequisites_satisfied": bool(
-            drift_ok is True
-            and comms_ok is True
-            and privacy_ok is True
-            and fairness_ok is True
-            and pins_ok is True
-            and dist_ok is not False
-            and no_prac_ok is not False
-            and helpers_ok is not False
-            and dispatch_disabled is True
-            and autonomous_pipeline_disabled is True
-            and capabilities_ok is True
-        ),
+        "software_prerequisites_satisfied": software_prerequisites_satisfied,
+        "failed_local_prerequisites": failed_local_prereqs,
+        "unavailable_local_prerequisites": unavailable_local_prereqs,
         "founder_authorisation_pending": True,
         "candidate_artifact_not_yet_generated": True,
         "live_provenance_not_yet_verified": True,
@@ -2287,6 +2411,8 @@ def audit_current_repo_gates(
         "reviewer_registry": rev_reg_info,
         "approval_policy": approval_policy_info,
         "capabilities": capabilities_info,
+        "sandbox_assurance": sandbox_assurance,
+        "evidence_states": evidence_states,
         "readiness_breakdown": readiness_breakdown,
         "stage_classification": stage_classification,
         "gpu_default_dispatch_disabled": dispatch_disabled,
@@ -2439,9 +2565,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(payload, indent=2))
     else:
         rb = audit["readiness_breakdown"]
+        es = audit["evidence_states"]
+        sa = audit["sandbox_assurance"]
         print("Race to Zero — Mandatory Security Release Gates (Behavioural Live Audit)")
         print(f"Snapshot: {audit['snapshot']}")
         print(f"Capabilities: {audit['capabilities']}")
+        print(
+            "Sandbox assurance: "
+            f"present={sa['sandbox_implementation_present']} "
+            f"unit_tests_passed={sa['sandbox_unit_tests_passed']} "
+            f"live_isolation_demonstrated={sa['live_isolation_demonstrated']} "
+            f"live_isolation_test_passed={sa['live_isolation_test_passed']} "
+            f"os_primitives_ready={sa['os_primitives_ready']} "
+            f"production_host_approved={sa['production_host_approved']}"
+        )
+        print(
+            "Evidence states: "
+            f"passed={len(es['passed'])} failed={len(es['failed'])} "
+            f"missing={len(es['missing'])} unavailable={len(es['unavailable'])} "
+            f"pending={len(es['pending'])}"
+        )
         print(f"GPU default dispatch disabled: {audit['gpu_default_dispatch_disabled']}")
         print(f"Autonomous production optimiser promotion allowed: {audit['autonomous_production_promotion_allowed']}")
         print(f"AI security review status (non-authoritative): {audit['ai_security_review_status']}")

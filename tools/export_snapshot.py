@@ -997,6 +997,7 @@ def build_production_snapshot(
     ledger_path: Path = DEFAULT_PROD_LEDGER,
     generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
     expansion_summary: dict[str, Any] | None = None,
+    verifier_keyring: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry if registry is not None else _load_verified_registry()
     events = load_events_jsonl(ledger_path) if ledger_path.exists() else []
@@ -1005,6 +1006,8 @@ def build_production_snapshot(
             f"Refusing to emit production snapshot from non-empty ledger ({len(events)} events) "
             "before competitive release gates are approved"
         )
+    prod_replay = replay_events(events, mode="production", verifier_keyring=verifier_keyring)
+    assert_replay_invariants(prod_replay)
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 
     assert_runtime_matches_capabilities()
@@ -1085,6 +1088,7 @@ def build_dev_fixtures_snapshot(
     dev_ledger_path: Path = DEFAULT_DEV_LEDGER,
     generated_at: str = DEFAULT_DEV_GENERATED_AT,
     expansion_summary: dict[str, Any] | None = None,
+    verifier_keyring: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry if registry is not None else _load_verified_registry()
     events = load_events_jsonl(dev_ledger_path)
@@ -1096,7 +1100,7 @@ def build_dev_fixtures_snapshot(
                 f"Event {ev.get('event_id')} in dev_fixtures.jsonl missing fixture_mode='development_only'"
             )
 
-    replay = replay_events(events)
+    replay = replay_events(events, mode="development", verifier_keyring=verifier_keyring)
     assert_replay_invariants(replay)
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 

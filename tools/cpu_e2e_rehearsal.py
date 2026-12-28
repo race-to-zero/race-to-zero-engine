@@ -18,8 +18,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 from datetime import datetime, timezone
+import functools
 import hashlib
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
@@ -27,12 +30,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-WEBSITE_DIST = REPO_ROOT.parent / "race-to-zero.github.io" / "dist"
-WEBSITE_PUBLIC = REPO_ROOT.parent / "race-to-zero.github.io" / "public"
+WEBSITE_ROOT = REPO_ROOT.parent / "race-to-zero.github.io"
+WEBSITE_DIST = WEBSITE_ROOT / "dist"
+WEBSITE_PUBLIC = WEBSITE_ROOT / "public"
 SNAPSHOT_PUBLIC = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
 HANDOFF_JOIN_TXT = Path("/data/RaceToZero/join.txt")
 
@@ -192,7 +197,7 @@ def _independent_replay_subprocess(plan_payload: dict[str, Any]) -> dict[str, An
 
 
 def _independent_ledger_subprocess(ledger_path: Path, keyring_path: Path | None) -> dict[str, Any]:
-    """Step 15: spawn a fresh subprocess reading the JSONL ledger from disk."""
+    """Step 15: spawn a fresh subprocess reading the JSONL ledger from disk in production mode."""
     code = (
         "import json, sys\n"
         "from pathlib import Path\n"
@@ -200,7 +205,7 @@ def _independent_ledger_subprocess(ledger_path: Path, keyring_path: Path | None)
         "from tools.scoring import assert_replay_invariants, load_events_jsonl, replay_events\n"
         "ledger = Path(sys.argv[1])\n"
         "kr = json.loads(Path(sys.argv[2]).read_text('utf-8')) if len(sys.argv) > 2 else None\n"
-        "res = replay_events(load_events_jsonl(ledger), verifier_keyring=kr)\n"
+        "res = replay_events(load_events_jsonl(ledger), mode='production', verifier_keyring=kr)\n"
         "assert_replay_invariants(res)\n"
         "out = {\n"
         "  'contributors': {\n"
@@ -300,9 +305,253 @@ def _check_website_dist() -> dict[str, Any]:
     return checks
 
 
-def run_cpu_e2e_rehearsal() -> dict[str, Any]:
-    """Execute all 16 CPU-only end-to-end rehearsal steps inside a disposable temp dir."""
+def _build_rehearsal_site_snapshot(
+    replay_res: Any,
+    *,
+    phase_label: str,
+    n03_claim: str,
+    m03_claim: str,
+) -> dict[str, Any]:
+    """Export a real Astro-compatible snapshot from rehearsal replay state (temp-only!)."""
+    from tools import export_snapshot
+
+    base = copy.deepcopy(export_snapshot.build_production_snapshot())
+    # Explicitly label temp rehearsal snapshot non-production so it cannot masquerade as real data.
+    base["fixture_mode"] = "development_only"
+    base["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    base["intake_status_message"] = (
+        f"[TEMP CPU E2E REHEARSAL · {phase_label}] {n03_claim}; "
+        f"M03 dev-only (gm licence hold, not activated): {m03_claim}."
+    )
+    base["entries"] = replay_res.entries
+    base["contributors"] = replay_res.contributors
+    base["corrections"] = replay_res.corrections
+    base["gpu_timings"] = replay_res.gpu_timings
+    base["log"] = replay_res.log
+    return base
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+
+def _file_sha256_or_none(path: Path) -> str | None:
+    return _sha256_bytes(path.read_bytes()) if path.is_file() else None
+
+
+def _find_chromium_executable() -> str | None:
+    cache_root = Path.home() / ".cache" / "ms-playwright"
+    if not cache_root.is_dir():
+        return None
+    for pat in (
+        "chromium-*/chrome-linux/chrome",
+        "chromium-*/chrome-linux64/chrome",
+        "chromium_headless_shell-*/chrome-linux/headless_shell",
+        "chromium_headless_shell-*/chrome-linux64/chrome-headless-shell",
+    ):
+        matches = sorted(cache_root.glob(pat), reverse=True)
+        for m in matches:
+            if m.is_file():
+                return str(m)
+    return None
+
+
+def _run_temp_astro_browser_check(
+    active_snapshot: dict[str, Any],
+    corrected_snapshot: dict[str, Any],
+) -> dict[str, Any]:
+    """Build temp Astro site copies (symlinking node_modules RO) and verify via Playwright."""
+    if not WEBSITE_ROOT.is_dir():
+        return {"checked": False, "reason": "sibling race-to-zero.github.io repo not present"}
+    node_modules = WEBSITE_ROOT / "node_modules"
+    astro_bin = node_modules / ".bin" / "astro"
+    pw_entry = node_modules / "playwright" / "index.js"
+    node_bin = shutil.which("node")
+    if not (node_bin and astro_bin.exists() and pw_entry.exists()):
+        return {"checked": False, "reason": "node, astro, or playwright unavailable in sibling site repo"}
+
+    watched = [
+        SNAPSHOT_PUBLIC,
+        WEBSITE_ROOT / "src" / "data" / "snapshot.json",
+        WEBSITE_DIST / "index.html",
+    ]
+    before_digests = {str(p): _file_sha256_or_none(p) for p in watched}
+
+    def _build_and_probe(tmp_site: Path, snapshot_obj: dict[str, Any], mode: str) -> dict[str, Any]:
+        snap_dest = tmp_site / "src" / "data" / "snapshot.json"
+        snap_dest.write_text(json.dumps(snapshot_obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        proc_build = subprocess.run(
+            [str(astro_bin), "build"],
+            cwd=tmp_site,
+            env=_cpu_env(),
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        if proc_build.returncode != 0:
+            raise RuntimeError(
+                f"Temp Astro build ({mode}) failed (exit {proc_build.returncode}):\n"
+                f"{proc_build.stdout}\n{proc_build.stderr}"
+            )
+        dist_dir = tmp_site / "dist"
+        handler = functools.partial(_QuietHandler, directory=str(dist_dir))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            js_script = r"""
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.argv[2]);
+const baseUrl = process.argv[3];
+const mode = process.argv[4];
+const execPath = process.argv[5] || undefined;
+
+const browser = await chromium.launch({ headless: true, executablePath: execPath });
+const consoleErrors = [];
+const pageErrors = [];
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  const results = { mode, pages: {}, consoleErrors, pageErrors };
+
+  await page.goto(`${baseUrl}/entries/E-N03-C/`, { waitUntil: 'networkidle' });
+  const entryText = await page.innerText('body');
+  results.pages.entry = {
+    has_id: entryText.includes('E-N03-C'),
+    has_cost_12: entryText.includes('12'),
+    has_savings_42_9: entryText.includes('42.9%'),
+    has_theorem: entryText.includes('RaceToZero.N03.checkN03_full_sound'),
+    has_verified: entryText.toLowerCase().includes('verified'),
+    has_t0: entryText.includes('T0'),
+    has_suspended: entryText.toLowerCase().includes('suspended'),
+    has_withdrawn: entryText.toLowerCase().includes('withdrawn'),
+    has_revalidated: entryText.toLowerCase().includes('successfully revalidated'),
+    has_faster_pct: /%\s*faster/i.test(entryText),
+  };
+
+  await page.goto(`${baseUrl}/entries/`, { waitUntil: 'networkidle' });
+  const entriesText = await page.innerText('body');
+  results.pages.entries = {
+    has_id: entriesText.includes('E-N03-C'),
+    has_carol: entriesText.toLowerCase().includes('carol'),
+    has_verified: entriesText.toLowerCase().includes('verified'),
+    has_suspended: entriesText.toLowerCase().includes('suspended'),
+    has_faster_pct: /%\s*faster/i.test(entriesText),
+  };
+
+  await page.goto(`${baseUrl}/leaderboard/`, { waitUntil: 'networkidle' });
+  const lbText = await page.innerText('body');
+  const rowCells = async (handle) => {
+    const tr = page.locator('tbody tr', { hasText: handle }).first();
+    if ((await tr.count()) === 0) return [];
+    return (await tr.locator('td').allInnerTexts()).map((s) => s.trim());
+  };
+  results.pages.leaderboard = {
+    has_carol: lbText.toLowerCase().includes('carol'),
+    has_eve: lbText.toLowerCase().includes('eve'),
+    has_frank: lbText.toLowerCase().includes('frank'),
+    has_faster_pct: /%\s*faster/i.test(lbText),
+    carol_cells: await rowCells('carol'),
+    eve_cells: await rowCells('eve'),
+    frank_cells: await rowCells('frank'),
+  };
+
+  console.log(JSON.stringify(results));
+} finally {
+  await browser.close();
+}
+"""
+            script_path = tmp_site / "_probe.mjs"
+            script_path.write_text(js_script, encoding="utf-8")
+            chromium_exec = _find_chromium_executable() or ""
+            proc_pw = subprocess.run(
+                [node_bin, str(script_path), str(pw_entry), f"http://127.0.0.1:{port}", mode, chromium_exec],
+                cwd=tmp_site,
+                env=_cpu_env(),
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            if proc_pw.returncode != 0:
+                raise RuntimeError(
+                    f"Playwright probe ({mode}) failed (exit {proc_pw.returncode}):\n"
+                    f"{proc_pw.stdout}\n{proc_pw.stderr}"
+                )
+            return json.loads(proc_pw.stdout.strip().splitlines()[-1])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    with tempfile.TemporaryDirectory(prefix="rtz_e2e_site_") as tmp_td:
+        tmp_site = Path(tmp_td)
+        for name in ("astro.config.mjs", "tsconfig.json", "package.json"):
+            src = WEBSITE_ROOT / name
+            if src.is_file():
+                shutil.copy2(src, tmp_site / name)
+        shutil.copytree(WEBSITE_ROOT / "src", tmp_site / "src")
+        shutil.copytree(WEBSITE_ROOT / "public", tmp_site / "public")
+        os.symlink(str(node_modules), str(tmp_site / "node_modules"))
+
+        phase1 = _build_and_probe(tmp_site, active_snapshot, "active_verified")
+        phase2 = _build_and_probe(tmp_site, corrected_snapshot, "post_cascading_withdrawal")
+
+    after_digests = {str(p): _file_sha256_or_none(p) for p in watched}
+    real_repos_untouched = before_digests == after_digests
+    if not real_repos_untouched:
+        raise RuntimeError(f"Real repo files changed during temp browser check!\nbefore={before_digests}\nafter={after_digests}")
+
+    p1e = phase1["pages"]["entry"]
+    p1lb = phase1["pages"]["leaderboard"]
+    p2e = phase2["pages"]["entry"]
+    p2lb = phase2["pages"]["leaderboard"]
+    ok = (
+        real_repos_untouched
+        and not phase1["consoleErrors"]
+        and not phase1["pageErrors"]
+        and not phase2["consoleErrors"]
+        and not phase2["pageErrors"]
+        and p1e["has_id"] and p1e["has_cost_12"] and p1e["has_savings_42_9"]
+        and p1e["has_theorem"] and p1e["has_verified"] and p1e["has_t0"] and not p1e["has_faster_pct"]
+        and phase1["pages"]["entries"]["has_id"] and phase1["pages"]["entries"]["has_verified"]
+        and not phase1["pages"]["entries"]["has_faster_pct"]
+        and p1lb["has_carol"] and p1lb["has_eve"] and p1lb["has_frank"]
+        and "100" in p1lb["carol_cells"] and "25" in p1lb["eve_cells"] and "10" in p1lb["frank_cells"]
+        and not p1lb["has_faster_pct"]
+        and p2e["has_suspended"] and p2e["has_revalidated"] and not p2e["has_faster_pct"]
+        and phase2["pages"]["entries"]["has_suspended"] and not phase2["pages"]["entries"]["has_verified"]
+        and p2lb["carol_cells"] and "100" not in p2lb["carol_cells"] and "0" in p2lb["carol_cells"]
+        and p2lb["eve_cells"] and "25" not in p2lb["eve_cells"] and "0" in p2lb["eve_cells"]
+        and p2lb["frank_cells"] and "10" not in p2lb["frank_cells"] and "0" in p2lb["frank_cells"]
+    )
+    if not ok:
+        raise RuntimeError(
+            f"Browser assertions failed!\nphase1={json.dumps(phase1)}\nphase2={json.dumps(phase2)}"
+        )
+
+    return {
+        "checked": True,
+        "passed": True,
+        "real_repos_untouched": real_repos_untouched,
+        "active_verified": phase1,
+        "post_cascading_withdrawal": phase2,
+    }
+
+
+def run_cpu_e2e_rehearsal(*, with_browser: bool | None = None) -> dict[str, Any]:
+    """Execute all 16 CPU-only end-to-end rehearsal steps inside disposable temp dirs."""
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    eff_browser = (
+        os.environ.get("RTZ_REHEARSAL_BROWSER") == "1"
+        if with_browser is None
+        else bool(with_browser)
+    )
     t0 = time.monotonic()
 
     lean_bin = _find_lean_binary()
@@ -596,6 +845,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
                 "precision_matched": True,
                 "all_cases_present": True,
                 "zero_threshold_valid": True,
+                "is_fixture": False,
                 "recorded_at": "2026-12-28T19:01:00Z",
             },
             {
@@ -622,6 +872,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
                 "precision_matched": True,
                 "all_cases_present": True,
                 "zero_threshold_valid": True,
+                "is_fixture": False,
                 "recorded_at": "2026-12-28T19:02:00Z",
             },
             {
@@ -648,6 +899,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
                 "precision_matched": True,
                 "all_cases_present": True,
                 "zero_threshold_valid": True,
+                "is_fixture": False,
                 "recorded_at": "2026-12-28T19:03:00Z",
             },
             {
@@ -682,34 +934,49 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
         ]
         write_events_jsonl(ledger_path, base_events)
 
-        # Step 12: Replay ledger + assert invariants & points (100 proved, 25 assist, 10 repro).
-        r12 = replay_events(load_events_jsonl(ledger_path), verifier_keyring=verifier_keyring)
+        # Step 12: Replay ledger in production mode + assert invariants & points (100, 25, 10).
+        r12 = replay_events(
+            load_events_jsonl(ledger_path),
+            mode="production",
+            verifier_keyring=verifier_keyring,
+        )
         assert_replay_invariants(r12)
+        e_c_12 = next(e for e in r12.entries if e["id"] == "E-N03-C")
+        assert e_c_12["status"] == "verified"
+        assert e_c_12["formal_status"] == "verified"
+        assert e_c_12["performance_evidence"] == "T0"
+        assert e_c_12["gpu_benchmarking"] == "disabled_by_policy"
         pts12 = _summarize_contributors(r12.contributors)
         inc12 = _summarize_incumbents(r12.incumbents)
         assert pts12["100003"]["total_points"] == 100
         assert pts12["100005"]["total_points"] == 25
         assert pts12["100006"]["total_points"] == 10
         assert inc12["demo-spmv:v1"]["entry_id"] == "E-N03-C"
-        step11_12 = {"ledger_events": len(base_events), "points": pts12, "incumbents": inc12}
-
-        # Step 13: Export temp snapshot (never touching snapshots/public/) and verify wording.
-        snapshot_path = tmpdir / "snapshot.json"
-        snapshot = {
-            "schema_version": "rtz-snapshot-v1",
-            "fixture_mode": "cpu_e2e_rehearsal_temp_only",
-            "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "work_reduction_summary": n03_claim,
-            "m03_dev_only_note": f"DEV ONLY (licence hold gm): {m03_claim}",
+        step11_12 = {
+            "replay_mode": "production",
+            "ledger_events": len(base_events),
+            "C_status": e_c_12["status"],
+            "C_formal_status": e_c_12["formal_status"],
+            "C_performance_evidence": e_c_12["performance_evidence"],
+            "C_gpu_benchmarking": e_c_12["gpu_benchmarking"],
+            "points": pts12,
             "incumbents": inc12,
-            "contributors": pts12,
         }
-        snap_text = json.dumps(snapshot, indent=2, sort_keys=True) + "\n"
+
+        # Step 13: Export real Astro-compatible temp snapshot (never touching snapshots/public/).
+        active_snapshot = _build_rehearsal_site_snapshot(
+            r12,
+            phase_label="active_verified",
+            n03_claim=n03_claim,
+            m03_claim=m03_claim,
+        )
+        snapshot_path = tmpdir / "snapshot.json"
+        snap_text = json.dumps(active_snapshot, indent=2, sort_keys=True) + "\n"
         assert "% fewer" in snap_text and "% faster" not in snap_text.lower()
         snapshot_path.write_text(snap_text, encoding="utf-8")
         step13 = {"temp_snapshot_sha256": _sha256_bytes(snap_text.encode("utf-8")), "contains_faster_pct": False}
 
-        # Step 14: Check sibling website built dist/ files (clean skip if absent).
+        # Step 14: Check sibling website built dist/ files (clean snapshot fallback if absent).
         step14 = _check_website_dist()
 
         # Step 15: Fresh independent subprocess reads ledger from disk & matches byte-identically.
@@ -717,7 +984,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
         sub_cmp = _independent_ledger_subprocess(ledger_path, keyring_path)
         if _canonical_json(in_proc_cmp) != _canonical_json(sub_cmp):
             raise RuntimeError(f"Subprocess ledger replay diverged!\n{in_proc_cmp}\nvs\n{sub_cmp}")
-        step15 = {"byte_identical_replay": True}
+        step15 = {"byte_identical_replay": True, "replay_mode": "production"}
 
         # Step 16: Cascading withdrawal propagation on the real Lean-verified A -> B -> C chain!
         ev_withdraw_b = {
@@ -733,7 +1000,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
             "recorded_at": "2026-12-28T19:06:00Z",
         }
         events_16b = base_events + [ev_withdraw_b]
-        r16b = replay_events(events_16b, verifier_keyring=verifier_keyring)
+        r16b = replay_events(events_16b, mode="production", verifier_keyring=verifier_keyring)
         assert_replay_invariants(r16b)
         e_c_16b = next(e for e in r16b.entries if e["id"] == "E-N03-C")
         pts_16b = _summarize_contributors(r16b.contributors)
@@ -758,12 +1025,15 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
             "recorded_at": "2026-12-28T19:07:00Z",
         }
         events_16c = events_16b + [ev_reval_c]
-        r16c = replay_events(events_16c, verifier_keyring=verifier_keyring)
+        r16c = replay_events(events_16c, mode="production", verifier_keyring=verifier_keyring)
         assert_replay_invariants(r16c)
         e_c_16c = next(e for e in r16c.entries if e["id"] == "E-N03-C")
         pts_16c = _summarize_contributors(r16c.contributors)
         inc_16c = _summarize_incumbents(r16c.incumbents)
-        assert e_c_16c["status"] in ("verified", "pending_gpu")
+        assert e_c_16c["status"] == "verified"
+        assert e_c_16c["formal_status"] == "verified"
+        assert e_c_16c["performance_evidence"] == "T0"
+        assert e_c_16c["gpu_benchmarking"] == "disabled_by_policy"
         assert pts_16c["100003"]["total_points"] == 100
         assert pts_16c["100005"]["total_points"] == 25
         assert pts_16c["100006"]["total_points"] == 10
@@ -782,7 +1052,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
             "recorded_at": "2026-12-28T19:08:00Z",
         }
         events_16d = events_16c + [ev_withdraw_a]
-        r16d = replay_events(events_16d, verifier_keyring=verifier_keyring)
+        r16d = replay_events(events_16d, mode="production", verifier_keyring=verifier_keyring)
         assert_replay_invariants(r16d)
         e_c_16d = next(e for e in r16d.entries if e["id"] == "E-N03-C")
         pts_16d = _summarize_contributors(r16d.contributors)
@@ -794,12 +1064,26 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
         assert pts_16d["100002"]["total_points"] == 0
         assert ("demo-spmv", 1) not in r16d.incumbents
 
-        # Persist final 16-step ledger temporarily and verify invariants again.
+        # Persist final 16-step ledger temporarily and verify browser render if requested.
         write_events_jsonl(ledger_path, events_16d)
+        if eff_browser:
+            corrected_snapshot = _build_rehearsal_site_snapshot(
+                r16d,
+                phase_label="post_cascading_withdrawal",
+                n03_claim=n03_claim,
+                m03_claim=m03_claim,
+            )
+            browser_result = _run_temp_astro_browser_check(active_snapshot, corrected_snapshot)
+        else:
+            browser_result = {"checked": False, "reason": "browser_check_not_requested"}
+
         step16 = {
             "after_withdraw_B": {"C_status": e_c_16b["status"], "C_points": pts_16b["100003"]["total_points"]},
             "after_revalidate_C": {
                 "C_status": e_c_16c["status"],
+                "C_formal_status": e_c_16c["formal_status"],
+                "C_performance_evidence": e_c_16c["performance_evidence"],
+                "C_gpu_benchmarking": e_c_16c["gpu_benchmarking"],
                 "C_points": pts_16c["100003"]["total_points"],
                 "assist_points": pts_16c["100005"]["total_points"],
                 "repro_points": pts_16c["100006"]["total_points"],
@@ -814,6 +1098,7 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
             },
             "corrections_count": len(r16d.corrections),
             "correction_statuses": [(c["event_id"], c["status"]) for c in r16d.corrections],
+            "browser_check": browser_result,
         }
 
     gpu_mods = _loaded_gpu_modules()
@@ -847,8 +1132,13 @@ def run_cpu_e2e_rehearsal() -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run genuine 16-step CPU-only Race to Zero E2E rehearsal.")
     parser.add_argument("--json", action="store_true", help="Emit full JSON summary.")
+    parser.add_argument(
+        "--with-browser",
+        action="store_true",
+        help="Build temp Astro copies of the rehearsal snapshots and verify with Playwright (never modifies real repos).",
+    )
     args = parser.parse_args(argv)
-    report = run_cpu_e2e_rehearsal()
+    report = run_cpu_e2e_rehearsal(with_browser=True if args.with_browser else None)
     if args.json:
         sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
     else:

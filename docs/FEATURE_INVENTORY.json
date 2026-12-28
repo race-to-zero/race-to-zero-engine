@@ -1064,7 +1064,7 @@
       ],
       "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py + tests/test_scoring_lifecycle.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, per-agent agent_breakdown, cascading withdrawals, and revalidation receipts across 7 explicit correction lifecycle statuses (requested, pending_verification, rejected, successfully_revalidated, reinstated, withdrawn, suspended). Production scoring remains paused."
+      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, per-agent agent_breakdown, cascading withdrawals, revalidation receipts across 7 explicit correction lifecycle statuses, and decoupled formal_status (verified|suspended|withdrawn|failed_check) vs performance_evidence (T0-T3) vs gpu_benchmarking ('disabled_by_policy') \u2014 'pending_gpu' removed. Production replay passes mode='production' (empty ledger enforced); competitive scoring remains paused."
     },
     {
       "id": "security-capabilities-cpu-first",
@@ -1096,7 +1096,7 @@
       ],
       "automated_test": "tests/test_cpu_e2e_rehearsal.py (wired in lean-verification with RTZ_REQUIRE_LEAN=1)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: isolated offline CPU rehearsal exercising end-to-end replay, assert_replay_invariants(), and recovery flows without GPU execution or live intake."
+      "notes": "DEV FIXTURE \u2014 NOT REAL: isolated offline CPU rehearsal exercising end-to-end replay, mode='development' verifier_keyring passthrough, assert_replay_invariants(), and recovery flows without GPU execution or live intake."
     }
   ]
 }

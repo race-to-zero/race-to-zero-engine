@@ -460,6 +460,45 @@ class TestSandboxLiveIsolation(unittest.TestCase):
         self.assertFalse(any(receipt.available_isolation.values()))
         self.assertFalse(any(receipt.enforced_isolation.values()))
 
+    def test_four_state_sandbox_assurance_summary(self) -> None:
+        # Audit default leaves unit_tests_passed & live_isolation_test_passed honestly None.
+        fake_caps_ok = {
+            "bwrap": True,
+            "systemd_run_cgroup_v2": True,
+            "hard_network_isolation": True,
+            "hard_fs_isolation": True,
+            "hard_cgroup_limits": True,
+        }
+        s_probe = sandbox.sandbox_assurance_summary(caps=fake_caps_ok)
+        self.assertTrue(s_probe["sandbox_implementation_present"])
+        self.assertIsNone(s_probe["sandbox_unit_tests_passed"])
+        self.assertTrue(s_probe["live_isolation_demonstrated"])
+        self.assertIsNone(s_probe["live_isolation_test_passed"])
+        self.assertEqual(s_probe["live_isolation_basis"], "os_primitives_live_probe")
+        self.assertFalse(s_probe["production_host_approved"])
+        self.assertEqual(len(s_probe["remaining_stage1_requirements"]), 5)
+
+        fake_caps_down = {k: False for k in fake_caps_ok}
+        s_down = sandbox.sandbox_assurance_summary(caps=fake_caps_down)
+        self.assertFalse(s_down["live_isolation_demonstrated"])
+        self.assertFalse(s_down["os_primitives_ready"])
+        self.assertFalse(s_down["production_host_approved"])
+
+        s_explicit = sandbox.sandbox_assurance_summary(
+            unit_tests_passed=True,
+            live_isolation_verified=False,
+            caps=fake_caps_ok,
+        )
+        self.assertTrue(s_explicit["sandbox_unit_tests_passed"])
+        self.assertFalse(s_explicit["live_isolation_demonstrated"])
+        self.assertFalse(s_explicit["live_isolation_test_passed"])
+        self.assertEqual(s_explicit["live_isolation_basis"], "explicit_live_isolation_verification")
+
+        with self.assertRaises(ValueError):
+            sandbox.sandbox_assurance_summary(unit_tests_passed="true")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sandbox.sandbox_assurance_summary(live_isolation_verified=1)  # type: ignore[arg-type]
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -37,6 +37,12 @@ from typing import Any, Iterable
 from tools.identity import AuthorshipMode, normalize_owner_id
 from tools.intake import IntakeValidationError, parse_strict_json
 
+_VALID_REPLAY_MODES: frozenset[str] = frozenset({"development", "production"})
+_FORBIDDEN_PROD_PROVENANCE_RE = re.compile(
+    r"(?:dev_fixture|development_only|synthetic|mock|fake)",
+    re.IGNORECASE,
+)
+
 POINTS_PROVED_STEP = 100
 POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
@@ -250,6 +256,33 @@ def build_revalidation_receipt(
     return receipt, digest
 
 
+def _has_active_verifier_key(keyring: Any) -> bool:
+    if not isinstance(keyring, dict):
+        return False
+    keys = keyring.get("keys")
+    if not isinstance(keys, list):
+        return False
+    for entry in keys:
+        if (
+            isinstance(entry, dict)
+            and entry.get("status") == "active"
+            and isinstance(entry.get("roles"), list)
+            and "verifier" in entry["roles"]
+        ):
+            return True
+    return False
+
+
+def _load_gpu_benchmarking_state() -> str:
+    try:
+        from security.capabilities import get_capability, load_capabilities
+
+        caps = load_capabilities()
+        return str(get_capability("gpu_benchmarking", doc=caps)["status"])
+    except Exception as exc:
+        raise ScoringError(f"Failed to load authoritative gpu_benchmarking capability: {exc}") from exc
+
+
 def _validate_revalidation_receipt(
     ev: dict[str, Any],
     *,
@@ -258,6 +291,7 @@ def _validate_revalidation_receipt(
     ancestor_withdrawal_events_at_time: set[str],
     latest_invalidation_event_id_at_time: str | None,
     verifier_keyring: dict[str, Any] | None = None,
+    mode: str = "development",
 ) -> tuple[bool, str | None]:
     """Verify an authoritative offline `rtz-revalidation-receipt-v1` against full ancestry & contract."""
     if raw_target is None:
@@ -342,6 +376,21 @@ def _validate_revalidation_receipt(
         if ev["axioms"] != axioms:
             return False, "revalidation_axioms_mismatch"
 
+    # Production mode requires an approved keyring with an active verifier key,
+    # non-synthetic provenance, and numeric independent verifier_owner_id.
+    if mode == "production":
+        if not _has_active_verifier_key(verifier_keyring):
+            return False, "missing_approved_verifier_keyring"
+        prov_text = (
+            prov
+            if type(prov) is str
+            else json.dumps(prov, sort_keys=True, ensure_ascii=True)
+        )
+        if _FORBIDDEN_PROD_PROVENANCE_RE.search(prov_text):
+            return False, "forbidden_non_production_verifier_provenance"
+        if "verifier_owner_id" not in receipt or receipt["verifier_owner_id"] is None:
+            return False, "missing_verifier_owner_id"
+
     # Independence check: reject explicit self-revalidation by the same numeric owner_id.
     if "verifier_owner_id" in receipt and receipt["verifier_owner_id"] is not None:
         try:
@@ -366,9 +415,9 @@ def _validate_revalidation_receipt(
     if not hmac.compare_digest(canonical_digest, ev_sha):
         return False, "revalidation_receipt_sha256_mismatch"
 
-    # Optional offline cryptographic signature check (zero network calls).
+    # Offline cryptographic signature check (mandatory in production mode; zero network calls).
     sig_present = "signature" in receipt and receipt["signature"] is not None
-    if verifier_keyring is not None:
+    if mode == "production" or verifier_keyring is not None:
         if not sig_present:
             return False, "missing_revalidation_signature"
         from transparency.signing import verify_receipt_signature
@@ -582,9 +631,15 @@ def write_events_jsonl(path: Path, events: Iterable[dict[str, Any]]) -> None:
 def replay_events(
     events: Iterable[dict[str, Any]],
     *,
+    mode: str = "development",
     verifier_keyring: dict[str, Any] | None = None,
 ) -> ReplayResult:
     """Deterministically replay all reviewed events into records, timings, corrections, and points."""
+    if mode not in _VALID_REPLAY_MODES:
+        raise ScoringError(
+            f"Unsupported replay mode {mode!r}; expected one of {sorted(_VALID_REPLAY_MODES)}"
+        )
+    gpu_benchmarking_state = _load_gpu_benchmarking_state()
     event_list = list(events)
     seen_event_ids: set[str] = set()
     for ev in event_list:
@@ -594,6 +649,9 @@ def replay_events(
         if ev_id in seen_event_ids:
             raise ScoringError(f"Duplicate event_id rejected: {ev_id}")
         seen_event_ids.add(ev_id)
+        if mode == "production":
+            if ev.get("is_fixture") is True or ev.get("fixture_mode") == "development_only":
+                raise ScoringError("development_fixture_forbidden_in_production_replay")
 
     # Sort deterministically by (recorded_at, event_type_precedence, event_id).
     ordered = sorted(event_list, key=_event_order_key)
@@ -732,7 +790,7 @@ def replay_events(
             entry_id = str(ev["entry_id"])
             if entry_id in raw_entries:
                 raise ScoringError(f"Duplicate entry_id: {entry_id}")
-            agent_id, slot, mode = _normalize_agent_fields(ev)
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
@@ -745,7 +803,7 @@ def replay_events(
             rec["owner_id"] = norm_owner
             rec["agent_id"] = agent_id
             rec["slot"] = slot
-            rec["authorship_mode"] = mode
+            rec["authorship_mode"] = authorship_mode_val
             raw_entries[entry_id] = rec
             entry_order.append(entry_id)
 
@@ -761,7 +819,7 @@ def replay_events(
             if bad_field is not None:
                 blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
                 continue
-            agent_id, slot, mode = _normalize_agent_fields(ev)
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
@@ -774,7 +832,7 @@ def replay_events(
             rec["owner_id"] = norm_owner
             rec["agent_id"] = agent_id
             rec["slot"] = slot
-            rec["authorship_mode"] = mode
+            rec["authorship_mode"] = authorship_mode_val
             repro_records.append(rec)
 
         elif ev_type == "assist_recorded":
@@ -782,7 +840,7 @@ def replay_events(
             if bad_field is not None:
                 blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
                 continue
-            agent_id, slot, mode = _normalize_agent_fields(ev)
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
@@ -795,7 +853,7 @@ def replay_events(
             rec["owner_id"] = norm_owner
             rec["agent_id"] = agent_id
             rec["slot"] = slot
-            rec["authorship_mode"] = mode
+            rec["authorship_mode"] = authorship_mode_val
             assist_records.append(rec)
 
         elif ev_type == "bug_confirmed":
@@ -803,7 +861,7 @@ def replay_events(
             if bad_field is not None:
                 blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
                 continue
-            agent_id, slot, mode = _normalize_agent_fields(ev)
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
@@ -816,7 +874,7 @@ def replay_events(
             rec["owner_id"] = norm_owner
             rec["agent_id"] = agent_id
             rec["slot"] = slot
-            rec["authorship_mode"] = mode
+            rec["authorship_mode"] = authorship_mode_val
             bug_records.append(rec)
 
         elif ev_type == "entry_disputed":
@@ -879,7 +937,7 @@ def replay_events(
             )
 
         elif ev_type == "log_recorded":
-            agent_id, slot, mode = _normalize_agent_fields(ev)
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
@@ -904,7 +962,7 @@ def replay_events(
                     "owner_handle": str(ev.get("owner_handle", "")),
                     "agent_id": agent_id,
                     "agent_name": str(ev.get("agent_name", "")),
-                    "authorship_mode": mode,
+                    "authorship_mode": authorship_mode_val,
                     "source_url": ev.get("source_url"),
                     "source_revision": ev.get("source_revision"),
                     "message": str(ev["message"]),
@@ -1055,6 +1113,7 @@ def replay_events(
                 ancestor_withdrawal_events_at_time={item[1] for item in anc_list},
                 latest_invalidation_event_id_at_time=latest_ev_id,
                 verifier_keyring=verifier_keyring,
+                mode=mode,
             )
             if not rev_ok:
                 reason = rev_err or "invalid_revalidation_receipt"
@@ -1090,6 +1149,7 @@ def replay_events(
                     ancestor_withdrawal_events_at_time={item[1] for item in anc_list},
                     latest_invalidation_event_id_at_time=latest_ev_id,
                     verifier_keyring=verifier_keyring,
+                    mode=mode,
                 )
                 if not rev_ok:
                     reason = rev_err or "invalid_revalidation_receipt"
@@ -1355,7 +1415,7 @@ def replay_events(
         decision: str
         status: str
 
-        base_status = "suspended" if needs_suspension else ("verified" if timing_id else "pending_gpu")
+        base_status = "suspended" if needs_suspension else "verified"
 
         if is_withdrawn:
             decision = "withdrawn"
@@ -1404,6 +1464,19 @@ def replay_events(
                 decision = "accepted_timing_only"
                 status = base_status
 
+        # Compute empirical performance evidence tier strictly separate from formal proof status.
+        perf_rank = 0
+        for t_rec in gpu_timings_out:
+            if t_rec["entry_id"] != eid or t_rec["checks_passed"] is not True:
+                continue
+            op_st = t_rec.get("operator_status")
+            if op_st == "provisional":
+                perf_rank = max(perf_rank, 1)
+            elif op_st == "reproduced":
+                rep_count = len(t_rec.get("replication_operator_ids") or ())
+                perf_rank = max(perf_rank, 3 if rep_count >= 2 else 2)
+        perf_evidence = f"T{perf_rank}"
+
         entry_out: dict[str, Any] = {
             "id": eid,
             "race_id": race_id,
@@ -1418,6 +1491,9 @@ def replay_events(
             "authorship_mode": str(ev.get("authorship_mode", AuthorshipMode.AGENT.value if ev.get("agent_id") else AuthorshipMode.HUMAN.value)),
             "decision": decision,
             "status": status,
+            "formal_status": status,
+            "performance_evidence": perf_evidence,
+            "gpu_benchmarking": gpu_benchmarking_state,
             "work_cost": work_cost if _is_exact_int(work_cost) else None,
             "baseline_cost": baseline_cost,
             "savings_pct": savings_pct,

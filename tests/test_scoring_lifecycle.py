@@ -661,5 +661,233 @@ class TestWave1AFullAncestryAndReceipts(unittest.TestCase):
             self.assertEqual(corr["status"], "rejected", f"case {idx}")
 
 
+class TestProductionModeRevalidationAndDimensions(unittest.TestCase):
+    def _make_keyring(
+        self,
+        pub_pem: str,
+        *,
+        key_id: str = "verif-ed25519-1",
+        roles: list[str] | None = None,
+        status: str = "active",
+    ) -> dict:
+        return {
+            "schema_version": "rtz-keyring-v1",
+            "keys": [
+                {
+                    "key_id": key_id,
+                    "algorithm": "Ed25519",
+                    "roles": ["verifier"] if roles is None else roles,
+                    "public_key_pem": pub_pem,
+                    "status": status,
+                }
+            ],
+        }
+
+    def test_invalid_mode_and_dev_fixture_blocked_in_production(self) -> None:
+        with self.assertRaises(ScoringError):
+            replay_events([], mode="staging")
+        for bad_ev in (
+            {**_race("M03"), "is_fixture": True},
+            {**_race("M03"), "fixture_mode": "development_only"},
+        ):
+            with self.assertRaises(ScoringError) as ctx:
+                replay_events([bad_ev], mode="production")
+            self.assertEqual(str(ctx.exception), "development_fixture_forbidden_in_production_replay")
+
+    def test_production_revalidation_requires_signed_independent_verifier_keyring(self) -> None:
+        from transparency.signing import ALG_ED25519, generate_ed25519_keypair, sign_receipt
+
+        with tempfile.TemporaryDirectory(prefix="rtz_prod_rev_") as td:
+            key_dir = Path(td)
+            priv_path, pub_path = generate_ed25519_keypair(key_dir, "verif-ed25519-1")
+            pub_pem = pub_path.read_text(encoding="utf-8")
+            good_kr = self._make_keyring(pub_pem)
+            empty_kr = {"schema_version": "rtz-keyring-v1", "keys": []}
+            revoked_kr = self._make_keyring(pub_pem, status="revoked")
+            wrong_role_kr = self._make_keyring(pub_pem, roles=["benchmark_operator"])
+
+            p_a = _valid_plan("A", 101, "alice", 90, "2026-12-28T10:01:00Z")
+            p_b = _valid_plan("B", 102, "bob", 80, "2026-12-28T10:02:00Z", parent_id="A")
+            p_c = _valid_plan("C", 103, "carol", 70, "2026-12-28T10:03:00Z", parent_id="B")
+            p_c["theorem"] = "RaceToZero.M03.checkM03_sound"
+            base = [
+                _race("M03", baseline_cost=100),
+                p_a, p_b, p_c,
+                {
+                    "event_id": "ass-c", "type": "assist_recorded", "recorded_at": "2026-12-28T10:03:10Z",
+                    "entry_id": "C", "owner_id": 201, "owner_handle": "helper",
+                    "documented": True, "reason": "hint",
+                },
+                {
+                    "event_id": "rep-c", "type": "independent_reproduction", "recorded_at": "2026-12-28T10:03:20Z",
+                    "entry_id": "C", "owner_id": 202, "owner_handle": "repro",
+                    "reproduction_verified": True, "checks_passed": True,
+                    "reproduction_kind": "formal_proof", "proof_replayed": True,
+                },
+                {
+                    "event_id": "w-b", "type": "entry_withdrawn", "recorded_at": "2026-12-28T10:04:00Z",
+                    "correction_id": "WB", "race_id": "M03", "spec_version": 1, "entry_id": "B",
+                    "summary": "B withdrawn", "changed_assumption": "bug",
+                },
+            ]
+
+            unsigned_rv = _mk_reval_event("rv-unsigned", "2026-12-28T10:05:00Z", p_c, invalidation_event_id="w-b")
+            signed_receipt = sign_receipt(
+                unsigned_rv["revalidation_receipt"],
+                priv_path,
+                "verif-ed25519-1",
+                algorithm=ALG_ED25519,
+            )
+            signed_rv = {
+                **unsigned_rv,
+                "event_id": "rv-signed",
+                "revalidation_receipt": signed_receipt,
+            }
+            tampered_sig = dict(signed_receipt)
+            tampered_sig["signature"] = {
+                **signed_receipt["signature"],
+                "sig_b64": "AAAA" + signed_receipt["signature"]["sig_b64"][4:],
+            }
+            tampered_rv = {**signed_rv, "event_id": "rv-tampered", "revalidation_receipt": tampered_sig}
+
+            # Missing verifier_owner_id (signed)
+            no_oid_rec, no_oid_sha = build_revalidation_receipt(
+                entry_id="C",
+                submission_sha256=p_c["plan_digest"],
+                race_id="M03",
+                spec_version=1,
+                contract_sha256="0" * 64,
+                applicable_invalidation_event_id="w-b",
+                checker_version="rtz-checker-v1",
+                toolchain_version="Lean 4.14.0",
+                theorem="RaceToZero.M03.checkM03_sound",
+                axioms=["Classical.choice", "Quot.sound", "propext"],
+                recomputed_work_cost=70,
+                replay_result="proved",
+                verifier_id="indep-verifier-1",
+                verifier_provenance="offline_lean_replay",
+                verifier_owner_id=None,
+            )
+            no_oid_signed = sign_receipt(no_oid_rec, priv_path, "verif-ed25519-1", algorithm=ALG_ED25519)
+            no_oid_rv = {
+                **unsigned_rv,
+                "event_id": "rv-no-oid",
+                "revalidation_receipt": no_oid_signed,
+                "revalidation_receipt_sha256": no_oid_sha,
+            }
+
+            # Self-revalidation (signed, verifier_owner_id == C's owner 103)
+            self_rec, self_sha = build_revalidation_receipt(
+                entry_id="C",
+                submission_sha256=p_c["plan_digest"],
+                race_id="M03",
+                spec_version=1,
+                contract_sha256="0" * 64,
+                applicable_invalidation_event_id="w-b",
+                checker_version="rtz-checker-v1",
+                toolchain_version="Lean 4.14.0",
+                theorem="RaceToZero.M03.checkM03_sound",
+                axioms=["Classical.choice", "Quot.sound", "propext"],
+                recomputed_work_cost=70,
+                replay_result="proved",
+                verifier_id="indep-verifier-1",
+                verifier_provenance="offline_lean_replay",
+                verifier_owner_id=103,
+            )
+            self_signed = sign_receipt(self_rec, priv_path, "verif-ed25519-1", algorithm=ALG_ED25519)
+            self_rv = {
+                **unsigned_rv,
+                "event_id": "rv-self",
+                "revalidation_receipt": self_signed,
+                "revalidation_receipt_sha256": self_sha,
+            }
+
+            # Synthetic/mock provenance (signed)
+            synth_rec, synth_sha = build_revalidation_receipt(
+                entry_id="C",
+                submission_sha256=p_c["plan_digest"],
+                race_id="M03",
+                spec_version=1,
+                contract_sha256="0" * 64,
+                applicable_invalidation_event_id="w-b",
+                checker_version="rtz-checker-v1",
+                toolchain_version="Lean 4.14.0",
+                theorem="RaceToZero.M03.checkM03_sound",
+                axioms=["Classical.choice", "Quot.sound", "propext"],
+                recomputed_work_cost=70,
+                replay_result="proved",
+                verifier_id="indep-verifier-1",
+                verifier_provenance="synthetic_mock_replay",
+                verifier_owner_id=9999,
+            )
+            synth_signed = sign_receipt(synth_rec, priv_path, "verif-ed25519-1", algorithm=ALG_ED25519)
+            synth_rv = {
+                **unsigned_rv,
+                "event_id": "rv-synth",
+                "revalidation_receipt": synth_signed,
+                "revalidation_receipt_sha256": synth_sha,
+            }
+
+            rejected_matrix = [
+                ("missing_keyring", signed_rv, None, "missing_approved_verifier_keyring"),
+                ("empty_keyring", signed_rv, empty_kr, "missing_approved_verifier_keyring"),
+                ("revoked_key", signed_rv, revoked_kr, "missing_approved_verifier_keyring"),
+                ("wrong_role", signed_rv, wrong_role_kr, "missing_approved_verifier_keyring"),
+                ("unsigned", unsigned_rv, good_kr, "missing_revalidation_signature"),
+                ("tampered_sig", tampered_rv, good_kr, "invalid_revalidation_signature:"),
+                ("missing_oid", no_oid_rv, good_kr, "missing_verifier_owner_id"),
+                ("self_reval", self_rv, good_kr, "self_revalidation_blocked"),
+                ("synthetic_prov", synth_rv, good_kr, "forbidden_non_production_verifier_provenance"),
+            ]
+            for label, rv_ev, kr, expected_prefix in rejected_matrix:
+                res = replay_events(base + [rv_ev], mode="production", verifier_keyring=kr)
+                assert_replay_invariants(res)
+                self.assertEqual(next(e for e in res.entries if e["id"] == "C")["status"], "suspended", label)
+                self.assertEqual(res.incumbents[("M03", 1)]["entry_id"], "A", label)
+                pts = {c["owner_handle"]: c["total_points"] for c in res.contributors}
+                self.assertEqual((pts["carol"], pts["helper"], pts["repro"]), (0, 0, 0), label)
+                corr = next(c for c in res.corrections if c["event_id"] == rv_ev["event_id"])
+                self.assertEqual(corr["status"], "rejected", label)
+                self.assertTrue(corr["rejection_reason"].startswith(expected_prefix), f"{label}: {corr['rejection_reason']}")
+
+            # Valid independently signed production revalidation succeeds!
+            ok_res = replay_events(base + [signed_rv], mode="production", verifier_keyring=good_kr)
+            assert_replay_invariants(ok_res)
+            ent_c = next(e for e in ok_res.entries if e["id"] == "C")
+            self.assertEqual(ent_c["status"], "verified")
+            self.assertEqual(ent_c["formal_status"], "verified")
+            self.assertEqual(ent_c["performance_evidence"], "T0")
+            self.assertEqual(ent_c["gpu_benchmarking"], "disabled_by_policy")
+            self.assertEqual(ok_res.incumbents[("M03", 1)]["entry_id"], "C")
+            pts_ok = {c["owner_handle"]: c["total_points"] for c in ok_res.contributors}
+            self.assertEqual((pts_ok["carol"], pts_ok["helper"], pts_ok["repro"]), (100, 25, 10))
+
+    def test_formal_status_separated_from_t0_t1_t2_t3_performance_tiers(self) -> None:
+        base_timing = {
+            "type": "gpu_timing_recorded", "race_id": "M03", "spec_version": 1,
+            "device": "H100", "precision": "int", "workload_summary": "w",
+            "operator_id": "op-a", "checks_passed": True, "zero_threshold_valid": True,
+            "omitted_slow_case": False, "median_ratio": 1.2, "recorded_at": "2026-12-28T10:10:00Z",
+        }
+        events = [
+            _race("M03", baseline_cost=100),
+            _valid_plan("E0", 1, "a", 90, "2026-12-28T10:01:00Z"),
+            _valid_plan("E1", 2, "b", 80, "2026-12-28T10:02:00Z"),
+            _valid_plan("E2", 3, "c", 70, "2026-12-28T10:03:00Z"),
+            _valid_plan("E3", 4, "d", 60, "2026-12-28T10:04:00Z"),
+            {**base_timing, "event_id": "t1", "timing_id": "T-1", "entry_id": "E1", "replication_operator_ids": []},
+            {**base_timing, "event_id": "t2", "timing_id": "T-2", "entry_id": "E2", "replication_operator_ids": ["op-b"]},
+            {**base_timing, "event_id": "t3", "timing_id": "T-3", "entry_id": "E3", "replication_operator_ids": ["op-b", "op-c"]},
+        ]
+        res = replay_events(events)
+        assert_replay_invariants(res)
+        by_id = {e["id"]: e for e in res.entries}
+        for eid, expected_tier in (("E0", "T0"), ("E1", "T1"), ("E2", "T2"), ("E3", "T3")):
+            self.assertEqual(by_id[eid]["status"], "verified", eid)
+            self.assertEqual(by_id[eid]["formal_status"], "verified", eid)
+            self.assertEqual(by_id[eid]["performance_evidence"], expected_tier, eid)
+            self.assertEqual(by_id[eid]["gpu_benchmarking"], "disabled_by_policy", eid)
+
+
 if __name__ == "__main__":
     unittest.main()

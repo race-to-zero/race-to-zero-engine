@@ -93,8 +93,8 @@
     },
     {
       "path": "security/sandbox.py",
-      "sha256": "a011b83d71906ae5f42a6cfe27291a9f0e08e5475aa27b65d493b434b6fa70fa",
-      "bytes": 31198,
+      "sha256": "ecd3ff47e874b57cfb4db4337a198aec07535c7f12286757cf2a693d198a55d3",
+      "bytes": 33742,
       "role": "Disposable bwrap + cgroups v2 CPU isolation sandbox",
       "required": true
     },

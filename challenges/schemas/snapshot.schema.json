@@ -1359,12 +1359,41 @@
           "type": "string",
           "enum": [
             "verified",
-            "pending_gpu",
             "failed_check",
             "suspended",
             "withdrawn",
             "superseded",
             "rejected"
+          ]
+        },
+        "formal_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "suspended",
+            "withdrawn",
+            "failed_check"
+          ]
+        },
+        "performance_evidence": {
+          "type": "string",
+          "enum": [
+            "T0",
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "gpu_benchmarking": {
+          "type": "string",
+          "enum": [
+            "available_locally",
+            "available_for_public_contribution",
+            "research_only",
+            "disabled_by_policy",
+            "awaiting_implementation",
+            "awaiting_infrastructure",
+            "awaiting_explicit_release_authorisation"
           ]
         },
         "work_cost": {

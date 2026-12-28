@@ -33,7 +33,8 @@ Pilot points remain strictly non-monetary and never grant repository privileges.
 |---|---:|---:|---:|---:|---|
 | **Valid proof (accepted record)** | `100` | `25` | `10` | *(separate)* | Independent `reproduction` blocked if same `owner_id` |
 | **Failed proof / rejected entry** | **`0`** | **`0`** | **`0`** | *(separate)* | Closed prior `0 / 25 / 10` (`35`-pt) leak — zero credit for failed proofs |
-| **`pending_gpu`** | `100` | `25` | `10` | *(separate)* | Algorithmic credit stands while GPU timing remains pending |
+| **Valid proof (`formal_status: "verified"`, `performance_evidence: "T0"`, `gpu_benchmarking: "disabled_by_policy"`)** | `100` | `25` | `10` | *(separate)* | Algorithmic credit stands on CPU proof alone while hardware timing remains strictly separate (`T0` unmeasured today; future `T1`–`T3` evidence never alters formal proof status). |
+| **Production revalidation (`mode="production"`)** | *(preserves prior eligibility)* | *(preserves prior eligibility)* | *(preserves prior eligibility)* | *(separate)* | Reinstating a suspended descendant via `rtz-revalidation-receipt-v1` requires an approved **`verifier_keyring`** with an active verifier key, offline **signed receipts** (`verify_receipt_signature`), non-synthetic provenance, and a **numeric independent `verifier_owner_id`** (never self-revalidation). |
 | **Withdrawn** | `reversed` | `reversed` | `reversed` | *(separate)* | Linked reversal removes from active totals; history preserved |
 | **Disputed** | `frozen` | `frozen` | `frozen` | *(separate)* | Frozen until reviewed resolution |
 | **Superseded valid historical record** | `active` | `active` | `active` | *(separate)* | Keeps credit with `superseded_by` link (*"Your name stays on the graph."*) |

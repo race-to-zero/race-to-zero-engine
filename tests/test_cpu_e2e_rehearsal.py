@@ -58,10 +58,20 @@ class TestCpuE2ERehearsal(unittest.TestCase):
         self.assertFalse(steps["13_temp_snapshot_export"]["contains_faster_pct"])
         self.assertTrue(steps["15_fresh_subprocess_ledger_replay"]["byte_identical_replay"])
 
+        s11 = steps["11_12_ledger_and_scoring"]
+        self.assertEqual(s11["replay_mode"], "production")
+        self.assertEqual(s11["C_status"], "verified")
+        self.assertEqual(s11["C_formal_status"], "verified")
+        self.assertEqual(s11["C_performance_evidence"], "T0")
+        self.assertEqual(s11["C_gpu_benchmarking"], "disabled_by_policy")
+
         s16 = steps["16_cascading_withdrawal_revalidation"]
         self.assertEqual(s16["after_withdraw_B"]["C_status"], "suspended")
         self.assertEqual(s16["after_withdraw_B"]["C_points"], 0)
-        self.assertIn(s16["after_revalidate_C"]["C_status"], ("verified", "pending_gpu"))
+        self.assertEqual(s16["after_revalidate_C"]["C_status"], "verified")
+        self.assertEqual(s16["after_revalidate_C"]["C_formal_status"], "verified")
+        self.assertEqual(s16["after_revalidate_C"]["C_performance_evidence"], "T0")
+        self.assertEqual(s16["after_revalidate_C"]["C_gpu_benchmarking"], "disabled_by_policy")
         self.assertEqual(s16["after_revalidate_C"]["C_points"], 100)
         self.assertEqual(s16["after_revalidate_C"]["assist_points"], 25)
         self.assertEqual(s16["after_revalidate_C"]["repro_points"], 10)

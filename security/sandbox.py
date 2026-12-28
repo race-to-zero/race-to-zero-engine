@@ -453,6 +453,65 @@ def probe_sandbox_capabilities() -> dict[str, Any]:
     }
 
 
+REMAINING_STAGE1_SANDBOX_REQUIREMENTS: tuple[str, ...] = (
+    "dedicated_non_runner_verification_host",
+    "resource_limits_verified_on_prod_host",
+    "network_isolation_verified_on_prod_host",
+    "filesystem_isolation_verified_on_prod_host",
+    "process_cleanup_verified_on_prod_host",
+)
+
+
+def sandbox_assurance_summary(
+    *,
+    unit_tests_passed: bool | None = None,
+    live_isolation_verified: bool | None = None,
+    caps: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return an explicit 4-state sandbox assurance summary without fabricating verification.
+
+    Separates:
+    1. ``sandbox_implementation_present`` (code exists in repo)
+    2. ``sandbox_unit_tests_passed`` (explicitly passed or ``None`` when unverified)
+    3. ``live_isolation_demonstrated`` (explicit live verification, else live OS primitive probe;
+       ``live_isolation_test_passed`` stays ``None`` unless explicitly verified)
+    4. ``production_host_approved`` (always ``False`` for dev/audit hosts)
+    """
+    if unit_tests_passed is not None and type(unit_tests_passed) is not bool:
+        raise ValueError("unit_tests_passed must be a strict bool or None.")
+    if live_isolation_verified is not None and type(live_isolation_verified) is not bool:
+        raise ValueError("live_isolation_verified must be a strict bool or None.")
+
+    probed = dict(probe_sandbox_capabilities() if caps is None else caps)
+    os_primitives_ready = (
+        probed.get("bwrap") is True
+        and probed.get("systemd_run_cgroup_v2") is True
+        and probed.get("hard_network_isolation") is True
+        and probed.get("hard_fs_isolation") is True
+        and probed.get("hard_cgroup_limits") is True
+    )
+    if live_isolation_verified is not None:
+        live_demo = live_isolation_verified
+        live_test_passed: bool | None = live_isolation_verified
+        live_basis = "explicit_live_isolation_verification"
+    else:
+        live_demo = os_primitives_ready
+        live_test_passed = None
+        live_basis = "os_primitives_live_probe"
+
+    return {
+        "sandbox_implementation_present": True,
+        "sandbox_unit_tests_passed": unit_tests_passed,
+        "live_isolation_demonstrated": live_demo,
+        "live_isolation_test_passed": live_test_passed,
+        "live_isolation_basis": live_basis,
+        "os_primitives_available": probed,
+        "os_primitives_ready": os_primitives_ready,
+        "production_host_approved": False,
+        "remaining_stage1_requirements": list(REMAINING_STAGE1_SANDBOX_REQUIREMENTS),
+    }
+
+
 def build_sandbox_command(
     cmd: Sequence[str],
     *,

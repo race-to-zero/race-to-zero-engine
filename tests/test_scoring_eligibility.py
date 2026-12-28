@@ -286,7 +286,7 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
         self.assertEqual(dict((b["event_id"], b["reason"]) for b in r4.blocked_events)["r4-repro"], "reproduction_checks_failed")
         self.assertEqual(dict((b["event_id"], b["reason"]) for b in r5.blocked_events)["r5-repro"], "hardware_mismatch")
 
-        # Formal proof replay reproduction on pending_gpu target EARNS 10 pts even without GPU hardware!
+        # Formal proof replay reproduction on formally verified (T0, no GPU) target EARNS 10 pts!
         r6 = replay_events(
             _bundle(
                 "r6",
@@ -298,7 +298,10 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
                 },
             )
         )
-        self.assertEqual(r6.entries[0]["status"], "pending_gpu")
+        self.assertEqual(r6.entries[0]["status"], "verified")
+        self.assertEqual(r6.entries[0]["formal_status"], "verified")
+        self.assertEqual(r6.entries[0]["performance_evidence"], "T0")
+        self.assertEqual(r6.entries[0]["gpu_benchmarking"], "disabled_by_policy")
         self.assertEqual({c["owner_handle"]: c["total_points"] for c in r6.contributors}["charlie"], 10)
 
         # Unconfirmed bug earns 0 pts.

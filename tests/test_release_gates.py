@@ -981,6 +981,156 @@ class TestSecurityReleaseGates(unittest.TestCase):
             with redirect_stdout(buf2):
                 self.assertEqual(gates_main(["--stage", "all", "--expect-blocked-stages", "stage_1_public_intake"]), 1)
 
+    def test_stage0_classification_blocks_every_failed_and_unavailable_prerequisite(self) -> None:
+        # First confirm 5-state evidence classification & sandbox assurance on live audit.
+        live = audit_current_repo_gates()
+        es = live["evidence_states"]
+        self.assertEqual(set(es.keys()), {"passed", "failed", "missing", "unavailable", "pending"})
+        sa = live["sandbox_assurance"]
+        self.assertTrue(sa["sandbox_implementation_present"])
+        self.assertIsNone(sa["sandbox_unit_tests_passed"])
+        self.assertIsNone(sa["live_isolation_test_passed"])
+        self.assertIsInstance(sa["live_isolation_demonstrated"], bool)
+        self.assertFalse(sa["production_host_approved"])
+        self.assertEqual(len(sa["remaining_stage1_requirements"]), 5)
+
+        # Helper to patch individual local probe return values cleanly.
+        probe_cases: list[tuple[str, str]] = [
+            ("_check_dist_clean", "verify_dist_clean"),
+            ("_check_zero_practice_routes", "zero_practice_routes"),
+            ("_check_helpers_byte_identical", "helpers_byte_identical"),
+            ("_check_workflows_sha_pinned", "actions_all_sha_pinned"),
+            ("_probe_contract_drift_behaviour", "contract_drift_zero"),
+            ("_probe_comms_safety_behaviour", "comms_safety_behaviour_verified"),
+            ("_probe_privacy_sanitizer_behaviour", "privacy_sanitizer_behaviour_verified"),
+            ("_probe_fairness_caps_behaviour", "fairness_caps_behaviour_verified"),
+        ]
+        # Each probe returning False -> BLOCKED BY IMPLEMENTATION + failed_prerequisite:<name>.
+        for fn_name, check_name in probe_cases:
+            with patch(f"security.release_gates.{fn_name}", return_value=(False, f"simulated fail {check_name}")):
+                res = audit_current_repo_gates()
+            self.assertFalse(res["readiness_breakdown"]["software_prerequisites_satisfied"], check_name)
+            self.assertEqual(
+                res["stage_classification"]["stage_0_static_website"]["classification"],
+                "BLOCKED BY IMPLEMENTATION",
+                check_name,
+            )
+            self.assertIn(f"failed_prerequisite:{check_name}", res["stages"]["stage_0_static_website"]["blockers"])
+            self.assertIn(check_name, res["evidence_states"]["failed"])
+            self.assertNotIn(check_name, res["evidence_states"]["passed"])
+
+        # Each probe returning None (unavailable) -> BLOCKED BY UNAVAILABLE EVIDENCE + unavailable_prerequisite:<name>.
+        for fn_name, check_name in (
+            ("_check_dist_clean", "verify_dist_clean"),
+            ("_check_zero_practice_routes", "zero_practice_routes"),
+            ("_check_helpers_byte_identical", "helpers_byte_identical"),
+        ):
+            with patch(f"security.release_gates.{fn_name}", return_value=(None, f"dist absent {check_name}")):
+                res = audit_current_repo_gates()
+            self.assertFalse(res["readiness_breakdown"]["software_prerequisites_satisfied"], check_name)
+            self.assertEqual(
+                res["stage_classification"]["stage_0_static_website"]["classification"],
+                "BLOCKED BY UNAVAILABLE EVIDENCE",
+                check_name,
+            )
+            self.assertIn(f"unavailable_prerequisite:{check_name}", res["stages"]["stage_0_static_website"]["blockers"])
+            self.assertIn(check_name, res["evidence_states"]["unavailable"])
+            self.assertNotIn(check_name, res["evidence_states"]["passed"])
+
+        # Combined failure + unavailable: failure takes precedence and BOTH blockers preserved!
+        with patch("security.release_gates._check_dist_clean", return_value=(None, "dist absent")), \
+             patch("security.release_gates._check_workflows_sha_pinned", return_value=(False, "unpinned")):
+            res_combo = audit_current_repo_gates()
+        self.assertFalse(res_combo["readiness_breakdown"]["software_prerequisites_satisfied"])
+        self.assertEqual(
+            res_combo["stage_classification"]["stage_0_static_website"]["classification"],
+            "BLOCKED BY IMPLEMENTATION",
+        )
+        combo_blockers = res_combo["stages"]["stage_0_static_website"]["blockers"]
+        self.assertIn("failed_prerequisite:actions_all_sha_pinned", combo_blockers)
+        self.assertIn("unavailable_prerequisite:verify_dist_clean", combo_blockers)
+        self.assertIn("founder_authorisation_pending", combo_blockers)
+
+        # Policy/registry/capability/snapshot failures using isolated temp eng_root!
+        import shutil
+        eng_src = Path(__file__).resolve().parent.parent
+        web_root = eng_src.parent / "race-to-zero.github.io"
+
+        def _make_temp_eng(td: Path) -> Path:
+            (td / "security").mkdir(parents=True)
+            (td / "snapshots" / "public").mkdir(parents=True)
+            (td / ".github" / "workflows").mkdir(parents=True)
+            for rel in ("security/reviewers.json", "security/approval_policy.json", "security/capabilities.json", "snapshots/public/snapshot.json"):
+                shutil.copy2(eng_src / rel, td / rel)
+            return td
+
+        # 1. capabilities runtime mismatch
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_temp_eng(Path(td))
+            bad_cap = json.loads((root / "security" / "capabilities.json").read_text(encoding="utf-8"))
+            bad_cap["capabilities"]["gpu_benchmarking"]["status"] = "available_locally"
+            (root / "security" / "capabilities.json").write_text(json.dumps(bad_cap), encoding="utf-8")
+            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                 patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
+                r_cap = audit_current_repo_gates(repo_root=root, site_root=web_root)
+            self.assertFalse(r_cap["readiness_breakdown"]["software_prerequisites_satisfied"])
+            self.assertEqual(r_cap["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY IMPLEMENTATION")
+            self.assertIn("failed_prerequisite:capabilities_runtime_consistent", r_cap["stages"]["stage_0_static_website"]["blockers"])
+            self.assertIn("capabilities_runtime_mismatch", r_cap["stages"]["stage_0_static_website"]["blockers"])
+
+        # 2. invalid approval_policy.json
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_temp_eng(Path(td))
+            (root / "security" / "approval_policy.json").write_text("{corrupt", encoding="utf-8")
+            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                 patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
+                r_ap = audit_current_repo_gates(repo_root=root, site_root=web_root)
+            self.assertFalse(r_ap["readiness_breakdown"]["software_prerequisites_satisfied"])
+            self.assertEqual(r_ap["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY IMPLEMENTATION")
+            self.assertIn("failed_prerequisite:approval_policy_valid", r_ap["stages"]["stage_0_static_website"]["blockers"])
+            self.assertIn("invalid_approval_policy", r_ap["stages"]["stage_0_static_website"]["blockers"])
+
+        # 3. invalid reviewers.json
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_temp_eng(Path(td))
+            (root / "security" / "reviewers.json").write_text("{corrupt", encoding="utf-8")
+            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                 patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
+                r_rr = audit_current_repo_gates(repo_root=root, site_root=web_root)
+            self.assertFalse(r_rr["readiness_breakdown"]["software_prerequisites_satisfied"])
+            self.assertEqual(r_rr["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY IMPLEMENTATION")
+            self.assertIn("failed_prerequisite:reviewer_registry_valid", r_rr["stages"]["stage_0_static_website"]["blockers"])
+            self.assertIn("invalid_reviewer_registry", r_rr["stages"]["stage_0_static_website"]["blockers"])
+
+        # 4. snapshot unpaused or non-empty open_races
+        for mutate_label, mut in (
+            ("unpaused", lambda s: s.__setitem__("intake_paused", False)),
+            ("open_race", lambda s: s.__setitem__("open_races", ["N03"])),
+        ):
+            with tempfile.TemporaryDirectory() as td:
+                root = _make_temp_eng(Path(td))
+                snap = json.loads((root / "snapshots" / "public" / "snapshot.json").read_text(encoding="utf-8"))
+                mut(snap)
+                (root / "snapshots" / "public" / "snapshot.json").write_text(json.dumps(snap), encoding="utf-8")
+                with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                     patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
+                    r_sn = audit_current_repo_gates(repo_root=root, site_root=web_root)
+                self.assertFalse(r_sn["readiness_breakdown"]["software_prerequisites_satisfied"], mutate_label)
+                self.assertEqual(r_sn["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY IMPLEMENTATION", mutate_label)
+                self.assertIn("failed_prerequisite:snapshot_paused_and_empty", r_sn["stages"]["stage_0_static_website"]["blockers"], mutate_label)
+                self.assertIn("snapshot_not_paused_or_empty", r_sn["stages"]["stage_0_static_website"]["blockers"], mutate_label)
+
+        # 5. snapshot absent -> unavailable
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_temp_eng(Path(td))
+            (root / "snapshots" / "public" / "snapshot.json").unlink()
+            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                 patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
+                r_sn_miss = audit_current_repo_gates(repo_root=root, site_root=web_root)
+            self.assertFalse(r_sn_miss["readiness_breakdown"]["software_prerequisites_satisfied"])
+            self.assertEqual(r_sn_miss["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY UNAVAILABLE EVIDENCE")
+            self.assertIn("unavailable_prerequisite:snapshot_paused_and_empty", r_sn_miss["stages"]["stage_0_static_website"]["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -97,7 +97,7 @@ def build_task_index_from_snapshot(
         if not rid:
             continue
         exploration_by_race[rid] = exploration_by_race.get(rid, 0) + 1
-        if entry.get("status") in ("pending_gpu", "suspended"):
+        if entry.get("status") == "suspended" or entry.get("formal_status") == "suspended":
             outstanding_verif_by_race[rid] = outstanding_verif_by_race.get(rid, 0) + 1
         if entry.get("decision") == "accepted_record" and entry.get("status") not in ("withdrawn", "suspended", "rejected"):
             dt = _parse_iso_utc(entry.get("recorded_at"))
