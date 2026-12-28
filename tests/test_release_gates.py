@@ -926,24 +926,39 @@ class TestSecurityReleaseGates(unittest.TestCase):
             self.assertEqual(audit["stages"][stage]["decision"], "BLOCKED", stage)
 
         # Stage 0 founder-only readiness reporting (§10) and Stage 0–4 classifications (§11).
+        eng_root = Path(__file__).resolve().parent.parent
+        dist_dir = eng_root.parent / "race-to-zero.github.io" / "dist"
+        handoff_root = eng_root.parent.parent
+        expected_unavailable: list[str] = []
+        if not dist_dir.is_dir():
+            expected_unavailable.extend(["verify_dist_clean", "zero_practice_routes", "helpers_byte_identical"])
+        elif not all(
+            (handoff_root / h).is_file() and (dist_dir / h).is_file()
+            for h in ("join.txt", "join.sh")
+        ):
+            expected_unavailable.append("helpers_byte_identical")
+        expected_s0_class = (
+            "BLOCKED BY UNAVAILABLE EVIDENCE"
+            if expected_unavailable
+            else "READY FOR EXPLICIT FOUNDER AUTHORISATION"
+        )
+        expected_s0_blockers = [f"unavailable_prerequisite:{k}" for k in expected_unavailable] + [
+            "founder_authorisation_pending",
+            "candidate_artifact_not_yet_generated",
+            "live_provenance_not_yet_verified",
+            "external_configuration_pending",
+        ]
+
         s0 = audit["stages"]["stage_0_static_website"]
         self.assertNotIn("independent_human_security_approval_required", s0["blockers"])
-        self.assertEqual(
-            s0["blockers"],
-            [
-                "founder_authorisation_pending",
-                "candidate_artifact_not_yet_generated",
-                "live_provenance_not_yet_verified",
-                "external_configuration_pending",
-            ],
-        )
+        self.assertEqual(s0["blockers"], expected_s0_blockers)
         self.assertFalse(s0["independent_human_security_approval_verified"])
         self.assertEqual(s0["independent_human_security_approvals"], 0)
         self.assertFalse(s0["independent_security_approval_required_for_current_scope"])
         self.assertTrue(s0["independent_security_approval_required_for_future_scopes"])
 
         sc = audit["stage_classification"]
-        self.assertEqual(sc["stage_0_static_website"]["classification"], "READY FOR EXPLICIT FOUNDER AUTHORISATION")
+        self.assertEqual(sc["stage_0_static_website"]["classification"], expected_s0_class)
         self.assertFalse(sc["stage_0_static_website"]["policy_disabled"])
         self.assertEqual(sc["stage_1_public_intake"]["classification"], "BLOCKED BY EXTERNAL PREREQUISITES")
         self.assertFalse(sc["stage_1_public_intake"]["gpu_required"])
@@ -968,7 +983,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         with redirect_stdout(buf):
             self.assertEqual(gates_main(["--stage", "all", "--expect-blocked-stages", all_csv]), 0)
         cli_out = buf.getvalue()
-        self.assertIn("READY FOR EXPLICIT FOUNDER AUTHORISATION", cli_out)
+        self.assertIn(expected_s0_class, cli_out)
         self.assertIn("INTENTIONALLY DISABLED BY PRODUCT POLICY", cli_out)
         self.assertIn("Independent human security approval required for current Stage 0 scope: False", cli_out)
         self.assertIn("Independent human security approval required for protected future scopes: True", cli_out)
