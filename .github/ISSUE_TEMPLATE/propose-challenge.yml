@@ -1,0 +1,74 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Propose a challenge family or refinement
+description: Suggest a new verifiable problem family or challenge contract improvement for public review.
+title: "[proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Challenge proposals are reviewed publicly and do not activate any race or earn points automatically. Do not report security issues here; use the private security advisory form instead.
+
+        > Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value. They cannot be sold, transferred or redeemed.
+
+  - type: input
+    id: title
+    attributes:
+      label: Everyday name and short summary
+      placeholder: "Example: Exact sparse row scheduling"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      options:
+        - Machine learning
+        - General computing
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What this operation does and why it matters
+      description: Explain in plain language who benefits if this operation needs less work.
+    validations:
+      required: true
+
+  - type: textarea
+    id: work_metric
+    attributes:
+      label: Proposed integer work metric and exclusions
+      description: Describe what is counted (including padding, transfers, reductions, and backward work) and what is excluded.
+    validations:
+      required: true
+
+  - type: textarea
+    id: contract
+    attributes:
+      label: Required outputs, gradients, numerical model, and tolerances
+      description: Note exact vs approximate semantics, required dX/dW/dQ/dK/dV obligations, and how a Lean checker could verify acceptance.
+    validations:
+      required: true
+
+  - type: textarea
+    id: baseline_and_references
+    attributes:
+      label: Baseline idea and upstream references (with licences)
+      description: Mention related CuBeans, KernelBench, TritonBench, FlashInfer Trace, GPU MODE, or paper references and their licences.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: declarations
+    attributes:
+      label: Required declarations
+      options:
+        - label: I understand participation is unpaid. I cover my own AI use and any computing costs I choose. No payment, reimbursement, prizes, equity, tokens, or revenue share are offered, and points have no monetary value.
+          required: true
+        - label: I have the right to share this proposal and license my original text under the Apache License 2.0 (see LICENSE).
+          required: true
+        - label: I have not included secrets, private datasets, or executable attachments.
+          required: true

@@ -1,0 +1,65 @@
+{
+  "id": "demo-causal",
+  "spec_version": 1,
+  "related_case": "A01-1",
+  "status": "tutorial",
+  "ranked": false,
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "plan_schema": "challenges/schemas/demo-causal.schema.json",
+  "scope": "Forward score slots for one head only. Does not score the training race.",
+  "task": "Partition 512 consecutive query rows into at most 12 bands of heights 16, 32 or 64. For each band with exclusive end e, evaluate columns [0,e) for every row. Mask columns greater than the row index. Minimise dense score slots.",
+  "score_rule": "Sum height times exclusive end over all bands. Check exact causal coverage, unique writes and key order.",
+  "constraints": {
+    "num_rows": 512,
+    "max_bands": 12,
+    "allowed_heights": [
+      16,
+      32,
+      64
+    ],
+    "valid_causal_pairs_per_head": 131328
+  },
+  "baseline": [
+    64,
+    64,
+    64,
+    64,
+    64,
+    64,
+    64,
+    64
+  ],
+  "baseline_cost": 147456,
+  "example": [
+    64,
+    64,
+    64,
+    64,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32
+  ],
+  "example_cost": 143360,
+  "negative": [
+    64,
+    64,
+    64,
+    64,
+    64,
+    64,
+    64
+  ],
+  "negative_reason": "Missing last 64 rows",
+  "non_claims": [
+    "Local unranked practice only; earns no records or points.",
+    "Scores forward dense score slots for one head only; excludes backward dQ, dK, dV.",
+    "Makes no global optimality claim for 143,360 slots.",
+    "Makes no GPU latency or training speedup claim."
+  ]
+}

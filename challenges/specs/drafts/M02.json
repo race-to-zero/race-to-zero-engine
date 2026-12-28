@@ -1,0 +1,101 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "M02",
+  "spec_version": 1,
+  "title": "GEMM training projection",
+  "domain": "Machine learning",
+  "collection": "Matrix kernels",
+  "phase": "launch_benchmark",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Schedule X times transposed W, dX and dW jointly. Include required layout conversions.",
+  "required_result": "BF16, no bias. Match Y, dX and dW with fixed strides.",
+  "proposed_work_unit": "Temporary tensor bytes read and written under a scratch cap",
+  "cases": [
+    {
+      "case_id": "M02-1",
+      "shape": {
+        "M": 128,
+        "K": 4096,
+        "N": 11008
+      }
+    },
+    {
+      "case_id": "M02-2",
+      "shape": {
+        "M": 2048,
+        "K": 4096,
+        "N": 11008
+      }
+    }
+  ],
+  "workload_notes": [
+    "Training GEMM projection: X[M, 4096] @ W[11008, 4096]^T, M in {128, 2048}, BF16, no bias.",
+    "Includes forward Y and both backward gradients dX and dW jointly with fixed strides.",
+    "Work metric: temporary tensor bytes read and written under a fixed scratch cap, including required layout conversions.",
+    "Forward-only savings may never be advertised as training performance."
+  ],
+  "proof_obligations": [
+    "Exact mathematical structure and fixed strides for Y = X @ W^T, dX = dY @ W, and dW = dY^T @ X.",
+    "Accurate accounting of all temporary tensor bytes read and written across Y, dX, dW, split-K reductions, and layout conversions.",
+    "Peak scratch memory stays strictly within the frozen scratch cap.",
+    "Explicit reduction order and checked backward path (no unchecked gradient shortcuts).",
+    "Check whether a dense baseline is already optimal under this byte-traffic model before opening."
+  ],
+  "reference": {
+    "name": "PyTorch torch.nn.functional.linear (bias=None) plus backward for dX and dW with matching strides",
+    "version_pin": null,
+    "backend_logging": true,
+    "upstream_reference_ids": [
+      "ct",
+      "gm"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "bf16",
+    "accumulator_dtype": "fp32",
+    "reduction_order": "explicit_per_plan (sequential_asc or tree_pairwise_fixed; pending freeze)",
+    "seed_policy": "PENDING_REVIEW: synthetic fixed PRNG seeds for X, W, dY and held-out confirmation not yet frozen",
+    "tolerance_status": "pending_review",
+    "rtol": null,
+    "atol": null
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Mandatory input reads (X, W, dY) and final output writes (Y, dX, dW) excluded from temporary-tensor byte count unless explicitly moved into v2.",
+    "Host-side launch dispatch overhead excluded from modelled byte count (captured in end-to-end host timing)."
+  ],
+  "checker": {
+    "plan_schema": "challenges/schemas/m02-gemm-plan.schema.json",
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing pinned Lean checker and soundness proof for Y/dX/dW temporary-tensor byte accounting and layout conversions.",
+    "Scratch cap, launch budget, BF16/FP32 tolerances, and fixed PRNG seeds pending freeze.",
+    "Missing non-triviality audit verifying whether the dense baseline is already optimal under the byte-traffic metric.",
+    "Missing pinned PyTorch/CUTLASS/CUDA versions and approved isolated GPU operator run with paired controls.",
+    "Missing Bean/CuBeans adapter pin and strict translation boundary audit.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

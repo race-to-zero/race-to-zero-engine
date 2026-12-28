@@ -1,0 +1,44 @@
+# Python caches & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Lean / Lake build outputs (keep lakefile.* and lake-manifest.json tracked)
+.lake/build/
+.lake/packages/
+.lake/
+
+# Temporary receipts, benchmarks, and scratch outputs
+tmp/
+*.tmp
+*.partial
+*.log
+receipts/local/
+bench/raw/local/
+
+# Secrets, keys, and local environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.gpg
+secrets/
+
+# OS / editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# NOTE: snapshots/public/ and snapshots/dev-fixtures/ are intentionally tracked.
+# Do NOT add snapshots/ here.

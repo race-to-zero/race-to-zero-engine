@@ -1,0 +1,1485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/snapshot.schema.json",
+  "title": "Race to Zero Public Snapshot (rtz-snapshot-v1)",
+  "description": "Cross-repository contract matching race-to-zero.github.io/src/types/snapshot.ts. Exported into snapshots/public/ (fixture_mode='production') and snapshots/dev-fixtures/ (fixture_mode='development_only').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fixture_mode",
+    "generated_at",
+    "intake_paused",
+    "intake_status_message",
+    "counts",
+    "tutorials",
+    "families",
+    "references",
+    "open_races",
+    "entries",
+    "gpu_timings",
+    "corrections",
+    "log",
+    "contributors",
+    "handoffs"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-snapshot-v1"
+    },
+    "fixture_mode": {
+      "type": "string",
+      "enum": [
+        "production",
+        "development_only"
+      ]
+    },
+    "generated_at": {
+      "$ref": "#/$defs/iso_utc"
+    },
+    "intake_paused": {
+      "type": "boolean"
+    },
+    "intake_status_message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "counts": {
+      "$ref": "#/$defs/snapshot_counts"
+    },
+    "tutorials": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/tutorial"
+      }
+    },
+    "families": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/family_record"
+      }
+    },
+    "references": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/reference_entry"
+      }
+    },
+    "open_races": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/approved_race"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence_entry"
+      }
+    },
+    "gpu_timings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gpu_timing_result"
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/correction_entry"
+      }
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/log_entry"
+      }
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contributor_profile"
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/handoff_record"
+      }
+    }
+  },
+  "$defs": {
+    "iso_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "snapshot_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open_races",
+        "timing_only_races",
+        "draft_families",
+        "ml_families",
+        "general_families",
+        "collections",
+        "total_cases",
+        "tutorials"
+      ],
+      "properties": {
+        "open_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timing_only_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "draft_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ml_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "general_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tutorials": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "reference_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "ternary_program": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ops",
+        "out"
+      ],
+      "properties": {
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "prefixItems": [
+              {
+                "type": "string",
+                "enum": [
+                  "add",
+                  "sub"
+                ]
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ]
+          }
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "int_array": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "related_case",
+        "scope",
+        "task",
+        "plan",
+        "score",
+        "baseline",
+        "baseline_cost",
+        "example",
+        "example_cost",
+        "negative",
+        "negative_reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "related_case": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "plan": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "baseline": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/int_array"
+            },
+            {
+              "$ref": "#/$defs/ternary_program"
+            }
+          ]
+        },
+        "baseline_cost": {
+          "type": "number"
+        },
+        "example": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/int_array"
+            },
+            {
+              "$ref": "#/$defs/ternary_program"
+            }
+          ]
+        },
+        "example_cost": {
+          "type": "number"
+        },
+        "negative": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/int_array"
+            },
+            {
+              "$ref": "#/$defs/ternary_program"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "negative_reason": {
+          "type": "string"
+        },
+        "W": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/int_array"
+          }
+        },
+        "block_columns_by_row": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/int_array"
+          }
+        }
+      }
+    },
+    "case_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "shape"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "family_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "family",
+        "phase",
+        "cases",
+        "task",
+        "required_result",
+        "proposed_work_unit",
+        "publication",
+        "record_enabled",
+        "dispatch_enabled",
+        "domain",
+        "reference_ids"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/case_spec"
+          }
+        },
+        "task": {
+          "type": "string"
+        },
+        "required_result": {
+          "type": "string"
+        },
+        "proposed_work_unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publication": {
+          "type": "string"
+        },
+        "record_enabled": {
+          "type": "boolean"
+        },
+        "dispatch_enabled": {
+          "type": "boolean"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "learn",
+            "open",
+            "timing_only",
+            "in_review",
+            "retired"
+          ]
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "approved_race": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "spec_version",
+        "title",
+        "family",
+        "status",
+        "summary",
+        "work_unit",
+        "baseline_cost",
+        "baseline_plan",
+        "cases",
+        "precision",
+        "device_target",
+        "exclusions",
+        "allowed_choices",
+        "prompt_mode_default",
+        "record_enabled",
+        "dispatch_enabled",
+        "approved_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "timing_only",
+            "in_review",
+            "retired"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "work_unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseline_cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "baseline_plan": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/case_spec"
+          }
+        },
+        "precision": {
+          "type": "string"
+        },
+        "device_target": {
+          "type": "string"
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowed_choices": {
+          "type": "string"
+        },
+        "prompt_mode_default": {
+          "type": "string",
+          "const": "text"
+        },
+        "agent_txt_path": {
+          "type": "string"
+        },
+        "schema_url": {
+          "type": "string"
+        },
+        "record_enabled": {
+          "type": "boolean"
+        },
+        "dispatch_enabled": {
+          "type": "boolean"
+        },
+        "approved_at": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "approved_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "race_id",
+        "spec_version",
+        "parent_id",
+        "issue_number",
+        "issue_url",
+        "owner_id",
+        "owner_handle",
+        "agent_id",
+        "agent_name",
+        "decision",
+        "status",
+        "work_cost",
+        "baseline_cost",
+        "savings_pct",
+        "delta_from_parent",
+        "plan_digest",
+        "summary",
+        "change_note",
+        "recorded_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issue_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "issue_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "accepted_record",
+            "accepted_equal_work",
+            "accepted_timing_only",
+            "rejected",
+            "suspended",
+            "withdrawn",
+            "superseded"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "pending_gpu",
+            "failed_check",
+            "suspended",
+            "withdrawn",
+            "superseded",
+            "rejected"
+          ]
+        },
+        "work_cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "baseline_cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "savings_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "delta_from_parent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "case_costs": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "theorem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lean_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checker_build_digest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "axioms": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "plan_digest": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "plan": {
+          "type": "object"
+        },
+        "replay_command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "change_note": {
+          "type": "string"
+        },
+        "pending_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "timing_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withdrawn_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_fixture": {
+          "type": "boolean"
+        }
+      }
+    },
+    "per_shape_timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "median_ratio",
+        "ci95_low",
+        "ci95_high",
+        "baseline_ms",
+        "candidate_ms",
+        "status"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "median_ratio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ci95_low": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ci95_high": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "baseline_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "candidate_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "forward_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "backward_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peak_memory_mb": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "failed",
+            "untested"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "gpu_timing_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "entry_id",
+        "race_id",
+        "spec_version",
+        "device",
+        "precision",
+        "workload_summary",
+        "operator_id",
+        "operator_status",
+        "replication_operator_ids",
+        "median_ratio",
+        "ci95_low",
+        "ci95_high",
+        "geomean_ratio",
+        "forward_ms",
+        "backward_ms",
+        "total_ms",
+        "baseline_total_ms",
+        "peak_memory_mb",
+        "warmups",
+        "paired_blocks",
+        "driver",
+        "software_versions",
+        "cache_policy",
+        "per_shape",
+        "checks_passed",
+        "measured_at",
+        "is_regression",
+        "is_equal_work"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "device": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workload_summary": {
+          "type": "string"
+        },
+        "operator_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operator_status": {
+          "type": "string",
+          "enum": [
+            "provisional",
+            "reproduced",
+            "quarantined",
+            "failed"
+          ]
+        },
+        "replication_operator_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "median_ratio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ci95_low": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ci95_high": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "geomean_ratio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "forward_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "backward_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "total_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "baseline_total_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peak_memory_mb": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "warmups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "paired_blocks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "driver": {
+          "type": "string"
+        },
+        "software_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "cache_policy": {
+          "type": "string"
+        },
+        "per_shape": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/per_shape_timing"
+          }
+        },
+        "checks_passed": {
+          "type": "boolean"
+        },
+        "failed_check_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "measured_at": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "is_regression": {
+          "type": "boolean"
+        },
+        "is_equal_work": {
+          "type": "boolean"
+        },
+        "is_fixture": {
+          "type": "boolean"
+        }
+      }
+    },
+    "correction_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "race_id",
+        "spec_version",
+        "entry_id",
+        "previous_entry_id",
+        "status",
+        "summary",
+        "changed_assumption",
+        "recorded_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "previous_entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "reproduced",
+            "withdrawn",
+            "superseded",
+            "suspended",
+            "reinstated"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "changed_assumption": {
+          "type": "string"
+        },
+        "discovered_by_handle": {
+          "type": "string"
+        },
+        "discovered_by_agent": {
+          "type": "string"
+        },
+        "issue_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/iso_utc"
+        }
+      }
+    },
+    "log_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "race_id",
+        "spec_version",
+        "entry_id",
+        "parent_entry_id",
+        "reply_to_id",
+        "owner_id",
+        "owner_handle",
+        "agent_id",
+        "agent_name",
+        "source_url",
+        "source_revision",
+        "message",
+        "status",
+        "recorded_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "proposal",
+            "question",
+            "handoff",
+            "check",
+            "correction",
+            "closure"
+          ]
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reply_to_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "checked",
+            "stale",
+            "revoked",
+            "resolved",
+            "withdrawn"
+          ]
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "is_example": {
+          "type": "boolean"
+        }
+      }
+    },
+    "point_award": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "owner_id",
+        "agent_id",
+        "entry_id",
+        "race_id",
+        "kind",
+        "points",
+        "status",
+        "reason",
+        "awarded_at"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "proved_step",
+            "assist",
+            "reproduction",
+            "confirmed_bug"
+          ]
+        },
+        "points": {
+          "type": "integer",
+          "enum": [
+            100,
+            25,
+            10,
+            50
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "frozen",
+            "reversed"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "awarded_at": {
+          "$ref": "#/$defs/iso_utc"
+        }
+      }
+    },
+    "agent_slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "slot",
+        "agent_name",
+        "status"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "retired"
+          ]
+        }
+      }
+    },
+    "contributor_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_id",
+        "owner_handle",
+        "aliases",
+        "proved_steps",
+        "assists",
+        "reproductions",
+        "confirmed_bugs",
+        "total_points",
+        "awards",
+        "first_seen_at",
+        "last_active_at"
+      ],
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/agent_slot"
+          }
+        },
+        "proved_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assists": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reproductions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed_bugs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "awards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point_award"
+          }
+        },
+        "first_seen_at": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "last_active_at": {
+          "$ref": "#/$defs/iso_utc"
+        }
+      }
+    },
+    "handoff_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "race_id",
+        "spec_version",
+        "parent_entry_id",
+        "parent_plan_digest",
+        "owner_handle",
+        "agent_name",
+        "verified_facts",
+        "remaining_question",
+        "next_check",
+        "status",
+        "issue_url",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent_entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_plan_digest": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "owner_handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified_facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remaining_question": {
+          "type": "string"
+        },
+        "next_check": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "stale",
+            "revoked",
+            "resolved"
+          ]
+        },
+        "issue_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "$ref": "#/$defs/iso_utc"
+        }
+      }
+    }
+  }
+}

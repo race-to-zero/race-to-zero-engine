@@ -1,0 +1,103 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "M03",
+  "spec_version": 1,
+  "title": "Fixed ternary GEMV",
+  "domain": "Machine learning",
+  "collection": "Matrix kernels",
+  "phase": "backlog",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Share signed partial sums across output rows of a supplied ternary matrix.",
+  "required_result": "Reproduce the entire integer coefficient matrix. No overflow in the declared input range.",
+  "proposed_work_unit": "Binary additions and subtractions",
+  "cases": [
+    {
+      "case_id": "M03-1",
+      "shape": {
+        "out": 16,
+        "in": 32
+      }
+    },
+    {
+      "case_id": "M03-2",
+      "shape": {
+        "out": 32,
+        "in": 64
+      }
+    },
+    {
+      "case_id": "M03-3",
+      "shape": {
+        "out": 64,
+        "in": 128
+      }
+    }
+  ],
+  "workload_notes": [
+    "Fixed ternary matrices of shapes 16x32, 32x64, and 64x128 with entries in {-1, 0, 1}.",
+    "Reuses the signed add/sub DAG checker concept from unranked tutorial demo-ternary (M03-1).",
+    "Competitive instances must publish frozen matrices, input integer range bounds, and overflow proof obligations."
+  ],
+  "proof_obligations": [
+    "Acyclic typed add/sub DAG over input registers and strictly earlier intermediate registers.",
+    "Exact symbolic integer coefficient vector equality for every output row matching frozen matrix W.",
+    "Proven absence of signed overflow for every intermediate and output register over the declared input range.",
+    "Exact count of binary additions and subtractions matches declared work metric."
+  ],
+  "reference": {
+    "name": "Exact arbitrary-precision integer matrix-vector multiplication y = W @ x (independent symbolic checker)",
+    "version_pin": null,
+    "backend_logging": false,
+    "upstream_reference_ids": [
+      "ct",
+      "gm"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "int_exact_with_declared_range",
+    "accumulator_dtype": "int_bounded_pending_freeze",
+    "reduction_order": "explicit_dag_order",
+    "seed_policy": "PENDING_REVIEW: fixed public ternary matrices W for M03-1/2/3 and held-out matrices not yet frozen",
+    "tolerance_status": "exact",
+    "rtol": 0,
+    "atol": 0
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "CPU/GPU execution latency is excluded from the work record metric (separate timing track if added).",
+    "Negations implemented as standalone unary ops must be explicitly ruled in or out before activation."
+  ],
+  "checker": {
+    "plan_schema": null,
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing generalized plan schema covering M03-1, M03-2, and M03-3 (current demo-ternary.schema.json is fixed to 16x32).",
+    "Missing frozen competitive ternary matrices and declared input integer range / overflow bounds.",
+    "Missing Lean soundness proof and replayable checker for bounded-width signed integer add/sub DAGs.",
+    "Missing verified strong baseline plans (e.g., CSE / canonical signed-digit baseline) for all 3 cases.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "A03",
+  "spec_version": 1,
+  "title": "Window plus prefix attention",
+  "domain": "Machine learning",
+  "collection": "Attention and context",
+  "phase": "backlog",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Cover the union of the causal window and always-visible prefix with disjoint tile ranges.",
+  "required_result": "Respect causality. Cover overlapping keys once. Match normalisation and gradients.",
+  "proposed_work_unit": "Padded score slots evaluated",
+  "cases": [
+    {
+      "case_id": "A03-1",
+      "shape": {
+        "N": 512,
+        "window": 64,
+        "prefix": 8
+      }
+    },
+    {
+      "case_id": "A03-2",
+      "shape": {
+        "N": 1024,
+        "window": 128,
+        "prefix": 16
+      }
+    },
+    {
+      "case_id": "A03-3",
+      "shape": {
+        "N": 2048,
+        "window": 256,
+        "prefix": 32
+      }
+    }
+  ],
+  "workload_notes": [
+    "Sliding causal window plus always-visible prefix attention across (N, window, prefix) in {(512,64,8), (1024,128,16), (2048,256,32)}.",
+    "Candidate for reusing mask-coverage proof machinery developed for A01 after separate contract verification.",
+    "Overlapping keys belonging to both prefix and causal window must be covered exactly once."
+  ],
+  "proof_obligations": [
+    "Exact coverage of the union of prefix keys [0, prefix) and causal window [max(0, i-window+1), i] for every query row i.",
+    "Disjoint tile ranges: zero overlapping double-counted keys and zero causally illegal keys (j > i).",
+    "Normalisation (softmax LSE) and gradient equivalence obligations covering forward and backward passes.",
+    "Accurate count of padded score slots evaluated across all covered tiles."
+  ],
+  "reference": {
+    "name": "Reference masked causal window+prefix attention (independent PyTorch/FlexAttention semantics; pin pending)",
+    "version_pin": null,
+    "backend_logging": true,
+    "upstream_reference_ids": [
+      "cu",
+      "fi"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "bf16_pending_review",
+    "accumulator_dtype": "fp32",
+    "reduction_order": "PENDING_REVIEW",
+    "seed_policy": "PENDING_REVIEW: B, H, D, dtype, and synthetic PRNG seeds not yet frozen",
+    "tolerance_status": "pending_review",
+    "rtol": null,
+    "atol": null
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Exact exclusions pending review alongside A01 proof contract freeze."
+  ],
+  "checker": {
+    "plan_schema": null,
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing B, H, D, dtype, layout, and numerical tolerance specifications (not yet present in registry cases).",
+    "Missing plan JSON schema for disjoint window+prefix tile ranges.",
+    "Missing Lean soundness proof reusing A01 mask-coverage machinery for window+prefix union and disjointness.",
+    "Missing verified baseline tile plans and upstream CuBeans/FlashInfer mapping review.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

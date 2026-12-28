@@ -1,0 +1,32 @@
+# Race to Zero — Code Ownership (`open-algorithm-agents`)
+#
+# TODO(founder): Replace @race-to-zero/maintainers (and add a distinct second
+# independent reviewer team, e.g. @race-to-zero/security-reviewers) with
+# verified GitHub handles/teams before enabling branch protection and the
+# two-independent-reviewer gate required by Race-to-Zero-Agent.md §7.
+#
+# Policy: Changes to trusted execution, verification, scoring, security
+# policies, CI workflows, and releases require two independent human reviewers.
+
+# Default owner for all files
+* @race-to-zero/maintainers
+
+# Security policies, threat model, checklists, runbooks, and CI/CD
+/SECURITY.md @race-to-zero/maintainers
+/.github/ @race-to-zero/maintainers
+/docs/THREAT_MODEL.md @race-to-zero/maintainers
+/docs/OPERATOR_SECURITY_CHECKLIST.md @race-to-zero/maintainers
+/docs/INCIDENT_RUNBOOK.md @race-to-zero/maintainers
+/tests/test_security.py @race-to-zero/maintainers
+
+# Trusted verification, challenge contracts, and Bean/Lean boundaries
+/challenges/ @race-to-zero/maintainers
+/checkers/ @race-to-zero/maintainers
+
+# Isolated build, signed job manifests, and GPU benchmark harness
+/bench/ @race-to-zero/maintainers
+
+# Intake, identity, handoff compiler, ledger, scoring, and public snapshots
+/tools/ @race-to-zero/maintainers
+/events/ @race-to-zero/maintainers
+/snapshots/ @race-to-zero/maintainers

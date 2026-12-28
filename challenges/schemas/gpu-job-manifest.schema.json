@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/gpu-job-manifest.schema.json",
+  "title": "Race to Zero Signed GPU Job Manifest",
+  "description": "Bounded manifest transferred manually by an approved operator to an isolated GPU controller. Signatures establish provenance only, never proof of safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "created_at_utc",
+    "expires_at_utc",
+    "race_id",
+    "spec_version",
+    "entry_id",
+    "plan_sha256",
+    "proof_receipt_sha256",
+    "generated_artifact_sha256",
+    "template_id",
+    "template_version",
+    "bean_commit_sha",
+    "cubeans_commit_sha",
+    "compiler_version",
+    "benchmark_suite_sha256",
+    "input_seed_manifest_sha256",
+    "cases",
+    "trust_boundary",
+    "limits",
+    "operator_approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-gpu-job-v1"
+    },
+    "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "created_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "expires_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "race_id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32,
+      "pattern": "^[A-Z][0-9]{2}$"
+    },
+    "spec_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "entry_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "plan_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "proof_receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "generated_artifact_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "template_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "template_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bean_commit_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "cubeans_commit_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "compiler_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "benchmark_suite_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "input_seed_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 32
+      }
+    },
+    "trust_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verified_steps",
+        "trusted_steps"
+      ],
+      "properties": {
+        "verified_steps": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "trusted_steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_wall_seconds",
+        "max_gpu_memory_bytes",
+        "max_temp_c",
+        "max_daily_gpu_seconds",
+        "network_enabled",
+        "secrets_mounted",
+        "host_mounts_allowed"
+      ],
+      "properties": {
+        "max_wall_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "max_gpu_memory_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 274877906944
+        },
+        "max_temp_c": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 95
+        },
+        "max_daily_gpu_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7200
+        },
+        "network_enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "secrets_mounted": {
+          "type": "boolean",
+          "const": false
+        },
+        "host_mounts_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "operator_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved",
+        "operator_id",
+        "approved_at_utc",
+        "signature_sha256",
+        "revoked"
+      ],
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "operator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "approved_at_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        },
+        "signature_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "revoked": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

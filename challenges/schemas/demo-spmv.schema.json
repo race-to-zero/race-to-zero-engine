@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/demo-spmv.schema.json",
+  "title": "Tutorial Plan: demo-spmv (N03-1)",
+  "description": "Unranked sparse row reordering tutorial. Requires a permutation of 0..7 under an empty 3-block LRU cache.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order"
+  ],
+  "properties": {
+    "order": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7
+      }
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/event-record.schema.json",
+  "title": "Race to Zero Event Record",
+  "description": "Append-only reviewed decision or moderated log event used to deterministically rebuild scores, charts, and contributor credit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "timestamp_utc",
+    "race_id",
+    "spec_version",
+    "entry_id",
+    "parent_entry_id",
+    "supersedes_event_id",
+    "issue_number",
+    "issue_url",
+    "source_revision",
+    "owner_github_id",
+    "owner_handle",
+    "agent_id",
+    "agent_alias",
+    "decision",
+    "work_cost",
+    "work_unit",
+    "timing_id",
+    "operator_status",
+    "proof_receipt_sha256",
+    "reason",
+    "signature_ref"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-event-v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "proposal",
+        "accepted_record",
+        "equal_work_timing",
+        "rejected",
+        "question",
+        "handoff",
+        "check",
+        "correction",
+        "reversal",
+        "suspension",
+        "closure"
+      ]
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "race_id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "spec_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "entry_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "parent_entry_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "supersedes_event_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "issue_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "issue_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://",
+      "maxLength": 300
+    },
+    "source_revision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "owner_github_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "owner_handle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9-]+$"
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "agent_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[A-Z0-9-]+$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected",
+        "withdrawn",
+        "suspended",
+        "superseded",
+        "info"
+      ]
+    },
+    "work_cost": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "work_unit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 240
+    },
+    "timing_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "operator_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "gpu_pending",
+        "provisional",
+        "reproduced",
+        "quarantined",
+        "failed_check"
+      ]
+    },
+    "proof_receipt_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "signature_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 256
+    }
+  }
+}

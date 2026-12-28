@@ -1,0 +1,102 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "O02",
+  "spec_version": 1,
+  "title": "Top-k network",
+  "domain": "General computing",
+  "collection": "Ordering and compression",
+  "phase": "backlog",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Prune comparators that cannot affect the first k results.",
+  "required_result": "Return the ordered k largest pairs with original index as tie-breaker.",
+  "proposed_work_unit": "Compare-exchanges",
+  "cases": [
+    {
+      "case_id": "O02-1",
+      "shape": {
+        "N": 16,
+        "k": 3
+      }
+    },
+    {
+      "case_id": "O02-2",
+      "shape": {
+        "N": 32,
+        "k": 5
+      }
+    },
+    {
+      "case_id": "O02-3",
+      "shape": {
+        "N": 64,
+        "k": 8
+      }
+    }
+  ],
+  "workload_notes": [
+    "Exact top-k comparison networks for (N, k) in {(16, 3), (32, 5), (64, 8)}.",
+    "Pure general-computing combinational comparator-network family; cheap CPU verification without GPU dependency.",
+    "Tie-breaking uses original input index so duplicate keys remain unambiguously ordered."
+  ],
+  "proof_obligations": [
+    "Bounded sequence of valid compare-exchange wires (i, j) with 0 <= i < j < N.",
+    "For every input sequence (by 0-1 principle or verified symbolic/decision proof), outputs 0..k-1 equal the ordered k largest (value, original_index) pairs.",
+    "Exact tie-breaking semantics preserved for equal values using original index.",
+    "Compare-exchange count matches network length exactly; no uncharged auxiliary branches."
+  ],
+  "reference": {
+    "name": "Stable full sort taking top-k (value, original_index) pairs; independent comparator-network verifier",
+    "version_pin": null,
+    "backend_logging": false,
+    "upstream_reference_ids": [
+      "pb",
+      "cc"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "total_order_with_index_tiebreak",
+    "accumulator_dtype": null,
+    "reduction_order": "not_applicable",
+    "seed_policy": "Universal quantifier over all inputs (0-1 principle proof obligation; concrete fuzz tests supplement only)",
+    "tolerance_status": "exact",
+    "rtol": 0,
+    "atol": 0
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Hardware depth/latency excluded from compare-exchange work count unless a bounded-depth version is published."
+  ],
+  "checker": {
+    "plan_schema": null,
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing bounded JSON plan schema for compare-exchange wire lists (N in {16, 32, 64}, k in {3, 5, 8}).",
+    "Missing Lean soundness proof (note: naive 0-1 enumeration is infeasible for N=64, so proof strategy/certificate encoding needs design).",
+    "Missing explicit tie-break direction (lower vs higher original index) and ascending/descending wire convention.",
+    "Missing verified strong baseline networks (e.g., bitonic/odd-even merge partial networks) for all 3 cases.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

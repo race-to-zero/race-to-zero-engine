@@ -1,0 +1,460 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Unit tests for the Race to Zero problem registry, schemas, specs, and tutorial scorers."""
+
+from __future__ import annotations
+
+import itertools
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from challenges.registry import (
+    DEFAULT_PROBLEMS_PATH,
+    DEFAULT_SCHEMAS_DIR,
+    DEFAULT_SPECS_DIR,
+    MAX_PLAN_BYTES,
+    MAX_PLAN_DEPTH,
+    ValidationError,
+    load_json_strict,
+    load_registry,
+    score_demo_causal,
+    score_demo_spmv,
+    score_demo_ternary,
+    score_plan,
+    validate_against_schema,
+    validate_all_schemas,
+    validate_all_specs,
+    validate_plan_envelope,
+    validate_registry,
+    validate_schema_document,
+)
+
+HANDOFF_PROBLEMS_PATH = Path("/data/RaceToZero/Race-to-Zero-Problems.json")
+
+
+class TestRegistryIntegrity(unittest.TestCase):
+    @unittest.skipUnless(
+        HANDOFF_PROBLEMS_PATH.is_file(),
+        "External handoff file not present in clean checkout",
+    )
+    def test_verbatim_match_with_handoff_registry(self) -> None:
+        self.assertEqual(
+            DEFAULT_PROBLEMS_PATH.read_bytes(),
+            HANDOFF_PROBLEMS_PATH.read_bytes(),
+            "challenges/registry/problems.json must match upstream handoff byte-for-byte",
+        )
+
+    def test_exact_counts_and_draft_invariants(self) -> None:
+        reg = load_registry()
+        summary = validate_registry(reg)
+        self.assertEqual(summary["schema_version"], "rtz-proposals-v2")
+        counts = summary["counts"]
+        self.assertEqual(counts["families"], 144)
+        self.assertEqual(counts["collections"], 20)
+        self.assertEqual(counts["machine_learning"], 100)
+        self.assertEqual(counts["general_computing"], 44)
+        self.assertEqual(counts["cases"], 433)
+        self.assertEqual(counts["tutorials"], 3)
+        self.assertEqual(counts["open_races"], 0)
+        self.assertEqual(counts["dispatched_races"], 0)
+
+        for fam in reg["families"]:
+            self.assertEqual(fam["publication"], "draft")
+            self.assertIs(fam["record_enabled"], False)
+            self.assertIs(fam["dispatch_enabled"], False)
+
+        # Verify documented upstream registry observations
+        obs = summary["observations"]
+        self.assertEqual(obs["launch_benchmark_families"], ["A01", "M01", "M02"])
+        self.assertEqual(obs["null_work_unit_families"], ["E08", "M01"])
+        self.assertEqual(obs["collections_spanning_multiple_domains"], ["Sequences and routing"])
+        self.assertEqual(obs["families_without_3_cases"], {"A01": 6, "M01": 2, "M02": 2})
+        self.assertTrue(obs["demo_ternary_negative_is_prose"])
+
+    def test_open_race_flag_rejected(self) -> None:
+        reg = load_registry()
+        mutated = json.loads(json.dumps(reg))
+        mutated["families"][0]["record_enabled"] = True
+        with self.assertRaises(ValidationError):
+            validate_registry(mutated)
+
+    def test_score_plan_rejects_draft_and_unknown_ids(self) -> None:
+        for bad_id in ("A01", "M01", "M02", "UNKNOWN", ""):
+            with self.assertRaises(ValidationError):
+                score_plan(bad_id, {})
+
+
+class TestTutorialScorers(unittest.TestCase):
+    def setUp(self) -> None:
+        self.reg = load_registry()
+        self.tutorials = {t["id"]: t for t in self.reg["tutorials"]}
+
+    def test_demo_spmv_baseline_example_and_trace(self) -> None:
+        base = score_demo_spmv([0, 1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(base["cost"], 21)
+        self.assertEqual(sum(base["per_row_misses"]), 21)
+        self.assertEqual(len(base["per_row_misses"]), 8)
+        self.assertEqual(len(base["trace"]), 24)
+
+        ex = score_demo_spmv([0, 2, 6, 3, 4, 7, 1, 5])
+        self.assertEqual(ex["cost"], 12)
+        self.assertEqual(sum(ex["per_row_misses"]), 12)
+        self.assertEqual(len(ex["trace"]), 24)
+
+        # Envelope dict form also accepted
+        ex_dict = score_demo_spmv({"order": [0, 2, 6, 3, 4, 7, 1, 5]})
+        self.assertEqual(ex_dict["cost"], 12)
+
+    def test_demo_spmv_exhaustive_40320_enumeration(self) -> None:
+        cols = self.tutorials["demo-spmv"]["block_columns_by_row"]
+        best_cost = 999
+        first_min_trial = -1
+        tied_min_count = 0
+        steps: list[tuple[int, int]] = []
+        for trial, perm in enumerate(itertools.permutations(range(8)), start=1):
+            cost = score_demo_spmv(list(perm), block_columns_by_row=cols)["cost"]
+            if cost < best_cost:
+                best_cost = cost
+                first_min_trial = trial
+                tied_min_count = 1
+                steps.append((trial, cost))
+            elif cost == best_cost:
+                tied_min_count += 1
+        self.assertEqual(best_cost, 12)
+        self.assertEqual(first_min_trial, 1235)
+        self.assertEqual(tied_min_count, 17)
+        self.assertEqual(
+            steps,
+            [
+                (1, 21),
+                (3, 20),
+                (5, 18),
+                (61, 17),
+                (74, 16),
+                (472, 15),
+                (781, 14),
+                (1235, 12),
+            ],
+        )
+
+    def test_demo_spmv_rejections(self) -> None:
+        bad_cases = [
+            [0, 1, 2, 3, 4, 5, 6, 6],  # duplicate 6, missing 7
+            [0, 1, 2, 3, 4, 5, 6],  # wrong length
+            [0, 1, 2, 3, 4, 5, 6, 8],  # out of bounds
+            [-1, 0, 1, 2, 3, 4, 5, 6],  # negative
+            [True, 1, 2, 3, 4, 5, 6, 7],  # bool rejected
+            {"order": [0, 1, 2, 3, 4, 5, 6, 7], "extra": 1},  # unknown key
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    score_demo_spmv(bad)
+
+    def test_demo_causal_baseline_and_example(self) -> None:
+        base = score_demo_causal([64] * 8)
+        self.assertEqual(base["cost"], 147456)
+        self.assertEqual(len(base["bands"]), 8)
+        self.assertEqual(base["bands"][-1]["end_row"], 512)
+
+        ex = score_demo_causal([64, 64, 64, 64, 32, 32, 32, 32, 32, 32, 32, 32])
+        self.assertEqual(ex["cost"], 143360)
+        self.assertEqual(len(ex["bands"]), 12)
+        self.assertEqual(sum(b["slots"] for b in ex["bands"]), 143360)
+
+        ex_dict = score_demo_causal(
+            {"heights": [64, 64, 64, 64, 32, 32, 32, 32, 32, 32, 32, 32]}
+        )
+        self.assertEqual(ex_dict["cost"], 143360)
+
+    def test_demo_causal_rejections(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            score_demo_causal([64] * 7)
+        self.assertIn("Missing 64 rows", str(ctx.exception))
+
+        bad_cases = [
+            [],  # empty
+            [64] * 9,  # exceeds 512
+            [32] * 13,  # > 12 bands
+            [64] * 7 + [48, 16],  # disallowed height 48
+            [64] * 7 + [32, 32.0],  # float rejected
+            [True] + [64] * 8,  # bool rejected
+            {"heights": [64] * 8, "extra": 1},  # extra key
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    score_demo_causal(bad)
+
+    def test_demo_ternary_baseline_and_example(self) -> None:
+        tut = self.tutorials["demo-ternary"]
+        base = score_demo_ternary(tut["baseline"])
+        self.assertEqual(base["cost"], 80)
+        self.assertEqual(base["rows_verified"], 16)
+
+        ex = score_demo_ternary(tut["example"])
+        self.assertEqual(ex["cost"], 48)
+        self.assertEqual(ex["rows_verified"], 16)
+
+    def test_demo_ternary_rejections(self) -> None:
+        tut = self.tutorials["demo-ternary"]
+        ex = tut["example"]
+
+        # output[0] = 0
+        bad_out = {"ops": [list(op) for op in ex["ops"]], "out": [0] + list(ex["out"][1:])}
+        with self.assertRaises(ValidationError):
+            score_demo_ternary(bad_out)
+
+        # self-reference / cycle (op 0 tries to read reg 32)
+        cyclic = {"ops": [["add", 32, 0]], "out": list(range(16))}
+        with self.assertRaises(ValidationError):
+            score_demo_ternary(cyclic)
+
+        # future reference (op 0 tries to read reg 33)
+        future = {"ops": [["add", 0, 33]], "out": list(range(16))}
+        with self.assertRaises(ValidationError):
+            score_demo_ternary(future)
+
+        # > 96 ops
+        too_many = {"ops": [["add", 0, 0]] * 97, "out": list(range(16))}
+        with self.assertRaises(ValidationError):
+            score_demo_ternary(too_many)
+
+        # extra key / missing key / bad op / bool index / short out
+        other_bad = [
+            {"ops": ex["ops"], "out": ex["out"], "extra": 1},
+            {"ops": ex["ops"]},
+            {"ops": [["mul", 0, 1]], "out": list(range(16))},
+            {"ops": [["add", True, 1]], "out": list(range(16))},
+            {"ops": ex["ops"], "out": ex["out"][:-1]},
+        ]
+        for bad in other_bad:
+            with self.subTest(bad_keys=list(bad.keys()) if isinstance(bad, dict) else bad):
+                with self.assertRaises(ValidationError):
+                    score_demo_ternary(bad)
+
+
+class TestStrictJsonLoader(unittest.TestCase):
+    def test_duplicate_keys_rejected(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_json_strict(b'{"a": 1, "a": 2}')
+        self.assertIn("Duplicate", str(ctx.exception))
+
+        with self.assertRaises(ValidationError):
+            load_json_strict(b'{"outer": {"x": 1, "y": 2, "x": 3}}')
+
+    def test_deep_nesting_rejected_without_recursion_error(self) -> None:
+        moderate = ("[" * 20 + "]" * 20).encode("utf-8")
+        with self.assertRaises(ValidationError) as ctx:
+            load_json_strict(moderate, max_depth=12)
+        self.assertIn("depth", str(ctx.exception).lower())
+
+        extreme = ("[" * 5000 + "]" * 5000).encode("utf-8")
+        with self.assertRaises(ValidationError) as ctx2:
+            load_json_strict(extreme, max_depth=MAX_PLAN_DEPTH)
+        self.assertIn("depth", str(ctx2.exception).lower())
+
+        # Escaped brackets inside strings must NOT count as nesting depth
+        quoted = b'{"note": "[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]"}'
+        parsed = load_json_strict(quoted, max_depth=2)
+        self.assertIn("note", parsed)
+
+    def test_byte_limit_non_finite_bom_and_bad_utf8_rejected(self) -> None:
+        oversized = b'{"a": "' + b"x" * MAX_PLAN_BYTES + b'"}'
+        with self.assertRaises(ValidationError):
+            load_json_strict(oversized, max_bytes=MAX_PLAN_BYTES)
+
+        for bad in (b'{"x": NaN}', b'{"x": Infinity}', b'{"x": -Infinity}', b'\xef\xbb\xbf{}', b"\xff\xfe"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    load_json_strict(bad)
+
+
+class TestSchemasAndSpecs(unittest.TestCase):
+    EXPECTED_SCHEMAS = {
+        "plan-envelope.schema.json",
+        "demo-spmv.schema.json",
+        "demo-causal.schema.json",
+        "demo-ternary.schema.json",
+        "a01-sdpa-plan.schema.json",
+        "m01-gemv-plan.schema.json",
+        "m02-gemm-plan.schema.json",
+        "race-manifest.schema.json",
+        "event-record.schema.json",
+        "gpu-job-manifest.schema.json",
+        "snapshot.schema.json",
+    }
+
+    def test_all_schemas_valid_draft_2020_12(self) -> None:
+        found = set(validate_all_schemas(DEFAULT_SCHEMAS_DIR))
+        self.assertEqual(found, self.EXPECTED_SCHEMAS)
+        for name in sorted(found):
+            doc = load_json_strict(DEFAULT_SCHEMAS_DIR / name)
+            validate_schema_document(doc, label=name)
+            self.assertEqual(doc["$schema"], "https://json-schema.org/draft/2020-12/schema")
+            self.assertTrue(doc["$id"].startswith("https://race-to-zero.github.io/schemas/"))
+            self.assertEqual(doc["type"], "object")
+
+    def test_external_ref_rejected(self) -> None:
+        bad_schema = {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://example.invalid/bad.schema.json",
+            "type": "object",
+            "$ref": "https://evil.invalid/remote.json",
+        }
+        with self.assertRaises(ValidationError):
+            validate_against_schema({}, bad_schema)
+
+    def test_plan_envelope_validation_end_to_end(self) -> None:
+        res = validate_plan_envelope(
+            {
+                "race_id": "demo-causal",
+                "spec_version": 1,
+                "parent_id": None,
+                "plan": {
+                    "heights": [64, 64, 64, 64, 32, 32, 32, 32, 32, 32, 32, 32]
+                },
+            }
+        )
+        self.assertTrue(res["schema_valid"])
+        self.assertEqual(res["score"]["cost"], 143360)
+
+        # Extra top-level field (e.g. contributor credit) must be rejected
+        with self.assertRaises(ValidationError):
+            validate_plan_envelope(
+                {
+                    "race_id": "demo-spmv",
+                    "spec_version": 1,
+                    "parent_id": None,
+                    "credit": "@spoof",
+                    "plan": {"order": [0, 2, 6, 3, 4, 7, 1, 5]},
+                }
+            )
+
+        # Bool masquerading as integer must be rejected by schema
+        with self.assertRaises(ValidationError):
+            validate_plan_envelope(
+                {
+                    "race_id": "demo-spmv",
+                    "spec_version": 1,
+                    "parent_id": None,
+                    "plan": {"order": [False, 1, 2, 3, 4, 5, 6, 7]},
+                }
+            )
+
+        # Draft race rejected fail-closed
+        with self.assertRaises(ValidationError):
+            validate_plan_envelope(
+                {
+                    "race_id": "A01",
+                    "spec_version": 1,
+                    "parent_id": None,
+                    "plan": {"case_id": "A01-1"},
+                }
+            )
+
+    def test_all_specs_valid_and_drafts_closed(self) -> None:
+        res = validate_all_specs(DEFAULT_SPECS_DIR)
+        self.assertEqual(
+            set(res["tutorials"]),
+            {"demo-spmv.json", "demo-causal.json", "demo-ternary.json"},
+        )
+        self.assertEqual(
+            set(res["drafts"]),
+            {"A01.json", "M01.json", "M02.json", "M03.json", "N03.json", "A03.json", "O02.json"},
+        )
+        for name in res["drafts"]:
+            doc = load_json_strict(DEFAULT_SPECS_DIR / "drafts" / name)
+            self.assertEqual(doc["status"], "draft")
+            self.assertIs(doc["record_enabled"], False)
+            self.assertIs(doc["dispatch_enabled"], False)
+            self.assertGreater(len(doc["blockers"]), 0)
+
+        m01 = load_json_strict(DEFAULT_SPECS_DIR / "drafts" / "M01.json")
+        self.assertIsNone(m01["proposed_work_unit"])
+        self.assertIs(m01["timing_only"], True)
+
+    def test_exported_snapshots_match_snapshot_schema(self) -> None:
+        schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
+        public_path = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
+        dev_path = REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json"
+        self.assertTrue(public_path.is_file(), "snapshots/public/snapshot.json missing")
+        self.assertTrue(dev_path.is_file(), "snapshots/dev-fixtures/snapshot.json missing")
+
+        public_snap = load_json_strict(public_path)
+        validate_against_schema(public_snap, schema)
+        self.assertEqual(public_snap["fixture_mode"], "production")
+        self.assertEqual(public_snap["counts"]["open_races"], 0)
+        self.assertEqual(public_snap["counts"]["draft_families"], 144)
+
+        dev_snap = load_json_strict(dev_path)
+        validate_against_schema(dev_snap, schema)
+        self.assertEqual(dev_snap["fixture_mode"], "development_only")
+        self.assertGreater(len(dev_snap["entries"]), 0)
+        self.assertGreater(len(dev_snap["gpu_timings"]), 0)
+
+        # Reject legacy boolean fixture_mode and wrong counts keys
+        bad_mode = dict(public_snap, fixture_mode=False)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_mode, schema)
+
+        bad_counts = dict(public_snap, counts={"families": 144})
+        with self.assertRaises(ValidationError):
+            validate_against_schema(bad_counts, schema)
+
+    def test_cli_validator_exit_code_and_summary(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "challenges.registry.validator"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        for expected_line in (
+            "Families: 144",
+            "Collections: 20",
+            "Machine learning: 100",
+            "General computing: 44",
+            "Total cases: 433",
+            "Tutorials: 3",
+            "Open races (record_enabled): 0",
+            "Dispatched races (dispatch_enabled): 0",
+            "Schemas validated: 11",
+            "Specs validated: 3 tutorials, 7 drafts",
+            "VALIDATION: PASS",
+        ):
+            self.assertIn(expected_line, proc.stdout)
+
+    def test_cli_fails_nonzero_on_corrupted_registry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = Path(tmp) / "bad.json"
+            bad_path.write_text('{"a": 1, "a": 2}', encoding="utf-8")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "challenges.registry.validator",
+                    "--registry",
+                    str(bad_path),
+                    "--registry-only",
+                ],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("FAIL", proc.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

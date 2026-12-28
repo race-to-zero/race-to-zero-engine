@@ -1,0 +1,98 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "M01",
+  "spec_version": 1,
+  "title": "Streaming GEMV for decoding",
+  "domain": "Machine learning",
+  "collection": "Matrix kernels",
+  "phase": "launch_benchmark",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": true,
+  "task": "Search row groups, lane mapping, reduction layout and load width under a fixed workspace.",
+  "required_result": "BF16 row-major weights, one vector, matched accumulation and output policy. Rotate weights beyond L2.",
+  "proposed_work_unit": null,
+  "cases": [
+    {
+      "case_id": "M01-1",
+      "shape": {
+        "out": 4096,
+        "in": 4096
+      }
+    },
+    {
+      "case_id": "M01-2",
+      "shape": {
+        "out": 11008,
+        "in": 4096
+      }
+    }
+  ],
+  "workload_notes": [
+    "Row-major BF16 weights of shapes 4096x4096 and 11008x4096, one input vector (decoding GEMV).",
+    "L2 weight rotation beyond device L2 cache capacity is mandatory for every timed call.",
+    "proposed_work_unit is null: timing only, strictly ineligible for proved work records or record points.",
+    "Cold compilation reported separately from warm steady-state paired timings."
+  ],
+  "proof_obligations": [
+    "Output equivalence check against reference within pinned BF16/FP32 accumulation policy.",
+    "No input mutation, no out-of-bounds memory access, no non-finite surprises.",
+    "Workspace usage bounded by frozen workspace cap; L2 rotation verified in benchmark harness.",
+    "No work-record claim permitted while proposed_work_unit is null."
+  ],
+  "reference": {
+    "name": "PyTorch torch.mv with matching row-major BF16 layout, precision, and L2-rotating cache conditions",
+    "version_pin": null,
+    "backend_logging": true,
+    "upstream_reference_ids": [
+      "ct",
+      "gm"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "bf16",
+    "accumulator_dtype": "fp32",
+    "reduction_order": "explicit_per_plan (warp_shuffle, shared_mem_tree, or block_hybrid; pending freeze)",
+    "seed_policy": "PENDING_REVIEW: synthetic fixed PRNG seeds and L2 rotation ring size not yet frozen",
+    "tolerance_status": "pending_review",
+    "rtol": null,
+    "atol": null
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Timing-only track: no modelled work metric exists yet (consider modelled block transfers under a fixed memory hierarchy in a future version).",
+    "Weight-rotation buffer preparation outside the timed region is controlled by the harness and must be disclosed."
+  ],
+  "checker": {
+    "plan_schema": "challenges/schemas/m01-gemv-plan.schema.json",
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "proposed_work_unit is null \u2014 timing-only until a non-trivial modelled block-transfer metric and Lean checker are defined.",
+    "Missing pinned PyTorch/CUDA reference versions, BF16 tolerances, accumulation policy, and fixed workspace cap.",
+    "Missing approved GPU host L2 cache size measurement and verified weight-rotation harness.",
+    "Missing baseline and candidate paired benchmark rehearsal (10 warm-ups, 30 paired blocks, 95% bootstrap CI).",
+    "Missing Bean/CuBeans schedule adapter pin and strict verification report audit.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

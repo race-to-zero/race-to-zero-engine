@@ -1,0 +1,143 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "A01",
+  "spec_version": 1,
+  "title": "Causal SDPA training",
+  "domain": "Machine learning",
+  "collection": "Attention and context",
+  "phase": "launch_benchmark",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Cover the lower triangle with allowed dense tiles. Skip empty tiles and reuse backward work.",
+  "required_result": "Contiguous BHSD, no dropout. Match O and dQ, dK, dV with causal diagonal included.",
+  "proposed_work_unit": "Scalar multiply-adds in all scored contractions including padding and recomputation",
+  "cases": [
+    {
+      "case_id": "A01-1",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 512,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-2",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 512,
+        "D": 128
+      }
+    },
+    {
+      "case_id": "A01-3",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 1024,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-4",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 1024,
+        "D": 128
+      }
+    },
+    {
+      "case_id": "A01-5",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 2048,
+        "D": 64
+      }
+    },
+    {
+      "case_id": "A01-6",
+      "shape": {
+        "B": 2,
+        "H": 8,
+        "N": 2048,
+        "D": 128
+      }
+    }
+  ],
+  "workload_notes": [
+    "Contiguous BHSD layout across B=2, H=8, N in {512, 1024, 2048}, D in {64, 128}.",
+    "Dropout fixed to 0; causal diagonal included (j <= i).",
+    "BF16 inputs/outputs; full training step covering forward O and backward dQ, dK, dV.",
+    "Log FlashAttention separately when supported by the approved GPU runtime.",
+    "Aggregate work metric is sum across all 6 frozen cases; publish per-case counts separately.",
+    "Unit-test anchor (A01-1 forward only): 131,328 valid causal pairs/head; 64x64 grid skipping upper tiles evaluates 36 tiles = 147,456 slots/head."
+  ],
+  "proof_obligations": [
+    "Exact causal coverage of lower triangle (j <= i) for every query row in forward and backward.",
+    "Unique write / exact multiplicity for O, dQ, dK, dV with no double-counted or dropped tiles.",
+    "Declared reduction order matches permitted summation tree for softmax and gradient accumulation.",
+    "Exact accounting of padded work and recomputed score/probability tiles in modelled MAC count.",
+    "Memory, scratch, and launch counts stay within frozen budgets.",
+    "No inference of bitwise BF16 equivalence from real-arithmetic proof."
+  ],
+  "reference": {
+    "name": "PyTorch scaled_dot_product_attention plus backward (log actual backend); FlashAttention reported separately when supported",
+    "version_pin": null,
+    "backend_logging": true,
+    "upstream_reference_ids": [
+      "cu",
+      "fi"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "bf16",
+    "accumulator_dtype": "fp32",
+    "reduction_order": "explicit_per_plan (sequential_asc or tree_pairwise_fixed; pending freeze)",
+    "seed_policy": "PENDING_REVIEW: synthetic fixed PRNG seeds for development and held-out confirmation not yet frozen",
+    "tolerance_status": "pending_review",
+    "rtol": null,
+    "atol": null
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Softmax transcendental arithmetic (exp/log/reciprocal) and masking predicate checks excluded from MAC count unless promoted in v2.",
+    "Host-side launch dispatch overhead excluded from modelled MAC count (captured in end-to-end host timing).",
+    "All uncharged helper work, data shuffling, and extra copies are forbidden."
+  ],
+  "checker": {
+    "plan_schema": "challenges/schemas/a01-sdpa-plan.schema.json",
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing pinned Lean checker and soundness proof for forward + backward (dQ, dK, dV) tile plan coverage and MAC accounting.",
+    "Missing verified strong tiled baseline plan digest and pilot audit against trivial/optimal metrics.",
+    "Synthetic PRNG seeds, BF16/FP32 tolerances (rtol/atol), and memory/scratch/launch budgets pending founder & reviewer freeze.",
+    "Missing pinned PyTorch/CUDA/FlashAttention software versions and approved isolated GPU operator run with paired controls.",
+    "Missing Bean/CuBeans adapter pin and verified translation boundary audit.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

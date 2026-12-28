@@ -1,0 +1,102 @@
+{
+  "schema_version": "rtz-race-manifest-v1",
+  "race_id": "N03",
+  "spec_version": 1,
+  "title": "Sparse matrix times vector",
+  "domain": "General computing",
+  "collection": "Numerical and scientific computing",
+  "phase": "backlog",
+  "status": "draft",
+  "record_enabled": false,
+  "dispatch_enabled": false,
+  "timing_only": false,
+  "task": "Reorder fixed sparse rows to reuse x blocks.",
+  "required_result": "Restore row order and preserve every nonzero contribution.",
+  "proposed_work_unit": "Block transfers including reordering",
+  "cases": [
+    {
+      "case_id": "N03-1",
+      "shape": {
+        "rows": 64,
+        "cols": 64
+      }
+    },
+    {
+      "case_id": "N03-2",
+      "shape": {
+        "rows": 256,
+        "cols": 256
+      }
+    },
+    {
+      "case_id": "N03-3",
+      "shape": {
+        "rows": 1024,
+        "cols": 1024
+      }
+    }
+  ],
+  "workload_notes": [
+    "Fixed sparse matrices of shapes 64x64, 256x256, and 1024x1024.",
+    "Reuses permutation and LRU cache replay machinery from unranked tutorial demo-spmv (N03-1).",
+    "Unlike the tutorial (x-block reads only), the competitive metric explicitly includes reordering overhead."
+  ],
+  "proof_obligations": [
+    "Row ordering is a verified bijection (permutation) of all rows with no dropped or duplicated entries.",
+    "Every nonzero contribution within each row is preserved in declared intra-row reduction order.",
+    "Output row order is restored to original indices; reordering transfers are accounted in block-transfer total.",
+    "Cache simulation replay matches the frozen cache capacity, associativity, block size, and replacement policy."
+  ],
+  "reference": {
+    "name": "Unreordered sparse matrix-vector multiplication and deterministic cache simulator",
+    "version_pin": null,
+    "backend_logging": false,
+    "upstream_reference_ids": [
+      "ra",
+      "sc"
+    ]
+  },
+  "numeric_contract": {
+    "dtype": "structural_permutation_exact",
+    "accumulator_dtype": null,
+    "reduction_order": "preserve_intra_row_order",
+    "seed_policy": "PENDING_REVIEW: fixed public sparse block-matrix patterns for N03-1/2/3 not yet frozen",
+    "tolerance_status": "exact",
+    "rtol": 0,
+    "atol": 0
+  },
+  "budgets": {
+    "memory_cap_bytes": null,
+    "scratch_cap_bytes": null,
+    "launch_budget": null,
+    "status": "pending_review"
+  },
+  "exclusions": [
+    "Floating-point SpMV arithmetic latency excluded from the modelled block-transfer record metric."
+  ],
+  "checker": {
+    "plan_schema": null,
+    "lean_checker_id": null,
+    "lean_commit_sha": null,
+    "bean_commit_sha": null,
+    "soundness_proof_status": "missing"
+  },
+  "baseline": {
+    "plan_sha256": null,
+    "baseline_cost": null,
+    "status": "missing"
+  },
+  "approval": {
+    "approved": false,
+    "reviewer_ids": [],
+    "signed_manifest_sha256": null,
+    "approved_at_utc": null
+  },
+  "blockers": [
+    "Missing generalized plan schema covering 64x64, 256x256, and 1024x1024 block grids.",
+    "Missing frozen sparsity patterns, block size, cache hierarchy parameters, and reordering write-cost formula.",
+    "Missing Lean soundness proof certifying permutation bijection and exact cache-miss accounting including reordering cost.",
+    "Missing verified strong baselines (e.g., RCM / greedy locality ordering) for all 3 cases.",
+    "Requires two independent reviewer sign-offs and founder launch approval before opening."
+  ]
+}

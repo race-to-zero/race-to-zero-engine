@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/m01-gemv-plan.schema.json",
+  "title": "Draft Plan: M01 Streaming GEMV (Timing Only)",
+  "description": "Draft bounded schedule plan for streaming BF16 row-major GEMV decoding. Timing only (proposed_work_unit is null); no record eligibility.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "dtype",
+    "layout",
+    "timing_only",
+    "row_groups",
+    "warps_per_group",
+    "lanes_per_row",
+    "reduction_layout",
+    "load_width_bits",
+    "unroll_k",
+    "accumulator_dtype",
+    "workspace_cap_bytes",
+    "l2_rotation_slots"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "enum": [
+        "M01-1",
+        "M01-2"
+      ]
+    },
+    "dtype": {
+      "type": "string",
+      "const": "bf16"
+    },
+    "layout": {
+      "type": "string",
+      "const": "row_major"
+    },
+    "timing_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "row_groups": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 11008
+    },
+    "warps_per_group": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ]
+    },
+    "lanes_per_row": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ]
+    },
+    "reduction_layout": {
+      "type": "string",
+      "enum": [
+        "warp_shuffle",
+        "shared_mem_tree",
+        "block_hybrid"
+      ]
+    },
+    "load_width_bits": {
+      "type": "integer",
+      "enum": [
+        16,
+        32,
+        64,
+        128
+      ]
+    },
+    "unroll_k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "accumulator_dtype": {
+      "type": "string",
+      "const": "fp32"
+    },
+    "workspace_cap_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 134217728
+    },
+    "l2_rotation_slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    }
+  }
+}

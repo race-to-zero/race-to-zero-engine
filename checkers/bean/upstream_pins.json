@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "updated_date": "2026-12-28",
+  "purpose": "Pinned upstream Bean and CuBeans revisions, licenses, Lean version gap, and trust boundary notes for Race to Zero.",
+  "bean": {
+    "repository": "Chokyotager/Bean",
+    "url": "https://github.com/Chokyotager/Bean",
+    "commit": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
+    "commit_date": "2026-12-25",
+    "release_tag": "v0.4.0",
+    "license": "MIT",
+    "verifier_mode": "strict_v1",
+    "cli_binary": "beanc",
+    "required_lean_toolchain": "leanprover/lean4:v4.36.0",
+    "required_lean_version": "4.36.0",
+    "role": "Language, compiler, strict_v1 verifier, and autodiff backend (kept as pinned upstream dependency; never silently downgraded)."
+  },
+  "cubeans": {
+    "repository": "Chokyotager/CuBeans",
+    "url": "https://github.com/Chokyotager/CuBeans",
+    "commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
+    "commit_date": "2026-12-25",
+    "license": "MIT",
+    "optimizer": "PT-EMC + MAP-Elites",
+    "role": "Evolutionary schedule/kernel optimizer (PT-EMC + MAP-Elites), kernel library, and dispatch layer separated from Bean per CuBeans DESIGN.md.",
+    "spec_inventory": {
+      "attention_dir": "specs/attention/",
+      "attention_spec_count": 18,
+      "attention_spec_refs": [
+        "gqa_flex_attn_bwd_dq.bean",
+        "dk (gqa_flex_attn_bwd shorthand noted in upstream inventory)",
+        "dv (gqa_flex_attn_bwd shorthand noted in upstream inventory)",
+        "fwd_lse (gqa_flex_attn shorthand noted in upstream inventory)",
+        "gqa_flash_attn_fwd.bean"
+      ],
+      "gemm_dir": "specs/gemm/",
+      "gemm_spec_count": 8
+    },
+    "design_separation": "CuBeans DESIGN.md separates Bean (language, compiler, strict_v1, autodiff) from CuBeans (PT-EMC, MAP-Elites, kernel library, dispatch)."
+  },
+  "host_observed": {
+    "lean_version": "4.14.0",
+    "lean_matches_bean_requirement": false,
+    "beanc_installed": false,
+    "cubeans_installed": false,
+    "gpu_execution_used": false,
+    "note": "Observed via local toolchain check on setup host. Adapter probes host availability dynamically at runtime and fails closed on missing binary or version mismatch."
+  },
+  "verification_boundary": {
+    "bean_compilation_proves_correctness": false,
+    "bean_compilation_proves_safety": false,
+    "real_arithmetic_implies_bitwise_fp": false,
+    "operator_capsule_host_hooks_inside_proof": false,
+    "strict_verifier_trusts": [
+      "Bean parser and elaboration frontend",
+      "Downstream compilers and code generators (e.g., CUDA/HIP/LLVM/ptxas)",
+      "Target hardware execution and memory model",
+      "Floating-point numerical assumptions and reduction-order modeling",
+      "Host preparation hooks placed outside the proof in .cbean operator capsules"
+    ],
+    "lean_version_gap_policy": "Host Lean 4.14.0 does not match Bean v0.4.0 pinned leanprover/lean4:v4.36.0. Strict Bean verification must return status='unavailable' and fail closed."
+  },
+  "provenance": "Upstream metadata observed via GitHub API on 2026-12-25/2026-12-28. No local clone or global installation performed."
+}

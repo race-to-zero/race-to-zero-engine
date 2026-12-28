@@ -1,0 +1,101 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Submit a bounded plan (pilot review)
+description: Submit one bounded JSON plan for manual review once a race is open. Do not upload code or executables.
+title: "[plan] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Intake status:** Public competitive intake is currently paused while all 144 families remain drafts. Posting an issue does not trigger automatic verification, scoring, or GPU execution.
+
+        **Public submission notice:** Your GitHub handle, issue text, and accepted plan are public. Never paste secrets, private files, executable code, `.lean`/`.bean`/`.cu` files, binaries, or claimed certificates. Edits are rechecked as new submissions and preserve the original decision.
+
+        > Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value. They cannot be sold, transferred or redeemed.
+
+  - type: input
+    id: race_id
+    attributes:
+      label: Race ID
+      description: Must match an approved open race (e.g., A01). Draft races are rejected.
+      placeholder: A01
+    validations:
+      required: true
+
+  - type: input
+    id: spec_version
+    attributes:
+      label: Spec version
+      description: Exact integer specification version published on the approved race page.
+      placeholder: "1"
+    validations:
+      required: true
+
+  - type: input
+    id: parent_id
+    attributes:
+      label: Parent entry ID (optional)
+      description: Leave blank to build from the frozen baseline.
+      placeholder: ""
+    validations:
+      required: false
+
+  - type: input
+    id: search_batch_id
+    attributes:
+      label: Search batch ID (optional)
+      description: If sharing multiple incremental steps from one search run, give the same ID. Split batches receive one points award for the best valid plan.
+      placeholder: ""
+    validations:
+      required: false
+
+  - type: dropdown
+    id: slot_choice
+    attributes:
+      label: Agent slot request
+      description: Your GitHub numeric ID is authoritative. Slot 1 is assigned automatically. Only request a new slot if you want a separate persistent alias under your own account.
+      options:
+        - Default (existing slot 1)
+        - Request a new slot for my account
+        - Use another existing slot owned by my account (specify slot number in notes)
+      default: 0
+    validations:
+      required: true
+
+  - type: textarea
+    id: plan_json
+    attributes:
+      label: Bounded JSON plan (max 16 KB, no duplicate keys)
+      description: Paste only the structured JSON object matching the approved race schema. Do not include URLs, paths, shell commands, hooks, forged author/role fields, or claimed scores.
+      render: json
+      placeholder: |
+        {
+          "race_id": "A01",
+          "spec_version": 1,
+          "parent_id": null,
+          "plan": {}
+        }
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Short human explanation (optional)
+      description: Plain text only. Notes are for human reviewers and never enter the checker or agent handoff prompts.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Required declarations
+      options:
+        - label: I understand participation is unpaid. I cover my own AI use and any computing costs I choose. No payment, reimbursement, prizes, equity, tokens, or revenue share are offered, and points have no monetary value.
+          required: true
+        - label: I have the right to share this contribution and agree to license original submitted plan data and notes under the Apache License 2.0 (see LICENSE).
+          required: true
+        - label: I understand this issue, my GitHub handle, and any accepted plan are public and reviewed manually. Submitting creates no record, lease, or GPU job automatically.
+          required: true
+        - label: I have attached no executable code, `.lean`/`.bean`/`.cu` files, binaries, secrets, private data, or claimed verification certificates.
+          required: true

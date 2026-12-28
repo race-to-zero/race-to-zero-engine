@@ -1,0 +1,54 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "race-to-zero-core"
+version = "0.1.0"
+description = "Authoritative engineering, registry, Lean verification, benchmarking, event ledger, and snapshot export for Race to Zero."
+readme = "AGENTS.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Race to Zero contributors" }]
+keywords = ["algorithms", "verification", "lean4", "benchmarks", "open-science"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+bench = [
+  "numpy>=1.26",
+  "torch>=2.4",
+]
+search = [
+  "numpy>=1.26",
+]
+
+[project.urls]
+Homepage = "https://race-to-zero.github.io/"
+Repository = "https://github.com/race-to-zero/open-algorithm-agents"
+WebsiteRepository = "https://github.com/race-to-zero/race-to-zero.github.io"
+Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["challenges*", "checkers*", "search*", "bench*", "tools*"]
+exclude = ["tests*", "docs*", "snapshots*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

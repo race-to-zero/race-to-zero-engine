@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/m02-gemm-plan.schema.json",
+  "title": "Draft Plan: M02 Training GEMM Projection",
+  "description": "Draft bounded plan covering forward Y = X @ W^T, backward dX = dY @ W, and backward dW = dY^T @ X under a fixed scratch cap with explicit layout conversions. Not yet active for scoring or dispatch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "dtype",
+    "bias",
+    "accumulator_dtype",
+    "forward_y",
+    "backward_dx",
+    "backward_dw",
+    "layout_conversions",
+    "scratch_cap_bytes",
+    "scratch_bytes_used",
+    "launch_budget"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "enum": [
+        "M02-1",
+        "M02-2"
+      ]
+    },
+    "dtype": {
+      "type": "string",
+      "const": "bf16"
+    },
+    "bias": {
+      "type": "boolean",
+      "const": false
+    },
+    "accumulator_dtype": {
+      "type": "string",
+      "const": "fp32"
+    },
+    "forward_y": {
+      "$ref": "#/$defs/gemm_stage"
+    },
+    "backward_dx": {
+      "$ref": "#/$defs/gemm_stage"
+    },
+    "backward_dw": {
+      "$ref": "#/$defs/gemm_stage"
+    },
+    "layout_conversions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/layout_conversion"
+      }
+    },
+    "scratch_cap_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 68719476736
+    },
+    "scratch_bytes_used": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 68719476736
+    },
+    "launch_budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    }
+  },
+  "$defs": {
+    "gemm_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tile_m",
+        "tile_n",
+        "tile_k",
+        "split_k",
+        "stages",
+        "output_layout",
+        "persist_operand",
+        "reduction_order"
+      ],
+      "properties": {
+        "tile_m": {
+          "type": "integer",
+          "enum": [
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "tile_n": {
+          "type": "integer",
+          "enum": [
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "tile_k": {
+          "type": "integer",
+          "enum": [
+            16,
+            32,
+            64,
+            128
+          ]
+        },
+        "split_k": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "stages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "output_layout": {
+          "type": "string",
+          "enum": [
+            "row_major",
+            "col_major"
+          ]
+        },
+        "persist_operand": {
+          "type": "string",
+          "enum": [
+            "none",
+            "x",
+            "w",
+            "dy"
+          ]
+        },
+        "reduction_order": {
+          "type": "string",
+          "enum": [
+            "sequential_asc",
+            "tree_pairwise_fixed"
+          ]
+        }
+      }
+    },
+    "layout_conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "tensor",
+        "from_layout",
+        "to_layout",
+        "bytes_read",
+        "bytes_written"
+      ],
+      "properties": {
+        "stage": {
+          "type": "string",
+          "enum": [
+            "forward_y",
+            "backward_dx",
+            "backward_dw"
+          ]
+        },
+        "tensor": {
+          "type": "string",
+          "enum": [
+            "X",
+            "W",
+            "Y",
+            "dY",
+            "dX",
+            "dW"
+          ]
+        },
+        "from_layout": {
+          "type": "string",
+          "enum": [
+            "row_major",
+            "col_major"
+          ]
+        },
+        "to_layout": {
+          "type": "string",
+          "enum": [
+            "row_major",
+            "col_major"
+          ]
+        },
+        "bytes_read": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 68719476736
+        },
+        "bytes_written": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 68719476736
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,948 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+
+"""Deterministic event-sourced record, timing, correction, and points engine.
+
+Scientific contract (Race-to-Zero-Agent.md §5, §6, §8):
+- ONLY a formally proved strict reduction in the frozen work metric on the same
+  (race_id, spec_version) earns a record.
+- Progress = 100 * (1 - cost / baseline_cost).
+- Ties preserve the earlier record. Unrelated metrics/versions are never pooled.
+- A faster equal-work result updates GPU timing ONLY (no record).
+- A slower proved reduction retains its record and visibly shows its regression.
+- Failed proof, missing backward gradients, changed precision, omitted slow cases,
+  or invalid zero-threshold checks block claims.
+- One operator = provisional; >= 2 independent operators on matching hardware =
+  reproduced (gain claimed only when both 95% CIs lie strictly above 1.0x).
+- Pilot points: 100 proved step, 25 documented assist, 10 independent reproduction,
+  50 confirmed bug. Split-batch bundling awards ONE 100-pt credit for the best
+  valid plan in a batch. Duplicate, self-replication, self-assist, and circular
+  credit are blocked.
+- Disputes freeze awards; withdrawals reverse records and awards with a linked
+  correction entry, trigger descendant recheck, and recompute the entire graph
+  and point totals deterministically from the append-only event stream.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+from tools.identity import normalize_owner_id
+from tools.intake import IntakeValidationError, parse_strict_json
+
+POINTS_PROVED_STEP = 100
+POINTS_ASSIST = 25
+POINTS_REPRODUCTION = 10
+POINTS_CONFIRMED_BUG = 50
+
+UNPAID_SHORT_NOTICE = "Participation is unpaid. Your usual AI costs apply."
+UNPAID_FULL_NOTICE = (
+    "Participation is unpaid. You cover your own AI use and any computing costs "
+    "you choose. We offer no payment, reimbursement, prizes, equity, tokens or "
+    "revenue share. Points have no monetary value. They cannot be sold, transferred "
+    "or redeemed."
+)
+
+
+class ScoringError(ValueError):
+    """Raised when an event violates the scoring ledger schema or invariants."""
+
+
+@dataclass
+class RaceSpec:
+    race_id: str
+    spec_version: int
+    work_unit: str | None
+    baseline_cost: int | None
+    baseline_plan_digest: str
+    timing_only: bool = False
+    require_backward: bool = True
+    expected_precision: str = "bf16"
+    expected_cases: tuple[str, ...] = ()
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class ReplayResult:
+    """Complete deterministic projection of an append-only event ledger."""
+
+    races: dict[str, RaceSpec]
+    entries: list[dict[str, Any]]
+    gpu_timings: list[dict[str, Any]]
+    corrections: list[dict[str, Any]]
+    log: list[dict[str, Any]]
+    contributors: list[dict[str, Any]]
+    incumbents: dict[tuple[str, int], dict[str, Any]]
+    awards: list[dict[str, Any]]
+    blocked_events: list[dict[str, Any]]
+    descendants_needing_recheck: list[str]
+    revoked_jobs: set[str]
+    revoked_entries: set[str]
+
+
+def _is_exact_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _compute_savings_pct(cost: int, baseline_cost: int) -> float:
+    return round(100.0 * (1.0 - (cost / baseline_cost)), 6)
+
+
+def _detect_assist_cycle(edges: dict[str, set[str]], src: str, dst: str) -> bool:
+    """Return True if adding directed edge src -> dst creates a cycle."""
+    if src == dst:
+        return True
+    stack = [dst]
+    visited: set[str] = set()
+    while stack:
+        cur = stack.pop()
+        if cur == src:
+            return True
+        if cur in visited:
+            continue
+        visited.add(cur)
+        stack.extend(edges.get(cur, ()))
+    return False
+
+
+def load_events_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Read an append-only JSONL ledger using strict duplicate-key JSON parsing."""
+    events: list[dict[str, Any]] = []
+    text = path.read_text(encoding="utf-8")
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        try:
+            obj = parse_strict_json(stripped, max_bytes=64 * 1024, max_depth=12, max_nodes=2000)
+        except IntakeValidationError as exc:
+            raise ScoringError(f"{path}:{line_no}: {exc.message}") from exc
+        if not isinstance(obj, dict) or "type" not in obj or "event_id" not in obj:
+            raise ScoringError(f"{path}:{line_no}: Event must be an object with event_id and type")
+        events.append(obj)
+    return events
+
+
+def write_events_jsonl(path: Path, events: Iterable[dict[str, Any]]) -> None:
+    """Write events deterministically as UTF-8 JSONL."""
+    lines = [
+        json.dumps(ev, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        for ev in events
+    ]
+    payload = ("\n".join(lines) + "\n") if lines else ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(payload, encoding="utf-8")
+
+
+def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
+    """Deterministically replay all reviewed events into records, timings, corrections, and points."""
+    event_list = list(events)
+    seen_event_ids: set[str] = set()
+    for ev in event_list:
+        ev_id = ev.get("event_id")
+        if not isinstance(ev_id, str) or not ev_id:
+            raise ScoringError("Every event requires a non-empty string event_id")
+        if ev_id in seen_event_ids:
+            raise ScoringError(f"Duplicate event_id rejected: {ev_id}")
+        seen_event_ids.add(ev_id)
+
+    # Sort deterministically by (recorded_at, event_id) for receipt order.
+    ordered = sorted(
+        event_list,
+        key=lambda e: (str(e.get("recorded_at", "")), str(e.get("event_id", ""))),
+    )
+
+    races: dict[str, RaceSpec] = {}
+    race_versions: dict[tuple[str, int], RaceSpec] = {}
+    raw_entries: dict[str, dict[str, Any]] = {}
+    entry_order: list[str] = []
+    disputed_entries: set[str] = set()
+    withdrawn_entries: dict[str, dict[str, Any]] = {}
+    corrections: list[dict[str, Any]] = []
+    timings_by_id: dict[str, dict[str, Any]] = {}
+    timing_order: list[str] = []
+    repro_records: list[dict[str, Any]] = []
+    assist_records: list[dict[str, Any]] = []
+    bug_records: list[dict[str, Any]] = []
+    log_entries: list[dict[str, Any]] = []
+    revoked_jobs: set[str] = set()
+    revoked_entries: set[str] = set()
+    invalidated_timings: dict[str, str] = {}
+    owner_meta: dict[str, dict[str, Any]] = {}
+    blocked_events: list[dict[str, Any]] = []
+
+    def _touch_owner(
+        owner_id_raw: int | str,
+        owner_handle: str,
+        agent_id: str,
+        agent_name: str,
+        slot: int,
+        ts: str,
+        agent_status: str = "active",
+    ) -> str:
+        norm_id = normalize_owner_id(owner_id_raw)
+        rec = owner_meta.get(norm_id)
+        if rec is None:
+            rec = {
+                "owner_id": norm_id,
+                "owner_handle": owner_handle,
+                "aliases": {},
+                "first_seen_at": ts,
+                "last_active_at": ts,
+            }
+            owner_meta[norm_id] = rec
+        if owner_handle:
+            rec["owner_handle"] = owner_handle
+        if ts:
+            if not rec["first_seen_at"] or ts < rec["first_seen_at"]:
+                rec["first_seen_at"] = ts
+            if ts > rec["last_active_at"]:
+                rec["last_active_at"] = ts
+        if agent_id:
+            rec["aliases"][agent_id] = {
+                "agent_id": agent_id,
+                "slot": int(slot) if _is_exact_int(slot) else 1,
+                "agent_name": agent_name,
+                "status": agent_status,
+            }
+        return norm_id
+
+    # Pass 1: gather races, submissions, timings, disputes, withdrawals, revocations, logs.
+    for ev in ordered:
+        ev_type = ev.get("type")
+        ts = str(ev.get("recorded_at", ""))
+
+        if ev_type == "race_registered":
+            race_id = str(ev["race_id"])
+            spec_version = int(ev["spec_version"])
+            baseline_cost = ev.get("baseline_cost")
+            if baseline_cost is not None and (not _is_exact_int(baseline_cost) or baseline_cost <= 0):
+                raise ScoringError(f"baseline_cost for {race_id} v{spec_version} must be a positive int or None")
+            spec = RaceSpec(
+                race_id=race_id,
+                spec_version=spec_version,
+                work_unit=ev.get("work_unit"),
+                baseline_cost=baseline_cost,
+                baseline_plan_digest=str(ev.get("baseline_plan_digest", "")),
+                timing_only=bool(ev.get("timing_only", False)),
+                require_backward=bool(ev.get("require_backward", True)),
+                expected_precision=str(ev.get("expected_precision", "bf16")),
+                expected_cases=tuple(ev.get("expected_cases", ())),
+                metadata=dict(ev.get("metadata", {})),
+            )
+            races[race_id] = spec
+            race_versions[(race_id, spec_version)] = spec
+
+        elif ev_type == "plan_evaluated":
+            entry_id = str(ev["entry_id"])
+            if entry_id in raw_entries:
+                raise ScoringError(f"Duplicate entry_id: {entry_id}")
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                str(ev.get("agent_id", "")),
+                str(ev.get("agent_name", "")),
+                int(ev.get("slot", 1)),
+                ts,
+            )
+            rec = dict(ev)
+            rec["owner_id"] = norm_owner
+            raw_entries[entry_id] = rec
+            entry_order.append(entry_id)
+
+        elif ev_type == "gpu_timing_recorded":
+            timing_id = str(ev["timing_id"])
+            if timing_id in timings_by_id:
+                raise ScoringError(f"Duplicate timing_id: {timing_id}")
+            timings_by_id[timing_id] = dict(ev)
+            timing_order.append(timing_id)
+
+        elif ev_type == "independent_reproduction":
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                str(ev.get("agent_id", "")),
+                str(ev.get("agent_name", "")),
+                int(ev.get("slot", 1)),
+                ts,
+            )
+            rec = dict(ev)
+            rec["owner_id"] = norm_owner
+            repro_records.append(rec)
+
+        elif ev_type == "assist_recorded":
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                str(ev.get("agent_id", "")),
+                str(ev.get("agent_name", "")),
+                int(ev.get("slot", 1)),
+                ts,
+            )
+            rec = dict(ev)
+            rec["owner_id"] = norm_owner
+            assist_records.append(rec)
+
+        elif ev_type == "bug_confirmed":
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                str(ev.get("agent_id", "")),
+                str(ev.get("agent_name", "")),
+                int(ev.get("slot", 1)),
+                ts,
+            )
+            rec = dict(ev)
+            rec["owner_id"] = norm_owner
+            bug_records.append(rec)
+
+        elif ev_type == "entry_disputed":
+            target = str(ev["entry_id"])
+            disputed_entries.add(target)
+            corrections.append(
+                {
+                    "id": str(ev["correction_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": target,
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "suspended",
+                    "summary": str(ev["summary"]),
+                    "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "entry_reinstated":
+            target = str(ev["entry_id"])
+            disputed_entries.discard(target)
+            corrections.append(
+                {
+                    "id": str(ev["correction_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": target,
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "reinstated",
+                    "summary": str(ev["summary"]),
+                    "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "entry_withdrawn":
+            target = str(ev["entry_id"])
+            disputed_entries.discard(target)
+            withdrawn_entries[target] = dict(ev)
+            revoked_entries.add(target)
+            corrections.append(
+                {
+                    "id": str(ev["correction_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": target,
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "withdrawn",
+                    "summary": str(ev["summary"]),
+                    "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "job_revoked":
+            job_id = str(ev["job_id"])
+            revoked_jobs.add(job_id)
+            if ev.get("timing_id"):
+                invalidated_timings[str(ev["timing_id"])] = str(ev.get("reason", "Job revoked"))
+            corrections.append(
+                {
+                    "id": str(ev["correction_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": str(ev.get("entry_id", "")),
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "withdrawn",
+                    "summary": str(ev["summary"]),
+                    "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "timing_invalidated":
+            invalidated_timings[str(ev["timing_id"])] = str(ev.get("reason", "Timing invalidated"))
+            corrections.append(
+                {
+                    "id": str(ev["correction_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": str(ev.get("entry_id", "")),
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "withdrawn",
+                    "summary": str(ev["summary"]),
+                    "changed_assumption": str(ev["changed_assumption"]),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
+
+        elif ev_type == "log_recorded":
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                str(ev.get("agent_id", "")),
+                str(ev.get("agent_name", "")),
+                int(ev.get("slot", 1)),
+                ts,
+            )
+            log_entries.append(
+                {
+                    "id": str(ev["log_id"]),
+                    "type": str(ev["log_type"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": ev.get("entry_id"),
+                    "parent_entry_id": ev.get("parent_entry_id"),
+                    "reply_to_id": ev.get("reply_to_id"),
+                    "owner_id": norm_owner,
+                    "owner_handle": str(ev.get("owner_handle", "")),
+                    "agent_id": str(ev.get("agent_id", "")),
+                    "agent_name": str(ev.get("agent_name", "")),
+                    "source_url": ev.get("source_url"),
+                    "source_revision": ev.get("source_revision"),
+                    "message": str(ev["message"]),
+                    "status": str(ev.get("status", "open")),
+                    "recorded_at": ts,
+                    "is_example": bool(ev.get("is_example", False)),
+                }
+            )
+        else:
+            raise ScoringError(f"Unknown event type: {ev_type!r}")
+
+    # Pass 2: compute descendant set for any withdrawn entries (transitively).
+    children_map: dict[str, list[str]] = {}
+    for eid in entry_order:
+        parent = raw_entries[eid].get("parent_id")
+        if parent:
+            children_map.setdefault(str(parent), []).append(eid)
+
+    descendants_needing_recheck: list[str] = []
+    seen_desc: set[str] = set()
+    stack = list(withdrawn_entries.keys())
+    while stack:
+        cur = stack.pop()
+        for child in children_map.get(cur, ()):
+            if child not in seen_desc and child not in withdrawn_entries:
+                seen_desc.add(child)
+                descendants_needing_recheck.append(child)
+                stack.append(child)
+
+    # Pass 3: recompute record progression strictly in receipt order from valid entries.
+    incumbents: dict[tuple[str, int], dict[str, Any]] = {}
+    active_record_entries: dict[str, dict[str, Any]] = {}
+    computed_entries: dict[str, dict[str, Any]] = {}
+    latest_timing_for_entry: dict[str, str] = {}
+
+    # Pre-index GPU timings (and compute operator replication status after checking).
+    gpu_timings_out: list[dict[str, Any]] = []
+    repros_by_entry: dict[str, list[dict[str, Any]]] = {}
+    for rep in repro_records:
+        repros_by_entry.setdefault(str(rep["entry_id"]), []).append(rep)
+
+    for tid in timing_order:
+        tev = timings_by_id[tid]
+        eid = str(tev["entry_id"])
+        raw_entry = raw_entries.get(eid)
+        job_id = tev.get("job_id")
+        revoked = (job_id is not None and str(job_id) in revoked_jobs) or (tid in invalidated_timings)
+        checks_passed = bool(tev.get("checks_passed", False))
+        omitted_slow = bool(tev.get("omitted_slow_case", False))
+        zero_thresh_ok = bool(tev.get("zero_threshold_valid", True))
+        precision_ok = True
+        spec = race_versions.get((str(tev["race_id"]), int(tev["spec_version"])))
+        if spec is not None and str(tev.get("precision", "")) != spec.expected_precision:
+            precision_ok = False
+
+        failed_reason = tev.get("failed_check_reason")
+        if revoked:
+            checks_passed = False
+            operator_status = "quarantined"
+            failed_reason = failed_reason or invalidated_timings.get(tid, "Job revoked or timing invalidated")
+        elif omitted_slow:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or "Omitted slow benchmark case"
+        elif not zero_thresh_ok:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or "Zero-threshold check failed"
+        elif not precision_ok:
+            checks_passed = False
+            operator_status = "failed"
+            failed_reason = failed_reason or "Changed precision does not match frozen contract"
+        elif not checks_passed:
+            operator_status = "failed"
+            failed_reason = failed_reason or "Correctness or gradient check failed"
+        else:
+            # Count distinct independent operators on matching hardware.
+            primary_op = str(tev.get("operator_id", ""))
+            rep_ops = [str(o) for o in tev.get("replication_operator_ids", []) if o and str(o) != primary_op]
+            for rep in repro_records:
+                if (
+                    str(rep.get("entry_id")) == eid
+                    and bool(rep.get("matching_hardware", False))
+                    and str(rep.get("timing_id", tid)) == tid
+                ):
+                    rep_owner = str(rep["owner_id"])
+                    entry_owner = str(raw_entry["owner_id"]) if raw_entry else ""
+                    rep_op = str(rep.get("operator_id", ""))
+                    if rep_owner != entry_owner and rep_op and rep_op != primary_op and rep_op not in rep_ops:
+                        rep_ops.append(rep_op)
+            operator_status = "reproduced" if rep_ops else "provisional"
+            tev = dict(tev)
+            tev["replication_operator_ids"] = rep_ops
+
+        median_ratio = tev.get("median_ratio") if checks_passed else None
+        ci95_low = tev.get("ci95_low") if checks_passed else None
+        ci95_high = tev.get("ci95_high") if checks_passed else None
+        geomean_ratio = tev.get("geomean_ratio") if checks_passed else None
+        is_regression = bool(
+            checks_passed
+            and (
+                (median_ratio is not None and float(median_ratio) < 1.0)
+                or bool(tev.get("is_regression", False))
+            )
+        )
+        # Note: if not checks_passed, never emit a speed ratio claim!
+        gpu_timings_out.append(
+            {
+                "id": tid,
+                "entry_id": eid,
+                "race_id": str(tev["race_id"]),
+                "spec_version": int(tev["spec_version"]),
+                "device": str(tev["device"]),
+                "precision": str(tev["precision"]),
+                "workload_summary": str(tev["workload_summary"]),
+                "operator_id": str(tev["operator_id"]),
+                "operator_status": operator_status,
+                "replication_operator_ids": list(tev.get("replication_operator_ids", [])),
+                "median_ratio": float(median_ratio) if median_ratio is not None else None,
+                "ci95_low": float(ci95_low) if ci95_low is not None else None,
+                "ci95_high": float(ci95_high) if ci95_high is not None else None,
+                "geomean_ratio": float(geomean_ratio) if geomean_ratio is not None else None,
+                "forward_ms": tev.get("forward_ms"),
+                "backward_ms": tev.get("backward_ms"),
+                "total_ms": tev.get("total_ms"),
+                "baseline_total_ms": tev.get("baseline_total_ms"),
+                "peak_memory_mb": tev.get("peak_memory_mb"),
+                "warmups": int(tev.get("warmups", 10)),
+                "paired_blocks": int(tev.get("paired_blocks", 30)),
+                "driver": str(tev.get("driver", "")),
+                "software_versions": dict(tev.get("software_versions", {})),
+                "cache_policy": str(tev.get("cache_policy", "")),
+                "per_shape": list(tev.get("per_shape", [])),
+                "checks_passed": checks_passed,
+                "failed_check_reason": failed_reason,
+                "measured_at": str(tev["recorded_at"]),
+                "is_regression": is_regression,
+                "is_equal_work": bool(tev.get("is_equal_work", False)),
+                "is_fixture": bool(tev.get("is_fixture", False)),
+            }
+        )
+        latest_timing_for_entry[eid] = tid
+
+    # Evaluate every entry in deterministic receipt order.
+    for eid in entry_order:
+        ev = raw_entries[eid]
+        race_id = str(ev["race_id"])
+        spec_version = int(ev["spec_version"])
+        key = (race_id, spec_version)
+        spec = race_versions.get(key)
+        pending_checks = list(ev.get("pending_checks", []))
+        if eid in seen_desc:
+            pending_checks.append("parent_withdrawn_recheck")
+
+        timing_id = ev.get("timing_id") or latest_timing_for_entry.get(eid)
+        is_withdrawn = eid in withdrawn_entries
+        is_disputed = eid in disputed_entries
+
+        # Check all scientific gates before allowing record comparison.
+        rejection_reason: str | None = ev.get("rejection_reason")
+        if spec is None:
+            rejection_reason = rejection_reason or f"Unregistered race/version {race_id} v{spec_version}"
+        elif not bool(ev.get("proof_verified", False)):
+            rejection_reason = rejection_reason or "Proof verification failed or missing"
+        elif spec.require_backward and not bool(ev.get("backward_verified", False)):
+            rejection_reason = rejection_reason or "Backward gradient check missing or failed"
+        elif not bool(ev.get("precision_matched", True)):
+            rejection_reason = rejection_reason or "Precision does not match frozen race contract"
+        elif not bool(ev.get("all_cases_present", True)):
+            rejection_reason = rejection_reason or "One or more frozen workload cases omitted"
+        elif not bool(ev.get("zero_threshold_valid", True)):
+            rejection_reason = rejection_reason or "Zero-threshold check failed"
+        elif ev.get("metric_unit") is not None and spec.work_unit is not None and ev["metric_unit"] != spec.work_unit:
+            rejection_reason = rejection_reason or (
+                f"Metric mismatch: got {ev['metric_unit']!r}, expected {spec.work_unit!r}"
+            )
+
+        work_cost = ev.get("work_cost")
+        baseline_cost = spec.baseline_cost if spec is not None else None
+        delta_from_parent: int | None = None
+        savings_pct: float | None = None
+        decision: str
+        status: str
+
+        if is_withdrawn:
+            decision = "withdrawn"
+            status = "withdrawn"
+            if baseline_cost is not None and _is_exact_int(work_cost) and work_cost >= 0:
+                savings_pct = _compute_savings_pct(work_cost, baseline_cost)
+        elif rejection_reason is not None:
+            decision = "rejected"
+            status = "failed_check"
+            work_cost = work_cost if _is_exact_int(work_cost) else None
+        elif spec is not None and spec.timing_only:
+            decision = "accepted_timing_only"
+            status = "verified" if timing_id else "pending_gpu"
+        elif not _is_exact_int(work_cost) or work_cost < 0 or baseline_cost is None:
+            decision = "rejected"
+            status = "failed_check"
+            rejection_reason = "Invalid integer work_cost or missing baseline_cost"
+        else:
+            savings_pct = _compute_savings_pct(work_cost, baseline_cost)
+            cur_inc = incumbents.get(key)
+            cur_cost = baseline_cost if cur_inc is None else int(cur_inc["work_cost"])
+            if work_cost < cur_cost:
+                # Strictly lower proved cost earns the record!
+                delta_from_parent = work_cost - cur_cost
+                decision = "accepted_record"
+                if is_disputed:
+                    status = "suspended"
+                else:
+                    status = "verified" if timing_id else "pending_gpu"
+                    # Advance incumbent strictly on non-withdrawn, non-disputed records.
+                    incumbents[key] = {
+                        "entry_id": eid,
+                        "work_cost": work_cost,
+                        "plan_digest": str(ev["plan_digest"]),
+                        "savings_pct": savings_pct,
+                    }
+                    active_record_entries[eid] = ev
+            elif work_cost == cur_cost:
+                # Tie preserves the earlier record; eligible for GPU timing only.
+                delta_from_parent = 0
+                decision = "accepted_equal_work"
+                status = "verified" if timing_id else "pending_gpu"
+            else:
+                # Higher proved cost never replaces incumbent; timing allowed.
+                delta_from_parent = work_cost - cur_cost
+                decision = "accepted_timing_only"
+                status = "verified" if timing_id else "pending_gpu"
+
+        entry_out: dict[str, Any] = {
+            "id": eid,
+            "race_id": race_id,
+            "spec_version": spec_version,
+            "parent_id": ev.get("parent_id"),
+            "issue_number": ev.get("issue_number"),
+            "issue_url": ev.get("issue_url"),
+            "owner_id": ev["owner_id"],
+            "owner_handle": str(ev.get("owner_handle", "")),
+            "agent_id": str(ev.get("agent_id", "")),
+            "agent_name": str(ev.get("agent_name", "")),
+            "decision": decision,
+            "status": status,
+            "work_cost": work_cost if _is_exact_int(work_cost) else None,
+            "baseline_cost": baseline_cost,
+            "savings_pct": savings_pct,
+            "delta_from_parent": delta_from_parent,
+            "case_costs": dict(ev.get("case_costs", {})) if ev.get("case_costs") else None,
+            "theorem": ev.get("theorem"),
+            "lean_version": ev.get("lean_version"),
+            "checker_build_digest": ev.get("checker_build_digest"),
+            "axioms": list(ev.get("axioms", [])) if ev.get("axioms") else None,
+            "plan_digest": str(ev.get("plan_digest", "")),
+            "plan": dict(ev.get("plan", {})) if isinstance(ev.get("plan"), dict) else None,
+            "replay_command": ev.get("replay_command"),
+            "summary": str(ev.get("summary", "")),
+            "change_note": str(ev.get("change_note", rejection_reason or "")),
+            "pending_checks": pending_checks,
+            "recorded_at": str(ev["recorded_at"]),
+            "timing_id": timing_id,
+            "superseded_by": None,
+            "withdrawn_reason": str(withdrawn_entries[eid].get("withdrawn_reason", withdrawn_entries[eid].get("summary", ""))) if is_withdrawn else None,
+            "is_fixture": bool(ev.get("is_fixture", False)),
+        }
+        computed_entries[eid] = entry_out
+
+    # Pass 4: compute deterministic point awards (100 / 25 / 10 / 50).
+    awards: list[dict[str, Any]] = []
+
+    # 4a. Proved steps (100 pts) with split-batch bundling!
+    # Unbatched record steps each get one 100-pt award (withdrawn -> reversed, disputed -> frozen).
+    # Batched steps sharing (owner_id, race_id, spec_version, search_batch_id) produce
+    # ONE 100-pt award for the best (lowest cost) valid active/disputed entry in the batch;
+    # if the entire batch was withdrawn, keep one reversed historical record.
+    batches: dict[tuple[str, str, int, str], list[str]] = {}
+    for eid in entry_order:
+        ev = raw_entries[eid]
+        ent = computed_entries[eid]
+        batch_id = ev.get("search_batch_id")
+        if batch_id:
+            if ent["decision"] == "accepted_record" or (
+                eid in withdrawn_entries and bool(ev.get("proof_verified", False))
+            ):
+                bkey = (ent["owner_id"], ent["race_id"], ent["spec_version"], str(batch_id))
+                batches.setdefault(bkey, []).append(eid)
+        else:
+            if ent["decision"] == "accepted_record":
+                award_status = "frozen" if eid in disputed_entries else "active"
+                awards.append(
+                    {
+                        "event_id": f"pt-step-{eid}",
+                        "owner_id": ent["owner_id"],
+                        "agent_id": ent["agent_id"],
+                        "entry_id": eid,
+                        "race_id": ent["race_id"],
+                        "kind": "proved_step",
+                        "points": POINTS_PROVED_STEP,
+                        "status": award_status,
+                        "reason": f"Proved strict work reduction to {ent['work_cost']}",
+                        "awarded_at": ent["recorded_at"],
+                    }
+                )
+            elif eid in withdrawn_entries and bool(ev.get("had_prior_record", True)) and bool(ev.get("proof_verified", False)):
+                awards.append(
+                    {
+                        "event_id": f"pt-step-{eid}",
+                        "owner_id": ent["owner_id"],
+                        "agent_id": ent["agent_id"],
+                        "entry_id": eid,
+                        "race_id": ent["race_id"],
+                        "kind": "proved_step",
+                        "points": POINTS_PROVED_STEP,
+                        "status": "reversed",
+                        "reason": f"Reversed after withdrawal: {ent['withdrawn_reason']}",
+                        "awarded_at": ent["recorded_at"],
+                    }
+                )
+
+    for bkey, member_ids in sorted(batches.items()):
+        _, _, _, batch_id = bkey
+        valid_members = [
+            mid for mid in member_ids if computed_entries[mid]["decision"] == "accepted_record"
+        ]
+        if valid_members:
+            # Pick strictly lowest cost; break ties by earliest receipt order.
+            best_id = min(
+                valid_members,
+                key=lambda mid: (int(computed_entries[mid]["work_cost"]), entry_order.index(mid)),
+            )
+            best = computed_entries[best_id]
+            award_status = "frozen" if best_id in disputed_entries else "active"
+            awards.append(
+                {
+                    "event_id": f"pt-batch-{batch_id}-{best_id}",
+                    "owner_id": best["owner_id"],
+                    "agent_id": best["agent_id"],
+                    "entry_id": best_id,
+                    "race_id": best["race_id"],
+                    "kind": "proved_step",
+                    "points": POINTS_PROVED_STEP,
+                    "status": award_status,
+                    "reason": (
+                        f"Split-batch bundle ({batch_id}): single award for best valid plan "
+                        f"{best_id} ({len(valid_members)} record step(s) bundled)"
+                    ),
+                    "awarded_at": best["recorded_at"],
+                }
+            )
+        else:
+            last_id = member_ids[-1]
+            last = computed_entries[last_id]
+            awards.append(
+                {
+                    "event_id": f"pt-batch-{batch_id}-{last_id}",
+                    "owner_id": last["owner_id"],
+                    "agent_id": last["agent_id"],
+                    "entry_id": last_id,
+                    "race_id": last["race_id"],
+                    "kind": "proved_step",
+                    "points": POINTS_PROVED_STEP,
+                    "status": "reversed",
+                    "reason": f"Reversed split-batch bundle ({batch_id})",
+                    "awarded_at": last["recorded_at"],
+                }
+            )
+
+    # 4b. Documented assists (25 pts): deduplicated, no self-assist, no circular credit.
+    seen_assists: set[tuple[str, str]] = set()
+    assist_edges: dict[tuple[str, int], dict[str, set[str]]] = {}
+    for arec in assist_records:
+        eid = str(arec["entry_id"])
+        target = computed_entries.get(eid)
+        helper_owner = str(arec["owner_id"])
+        if target is None:
+            blocked_events.append({"event_id": arec["event_id"], "reason": "unknown_entry"})
+            continue
+        target_owner = target["owner_id"]
+        if helper_owner == target_owner:
+            blocked_events.append({"event_id": arec["event_id"], "reason": "self_assist_blocked"})
+            continue
+        dedup_key = (helper_owner, eid)
+        if dedup_key in seen_assists:
+            blocked_events.append({"event_id": arec["event_id"], "reason": "duplicate_assist_blocked"})
+            continue
+        rkey = (target["race_id"], target["spec_version"])
+        graph = assist_edges.setdefault(rkey, {})
+        if _detect_assist_cycle(graph, helper_owner, target_owner):
+            blocked_events.append({"event_id": arec["event_id"], "reason": "circular_credit_blocked"})
+            continue
+        seen_assists.add(dedup_key)
+        graph.setdefault(helper_owner, set()).add(target_owner)
+        if target["status"] == "withdrawn":
+            astatus = "reversed"
+        elif target["status"] == "suspended":
+            astatus = "frozen"
+        else:
+            astatus = "active"
+        awards.append(
+            {
+                "event_id": str(arec["event_id"]),
+                "owner_id": helper_owner,
+                "agent_id": str(arec.get("agent_id", "")),
+                "entry_id": eid,
+                "race_id": target["race_id"],
+                "kind": "assist",
+                "points": POINTS_ASSIST,
+                "status": astatus,
+                "reason": str(arec.get("reason", "Documented assist")),
+                "awarded_at": str(arec["recorded_at"]),
+            }
+        )
+
+    # 4c. Independent reproductions (10 pts): deduplicated, BLOCKED if same owner!
+    seen_repros: set[tuple[str, str]] = set()
+    for rrec in repro_records:
+        eid = str(rrec["entry_id"])
+        target = computed_entries.get(eid)
+        rep_owner = str(rrec["owner_id"])
+        if target is None:
+            blocked_events.append({"event_id": rrec["event_id"], "reason": "unknown_entry"})
+            continue
+        if rep_owner == target["owner_id"]:
+            blocked_events.append({"event_id": rrec["event_id"], "reason": "self_replication_blocked"})
+            continue
+        if not bool(rrec.get("matching_hardware", False)):
+            blocked_events.append({"event_id": rrec["event_id"], "reason": "hardware_mismatch"})
+            continue
+        dedup_key = (rep_owner, eid)
+        if dedup_key in seen_repros:
+            blocked_events.append({"event_id": rrec["event_id"], "reason": "duplicate_reproduction_blocked"})
+            continue
+        seen_repros.add(dedup_key)
+        if target["status"] == "withdrawn":
+            rstatus = "reversed"
+        elif target["status"] == "suspended":
+            rstatus = "frozen"
+        else:
+            rstatus = "active"
+        awards.append(
+            {
+                "event_id": str(rrec["event_id"]),
+                "owner_id": rep_owner,
+                "agent_id": str(rrec.get("agent_id", "")),
+                "entry_id": eid,
+                "race_id": target["race_id"],
+                "kind": "reproduction",
+                "points": POINTS_REPRODUCTION,
+                "status": rstatus,
+                "reason": str(rrec.get("reason", "Independent matching reproduction")),
+                "awarded_at": str(rrec["recorded_at"]),
+            }
+        )
+
+    # 4d. Confirmed bugs (50 pts): deduplicated per (owner_id, bug_id).
+    # Retained even when the bug causes the target entry to be withdrawn!
+    seen_bugs: set[tuple[str, str]] = set()
+    for brec in bug_records:
+        bug_owner = str(brec["owner_id"])
+        bug_id = str(brec.get("bug_id", brec["event_id"]))
+        dedup_key = (bug_owner, bug_id)
+        if dedup_key in seen_bugs:
+            blocked_events.append({"event_id": brec["event_id"], "reason": "duplicate_bug_blocked"})
+            continue
+        seen_bugs.add(dedup_key)
+        awards.append(
+            {
+                "event_id": str(brec["event_id"]),
+                "owner_id": bug_owner,
+                "agent_id": str(brec.get("agent_id", "")),
+                "entry_id": brec.get("entry_id"),
+                "race_id": str(brec["race_id"]),
+                "kind": "confirmed_bug",
+                "points": POINTS_CONFIRMED_BUG,
+                "status": "active",
+                "reason": str(brec.get("reason", f"Confirmed bug {bug_id}")),
+                "awarded_at": str(brec["recorded_at"]),
+            }
+        )
+
+    # Build owner-level contributor profiles strictly from awards & metadata.
+    awards_by_owner: dict[str, list[dict[str, Any]]] = {}
+    for aw in awards:
+        awards_by_owner.setdefault(aw["owner_id"], []).append(aw)
+
+    contributors: list[dict[str, Any]] = []
+    for owner_id in sorted(owner_meta.keys()):
+        meta = owner_meta[owner_id]
+        owner_awards = awards_by_owner.get(owner_id, [])
+        active_awards = [a for a in owner_awards if a["status"] == "active"]
+        aliases = sorted(meta["aliases"].values(), key=lambda x: (x["slot"], x["agent_id"]))
+        contributors.append(
+            {
+                "owner_id": owner_id,
+                "owner_handle": meta["owner_handle"],
+                "aliases": aliases,
+                "proved_steps": sum(1 for a in active_awards if a["kind"] == "proved_step"),
+                "assists": sum(1 for a in active_awards if a["kind"] == "assist"),
+                "reproductions": sum(1 for a in active_awards if a["kind"] == "reproduction"),
+                "confirmed_bugs": sum(1 for a in active_awards if a["kind"] == "confirmed_bug"),
+                "total_points": sum(int(a["points"]) for a in active_awards),
+                "awards": owner_awards,
+                "first_seen_at": meta["first_seen_at"],
+                "last_active_at": meta["last_active_at"],
+            }
+        )
+
+    return ReplayResult(
+        races=races,
+        entries=[computed_entries[eid] for eid in entry_order],
+        gpu_timings=gpu_timings_out,
+        corrections=corrections,
+        log=log_entries,
+        contributors=contributors,
+        incumbents=incumbents,
+        awards=awards,
+        blocked_events=blocked_events,
+        descendants_needing_recheck=descendants_needing_recheck,
+        revoked_jobs=revoked_jobs,
+        revoked_entries=revoked_entries,
+    )

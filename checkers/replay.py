@@ -1,0 +1,808 @@
+#!/usr/bin/env python3
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Standalone reproducible Lean 4 replay verifier for Race to Zero plans.
+
+Security properties:
+- Enforces strict bounded JSON parsing (byte cap, pre-parse nesting depth limit,
+  duplicate-key rejection, rejection of NaN/Infinity, floats, and bools-as-ints).
+- Resolves frozen task specifications strictly inside this trusted verifier;
+  participants cannot override specs, tolerances, budgets, or checkers.
+- Generates a strictly data-only Lean 4 snippet containing only validated
+  integers and fixed enum constructors mapped from whitelisted tokens. Never
+  interpolates participant strings, filenames, imports, tactics, or code.
+- Runs `lake env lean` in an isolated temporary directory with a hard timeout
+  and verifies `#print axioms` allows only `{propext, Classical.choice, Quot.sound}`.
+- Fails closed on timeout, missing Lean tooling, non-zero exit, or disallowed axiom.
+
+Note on signing:
+- This local verifier emits `receipt_sha256` over the canonical receipt JSON.
+  Production cryptographic signing uses an external operator key held outside
+  the repository and workers (no key material is embedded or accepted here).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+RECEIPT_VERSION = "rtz-receipt-v1"
+EXPECTED_LEAN_VERSION = "4.14.0"
+MAX_PAYLOAD_BYTES = 65536
+MAX_JSON_DEPTH = 8
+LEAN_TIMEOUT_SECONDS = 60
+
+SUPPORTED_RACES: frozenset[str] = frozenset({
+    "demo-spmv",
+    "demo-causal",
+    "demo-ternary",
+    "a01-training-tile",
+})
+
+_PARENT_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+
+_OP_KIND_LEAN = {"add": ".add", "sub": ".sub"}
+_BWD_ORDER_LEAN = {"k_major": ".kMajor", "q_major": ".qMajor"}
+
+_LEAN_DIR = pathlib.Path(__file__).resolve().parent / "lean"
+_CHECK_AXIOMS_PATH = _LEAN_DIR / "check_axioms.py"
+
+# Trusted frozen tutorial / pilot constants (must match the Lean modules).
+_N03_ROWS: tuple[tuple[int, ...], ...] = (
+    (0, 3, 5),
+    (1, 2, 7),
+    (0, 2, 5),
+    (3, 4, 6),
+    (1, 3, 6),
+    (2, 4, 7),
+    (0, 4, 5),
+    (1, 6, 7),
+)
+_N03_CACHE_CAPACITY = 3
+
+_A01_TUTORIAL_SEQ_LEN = 512
+_A01_TUTORIAL_MAX_BANDS = 12
+_A01_TUTORIAL_ALLOWED_HEIGHTS = frozenset({16, 32, 64})
+
+_M03_NUM_INPUTS = 32
+_M03_NUM_OUTPUTS = 16
+_M03_MAX_OPS = 96
+_M03_W: tuple[tuple[int, ...], ...] = (
+    (1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, -1, -1),
+    (-1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0),
+    (0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1),
+    (1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1),
+)
+
+# Frozen pilot A01-1 training specification (matches RaceToZero.A01Training.a01_1Spec).
+_A01_TRAINING_SPEC = {
+    "batch": 2,
+    "heads": 8,
+    "seqLen": 512,
+    "headDim": 64,
+    "memCapBytes": 65536,
+    "maxLaunches": 128,
+}
+_A01_TRAINING_ALLOWED_DIMS = frozenset({16, 32, 64})
+
+_ASSUMPTIONS_BY_RACE: dict[str, list[str]] = {
+    "demo-spmv": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted (upstream Bean uses v4.36.0).",
+        "Unranked tutorial: counts x-block LRU misses only; W is static and outputs write to original indices.",
+        "Optimality (12 misses, 17 tied orders of 40,320) is established externally, not in this receipt.",
+        "No GPU latency or general SpMV performance claim.",
+    ],
+    "demo-causal": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted (upstream Bean uses v4.36.0).",
+        "Unranked tutorial: forward score slots for one head only.",
+        "Does not cover backward (dQ, dK, dV), softmax, BF16 rounding, memory traffic, or GPU latency.",
+    ],
+    "demo-ternary": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted (upstream Bean uses v4.36.0).",
+        "Unranked tutorial: exact arbitrary-precision integer (Int) semantics only.",
+        "No finite-width overflow, floating-point, optimality, or GPU latency claim.",
+    ],
+    "a01-training-tile": [
+        "Lean 4.14.0 kernel and Lake toolchain trusted (upstream Bean uses v4.36.0).",
+        "Discrete tile-plan contraction MAC model only (forward O plus backward dQ, dK, dV with explicit recomputation flag and order).",
+        "Floating-point rounding, BF16/FP32 error bounds, softmax/exp/max/sum, 1/sqrt(D) scaling, dS elementwise ops, HBM traffic, and vendor CUDA/PTX lowering remain outside the proof.",
+        "No GPU timing or performance claim follows from a proof receipt.",
+    ],
+}
+
+_THEOREM_BY_RACE: dict[str, str] = {
+    "demo-spmv": "RaceToZero.N03.checkN03_full_sound",
+    "demo-causal": "RaceToZero.A01Tutorial.checkBands_sound",
+    "demo-ternary": "RaceToZero.M03.checkM03_sound",
+    "a01-training-tile": "RaceToZero.A01Training.checkA01Training_sound",
+}
+
+
+class ValidationError(ValueError):
+    """Raised when candidate JSON violates strict structural or safety bounds."""
+
+
+def _load_check_axioms():
+    spec = importlib.util.spec_from_file_location("rtz_check_axioms", _CHECK_AXIOMS_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load {_CHECK_AXIOMS_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_CHECK_AXIOMS = _load_check_axioms()
+
+
+def _canonical_json(obj: Any) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _check_json_depth(text: str, max_depth: int) -> None:
+    """Pre-scan JSON text outside strings to reject excessive nesting safely."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for ch in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                raise ValidationError(f"JSON nesting depth exceeds limit ({max_depth}).")
+        elif ch in "}]":
+            depth = max(0, depth - 1)
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, val in pairs:
+        if key in obj:
+            raise ValidationError(f"Duplicate JSON key rejected: {key!r}.")
+        obj[key] = val
+    return obj
+
+
+def _reject_float(token: str) -> Any:
+    raise ValidationError(f"Floating-point value rejected in discrete plan: {token!r}.")
+
+
+def _reject_constant(token: str) -> Any:
+    raise ValidationError(f"Non-standard JSON constant rejected: {token!r}.")
+
+
+def parse_bounded_json(raw_bytes: bytes) -> dict[str, Any]:
+    """Parse strictly bounded UTF-8 JSON object without duplicates or floats."""
+    if not isinstance(raw_bytes, (bytes, bytearray)):
+        raise ValidationError("Input payload must be bytes.")
+    if len(raw_bytes) == 0:
+        raise ValidationError("Input payload is empty.")
+    if len(raw_bytes) > MAX_PAYLOAD_BYTES:
+        raise ValidationError(
+            f"Payload size {len(raw_bytes)} bytes exceeds limit ({MAX_PAYLOAD_BYTES})."
+        )
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValidationError(f"Invalid UTF-8 payload: {exc}.") from exc
+
+    _check_json_depth(text, MAX_JSON_DEPTH)
+
+    try:
+        data = json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_float=_reject_float,
+            parse_constant=_reject_constant,
+        )
+    except ValidationError:
+        raise
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValidationError(f"Malformed JSON: {exc}.") from exc
+
+    if not isinstance(data, dict):
+        raise ValidationError("Top-level JSON value must be an object.")
+    return data
+
+
+def _require_strict_int(value: Any, lo: int, hi: int, label: str) -> int:
+    if type(value) is not int:
+        raise ValidationError(f"{label} must be an integer (got {type(value).__name__}).")
+    if value < lo or value > hi:
+        raise ValidationError(f"{label} value {value} out of bounds [{lo}, {hi}].")
+    return value
+
+
+def _require_exact_keys(
+    obj: Any,
+    required: frozenset[str],
+    optional: frozenset[str] = frozenset(),
+    label: str = "object",
+) -> dict[str, Any]:
+    if not isinstance(obj, dict):
+        raise ValidationError(f"{label} must be a JSON object.")
+    allowed = required | optional
+    keys = set(obj.keys())
+    unknown = sorted(keys - allowed)
+    if unknown:
+        raise ValidationError(f"Unknown key(s) in {label}: {', '.join(repr(k) for k in unknown)}.")
+    missing = sorted(required - keys)
+    if missing:
+        raise ValidationError(f"Missing required key(s) in {label}: {', '.join(repr(k) for k in missing)}.")
+    return obj
+
+
+# --- Deterministic reference evaluators (cross-checked by Lean kernel) ---
+
+def _n03_eval(order: list[int]) -> tuple[bool, int, str | None]:
+    if len(order) != 8 or any(r >= 8 for r in order) or sorted(order) != list(range(8)):
+        return False, 0, "Plan must be a permutation of 0..7."
+    cache: list[int] = []
+    misses = 0
+    for r in order:
+        for b in _N03_ROWS[r]:
+            if b in cache:
+                cache.remove(b)
+                cache.insert(0, b)
+            else:
+                misses += 1
+                cache.insert(0, b)
+                cache = cache[:_N03_CACHE_CAPACITY]
+    return True, misses, None
+
+
+def _a01_tutorial_eval(heights: list[int]) -> tuple[bool, int, str | None]:
+    end = 0
+    slots = 0
+    for h in heights:
+        end += h
+        slots += h * end
+    if len(heights) > _A01_TUTORIAL_MAX_BANDS:
+        return False, slots, f"Band count {len(heights)} exceeds limit ({_A01_TUTORIAL_MAX_BANDS})."
+    for h in heights:
+        if h not in _A01_TUTORIAL_ALLOWED_HEIGHTS:
+            return False, slots, f"Disallowed band height {h}; expected 16, 32, or 64."
+    if end != _A01_TUTORIAL_SEQ_LEN:
+        return False, slots, f"Band heights sum to {end}, expected {_A01_TUTORIAL_SEQ_LEN}."
+    return True, slots, None
+
+
+def _m03_eval(ops: list[tuple[str, int, int]], out: list[int]) -> tuple[bool, int, str | None]:
+    cost = len(ops)
+    if cost > _M03_MAX_OPS:
+        return False, cost, f"Operation count {cost} exceeds limit ({_M03_MAX_OPS})."
+    if len(out) != _M03_NUM_OUTPUTS:
+        return False, cost, f"Output length {len(out)} must equal {_M03_NUM_OUTPUTS}."
+    regs: list[list[int]] = [
+        [1 if j == i else 0 for j in range(_M03_NUM_INPUTS)]
+        for i in range(_M03_NUM_INPUTS)
+    ]
+    for idx, (kind, left, right) in enumerate(ops):
+        cur = _M03_NUM_INPUTS + idx
+        if left >= cur or right >= cur:
+            return False, cost, f"Op {idx} references non-earlier register ({left}, {right} >= {cur})."
+        if kind == "add":
+            regs.append([regs[left][j] + regs[right][j] for j in range(_M03_NUM_INPUTS)])
+        else:
+            regs.append([regs[left][j] - regs[right][j] for j in range(_M03_NUM_INPUTS)])
+    for oi, reg_idx in enumerate(out):
+        if reg_idx >= len(regs):
+            return False, cost, f"Output {oi} references out-of-range register {reg_idx}."
+        if tuple(regs[reg_idx]) != _M03_W[oi]:
+            return False, cost, f"Output {oi} (register {reg_idx}) does not match row {oi} of W."
+    return True, cost, None
+
+
+def _tri(n: int) -> int:
+    return n * (n + 1) // 2
+
+
+def _tile_causal_pairs(t: dict[str, int]) -> int:
+    q0, q1, k0, k1 = t["q_start"], t["q_end"], t["k_start"], t["k_end"]
+    if q1 <= q0 or k1 <= k0:
+        return 0
+    a = max(q0, k0) - k0
+    b = min(q1, k1) - k0
+    diag = (_tri(b) - _tri(a)) if a < b else 0
+    fs = max(q0, k1)
+    full = (q1 - fs) * (k1 - k0) if fs < q1 else 0
+    return diag + full
+
+
+def _tiles_disjoint(a: dict[str, int], b: dict[str, int]) -> bool:
+    return (
+        a["q_end"] <= b["q_start"]
+        or b["q_end"] <= a["q_start"]
+        or a["k_end"] <= b["k_start"]
+        or b["k_end"] <= a["k_start"]
+    )
+
+
+def _check_tile_set(
+    tiles: list[dict[str, int]],
+    tile_m: int,
+    tile_n: int,
+    seq_len: int,
+    head_dim: int,
+    mem_cap: int,
+    order: str,
+    label: str,
+) -> tuple[bool, str | None]:
+    for i, t in enumerate(tiles):
+        q0, q1, k0, k1 = t["q_start"], t["q_end"], t["k_start"], t["k_end"]
+        m, n = q1 - q0, k1 - k0
+        if q0 >= q1 or k0 >= k1:
+            return False, f"{label}[{i}] has empty extent."
+        if q1 > seq_len or k1 > seq_len:
+            return False, f"{label}[{i}] exceeds seqLen {seq_len}."
+        if k0 >= q1:
+            return False, f"{label}[{i}] is strictly masked (k_start >= q_end)."
+        if m not in _A01_TRAINING_ALLOWED_DIMS or n not in _A01_TRAINING_ALLOWED_DIMS:
+            return False, f"{label}[{i}] dimensions ({m}, {n}) not in {{16, 32, 64}}."
+        if m > tile_m or n > tile_n:
+            return False, f"{label}[{i}] exceeds declared tile ({tile_m}, {tile_n})."
+        work_bytes = 2 * m * head_dim + 4 * n * head_dim + 4 * m * n
+        if work_bytes > mem_cap:
+            return False, f"{label}[{i}] working SRAM {work_bytes} exceeds cap {mem_cap}."
+    for i in range(len(tiles)):
+        for j in range(i + 1, len(tiles)):
+            a, b = tiles[i], tiles[j]
+            if not _tiles_disjoint(a, b):
+                return False, f"{label} tiles {i} and {j} overlap."
+            if order == "k_major":
+                if a["q_start"] < b["q_end"] and b["q_start"] < a["q_end"]:
+                    if a["k_end"] > b["k_start"]:
+                        return False, f"{label} tiles {i} and {j} violate k_major order."
+            else:
+                if a["k_start"] < b["k_end"] and b["k_start"] < a["k_end"]:
+                    if a["q_end"] > b["q_start"]:
+                        return False, f"{label} tiles {i} and {j} violate q_major order."
+    covered = sum(_tile_causal_pairs(t) for t in tiles)
+    target = _tri(seq_len)
+    if covered != target:
+        return False, f"{label} causal pair count {covered} does not equal {target}."
+    return True, None
+
+
+def _a01_training_eval(plan: dict[str, Any]) -> tuple[bool, int, str | None]:
+    spec = _A01_TRAINING_SPEC
+    tile_m = plan["tile_m"]
+    tile_n = plan["tile_n"]
+    fwd = plan["fwd_tiles"]
+    bwd = plan["bwd_tiles"]
+    recompute = plan["recompute_forward_scores"]
+    bwd_order = plan["bwd_order"]
+
+    fwd_slots = sum((t["q_end"] - t["q_start"]) * (t["k_end"] - t["k_start"]) for t in fwd)
+    bwd_slots = sum((t["q_end"] - t["q_start"]) * (t["k_end"] - t["k_start"]) for t in bwd)
+    bwd_factor = 5 if recompute else 4
+    cost = (
+        spec["batch"]
+        * spec["heads"]
+        * (2 * fwd_slots * spec["headDim"] + bwd_factor * bwd_slots * spec["headDim"])
+    )
+
+    if tile_m not in _A01_TRAINING_ALLOWED_DIMS or tile_n not in _A01_TRAINING_ALLOWED_DIMS:
+        return False, cost, "tile_m and tile_n must be in {16, 32, 64}."
+    if len(fwd) + len(bwd) > spec["maxLaunches"]:
+        return False, cost, f"Launch count {len(fwd) + len(bwd)} exceeds cap {spec['maxLaunches']}."
+    ok, err = _check_tile_set(
+        fwd, tile_m, tile_n, spec["seqLen"], spec["headDim"], spec["memCapBytes"], "k_major", "fwd_tiles"
+    )
+    if not ok:
+        return False, cost, err
+    ok, err = _check_tile_set(
+        bwd, tile_m, tile_n, spec["seqLen"], spec["headDim"], spec["memCapBytes"], bwd_order, "bwd_tiles"
+    )
+    if not ok:
+        return False, cost, err
+    return True, cost, None
+
+
+# --- Strict per-race plan validation & data-only Lean snippet emission ---
+
+def _validate_and_build_snippet(
+    race_id: str,
+    spec_version: int,
+    raw_plan: Any,
+) -> tuple[dict[str, Any], bool, int, str | None, str, list[str]]:
+    if spec_version != 1:
+        raise ValidationError(f"Unsupported spec_version {spec_version}; expected 1.")
+
+    if race_id == "demo-spmv":
+        plan = _require_exact_keys(raw_plan, frozenset({"order"}), label="plan")
+        raw_order = plan["order"]
+        if not isinstance(raw_order, list) or len(raw_order) > 32:
+            raise ValidationError("plan.order must be a list of at most 32 integers.")
+        order = [_require_strict_int(v, 0, 1000, f"plan.order[{i}]") for i, v in enumerate(raw_order)]
+        canonical = {"order": order}
+        ok, cost, err = _n03_eval(order)
+        list_lit = "[" + ", ".join(str(v) for v in order) + "]"
+        if ok:
+            snippet = "\n".join([
+                "import RaceToZero.N03",
+                f"def replayPlan : List Nat := {list_lit}",
+                f"theorem replay_check : RaceToZero.N03.checkN03 replayPlan {cost} = true := by decide",
+                "#print axioms replay_check",
+                "#print axioms RaceToZero.N03.checkN03_full_sound",
+                "",
+            ])
+            required = ["replay_check", "RaceToZero.N03.checkN03_full_sound"]
+        else:
+            snippet = "\n".join([
+                "import RaceToZero.N03",
+                f"def replayPlan : List Nat := {list_lit}",
+                "theorem replay_check : RaceToZero.N03.isPerm8 replayPlan = false := by decide",
+                "#print axioms replay_check",
+                "#print axioms RaceToZero.N03.checkN03_full_sound",
+                "",
+            ])
+            required = ["replay_check", "RaceToZero.N03.checkN03_full_sound"]
+        return canonical, ok, cost, err, snippet, required
+
+    if race_id == "demo-causal":
+        plan = _require_exact_keys(raw_plan, frozenset({"heights"}), label="plan")
+        raw_heights = plan["heights"]
+        if not isinstance(raw_heights, list) or len(raw_heights) > 64:
+            raise ValidationError("plan.heights must be a list of at most 64 integers.")
+        heights = [
+            _require_strict_int(v, 0, 4096, f"plan.heights[{i}]")
+            for i, v in enumerate(raw_heights)
+        ]
+        canonical = {"heights": heights}
+        ok, cost, err = _a01_tutorial_eval(heights)
+        list_lit = "[" + ", ".join(str(v) for v in heights) + "]"
+        expected_bool = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.A01Tutorial",
+            f"def replayHeights : List Nat := {list_lit}",
+            f"theorem replay_check : RaceToZero.A01Tutorial.checkBands replayHeights {cost} = {expected_bool} := by decide",
+            "#print axioms replay_check",
+            "#print axioms RaceToZero.A01Tutorial.checkBands_sound",
+            "",
+        ])
+        return canonical, ok, cost, err, snippet, ["replay_check", "RaceToZero.A01Tutorial.checkBands_sound"]
+
+    if race_id == "demo-ternary":
+        plan = _require_exact_keys(raw_plan, frozenset({"ops", "out"}), label="plan")
+        raw_ops = plan["ops"]
+        raw_out = plan["out"]
+        if not isinstance(raw_ops, list) or len(raw_ops) > 128:
+            raise ValidationError("plan.ops must be a list of at most 128 instructions.")
+        if not isinstance(raw_out, list) or len(raw_out) > 32:
+            raise ValidationError("plan.out must be a list of at most 32 integers.")
+        ops: list[tuple[str, int, int]] = []
+        for i, item in enumerate(raw_ops):
+            if not isinstance(item, list) or len(item) != 3:
+                raise ValidationError(f"plan.ops[{i}] must be a 3-element list [op, left, right].")
+            kind = item[0]
+            if type(kind) is not str or kind not in _OP_KIND_LEAN:
+                raise ValidationError(f"plan.ops[{i}][0] must be 'add' or 'sub'.")
+            left = _require_strict_int(item[1], 0, 1000, f"plan.ops[{i}][1]")
+            right = _require_strict_int(item[2], 0, 1000, f"plan.ops[{i}][2]")
+            ops.append((kind, left, right))
+        out = [_require_strict_int(v, 0, 1000, f"plan.out[{i}]") for i, v in enumerate(raw_out)]
+        canonical = {"ops": [[k, l, r] for k, l, r in ops], "out": out}
+        ok, cost, err = _m03_eval(ops, out)
+        ops_lit = "[" + ", ".join(
+            f"RaceToZero.M03.Op.mk {_OP_KIND_LEAN[k]} {l} {r}"
+            for k, l, r in ops
+        ) + "]"
+        out_lit = "[" + ", ".join(str(v) for v in out) + "]"
+        expected_bool = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.M03",
+            f"def replayProg : RaceToZero.M03.Prog := {{ ops := {ops_lit}, out := {out_lit} }}",
+            f"theorem replay_check : RaceToZero.M03.checkM03 replayProg {cost} = {expected_bool} := by decide",
+            "#print axioms replay_check",
+            "#print axioms RaceToZero.M03.checkM03_sound",
+            "",
+        ])
+        return canonical, ok, cost, err, snippet, ["replay_check", "RaceToZero.M03.checkM03_sound"]
+
+    if race_id == "a01-training-tile":
+        plan = _require_exact_keys(
+            raw_plan,
+            frozenset({
+                "tile_m",
+                "tile_n",
+                "fwd_tiles",
+                "bwd_tiles",
+                "recompute_forward_scores",
+                "bwd_order",
+            }),
+            label="plan",
+        )
+        tile_m = _require_strict_int(plan["tile_m"], 0, 512, "plan.tile_m")
+        tile_n = _require_strict_int(plan["tile_n"], 0, 512, "plan.tile_n")
+        recompute = plan["recompute_forward_scores"]
+        if type(recompute) is not bool:
+            raise ValidationError("plan.recompute_forward_scores must be a boolean.")
+        bwd_order = plan["bwd_order"]
+        if type(bwd_order) is not str or bwd_order not in _BWD_ORDER_LEAN:
+            raise ValidationError("plan.bwd_order must be 'k_major' or 'q_major'.")
+
+        def _parse_tiles(raw_tiles: Any, label: str) -> list[dict[str, int]]:
+            if not isinstance(raw_tiles, list) or len(raw_tiles) > 4096:
+                raise ValidationError(f"{label} must be a list of at most 4096 tile objects.")
+            parsed_tiles: list[dict[str, int]] = []
+            for i, rt in enumerate(raw_tiles):
+                t = _require_exact_keys(
+                    rt,
+                    frozenset({"q_start", "q_end", "k_start", "k_end"}),
+                    label=f"{label}[{i}]",
+                )
+                parsed_tiles.append({
+                    "q_start": _require_strict_int(t["q_start"], 0, 4096, f"{label}[{i}].q_start"),
+                    "q_end": _require_strict_int(t["q_end"], 0, 4096, f"{label}[{i}].q_end"),
+                    "k_start": _require_strict_int(t["k_start"], 0, 4096, f"{label}[{i}].k_start"),
+                    "k_end": _require_strict_int(t["k_end"], 0, 4096, f"{label}[{i}].k_end"),
+                })
+            return parsed_tiles
+
+        fwd_tiles = _parse_tiles(plan["fwd_tiles"], "plan.fwd_tiles")
+        bwd_tiles = _parse_tiles(plan["bwd_tiles"], "plan.bwd_tiles")
+        canonical = {
+            "tile_m": tile_m,
+            "tile_n": tile_n,
+            "fwd_tiles": fwd_tiles,
+            "bwd_tiles": bwd_tiles,
+            "recompute_forward_scores": recompute,
+            "bwd_order": bwd_order,
+        }
+        ok, cost, err = _a01_training_eval(canonical)
+
+        def _tile_lit(tiles: list[dict[str, int]]) -> str:
+            return "[" + ", ".join(
+                f"{{ qStart := {t['q_start']}, qEnd := {t['q_end']}, "
+                f"kStart := {t['k_start']}, kEnd := {t['k_end']} }}"
+                for t in tiles
+            ) + "]"
+
+        recomp_lit = "true" if recompute else "false"
+        expected_bool = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.A01Training",
+            "def replayPlan : RaceToZero.A01Training.A01Plan :=",
+            f"  {{ tileM := {tile_m}, tileN := {tile_n},",
+            f"    fwdTiles := {_tile_lit(fwd_tiles)},",
+            f"    bwdTiles := {_tile_lit(bwd_tiles)},",
+            f"    recomputeForwardScores := {recomp_lit},",
+            f"    bwdOrder := {_BWD_ORDER_LEAN[bwd_order]} }}",
+            f"theorem replay_check : RaceToZero.A01Training.checkA01Training "
+            f"RaceToZero.A01Training.a01_1Spec replayPlan {cost} = {expected_bool} := by decide",
+            "#print axioms replay_check",
+            "#print axioms RaceToZero.A01Training.checkA01Training_sound",
+            "",
+        ])
+        return canonical, ok, cost, err, snippet, [
+            "replay_check",
+            "RaceToZero.A01Training.checkA01Training_sound",
+        ]
+
+    raise ValidationError(f"Unsupported race_id: {race_id!r}.")
+
+
+def _detect_lean_version() -> str:
+    lean_bin = shutil.which("lean")
+    if not lean_bin:
+        candidate = pathlib.Path.home() / ".elan" / "bin" / "lean"
+        if candidate.is_file():
+            lean_bin = str(candidate)
+    if not lean_bin:
+        raise RuntimeError("Could not locate 'lean' binary.")
+    proc = subprocess.run(
+        [lean_bin, "--version"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"lean --version failed: {proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def _finalize_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
+    receipt["receipt_sha256"] = _sha256_hex(_canonical_json(receipt))
+    return receipt
+
+
+def _error_receipt(
+    race_id: str | None,
+    spec_version: int | None,
+    canonical_plan_sha256: str | None,
+    error: str,
+    lean_version: str = "unavailable",
+) -> dict[str, Any]:
+    return _finalize_receipt({
+        "receipt_version": RECEIPT_VERSION,
+        "race_id": race_id,
+        "spec_version": spec_version,
+        "canonical_plan_sha256": canonical_plan_sha256,
+        "accepted": False,
+        "cost": None,
+        "theorem": _THEOREM_BY_RACE.get(race_id or "", None),
+        "lean_version": lean_version,
+        "axioms": [],
+        "assumptions": _ASSUMPTIONS_BY_RACE.get(race_id or "", [
+            "Submission rejected before Lean invocation."
+        ]),
+        "replay_command": "python3 -m checkers.replay --input <plan.json>",
+        "error": error,
+        "signing_note": (
+            "Unsigned local receipt digest only; production receipts require "
+            "an external operator signing key outside workers."
+        ),
+    })
+
+
+def verify_payload_bytes(
+    raw_bytes: bytes,
+    timeout_seconds: int = LEAN_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
+    """Validate bounded JSON bytes and kernel-replay the plan in Lean 4."""
+    try:
+        envelope = parse_bounded_json(raw_bytes)
+        _require_exact_keys(
+            envelope,
+            frozenset({"race_id", "spec_version", "plan"}),
+            optional=frozenset({"parent_id"}),
+            label="submission",
+        )
+        race_id = envelope["race_id"]
+        if type(race_id) is not str or race_id not in SUPPORTED_RACES:
+            raise ValidationError(
+                f"Unsupported race_id; allowed: {', '.join(sorted(SUPPORTED_RACES))}."
+            )
+        spec_version = _require_strict_int(envelope["spec_version"], 1, 1000, "spec_version")
+        if "parent_id" in envelope and envelope["parent_id"] is not None:
+            pid = envelope["parent_id"]
+            if type(pid) is not str or not _PARENT_ID_RE.match(pid):
+                raise ValidationError("parent_id must be null or match ^[A-Za-z0-9._:-]{1,64}$.")
+        canonical_plan, ok, cost, plan_err, snippet, required_thms = _validate_and_build_snippet(
+            race_id, spec_version, envelope["plan"]
+        )
+    except ValidationError as exc:
+        return _error_receipt(None, None, None, str(exc))
+
+    plan_digest = _sha256_hex(_canonical_json({
+        "race_id": race_id,
+        "spec_version": spec_version,
+        "plan": canonical_plan,
+    }))
+
+    try:
+        lake = _CHECK_AXIOMS.find_lake_binary()
+        lean_version = _detect_lean_version()
+    except (FileNotFoundError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        return _error_receipt(race_id, spec_version, plan_digest, f"Lean toolchain unavailable: {exc}")
+
+    if EXPECTED_LEAN_VERSION not in lean_version:
+        return _error_receipt(
+            race_id,
+            spec_version,
+            plan_digest,
+            f"Unexpected Lean version '{lean_version}'; expected {EXPECTED_LEAN_VERSION}.",
+            lean_version=lean_version,
+        )
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="rtz_replay_") as tmpdir:
+            snippet_path = pathlib.Path(tmpdir) / "Replay.lean"
+            snippet_path.write_text(snippet, encoding="utf-8")
+            proc = subprocess.run(
+                [lake, "env", "lean", str(snippet_path)],
+                cwd=_LEAN_DIR,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+    except subprocess.TimeoutExpired:
+        return _error_receipt(
+            race_id,
+            spec_version,
+            plan_digest,
+            f"Lean replay timed out after {timeout_seconds}s.",
+            lean_version=lean_version,
+        )
+
+    combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
+    if proc.returncode != 0:
+        return _error_receipt(
+            race_id,
+            spec_version,
+            plan_digest,
+            f"Lean replay failed (exit {proc.returncode}): {combined.strip()}",
+            lean_version=lean_version,
+        )
+
+    parsed_axioms, axiom_errors = _CHECK_AXIOMS.verify_axioms_output(
+        combined, set(required_thms)
+    )
+    if axiom_errors:
+        return _error_receipt(
+            race_id,
+            spec_version,
+            plan_digest,
+            "Axiom check failed: " + "; ".join(axiom_errors),
+            lean_version=lean_version,
+        )
+
+    all_axioms = sorted({ax for axs in parsed_axioms.values() for ax in axs})
+    return _finalize_receipt({
+        "receipt_version": RECEIPT_VERSION,
+        "race_id": race_id,
+        "spec_version": spec_version,
+        "canonical_plan_sha256": plan_digest,
+        "accepted": ok,
+        "cost": cost if ok else None,
+        "theorem": _THEOREM_BY_RACE[race_id],
+        "lean_version": lean_version,
+        "axioms": all_axioms,
+        "assumptions": _ASSUMPTIONS_BY_RACE[race_id],
+        "replay_command": "python3 -m checkers.replay --input <plan.json>",
+        "error": None if ok else (plan_err or "Plan rejected by Lean checker."),
+        "signing_note": (
+            "Unsigned local receipt digest only; production receipts require "
+            "an external operator signing key outside workers."
+        ),
+    })
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Replay a bounded Race to Zero JSON plan in the Lean 4 kernel."
+    )
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--input", type=pathlib.Path, help="Path to bounded JSON plan file.")
+    group.add_argument("--stdin", action="store_true", help="Read bounded JSON plan from stdin.")
+    args = parser.parse_args(argv)
+
+    if args.stdin:
+        raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
+    else:
+        with args.input.open("rb") as fh:
+            raw = fh.read(MAX_PAYLOAD_BYTES + 1)
+
+    receipt = verify_payload_bytes(raw)
+    print(json.dumps(receipt, indent=2, sort_keys=True))
+    return 0 if receipt["accepted"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
