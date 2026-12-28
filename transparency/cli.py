@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from checkers.bean import sbean
+from checkers.bean import convert as sbean_convert
 from checkers import pipeline as sbean_pipeline
 from checkers import replay as lean_replay
 from tools import scoring
@@ -1698,7 +1699,66 @@ def build_parser() -> argparse.ArgumentParser:
     p_vsb.add_argument("--json", action="store_true", help="Output JSON.")
     p_vsb.set_defaults(func=_verify_sbean_cmd)
 
+    p_conv = sub.add_parser(
+        "convert",
+        help="Convert between .sbean, .bean, .gbean, and .cbean with explicit loss/safety reporting.",
+    )
+    p_conv.add_argument("--from", dest="source_format", required=True, choices=("sbean", "bean", "gbean", "cbean"))
+    p_conv.add_argument("--to", dest="target_format", required=True, choices=("sbean", "bean", "gbean", "cbean"))
+    p_conv.add_argument("--input", required=True, help="Input file path.")
+    p_conv.add_argument("--output", default=None, help="Optional output file path.")
+    p_conv.add_argument("--race", default=None, help="Target race ID (required when wrapping raw .bean/.gbean/.cbean).")
+    p_conv.add_argument("--spec-version", type=int, default=1, help="Spec version integer (default 1).")
+    p_conv.add_argument("--parent", default=None, help="Optional parent entry ID.")
+    p_conv.add_argument("--stage", default=None, help="Stage ID when extracting a single leaf from a .cbean capsule.")
+    p_conv.add_argument("--extract-stages", action="store_true", help="Extract all embedded gbean_v2 stages as JSON.")
+    p_conv.add_argument("--reverify", action="store_true", help="Run semantic reverification on the converted output.")
+    p_conv.add_argument("--json", action="store_true", help="Output JSON.")
+    p_conv.set_defaults(func=_convert_cmd)
+
     return parser
+
+
+def _convert_cmd(args: argparse.Namespace) -> int:
+    in_path = Path(args.input)
+    try:
+        raw = in_path.read_bytes()
+    except OSError as exc:
+        _emit({"command": "convert", "status": "rejected", "error": str(exc)}, args.json)
+        return 1
+
+    if args.extract_stages:
+        try:
+            stages = sbean_convert.extract_gbean_stages(raw)
+        except Exception as exc:
+            _emit({"command": "convert", "status": "rejected", "error": str(exc)}, args.json)
+            return 1
+        _emit({"command": "convert", "status": "ok", "stages": stages}, args.json)
+        return 0
+
+    report = sbean_convert.convert_format(
+        raw,
+        args.source_format,
+        args.target_format,
+        race=args.race,
+        spec_version=args.spec_version,
+        parent=args.parent,
+        stage=args.stage,
+        reverify=bool(args.reverify),
+    )
+    wrote_output = False
+    if args.output and report.output_text is not None and report.status in ("ok", "lossy"):
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(report.output_text, encoding="utf-8")
+        wrote_output = True
+
+    payload = report.to_dict(include_output=not wrote_output)
+    payload["command"] = "convert"
+    if wrote_output:
+        payload["output_path"] = str(args.output)
+    _emit(payload, args.json)
+    return 0 if report.status in ("ok", "lossy") else 1
 
 
 def main(argv: list[str] | None = None) -> int:

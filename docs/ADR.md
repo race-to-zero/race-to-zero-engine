@@ -328,3 +328,55 @@ This document captures the foundational engineering decisions for Race to Zero. 
 - **Consequences:**
   - Any unmet gate holds the corresponding stage closed automatically—there is no silent override for convenience or schedule pressure.
   - Stages can progress independently only once *every* gate for that exact stage is verified and documented.
+
+---
+
+## ADR-017: Founder Independence, Trusted-Software vs Competition-Data Separation & Autonomous Discovery Pipeline
+
+- **Status:** Accepted *(design target; disabled behind `AUTONOMOUS_PIPELINE_ENABLED=False`)*
+- **Date:** 2026-12-28
+- **Context:** Keeping the founder on the critical path for ordinary submissions, proof replays, attribution, and incumbent updates turns one human account into a permanent operational bottleneck and single point of failure. At the same time, handing repository admin rights or LLM voting power to automation would violate zero-trust security (ADR-015, ADR-016).
+- **Decision:** Adopt **Founder Independence** (see [`docs/FOUNDER_INDEPENDENCE.md`](FOUNDER_INDEPENDENCE.md)) while keeping existing human gates active until independently validated and authorised:
+  1. **Strict two-lane separation:** keep **trusted software** (`checkers/`, contracts, `security/`, `transparency/`, `comms/`, `tools/`, `bench/`, workflows, `AGENTS.md`, `CODEOWNERS`, trust roots) strictly **human-governed via multi-reviewer PRs**, completely separate from **competition data** (receipts, `events/ledger.jsonl`, CAS objects, checkpoints, `rtz-snapshot-v1`).
+  2. **Least-privilege bot roles (`admin_bypass=False`):** isolate machine activity across **`BOT_INTAKE_SCREENER`**, **`BOT_VERIFIER_RUNNER`**, and **`BOT_DATA_PUBLISHER`** — zero code/workflow/key write permissions, zero self-approval, zero authority to bypass `HOLD`/`BLOCK`.
+  3. **Deterministic, zero-LLM acceptance lifecycle:** no LLM votes on records. **`worker agreement is NOT proof.`** Work records require deterministic Lean 4 proof replay (allowed axioms only) + strict cost reduction on the exact frozen `race_id` + `spec_version`; GPU timings stay strictly separate under `T0–T3` (ADR-012).
+  4. **Disabled feature-flag migration:** build and rehearse behind **`AUTONOMOUS_PIPELINE_ENABLED=False`**, shadow dry-run against human audits, and enable only after independent security validation and explicit multi-maintainer authorisation.
+  5. **Narrow human responsibilities:** humans retain verifier/contract/code changes (quorum), trust-root/key ceremonies, new execution capabilities, exceptional disputes, emergency suspension (unilateral by any authorised `T4`/`T5` security maintainer; quorum to resume), and org ownership/billing continuity.
+- **Consequences:**
+  - Ordinary discovery, verification, acceptance, attribution, publication, and incumbent updates can scale cleanly without depending on one person's availability or inbox.
+  - Current bootstrap state remains safely fail-closed (`AUTONOMOUS_PIPELINE_ENABLED=False`, `stage_0_static_website` `HOLD`, Stages 1–4 `BLOCK`).
+
+---
+
+## ADR-018: Detached Cross-Repository Release Verification & Non-Rebuilding Deploy (Resolves `M-07`)
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Earlier `deploy.yml` designs both rebuilt `dist/` during deployment and expected a committed `decision.json` to carry the live `artifact_tar_sha256` of `actions/upload-pages-artifact`, creating circularity (`M-07`: committing `decision.json` mutated `github.sha`, while tar `mtime`/`uid`/`gid` made rebuild hashes drift). Three validators also diverged on `rtz-release-decision-v1` field names (`M-05`).
+- **Decision:** Separate immutable build/attestation from detached approval and non-rebuilding deployment across four canonical Draft 2020-12 schemas (`challenges/schemas/`):
+  1. **`rtz-dist-manifest-v1`** (`dist-manifest.schema.json`): pure `{ schema_version, files: [{ path, sha256, bytes }] }` (`additionalProperties: false`).
+  2. **`rtz-artifact-evidence-v1`** (`artifact-evidence.schema.json`): binds `eng_repo_commit_sha`, `site_repo_commit_sha`, `snapshot_sha256`, `dist_manifest_sha256`, `artifact_tar_sha256`, `candidate_run_id`, `deterministic_tar: true`, and verified Sigstore `attestations` covering all 3 subjects (`artifact.tar`, `dist-manifest.json`, `snapshot.json`)—zero self-declared `attested` booleans.
+  3. **`rtz-test-evidence-v1`** (`test-evidence.schema.json`): forbids self-certified governance fields (`artifact_digest_bound_and_attested`, `independent_human_security_approval`, `founder_launch_approval`) inside `checks`.
+  4. **`rtz-release-decision-v1`** (`release-decision.schema.json`): detached decision (`detached: true`, `candidate_run_id >= 1`, `artifact_evidence_sha256`, `intake_status: "paused" | "open"`, `authorized_human_reviewers` `minItems: 2` distinct orgs, `{ github_login, github_user_id, org_id }`).
+  - **`.github/workflows/release-candidate.yml`** (`workflow_dispatch` only): builds once, packs a deterministic tar (`tar --sort=name --mtime=UTC 1970-01-01 --owner=0 --group=0 --numeric-owner`), Sigstore-attests all 3 subjects, emits `artifact-evidence.json`, and uploads the `release-candidate` artifact—zero deploy, zero git mutation.
+  - **`.github/workflows/deploy.yml`** (`workflow_dispatch` only): **zero rebuild commands**; downloads the immutable `release-candidate` from `candidate_run_id`, fetches live PR/reviews and GitHub attestation bundles via REST API, verifies exact parity via `scripts/verify-release-approval.mjs`, extracts the verified `artifact.tar`, re-verifies SHA-256 continuity, and deploys `artifact.tar` contents alone.
+  - Shared **12-case release conformance corpus** (`challenges/corpus/release/`) plus real Astro cross-repo integration test (`tests/test_cross_repo_release_integration.py`) enforce exact Python/Node parity.
+- **Consequences:**
+  - Eliminates `M-05` and `M-07` hash circularity; reviewers approve the exact immutable bytes that deploy.
+  - Stage 0 remains `HOLD` until independent human approvals and founder approval exist.
+
+---
+
+## ADR-019: Decentralised Verification Network, Lossless `.sbean` Interop & Disposable CPU Isolation
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Context:** Scaling verification independently of the founder requires clearly separated network roles, strong OS-level isolation for untrusted Lean 4 / Python verification (since Linux `RLIMIT_AS`/`RLIMIT_DATA`/`RLIMIT_NPROC` break Lean 4's multi-GB virtual arenas), and safe conversion between `.sbean` v1 and upstream Bean representations without silently corrupting types or weakening gates.
+- **Decision:**
+  1. **5-role decentralised verification network** (`pipeline/`): keep discovery, intake screening, isolated verification, benchmarking, and data-only publication separated with disabled-by-default flags (`AUTONOMOUS_*_ENABLED = False`), independent subsystem suspension (`SuspensionController`), abuse/rate controls (`pipeline/abuse.py`), and analytical GitHub scale projections (`pipeline/network.py::project_github_scale`).
+  2. **Disposable CPU isolation (`security/sandbox.py`):** use Linux **`bwrap`** (bubblewrap) + **`systemd-run`** cgroups v2 isolation (fail-closed when `bwrap` is absent; zero `/home`/secret mounts; zero network; no `RLIMIT_AS` breaking Lean 4 arenas) for untrusted verification workloads.
+  3. **Lossless `.sbean` interop (`checkers/bean/convert.py`):** convert strictly between canonical `.sbean` and upstream Bean forms with untrusted-input checks, **`requires_reverification=True`** on converted outputs, and zero weakening of `.sbean` static/semantic gates.
+  4. **Explicit upstream lossy-cast tracking:** document and fail closed on the confirmed upstream **`bean_gbean_v2` `i32 -> f32` bug at commit `ef63e77`** (lossy precision coercion flagged honestly; never silently accepted as exact integer semantics). Follow `ADR-014` for any upstream fix branch.
+- **Consequences:**
+  - Untrusted Lean/Bean verification runs cleanly inside disposable cgroups v2 sandboxes without false virtual-memory crashes or host credential exposure.
+  - Lossy upstream conversions are caught explicitly and never laundered into exact proved records.

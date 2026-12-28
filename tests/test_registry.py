@@ -293,13 +293,17 @@ class TestSchemasAndSpecs(unittest.TestCase):
         "gpu-job-manifest.schema.json",
         "snapshot.schema.json",
         "agent-instruction-manifest.schema.json",
+        "artifact-evidence.schema.json",
+        "autonomy-config.schema.json",
         "challenge-coverage.schema.json",
         "challenge-package.schema.json",
+        "dist-manifest.schema.json",
         "federated-operator.schema.json",
         "obean-optimiser.schema.json",
         "optimiser-benchmark.schema.json",
         "release-decision.schema.json",
         "task-index.schema.json",
+        "test-evidence.schema.json",
         "verification-bundle.schema.json",
         "worker-policy.schema.json",
     }
@@ -596,6 +600,131 @@ class TestSchemasAndSpecs(unittest.TestCase):
         }
         validate_against_schema(extended, snap_schema)
 
+    def test_wave1_canonical_release_schemas_positive_and_negative(self) -> None:
+        h40_a = "a" * 40
+        h40_b = "b" * 40
+        h64_a = "a" * 64
+        h64_b = "b" * 64
+        h64_c = "c" * 64
+        h64_d = "d" * 64
+
+        # 1. dist-manifest.schema.json
+        dist_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "dist-manifest.schema.json")
+        valid_dist = {
+            "schema_version": "rtz-dist-manifest-v1",
+            "files": [
+                {"path": "index.html", "sha256": h64_a, "bytes": 1024},
+                {"path": "assets/a..b.js", "sha256": h64_b, "bytes": 0},
+            ],
+        }
+        validate_against_schema(valid_dist, dist_schema)
+        for bad_path in ("/index.html", "../secret", "dir/../index.html", "a\\b.js", "a//b.js", ""):
+            with self.subTest(bad_path=bad_path):
+                with self.assertRaises(ValidationError):
+                    validate_against_schema(
+                        {"schema_version": "rtz-dist-manifest-v1", "files": [{"path": bad_path, "sha256": h64_a, "bytes": 1}]},
+                        dist_schema,
+                    )
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_dist, snapshot_sha256=h64_c), dist_schema)
+
+        # 2. artifact-evidence.schema.json
+        art_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "artifact-evidence.schema.json")
+        valid_art = {
+            "schema_version": "rtz-artifact-evidence-v1",
+            "eng_repo_commit_sha": h40_a,
+            "site_repo_commit_sha": h40_b,
+            "snapshot_sha256": h64_a,
+            "dist_manifest_sha256": h64_b,
+            "artifact_tar_sha256": h64_c,
+            "candidate_run_id": 42,
+            "candidate_workflow": ".github/workflows/release-candidate.yml",
+            "candidate_repository": "race-to-zero/race-to-zero.github.io",
+            "deterministic_tar": True,
+            "created_utc": "2026-12-28T16:00:00Z",
+            "attestations": [
+                {
+                    "subject_name": subj,
+                    "subject_digest_sha256": dig,
+                    "bundle_sha256": h64_d,
+                    "predicate_type": "https://slsa.dev/provenance/v1",
+                    "workflow_ref": "race-to-zero/race-to-zero.github.io/.github/workflows/release-candidate.yml@refs/heads/main",
+                    "commit_sha": h40_b,
+                    "run_id": 42,
+                    "verified_by": "gh attestation verify",
+                }
+                for subj, dig in (
+                    ("artifact.tar", h64_c),
+                    ("dist-manifest.json", h64_b),
+                    ("snapshot.json", h64_a),
+                )
+            ],
+        }
+        validate_against_schema(valid_art, art_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_art, attested=True), art_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_art, attestations=valid_art["attestations"][:2]), art_schema)
+
+        # 3. test-evidence.schema.json
+        test_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "test-evidence.schema.json")
+        valid_test_ev = {
+            "schema_version": "rtz-test-evidence-v1",
+            "eng_repo_commit_sha": h40_a,
+            "site_repo_commit_sha": h40_b,
+            "snapshot_sha256": h64_a,
+            "generated_utc": "2026-12-28T16:00:00Z",
+            "expires_utc": "2027-01-04T16:00:00Z",
+            "ai_security_review_status": "conditional_stage_0",
+            "findings": [{"id": "M-07", "severity": "medium", "resolved": True}],
+            "autonomous_production_promotion_allowed": False,
+            "checks": {"registry_validator_pass": True, "sbom_check_pass": True},
+        }
+        validate_against_schema(valid_test_ev, test_schema)
+        for forbidden_check in (
+            "artifact_digest_bound_and_attested",
+            "independent_human_security_approval",
+            "founder_launch_approval",
+        ):
+            with self.subTest(forbidden_check=forbidden_check):
+                bad_ev = json.loads(json.dumps(valid_test_ev))
+                bad_ev["checks"][forbidden_check] = True
+                with self.assertRaises(ValidationError):
+                    validate_against_schema(bad_ev, test_schema)
+
+        # 4. release-decision.schema.json (detached + 2 reviewers + new bindings)
+        rel_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "release-decision.schema.json")
+        valid_rel = {
+            "schema_version": "rtz-release-decision-v1",
+            "detached": True,
+            "stage": "stage_0_static_website",
+            "eng_repo_commit_sha": h40_a,
+            "site_repo_commit_sha": h40_b,
+            "candidate_run_id": 42,
+            "snapshot_sha256": h64_a,
+            "artifact_tar_sha256": h64_c,
+            "dist_manifest_sha256": h64_b,
+            "artifact_evidence_sha256": h64_d,
+            "intake_status": "paused",
+            "release_pr_repo": "race-to-zero/race-to-zero.github.io",
+            "release_pr_number": 7,
+            "authorized_human_reviewers": [
+                {"github_login": "rev-a", "github_user_id": 101, "org_id": "org-a"},
+                {"github_login": "rev-b", "github_user_id": 202, "org_id": "org-b"},
+            ],
+            "test_evidence_sha256": h64_d,
+            "created_utc": "2026-12-28T16:05:00Z",
+            "expires_utc": "2027-01-04T16:05:00Z",
+            "notes": "Detached post-build release decision.",
+        }
+        validate_against_schema(valid_rel, rel_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_rel, detached=False), rel_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_rel, authorized_human_reviewers=valid_rel["authorized_human_reviewers"][:1]), rel_schema)
+        with self.assertRaises(ValidationError):
+            validate_against_schema(dict(valid_rel, intake_status="closed"), rel_schema)
+
     def test_cli_validator_exit_code_and_summary(self) -> None:
         proc = subprocess.run(
             [sys.executable, "-m", "challenges.registry.validator"],
@@ -614,7 +743,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "Tutorials: 3",
             "Open races (record_enabled): 0",
             "Dispatched races (dispatch_enabled): 0",
-            "Schemas validated: 22",
+            "Schemas validated: 26",
             "Specs validated: 3 tutorials, 7 drafts",
             "VALIDATION: PASS",
         ):

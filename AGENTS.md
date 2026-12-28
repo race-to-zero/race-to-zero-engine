@@ -43,6 +43,10 @@ These instructions apply throughout `/data/RaceToZero/repos/open-algorithm-agent
    - Security supersedes **velocity, deadlines, convenience, performance, and feature completeness**.
    - Enforce mandatory fail-closed release gates (`security/release_gates.py`) for **Stage 0** (static site), **Stage 1** (public intake), **Stage 2** (competitive races), **Stage 3** (GPU benchmarking), and **Stage 4** (optimiser promotion — research-archive-only).
    - Independent security assurance has authority to **BLOCK**; **no self-approval**; unresolved critical/high findings block release; missing independent human review keeps affected functionality disabled; require explicit `docs/SECURITY_READINESS_ASSESSMENT.md` before any public launch.
+9. **Founder Independence & Trusted-Software vs Competition-Data Separation** (see [`docs/ADR.md`](docs/ADR.md), ADR-017; [`docs/FOUNDER_INDEPENDENCE.md`](docs/FOUNDER_INDEPENDENCE.md); [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md)):
+   - The founder must never sit on the critical path for ordinary discovery, verification, acceptance, attribution, publication, or incumbent updates once validated automation is authorised.
+   - Strictly separate **trusted software** (human multi-reviewer PRs) from **competition data** (least-privilege `BOT_INTAKE_SCREENER` / `BOT_VERIFIER_RUNNER` / `BOT_DATA_PUBLISHER` with **`admin_bypass=False`**, zero code/workflow/key write access).
+   - Keep acceptance **deterministic and zero-LLM** (**`worker agreement is NOT proof`**; formal proof + strict reduction only; GPU timings remain separate `T0–T3`). Keep `AUTONOMOUS_PIPELINE_ENABLED=False` and existing human Stage 0–4 gates active until independent validation and explicit authorisation. Any authorised `T4`/`T5` security maintainer may trigger immediate emergency suspension; resuming requires quorum.
 
 ## Two-repository architecture
 

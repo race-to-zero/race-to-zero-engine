@@ -2,17 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://race-to-zero.github.io/schemas/release-decision.schema.json",
   "title": "Race to Zero Staged Release Decision (rtz-release-decision-v1)",
-  "description": "Strict binding record for a staged release decision linking exact engineering/site commits, snapshot, dist manifest, test evidence, PR provenance, and authorized human reviewers. Pre-build draft templates must be finalized after deterministic tar creation so artifact_tar_sha256 binds the exact released archive.",
+  "description": "Strict detached release decision generated after an immutable release-candidate build (resolving M-07 commit-SHA circularity). Binds exact engineering/site commits, candidate_run_id, snapshot, dist manifest, artifact.tar, artifact evidence, test evidence, PR provenance, intake status, and at least two authorized human reviewers.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
+    "detached",
     "stage",
     "eng_repo_commit_sha",
     "site_repo_commit_sha",
+    "candidate_run_id",
     "snapshot_sha256",
     "artifact_tar_sha256",
     "dist_manifest_sha256",
+    "artifact_evidence_sha256",
+    "intake_status",
     "release_pr_repo",
     "release_pr_number",
     "authorized_human_reviewers",
@@ -24,6 +28,10 @@
     "schema_version": {
       "type": "string",
       "const": "rtz-release-decision-v1"
+    },
+    "detached": {
+      "type": "boolean",
+      "const": true
     },
     "stage": {
       "type": "string",
@@ -41,6 +49,10 @@
     "site_repo_commit_sha": {
       "$ref": "#/$defs/sha40_hex"
     },
+    "candidate_run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
     "snapshot_sha256": {
       "$ref": "#/$defs/sha256_hex"
     },
@@ -49,6 +61,16 @@
     },
     "dist_manifest_sha256": {
       "$ref": "#/$defs/sha256_hex"
+    },
+    "artifact_evidence_sha256": {
+      "$ref": "#/$defs/sha256_hex"
+    },
+    "intake_status": {
+      "type": "string",
+      "enum": [
+        "paused",
+        "open"
+      ]
     },
     "release_pr_repo": {
       "type": "string",
@@ -62,7 +84,7 @@
     },
     "authorized_human_reviewers": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 2,
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/human_reviewer"

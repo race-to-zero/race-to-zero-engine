@@ -262,12 +262,16 @@ class TestReleaseDecisionSchema(unittest.TestCase):
         )
         self.valid_decision = {
             "schema_version": "rtz-release-decision-v1",
+            "detached": True,
             "stage": "stage_0_static_website",
             "eng_repo_commit_sha": "a" * 40,
             "site_repo_commit_sha": "b" * 40,
+            "candidate_run_id": 12345,
             "snapshot_sha256": "c" * 64,
             "artifact_tar_sha256": "d" * 64,
             "dist_manifest_sha256": "e" * 64,
+            "artifact_evidence_sha256": "1" * 64,
+            "intake_status": "paused",
             "release_pr_repo": "race-to-zero/race-to-zero.github.io",
             "release_pr_number": 1,
             "authorized_human_reviewers": [
@@ -275,7 +279,12 @@ class TestReleaseDecisionSchema(unittest.TestCase):
                     "github_login": "reviewer-a",
                     "github_user_id": 123456,
                     "org_id": "independent-org-a",
-                }
+                },
+                {
+                    "github_login": "reviewer-b",
+                    "github_user_id": 654321,
+                    "org_id": "independent-org-b",
+                },
             ],
             "test_evidence_sha256": "f" * 64,
             "created_utc": "2026-12-28T15:35:00Z",

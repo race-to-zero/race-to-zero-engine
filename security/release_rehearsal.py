@@ -3,8 +3,12 @@
 """SYNTHETIC REHEARSAL FIXTURE — NOT REAL APPROVAL.
 
 Offline end-to-end rehearsal exercising all 8 mandatory release-gate scenarios
-using the real ``snapshots/public/snapshot.json`` bytes and a synthetic
-deterministic ``dist`` tarball inside a temporary directory.
+using the real ``snapshots/public/snapshot.json`` bytes, a deterministic
+``dist`` tarball, and all 4 canonical schemas:
+- ``rtz-dist-manifest-v1``
+- ``rtz-artifact-evidence-v1``
+- ``rtz-test-evidence-v1``
+- ``rtz-release-decision-v1`` (detached: true)
 
 CLI:
     python3 -m security.release_rehearsal [--json]
@@ -22,6 +26,8 @@ import tarfile
 from typing import Any, Sequence
 
 from .release_gates import (
+    ARTIFACT_EVIDENCE_SCHEMA_VERSION,
+    DIST_MANIFEST_SCHEMA_VERSION,
     RELEASE_DECISION_SCHEMA_VERSION,
     STAGE_CHECKS,
     TEST_EVIDENCE_SCHEMA_VERSION,
@@ -36,41 +42,114 @@ _ENG_SHA = "1" * 40
 _SITE_SHA = "2" * 40
 _REPO_NAME = "race-to-zero/race-to-zero.github.io"
 _PR_NUMBER = 42
+_CANDIDATE_RUN_ID = 777001
+_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
+_WORKFLOW_REF = f"{_REPO_NAME}/{_CANDIDATE_WORKFLOW}@refs/heads/main"
+_FORBIDDEN_SELF_CHECKS = frozenset(
+    {
+        "artifact_digest_bound_and_attested",
+        "independent_human_security_approval",
+        "founder_launch_approval",
+    }
+)
+
+
+def _canonical_bytes(obj: dict[str, Any]) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
 
 def _canonical_sha256(obj: dict[str, Any]) -> str:
-    raw = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
+    return hashlib.sha256(_canonical_bytes(obj)).hexdigest()
 
 
-def _make_synthetic_dist_tar(snapshot_bytes: bytes) -> bytes:
+def _make_synthetic_dist_and_tar(snapshot_bytes: bytes) -> tuple[bytes, dict[str, Any]]:
+    entries = [
+        ("index.html", b"<!doctype html><title>Race to Zero synthetic rehearsal</title>\n"),
+        ("snapshot.json", snapshot_bytes),
+    ]
+    entries.sort(key=lambda item: item[0])
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w") as tf:
-        for name, data in (
-            ("dist/index.html", b"<!doctype html><title>Race to Zero synthetic rehearsal</title>\n"),
-            ("dist/snapshot.json", snapshot_bytes),
-        ):
-            info = tarfile.TarInfo(name=name)
+    manifest_files: list[dict[str, Any]] = []
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as tf:
+        for rel_path, data in entries:
+            info = tarfile.TarInfo(name=rel_path)
             info.size = len(data)
             info.mtime = 0
+            info.uid = 0
+            info.gid = 0
+            info.uname = ""
+            info.gname = ""
             info.mode = 0o644
             tf.addfile(info, io.BytesIO(data))
-    return buf.getvalue()
+            manifest_files.append(
+                {
+                    "path": rel_path,
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "bytes": len(data),
+                }
+            )
+    dist_manifest = {
+        "schema_version": DIST_MANIFEST_SCHEMA_VERSION,
+        "files": manifest_files,
+    }
+    return buf.getvalue(), dist_manifest
+
+
+def _make_attestation_entries(
+    *,
+    tar_sha: str,
+    manifest_sha: str,
+    snapshot_sha: str,
+    commit_sha: str = _SITE_SHA,
+    run_id: int = _CANDIDATE_RUN_ID,
+    workflow_ref: str = _WORKFLOW_REF,
+) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for subj, digest in (
+        ("artifact.tar", tar_sha),
+        ("dist-manifest.json", manifest_sha),
+        ("snapshot.json", snapshot_sha),
+    ):
+        out.append(
+            {
+                "subject_name": subj,
+                "subject_digest_sha256": digest,
+                "bundle_sha256": hashlib.sha256(f"bundle:{subj}:{digest}".encode("utf-8")).hexdigest(),
+                "predicate_type": "https://slsa.dev/provenance/v1",
+                "workflow_ref": workflow_ref,
+                "commit_sha": commit_sha,
+                "run_id": run_id,
+                "verified_by": "gh-attestation-verify-synthetic-rehearsal",
+            }
+        )
+    return out
 
 
 def _build_baseline_fixture() -> dict[str, Any]:
     snap_path = Path(__file__).resolve().parent.parent / "snapshots" / "public" / "snapshot.json"
     snapshot_bytes = snap_path.read_bytes()
     snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
-    tar_bytes = _make_synthetic_dist_tar(snapshot_bytes)
+    tar_bytes, dist_manifest = _make_synthetic_dist_and_tar(snapshot_bytes)
     tar_sha = hashlib.sha256(tar_bytes).hexdigest()
+    manifest_sha = _canonical_sha256(dist_manifest)
 
-    artifact_manifest = {
-        "schema_version": "rtz-dist-manifest-v1",
+    artifact_evidence = {
+        "schema_version": ARTIFACT_EVIDENCE_SCHEMA_VERSION,
+        "eng_repo_commit_sha": _ENG_SHA,
+        "site_repo_commit_sha": _SITE_SHA,
         "snapshot_sha256": snapshot_sha,
+        "dist_manifest_sha256": manifest_sha,
         "artifact_tar_sha256": tar_sha,
-        "attested": True,
-        "synthetic_fixture": True,
+        "candidate_run_id": _CANDIDATE_RUN_ID,
+        "candidate_workflow": _CANDIDATE_WORKFLOW,
+        "candidate_repository": _REPO_NAME,
+        "deterministic_tar": True,
+        "created_utc": _CREATED,
+        "attestations": _make_attestation_entries(
+            tar_sha=tar_sha,
+            manifest_sha=manifest_sha,
+            snapshot_sha=snapshot_sha,
+        ),
     }
     test_evidence = {
         "schema_version": TEST_EVIDENCE_SCHEMA_VERSION,
@@ -82,21 +161,26 @@ def _build_baseline_fixture() -> dict[str, Any]:
         "ai_security_review_status": "passed",
         "findings": [],
         "autonomous_production_promotion_allowed": False,
-        "checks": {name: True for name in STAGE_CHECKS["stage_0_static_website"]},
+        "checks": {
+            name: True
+            for name in STAGE_CHECKS["stage_0_static_website"]
+            if name not in _FORBIDDEN_SELF_CHECKS
+        },
     }
     decision = {
         "schema_version": RELEASE_DECISION_SCHEMA_VERSION,
+        "detached": True,
         "stage": "stage_0_static_website",
         "eng_repo_commit_sha": _ENG_SHA,
         "site_repo_commit_sha": _SITE_SHA,
+        "candidate_run_id": _CANDIDATE_RUN_ID,
         "snapshot_sha256": snapshot_sha,
-        "dist_manifest_sha256": _canonical_sha256(artifact_manifest),
         "artifact_tar_sha256": tar_sha,
-        "test_evidence_sha256": _canonical_sha256(test_evidence),
+        "dist_manifest_sha256": manifest_sha,
+        "artifact_evidence_sha256": _canonical_sha256(artifact_evidence),
+        "intake_status": "paused",
         "release_pr_repo": _REPO_NAME,
         "release_pr_number": _PR_NUMBER,
-        "created_utc": _CREATED,
-        "expires_utc": _EXPIRES,
         "authorized_human_reviewers": [
             {
                 "github_login": "sec-human-alice",
@@ -109,6 +193,9 @@ def _build_baseline_fixture() -> dict[str, Any]:
                 "org_id": "org-founder",
             },
         ],
+        "test_evidence_sha256": _canonical_sha256(test_evidence),
+        "created_utc": _CREATED,
+        "expires_utc": _EXPIRES,
     }
     github_pr = {
         "number": _PR_NUMBER,
@@ -121,19 +208,22 @@ def _build_baseline_fixture() -> dict[str, Any]:
             "id": 1,
             "state": "APPROVED",
             "commit_id": _SITE_SHA,
+            "submitted_at": "2026-12-28T15:10:00Z",
             "user": {"login": "sec-human-alice", "id": 1001, "type": "User"},
         },
         {
             "id": 2,
             "state": "APPROVED",
             "commit_id": _SITE_SHA,
+            "submitted_at": "2026-12-28T15:12:00Z",
             "user": {"login": "founder-human-bob", "id": 1002, "type": "User"},
         },
     ]
     return {
         "snapshot_bytes": snapshot_bytes,
         "artifact_tar_bytes": tar_bytes,
-        "artifact_manifest": artifact_manifest,
+        "artifact_manifest": dist_manifest,
+        "artifact_evidence": artifact_evidence,
         "test_evidence": test_evidence,
         "decision": decision,
         "github_pr": github_pr,
@@ -158,6 +248,7 @@ def run_all_rehearsals() -> dict[str, Any]:
             github_reviews=fix["github_reviews"],
             test_evidence=fix["test_evidence"],
             artifact_manifest=fix["artifact_manifest"],
+            artifact_evidence=fix["artifact_evidence"],
             snapshot_bytes=fix["snapshot_bytes"],
             artifact_tar_bytes=fix["artifact_tar_bytes"],
             dispatcher_login=fix["dispatcher_login"],
@@ -188,11 +279,11 @@ def run_all_rehearsals() -> dict[str, Any]:
     # 5. All 5 unauthorized approval variants -> BLOCKED
     unauth_variants: dict[str, str] = {}
     for variant_name, mutator in (
-        ("pr_author_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 10, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "release-author-carol", "id": 2001, "type": "User"}})),
-        ("dispatcher_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 11, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "dispatcher-dave", "id": 1001, "type": "User"}})),
-        ("bot_account", lambda f: f["github_reviews"].__setitem__(0, {"id": 12, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "sec-human-alice", "id": 1001, "type": "Bot"}})),
-        ("ai_agent_login", lambda f: f["github_reviews"].__setitem__(0, {"id": 13, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "claude-security-bot", "id": 1001, "type": "User"}})),
-        ("unauthorised_user", lambda f: f["github_reviews"].__setitem__(0, {"id": 14, "state": "APPROVED", "commit_id": _SITE_SHA, "user": {"login": "random-stranger", "id": 9999, "type": "User"}})),
+        ("pr_author_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 10, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "release-author-carol", "id": 2001, "type": "User"}})),
+        ("dispatcher_self", lambda f: f["github_reviews"].__setitem__(0, {"id": 11, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "dispatcher-dave", "id": 1001, "type": "User"}})),
+        ("bot_account", lambda f: f["github_reviews"].__setitem__(0, {"id": 12, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "sec-human-alice", "id": 1001, "type": "Bot"}})),
+        ("ai_agent_login", lambda f: f["github_reviews"].__setitem__(0, {"id": 13, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "claude-security-bot", "id": 1001, "type": "User"}})),
+        ("unauthorised_user", lambda f: f["github_reviews"].__setitem__(0, {"id": 14, "state": "APPROVED", "commit_id": _SITE_SHA, "submitted_at": "2026-12-28T15:11:00Z", "user": {"login": "random-stranger", "id": 9999, "type": "User"}})),
     ):
         fv = copy.deepcopy(base)
         mutator(fv)
@@ -212,7 +303,8 @@ def run_all_rehearsals() -> dict[str, Any]:
     f7 = copy.deepcopy(base)
     f7["decision"]["stage"] = "stage_1_public_intake"
     for k in STAGE_CHECKS["stage_1_public_intake"]:
-        f7["test_evidence"]["checks"][k] = True
+        if k not in _FORBIDDEN_SELF_CHECKS:
+            f7["test_evidence"]["checks"][k] = True
     f7["test_evidence"]["checks"]["dedicated_non_runner_host_cgroups_v2"] = False
     _rebind_test_evidence(f7["decision"], f7["test_evidence"])
     s7 = _eval("stage_1_public_intake", f7)

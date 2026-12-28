@@ -32,9 +32,11 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import io
 import json
 from pathlib import Path
 import re
+import tarfile
 from typing import Any, Mapping, Sequence
 
 STAGES: tuple[str, ...] = (
@@ -47,6 +49,21 @@ STAGES: tuple[str, ...] = (
 
 RELEASE_DECISION_SCHEMA_VERSION = "rtz-release-decision-v1"
 TEST_EVIDENCE_SCHEMA_VERSION = "rtz-test-evidence-v1"
+DIST_MANIFEST_SCHEMA_VERSION = "rtz-dist-manifest-v1"
+ARTIFACT_EVIDENCE_SCHEMA_VERSION = "rtz-artifact-evidence-v1"
+_REQUIRED_ATTESTATION_SUBJECTS: tuple[str, ...] = (
+    "artifact.tar",
+    "dist-manifest.json",
+    "snapshot.json",
+)
+_FORBIDDEN_SELF_DECLARED_CHECKS: frozenset[str] = frozenset(
+    {
+        "artifact_digest_bound_and_attested",
+        "independent_human_security_approval",
+        "founder_launch_approval",
+    }
+)
+_SCHEMAS_DIR = Path(__file__).resolve().parent.parent / "challenges" / "schemas"
 
 # Reconciled 1-to-1 with docs/SECURITY_RELEASE_GATES.md.
 _STAGE_0_CHECKS: tuple[str, ...] = (
@@ -468,12 +485,16 @@ def verify_github_approval_evidence(
 
     _allowed_decision_keys = {
         "schema_version",
+        "detached",
         "stage",
         "eng_repo_commit_sha",
         "site_repo_commit_sha",
+        "candidate_run_id",
         "snapshot_sha256",
         "artifact_tar_sha256",
         "dist_manifest_sha256",
+        "artifact_evidence_sha256",
+        "intake_status",
         "release_pr_repo",
         "release_pr_number",
         "authorized_human_reviewers",
@@ -489,6 +510,14 @@ def verify_github_approval_evidence(
         blockers.append(f"missing_decision_fields: {missing_dec_keys}")
     if extra_dec_keys:
         blockers.append(f"unexpected_decision_fields: {extra_dec_keys}")
+    if decision.get("detached") is not True:
+        blockers.append("decision_must_be_detached")
+    if not _is_strict_int(decision.get("candidate_run_id")) or int(decision["candidate_run_id"]) < 1:
+        blockers.append("invalid_candidate_run_id")
+    if not isinstance(decision.get("artifact_evidence_sha256"), str) or not _SHA64_RE.match(decision["artifact_evidence_sha256"]):
+        blockers.append("invalid_digest:artifact_evidence_sha256")
+    if decision.get("intake_status") not in ("paused", "open"):
+        blockers.append(f"invalid_intake_status: {decision.get('intake_status')!r}")
     if decision.get("stage") not in STAGES:
         blockers.append(f"invalid_decision_stage: {decision.get('stage')!r}")
 
@@ -505,11 +534,11 @@ def verify_github_approval_evidence(
 
     # Build authorized reviewer allowlist keyed by (github_login_lower, github_user_id).
     # Matches challenges/schemas/release-decision.schema.json strictly:
-    # { github_login, github_user_id, org_id } (additionalProperties: false).
+    # { github_login, github_user_id, org_id } (additionalProperties: false, minItems: 2).
     auth_map: dict[tuple[str, int], dict[str, Any]] = {}
     raw_auth = decision.get("authorized_human_reviewers")
-    if not isinstance(raw_auth, Sequence) or isinstance(raw_auth, (str, bytes)) or len(raw_auth) == 0:
-        blockers.append("missing_authorized_human_reviewers")
+    if not isinstance(raw_auth, Sequence) or isinstance(raw_auth, (str, bytes)) or len(raw_auth) < 2:
+        blockers.append("insufficient_authorized_human_reviewers_min_2")
     else:
         for idx, entry in enumerate(raw_auth):
             if not isinstance(entry, Mapping):
@@ -648,6 +677,79 @@ def verify_github_approval_evidence(
     }
 
 
+def _validate_doc_against_schema(doc: Any, schema_filename: str, label: str, blockers: list[str]) -> bool:
+    from challenges.registry.validator import ValidationError, validate_against_schema
+
+    schema_path = _SCHEMAS_DIR / schema_filename
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    try:
+        validate_against_schema(doc, schema)
+        return True
+    except ValidationError as exc:
+        blockers.append(f"schema_validation_failed:{label}:{exc}")
+        return False
+
+
+def _verify_tar_matches_dist_manifest(
+    tar_bytes: bytes,
+    dist_manifest: Mapping[str, Any],
+    blockers: list[str],
+) -> bool:
+    """Verify every regular file in artifact.tar matches dist-manifest.json exactly."""
+    expected: dict[str, tuple[str, int]] = {}
+    for entry in dist_manifest.get("files", ()):
+        if not isinstance(entry, Mapping):
+            blockers.append("dist_manifest_invalid_entry")
+            return False
+        path = str(entry["path"]).lstrip("./")
+        if path in expected:
+            blockers.append(f"dist_manifest_duplicate_path:{path}")
+            return False
+        expected[path] = (str(entry["sha256"]), int(entry["bytes"]))
+
+    actual: dict[str, tuple[str, int]] = {}
+    try:
+        with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:") as tf:
+            for member in tf.getmembers():
+                raw_name = member.name
+                if raw_name.startswith("./"):
+                    rel_name = raw_name[2:]
+                else:
+                    rel_name = raw_name
+                if not rel_name or rel_name == ".":
+                    continue
+                if member.isdir():
+                    continue
+                if not member.isfile():
+                    blockers.append(f"artifact_tar_non_regular_entry:{rel_name}")
+                    return False
+                if rel_name.startswith("/") or "\\" in rel_name or ".." in Path(rel_name).parts:
+                    blockers.append(f"artifact_tar_unsafe_path:{rel_name}")
+                    return False
+                fh = tf.extractfile(member)
+                if fh is None:
+                    blockers.append(f"artifact_tar_unreadable_entry:{rel_name}")
+                    return False
+                data = fh.read()
+                if rel_name in actual:
+                    blockers.append(f"artifact_tar_duplicate_entry:{rel_name}")
+                    return False
+                actual[rel_name] = (_sha256_bytes(data), len(data))
+    except (tarfile.TarError, OSError, ValueError) as exc:
+        blockers.append(f"artifact_tar_invalid:{exc}")
+        return False
+
+    if actual != expected:
+        missing = sorted(set(expected) - set(actual))
+        extra = sorted(set(actual) - set(expected))
+        mismatched = sorted(k for k in (set(expected) & set(actual)) if expected[k] != actual[k])
+        blockers.append(
+            f"artifact_tar_manifest_mismatch: missing={missing} extra={extra} mismatched={mismatched}"
+        )
+        return False
+    return True
+
+
 def evaluate_release_readiness(
     stage: str,
     *,
@@ -656,14 +758,35 @@ def evaluate_release_readiness(
     github_reviews: Sequence[Mapping[str, Any]],
     test_evidence: Mapping[str, Any],
     artifact_manifest: Mapping[str, Any],
+    artifact_evidence: Mapping[str, Any] | None = None,
     snapshot_bytes: bytes,
     artifact_tar_bytes: bytes | None = None,
+    artifact_manifest_bytes: bytes | None = None,
+    artifact_evidence_bytes: bytes | None = None,
+    test_evidence_bytes: bytes | None = None,
     dispatcher_login: str,
     now_utc: datetime | str | None = None,
 ) -> dict[str, Any]:
-    """Cross-repo release readiness evaluator recomputing all SHA-256 bindings from raw bytes."""
+    """Cross-repo release readiness evaluator validating all 4 canonical schemas & raw digests."""
     binding_blockers: list[str] = []
     now_dt = _resolve_now(now_utc)
+
+    # 1. Validate all 4 canonical Draft 2020-12 schemas strictly (zero drift, zero self-declared booleans).
+    dec_schema_ok = _validate_doc_against_schema(decision, "release-decision.schema.json", "decision", binding_blockers)
+    dm_schema_ok = _validate_doc_against_schema(artifact_manifest, "dist-manifest.schema.json", "dist_manifest", binding_blockers)
+    if artifact_evidence is None:
+        ae_schema_ok = False
+        binding_blockers.append("missing_artifact_evidence")
+    else:
+        ae_schema_ok = _validate_doc_against_schema(artifact_evidence, "artifact-evidence.schema.json", "artifact_evidence", binding_blockers)
+    te_schema_ok = _validate_doc_against_schema(test_evidence, "test-evidence.schema.json", "test_evidence", binding_blockers)
+
+    # Explicit belt-and-suspenders rejection of forbidden self-declared checks.
+    if isinstance(test_evidence, Mapping) and isinstance(test_evidence.get("checks"), Mapping):
+        bad_self_checks = sorted(set(test_evidence["checks"].keys()) & _FORBIDDEN_SELF_DECLARED_CHECKS)
+        if bad_self_checks:
+            te_schema_ok = False
+            binding_blockers.append(f"forbidden_self_declared_checks_in_test_evidence:{bad_self_checks}")
 
     gh = verify_github_approval_evidence(
         decision,
@@ -676,18 +799,24 @@ def evaluate_release_readiness(
 
     eng_sha = decision.get("eng_repo_commit_sha") if isinstance(decision, Mapping) else None
     site_sha = decision.get("site_repo_commit_sha") if isinstance(decision, Mapping) else None
+    cand_run_id = decision.get("candidate_run_id") if isinstance(decision, Mapping) else None
 
-    # Recompute digests from actual bytes / canonical JSON (never trust self-declared hashes).
+    # 2. Recompute SHA-256 digests directly from raw bytes (or canonical JSON if bytes omitted).
     actual_snapshot_sha = _sha256_bytes(snapshot_bytes) if isinstance(snapshot_bytes, (bytes, bytearray)) else ""
     actual_manifest_sha = (
-        _sha256_bytes(_canonical_json_bytes(artifact_manifest))
-        if isinstance(artifact_manifest, Mapping)
-        else ""
+        _sha256_bytes(artifact_manifest_bytes)
+        if isinstance(artifact_manifest_bytes, (bytes, bytearray))
+        else (_sha256_bytes(_canonical_json_bytes(artifact_manifest)) if isinstance(artifact_manifest, Mapping) else "")
     )
     actual_test_sha = (
-        _sha256_bytes(_canonical_json_bytes(test_evidence))
-        if isinstance(test_evidence, Mapping)
-        else ""
+        _sha256_bytes(test_evidence_bytes)
+        if isinstance(test_evidence_bytes, (bytes, bytearray))
+        else (_sha256_bytes(_canonical_json_bytes(test_evidence)) if isinstance(test_evidence, Mapping) else "")
+    )
+    actual_ae_sha = (
+        _sha256_bytes(artifact_evidence_bytes)
+        if isinstance(artifact_evidence_bytes, (bytes, bytearray))
+        else (_sha256_bytes(_canonical_json_bytes(artifact_evidence)) if isinstance(artifact_evidence, Mapping) else "")
     )
     actual_tar_sha = (
         _sha256_bytes(artifact_tar_bytes)
@@ -701,31 +830,105 @@ def evaluate_release_readiness(
         binding_blockers.append("dist_manifest_sha256_mismatch_with_decision")
     if not actual_test_sha or not hmac.compare_digest(actual_test_sha, str(decision.get("test_evidence_sha256", ""))):
         binding_blockers.append("test_evidence_sha256_mismatch_with_decision")
+    if artifact_evidence is not None and (
+        not actual_ae_sha or not hmac.compare_digest(actual_ae_sha, str(decision.get("artifact_evidence_sha256", "")))
+    ):
+        binding_blockers.append("artifact_evidence_sha256_mismatch_with_decision")
 
     tar_bound = False
     if actual_tar_sha is None:
         binding_blockers.append("missing_artifact_tar_bytes")
     elif not hmac.compare_digest(actual_tar_sha, str(decision.get("artifact_tar_sha256", ""))):
         binding_blockers.append("artifact_tar_sha256_mismatch_with_decision")
-    elif not isinstance(artifact_manifest, Mapping) or not hmac.compare_digest(
-        actual_tar_sha, str(artifact_manifest.get("artifact_tar_sha256", ""))
-    ):
-        binding_blockers.append("artifact_tar_sha256_mismatch_with_manifest")
     else:
         tar_bound = True
 
-    if not isinstance(artifact_manifest, Mapping) or not hmac.compare_digest(
-        actual_snapshot_sha, str(artifact_manifest.get("snapshot_sha256", ""))
-    ):
-        binding_blockers.append("snapshot_sha256_mismatch_with_manifest")
+    tar_parity_ok = False
+    if tar_bound and dm_schema_ok and isinstance(artifact_tar_bytes, (bytes, bytearray)):
+        tar_parity_ok = _verify_tar_matches_dist_manifest(
+            bytes(artifact_tar_bytes), artifact_manifest, binding_blockers
+        )
 
-    # Validate rtz-test-evidence-v1 schema, SHAs, and freshness.
-    te_ok = True
+    # 3. Verify external artifact_evidence bindings & all 3 attestation subjects (no boolean shortcut).
+    attestations_ok = False
+    if ae_schema_ok and isinstance(artifact_evidence, Mapping):
+        ae_ok = True
+        if artifact_evidence.get("eng_repo_commit_sha") != eng_sha:
+            ae_ok = False
+            binding_blockers.append("artifact_evidence_eng_sha_mismatch")
+        if artifact_evidence.get("site_repo_commit_sha") != site_sha:
+            ae_ok = False
+            binding_blockers.append("artifact_evidence_site_sha_mismatch")
+        if artifact_evidence.get("candidate_run_id") != cand_run_id:
+            ae_ok = False
+            binding_blockers.append("candidate_run_id_mismatch")
+        if artifact_evidence.get("deterministic_tar") is not True:
+            ae_ok = False
+            binding_blockers.append("artifact_evidence_deterministic_tar_must_be_true")
+        if not hmac.compare_digest(actual_snapshot_sha, str(artifact_evidence.get("snapshot_sha256", ""))):
+            ae_ok = False
+            binding_blockers.append("snapshot_sha256_mismatch_with_artifact_evidence")
+        if not hmac.compare_digest(actual_manifest_sha, str(artifact_evidence.get("dist_manifest_sha256", ""))):
+            ae_ok = False
+            binding_blockers.append("dist_manifest_sha256_mismatch_with_artifact_evidence")
+        if actual_tar_sha is None or not hmac.compare_digest(
+            actual_tar_sha, str(artifact_evidence.get("artifact_tar_sha256", ""))
+        ):
+            ae_ok = False
+            binding_blockers.append("artifact_tar_sha256_mismatch_with_artifact_evidence")
+
+        expected_subject_digests = {
+            "artifact.tar": actual_tar_sha or "",
+            "dist-manifest.json": actual_manifest_sha,
+            "snapshot.json": actual_snapshot_sha,
+        }
+        cand_wf = str(artifact_evidence.get("candidate_workflow", "")).strip()
+        seen_subjects: set[str] = set()
+        for entry in artifact_evidence.get("attestations", ()):
+            if not isinstance(entry, Mapping):
+                ae_ok = False
+                binding_blockers.append("invalid_attestation_entry")
+                continue
+            subj = str(entry.get("subject_name", ""))
+            if subj not in expected_subject_digests:
+                ae_ok = False
+                binding_blockers.append(f"unexpected_attestation_subject:{subj}")
+                continue
+            if subj in seen_subjects:
+                ae_ok = False
+                binding_blockers.append(f"duplicate_attestation_subject:{subj}")
+                continue
+            if not hmac.compare_digest(
+                str(entry.get("subject_digest_sha256", "")), expected_subject_digests[subj]
+            ):
+                ae_ok = False
+                binding_blockers.append(f"attestation_digest_mismatch:{subj}")
+            if entry.get("commit_sha") != site_sha:
+                ae_ok = False
+                binding_blockers.append(f"attestation_commit_sha_mismatch:{subj}")
+            if entry.get("run_id") != cand_run_id:
+                ae_ok = False
+                binding_blockers.append(f"attestation_run_id_mismatch:{subj}")
+            wf_ref = str(entry.get("workflow_ref", "")).strip()
+            if not wf_ref or (cand_wf and cand_wf not in wf_ref):
+                ae_ok = False
+                binding_blockers.append(f"attestation_workflow_ref_mismatch:{subj}")
+            if not str(entry.get("verified_by", "")).strip():
+                ae_ok = False
+                binding_blockers.append(f"attestation_missing_verified_by:{subj}")
+            seen_subjects.add(subj)
+
+        missing_subjects = sorted(set(_REQUIRED_ATTESTATION_SUBJECTS) - seen_subjects)
+        if missing_subjects:
+            ae_ok = False
+            binding_blockers.append(f"missing_attestation_subjects:{missing_subjects}")
+
+        attestations_ok = ae_ok
+
+    # 4. Validate test_evidence bindings and freshness.
+    te_ok = te_schema_ok
     te_checks: dict[str, Any] = {}
-    if not isinstance(test_evidence, Mapping) or test_evidence.get("schema_version") != TEST_EVIDENCE_SCHEMA_VERSION:
-        te_ok = False
-        binding_blockers.append(f"invalid_test_evidence_schema: expected {TEST_EVIDENCE_SCHEMA_VERSION!r}")
-    else:
+    if isinstance(test_evidence, Mapping) and te_schema_ok:
         if test_evidence.get("eng_repo_commit_sha") != eng_sha:
             te_ok = False
             binding_blockers.append("test_evidence_eng_sha_mismatch")
@@ -743,20 +946,33 @@ def evaluate_release_readiness(
         elif now_dt >= te_exp or te_gen > now_dt + timedelta(seconds=60):
             te_ok = False
             binding_blockers.append("stale_or_future_test_evidence")
-        raw_checks = test_evidence.get("checks")
-        if isinstance(raw_checks, Mapping):
-            te_checks = dict(raw_checks)
-        else:
-            te_ok = False
-            binding_blockers.append("missing_test_evidence_checks")
+        te_checks = dict(test_evidence["checks"])
 
-    # Assemble strict gate evidence without fabricating missing checks.
+    # 5. Enforce paused intake & zero open races for Stage 0 static website.
+    if stage == "stage_0_static_website":
+        if isinstance(decision, Mapping) and decision.get("intake_status") != "paused":
+            binding_blockers.append("stage_0_requires_paused_intake")
+        try:
+            snap_obj = json.loads(snapshot_bytes.decode("utf-8"))
+        except Exception as exc:
+            snap_obj = None
+            binding_blockers.append(f"invalid_snapshot_json:{exc}")
+        if isinstance(snap_obj, Mapping):
+            if snap_obj.get("intake_paused") is not True:
+                binding_blockers.append("stage_0_snapshot_intake_must_be_paused")
+            if snap_obj.get("open_races") != []:
+                binding_blockers.append("stage_0_snapshot_open_races_must_be_empty")
+            if snap_obj.get("fixture_mode") != "production":
+                binding_blockers.append("stage_0_snapshot_fixture_mode_must_be_production")
+
     merged_checks = dict(te_checks) if te_ok else {}
     merged_checks["artifact_digest_bound_and_attested"] = bool(
-        tar_bound
-        and isinstance(artifact_manifest, Mapping)
-        and artifact_manifest.get("attested") is True
-        and not any("mismatch" in b for b in binding_blockers)
+        dec_schema_ok
+        and dm_schema_ok
+        and ae_schema_ok
+        and tar_bound
+        and tar_parity_ok
+        and attestations_ok
     )
     merged_checks["independent_human_security_approval"] = bool(gh["security_approver_approved"])
     merged_checks["founder_launch_approval"] = bool(gh["founder_approved"])
@@ -802,8 +1018,10 @@ def evaluate_release_readiness(
         "readiness_bindings": {
             "eng_repo_commit_sha": eng_sha,
             "site_repo_commit_sha": site_sha,
+            "candidate_run_id": cand_run_id,
             "snapshot_sha256_actual": actual_snapshot_sha,
             "dist_manifest_sha256_actual": actual_manifest_sha,
+            "artifact_evidence_sha256_actual": actual_ae_sha,
             "artifact_tar_sha256_actual": actual_tar_sha,
             "test_evidence_sha256_actual": actual_test_sha,
         },
@@ -1063,6 +1281,14 @@ def audit_current_repo_gates(
     except Exception:
         asym_no_hmac = False
 
+    autonomous_pipeline_disabled: bool | None = None
+    try:
+        from pipeline.flags import AUTONOMOUS_PIPELINE_ENABLED
+
+        autonomous_pipeline_disabled = AUTONOMOUS_PIPELINE_ENABLED is False
+    except Exception:
+        autonomous_pipeline_disabled = False
+
     live_checks: dict[str, bool | None] = {
         "verify_dist_clean": dist_ok,
         "zero_practice_routes": no_prac_ok,
@@ -1110,6 +1336,7 @@ def audit_current_repo_gates(
         "site_root": str(web_root),
         "snapshot": snap_info,
         "gpu_default_dispatch_disabled": dispatch_disabled,
+        "autonomous_pipeline_disabled": autonomous_pipeline_disabled,
         "autonomous_production_promotion_allowed": False,
         "ai_security_review_status": evidence["ai_security_review_status"],
         "independent_human_security_approvals": 0,
@@ -1154,6 +1381,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reviews")
     parser.add_argument("--test-evidence")
     parser.add_argument("--artifact-manifest")
+    parser.add_argument("--artifact-evidence")
     parser.add_argument("--snapshot")
     parser.add_argument("--artifact-tar")
     parser.add_argument("--dispatcher")
@@ -1164,18 +1392,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.mode == "evaluate-release":
         if args.stage == "all":
             parser.error("--mode evaluate-release requires a single --stage")
-        for flag in ("decision", "pr", "reviews", "test_evidence", "artifact_manifest", "snapshot", "dispatcher"):
+        for flag in ("decision", "pr", "reviews", "test_evidence", "artifact_manifest", "artifact_evidence", "snapshot", "dispatcher"):
             if not getattr(args, flag):
                 parser.error(f"--mode evaluate-release requires --{flag.replace('_', '-')}")
+        dm_bytes = Path(args.artifact_manifest).read_bytes()
+        ae_bytes = Path(args.artifact_evidence).read_bytes()
+        te_bytes = Path(args.test_evidence).read_bytes()
         result = evaluate_release_readiness(
             args.stage,
             decision=json.loads(Path(args.decision).read_text(encoding="utf-8")),
             github_pr=json.loads(Path(args.pr).read_text(encoding="utf-8")),
             github_reviews=json.loads(Path(args.reviews).read_text(encoding="utf-8")),
-            test_evidence=json.loads(Path(args.test_evidence).read_text(encoding="utf-8")),
-            artifact_manifest=json.loads(Path(args.artifact_manifest).read_text(encoding="utf-8")),
+            test_evidence=json.loads(te_bytes.decode("utf-8")),
+            artifact_manifest=json.loads(dm_bytes.decode("utf-8")),
+            artifact_evidence=json.loads(ae_bytes.decode("utf-8")),
             snapshot_bytes=Path(args.snapshot).read_bytes(),
             artifact_tar_bytes=Path(args.artifact_tar).read_bytes() if args.artifact_tar else None,
+            artifact_manifest_bytes=dm_bytes,
+            artifact_evidence_bytes=ae_bytes,
+            test_evidence_bytes=te_bytes,
             dispatcher_login=args.dispatcher,
             now_utc=args.now_utc,
         )

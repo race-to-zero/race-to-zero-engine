@@ -57,7 +57,33 @@ Where cascading invalidation applies, run re-verification via `transparency/reco
 
 ---
 
-## 2. Founder-only organisation & security hardening checklist
+## 2. Containment runbooks & independent subsystem suspension
+
+### (a) Compromised worker (`BOT_VERIFIER_RUNNER` / disposable CPU node)
+- **Immediate:** Suspend `verification` independently via `SuspensionController` (see `(d)` below), revoke the worker's asymmetric key ID, kill any active `bwrap`/`systemd-run` cgroup unit, and quarantine the host.
+- **Audit:** Identify every receipt signed by the worker key since last clean attestation; verify worker had zero GitHub write tokens, zero `/home`/secret mounts, and zero network access (`security/sandbox.py`).
+- **Recover:** Rebuild host from clean image, rotate/issue a new worker key outside git, re-run independent verification across affected receipts, and resume `verification` only with multi-maintainer quorum.
+
+### (b) Revoked operator (`BENCHMARK` host / org)
+- **Immediate:** Suspend `benchmarking` (or revoke the operator key ID in the operator registry), reject all pending/active signed manifests assigned to that operator, and quarantine all hosts under that operator's organisation.
+- **Audit:** Flag all `T1` and `T2` timing entries involving the revoked operator; verify revocation history remains append-only (never deleted).
+- **Recover:** Re-assign fresh confirmation seeds to clean distinct-organisation operators after freeze; keep valid Lean-proved work records untouched unless proof integrity is implicated.
+
+### (c) Disputed record & cascading descendant recheck
+- **Immediate:** Freeze the disputed `RTZ-NNNNNN` entry and any linked point awards without erasing the record. Open or attach one public dispute thread scoped to `race_id` + `spec_version`.
+- **Audit:** Reproduce the counterexample, axiom check, resource bound, or semantic rule failure; credit confirmed bug reporters with **50 pilot points**.
+- **Recover:** Run cascading descendant re-verification via `transparency/recovery.py` across every child entry referencing the disputed `parent_content_sha256`; append linked `withdrawn`, `superseded`, or `reinstated` events; rebuild leaderboard, points, and `rtz-snapshot-v1` via `rtz reconstruct` and `python3 -m tools.export_snapshot`.
+
+### (d) Independent subsystem suspension & resume (`pipeline/flags.py` · `SuspensionController`)
+Four subsystems can be suspended and resumed **independently** without taking the whole site offline: **`intake`**, **`verification`**, **`benchmarking`**, and **`publication`**.
+
+- **Unilateral pause:** any authorised **`T4_REVIEWER`** or **`T5_MAINTAINER`** can immediately suspend one or more subsystems with an auditable reason.
+- **Quorum / distinct-maintainer resume:** resuming a suspended subsystem requires **distinct maintainer approval meeting `min_resume_maintainers` (default `2`)**—no solo self-resume.
+- **Strict rejection:** all **`BotRole`** identities (`BOT_INTAKE_SCREENER`, `BOT_VERIFIER_RUNNER`, `BOT_DATA_PUBLISHER`) and lower tiers (**`T0`–`T3`**) are unconditionally rejected for both suspend and resume actions (`AutonomyFlagError`).
+
+---
+
+## 3. Founder-only organisation & security hardening checklist
 
 *(These items require **founder / GitHub org admin action** and **cannot** be completed by repository code alone.)*
 

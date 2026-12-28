@@ -411,28 +411,53 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
         if not deploy_wf.is_file():
             self.skipTest("Sibling race-to-zero.github.io repo not present")
 
-        text = deploy_wf.read_text(encoding="utf-8")
-        non_comment = "\n".join(
-            line for line in text.splitlines() if not line.lstrip().startswith("#")
+        deploy_text = deploy_wf.read_text(encoding="utf-8")
+        deploy_nc = "\n".join(
+            line for line in deploy_text.splitlines() if not line.lstrip().startswith("#")
         )
-        on_section = "\n".join(_extract_top_level_section(non_comment, "on"))
-        self.assertIn("workflow_dispatch", on_section)
-        self.assertNotRegex(on_section, r"\bpush\b|\bpull_request\b|\bschedule\b")
+        deploy_on = "\n".join(_extract_top_level_section(deploy_nc, "on"))
+        self.assertIn("workflow_dispatch", deploy_on)
+        self.assertNotRegex(deploy_on, r"\bpush\b|\bpull_request\b|\bschedule\b")
+        self.assertRegex(deploy_nc, r"name:\s*github-pages")
+        self.assertRegex(deploy_nc, r"pages:\s*write")
+        self.assertRegex(deploy_nc, r"id-token:\s*write")
 
-        # Separate build (read-only), attest (Sigstore), and deploy (github-pages).
-        self.assertRegex(non_comment, r"(?m)^  build:\s*$")
-        self.assertRegex(non_comment, r"(?m)^  attest:\s*$")
-        self.assertRegex(non_comment, r"(?m)^  deploy:\s*$")
-        self.assertIn(
-            "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8",
-            non_comment,
-        )
-        self.assertIn("subject-path: src/data/snapshot.json", non_comment)
-        self.assertRegex(non_comment, r"attestations:\s*write")
-        self.assertRegex(non_comment, r"name:\s*github-pages")
-        self.assertRegex(non_comment, r"pages:\s*write")
-        self.assertRegex(non_comment, r"id-token:\s*write")
-        self.assertRegex(non_comment, r"path:\s*dist\b")
+        # Wave 2 split: validate BOTH release-candidate.yml (build + Sigstore attest, zero deploy)
+        # AND non-rebuilding deploy.yml (verify + download pre-built artifact.tar + deploy) once landed.
+        cand_wf = SITE_REPO_ROOT / ".github" / "workflows" / "release-candidate.yml"
+        if cand_wf.is_file():
+            cand_text = cand_wf.read_text(encoding="utf-8")
+            cand_nc = "\n".join(
+                line for line in cand_text.splitlines() if not line.lstrip().startswith("#")
+            )
+            cand_on = "\n".join(_extract_top_level_section(cand_nc, "on"))
+            self.assertIn("workflow_dispatch", cand_on)
+            self.assertNotRegex(cand_on, r"\bpush\b|\bpull_request\b|\bschedule\b")
+            self.assertIn(
+                "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8",
+                cand_nc,
+            )
+            self.assertRegex(cand_nc, r"attestations:\s*write")
+            self.assertNotIn("deploy-pages", cand_nc)
+            self.assertNotIn("pages: write", cand_nc)
+
+            # Refactored deploy.yml must NOT rebuild the site; it deploys the attested tar.
+            self.assertNotRegex(deploy_nc, r"\bnpm run build\b|\bastro build\b")
+            self.assertIn("candidate_run_id", deploy_nc)
+            self.assertIn("artifact.tar", deploy_nc)
+            self.assertIn("deploy-pages", deploy_nc)
+        else:
+            # Pre-split layout still strictly manual, split build/attest/deploy, and attested.
+            self.assertRegex(deploy_nc, r"(?m)^  build:\s*$")
+            self.assertRegex(deploy_nc, r"(?m)^  attest:\s*$")
+            self.assertRegex(deploy_nc, r"(?m)^  deploy:\s*$")
+            self.assertIn(
+                "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8",
+                deploy_nc,
+            )
+            self.assertIn("subject-path: src/data/snapshot.json", deploy_nc)
+            self.assertRegex(deploy_nc, r"attestations:\s*write")
+            self.assertRegex(deploy_nc, r"path:\s*dist\b")
 
 
 class TestStaticSecretAndKeyScan(unittest.TestCase):

@@ -24,6 +24,7 @@
 | Identified limitation | Affected challenges | Proposed solution | Responsible agent | Upstream branch | Pull request status | Review outcome | Integrated upstream revision |
 |---|---|---|---|---|---|---|---|
 | `verify_cbean_strict(..., verify_leaves_strict_v1=True)` crashes with `AttributeError: 'MegaHybridVerifyResult' object has no attribute 'tile_strict_v1_passed'` (`src/bean_cbean.py:1474`) | ~35+ training / multi-stage `.cbean` families incl. `A01`, `M02`, `F01`, `C08` | Add `tile_strict_v1_passed: bool = False` to `MegaHybridVerifyResult` (+ `to_dict()`) and compute it soundly inside `verify_mega_hybrid_strict(...)` from `verify_tiles_strict_v1`, `all_segments_passed`, and non-empty passing `per_tile_strict_v1` maps | Dedicated Upstream Integration Agent | `fix/cbean-strict-hybrid-attr` (local commit `e599c88` in `/home/hilbert/.cache/rtz-upstream-work/Bean`) | **Draft ready locally — NOT pushed / NOT opened** (awaiting founder approval) | Pending founder review | Not yet integrated (`main` @ `5460ec9` still affected) |
+| `encode_bean_to_gbean_v2` casts exact `i32` `+`/`-`/`*` ops to `cast_f32` -> `add_f`/`sub_f`/`mul_f` -> `cast_i32` when `prefer_bank` is `None` (`src/bean_gbean_v2.py:4052–4057`, falling through to `:4166–4176`) | Exact-integer families using `.gbean` v2 (`M03`, integer/bitwise/indexing algorithms). Direct `bean_ast`/`bean_lower`/`bean_emit` CPU & Lean lowering are **NOT** affected. | Allow exact integer `+`/`-`/`*` in the `i` register bank (`add_i`, `sub_i`, `mul_i`) whenever both operands satisfy `_is_exact_int_operand`, `prefer_bank != "f"`, and operands are in the strict `i` bank (not float-coerced `idx`) | Stream D Agent | `fix/gbean-v2-preserve-int-dtype` (local commit `ef63e77` in `/home/hilbert/.cache/rtz-upstream-work/Bean`) | **Draft ready locally — NOT pushed / NOT opened** (awaiting founder approval) | Pending founder review | Not yet integrated (`main` @ `5460ec9` still affected) |
 | PyPI wheel `bean-lang==0.5.3` omits the `lean/` Lake workspace (`LEAN_DIR` missing) | All 144 families using `strict_v1` | Package `lean/` source or document/publish a matched versioned Lean archive with SHA-256 manifest in release assets | Unassigned (tracked in `BEAN_REQUIREMENTS.md` #2) | Not started | Backlog | N/A | N/A |
 | `verify_alg_src_strict` rejects `ParStmt` (`"Unsupported Alg stmt in strict_v1: ParStmt"`) | All `ParStmt` algorithmic kernels (currently routed to `verify_ml_strict` workaround) | Lower/verify bounded `ParStmt` inside `verify_alg_src_strict` or document `verify_ml_strict` as the canonical path with shared soundness theorem | Unassigned (`BEAN_REQUIREMENTS.md` #3) | Not started | Backlog | N/A | N/A |
 | Constant-shape integer-literal `par` bounds rejected by `bean_ast` (`par row in 0..4096`) | Constant-shape / decode kernels (`M01`, `M03`, etc.) | Support bounded integer-literal `par` ranges in parser/typechecker with explicit expanded-work cap | Unassigned (`BEAN_REQUIREMENTS.md` #5) | Not started | Backlog | N/A | N/A |
@@ -181,7 +182,51 @@ After upstream merges and publishes a reviewed release, **do not auto-bump** —
 
 ---
 
-## 4. Prioritised Follow-Up Upstream Candidates
+## 4. Review-Ready PR Draft — `Chokyotager/Bean` (`fix/gbean-v2-preserve-int-dtype`)
+
+- **Target repository:** `Chokyotager/Bean`
+- **Base branch / commit:** `main` @ `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` (`v0.5.3`)
+- **Local feature branch:** `fix/gbean-v2-preserve-int-dtype` @ `ef63e777981f6fb3e45ced79f8e6fd4a914b917e`
+- **Local working copy:** `/home/hilbert/.cache/rtz-upstream-work/Bean` (isolated; `fix/cbean-strict-hybrid-attr` @ `e599c88` left untouched; **not pushed**)
+- **Proposed PR Title:** `fix(gbean-v2): keep exact i32 +/-/* ops in the integer register bank`
+
+### Root Cause & Classification
+
+- **Classification:** Upstream `.gbean` v2 encoder bug in `bean-lang==0.5.3` (`src/bean_gbean_v2.py:4052–4057`), **NOT** a `bean_ast`, `bean_typecheck`, `bean_lower`, `bean_emit`, or Lean M03 lowering bug.
+- **Direct lowering check:** `bean_ast` -> `bean_typecheck` -> `bean_lower` -> `bean_emit.emit_cpu` on `challenges/M03/v1/examples/candidate_48ops.sbean` emits pure integer C++ (`int r32 = ((r0) + (r1));`) with zero float casts.
+- **Observed bug:** `UNIVERSAL_ISA_V2` already provides `add_i` (id 43), `sub_i` (id 44), and `mul_i` (id 45), and `decode_gbean_v2` decodes them cleanly. However, `encode_bean_to_gbean_v2` gated `+`/`-`/`*` on `prefer_bank == "i"`. Plain `LetStmt` bindings (`let r32 = r0 + r1`) pass `prefer_bank=None`, falling through to lines `4166–4176` where both `i32` operands are cast via `cast_f32` -> `add_f`/`sub_f` -> `cast_i32` (lossy 24-bit significand float32 round-trip corrupting exact integers with `|x| > 2^24`).
+- **Separate minor round-trip quirks (NOT changed in this minimal patch):**
+  1. `decode_gbean_v2` wraps decoded integer binary ops in `UnaryOp("i32", BinOp("+", ...))`, which passes `validate_sbean` static checks on `M03` but fails Race to Zero's strict straight-line M03 DAG extractor (`checkers/semantic.py`).
+  2. `bean_gbean.format_bean` formats constant integer tensor indices as float literals (e.g., `x[p0, 0.0]`).
+
+### Minimal Reproducible Example (`challenges/M03/v1/examples/candidate_48ops.sbean`)
+
+- **Before (`bean-lang==0.5.3` / `main` @ `5460ec9`):**
+  - `isa_dict`: `0:enter_par:1:1.2 1:load_tensor:1:1.6 2:cast_f32:1:1 3:add_f:1:1.5 4:sub_f:1:1.4 5:cast_i32:1:0.7 6:store_out:1:1.5 7:end_block:1:1.4`
+  - Decoded `.bean` contains `let v32 = f32(v0)`, `let v33 = f32(v1)`, `let v34 = v32 + v33`.
+  - Passes `validate_sbean` static checks (`True`), **fails** `verify_race_semantics("M03", ...)` (`UnaryOp` rejected).
+  - Race to Zero `checkers/bean/convert.py` detects and reports `status="lossy"`, `dtype_preserved=False`, concrete `lossy_reasons`, and `semantic_equivalent=False` under `--reverify`.
+- **After (`fix/gbean-v2-preserve-int-dtype` @ `ef63e77`):**
+  - `isa_dict`: `0:enter_par:1:1.2 1:load_tensor:1:1.6 2:add_i:1:0.8 3:sub_i:1:0.8 4:store_out:1:1.5 5:end_block:1:1.4`
+  - Zero `cast_f32`, `add_f`, `sub_f`, `cast_i32`, or `f32(` in decoded `.bean` (`let v32 = i32(v0 + v1)`).
+
+### Test Outcome (Local Only — NOT Pushed)
+
+- `tests/test_gbean_v2_int_dtype.py`: `Ran 1 test in 0.001s` — **OK**
+- `ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 BEAN_LEAN_DIR=/home/hilbert/.cache/rtz-bean-lean/5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7/lean PYTHONPATH=src python3 tests/test_gbean_v2.py`:
+  - **ALL 6 `.gbean` v2 TEST & BENCHMARK SUITES PASSED in 67.1s** (440/440 total genomes, all 14 examples round-trip `0.00e+00`, 12/12 ML Lean 4 `strict_v1` verified, PyTorch not installed so differential FP64/CPU passed).
+
+### `git diff` Summary
+
+```text
+ src/bean_gbean_v2.py             | 19 +++++++++--
+ tests/test_gbean_v2_int_dtype.py | 69 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 86 insertions(+), 2 deletions(-)
+```
+
+---
+
+## 5. Prioritised Follow-Up Upstream Candidates
 
 Cross-referenced against [BEAN_REQUIREMENTS.md](BEAN_REQUIREMENTS.md):
 

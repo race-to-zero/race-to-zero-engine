@@ -134,7 +134,7 @@ class TestFeatureInventory(unittest.TestCase):
         self.assertEqual(by_id["bench-federation-simulation"]["status"], "simulated")
         self.assertEqual(by_id["bench-9-integrity-scenarios"]["status"], "simulated")
         self.assertEqual(by_id["bench-live-isolated-gpu"]["status"], "blocked")
-        self.assertEqual(by_id["verify-cgroups-sandbox"]["status"], "unimplemented")
+        self.assertEqual(by_id["verify-cgroups-sandbox"]["status"], "implemented")
         self.assertEqual(by_id["launch-github-pages-deploy"]["status"], "blocked")
         self.assertEqual(by_id["launch-intake-and-competitive-races"]["status"], "blocked")
         self.assertEqual(by_id["challenges-137-level0-drafts"]["status"], "unimplemented")

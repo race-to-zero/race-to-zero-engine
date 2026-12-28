@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 from contextlib import redirect_stdout
+from pathlib import Path
 import unittest
 
 from challenges.registry.validator import validate_against_schema
@@ -19,20 +20,17 @@ from security.release_rehearsal import (
 
 
 class TestReleaseRehearsal(unittest.TestCase):
-    def test_baseline_decision_validates_against_canonical_schema(self) -> None:
-        from pathlib import Path
-        import json as _json
-
-        schema_path = (
-            Path(__file__).resolve().parent.parent
-            / "challenges"
-            / "schemas"
-            / "release-decision.schema.json"
-        )
-        schema = _json.loads(schema_path.read_text(encoding="utf-8"))
+    def test_baseline_docs_validate_against_all_four_canonical_schemas(self) -> None:
+        schemas_dir = Path(__file__).resolve().parent.parent / "challenges" / "schemas"
         fix = _build_baseline_fixture()
-        # validate_against_schema returns None on success and raises on schema violation.
-        self.assertIsNone(validate_against_schema(fix["decision"], schema))
+        for doc, schema_name in (
+            (fix["decision"], "release-decision.schema.json"),
+            (fix["artifact_manifest"], "dist-manifest.schema.json"),
+            (fix["artifact_evidence"], "artifact-evidence.schema.json"),
+            (fix["test_evidence"], "test-evidence.schema.json"),
+        ):
+            schema = json.loads((schemas_dir / schema_name).read_text(encoding="utf-8"))
+            self.assertIsNone(validate_against_schema(doc, schema), schema_name)
 
     def test_all_eight_rehearsal_scenarios_match_expected_verdicts(self) -> None:
         report = run_all_rehearsals()
@@ -55,7 +53,10 @@ class TestReleaseRehearsal(unittest.TestCase):
             self.assertEqual(sc[blocked_key]["decision"], "BLOCKED", blocked_key)
 
         variants = sc["5_self_approval_dispatcher_bot_ai_unauthorised"]["variants"]
-        self.assertEqual(set(variants.keys()), {"pr_author_self", "dispatcher_self", "bot_account", "ai_agent_login", "unauthorised_user"})
+        self.assertEqual(
+            set(variants.keys()),
+            {"pr_author_self", "dispatcher_self", "bot_account", "ai_agent_login", "unauthorised_user"},
+        )
         self.assertTrue(all(v == "BLOCKED" for v in variants.values()))
 
     def test_cli_json_exits_zero(self) -> None:

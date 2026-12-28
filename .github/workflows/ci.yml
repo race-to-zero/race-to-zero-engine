@@ -68,6 +68,12 @@ jobs:
           tests/test_optimisers_core.py
           tests/test_optimiser_benchmarks.py
           tests/test_challenge_packages.py
+          tests/test_autonomous_pipeline.py
+          tests/test_founder_absence_scale.py
+          tests/test_verification_network.py
+          tests/test_sandbox_isolation.py
+          tests/test_sbean_interop.py
+          tests/test_cross_repo_release_integration.py
           -v
 
       - name: Verify public production snapshot integrity (if present)

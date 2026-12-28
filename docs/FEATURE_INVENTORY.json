@@ -15,36 +15,36 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 43,
+    "total_features": 47,
     "by_status": {
-      "implemented": 17,
+      "implemented": 21,
       "independently_tested": 13,
-      "simulated": 5,
+      "simulated": 6,
       "blocked": 6,
-      "unimplemented": 2
+      "unimplemented": 1
     },
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 26
+      "none": 30
     },
     "by_repo": {
       "race-to-zero.github.io": 11,
-      "open-algorithm-agents": 29,
+      "open-algorithm-agents": 33,
       "both": 3
     },
     "by_category": {
       "website": 10,
       "challenges": 7,
-      "verification": 6,
+      "verification": 8,
       "transparency_and_comms": 3,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
       "security_and_supply_chain": 5,
-      "governance_and_launch": 3
+      "governance_and_launch": 5
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 30,
+      "infrastructure": 34,
       "supplied_example": 4,
       "n/a": 4,
       "novel_discovery_capable": 5
@@ -409,18 +409,36 @@
     },
     {
       "id": "verify-cgroups-sandbox",
-      "name": "cgroups v2 container sandbox for untrusted strict Lean execution",
+      "name": "Disposable bwrap + cgroups v2 CPU sandbox for untrusted strict Lean execution",
       "repo": "open-algorithm-agents",
       "category": "verification",
-      "status": "unimplemented",
+      "status": "implemented",
       "independent_review_type": "none",
       "files": [
+        "security/sandbox.py",
+        "tests/test_sandbox_isolation.py",
         "docs/BEAN_REQUIREMENTS.md",
         "docs/SECURITY_READINESS_ASSESSMENT.md"
       ],
-      "automated_test": "none",
+      "automated_test": "tests/test_sandbox_isolation.py (always-on unit/control audit + host-gated live probes)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Not built yet; Lean 4 multi-GB virtual thread arenas trigger EAGAIN under POSIX RLIMIT_AS/RLIMIT_NPROC. Required before Stage 2 competitive intake."
+      "notes": "Fail-closed bwrap + systemd-run --user --scope cgroups v2 + RLIMIT_CPU/RLIMIT_FSIZE wrapper (no /home, .git, .ssh, or secrets; avoids RLIMIT_AS/RLIMIT_DATA for Lean 4). Returns status='unavailable' when hard isolation is absent. Not yet deployed on production non-runner hosts."
+    },
+    {
+      "id": "verify-sbean-interop-convert",
+      "name": "Lossless .sbean interop converters & rtz convert CLI",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "checkers/bean/convert.py",
+        "transparency/cli.py",
+        "tests/test_sbean_interop.py"
+      ],
+      "automated_test": "tests/test_sbean_interop.py (pure-stdlib CI compatible; extended checks run with bean-lang==0.5.3)",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Supports lossless .sbean <-> .bean / .cbean conversion; explicitly flags upstream bean-lang==0.5.3 bean_gbean_v2 i32->f32 cast bug as lossy (dtype_preserved=false) and requires reverification."
     },
     {
       "id": "transparency-ledger-signing",
@@ -657,29 +675,86 @@
         "challenges/schemas/agent-instruction-manifest.schema.json",
         "docs/SUPPLY_CHAIN_INVENTORY.md",
         ".github/workflows/ci.yml",
-        ".github/workflows/release-attestation.yml"
+        ".github/workflows/release-attestation.yml",
+        ".github/workflows/release-candidate.yml"
       ],
-      "automated_test": "tests/test_sbom.py + tools.sbom --check (7 eng + 16 site = 23 pins, 0 unpinned)",
+      "automated_test": "tests/test_sbom.py (9/9 OK) + tools.sbom --check --include-site (7 eng + 22 site = 29 pins, 0 unpinned)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Zero floating tags across both repos (23/23 SHA-40 pins); ci.yml runs tools.sbom --check --no-include-site; includes TUF evaluation for any future signed participant client."
+      "notes": "Zero floating tags across both repos (29/29 SHA-40 pins incl. release-candidate.yml); ci.yml runs tools.sbom --check --no-include-site."
     },
     {
       "id": "security-release-decision-and-attestation",
-      "name": "Authenticated release decision schema, PR review gate & artifact.tar attestation",
+      "name": "Canonical 4-schema release verification, release-candidate.yml & non-rebuilding deploy.yml",
       "repo": "both",
       "category": "security_and_supply_chain",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
       "files": [
+        "challenges/schemas/dist-manifest.schema.json",
+        "challenges/schemas/artifact-evidence.schema.json",
+        "challenges/schemas/test-evidence.schema.json",
         "challenges/schemas/release-decision.schema.json",
         "security/release_gates.py",
         "scripts/verify-release-approval.mjs",
         "tests/unit/release-approval.test.ts",
+        "tests/test_cross_repo_release_integration.py",
+        ".github/workflows/release-candidate.yml",
         ".github/workflows/deploy.yml"
       ],
-      "automated_test": "tests/test_registry.py (22 schemas validated) + tests/test_sbom.py + tests/unit/release-approval.test.ts (9 Vitest tests)",
+      "automated_test": "tests/test_registry.py (27/27 OK, 26 schemas) + tests/test_release_gates.py + tests/test_cross_repo_release_integration.py + tests/unit/release-approval.test.ts",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "rtz-release-decision-v1 binds commits, snapshot, artifact.tar, dist manifest, test evidence, PR provenance, and human reviewers. deploy.yml verifies authenticated GitHub PR/reviews, exact artifact.tar Sigstore attestation, and SHA-256 re-check before deploy-pages. Zero independent human approvals recorded yet (human_verified: 0)."
+      "notes": "Detached rtz-release-decision-v1 (M-07 resolved, min 2 reviewers) binds exact candidate_run_id, artifact.tar, dist-manifest.json, snapshot.json, artifact-evidence.json, and test-evidence.json. Zero independent human approvals recorded yet (human_verified: 0)."
+    },
+    {
+      "id": "pipeline-autonomous-and-flags",
+      "name": "Disabled-by-default autonomous data-only pipeline & independent subsystem suspension",
+      "repo": "open-algorithm-agents",
+      "category": "governance_and_launch",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "pipeline/__init__.py",
+        "pipeline/engine.py",
+        "pipeline/flags.py",
+        "pipeline/policies.py",
+        "pipeline/abuse.py",
+        "pipeline/boundaries.py",
+        "pipeline/reconciler.py",
+        "tests/test_autonomous_pipeline.py"
+      ],
+      "automated_test": "tests/test_autonomous_pipeline.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "All autonomous switches default to disabled; supports independent subsystem suspension, abuse throttling, and boundary reconciliation."
+    },
+    {
+      "id": "pipeline-founder-absence-scale-sim",
+      "name": "10k-submission / 30-day founder-absence synthetic scale simulation (DEV FIXTURE)",
+      "repo": "open-algorithm-agents",
+      "category": "governance_and_launch",
+      "status": "simulated",
+      "independent_review_type": "none",
+      "files": [
+        "pipeline/scale_sim.py",
+        "tests/test_founder_absence_scale.py"
+      ],
+      "automated_test": "tests/test_founder_absence_scale.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "DEV FIXTURE \u2014 NOT REAL: synthetic CPU simulation testing queue/suspension behavior across 10k submissions and 30 days without founder intervention."
+    },
+    {
+      "id": "pipeline-verification-network",
+      "name": "Decentralised verification network (5 narrowly scoped roles & asymmetric signing)",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "pipeline/network.py",
+        "tests/test_verification_network.py"
+      ],
+      "automated_test": "tests/test_verification_network.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Defines 5 distinct verification-network roles, data-only publication, independence invariants, and asymmetric-only signing; not yet deployed with real external operators."
     },
     {
       "id": "security-release-rehearsal",
@@ -712,7 +787,7 @@
       ],
       "automated_test": "tests/test_recovery.py (included in 61/61 security suite PASS)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "AI @security verdict: Stage 0 HOLD — AWAITING INDEPENDENT HUMAN SECURITY APPROVAL & FOUNDER APPROVAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
+      "notes": "AI @security verdict: Stage 0 HOLD \u2014 AWAITING INDEPENDENT HUMAN SECURITY APPROVAL & FOUNDER APPROVAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
     },
     {
       "id": "launch-github-pages-deploy",

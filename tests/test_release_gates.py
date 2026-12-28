@@ -217,11 +217,15 @@ class TestSecurityReleaseGates(unittest.TestCase):
         # CLI evaluate-release returns 0 on valid synthetic Stage 0 fixture.
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
-            (p / "decision.json").write_text(json.dumps(fix["decision"]), encoding="utf-8")
-            (p / "pr.json").write_text(json.dumps(fix["github_pr"]), encoding="utf-8")
-            (p / "reviews.json").write_text(json.dumps(fix["github_reviews"]), encoding="utf-8")
-            (p / "test_evidence.json").write_text(json.dumps(fix["test_evidence"]), encoding="utf-8")
-            (p / "artifact_manifest.json").write_text(json.dumps(fix["artifact_manifest"]), encoding="utf-8")
+            def _canon_bytes(obj: object) -> bytes:
+                return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+
+            (p / "decision.json").write_bytes(_canon_bytes(fix["decision"]))
+            (p / "pr.json").write_bytes(_canon_bytes(fix["github_pr"]))
+            (p / "reviews.json").write_bytes(_canon_bytes(fix["github_reviews"]))
+            (p / "test_evidence.json").write_bytes(_canon_bytes(fix["test_evidence"]))
+            (p / "artifact_manifest.json").write_bytes(_canon_bytes(fix["artifact_manifest"]))
+            (p / "artifact_evidence.json").write_bytes(_canon_bytes(fix["artifact_evidence"]))
             (p / "snapshot.json").write_bytes(fix["snapshot_bytes"])
             (p / "dist.tar").write_bytes(fix["artifact_tar_bytes"])
             buf = io.StringIO()
@@ -235,6 +239,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
                         "--reviews", str(p / "reviews.json"),
                         "--test-evidence", str(p / "test_evidence.json"),
                         "--artifact-manifest", str(p / "artifact_manifest.json"),
+                        "--artifact-evidence", str(p / "artifact_evidence.json"),
                         "--snapshot", str(p / "snapshot.json"),
                         "--artifact-tar", str(p / "dist.tar"),
                         "--dispatcher", fix["dispatcher_login"],
