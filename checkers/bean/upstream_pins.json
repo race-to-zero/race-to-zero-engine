@@ -1,23 +1,38 @@
 {
   "schema_version": 1,
   "updated_date": "2026-12-28",
-  "purpose": "Pinned upstream Bean and CuBeans revisions, licenses, Lean version gap, and trust boundary notes for Race to Zero.",
+  "purpose": "Pinned upstream Bean and CuBeans revisions, PyPI packages, licenses, Lean version gap, and trust boundary notes for Race to Zero.",
   "bean": {
     "repository": "Chokyotager/Bean",
     "url": "https://github.com/Chokyotager/Bean",
+    "pypi_package": "bean-lang",
+    "pypi_version": "0.5.3",
+    "pypi_dependencies": [],
     "commit": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
     "commit_date": "2026-12-25",
-    "release_tag": "v0.4.0",
+    "tag": "v0.5.3",
+    "release_tag": "v0.5.3",
     "license": "MIT",
     "verifier_mode": "strict_v1",
+    "allowed_lean_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "cli_binary": "beanc",
+    "cli_entrypoint": "beanc:main",
     "required_lean_toolchain": "leanprover/lean4:v4.36.0",
     "required_lean_version": "4.36.0",
+    "lean_workspace_bundled_in_wheel": false,
+    "verification_report_note": "Bean 0.5.3 METADATA/README still points to docs/VERIFICATION_REPORT.md for strict_v1 machine-checked coverage, adversarial mutation tests, and trusted computing boundary pinned to lean/lean-toolchain (v4.36.0). The PyPI wheel does not bundle the lean/ Lake workspace (BEAN_LEAN_DIR must point to a matching checkout).",
     "role": "Language, compiler, strict_v1 verifier, and autodiff backend (kept as pinned upstream dependency; never silently downgraded)."
   },
   "cubeans": {
     "repository": "Chokyotager/CuBeans",
     "url": "https://github.com/Chokyotager/CuBeans",
+    "pypi_package": "cubeans",
+    "pypi_version": "0.1.0a1",
+    "install_status": "not_installed_cpu_only",
     "commit": "1e50b009b4e177789c77592bb48b115f80156b9e",
     "commit_date": "2026-12-25",
     "license": "MIT",
@@ -41,10 +56,13 @@
   "host_observed": {
     "lean_version": "4.14.0",
     "lean_matches_bean_requirement": false,
-    "beanc_installed": false,
+    "lean_version_mismatch": true,
+    "bean_pypi_version": "0.5.3",
+    "beanc_installed": true,
+    "lean_workspace_present": false,
     "cubeans_installed": false,
     "gpu_execution_used": false,
-    "note": "Observed via local toolchain check on setup host. Adapter probes host availability dynamically at runtime and fails closed on missing binary or version mismatch."
+    "note": "Observed after installing bean-lang==0.5.3 (pure stdlib wheel, zero dependencies) into the local racetozero conda environment. Adapter probes host availability dynamically at runtime and fails closed on missing binary, missing Lean workspace, or Lean version mismatch."
   },
   "verification_boundary": {
     "bean_compilation_proves_correctness": false,
@@ -58,7 +76,7 @@
       "Floating-point numerical assumptions and reduction-order modeling",
       "Host preparation hooks placed outside the proof in .cbean operator capsules"
     ],
-    "lean_version_gap_policy": "Host Lean 4.14.0 does not match Bean v0.4.0 pinned leanprover/lean4:v4.36.0. Strict Bean verification must return status='unavailable' and fail closed."
+    "lean_version_gap_policy": "Host Lean 4.14.0 does not match Bean v0.5.3 pinned leanprover/lean4:v4.36.0 (and the PyPI wheel omits the lean/ Lake workspace). Strict Bean verification must return status='unavailable', verified=false, downgraded=false, and fail closed."
   },
-  "provenance": "Upstream metadata observed via GitHub API on 2026-12-25/2026-12-28. No local clone or global installation performed."
+  "provenance": "Upstream GitHub metadata observed 2026-12-25; PyPI bean-lang==0.5.3 installed and inspected locally 2026-12-28. cubeans==0.1.0a1 left not_installed_cpu_only."
 }

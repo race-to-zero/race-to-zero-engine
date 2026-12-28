@@ -525,10 +525,12 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         }
         lowered = adapter.lower_plan("a01_causal_tile", valid_a01)
         res = adapter.verify_with_bean_strict(lowered)
-        self.assertEqual(res.status, "unavailable")
-        self.assertFalse(res.verified)
         probe = adapter.probe_host_toolchain()
-        self.assertFalse(probe["beanc_available"])
+        # Even when bean-lang==0.5.3 (beanc) IS installed locally, Lean 4.14.0 != v4.36.0
+        # must still fail closed with status="unavailable" and verified=False.
+        if not probe["beanc_available"] or not probe["lean_matches_pin"]:
+            self.assertEqual(res.status, "unavailable")
+            self.assertFalse(res.verified)
         self.assertFalse(probe["lean_matches_pin"])
 
     def test_lean_axiom_checker_rejects_sorry_and_native_decide(self) -> None:
@@ -565,7 +567,7 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
             canonical_plan_sha256="a" * 64,
             proof_receipt_sha256="b" * 64,
             artifact_sha256="c" * 64,
-            compiler_version="bean-0.4.0",
+            compiler_version="bean-0.5.3",
             backend="cuda-ref",
             suite_id=suite.suite_id,
             shape_cases=tuple(c.case_id for c in suite.shape_cases),

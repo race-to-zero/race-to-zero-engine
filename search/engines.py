@@ -642,7 +642,7 @@ def probe_cubeans_availability(
                 "pinned_cubeans_commit": pinned_commit,
                 "observed_commit": observed,
                 "fallback_reason": (
-                    "Pinned CuBeans requires pinned beanc v0.4.0 and Lean 4.36.0; "
+                    "Pinned CuBeans requires pinned beanc 0.5.3 and Lean 4.36.0; "
                     f"host has beanc={toolchain['beanc_available']}, "
                     f"lean={toolchain['lean_version']!r}. Using transparent cpu_local_fallback."
                 ),

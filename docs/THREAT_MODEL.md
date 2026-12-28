@@ -75,8 +75,8 @@
 ### 2.5 Bean Compiler & Toolchain Trust Boundary
 
 Pinned upstream metadata lives in [`checkers/bean/upstream_pins.json`](../checkers/bean/upstream_pins.json):
-- **Bean:** `Chokyotager/Bean` @ `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` (`v0.4.0`, MIT), verifier mode `strict_v1`, binary `beanc`, requiring `leanprover/lean4:v4.36.0`.
-- **CuBeans:** `Chokyotager/CuBeans` @ `1e50b009b4e177789c77592bb48b115f80156b9e` (MIT), optimizer `PT-EMC + MAP-Elites`.
+- **Bean:** `Chokyotager/Bean` @ `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` (`bean-lang==0.5.3` / tag `v0.5.3` on PyPI, MIT, `dependencies = []`; note upstream `VERIFICATION_REPORT.md` header still says `v0.4.0`), verifier mode `strict_v1`, binary `beanc`, requiring `leanprover/lean4:v4.36.0`.
+- **CuBeans:** `Chokyotager/CuBeans` @ `1e50b009b4e177789c77592bb48b115f80156b9e` (`cubeans==0.1.0a1` on PyPI, MIT, not installed in CPU-only local env), optimizer `PT-EMC + MAP-Elites`.
 
 | Trust Gap / Threat | Risk | Concrete Mitigation |
 |---|---|---|

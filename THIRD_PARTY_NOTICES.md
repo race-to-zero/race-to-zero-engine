@@ -20,14 +20,14 @@ Font files are bundled in the sibling repository `race-to-zero/race-to-zero.gith
 
 ## Pinned upstream references (not vendored)
 
-Exact metadata lives in [`checkers/bean/upstream_pins.json`](checkers/bean/upstream_pins.json). Neither upstream repository is cloned, vendored, or installed locally in the current host environment.
+Exact metadata lives in [`checkers/bean/upstream_pins.json`](checkers/bean/upstream_pins.json). Neither upstream repository is vendored in this repository.
 
-| Project | Repository | Pinned Commit | Licence | Role |
+| Project | Repository / PyPI | Pinned Version / Commit | Licence | Role |
 |---|---|---|---|---|
-| **Bean** (`v0.4.0`) | [`Chokyotager/Bean`](https://github.com/Chokyotager/Bean) | `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` | MIT | Upstream language, compiler, `strict_v1` verifier (targets `leanprover/lean4:v4.36.0`), and autodiff backend. Not installed locally; local checkers use pure core Lean `4.14.0`. |
-| **CuBeans** | [`Chokyotager/CuBeans`](https://github.com/Chokyotager/CuBeans) | `1e50b009b4e177789c77592bb48b115f80156b9e` | MIT | Upstream evolutionary schedule/kernel optimiser (`PT-EMC` + `MAP-Elites`), kernel library, and spec catalogue. Not installed locally. |
+| **Bean** (`v0.5.3`) | [`Chokyotager/Bean`](https://github.com/Chokyotager/Bean) · PyPI `bean-lang==0.5.3` | `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` | MIT | Upstream language, compiler (`beanc`, `dependencies = []`), `strict_v1` verifier (targets `leanprover/lean4:v4.36.0`), and autodiff backend. Optional `bean` extra in `pyproject.toml`. Note: upstream `VERIFICATION_REPORT.md` header still reads `v0.4.0`. Local checkers use pure core Lean `4.14.0`. |
+| **CuBeans** | [`Chokyotager/CuBeans`](https://github.com/Chokyotager/CuBeans) · PyPI `cubeans==0.1.0a1` | `1e50b009b4e177789c77592bb48b115f80156b9e` | MIT | Upstream evolutionary schedule/kernel optimiser (`PT-EMC` + `MAP-Elites`), kernel library, and spec catalogue. Not installed locally in this CPU-only environment. |
 
-Note: Lean `4.14.0` is used as a local build tool for pure-core local checkers with zero external Lean package imports. Upstream Bean `v0.4.0` requires Lean `v4.36.0`, so `strict_v1` integration remains closed until those exact versions are pinned, built, and smoke-tested together. Direct `LICENSE` inspection at pinned checkout is still required before importing or redistributing any `Bean` or `CuBeans` files.
+Note: Lean `4.14.0` is used as a local build tool for pure-core local checkers with zero external Lean package imports. Upstream Bean `v0.5.3` (`bean-lang==0.5.3`) requires Lean `v4.36.0`, so `strict_v1` integration fails closed until matching Lean `v4.36.0` is pinned, built, and smoke-tested together. Direct `LICENSE` inspection at pinned checkout is still required before importing or redistributing any `Bean` or `CuBeans` files.
 
 ## Catalogue research references
 

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from checkers.bean import (
     AdapterLimits,
@@ -20,6 +21,10 @@ from checkers.bean import (
     parse_bounded_json,
     validate_raw_upload_name,
     verify_with_bean_strict,
+)
+from checkers.bean.adapter import (
+    render_reviewed_bean_source,
+    typecheck_with_bean_cpu,
 )
 from search import (
     EXPECTED_FIRST_OPTIMAL,
@@ -301,16 +306,24 @@ class TestBeanAdapterAndPins(unittest.TestCase):
     def test_upstream_pins_record_exact_metadata(self) -> None:
         pins = load_upstream_pins()
         self.assertEqual(pins["bean"]["commit"], "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7")
-        self.assertEqual(pins["bean"]["release_tag"], "v0.4.0")
+        self.assertEqual(pins["bean"]["tag"], "v0.5.3")
+        self.assertEqual(pins["bean"]["release_tag"], "v0.5.3")
+        self.assertEqual(pins["bean"]["pypi_package"], "bean-lang")
+        self.assertEqual(pins["bean"]["pypi_version"], "0.5.3")
+        self.assertEqual(pins["bean"]["pypi_dependencies"], [])
         self.assertEqual(pins["bean"]["license"], "MIT")
         self.assertEqual(pins["bean"]["verifier_mode"], "strict_v1")
         self.assertEqual(pins["bean"]["required_lean_toolchain"], "leanprover/lean4:v4.36.0")
         self.assertEqual(pins["cubeans"]["commit"], "1e50b009b4e177789c77592bb48b115f80156b9e")
+        self.assertEqual(pins["cubeans"]["pypi_package"], "cubeans")
+        self.assertEqual(pins["cubeans"]["pypi_version"], "0.1.0a1")
+        self.assertEqual(pins["cubeans"]["install_status"], "not_installed_cpu_only")
         self.assertEqual(pins["cubeans"]["license"], "MIT")
         self.assertEqual(pins["cubeans"]["spec_inventory"]["attention_spec_count"], 18)
         self.assertEqual(pins["cubeans"]["spec_inventory"]["gemm_spec_count"], 8)
         self.assertEqual(pins["host_observed"]["lean_version"], "4.14.0")
         self.assertFalse(pins["host_observed"]["lean_matches_bean_requirement"])
+        self.assertTrue(pins["host_observed"]["lean_version_mismatch"])
         self.assertFalse(pins["verification_boundary"]["bean_compilation_proves_correctness"])
         self.assertFalse(pins["verification_boundary"]["bean_compilation_proves_safety"])
 
@@ -446,16 +459,58 @@ class TestBeanAdapterAndPins(unittest.TestCase):
                 limits=AdapterLimits(m03_max_registers=2),
             )
 
+    def test_cpu_typecheck_on_reviewed_internal_templates(self) -> None:
+        registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        tern_demo = [t for t in registry["tutorials"] if t["id"] == "demo-ternary"][0]
+        m03 = lower_plan(
+            "m03_ternary_dag",
+            {
+                "num_inputs": 32,
+                "ops": tern_demo["example"]["ops"],
+                "out": tern_demo["example"]["out"],
+            },
+        )
+        m01 = lower_plan("m01_gemv_sched", _valid_m01_plan())
+        a01 = lower_plan("a01_causal_tile", _valid_a01_plan())
+
+        self.assertIn("bean r2z_m03_dag", render_reviewed_bean_source(m03) or "")
+        self.assertIn("bean r2z_m01_gemv", render_reviewed_bean_source(m01) or "")
+        self.assertIsNone(render_reviewed_bean_source(a01))
+
+        for lp in (m03, m01, a01):
+            res = typecheck_with_bean_cpu(lp)
+            self.assertFalse(res["is_proof"])
+            self.assertFalse(res["compilation_is_proof"])
+            if res["available"] and lp.template in ("m03_ternary_dag", "m01_gemv_sched"):
+                self.assertTrue(res["passed"], res["reason"])
+                self.assertEqual(res["bean_version"], "0.5.3")
+
     def test_verify_with_bean_strict_fails_closed(self) -> None:
         lowered = lower_plan("a01_causal_tile", _valid_a01_plan())
 
-        # Host probe without beanc installed must fail closed.
+        # Current host probe (works both with bean-lang==0.5.3 installed and on clean checkouts).
         result = verify_with_bean_strict(lowered)
         self.assertEqual(result.status, "unavailable")
         self.assertFalse(result.verified)
         self.assertFalse(result.downgraded)
         self.assertEqual(result.strict_mode, "strict_v1")
         self.assertEqual(result.pinned_lean_version, "4.36.0")
+        as_dict = result.to_dict()
+        self.assertEqual(as_dict["status"], "unavailable")
+        self.assertFalse(as_dict["verified"])
+        self.assertFalse(as_dict["downgraded"])
+        if result.beanc_installed:
+            self.assertEqual(result.bean_version, "0.5.3")
+            if result.observed_lean_version and result.observed_lean_version != "4.36.0":
+                self.assertTrue(result.lean_version_mismatch)
+
+        # Simulated clean checkout with no beanc installed must also fail closed.
+        with mock.patch("checkers.bean.adapter.shutil.which", return_value=None):
+            absent = verify_with_bean_strict(lowered)
+            self.assertEqual(absent.status, "unavailable")
+            self.assertFalse(absent.verified)
+            self.assertFalse(absent.downgraded)
+            self.assertFalse(absent.beanc_installed)
 
         # Fake beanc with mismatched revision fails closed.
         with tempfile.TemporaryDirectory() as tmp:
@@ -468,8 +523,8 @@ class TestBeanAdapterAndPins(unittest.TestCase):
             self.assertFalse(mismatch.downgraded)
             self.assertIn("mismatch", mismatch.reason.lower())
 
-            # Fake beanc reporting v0.4.0 with mismatched Lean 4.14.0 still fails closed.
-            fake_beanc.write_text("#!/bin/sh\necho 'beanc v0.4.0'\n", encoding="utf-8")
+            # Fake beanc reporting 0.5.3 with mismatched Lean 4.14.0 still fails closed.
+            fake_beanc.write_text("#!/bin/sh\necho 'beanc 0.5.3'\n", encoding="utf-8")
             fake_lean = Path(tmp) / "lean"
             fake_lean.write_text("#!/bin/sh\necho 'Lean (version 4.14.0, fake)'\n", encoding="utf-8")
             fake_lean.chmod(fake_lean.stat().st_mode | stat.S_IEXEC)
@@ -479,7 +534,21 @@ class TestBeanAdapterAndPins(unittest.TestCase):
             self.assertEqual(lean_gap.status, "unavailable")
             self.assertFalse(lean_gap.verified)
             self.assertFalse(lean_gap.downgraded)
+            self.assertTrue(lean_gap.beanc_installed)
+            self.assertEqual(lean_gap.bean_version, "0.5.3")
+            self.assertTrue(lean_gap.lean_version_mismatch)
             self.assertIn("4.36.0", lean_gap.reason)
+
+            # Even with fake Lean 4.36.0, missing Bean lean/ Lake workspace still fails closed.
+            fake_lean.write_text("#!/bin/sh\necho 'Lean (version 4.36.0, fake)'\n", encoding="utf-8")
+            with mock.patch.dict("os.environ", {"BEAN_LEAN_DIR": tmp}, clear=False):
+                no_ws = verify_with_bean_strict(
+                    lowered, beanc_path=str(fake_beanc), lean_path=str(fake_lean)
+                )
+                self.assertEqual(no_ws.status, "unavailable")
+                self.assertFalse(no_ws.verified)
+                self.assertFalse(no_ws.downgraded)
+                self.assertFalse(no_ws.lean_workspace_present)
 
 
 if __name__ == "__main__":

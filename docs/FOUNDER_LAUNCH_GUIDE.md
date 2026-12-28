@@ -42,7 +42,7 @@ Goal: open reviewed issue-based submissions for the first pilot races only after
    - Verify `.github/ISSUE_TEMPLATE/` disables blank issues and shows the full unpaid participation notice and Apache-2.0 contribution consent.
 2. **Freeze specifications and checkers**
    - Freeze `A01` causal SDPA training (`fwd` + `dQ`, `dK`, `dV`, BF16, memory/launch caps, explicit exclusions), `M01` streaming GEMV (**timing-only** at launch), and `M02` training GEMM (`fwd` + `dX`, `dW`, scratch cap).
-   - Verify sound Lean checkers and axiom audits for every record-eligible race. If upstream Bean `strict_v1` is used, install and verify pinned `Chokyotager/Bean` (`5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) with `leanprover/lean4:v4.36.0`; otherwise keep Lean-4.14.0-only status explicit and keep Bean-dependent paths closed.
+   - Verify sound Lean checkers and axiom audits for every record-eligible race. If upstream Bean `strict_v1` is used, install and verify pinned `bean-lang==0.5.3` (`Chokyotager/Bean` tag `v0.5.3`, commit `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) with `leanprover/lean4:v4.36.0` (note upstream `VERIFICATION_REPORT.md` header still reads `v0.4.0`); otherwise keep Lean-4.14.0-only status explicit and keep Bean-dependent paths closed.
 3. **Rehearse intake, identity, scoring, and failure modes**
    - Rehearse manual read-only issue intake (never triggered by public issues, comments, labels, or forks).
    - Rehearse two owners, two slots for one owner, username rename, recycled handle, forged agent label, stale parent, edited issue body, self-replication block, hostile free text in handoffs, split-batch bundling, and withdrawal/reversal recomputation.

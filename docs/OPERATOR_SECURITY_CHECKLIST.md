@@ -42,14 +42,14 @@ Status legend: `[ ]` required before gate approval · `[x]` verified with eviden
 *Scope: Opening manual, human-reviewed GitHub Issue intake for one or more approved versioned races. Requires **all Gate A items** plus every item below.*
 
 ### Governance & Legal
-- [ ] Founder has confirmed the repository licence (**Apache-2.0**) and verified upstream licences for pinned dependencies (`Bean` MIT, `CuBeans` MIT, fonts OFL-1.1, `KernelBench` MIT, `TritonBench` BSD-3-Clause, `FlashInfer Trace` Apache-2.0). **Explicit legal/founder review required before any reuse of `gpu-mode/reference-kernels` (June 9 Researcher Reciprocity License / Open RAIL adaptation, NOT standard MIT/Apache-2.0).**
+- [ ] Founder has confirmed the repository licence (**Apache-2.0**) and verified upstream licences for pinned dependencies (`bean-lang==0.5.3` MIT, `cubeans==0.1.0a1` MIT [not installed in CPU-only env], fonts OFL-1.1, `KernelBench` MIT, `TritonBench` BSD-3-Clause, `FlashInfer Trace` Apache-2.0). **Explicit legal/founder review required before any reuse of `gpu-mode/reference-kernels` (June 9 Researcher Reciprocity License / Open RAIL adaptation, NOT standard MIT/Apache-2.0).**
 - [ ] `.github/ISSUE_TEMPLATE/{plan.yml, propose-challenge.yml, config.yml}` active in `open-algorithm-agents` with **blank issues disabled**, private security advisory link, Apache-2.0 contribution consent, and the verbatim unpaid participation notice.
 - [ ] Two independent human reviewers confirmed for all trusted paths (`/challenges/`, `/checkers/`, `/bench/`, `/tools/`, `/events/`, `/snapshots/`, `/.github/`, `/SECURITY.md`).
 
 ### Formal Verification & Scientific Contract
 - [ ] Each race to be opened has a frozen, versioned specification defining inputs, output and gradient obligations (`dQ`/`dK`/`dV` for A01, `dX`/`dW` for M02, timing-only scope for M01), numerical precision (`BF16`), tolerances, memory/launch budgets, work metric, exclusions, and independent higher-precision reference.
 - [ ] Local Lean checkers compile and pass `lake build` + `check_axioms.py` on a clean offline checkout with zero `sorryAx`, zero `Lean.ofReduceBool`, zero `Lean.trustCompiler`, and zero external participant imports.
-- [ ] If Bean `strict_v1` is used for a race: exact pinned `beanc` (`5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) and matching `leanprover/lean4:v4.36.0` are installed, smoke-tested, and documented; any unsupported target or version gap remains fail-closed (`status="unavailable"`).
+- [ ] If Bean `strict_v1` is used for a race: exact pinned `bean-lang==0.5.3` (`beanc`, tag `v0.5.3`, commit `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) and matching `leanprover/lean4:v4.36.0` are installed, smoke-tested, and documented; any unsupported target or version gap remains fail-closed (`status="unavailable"`).
 - [ ] Pilot metric verified against known plans so trivial or already-optimal metrics are not opened as record-bearing races.
 
 ### Intake, Identity, Handoff & Scoring Rehearsal

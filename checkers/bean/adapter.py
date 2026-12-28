@@ -18,8 +18,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import importlib.metadata
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -225,6 +227,32 @@ class BeanStrictResult:
     observed_bean_version: str | None
     observed_lean_version: str | None
     plan_sha256: str
+    bean_version: str | None = None
+    beanc_installed: bool = False
+    lean_version_mismatch: bool = False
+    lean_workspace_present: bool = False
+    typecheck_passed: bool | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "verified": self.verified,
+            "strict_mode": self.strict_mode,
+            "downgraded": self.downgraded,
+            "reason": self.reason,
+            "pinned_bean_commit": self.pinned_bean_commit,
+            "pinned_bean_release": self.pinned_bean_release,
+            "pinned_lean_version": self.pinned_lean_version,
+            "observed_bean_path": self.observed_bean_path,
+            "observed_bean_version": self.observed_bean_version,
+            "observed_lean_version": self.observed_lean_version,
+            "bean_version": self.bean_version,
+            "beanc_installed": self.beanc_installed,
+            "lean_version_mismatch": self.lean_version_mismatch,
+            "lean_workspace_present": self.lean_workspace_present,
+            "typecheck_passed": self.typecheck_passed,
+            "plan_sha256": self.plan_sha256,
+        }
 
 
 def canonical_json_bytes(obj: Any) -> bytes:
@@ -1011,6 +1039,130 @@ def _run_version_probe(binary: str, timeout_seconds: float) -> str | None:
     return output.splitlines()[0] if output else None
 
 
+def _installed_bean_lang_version() -> str | None:
+    try:
+        return importlib.metadata.version("bean-lang")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _check_bean_lean_workspace() -> tuple[bool, str | None]:
+    env_dir = os.environ.get("BEAN_LEAN_DIR")
+    if env_dir:
+        cand = Path(env_dir).expanduser()
+        has_lake = (cand / "lakefile.lean").is_file() or (cand / "lakefile.toml").is_file()
+        return has_lake, str(cand)
+    try:
+        import bean_verify_strict  # type: ignore[import-not-found]
+    except ImportError:
+        return False, None
+    lean_dir = getattr(bean_verify_strict, "LEAN_DIR", None)
+    if lean_dir is None:
+        return False, None
+    cand = Path(lean_dir)
+    has_lake = (cand / "lakefile.lean").is_file() or (cand / "lakefile.toml").is_file()
+    return has_lake, str(cand)
+
+
+def render_reviewed_bean_source(lowered_plan: LoweredPlan) -> str | None:
+    """Render minimal reviewed .bean source from validated canonical integers only.
+
+    Never interpolates participant strings. Returns None for templates whose full
+    forward+backward Bean 0.5.3 source representation is not yet reviewed.
+    Compilation or typechecking of the returned source is NEVER a proof.
+    """
+    if not isinstance(lowered_plan, LoweredPlan):
+        raise AdapterRejectionError("render_reviewed_bean_source requires a LoweredPlan")
+    ir = lowered_plan.canonical_ir
+
+    if lowered_plan.template == "m03_ternary_dag":
+        num_inputs = int(ir["num_inputs"])
+        ops = ir["ops"]
+        out = ir["out"]
+        lines = [
+            f"bean r2z_m03_dag(x: i32[B, {num_inputs}]) -> (y: i32[B, {len(out)}]) {{",
+            "  par p in 0..B {",
+        ]
+        for idx in range(num_inputs):
+            lines.append(f"    let w{idx} = x[p, {idx}]")
+        for step, entry in enumerate(ops):
+            op_name, lhs, rhs = entry[0], int(entry[1]), int(entry[2])
+            if op_name not in ("add", "sub"):
+                raise AdapterRejectionError(f"Unsupported op in canonical IR: {op_name!r}")
+            sym = "+" if op_name == "add" else "-"
+            lines.append(f"    let w{num_inputs + step} = w{lhs} {sym} w{rhs}")
+        for out_idx, wire in enumerate(out):
+            lines.append(f"    y[p, {out_idx}] := w{int(wire)}")
+        lines.extend(["  }", "}"])
+        return "\n".join(lines) + "\n"
+
+    if lowered_plan.template == "m01_gemv_sched":
+        # Semantics-only projection (schedule metadata sits outside Bean math semantics).
+        return (
+            "bean r2z_m01_gemv(W: bf16[M, K], x: bf16[1, K]) -> (y: bf16[M]) {\n"
+            "  par row in 0..M {\n"
+            "    let acc = contract(W[row, :], x[0, :]^T)\n"
+            "    y[row] := acc\n"
+            "  }\n"
+            "}\n"
+        )
+
+    return None
+
+
+def typecheck_with_bean_cpu(lowered_plan: LoweredPlan) -> dict[str, Any]:
+    """Run CPU-only bean_ast + bean_typecheck on internally rendered template source.
+
+    Does NOT invoke GPU backends, does NOT touch participant source files, and
+    NEVER establishes formal correctness or a race record.
+    """
+    source = render_reviewed_bean_source(lowered_plan)
+    if source is None:
+        return {
+            "available": _installed_bean_lang_version() is not None,
+            "passed": None,
+            "bean_version": _installed_bean_lang_version(),
+            "reason": f"No reviewed CPU typecheck emitter for template {lowered_plan.template!r}",
+            "is_proof": False,
+            "compilation_is_proof": False,
+        }
+    try:
+        import bean_ast  # type: ignore[import-not-found]
+        import bean_typecheck  # type: ignore[import-not-found]
+    except ImportError:
+        return {
+            "available": False,
+            "passed": None,
+            "bean_version": None,
+            "reason": "bean-lang Python modules not installed",
+            "is_proof": False,
+            "compilation_is_proof": False,
+        }
+
+    try:
+        program = bean_ast.parse_bean_source(source)
+        bean_typecheck.typecheck_program(program)
+    except Exception as exc:  # pragma: no cover - defensive boundary around upstream parser
+        return {
+            "available": True,
+            "passed": False,
+            "bean_version": _installed_bean_lang_version(),
+            "reason": f"Bean CPU parse/typecheck failed: {type(exc).__name__}: {exc}",
+            "is_proof": False,
+            "compilation_is_proof": False,
+        }
+
+    return {
+        "available": True,
+        "passed": True,
+        "bean_version": _installed_bean_lang_version(),
+        "program_name": program.name,
+        "reason": "CPU parse+typecheck passed on internal template source (NOT a proof)",
+        "is_proof": False,
+        "compilation_is_proof": False,
+    }
+
+
 def probe_host_toolchain(
     *,
     beanc_path: str | None = None,
@@ -1018,10 +1170,11 @@ def probe_host_toolchain(
     pins_path: Path | None = None,
     timeout_seconds: float = 5.0,
 ) -> dict[str, Any]:
-    """Probe local host availability of beanc and Lean against pinned revisions."""
+    """Probe local host availability of bean-lang, beanc, Lean, and Bean Lean workspace."""
     pins = load_upstream_pins(pins_path)
     bean_pin = pins["bean"]
     pinned_lean = str(bean_pin["required_lean_version"])
+    pypi_version = _installed_bean_lang_version()
 
     resolved_beanc = beanc_path if beanc_path is not None else shutil.which("beanc")
     if resolved_beanc is not None and not Path(resolved_beanc).is_file():
@@ -1037,10 +1190,18 @@ def probe_host_toolchain(
     lean_match = _LEAN_VERSION_REGEX.search(lean_raw or "") or _SEMVER_REGEX.search(lean_raw or "")
     observed_lean_version = lean_match.group(1) if lean_match else None
 
+    beanc_semver_match = _SEMVER_REGEX.search(beanc_version or "")
+    parsed_beanc_semver = beanc_semver_match.group(1) if beanc_semver_match else None
+    effective_bean_version = parsed_beanc_semver if beanc_path is not None else (pypi_version or parsed_beanc_semver)
+    lean_workspace_present, lean_workspace_dir = _check_bean_lean_workspace()
+
     return {
         "pinned_bean_commit": bean_pin["commit"],
         "pinned_bean_release": bean_pin["release_tag"],
+        "pinned_bean_pypi_version": bean_pin.get("pypi_version", bean_pin["release_tag"].lstrip("v")),
         "pinned_lean_version": pinned_lean,
+        "bean_pypi_version": pypi_version,
+        "bean_version": effective_bean_version,
         "beanc_path": resolved_beanc,
         "beanc_version": beanc_version,
         "beanc_available": resolved_beanc is not None and beanc_version is not None,
@@ -1048,6 +1209,9 @@ def probe_host_toolchain(
         "lean_version": observed_lean_version,
         "lean_version_raw": lean_raw,
         "lean_matches_pin": observed_lean_version == pinned_lean,
+        "lean_version_mismatch": observed_lean_version is not None and observed_lean_version != pinned_lean,
+        "lean_workspace_present": lean_workspace_present,
+        "lean_workspace_dir": lean_workspace_dir,
     }
 
 
@@ -1059,12 +1223,13 @@ def verify_with_bean_strict(
     pins_path: Path | None = None,
     timeout_seconds: float = 30.0,
 ) -> BeanStrictResult:
-    """Attempt strict_v1 verification against pinned upstream beanc.
+    """Attempt strict_v1 verification against pinned upstream bean-lang / beanc.
 
-    Always fails closed with status="unavailable" when beanc is missing, does not
-    match the pinned revision, Lean does not match v4.36.0, or the reviewed
-    template serializer has not been enabled. Never downgrades to non-strict
-    compilation and never fakes verification success.
+    Always fails closed with status="unavailable", verified=False, downgraded=False
+    when beanc is missing, does not match the pinned revision, Lean does not match
+    v4.36.0, the Bean Lean Lake workspace is absent, or the reviewed full-contract
+    serializer/sandbox is not enabled. Never downgrades to non-strict compilation
+    and never treats compilation or typechecking as proof.
     """
     if not isinstance(lowered_plan, LoweredPlan):
         raise AdapterRejectionError("verify_with_bean_strict requires a LoweredPlan")
@@ -1079,6 +1244,13 @@ def verify_with_bean_strict(
     pinned_release = str(probe["pinned_bean_release"])
     pinned_lean = str(probe["pinned_lean_version"])
     strict_mode = str(load_upstream_pins(pins_path)["bean"]["verifier_mode"])
+    beanc_installed = bool(probe["beanc_available"])
+    lean_mismatch = bool(probe["lean_version_mismatch"])
+    lean_workspace_present = bool(probe["lean_workspace_present"])
+    bean_version = probe["bean_version"]
+
+    typecheck_info = typecheck_with_bean_cpu(lowered_plan) if beanc_installed and beanc_path is None else None
+    typecheck_passed = typecheck_info["passed"] if typecheck_info is not None else None
 
     def _unavailable(reason: str) -> BeanStrictResult:
         return BeanStrictResult(
@@ -1094,9 +1266,14 @@ def verify_with_bean_strict(
             observed_bean_version=probe["beanc_version"],
             observed_lean_version=probe["lean_version"],
             plan_sha256=lowered_plan.canonical_ir_sha256,
+            bean_version=bean_version,
+            beanc_installed=beanc_installed,
+            lean_version_mismatch=lean_mismatch,
+            lean_workspace_present=lean_workspace_present,
+            typecheck_passed=typecheck_passed,
         )
 
-    if not probe["beanc_available"]:
+    if not beanc_installed:
         return _unavailable(
             f"Pinned beanc ({pinned_release}, commit {pinned_commit[:12]}) is not installed on host"
         )
@@ -1119,9 +1296,15 @@ def verify_with_bean_strict(
             f"expected pinned {pinned_lean} (leanprover/lean4:v{pinned_lean})"
         )
 
-    # Even if binaries match version strings, do not execute unreviewed generated .bean
-    # code until a reviewed v0.4.0 codegen serializer and offline sandbox are approved.
+    if not lean_workspace_present:
+        return _unavailable(
+            f"Bean {pinned_release} Lean Lake workspace not found "
+            "(PyPI wheel omits lean/; set BEAN_LEAN_DIR to pinned checkout)"
+        )
+
+    # Even if binaries and Lean workspace match, do not claim strict verification until
+    # the reviewed full-contract serializer and isolated offline sandbox are approved.
     return _unavailable(
-        "Reviewed v0.4.0 beanc --verify-strict serializer and isolated sandbox are not yet "
+        f"Reviewed {pinned_release} beanc --verify-strict serializer and isolated sandbox are not yet "
         "enabled in this repository; refusing to downgrade or emit an unverified pass"
     )

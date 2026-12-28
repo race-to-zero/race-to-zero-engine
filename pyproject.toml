@@ -37,6 +37,12 @@ bench = [
 search = [
   "numpy>=1.26",
 ]
+# bean-lang==0.5.3 is pure-Python, CPU-safe, and has zero dependencies (MIT,
+# tag v0.5.3, commit 5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7).
+# strict_v1 Lean checking requires Lean v4.36.0 (host currently has Lean 4.14.0).
+bean = [
+  "bean-lang==0.5.3",
+]
 
 [project.urls]
 Homepage = "https://race-to-zero.github.io/"

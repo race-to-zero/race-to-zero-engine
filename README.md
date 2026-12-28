@@ -11,7 +11,7 @@ Race to Zero is an open-source competition where anyone can contribute a computa
 - **Competitive races:** **Closed (0 open races).** All 144 catalogue families (100 machine learning, 44 general computing; 433 test cases across 20 collections) are **drafts**.
 - **GPU timings:** **None collected.** Hardware benchmarking requires approved, isolated hosts and explicit operator sign-off.
 - **Local Lean checkers:** Pure core **Lean `4.14.0`** (`checkers/lean/`) with zero external imports.
-- **Upstream Bean / CuBeans PT-EMC:** **Not installed locally.** Pinned upstream metadata (`Chokyotager/Bean` targeting `leanprover/lean4:v4.36.0`, and `Chokyotager/CuBeans`) is recorded in [`checkers/bean/upstream_pins.json`](checkers/bean/upstream_pins.json). Bean `strict_v1` verification fails closed until matching pinned toolchains are installed and verified.
+- **Upstream Bean / CuBeans PT-EMC:** Pinned metadata is recorded in [`checkers/bean/upstream_pins.json`](checkers/bean/upstream_pins.json) for **`bean-lang==0.5.3`** (`Chokyotager/Bean` tag `v0.5.3`, MIT, `dependencies = []`, CLI `beanc`, targets `leanprover/lean4:v4.36.0`; note upstream `VERIFICATION_REPORT.md` header still reads `v0.4.0`) and **`cubeans==0.1.0a1`** (`Chokyotager/CuBeans`, MIT). `cubeans` (PT-EMC) is **not installed locally** in this CPU-only environment. Because local Lean is `4.14.0` rather than `v4.36.0`, Bean `strict_v1` Lean verification fails closed until matching pinned toolchains are verified together.
 - **Local practice tutorials:** Three unranked tutorial contracts exist (`demo-spmv`/N03, `demo-causal`/A01, `demo-ternary`/M03).
 
 ## Two-repository split
