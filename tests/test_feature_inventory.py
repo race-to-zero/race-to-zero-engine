@@ -104,17 +104,26 @@ class TestFeatureInventory(unittest.TestCase):
     def test_all_referenced_files_exist_on_disk(self) -> None:
         for item in self.doc["features"]:
             repo = item["repo"]
-            for rel in item["files"]:
-                if repo == "open-algorithm-agents":
+            if repo == "open-algorithm-agents":
+                for rel in item["files"]:
                     target = REPO_ROOT / rel
                     self.assertTrue(target.exists(), f"{item['id']}: missing {target}")
-                elif repo == "race-to-zero.github.io" and SITE_ROOT.is_dir():
+            elif repo == "race-to-zero.github.io" and SITE_ROOT.is_dir():
+                for rel in item["files"]:
                     target = SITE_ROOT / rel
                     self.assertTrue(target.exists(), f"{item['id']}: missing {target}")
-                elif repo == "both":
-                    in_eng = (REPO_ROOT / rel).exists()
-                    in_site = SITE_ROOT.is_dir() and (SITE_ROOT / rel).exists()
-                    self.assertTrue(in_eng or in_site, f"{item['id']}: missing {rel} in both repos")
+            elif repo == "both":
+                if SITE_ROOT.is_dir():
+                    for rel in item["files"]:
+                        in_eng = (REPO_ROOT / rel).exists()
+                        in_site = (SITE_ROOT / rel).exists()
+                        self.assertTrue(in_eng or in_site, f"{item['id']}: missing {rel} in both repos")
+                else:
+                    # Standalone CI checks out only open-algorithm-agents; site-only paths cannot exist here.
+                    self.assertTrue(
+                        any((REPO_ROOT / rel).exists() for rel in item["files"]),
+                        f"{item['id']}: no referenced file exists in {REPO_ROOT}",
+                    )
 
     def test_key_honesty_classifications(self) -> None:
         by_id = {f["id"]: f for f in self.doc["features"]}
