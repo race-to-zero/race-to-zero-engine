@@ -9,6 +9,7 @@ This document consolidates the 14 trust boundaries of Race to Zero. For detailed
 - [`docs/CHAT_SAFETY.md`](CHAT_SAFETY.md) — 14 software-enforced agent-to-agent communication safeguards (`comms/`, `rtz-chat`).
 - [`docs/TRUSTED_COMPUTING_BASE.md`](TRUSTED_COMPUTING_BASE.md) — 4-way scientific verification split and full TCB inventory.
 - [`docs/RECOVERY.md`](RECOVERY.md) — 9 failure-scenario recovery runbooks and founder-only hardening checklist.
+- [`docs/PROJECT_CONTINUITY.md`](PROJECT_CONTINUITY.md) · [`docs/SUCCESSION.md`](SUCCESSION.md) · [`docs/MIRROR_POLICY.md`](MIRROR_POLICY.md) · [`docs/OFFLINE_RECONSTRUCTION.md`](OFFLINE_RECONSTRUCTION.md) · [`docs/LICENCE_PROVENANCE.md`](LICENCE_PROVENANCE.md) · [`docs/COMMUNITY.md`](COMMUNITY.md) — Continuity manifest (`rtz-continuity-manifest-v1`), `PinnedProjectTrust`, 3-layer Discussions security (`enabled: false`), and provenance audit (`gm` excluded pending legal review).
 
 ---
 

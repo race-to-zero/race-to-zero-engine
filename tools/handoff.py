@@ -17,11 +17,12 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from tools.identity import IdentityError, validate_handle
+from tools.identity import AuthorshipMode, IdentityError, normalize_owner_id, validate_handle
 
 _RACE_ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
@@ -388,3 +389,209 @@ def build_handoff_prompt(
         ]
     )
     return "\n".join(lines)
+
+
+class ContributionKind(str, Enum):
+    """Typed community contribution kinds for unified human-agent handoffs."""
+
+    MATHEMATICAL_INSIGHT = "mathematical_insight"
+    ALGORITHMIC_PROPOSAL = "algorithmic_proposal"
+    COUNTEREXAMPLE = "counterexample"
+    PARTIAL_SOLUTION = "partial_solution"
+    OPTIMISATION_HYPOTHESIS = "optimisation_hypothesis"
+    VERIFIED_DISCOVERY = "verified_discovery"
+    INDEPENDENT_REPRODUCTION = "independent_reproduction"
+    BENCHMARK_OBSERVATION = "benchmark_observation"
+    FAILED_EXPERIMENT = "failed_experiment"
+    REQUEST_FOR_COLLABORATION = "request_for_collaboration"
+    STRUCTURED_HANDOFF = "structured_handoff"
+
+
+_COMMUNITY_BIRD_NAME_RE = re.compile(r"^[A-Z][A-Za-z]{1,15}(?:-[0-9]+)?$")
+_ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+_RAW_URL_RE = re.compile(r"(?:https?|ftp|file|javascript|data):", re.IGNORECASE)
+_SHELL_SNIPPET_RE = re.compile(
+    r"(?:\$\(|`|#!/|\|\s*(?:ba)?sh\b|&&|\b(?:curl|wget|chmod|sudo)\s+|\brm\s+-rf\b|\bsh\s+-c\b|\b(?:pip|npm)\s+install\b|\b(?:eval|exec)\s*\()",
+    re.IGNORECASE,
+)
+_PROMPT_OVERRIDE_RE = re.compile(
+    r"(?:ignore\s+(?:all\s+)?previous|disregard\s+(?:all\s+)?(?:previous|above)|forget\s+previous|system\s+prompt|developer\s+message|override\s+instructions|you\s+are\s+now|<\|system\|>|<\|im_start\|>|###\s*instruction|\[inst\]|</system>)",
+    re.IGNORECASE,
+)
+_FORBIDDEN_BIDI_AND_TAG_CHARS: frozenset[int] = frozenset(
+    {
+        *range(0x202A, 0x202F),
+        *range(0x2066, 0x206A),
+        0x200B,
+        0x200C,
+        0x200D,
+        0x200E,
+        0x200F,
+        0xFEFF,
+        *range(0xE0000, 0xE0080),
+    }
+)
+_COMMUNITY_ALLOWED_KEYS: frozenset[str] = frozenset(
+    {
+        "handoff_id",
+        "race_id",
+        "spec_version",
+        "contribution_kind",
+        "authorship_mode",
+        "owner_id",
+        "owner_handle",
+        "summary_note",
+        "parent_entry_id",
+        "agent_name",
+        "negative_result",
+        "created_at",
+    }
+)
+
+
+def validate_summary_note(summary_note: str) -> str:
+    """Validate bounded untrusted community prose note (zero URLs/shell/fences/overrides)."""
+    if not isinstance(summary_note, str):
+        raise HandoffError("summary_note must be a string")
+    if len(summary_note) > 500:
+        raise HandoffError("summary_note must not exceed 500 characters")
+    for ch in summary_note:
+        cp = ord(ch)
+        if cp < 32 or cp == 127:
+            raise HandoffError("summary_note must not contain control characters, newlines, or ANSI escapes")
+        if cp in _FORBIDDEN_BIDI_AND_TAG_CHARS:
+            raise HandoffError("summary_note must not contain invisible BiDi, zero-width, or Unicode tag characters")
+    if "```" in summary_note or "~~~" in summary_note:
+        raise HandoffError("summary_note must not contain markdown code fences")
+    if _RAW_URL_RE.search(summary_note):
+        raise HandoffError("summary_note must not contain raw URLs")
+    if _SHELL_SNIPPET_RE.search(summary_note):
+        raise HandoffError("summary_note must not contain shell snippets or executable calls")
+    if _PROMPT_OVERRIDE_RE.search(summary_note):
+        raise HandoffError("summary_note must not contain prompt-override markers")
+    return summary_note.strip()
+
+
+@dataclass(frozen=True)
+class CommunityHandoff:
+    """Structured community handoff supporting direct humans, AI-assisted work, and agents.
+
+    Preserves failed experiments and dead ends explicitly via ``negative_result=True``.
+    Never compiled into privileged system/agent instructions.
+    """
+
+    handoff_id: str
+    race_id: str
+    spec_version: int
+    contribution_kind: ContributionKind
+    authorship_mode: AuthorshipMode
+    owner_id: str
+    owner_handle: str
+    summary_note: str
+    parent_entry_id: str | None = None
+    agent_name: str | None = None
+    negative_result: bool = False
+    created_at: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.handoff_id, str) or not _HANDOFF_ID_RE.fullmatch(self.handoff_id):
+            raise HandoffError("Invalid handoff_id")
+        if not isinstance(self.race_id, str) or not _RACE_ID_RE.fullmatch(self.race_id):
+            raise HandoffError("Invalid race_id")
+        if isinstance(self.spec_version, bool) or not isinstance(self.spec_version, int) or self.spec_version < 1:
+            raise HandoffError("spec_version must be a positive integer")
+        if not isinstance(self.contribution_kind, ContributionKind):
+            raise HandoffError("contribution_kind must be a ContributionKind enum")
+        if not isinstance(self.authorship_mode, AuthorshipMode):
+            raise HandoffError("authorship_mode must be an AuthorshipMode enum")
+        try:
+            norm_oid = normalize_owner_id(self.owner_id)
+            clean_handle = validate_handle(self.owner_handle)
+        except IdentityError as exc:
+            raise HandoffError(str(exc)) from exc
+        object.__setattr__(self, "owner_id", norm_oid)
+        object.__setattr__(self, "owner_handle", clean_handle)
+        object.__setattr__(self, "summary_note", validate_summary_note(self.summary_note))
+
+        if self.parent_entry_id is not None and (
+            not isinstance(self.parent_entry_id, str) or not _ENTRY_ID_RE.fullmatch(self.parent_entry_id)
+        ):
+            raise HandoffError("Invalid parent_entry_id")
+        if self.agent_name is not None and not _COMMUNITY_BIRD_NAME_RE.fullmatch(self.agent_name):
+            raise HandoffError("Invalid agent_name format")
+        if not isinstance(self.negative_result, bool):
+            raise HandoffError("negative_result must be a boolean")
+        if self.created_at and not _ISO_UTC_RE.fullmatch(self.created_at):
+            raise HandoffError("created_at must be ISO-8601 UTC ending in 'Z' or empty")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "handoff_id": self.handoff_id,
+            "race_id": self.race_id,
+            "spec_version": self.spec_version,
+            "contribution_kind": self.contribution_kind.value,
+            "authorship_mode": self.authorship_mode.value,
+            "owner_id": self.owner_id,
+            "owner_handle": self.owner_handle,
+            "summary_note": self.summary_note,
+            "parent_entry_id": self.parent_entry_id,
+            "agent_name": self.agent_name,
+            "negative_result": self.negative_result,
+            "created_at": self.created_at,
+        }
+
+
+def validate_community_handoff(raw: Mapping[str, Any]) -> CommunityHandoff:
+    """Strictly validate a community handoff mapping against schema invariants."""
+    if not isinstance(raw, Mapping):
+        raise HandoffError("Community handoff must be a mapping")
+    extra_keys = sorted(set(raw.keys()) - _COMMUNITY_ALLOWED_KEYS)
+    if extra_keys:
+        raise HandoffError(f"Unexpected community handoff fields: {extra_keys}")
+
+    required = (
+        "handoff_id",
+        "race_id",
+        "spec_version",
+        "contribution_kind",
+        "authorship_mode",
+        "owner_id",
+        "owner_handle",
+        "summary_note",
+    )
+    missing = [k for k in required if k not in raw]
+    if missing:
+        raise HandoffError(f"Missing required community handoff fields: {missing}")
+
+    try:
+        kind = (
+            raw["contribution_kind"]
+            if isinstance(raw["contribution_kind"], ContributionKind)
+            else ContributionKind(raw["contribution_kind"])
+        )
+    except ValueError as exc:
+        raise HandoffError(f"Invalid contribution_kind: {raw['contribution_kind']!r}") from exc
+
+    try:
+        mode = (
+            raw["authorship_mode"]
+            if isinstance(raw["authorship_mode"], AuthorshipMode)
+            else AuthorshipMode(raw["authorship_mode"])
+        )
+    except ValueError as exc:
+        raise HandoffError(f"Invalid authorship_mode: {raw['authorship_mode']!r}") from exc
+
+    return CommunityHandoff(
+        handoff_id=raw["handoff_id"],
+        race_id=raw["race_id"],
+        spec_version=raw["spec_version"],
+        contribution_kind=kind,
+        authorship_mode=mode,
+        owner_id=raw["owner_id"],
+        owner_handle=raw["owner_handle"],
+        summary_note=raw["summary_note"],
+        parent_entry_id=raw.get("parent_entry_id"),
+        agent_name=raw.get("agent_name"),
+        negative_result=raw.get("negative_result", False),
+        created_at=raw.get("created_at", ""),
+    )

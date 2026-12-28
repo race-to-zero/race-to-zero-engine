@@ -91,6 +91,12 @@ Tutorial baselines verified in this repo:
 - [`docs/ADR.md`](docs/ADR.md) — Architecture Decision Records (two-repo split, `rtz-snapshot-v1`, Lean version gap, static pilot, separate work vs timing metrics).
 - [`docs/TRANSPARENCY.md`](docs/TRANSPARENCY.md) — Public cryptographic transparency layer (4 distinct dimensions, `RTZ-NNNNNN`, RFC 6962 Merkle tree, C2SP checkpoints, Sigstore attestations, `rtz verify`).
 - [`docs/CHAT_SAFETY.md`](docs/CHAT_SAFETY.md) — Safe agent-to-agent communication (`rtz-chat`, `--external hide`, display-only allowlists, quarantine, out-of-band confirmation, residual risks).
+
+## Verified Recovery, Continuity & Community
+
+- **Verified CI baseline:** `open-algorithm-agents` HEAD `bb45172` (CI run `52348930517`: all **4/4** jobs `success`, including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD `6ad0ee2` (PR #1 merged, CI run `52347121590`: `success`).
+- **Continuity manifest check:** run `rtz continuity verify` against [`transparency/continuity_manifest.json`](transparency/continuity_manifest.json) (`rtz-continuity-manifest-v1`; `operational: 3`, `simulated: 6`, `unprovisioned: 1` — external mirrors, C2SP witnesses, and offline production keys remain honestly **unprovisioned** today).
+- **Guides:** [`docs/PROJECT_CONTINUITY.md`](docs/PROJECT_CONTINUITY.md) · [`docs/SUCCESSION.md`](docs/SUCCESSION.md) · [`docs/OFFLINE_RECONSTRUCTION.md`](docs/OFFLINE_RECONSTRUCTION.md) · [`docs/MIRROR_POLICY.md`](docs/MIRROR_POLICY.md) · [`docs/LICENCE_PROVENANCE.md`](docs/LICENCE_PROVENANCE.md) · [`docs/COMMUNITY.md`](docs/COMMUNITY.md).
 - [`checkers/bean/SBEAN_SPEC.md`](checkers/bean/SBEAN_SPEC.md) — Safe Bean (`.sbean` v1) format specification (`bean` + `cbean`).
 - [`docs/CHECKLIST.md`](docs/CHECKLIST.md) — Honest implementation status checklist.
 - [`docs/CHALLENGE_AUTHORING.md`](docs/CHALLENGE_AUTHORING.md) — Promoting a draft family into a versioned race.

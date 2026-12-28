@@ -143,6 +143,80 @@ class ValidationError(ValueError):
     """Raised when candidate JSON violates strict structural or safety bounds."""
 
 
+class HistoricalToolchainError(ValueError):
+    """Raised when a certificate toolchain is unknown or mismatches the active toolchain."""
+
+
+_TOOLCHAIN_REGISTRY_PATH = _LEAN_DIR / "toolchain_registry.json"
+
+
+def load_toolchain_registry(registry_path: pathlib.Path | None = None) -> dict[str, Any]:
+    """Load the immutable Lean toolchain continuity registry."""
+    path = pathlib.Path(registry_path) if registry_path is not None else _TOOLCHAIN_REGISTRY_PATH
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema_version") != "rtz-lean-toolchain-registry-v1":
+        raise HistoricalToolchainError(f"Invalid toolchain registry schema at {path}.")
+    return data
+
+
+def resolve_historical_toolchain(
+    certificate_toolchain: str,
+    *,
+    active_toolchain: str | None = None,
+    registry_path: pathlib.Path | None = None,
+    allow_silent_migration: bool = False,
+) -> dict[str, Any]:
+    """Resolve the exact pinned Lean toolchain required to replay a historical certificate.
+
+    Refuses unknown toolchains and unconditionally forbids silent migration or
+    reinterpretation across Lean versions (e.g., `v4.14.0` vs `v4.36.0`).
+    """
+    if allow_silent_migration:
+        raise HistoricalToolchainError(
+            "Silent migration between Lean toolchains is unconditionally forbidden; "
+            "replay historical certificates with their exact pinned toolchain."
+        )
+    if type(certificate_toolchain) is not str or not certificate_toolchain.strip():
+        raise HistoricalToolchainError("certificate_toolchain must be a non-empty string.")
+    cert_tc = certificate_toolchain.strip()
+
+    registry = load_toolchain_registry(registry_path)
+    eff_active = (
+        str(active_toolchain).strip()
+        if active_toolchain is not None
+        else str(registry.get("active_toolchain", "")).strip()
+    )
+
+    matched: dict[str, Any] | None = None
+    for epoch in registry.get("epochs", []):
+        if isinstance(epoch, dict) and epoch.get("toolchain") == cert_tc:
+            matched = epoch
+            break
+
+    if matched is None:
+        raise HistoricalToolchainError(
+            f"Unknown historical Lean toolchain {cert_tc!r}; failing closed."
+        )
+    if eff_active and eff_active != cert_tc:
+        raise HistoricalToolchainError(
+            f"Toolchain mismatch: certificate requires exact toolchain {cert_tc!r} "
+            f"(epoch={matched.get('epoch_id')}), but active toolchain is {eff_active!r}. "
+            "Silent migration is forbidden (requires_exact_toolchain=True)."
+        )
+
+    return {
+        "toolchain": cert_tc,
+        "epoch_id": matched.get("epoch_id"),
+        "lean_version": matched.get("lean_version"),
+        "tarball_url": matched.get("tarball_url"),
+        "tarball_sha256": matched.get("tarball_sha256"),
+        "silent_migration_allowed": False,
+        "requires_exact_toolchain": True,
+        "active_toolchain": eff_active,
+        "matched_active": eff_active == cert_tc,
+    }
+
+
 def _load_check_axioms():
     spec = importlib.util.spec_from_file_location("rtz_check_axioms", _CHECK_AXIOMS_PATH)
     if spec is None or spec.loader is None:

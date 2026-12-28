@@ -1,0 +1,197 @@
+{
+  "schema_version": "rtz-offline-dependency-manifest-v1",
+  "generated_date": "2026-12-28",
+  "verification_policy": "fail_closed_on_missing_or_mismatched_digest",
+  "offline_reproducibility_claim": "tested_partial_lean_4_14_0_and_stdlib_only_no_indefinite_claim",
+  "mirrors": [],
+  "mirror_status_note": "planned_unprovisioned_outside_founder_namespace \u2014 no external immutable artifact mirror is provisioned yet.",
+  "toolchains": [
+    {
+      "name": "lean",
+      "version": "4.14.0",
+      "licence": "Apache-2.0",
+      "install_status": "installed_and_ci_tarball_pinned",
+      "mirror_status": "unprovisioned",
+      "artifact_url": "https://github.com/leanprover/lean4/releases/download/v4.14.0/lean-4.14.0-linux.tar.zst",
+      "archive_or_wheel_sha256": "320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a",
+      "commit_sha": null,
+      "dependencies": [],
+      "notes": "Official lean-4.14.0-linux.tar.zst SHA-256 verified live (cold lake build + check_axioms.py 62 theorems passed without elan). External mirror unprovisioned."
+    },
+    {
+      "name": "bean-lang",
+      "version": "0.5.3",
+      "licence": "MIT",
+      "install_status": "optional_installed_in_conda_racetozero",
+      "mirror_status": "unprovisioned",
+      "artifact_url": "https://github.com/Chokyotager/Bean",
+      "archive_or_wheel_sha256": null,
+      "commit_sha": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
+      "dependencies": [],
+      "notes": "Pure-Python zero-dependency wheel (requires Lean v4.36.0 for strict_v1; wheel omits lean/ Lake workspace). wheel_sha256 is null unless cached locally on disk."
+    },
+    {
+      "name": "cubeans",
+      "version": "0.1.0a1",
+      "licence": "MIT",
+      "install_status": "not_installed_cpu_only",
+      "mirror_status": "unprovisioned",
+      "artifact_url": "https://github.com/Chokyotager/CuBeans",
+      "archive_or_wheel_sha256": null,
+      "commit_sha": "1e50b009b4e177789c77592bb48b115f80156b9e",
+      "dependencies": [],
+      "notes": "Reported MIT in upstream_pins.json (direct LICENSE inspection still required at pinned checkout); not_installed_cpu_only."
+    }
+  ],
+  "local_artifacts": [
+    {
+      "path": "checkers/lean/lean-toolchain",
+      "sha256": "6faf6530819a0bc6d6092a2d9b974ea8e8adfec955d0e51e02e1f82734264d14",
+      "bytes": 25,
+      "role": "Pinned Lean 4.14.0 toolchain selector",
+      "required": true
+    },
+    {
+      "path": "checkers/lean/lake-manifest.json",
+      "sha256": "ab45a2f3c8d2ba69ee10f9d5752a44db2a8e5f72e5c7f79e8180a7f744a7c134",
+      "bytes": 122,
+      "role": "Lean Lake manifest (zero external packages)",
+      "required": true
+    },
+    {
+      "path": "checkers/lean/check_axioms.py",
+      "sha256": "dc8f68809f1db6999f0c9901002450874bf41ae5b7e90bfc986b38598e470dac",
+      "bytes": 10848,
+      "role": "Independent Lean theorem & axiom checker",
+      "required": true
+    },
+    {
+      "path": "checkers/bean/upstream_pins.json",
+      "sha256": "c1facfa18a38fca0840679777c2fb4d596e59f6886cc0b8c79fbaf5ee4b8b0c9",
+      "bytes": 6234,
+      "role": "Pinned Bean/CuBeans upstream metadata",
+      "required": true
+    },
+    {
+      "path": "checkers/bean/sbean.py",
+      "sha256": "273884da14277b5eb4cfe68a1604bb1924dfaee508c19635a154b10fdb8defb2",
+      "bytes": 84325,
+      "role": "Positive AST allowlist & resource analyzer for .sbean",
+      "required": true
+    },
+    {
+      "path": "security/sandbox.py",
+      "sha256": "c474f9d51e05465d236001e42f0006d8b900ef0eb9f50f7ca174f09b861f906a",
+      "bytes": 30572,
+      "role": "Disposable bwrap + cgroups v2 CPU isolation sandbox",
+      "required": true
+    },
+    {
+      "path": "tools/sbom.py",
+      "sha256": "b448e8c7c6af546c5ad17ce3b56f094d498108e8dbedf587d66099610073e1b2",
+      "bytes": 18077,
+      "role": "Offline CycloneDX SBOM & 40-char workflow pin checker",
+      "required": true
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "93213e201c0cce869a0063e6aae7ea3b07653ff2f851f75a3fe8836f7eb02c01",
+      "bytes": 2014,
+      "role": "Python package metadata (zero mandatory runtime dependencies)",
+      "required": true
+    }
+  ],
+  "site_artifacts": [
+    {
+      "path": "package.json",
+      "sha256": "38c11b7039563e65a2eb54eb90347a70f8333cb0ccec542843b72091df9f0823",
+      "bytes": 892,
+      "role": "Website direct dependency declarations",
+      "required": true
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "9b452f6fcdd5a6debeaaffa3c96a1a5571a6764b2813959d7519c960d75f6890",
+      "bytes": 246931,
+      "role": "Website npm lockfile (content-addressed integrity)",
+      "required": true
+    },
+    {
+      "path": "public/fonts/SpaceGrotesk_700Bold.ttf",
+      "sha256": "8fb63865c6afd083723dc1775548306b7751f20397bebcb79646032c598c81b9",
+      "bytes": 86516,
+      "role": "Bundled Space Grotesk Bold font",
+      "required": true
+    },
+    {
+      "path": "public/fonts/OFL-SpaceGrotesk.txt",
+      "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
+      "bytes": 4495,
+      "role": "Space Grotesk SIL OFL 1.1 licence text",
+      "required": true
+    },
+    {
+      "path": "public/fonts/roboto/Roboto_400Regular.ttf",
+      "sha256": "15256405ecb0d880678833a582760efad538ab2932318b52c8105b267d159459",
+      "bytes": 159108,
+      "role": "Bundled Roboto Regular font",
+      "required": true
+    },
+    {
+      "path": "public/fonts/roboto/Roboto_700Bold.ttf",
+      "sha256": "4aaf8c5b661a386998c2e70cf2b87e2440f5404e0b8fd81164f0413fb3435ec6",
+      "bytes": 159900,
+      "role": "Bundled Roboto Bold font",
+      "required": true
+    },
+    {
+      "path": "public/fonts/roboto/OFL.txt",
+      "sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+      "bytes": 4394,
+      "role": "Roboto SIL OFL 1.1 licence text",
+      "required": true
+    }
+  ],
+  "licence_notice_files": [
+    {
+      "repo": "open-algorithm-agents",
+      "path": "LICENSE",
+      "present": true,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "licence_scope": "Apache License 2.0 (original Race to Zero code)"
+    },
+    {
+      "repo": "open-algorithm-agents",
+      "path": "NOTICE",
+      "present": false,
+      "sha256": null,
+      "bytes": null,
+      "licence_scope": "Optional Apache NOTICE file (not present in repo)"
+    },
+    {
+      "repo": "open-algorithm-agents",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "present": true,
+      "sha256": "c78ac368bc01138c93df4abb24771e7d3ffa4351c6d4a41f2259c32e76138449",
+      "bytes": 4992,
+      "licence_scope": "Third-party notices and licence inventory"
+    },
+    {
+      "repo": "race-to-zero.github.io",
+      "path": "public/fonts/OFL-SpaceGrotesk.txt",
+      "present": true,
+      "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
+      "bytes": 4495,
+      "licence_scope": "SIL OFL 1.1 for Space Grotesk Bold"
+    },
+    {
+      "repo": "race-to-zero.github.io",
+      "path": "public/fonts/roboto/OFL.txt",
+      "present": true,
+      "sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+      "bytes": 4394,
+      "licence_scope": "SIL OFL 1.1 for Roboto Regular/Bold"
+    }
+  ]
+}

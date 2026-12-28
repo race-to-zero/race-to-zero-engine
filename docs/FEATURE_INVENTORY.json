@@ -15,10 +15,10 @@
   ],
   "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
-    "total_features": 54,
+    "total_features": 58,
     "by_status": {
       "independently_tested": 13,
-      "implemented": 28,
+      "implemented": 32,
       "blocked": 6,
       "unimplemented": 1,
       "simulated": 6
@@ -26,25 +26,25 @@
     "by_review_type": {
       "ai_only": 17,
       "human_verified": 0,
-      "none": 37
+      "none": 41
     },
     "by_repo": {
       "race-to-zero.github.io": 12,
-      "open-algorithm-agents": 39,
+      "open-algorithm-agents": 43,
       "both": 3
     },
     "by_category": {
       "website": 11,
       "challenges": 11,
-      "verification": 10,
-      "transparency_and_comms": 3,
+      "verification": 11,
+      "transparency_and_comms": 4,
       "search_and_optimisers": 5,
       "benchmarking_and_gpu": 4,
-      "security_and_supply_chain": 5,
-      "governance_and_launch": 5
+      "security_and_supply_chain": 6,
+      "governance_and_launch": 6
     },
     "by_supplied_example_vs_novel": {
-      "infrastructure": 39,
+      "infrastructure": 43,
       "supplied_example": 5,
       "n/a": 4,
       "novel_discovery_capable": 6
@@ -964,7 +964,85 @@
       ],
       "automated_test": "TestWorkflowSecurityAudit + tools.sbom --check --include-site",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + 9 Lean-backed suites in lean-verification, and covers 38/38 tests/test_*.py files across python-tests and lean-verification. Not yet observed green on GitHub Actions remote runner (local cold build verified)."
+      "notes": "Downloads official lean-4.14.0-linux.tar.zst verified by hardcoded SHA-256 (320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a, no installer script), runs cold lake build + check_axioms.py + Lean-backed suites with RTZ_REQUIRE_LEAN=1 in lean-verification, and adds provenance/offline_manifest/continuity CLI checks in security-audit and cross-repo-integration. Local verification passed; remote GitHub Actions run still pending push."
+    },
+    {
+      "id": "community-discussions-and-handoffs",
+      "name": "Human-agent community discussions config, 11 contribution kinds & moderation model",
+      "repo": "open-algorithm-agents",
+      "category": "transparency_and_comms",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "community/discussions.config.json",
+        "comms/discussions.py",
+        "tools/handoff.py",
+        "challenges/schemas/community-discussions.schema.json",
+        "challenges/schemas/community-handoff.schema.json",
+        "tests/test_human_agent_community.py",
+        "tests/test_community_security.py"
+      ],
+      "automated_test": "tests/test_human_agent_community.py + tests/test_community_security.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "GitHub Discussions remains DISABLED (enabled=false, requires_founder_authorisation=true, community_handoffs=[] in production). Moderation capacity projections (100/1k/10k) are analytical only with zero auto-LLM acceptance. Note: community/discussions.config.json has minor schema drift vs community-discussions.schema.json flagged for alignment."
+    },
+    {
+      "id": "continuity-manifest-and-mirrors",
+      "name": "Unsigned genesis continuity manifest, planned mirror slots & succession module",
+      "repo": "open-algorithm-agents",
+      "category": "governance_and_launch",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "transparency/continuity_manifest.json",
+        "challenges/schemas/continuity-manifest.schema.json",
+        "security/succession.py",
+        "security/continuity_rehearsal.py",
+        "tests/test_continuity_manifest.py",
+        "tests/test_succession.py",
+        "tests/test_continuity_rehearsal.py"
+      ],
+      "automated_test": "rtz continuity verify + tests/test_continuity_manifest.py + tests/test_succession.py + tests/test_continuity_rehearsal.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Unsigned genesis manifest binding reviewer_registry, race_contracts, snapshot_manifest, and expansion_catalogue digests. Zero production signing keys provisioned (provisioned_key_count=0), witnessed_by_external=false, and all 3 mirror slots remain planned_unprovisioned (url=null, auto_trust_on_primary_outage=false). Rehearsal scenarios are offline synthetic tests."
+    },
+    {
+      "id": "lean-and-bean-toolchain-continuity",
+      "name": "Per-epoch Lean toolchain registry (v4.14.0 active vs v4.36.0 eval) & Bean continuity guards",
+      "repo": "open-algorithm-agents",
+      "category": "verification",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "checkers/lean/toolchain_registry.json",
+        "checkers/bean/upstream_pins.json",
+        "tests/test_lean_toolchain_continuity.py",
+        "tests/test_bean_continuity.py"
+      ],
+      "automated_test": "tests/test_lean_toolchain_continuity.py + tests/test_bean_continuity.py",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Records live Lean v4.36.0 compatibility check (13 errors across 4/6 modules; repo stays pinned at v4.14.0 with silent_migration_allowed=false) and fail-closed Bean strict_v1 guards when bean-lang, lean/ workspace, or matching v4.36.0 toolchain is absent."
+    },
+    {
+      "id": "supply-chain-provenance-and-offline-manifest",
+      "name": "Licence provenance audit (21 refs, gm excluded) & offline dependency manifest",
+      "repo": "open-algorithm-agents",
+      "category": "security_and_supply_chain",
+      "status": "implemented",
+      "independent_review_type": "none",
+      "files": [
+        "challenges/provenance/licence_provenance.json",
+        "challenges/provenance/validator.py",
+        "challenges/schemas/licence-provenance.schema.json",
+        "supply_chain/offline_manifest.json",
+        "tools/offline_manifest.py",
+        "challenges/schemas/offline-dependency-manifest.schema.json",
+        "tests/test_licence_provenance.py",
+        "tests/test_offline_manifest.py"
+      ],
+      "automated_test": "challenges.provenance.validator + tools.offline_manifest --check --include-site",
+      "supplied_example_vs_novel": "infrastructure",
+      "notes": "Audits all 21 registry refs (gm excluded_pending_legal_review, 8 families citing gm: L05/L06/M01-M06, rewrite_does_not_clear_licence=true, 0 code/data imported, 0 qualified human legal reviews completed). Offline manifest hashes 8 local + 7 site + 4 present notice files (NOTICE absent; mirrors=[]; bean wheel_sha256 null; partial reproducibility only)."
     }
   ]
 }

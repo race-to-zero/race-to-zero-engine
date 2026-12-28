@@ -269,6 +269,190 @@
           }
         }
       }
+    },
+    "community": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discussions_enabled",
+        "requires_founder_authorisation",
+        "repository",
+        "security_reporting_channel",
+        "thread_naming_pattern",
+        "discussion_categories",
+        "contribution_kinds",
+        "moderation_capacity",
+        "community_handoffs"
+      ],
+      "properties": {
+        "discussions_enabled": {
+          "type": "boolean"
+        },
+        "requires_founder_authorisation": {
+          "type": "boolean"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 3
+        },
+        "security_reporting_channel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thread_naming_pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discussion_categories": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "slug",
+              "name",
+              "description",
+              "layer",
+              "allow_execution_triggers"
+            ],
+            "properties": {
+              "slug": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "description": { "type": "string", "minLength": 1 },
+              "layer": { "type": "string", "minLength": 1 },
+              "allow_execution_triggers": { "type": "boolean", "const": false }
+            }
+          }
+        },
+        "contribution_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "moderation_capacity": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "active_contributors",
+              "tier",
+              "estimated_posts_per_day",
+              "flagged_items_per_day",
+              "moderator_review_hours_per_day",
+              "recommended_moderator_headcount",
+              "rate_limits",
+              "auto_llm_acceptance",
+              "moderator_scientific_authority"
+            ],
+            "properties": {
+              "active_contributors": { "type": "integer", "minimum": 1 },
+              "tier": { "type": "string", "minLength": 1 },
+              "estimated_posts_per_day": { "type": "number", "minimum": 0 },
+              "flagged_items_per_day": { "type": "integer", "minimum": 0 },
+              "moderator_review_hours_per_day": { "type": "number", "minimum": 0 },
+              "recommended_moderator_headcount": { "type": "integer", "minimum": 1 },
+              "rate_limits": {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 1 }
+              },
+              "auto_llm_acceptance": { "type": "boolean", "const": false },
+              "moderator_scientific_authority": { "type": "boolean", "const": false }
+            }
+          }
+        },
+        "community_handoffs": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      }
+    },
+    "continuity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_project_id",
+        "canonical_origin",
+        "legacy_origin",
+        "manifest_path",
+        "signature_status",
+        "provisioned_key_count",
+        "witnessed_by_external",
+        "auto_trust_on_primary_outage",
+        "mirrors",
+        "lean_toolchains",
+        "licence_summary",
+        "domain_loss_policy",
+        "verify_cmd",
+        "reconstruct_cmd"
+      ],
+      "properties": {
+        "canonical_project_id": { "type": "string", "minLength": 1 },
+        "canonical_origin": { "type": "string", "pattern": "^https://" },
+        "legacy_origin": { "type": "string", "pattern": "^https://" },
+        "manifest_path": { "type": "string", "minLength": 1 },
+        "signature_status": { "type": "string", "minLength": 1 },
+        "provisioned_key_count": { "type": "integer", "minimum": 0 },
+        "witnessed_by_external": { "type": "boolean" },
+        "auto_trust_on_primary_outage": { "type": "boolean", "const": false },
+        "mirrors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "role",
+              "status",
+              "url",
+              "auto_trust_on_primary_outage"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "role": { "type": "string", "minLength": 1 },
+              "status": { "type": "string", "minLength": 1 },
+              "url": { "type": ["string", "null"] },
+              "auto_trust_on_primary_outage": { "type": "boolean", "const": false }
+            }
+          }
+        },
+        "lean_toolchains": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "active_checker_toolchain",
+            "bean_strict_v1_toolchain",
+            "silent_migration_allowed"
+          ],
+          "properties": {
+            "active_checker_toolchain": { "type": "string", "minLength": 1 },
+            "bean_strict_v1_toolchain": { "type": "string", "minLength": 1 },
+            "silent_migration_allowed": { "type": "boolean", "const": false }
+          }
+        },
+        "licence_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total_registry_refs",
+            "gm_citing_families",
+            "gm_clearance",
+            "qualified_human_legal_reviews_completed"
+          ],
+          "properties": {
+            "total_registry_refs": { "type": "integer", "minimum": 1 },
+            "gm_citing_families": { "type": "integer", "minimum": 0 },
+            "gm_clearance": { "type": "string", "minLength": 1 },
+            "qualified_human_legal_reviews_completed": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "domain_loss_policy": { "type": "string", "minLength": 1 },
+        "verify_cmd": { "type": "string", "minLength": 1 },
+        "reconstruct_cmd": { "type": "string", "minLength": 1 }
+      }
     }
   },
   "$defs": {
@@ -1272,6 +1456,14 @@
               "null"
             ]
           }
+        },
+        "authorship_mode": {
+          "type": "string",
+          "enum": [
+            "human",
+            "ai_assisted",
+            "agent"
+          ]
         }
       }
     },
@@ -1718,6 +1910,14 @@
         },
         "is_example": {
           "type": "boolean"
+        },
+        "authorship_mode": {
+          "type": "string",
+          "enum": [
+            "human",
+            "ai_assisted",
+            "agent"
+          ]
         }
       }
     },
@@ -1853,6 +2053,37 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/agent_slot"
+          }
+        },
+        "direct_human_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent_breakdown": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agent_id",
+              "agent_name",
+              "slot",
+              "proved_steps",
+              "assists",
+              "reproductions",
+              "confirmed_bugs",
+              "total_points"
+            ],
+            "properties": {
+              "agent_id": { "type": "string", "minLength": 1 },
+              "agent_name": { "type": "string", "minLength": 1 },
+              "slot": { "type": "integer", "minimum": 1 },
+              "proved_steps": { "type": "integer", "minimum": 0 },
+              "assists": { "type": "integer", "minimum": 0 },
+              "reproductions": { "type": "integer", "minimum": 0 },
+              "confirmed_bugs": { "type": "integer", "minimum": 0 },
+              "total_points": { "type": "integer", "minimum": 0 }
+            }
           }
         },
         "proved_steps": {

@@ -2,7 +2,7 @@
 
 > **The founder must never sit on the critical path for ordinary discovery, verification, acceptance, attribution, publication, or incumbent updates.**
 
-**Current status (honest bootstrap state):** **Design & target architecture only.** Production automation remains **disabled** (`AUTONOMOUS_PIPELINE_ENABLED=False`), `stage_0_static_website` is on **`HOLD`** awaiting independent human security approval and founder approval, and Stages 1–4 remain **`BLOCK`**. Existing human Stage 0–4 release gates stay active until every replacement control is independently validated and explicitly authorised.
+**Current status (honest bootstrap state):** **Design & target architecture only.** Production automation remains **disabled** (`AUTONOMOUS_PIPELINE_ENABLED=False`), `stage_0_static_website` is on **`HOLD`** awaiting independent human security approval and founder approval, and Stages 1–4 remain **`BLOCK`**. Existing human Stage 0–4 release gates stay active until every replacement control is independently validated and explicitly authorised. Canonical origin: `https://racetozero.dev/` (`public/CNAME` absent pending DNS/TLS/Stage 0 approval). See [`docs/PROJECT_CONTINUITY.md`](PROJECT_CONTINUITY.md) and [`docs/SUCCESSION.md`](SUCCESSION.md) for the `operational: 3` / `simulated: 6` / `unprovisioned: 1` continuity matrix and 3-steward succession target.
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Speed up every computer on the planet.** · **Don't trust us. Verify every discovery yourself.**
 
-Race to Zero must remain scientifically trustworthy and forkable even if its founder steps away, loses account access, or disagrees with the community.
+Race to Zero must remain scientifically trustworthy and forkable even if its founder steps away, loses account access, or disagrees with the community. See [`docs/PROJECT_CONTINUITY.md`](PROJECT_CONTINUITY.md), [`docs/SUCCESSION.md`](SUCCESSION.md) (target 3 stewards / 2-of-3 quorum / 7 scenarios), [`docs/MIRROR_POLICY.md`](MIRROR_POLICY.md), [`docs/LICENCE_PROVENANCE.md`](LICENCE_PROVENANCE.md), and [`docs/COMMUNITY.md`](COMMUNITY.md).
 
 ---
 

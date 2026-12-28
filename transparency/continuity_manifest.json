@@ -1,0 +1,122 @@
+{
+  "schema_version": "rtz-continuity-manifest-v1",
+  "manifest_version": 1,
+  "canonical_project_id": "race-to-zero/v1",
+  "canonical_origin": "https://racetozero.dev/",
+  "legacy_fallback_origins": [
+    "https://race-to-zero.github.io/"
+  ],
+  "updated_utc": "2026-12-28T17:40:31Z",
+  "approved_repositories": [
+    {
+      "repo_slug": "race-to-zero/open-algorithm-agents",
+      "role": "engineering_and_verification",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents",
+      "status": "active"
+    },
+    {
+      "repo_slug": "race-to-zero/race-to-zero.github.io",
+      "role": "public_static_website",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io",
+      "status": "active"
+    }
+  ],
+  "mirrors": [
+    {
+      "mirror_id": "codeberg_git_mirror",
+      "kind": "git_forge",
+      "provider_hint": "codeberg",
+      "status": "planned_unprovisioned",
+      "url": null,
+      "auto_trust_on_primary_outage": false,
+      "notes": "Planned independent Git forge mirror slot. Not yet provisioned; never auto-trusted on primary outage."
+    },
+    {
+      "mirror_id": "archival_bundle_mirror",
+      "kind": "archival",
+      "provider_hint": "independent_archive",
+      "status": "planned_unprovisioned",
+      "url": null,
+      "auto_trust_on_primary_outage": false,
+      "notes": "Planned independent archival snapshot mirror slot. Not yet provisioned; never auto-trusted on primary outage."
+    },
+    {
+      "mirror_id": "c2sp_external_witness",
+      "kind": "c2sp_witness",
+      "provider_hint": "independent_c2sp_witness",
+      "status": "planned_unprovisioned",
+      "url": null,
+      "auto_trust_on_primary_outage": false,
+      "notes": "Planned independent C2SP transparency checkpoint witness slot. Not yet provisioned; never auto-trusted on primary outage."
+    }
+  ],
+  "signing_keys": {
+    "keyring_path": "transparency/keys/keyring.json",
+    "keyring_sha256": "28728e58534280ef6f494901092436c231edd5bc1e4d6557d032a935844184b9",
+    "recommended_algorithm": "hybrid-ed25519-ml-dsa-65",
+    "provisioned_key_count": 0,
+    "key_rotation_history": []
+  },
+  "latest_checkpoint": {
+    "checkpoint_path": "transparency/checkpoints/latest.checkpoint",
+    "checkpoint_sha256": "ce926a69d3e65cb0bde2d778552b983037e6302afcc0722e407c2fa3bcffd8e4",
+    "tree_size": 0,
+    "witnessed_by_external": false
+  },
+  "policies": {
+    "reviewer_registry": {
+      "path": "security/reviewers.json",
+      "sha256": "085b5dec3a8981de0b06d8d2c78e1f85d9f33b8403e256f6d48b76f8e34e06c3"
+    },
+    "race_contracts": {
+      "path": "challenges/contracts/races.json",
+      "sha256": "97f580988d0cbea96a8d673285482a61d7e336198c4e7f0a462bd3829181acd0"
+    },
+    "snapshot_manifest": {
+      "path": "snapshots/public/manifest.sha256",
+      "sha256": "59936df13c3cdb6c3522bd93d160b6818af176f83aa2f4a3292ac780d1f4b0e0"
+    },
+    "expansion_catalogue": {
+      "path": "snapshots/public/expansion-catalogue.json",
+      "sha256": "d2843a4cfb034bd01d2312a893d2b5116448137e3f76d7ab58e9247073765b32"
+    }
+  },
+  "recovery_instructions": [
+    {
+      "topic": "Offline ledger & checkpoint verification",
+      "doc_path": "docs/TRANSPARENCY.md",
+      "cli_command": "python3 -m transparency.cli log verify"
+    },
+    {
+      "topic": "Deterministic scoring state reconstruction",
+      "doc_path": "docs/RECOVERY.md",
+      "cli_command": "python3 -m transparency.cli reconstruct --ledger events/ledger.jsonl"
+    },
+    {
+      "topic": "Continuity manifest integrity verification",
+      "doc_path": "docs/FOUNDER_INDEPENDENCE.md",
+      "cli_command": "python3 -m transparency.cli continuity verify"
+    },
+    {
+      "topic": "10-scenario offline disaster-recovery rehearsal",
+      "doc_path": "docs/RECOVERY.md",
+      "cli_command": "python3 -m security.continuity_rehearsal"
+    }
+  ],
+  "revocation_procedures": {
+    "doc_path": "docs/INCIDENT_RUNBOOK.md",
+    "cli_commands": [
+      "python3 -m transparency.cli checkpoint verify <old.checkpoint> <new.checkpoint>",
+      "python3 -m security.release_gates --stage all --expect-blocked-stages stage_0_static_website,stage_1_public_intake,stage_2_competitive_race,stage_3_gpu_benchmarking,stage_4_optimiser_promotion"
+    ],
+    "fail_closed_on_revocation": true
+  },
+  "succession_procedures": {
+    "doc_path": "docs/GOVERNANCE.md",
+    "target_policy_ref": "docs/FOUNDER_INDEPENDENCE.md",
+    "module_path": "security/succession.py",
+    "cannot_bypass_verification": true
+  },
+  "signatures": [],
+  "notes": "Unsigned genesis continuity manifest. Zero production signing keys are provisioned yet and all mirror/witness slots are honestly marked planned_unprovisioned with url=null and auto_trust_on_primary_outage=false. Do not fabricate signatures or advertise hypothetical mirror URLs."
+}

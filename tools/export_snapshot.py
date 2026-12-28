@@ -53,6 +53,10 @@ DEFAULT_ALIASES_PATH = REPO_ROOT / "challenges" / "registry" / "aliases.json"
 DEFAULT_CLASSICAL_BACKLOG_PATH = REPO_ROOT / "challenges" / "classical" / "backlog.json"
 DEFAULT_PROPOSAL_MAP_PATH = REPO_ROOT / "challenges" / "expansion" / "proposal_map.json"
 DEFAULT_COVERAGE_AUDIT_PATH = REPO_ROOT / "challenges" / "expansion" / "coverage_audit.json"
+DEFAULT_DISCUSSIONS_CONFIG_PATH = REPO_ROOT / "community" / "discussions.config.json"
+DEFAULT_CONTINUITY_MANIFEST_PATH = REPO_ROOT / "transparency" / "continuity_manifest.json"
+DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_registry.json"
+DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
 MAX_PUBLIC_SNAPSHOT_BYTES = 950 * 1024
@@ -114,6 +118,8 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "family_aliases",
         "classical_backlog",
         "expansion_summary",
+        "community",
+        "continuity",
     }
 )
 
@@ -779,6 +785,112 @@ def _build_expansion_artifacts(
     return expansion_summary, catalogue_bytes, catalogue_sha256
 
 
+def _build_community_block(
+    *,
+    discussions_config_path: Path = DEFAULT_DISCUSSIONS_CONFIG_PATH,
+) -> dict[str, Any]:
+    from comms.discussions import model_moderation_capacity
+    from tools.handoff import ContributionKind
+
+    cfg = json.loads(discussions_config_path.read_text(encoding="utf-8"))
+    categories = [
+        {
+            "slug": str(cat["slug"]),
+            "name": str(cat["name"]),
+            "description": str(cat["description"]),
+            "layer": str(cat["layer"]),
+            "allow_execution_triggers": False,
+        }
+        for cat in cfg["categories"]
+    ]
+    moderation_capacity = []
+    for n in (100, 1000, 10000):
+        row = model_moderation_capacity(n)
+        moderation_capacity.append(
+            {
+                "active_contributors": int(row["active_contributors"]),
+                "tier": str(row["tier"]),
+                "estimated_posts_per_day": float(row["estimated_posts_per_day"]),
+                "flagged_items_per_day": int(row["flagged_items_per_day"]),
+                "moderator_review_hours_per_day": float(row["moderator_review_hours_per_day"]),
+                "recommended_moderator_headcount": int(row["recommended_moderator_headcount"]),
+                "rate_limits": {str(k): int(v) for k, v in row["rate_limits"].items()},
+                "auto_llm_acceptance": False,
+                "moderator_scientific_authority": False,
+            }
+        )
+    return {
+        "discussions_enabled": bool(cfg["enabled"]),
+        "requires_founder_authorisation": bool(cfg["requires_founder_authorisation"]),
+        "repository": str(cfg["repository"]),
+        "security_reporting_channel": str(cfg["security_reporting_channel"]),
+        "thread_naming_pattern": str(cfg["thread_naming_pattern"]),
+        "discussion_categories": categories,
+        "contribution_kinds": [k.value for k in ContributionKind],
+        "moderation_capacity": moderation_capacity,
+        "community_handoffs": [],
+    }
+
+
+def _build_continuity_block(
+    *,
+    continuity_manifest_path: Path = DEFAULT_CONTINUITY_MANIFEST_PATH,
+    toolchain_registry_path: Path = DEFAULT_TOOLCHAIN_REGISTRY_PATH,
+    licence_provenance_path: Path = DEFAULT_LICENCE_PROVENANCE_PATH,
+) -> dict[str, Any]:
+    cm = json.loads(continuity_manifest_path.read_text(encoding="utf-8"))
+    tc_reg = json.loads(toolchain_registry_path.read_text(encoding="utf-8"))
+    prov = json.loads(licence_provenance_path.read_text(encoding="utf-8"))
+
+    bean_epoch = next(
+        (ep for ep in tc_reg["epochs"] if ep.get("role") == "bean_0.5.3_strict_v1_required_toolchain"),
+        None,
+    )
+    bean_tc = str(bean_epoch["toolchain"]) if bean_epoch else "leanprover/lean4:v4.36.0"
+    sig_status = "signed" if cm.get("signatures") else "unsigned_genesis"
+    legacy_origins = cm.get("legacy_fallback_origins") or ["https://race-to-zero.github.io/"]
+
+    return {
+        "canonical_project_id": str(cm["canonical_project_id"]),
+        "canonical_origin": str(cm["canonical_origin"]),
+        "legacy_origin": str(legacy_origins[0]),
+        "manifest_path": "transparency/continuity_manifest.json",
+        "signature_status": sig_status,
+        "provisioned_key_count": int(cm["signing_keys"]["provisioned_key_count"]),
+        "witnessed_by_external": bool(cm["latest_checkpoint"]["witnessed_by_external"]),
+        "auto_trust_on_primary_outage": False,
+        "mirrors": [
+            {
+                "id": str(m["mirror_id"]),
+                "role": str(m["kind"]),
+                "status": str(m["status"]),
+                "url": m["url"],
+                "auto_trust_on_primary_outage": False,
+            }
+            for m in cm["mirrors"]
+        ],
+        "lean_toolchains": {
+            "active_checker_toolchain": str(tc_reg["active_toolchain"]),
+            "bean_strict_v1_toolchain": bean_tc,
+            "silent_migration_allowed": False,
+        },
+        "licence_summary": {
+            "total_registry_refs": int(prov["coverage_summary"]["registry_reference_count"]),
+            "gm_citing_families": int(prov["coverage_summary"]["families_citing_gm_count"]),
+            "gm_clearance": str(prov["registry_references"]["gm"]["production_clearance"]),
+            "qualified_human_legal_reviews_completed": int(
+                prov["coverage_summary"]["qualified_human_legal_reviews_completed"]
+            ),
+        },
+        "domain_loss_policy": (
+            "DNS or origin changes alone never transfer trust over agent instructions or "
+            "verification policies; pinned project identities and offline public keys govern."
+        ),
+        "verify_cmd": "rtz continuity verify",
+        "reconstruct_cmd": "rtz reconstruct --verify-lean",
+    }
+
+
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     if set(snapshot.keys()) != EXACT_TOP_KEYS:
         extra = sorted(set(snapshot.keys()) - EXACT_TOP_KEYS)
@@ -895,6 +1007,8 @@ def build_production_snapshot(
         "family_aliases": family_aliases,
         "classical_backlog": classical_backlog,
         "expansion_summary": exp_summary,
+        "community": _build_community_block(),
+        "continuity": _build_continuity_block(),
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")
@@ -1099,6 +1213,8 @@ def build_dev_fixtures_snapshot(
         "family_aliases": family_aliases,
         "classical_backlog": classical_backlog,
         "expansion_summary": exp_summary,
+        "community": _build_community_block(),
+        "continuity": _build_continuity_block(),
     }
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="development_only")

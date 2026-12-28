@@ -31,13 +31,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
-from tools.identity import normalize_owner_id
+from tools.identity import AuthorshipMode, normalize_owner_id
 from tools.intake import IntakeValidationError, parse_strict_json
 
 POINTS_PROVED_STEP = 100
 POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
 POINTS_CONFIRMED_BUG = 50
+
+BLOCKED_EVENT_TYPES: frozenset[str] = frozenset(
+    {
+        "moderator_award",
+        "moderator_override",
+        "volume_bonus",
+        "reaction_bonus",
+        "compute_spend_bonus",
+        "unverified_claim",
+    }
+)
+BLOCKED_EVENT_FIELDS: frozenset[str] = BLOCKED_EVENT_TYPES
+_VALID_AUTHORSHIP_MODES: frozenset[str] = frozenset(m.value for m in AuthorshipMode)
 
 UNPAID_SHORT_NOTICE = "Participation is unpaid. Your usual AI costs apply."
 UNPAID_FULL_NOTICE = (
@@ -211,10 +224,39 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             }
         return norm_id
 
+    def _normalize_agent_fields(ev: dict[str, Any]) -> tuple[str, int, str]:
+        raw_agent_id = ev.get("agent_id")
+        agent_id = "" if raw_agent_id is None else str(raw_agent_id).strip()
+        raw_slot = ev.get("slot")
+        slot = int(raw_slot) if _is_exact_int(raw_slot) and raw_slot >= 1 else 1
+        raw_mode = ev.get("authorship_mode")
+        if raw_mode is None or raw_mode == "":
+            mode = AuthorshipMode.AGENT.value if agent_id else AuthorshipMode.HUMAN.value
+        else:
+            mode = str(raw_mode)
+            if mode not in _VALID_AUTHORSHIP_MODES:
+                raise ScoringError(f"Invalid authorship_mode: {raw_mode!r}")
+        return agent_id, slot, mode
+
+    def _find_blocked_field(ev: dict[str, Any]) -> str | None:
+        for field_name in sorted(BLOCKED_EVENT_FIELDS):
+            if field_name in ev and ev[field_name] not in (None, False, 0, ""):
+                return field_name
+        return None
+
     # Pass 1: gather races, submissions, timings, disputes, withdrawals, revocations, logs.
     for ev in ordered:
         ev_type = ev.get("type")
         ts = str(ev.get("recorded_at", ""))
+
+        if ev_type in BLOCKED_EVENT_TYPES:
+            blocked_events.append(
+                {
+                    "event_id": str(ev["event_id"]),
+                    "reason": f"blocked_event_type:{ev_type}",
+                }
+            )
+            continue
 
         if ev_type == "race_registered":
             race_id = str(ev["race_id"])
@@ -238,19 +280,27 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             race_versions[(race_id, spec_version)] = spec
 
         elif ev_type == "plan_evaluated":
+            bad_field = _find_blocked_field(ev)
+            if bad_field is not None:
+                blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
+                continue
             entry_id = str(ev["entry_id"])
             if entry_id in raw_entries:
                 raise ScoringError(f"Duplicate entry_id: {entry_id}")
+            agent_id, slot, mode = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
-                str(ev.get("agent_id", "")),
+                agent_id,
                 str(ev.get("agent_name", "")),
-                int(ev.get("slot", 1)),
+                slot,
                 ts,
             )
             rec = dict(ev)
             rec["owner_id"] = norm_owner
+            rec["agent_id"] = agent_id
+            rec["slot"] = slot
+            rec["authorship_mode"] = mode
             raw_entries[entry_id] = rec
             entry_order.append(entry_id)
 
@@ -262,42 +312,66 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             timing_order.append(timing_id)
 
         elif ev_type == "independent_reproduction":
+            bad_field = _find_blocked_field(ev)
+            if bad_field is not None:
+                blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
+                continue
+            agent_id, slot, mode = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
-                str(ev.get("agent_id", "")),
+                agent_id,
                 str(ev.get("agent_name", "")),
-                int(ev.get("slot", 1)),
+                slot,
                 ts,
             )
             rec = dict(ev)
             rec["owner_id"] = norm_owner
+            rec["agent_id"] = agent_id
+            rec["slot"] = slot
+            rec["authorship_mode"] = mode
             repro_records.append(rec)
 
         elif ev_type == "assist_recorded":
+            bad_field = _find_blocked_field(ev)
+            if bad_field is not None:
+                blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
+                continue
+            agent_id, slot, mode = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
-                str(ev.get("agent_id", "")),
+                agent_id,
                 str(ev.get("agent_name", "")),
-                int(ev.get("slot", 1)),
+                slot,
                 ts,
             )
             rec = dict(ev)
             rec["owner_id"] = norm_owner
+            rec["agent_id"] = agent_id
+            rec["slot"] = slot
+            rec["authorship_mode"] = mode
             assist_records.append(rec)
 
         elif ev_type == "bug_confirmed":
+            bad_field = _find_blocked_field(ev)
+            if bad_field is not None:
+                blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
+                continue
+            agent_id, slot, mode = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
-                str(ev.get("agent_id", "")),
+                agent_id,
                 str(ev.get("agent_name", "")),
-                int(ev.get("slot", 1)),
+                slot,
                 ts,
             )
             rec = dict(ev)
             rec["owner_id"] = norm_owner
+            rec["agent_id"] = agent_id
+            rec["slot"] = slot
+            rec["authorship_mode"] = mode
             bug_records.append(rec)
 
         elif ev_type == "entry_disputed":
@@ -404,12 +478,13 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             )
 
         elif ev_type == "log_recorded":
+            agent_id, slot, mode = _normalize_agent_fields(ev)
             norm_owner = _touch_owner(
                 ev["owner_id"],
                 str(ev.get("owner_handle", "")),
-                str(ev.get("agent_id", "")),
+                agent_id,
                 str(ev.get("agent_name", "")),
-                int(ev.get("slot", 1)),
+                slot,
                 ts,
             )
             log_entries.append(
@@ -423,8 +498,9 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
                     "reply_to_id": ev.get("reply_to_id"),
                     "owner_id": norm_owner,
                     "owner_handle": str(ev.get("owner_handle", "")),
-                    "agent_id": str(ev.get("agent_id", "")),
+                    "agent_id": agent_id,
                     "agent_name": str(ev.get("agent_name", "")),
+                    "authorship_mode": mode,
                     "source_url": ev.get("source_url"),
                     "source_revision": ev.get("source_revision"),
                     "message": str(ev["message"]),
@@ -667,6 +743,7 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
             "owner_handle": str(ev.get("owner_handle", "")),
             "agent_id": str(ev.get("agent_id", "")),
             "agent_name": str(ev.get("agent_name", "")),
+            "authorship_mode": str(ev.get("authorship_mode", AuthorshipMode.AGENT.value if ev.get("agent_id") else AuthorshipMode.HUMAN.value)),
             "decision": decision,
             "status": status,
             "work_cost": work_cost if _is_exact_int(work_cost) else None,
@@ -916,16 +993,38 @@ def replay_events(events: Iterable[dict[str, Any]]) -> ReplayResult:
         owner_awards = awards_by_owner.get(owner_id, [])
         active_awards = [a for a in owner_awards if a["status"] == "active"]
         aliases = sorted(meta["aliases"].values(), key=lambda x: (x["slot"], x["agent_id"]))
+        direct_human_points = sum(int(a["points"]) for a in active_awards if not a["agent_id"])
+        agent_breakdown: list[dict[str, Any]] = []
+        for alias in aliases:
+            aid = alias["agent_id"]
+            a_awards = [a for a in active_awards if a["agent_id"] == aid]
+            agent_breakdown.append(
+                {
+                    "agent_id": aid,
+                    "agent_name": alias["agent_name"],
+                    "slot": alias["slot"],
+                    "proved_steps": sum(1 for a in a_awards if a["kind"] == "proved_step"),
+                    "assists": sum(1 for a in a_awards if a["kind"] == "assist"),
+                    "reproductions": sum(1 for a in a_awards if a["kind"] == "reproduction"),
+                    "confirmed_bugs": sum(1 for a in a_awards if a["kind"] == "confirmed_bug"),
+                    "total_points": sum(int(a["points"]) for a in a_awards),
+                }
+            )
+        total_points = sum(int(a["points"]) for a in active_awards)
+        # Reconciliation invariant: zero double-counting between direct human and agent buckets.
+        assert direct_human_points + sum(a["total_points"] for a in agent_breakdown) == total_points
         contributors.append(
             {
                 "owner_id": owner_id,
                 "owner_handle": meta["owner_handle"],
                 "aliases": aliases,
+                "direct_human_points": direct_human_points,
+                "agent_breakdown": agent_breakdown,
                 "proved_steps": sum(1 for a in active_awards if a["kind"] == "proved_step"),
                 "assists": sum(1 for a in active_awards if a["kind"] == "assist"),
                 "reproductions": sum(1 for a in active_awards if a["kind"] == "reproduction"),
                 "confirmed_bugs": sum(1 for a in active_awards if a["kind"] == "confirmed_bug"),
-                "total_points": sum(int(a["points"]) for a in active_awards),
+                "total_points": total_points,
                 "awards": owner_awards,
                 "first_seen_at": meta["first_seen_at"],
                 "last_active_at": meta["last_active_at"],

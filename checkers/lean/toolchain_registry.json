@@ -1,0 +1,75 @@
+{
+  "schema_version": "rtz-lean-toolchain-registry-v1",
+  "active_toolchain": "leanprover/lean4:v4.14.0",
+  "silent_migration_allowed": false,
+  "epochs": [
+    {
+      "epoch_id": "epoch-1-lean-4.14.0",
+      "spec_versions": [1],
+      "toolchain": "leanprover/lean4:v4.14.0",
+      "lean_version": "4.14.0",
+      "status": "active",
+      "role": "authoritative_task_checker",
+      "tarball_url": "https://releases.lean-lang.org/lean4/v4.14.0/lean-4.14.0-linux.tar.zst",
+      "tarball_sha256": "320f18e7d58271d95fced740522b5a5ed41b85b2af5bf0e8ab9a8dbc380e450a",
+      "silent_migration_allowed": false,
+      "historical_replay_required": true,
+      "verified_theorem_count": 62,
+      "verified_theorem_breakdown": {
+        "core": 39,
+        "ClassicalPilots": 12,
+        "ExpansionPilots": 11
+      },
+      "allowed_axioms": ["Classical.choice", "Quot.sound", "propext"]
+    },
+    {
+      "epoch_id": "bean-strict-v1-lean-4.36.0",
+      "spec_versions": [],
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "lean_version": "4.36.0",
+      "status": "companion_pinned_not_migrated",
+      "role": "bean_0.5.3_strict_v1_required_toolchain",
+      "tarball_url": "https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst",
+      "tarball_sha256": null,
+      "tarball_sha256_note": "Not yet fetched/pinned into release manifest; local elan copy observed commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9.",
+      "silent_migration_allowed": false,
+      "historical_replay_required": true,
+      "convergence_test_result": {
+        "tested_utc": "2026-12-28",
+        "method": "read-only copy of checkers/lean to /tmp/rtz-lean436-eval with lean-toolchain overridden to leanprover/lean4:v4.36.0 (repo lean-toolchain untouched at v4.14.0)",
+        "lean_banner": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+        "lake_build_exit_code": 1,
+        "check_axioms_status": "SKIPPED (build failed)",
+        "modules_built_cleanly": [
+          "RaceToZero.ExpansionPilots (0 errors, 0 warnings)",
+          "RaceToZero.ClassicalPilots (0 errors, 2 deprecation warnings: if_pos/if_neg -> ite_eq_left/ite_eq_right)"
+        ],
+        "modules_failed": [
+          {
+            "module": "RaceToZero.A01Tutorial",
+            "error_count": 3,
+            "summary": "line 86 List.mem_cons_self signature changed; line 100 if_neg transparency mismatch and omega no usable constraints"
+          },
+          {
+            "module": "RaceToZero.N03",
+            "error_count": 1,
+            "summary": "line 114 simp maximum recursion depth reached"
+          },
+          {
+            "module": "RaceToZero.M03",
+            "error_count": 1,
+            "summary": "line 283 No goals to be solved"
+          },
+          {
+            "module": "RaceToZero.A01Training",
+            "error_count": 8,
+            "summary": "lines 350, 382, 399, 416 dsimp made no progress; lines 539, 578, 586, 622 List.mem_cons_self signature changed"
+          }
+        ],
+        "total_compile_errors": 13,
+        "total_theorems_in_repo": 62,
+        "conclusion": "Direct drop-in upgrade of Race to Zero v4.14.0 proofs to v4.36.0 fails (13 errors in 4/6 modules). Keep checkers/lean/lean-toolchain pinned at v4.14.0 and require explicit per-epoch historical replay toolchains."
+      }
+    }
+  ]
+}

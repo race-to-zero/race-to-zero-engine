@@ -24,6 +24,7 @@ Security invariants:
 from __future__ import annotations
 
 import base64
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -501,3 +502,108 @@ def verify_instruction_manifest(
         "forbidden_capabilities": sorted(FORBIDDEN_WEB_CAPABILITIES),
         "requires_human_confirmation_for": list(req_confirm),
     }
+
+
+@dataclass(frozen=True)
+class PinnedProjectTrust:
+    """Out-of-band pinned trust anchor independent of the website domain/DNS.
+
+    Prevents loss or compromise of ``racetozero.dev`` (DNS hijack, altered HTML,
+    swapped same-origin key) from silently transferring trust over agent
+    instructions or verification policies.
+    """
+
+    canonical_project_id: str
+    canonical_origin: str = CANONICAL_SITE_ORIGIN
+    trusted_keyring_sha256: str | None = None
+    pinned_public_keys: tuple[dict[str, Any], ...] = ()
+    approved_origins: tuple[str, ...] = ()
+    require_signature_for_domain_change: bool = True
+
+
+def verify_instruction_against_pinned_trust(
+    manifest: Mapping[str, Any],
+    pinned_trust: PinnedProjectTrust,
+    *,
+    local_trust_keyring: Mapping[str, Any] | None = None,
+    local_trust_keyring_bytes: bytes | None = None,
+    instruction_text: str | None = None,
+    now_utc: datetime | str | None = None,
+    allow_loopback_origin_for_tests: bool = False,
+) -> dict[str, Any]:
+    """Verify an instruction manifest strictly against an independently pinned trust anchor."""
+    if not isinstance(pinned_trust, PinnedProjectTrust):
+        raise InstructionManifestError("pinned_trust must be a PinnedProjectTrust instance.")
+    if not pinned_trust.canonical_project_id or not pinned_trust.canonical_project_id.strip():
+        raise InstructionManifestError("pinned_trust.canonical_project_id must be non-empty.")
+
+    # Reject any private key material embedded inside pinned_public_keys.
+    _reject_inline_keys({"pinned_public_keys": list(pinned_trust.pinned_public_keys)}, "pinned_trust")
+
+    if local_trust_keyring is not None:
+        if pinned_trust.trusted_keyring_sha256 is not None:
+            expected_kr_sha = pinned_trust.trusted_keyring_sha256.strip().lower()
+            if not _SHA256_RE.match(expected_kr_sha):
+                raise InstructionManifestError("pinned_trust.trusted_keyring_sha256 is not valid 64-hex.")
+            actual_bytes = (
+                bytes(local_trust_keyring_bytes)
+                if local_trust_keyring_bytes is not None
+                else canonical_json_bytes(dict(local_trust_keyring))
+            )
+            actual_kr_sha = sha256_bytes(actual_bytes)
+            if actual_kr_sha != expected_kr_sha:
+                raise InstructionManifestError(
+                    f"Out-of-band keyring digest mismatch: actual {actual_kr_sha} != pinned {expected_kr_sha}. "
+                    "Domain-served or substituted keyring rejected."
+                )
+        effective_keyring: Mapping[str, Any] = local_trust_keyring
+    elif pinned_trust.pinned_public_keys:
+        effective_keyring = {
+            "schema_version": "rtz-keyring-v1",
+            "keys": [dict(k) for k in pinned_trust.pinned_public_keys],
+        }
+        if pinned_trust.trusted_keyring_sha256 is not None:
+            expected_kr_sha = pinned_trust.trusted_keyring_sha256.strip().lower()
+            actual_kr_sha = sha256_bytes(canonical_json_bytes(dict(effective_keyring)))
+            if actual_kr_sha != expected_kr_sha:
+                raise InstructionManifestError(
+                    f"Pinned public keys digest mismatch: actual {actual_kr_sha} != pinned {expected_kr_sha}."
+                )
+    else:
+        raise InstructionManifestError(
+            "PinnedProjectTrust requires either local_trust_keyring or non-empty pinned_public_keys."
+        )
+
+    # Reject any domain/origin transfer not explicitly pinned in PinnedProjectTrust.
+    exp_origin = _normalize_origin(
+        pinned_trust.canonical_origin,
+        allow_loopback_origin_for_tests=allow_loopback_origin_for_tests,
+    )
+    allowed_origins = {exp_origin}
+    for ao in pinned_trust.approved_origins:
+        allowed_origins.add(
+            _normalize_origin(ao, allow_loopback_origin_for_tests=allow_loopback_origin_for_tests)
+        )
+    got_origin = _normalize_origin(
+        str(manifest.get("origin") or "") if isinstance(manifest, Mapping) else "",
+        allow_loopback_origin_for_tests=allow_loopback_origin_for_tests,
+    )
+    if got_origin not in allowed_origins:
+        raise InstructionManifestError(
+            f"Domain change rejected: origin {got_origin!r} is not pinned for "
+            f"canonical_project_id {pinned_trust.canonical_project_id!r}."
+        )
+
+    res = verify_instruction_manifest(
+        manifest,
+        local_trust_keyring=effective_keyring,
+        expected_origin=got_origin,
+        instruction_text=instruction_text,
+        now_utc=now_utc,
+        allow_loopback_origin_for_tests=allow_loopback_origin_for_tests,
+    )
+    res["canonical_project_id"] = pinned_trust.canonical_project_id
+    res["pinned_trust_verified"] = True
+    res["domain_matches_primary"] = got_origin == exp_origin
+    res["require_signature_for_domain_change"] = bool(pinned_trust.require_signature_for_domain_change)
+    return res

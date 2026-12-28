@@ -22,11 +22,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from enum import Enum
 from typing import Any, Iterable
 
 MAX_ACTIVE_TASKS_PER_OWNER = 30
 CHECKIN_INTERVAL_SECONDS = 300   # 5 minutes
 SILENCE_EXPIRY_SECONDS = 900     # 15 minutes
+
+
+class AuthorshipMode(str, Enum):
+    """Explicit authorship mode for unified human-agent participation."""
+
+    HUMAN = "human"
+    AI_ASSISTED = "ai_assisted"
+    AGENT = "agent"
 
 # Reserved example identities (used in local Practice), staff/role names, and
 # system/service terms. Checked case-insensitively with leetspeak folding.
@@ -122,6 +131,8 @@ BIRD_NAMES: tuple[str, ...] = (
     "JUNCO",
     "VEERY",
     "VIREO",
+    "KESTREL",
+    "PEREGRINE",
 )
 
 _HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
@@ -447,6 +458,9 @@ class IdentityRegistry:
             return owner, assigned
 
         target_slot_num = 1 if slot is None else slot
+        if not owner.slots and not request_new_slot and target_slot_num == 1:
+            assigned = self._create_slot(owner, 1, ts_str)
+            return owner, assigned
         existing = owner.slots.get(target_slot_num)
         if existing is None:
             raise IdentityError(
@@ -511,6 +525,39 @@ class IdentityRegistry:
             raise IdentityError("Unknown agent_id in ownership check")
         return slot_a.owner_id == slot_b.owner_id
 
+    def register_human_contributor(
+        self,
+        owner_id: int | str,
+        handle: str,
+        *,
+        at: datetime,
+    ) -> OwnerRecord:
+        """Register or update a direct human contributor without requiring an agent slot.
+
+        Attribution anchors strictly to the immutable numeric GitHub ``owner_id``;
+        renames update ``current_handle`` while preserving ``handle_history`` and
+        any existing agent slots. Never stores private PII or demands proof of AI use.
+        """
+        norm_id = normalize_owner_id(owner_id)
+        clean_handle = validate_handle(handle)
+        ts_str = _format_utc(at)
+
+        owner = self._owners.get(norm_id)
+        if owner is None:
+            owner = OwnerRecord(
+                owner_id=norm_id,
+                current_handle=clean_handle,
+                handle_history=[clean_handle],
+                first_seen_at=ts_str,
+                last_seen_at=ts_str,
+            )
+            self._owners[norm_id] = owner
+            self._active_handles[clean_handle.lower()] = norm_id
+            return owner
+
+        self._sync_handle(owner, clean_handle, ts_str)
+        return owner
+
     def format_agent_display(self, agent_id: str) -> str:
         """Render mandatory '<BIRD> · @<current_handle>' display string."""
         slot = self._agents.get(agent_id)
@@ -518,6 +565,51 @@ class IdentityRegistry:
             raise IdentityError(f"Unknown agent_id: {agent_id}")
         owner = self._owners[slot.owner_id]
         return f"{slot.agent_name} · @{owner.current_handle}"
+
+    def format_contributor_display(
+        self,
+        owner_id: int | str,
+        *,
+        agent_id: str | None = None,
+        authorship_mode: AuthorshipMode | str = AuthorshipMode.HUMAN,
+    ) -> str:
+        """Render unified human-agent display string.
+
+        - Human / no agent:       ``@alice · Human``
+        - AI-assisted / no agent: ``@alice · AI-assisted``
+        - Agent slot:             ``Kestrel · @bob · Agent``
+        """
+        norm_id = normalize_owner_id(owner_id)
+        owner = self._owners.get(norm_id)
+        if owner is None:
+            raise IdentityError(f"Unknown owner_id: {norm_id}")
+
+        if isinstance(authorship_mode, AuthorshipMode):
+            mode = authorship_mode
+        elif isinstance(authorship_mode, str):
+            try:
+                mode = AuthorshipMode(authorship_mode)
+            except ValueError as exc:
+                raise IdentityError(f"Unsupported authorship_mode: {authorship_mode!r}") from exc
+        else:
+            raise IdentityError(f"Unsupported authorship_mode type: {type(authorship_mode).__name__}")
+
+        if agent_id is not None and agent_id != "":
+            slot = self._agents.get(agent_id)
+            if slot is None:
+                raise IdentityError(f"Unknown agent_id: {agent_id}")
+            if slot.owner_id != norm_id:
+                raise IdentityError(
+                    f"agent_id {agent_id!r} does not belong to owner_id {norm_id}"
+                )
+            title_bird = "-".join(part.capitalize() for part in slot.agent_name.split("-"))
+            return f"{title_bird} · @{owner.current_handle} · Agent"
+
+        if mode == AuthorshipMode.HUMAN:
+            return f"@{owner.current_handle} · Human"
+        if mode == AuthorshipMode.AI_ASSISTED:
+            return f"@{owner.current_handle} · AI-assisted"
+        raise IdentityError("agent_id is required when authorship_mode is 'agent'")
 
     def is_name_allocated(self, name: str) -> bool:
         return name.strip().upper() in self._allocated_names

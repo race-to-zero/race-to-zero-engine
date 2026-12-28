@@ -1,0 +1,233 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Strict validator for licence_provenance.json (rtz-licence-provenance-v1).
+
+CLI:
+    python3 -m challenges.provenance.validator
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+from typing import Any, Mapping
+
+from challenges.registry.validator import (
+    DEFAULT_PROBLEMS_PATH,
+    DEFAULT_SCHEMAS_DIR,
+    ValidationError,
+    load_json_strict,
+    load_registry,
+    validate_against_schema,
+)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+DEFAULT_PROVENANCE_PATH = Path(__file__).resolve().parent / "licence_provenance.json"
+DEFAULT_PROVENANCE_SCHEMA = DEFAULT_SCHEMAS_DIR / "licence-provenance.schema.json"
+DEFAULT_PROPOSAL_MAP_PATH = REPO_ROOT / "challenges" / "expansion" / "proposal_map.json"
+DEFAULT_CLASSICAL_BACKLOG_PATH = REPO_ROOT / "challenges" / "classical" / "backlog.json"
+
+
+def load_provenance(path: Path | str = DEFAULT_PROVENANCE_PATH) -> dict[str, Any]:
+    data = load_json_strict(path)
+    if not isinstance(data, dict):
+        raise ValidationError("licence_provenance root must be a JSON object")
+    return data
+
+
+def assert_no_uncleared_sources_in_production(
+    provenance: Mapping[str, Any] | None = None,
+    *,
+    registry: Mapping[str, Any] | None = None,
+) -> None:
+    """Fail closed if any open/production-activated family references an uncleared source (e.g. `gm`)."""
+    prov = load_provenance() if provenance is None else provenance
+    reg = load_registry(DEFAULT_PROBLEMS_PATH) if registry is None else registry
+    refs = prov.get("registry_references", {})
+    if not isinstance(refs, Mapping):
+        raise ValidationError("provenance registry_references must be a mapping")
+
+    violations: list[str] = []
+    for fam in reg.get("families", []):
+        if not isinstance(fam, Mapping):
+            continue
+        is_prod = (
+            fam.get("publication") != "draft"
+            or fam.get("record_enabled") is True
+            or fam.get("dispatch_enabled") is True
+        )
+        if not is_prod:
+            continue
+        fid = str(fam.get("id"))
+        for rid in fam.get("reference_ids", []):
+            entry = refs.get(rid)
+            if not isinstance(entry, Mapping):
+                violations.append(f"{fid}: missing provenance audit for reference {rid!r}")
+                continue
+            clearance = entry.get("production_clearance")
+            if clearance != "cleared":
+                violations.append(
+                    f"{fid}: active/non-draft family cites uncleared source {rid!r} "
+                    f"(production_clearance={clearance!r})"
+                )
+    if violations:
+        raise ValidationError(
+            "Uncleared provenance sources blocked from production: " + "; ".join(violations)
+        )
+
+
+def validate_provenance(
+    doc: dict[str, Any] | None = None,
+    *,
+    path: Path | str = DEFAULT_PROVENANCE_PATH,
+    registry: dict[str, Any] | None = None,
+    proposal_map: dict[str, Any] | None = None,
+    classical_backlog: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate licence_provenance.json against schema, problems.json, and production locks."""
+    data = load_provenance(path) if doc is None else doc
+    schema = load_json_strict(DEFAULT_PROVENANCE_SCHEMA)
+    validate_against_schema(data, schema)
+
+    reg = load_registry(DEFAULT_PROBLEMS_PATH) if registry is None else registry
+    pm = (
+        load_json_strict(DEFAULT_PROPOSAL_MAP_PATH)
+        if proposal_map is None
+        else proposal_map
+    )
+    cb = (
+        load_json_strict(DEFAULT_CLASSICAL_BACKLOG_PATH)
+        if classical_backlog is None
+        else classical_backlog
+    )
+
+    expected_refs = set(reg["references"].keys())
+    actual_refs = set(data["registry_references"].keys())
+    if actual_refs != expected_refs:
+        missing = sorted(expected_refs - actual_refs)
+        extra = sorted(actual_refs - expected_refs)
+        raise ValidationError(
+            f"registry_references mismatch: missing={missing}, extra={extra}"
+        )
+
+    # Recompute exact family citations from problems.json
+    cites: dict[str, list[str]] = {rid: [] for rid in expected_refs}
+    for fam in reg["families"]:
+        fid = fam["id"]
+        for rid in fam.get("reference_ids", []):
+            cites[rid].append(fid)
+
+    code_imported_count = 0
+    test_data_imported_count = 0
+    for rid, entry in sorted(data["registry_references"].items()):
+        if entry["id"] != rid:
+            raise ValidationError(f"Reference key {rid!r} != entry.id {entry['id']!r}")
+        if entry["url"] != reg["references"][rid]["url"]:
+            raise ValidationError(
+                f"Reference {rid!r} URL mismatch: {entry['url']!r} != {reg['references'][rid]['url']!r}"
+            )
+        expected_cited = sorted(cites[rid])
+        if sorted(entry["cited_by_families"]) != expected_cited:
+            raise ValidationError(
+                f"Reference {rid!r} cited_by_families mismatch: "
+                f"{entry['cited_by_families']} != {expected_cited}"
+            )
+        if entry["code_imported"]:
+            code_imported_count += 1
+        if entry["test_data_imported"]:
+            test_data_imported_count += 1
+
+    # Explicit gm safety audit checks
+    gm = data["registry_references"]["gm"]
+    if gm["production_clearance"] != "excluded_pending_legal_review":
+        raise ValidationError("gm must stay excluded_pending_legal_review")
+    if gm["rewrite_does_not_clear_licence"] is not True:
+        raise ValidationError("gm must set rewrite_does_not_clear_licence=true")
+    if gm["requires_qualified_human_legal_review"] is not True:
+        raise ValidationError("gm must set requires_qualified_human_legal_review=true")
+    if gm["code_imported"] is not False or gm["test_data_imported"] is not False:
+        raise ValidationError("gm code/test data must remain unimported")
+
+    for ext in data["expansion_external_references"]:
+        if ext["code_imported"]:
+            code_imported_count += 1
+        if ext["test_data_imported"]:
+            test_data_imported_count += 1
+
+    # Verify coverage_summary totals against live registry/expansion/classical data
+    cs = data["coverage_summary"]
+    gm_fams = sorted(cites["gm"])
+    non_cleared_ref_ids = {
+        rid
+        for rid, entry in data["registry_references"].items()
+        if entry["production_clearance"] != "cleared"
+    }
+    only_non_cleared_fams = sum(
+        1
+        for fam in reg["families"]
+        if fam.get("reference_ids")
+        and all(rid in non_cleared_ref_ids for rid in fam["reference_ids"])
+    )
+    if cs["registry_reference_count"] != len(expected_refs):
+        raise ValidationError("coverage_summary.registry_reference_count mismatch")
+    if cs["registry_family_count"] != len(reg["families"]):
+        raise ValidationError("coverage_summary.registry_family_count mismatch")
+    if sorted(cs["families_citing_gm"]) != gm_fams or cs["families_citing_gm_count"] != len(gm_fams):
+        raise ValidationError("coverage_summary families_citing_gm mismatch")
+    if cs["families_citing_only_pending_or_excluded_refs_count"] != only_non_cleared_fams:
+        raise ValidationError(
+            "coverage_summary.families_citing_only_pending_or_excluded_refs_count mismatch"
+        )
+    if cs["canonical_expansion_proposal_count"] != pm["unique_canonical_count"]:
+        raise ValidationError("coverage_summary.canonical_expansion_proposal_count mismatch")
+    if cs["classical_proposal_count"] != len(cb["proposals"]):
+        raise ValidationError("coverage_summary.classical_proposal_count mismatch")
+    if cs["tutorial_count"] != len(data["local_tutorials"]):
+        raise ValidationError("coverage_summary.tutorial_count mismatch")
+    if cs["code_imported_count"] != code_imported_count:
+        raise ValidationError("coverage_summary.code_imported_count mismatch")
+    if cs["test_data_imported_count"] != test_data_imported_count:
+        raise ValidationError("coverage_summary.test_data_imported_count mismatch")
+
+    # Fail closed if any production-activated family references an uncleared source
+    assert_no_uncleared_sources_in_production(data, registry=reg)
+
+    return {
+        "registry_references": len(expected_refs),
+        "registry_families": len(reg["families"]),
+        "families_citing_gm": gm_fams,
+        "expansion_external_refs": len(data["expansion_external_references"]),
+        "pinned_dependencies": len(data["pinned_dependencies"]),
+        "tutorials": len(data["local_tutorials"]),
+        "code_imported_count": code_imported_count,
+        "test_data_imported_count": test_data_imported_count,
+        "qualified_human_legal_reviews_completed": cs["qualified_human_legal_reviews_completed"],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Validate Race to Zero licence and provenance audit (rtz-licence-provenance-v1)."
+    )
+    parser.add_argument("--path", type=Path, default=DEFAULT_PROVENANCE_PATH)
+    args = parser.parse_args(argv)
+    try:
+        summary = validate_provenance(path=args.path)
+        print(
+            "LICENCE PROVENANCE VALIDATION: PASS "
+            f"(refs={summary['registry_references']}, families={summary['registry_families']}, "
+            f"gm_citing={len(summary['families_citing_gm'])} {summary['families_citing_gm']}, "
+            f"ext_refs={summary['expansion_external_refs']}, deps={summary['pinned_dependencies']}, "
+            f"tutorials={summary['tutorials']}, code_imported={summary['code_imported_count']}, "
+            f"test_data_imported={summary['test_data_imported_count']}, "
+            f"human_legal_reviews={summary['qualified_human_legal_reviews_completed']})"
+        )
+        return 0
+    except ValidationError as exc:
+        print(f"LICENCE PROVENANCE VALIDATION: FAIL: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

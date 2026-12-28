@@ -78,5 +78,37 @@
     ],
     "lean_version_gap_policy": "Host Lean 4.14.0 does not match Bean v0.5.3 pinned leanprover/lean4:v4.36.0 (and the PyPI wheel omits the lean/ Lake workspace). Strict Bean verification must return status='unavailable', verified=false, downgraded=false, and fail closed."
   },
-  "provenance": "Upstream GitHub metadata observed 2026-12-25; PyPI bean-lang==0.5.3 installed and inspected locally 2026-12-28. cubeans==0.1.0a1 left not_installed_cpu_only."
+  "offline_continuity": {
+    "active_pin": {
+      "pypi_package": "bean-lang",
+      "pypi_version": "0.5.3",
+      "commit": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
+      "required_lean_toolchain": "leanprover/lean4:v4.36.0"
+    },
+    "pypi_wheel_sha256": null,
+    "pypi_wheel_sha256_note": "No cached bean_lang-0.5.3-py3-none-any.whl found locally in /home/hilbert/.cache/pip during Step 1C audit; null recorded honestly rather than fabricating a digest.",
+    "mirrors": [],
+    "mirrors_status": "planned_unprovisioned_outside_founder_namespace",
+    "mirrors_note": "Independent archival mirrors (e.g., org-owned Git mirror + verified wheel/lean-workspace archive outside personal Chokyotager/Bean namespace) are planned but not yet provisioned.",
+    "upstream_fix_candidates": [
+      {
+        "repository": "Chokyotager/Bean",
+        "branch": "fix/cbean-strict-hybrid-attr",
+        "base_commit": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
+        "local_commit": "e599c88a7aed0ca7f4c9e008090788d3c0d7f7e1",
+        "status": "local_only_not_upstreamed",
+        "summary": "Exposes tile_strict_v1_passed on MegaHybridVerifyResult so verify_cbean_strict(..., verify_leaves_strict_v1=True) stops raising AttributeError while preserving +extern_assumed_abi."
+      },
+      {
+        "repository": "Chokyotager/Bean",
+        "branch": "fix/gbean-v2-preserve-int-dtype",
+        "base_commit": "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7",
+        "local_commit": "ef63e777981f6fb3e45ced79f8e6fd4a914b917e",
+        "status": "local_only_not_upstreamed",
+        "summary": "Keeps exact i32 +/-/* ops in the integer register bank (add_i/sub_i/mul_i) in encode_bean_to_gbean_v2 instead of casting through f32."
+      }
+    ],
+    "fail_closed_policy": "Fail closed on missing bean-lang, missing BEAN_LEAN_DIR, Lean version mismatch, or upstream verify_cbean_strict crash. Never silently downgrade or relax verify_leaves_strict_v1."
+  },
+  "provenance": "Upstream GitHub metadata observed 2026-12-25; PyPI bean-lang==0.5.3 installed and inspected locally 2026-12-28. cubeans==0.1.0a1 left not_installed_cpu_only. Offline continuity metadata added 2026-12-28 (Step 1C)."
 }

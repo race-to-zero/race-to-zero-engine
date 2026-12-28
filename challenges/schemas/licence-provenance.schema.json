@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://race-to-zero.github.io/schemas/licence-provenance.schema.json",
+  "title": "Race to Zero Licence and Provenance Audit (rtz-licence-provenance-v1)",
+  "description": "Machine-readable licence, attribution, redistribution, AI-restriction, and production-clearance audit across all 21 registry references, expansion/classical external references, 144 families, tutorials, and pinned dependencies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "audit_date",
+    "honesty_note",
+    "registry_references",
+    "expansion_external_references",
+    "pinned_dependencies",
+    "local_tutorials",
+    "coverage_summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "rtz-licence-provenance-v1"
+    },
+    "audit_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "honesty_note": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1000
+    },
+    "registry_references": {
+      "type": "object",
+      "minProperties": 21,
+      "additionalProperties": {
+        "$ref": "#/$defs/registry_reference_audit"
+      }
+    },
+    "expansion_external_references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/external_reference_audit"
+      }
+    },
+    "pinned_dependencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/dependency_audit"
+      }
+    },
+    "local_tutorials": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/tutorial_audit"
+      }
+    },
+    "coverage_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_reference_count",
+        "registry_family_count",
+        "families_citing_gm",
+        "families_citing_gm_count",
+        "families_citing_only_pending_or_excluded_refs_count",
+        "canonical_expansion_proposal_count",
+        "classical_proposal_count",
+        "tutorial_count",
+        "code_imported_count",
+        "test_data_imported_count",
+        "qualified_human_legal_reviews_completed"
+      ],
+      "properties": {
+        "registry_reference_count": {
+          "type": "integer",
+          "minimum": 21
+        },
+        "registry_family_count": {
+          "type": "integer",
+          "minimum": 144
+        },
+        "families_citing_gm": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "families_citing_gm_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "families_citing_only_pending_or_excluded_refs_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "canonical_expansion_proposal_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "classical_proposal_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tutorial_count": {
+          "type": "integer",
+          "minimum": 3
+        },
+        "code_imported_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test_data_imported_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "qualified_human_legal_reviews_completed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "clearance_enum": {
+      "type": "string",
+      "enum": [
+        "cleared",
+        "cleared_reference_only_no_import",
+        "pending_upstream_review",
+        "excluded_pending_legal_review"
+      ]
+    },
+    "registry_reference_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "url",
+        "scope",
+        "revision_pin",
+        "revision_status",
+        "licence",
+        "attribution_requirements",
+        "redistribution_permission",
+        "modification_permission",
+        "ai_training_or_optimisation_restrictions",
+        "code_imported",
+        "test_data_imported",
+        "production_clearance",
+        "review_status",
+        "supporting_evidence",
+        "rewrite_does_not_clear_licence",
+        "requires_qualified_human_legal_review",
+        "cited_by_families"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "revision_pin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "revision_status": {
+          "type": "string",
+          "enum": [
+            "pinned_sha_briefing_needs_checkout",
+            "unpinned_needs_upstream_review"
+          ]
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attribution_requirements": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "redistribution_permission": {
+          "type": "string",
+          "enum": [
+            "permissive_with_notice_after_pin_review",
+            "restricted_do_not_redistribute_without_legal_review",
+            "unverified_do_not_redistribute"
+          ]
+        },
+        "modification_permission": {
+          "type": "string",
+          "enum": [
+            "permissive_after_pin_review",
+            "restricted_pending_legal_review",
+            "unverified_do_not_modify_upstream"
+          ]
+        },
+        "ai_training_or_optimisation_restrictions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "code_imported": {
+          "type": "boolean"
+        },
+        "test_data_imported": {
+          "type": "boolean"
+        },
+        "production_clearance": {
+          "$ref": "#/$defs/clearance_enum"
+        },
+        "review_status": {
+          "type": "string",
+          "enum": [
+            "search_verified_unpinned",
+            "briefing_pin_needs_direct_license_inspection",
+            "needs_upstream_review",
+            "excluded_reciprocity_warning"
+          ]
+        },
+        "supporting_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rewrite_does_not_clear_licence": {
+          "type": "boolean"
+        },
+        "requires_qualified_human_legal_review": {
+          "type": "boolean"
+        },
+        "cited_by_families": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        }
+      }
+    },
+    "external_reference_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "licence",
+        "revision_status",
+        "code_imported",
+        "test_data_imported",
+        "production_clearance",
+        "requires_qualified_human_legal_review",
+        "usage_boundary"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code_imported": {
+          "type": "boolean"
+        },
+        "test_data_imported": {
+          "type": "boolean"
+        },
+        "production_clearance": {
+          "$ref": "#/$defs/clearance_enum"
+        },
+        "requires_qualified_human_legal_review": {
+          "type": "boolean"
+        },
+        "usage_boundary": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "dependency_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version_or_pin",
+        "licence",
+        "role",
+        "vendored",
+        "production_clearance",
+        "review_status",
+        "evidence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_or_pin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vendored": {
+          "type": "boolean"
+        },
+        "production_clearance": {
+          "type": "string",
+          "enum": [
+            "cleared",
+            "cleared_build_or_dev_only",
+            "pending_direct_license_inspection"
+          ]
+        },
+        "review_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "tutorial_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "race_id",
+        "family_ref",
+        "licence",
+        "origin",
+        "external_code_imported",
+        "production_clearance"
+      ],
+      "properties": {
+        "race_id": {
+          "type": "string",
+          "enum": [
+            "demo-spmv",
+            "demo-causal",
+            "demo-ternary"
+          ]
+        },
+        "family_ref": {
+          "type": "string",
+          "minLength": 2
+        },
+        "licence": {
+          "type": "string",
+          "const": "Apache-2.0"
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "external_code_imported": {
+          "type": "boolean",
+          "const": false
+        },
+        "production_clearance": {
+          "type": "string",
+          "const": "cleared"
+        }
+      }
+    }
+  }
+}

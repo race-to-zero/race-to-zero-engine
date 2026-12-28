@@ -13,6 +13,12 @@ from datetime import datetime
 from typing import Any
 
 from .confirmation import OperatorConfirmation, verify_oob_confirmation
+from .discussions import (
+    DiscussionSecurityError,
+    FORBIDDEN_MODERATOR_SCIENTIFIC_ACTIONS,
+    assert_moderator_no_scientific_authority,
+    model_moderation_capacity,
+)
 from .store import ExternalMessage, InboxStore
 
 ALLOWED_REPORT_CATEGORIES: frozenset[str] = frozenset(

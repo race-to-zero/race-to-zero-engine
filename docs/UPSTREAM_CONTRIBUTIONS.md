@@ -117,23 +117,175 @@ LEAVES_OK: True
 ERRORS: ()
 ```
 
-### Regression Test Output
+### Executed Regression Test Output (Step 1C Verification, Detached Worktree at `e599c88`)
 
-Added `TestV05CBeanCapsule.test_12_hybrid_result_tile_strict_v1_passed_contract` in `tests/test_v05_cbean_capsule.py` verifying:
-- Default `MegaHybridVerifyResult.tile_strict_v1_passed` is `False` and exposed in `to_dict()`.
-- Running `verify_cbean_strict(..., verify_leaves_strict_v1=False)` against real `verify_mega_hybrid_strict` leaves `leaves_strict_v1_verified=False` with no `AttributeError`.
-- `verify_cbean_strict(..., verify_leaves_strict_v1=True)` propagates both `False` and `True` cleanly without raising `AttributeError`.
+Executed with Conda Python `3.14.11` (`/home/hilbert/miniconda3/envs/racetozero/bin/python3`) against `e599c88` in a temporary detached `git worktree` (installed `bean-lang==0.5.3` in Conda untouched; main clone remained on `fix/gbean-v2-preserve-int-dtype` @ `ef63e77`):
 
-Command & result:
 ```text
-cd /home/hilbert/.cache/rtz-upstream-work/Bean
+ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 \
 BEAN_LEAN_DIR=/home/hilbert/.cache/rtz-bean-lean/5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7/lean \
-PYTHONPATH=src \
+PYTHONPATH="$WT/src" \
 /home/hilbert/miniconda3/envs/racetozero/bin/python3 -m unittest tests/test_v05_cbean_capsule.py -v
 
-Ran 12 tests in 5.270s
+...
+test_12_hybrid_result_tile_strict_v1_passed_contract ... ok
+test_4_lean_cbean_soundness_and_adversarial_rejections ... [CBean Lean] positive capsule check: tier=cbean_envelope_lean_v1+extern_assumed_abi, lean=0.198s PASS
+ok
+...
+Ran 12 tests in 5.390s
 OK
 ```
+
+Live `SAMPLE_SBEAN_CBEAN` check on `e599c88` (`verify_lean=True, verify_hybrid_plan=True, verify_leaves_strict_v1=True`):
+```text
+PASSED: True
+TIER: cbean_full_strict_v1
+LEAN_OK: True
+HYBRID_OK: True
+LEAVES_OK: True
+EXTERN_NODES: ()
+ERRORS: ()
+```
+
+### Exact Unified Diff (`git show e599c88`)
+
+```diff
+diff --git a/src/bean_mega_verify.py b/src/bean_mega_verify.py
+index 5714c49..90226a2 100644
+--- a/src/bean_mega_verify.py
++++ b/src/bean_mega_verify.py
+@@ -5031,6 +5031,7 @@ class MegaHybridVerifyResult:
+     reference_equiv_checked: bool
+     errors: Tuple[str, ...]
+     warnings: Tuple[str, ...]
++    tile_strict_v1_passed: bool = False
+ 
+     def to_dict(self) -> Dict[str, Any]:
+         return {
+@@ -5042,6 +5043,7 @@ class MegaHybridVerifyResult:
+             "alignment_256b_ok": self.alignment_256b_ok,
+             "acyclicity_ok": self.acyclicity_ok,
+             "reference_equiv_checked": self.reference_equiv_checked,
++            "tile_strict_v1_passed": self.tile_strict_v1_passed,
+             "errors": list(self.errors),
+             "warnings": list(self.warnings),
+         }
+@@ -5568,6 +5570,19 @@ def verify_mega_hybrid_strict(
+             else "structural_only"
+         )
+ 
++    tile_strict_v1_passed = bool(
++        verify_tiles_strict_v1
++        and all_segments_passed
++        and bool(segment_results)
++        and all(
++            isinstance(seg, dict)
++            and seg.get("passed") is True
++            and isinstance(seg.get("per_tile_strict_v1"), dict)
++            and bool(seg["per_tile_strict_v1"])
++            and all(ok is True for ok in seg["per_tile_strict_v1"].values())
++            for seg in segment_results.values()
++        )
++    )
+     passed = (
+         (len(errors) == 0)
+         and acyclicity_ok
+@@ -5586,4 +5601,5 @@ def verify_mega_hybrid_strict(
+         reference_equiv_checked=reference_equiv_checked,
+         errors=tuple(errors),
+         warnings=tuple(warnings),
++        tile_strict_v1_passed=tile_strict_v1_passed,
+     )
+diff --git a/tests/test_v05_cbean_capsule.py b/tests/test_v05_cbean_capsule.py
+index 2e27069..ca80b70 100644
+--- a/tests/test_v05_cbean_capsule.py
++++ b/tests/test_v05_cbean_capsule.py
+@@ -1138,6 +1138,82 @@ bean chunk_accum(X: f32[N, 8], Lim: i32[N]) -> (Y: f32[N]) {
+         audit_txt = (ROOT / "scripts" / "ci_lean_axiom_audit.py").read_text(encoding="utf-8")
+         self.assertIn("Bean.Verified.CBean.bfi32_lt_pow32", audit_txt)
+ 
++    def test_12_hybrid_result_tile_strict_v1_passed_contract(self) -> None:
++        """Regression: verify_cbean_strict(..., verify_leaves_strict_v1=True) must not raise AttributeError."""
++        from bean_mega_verify import MegaHybridVerifyResult
++        from unittest.mock import patch
++
++        default_res = MegaHybridVerifyResult(
++            passed=True,
++            cert_tier="structural_only",
++            extern_nodes_assumed_abi=(),
++            segment_results={},
++            arena_aliasing_free=True,
++            alignment_256b_ok=True,
++            acyclicity_ok=True,
++            reference_equiv_checked=False,
++            errors=(),
++            warnings=(),
++        )
++        self.assertFalse(default_res.tile_strict_v1_passed)
++        self.assertIn("tile_strict_v1_passed", default_res.to_dict())
++        self.assertFalse(default_res.to_dict()["tile_strict_v1_passed"])
++
++        # Confirm verify_cbean_strict reads tile_strict_v1_passed cleanly on both pass and fail.
++        cap = _build_sample_capsule()
++        dims = {"M": 16, "N": 16, "K": 16}
++
++        # When verify_leaves_strict_v1=False, real verify_mega_hybrid_strict must report tile_strict_v1_passed=False.
++        rep_skip = verify_cbean_strict(
++            cap, dims, verify_lean=False, verify_hybrid_plan=True, verify_leaves_strict_v1=False
++        )
++        self.assertFalse(rep_skip.leaves_strict_v1_verified)
++        self.assertFalse(any("has no attribute 'tile_strict_v1_passed'" in e for e in rep_skip.errors))
++
++        def _fake_hybrid_fail(*args, **kwargs):
++            return MegaHybridVerifyResult(
++                passed=True,
++                cert_tier="structural_only",
++                extern_nodes_assumed_abi=(),
++                segment_results={"seg0": {"passed": True, "per_tile_strict_v1": {"op0": False}}},
++                arena_aliasing_free=True,
++                alignment_256b_ok=True,
++                acyclicity_ok=True,
++                reference_equiv_checked=False,
++                errors=(),
++                warnings=(),
++                tile_strict_v1_passed=False,
++            )
++
++        with patch("bean_mega_verify.verify_mega_hybrid_strict", side_effect=_fake_hybrid_fail):
++            rep_fail = verify_cbean_strict(
++                cap, dims, verify_lean=False, verify_hybrid_plan=True, verify_leaves_strict_v1=True
++            )
++        self.assertFalse(rep_fail.leaves_strict_v1_verified)
++        self.assertFalse(any("has no attribute 'tile_strict_v1_passed'" in e for e in rep_fail.errors))
++
++        def _fake_hybrid_pass(*args, **kwargs):
++            return MegaHybridVerifyResult(
++                passed=True,
++                cert_tier="target_validator_v1",
++                extern_nodes_assumed_abi=(),
++                segment_results={"seg0": {"passed": True, "per_tile_strict_v1": {"op0": True}}},
++                arena_aliasing_free=True,
++                alignment_256b_ok=True,
++                acyclicity_ok=True,
++                reference_equiv_checked=False,
++                errors=(),
++                warnings=(),
++                tile_strict_v1_passed=True,
++            )
++
++        with patch("bean_mega_verify.verify_mega_hybrid_strict", side_effect=_fake_hybrid_pass):
++            rep_pass = verify_cbean_strict(
++                cap, dims, verify_lean=False, verify_hybrid_plan=True, verify_leaves_strict_v1=True
++            )
++        self.assertTrue(rep_pass.passed)
++        self.assertTrue(rep_pass.leaves_strict_v1_verified)
++```
+
+### Commit Hygiene & Status
+
+- **Status:** **`Draft ready locally — NOT pushed / NOT opened (awaiting founder approval)`**.
+- **Single focused commit:** `e599c88` (2 files, `+92/-0`, zero `lean/` changes, zero axiom changes).
+- **Independent Mirror & Offline Continuity Requirement:** Race to Zero must **not** depend solely on the personal `Chokyotager/Bean` GitHub namespace. An independent archival Git mirror plus SHA-256-verified `bean-lang==0.5.3` wheel and matching `lean/` Lake workspace archive (outside personal accounts) are **planned but not yet provisioned** (`checkers/bean/upstream_pins.json` records `offline_continuity.mirrors: []` honestly). Until provisioned and upstream releases are pinned, `checkers/bean/sbean.py` fails closed on missing `bean-lang`, missing `BEAN_LEAN_DIR`, Lean version mismatch, or `verify_cbean_strict` crashes.
 
 ### Backward Compatibility Assessment
 

@@ -391,7 +391,10 @@ class TestSandboxLiveIsolation(unittest.TestCase):
         self._require_bwrap()
         import shutil
         if not (shutil.which("lake") or (pathlib.Path.home() / ".elan" / "bin" / "lake").is_file()):
-            self.skipTest("skipped_live_test_does_not_satisfy_production_readiness: Lean 4 toolchain (lake) not installed in this environment")
+            msg = "skipped_live_test_does_not_satisfy_production_readiness: Lean 4 toolchain (lake) not installed in this environment"
+            if os.environ.get("RTZ_REQUIRE_LEAN") == "1":
+                self.fail(msg)
+            self.skipTest(msg)
         if not self.caps["hard_cgroup_limits"]:
             self.skipTest("skipped_live_test_does_not_satisfy_production_readiness: cgroups v2 unavailable")
         pol = sandbox.production_isolation_policy()

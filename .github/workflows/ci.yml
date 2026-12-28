@@ -77,6 +77,13 @@ jobs:
           tests/test_expansion_catalogue.py
           tests/test_ml_pilots.py
           tests/test_autonomous_real_m03_proof.py
+          tests/test_human_agent_community.py
+          tests/test_community_security.py
+          tests/test_bean_continuity.py
+          tests/test_continuity_manifest.py
+          tests/test_succession.py
+          tests/test_licence_provenance.py
+          tests/test_offline_manifest.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -176,6 +183,8 @@ jobs:
           python3 check_axioms.py
 
       - name: Run all Lean-backed verification, pipeline, bundle, CLI, and transparency tests
+        env:
+          RTZ_REQUIRE_LEAN: "1"
         run: >-
           cd /opt/rtz-ci &&
           python3 -m unittest
@@ -189,6 +198,8 @@ jobs:
           tests/test_meta_evolve.py
           tests/test_optimiser_cli.py
           tests/test_transparency.py
+          tests/test_lean_toolchain_continuity.py
+          tests/test_continuity_rehearsal.py
           -v
 
   security-audit:
@@ -214,6 +225,13 @@ jobs:
       - name: Verify pinned SBOM and supply-chain checks (engineering repo)
         run: python3 -m tools.sbom --check --no-include-site
 
+      - name: Verify licence provenance audit, offline manifest, and continuity manifest
+        run: |
+          set -euo pipefail
+          python3 -m challenges.provenance.validator
+          python3 -m tools.offline_manifest --check --no-include-site
+          python3 -m transparency.cli continuity verify
+
       - name: Enforce mandatory security release gates remain BLOCKED without human sign-off
         run: >-
           python3 -m security.release_gates
@@ -237,7 +255,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 6ad0ee21b7c470554b231b941488f05875c22d54
+          ref: e76733f448370bb1d3a091e4314e11ce88051a2b
           path: race-to-zero.github.io
           persist-credentials: false
 
@@ -255,6 +273,9 @@ jobs:
 
       - name: Install website dependencies
         run: cd race-to-zero.github.io && npm ci
+
+      - name: Verify cross-repo offline dependency manifest (incl. website lockfile & fonts)
+        run: cd open-algorithm-agents && python3 -m tools.offline_manifest --check --include-site
 
       - name: Run non-skipping cross-repo integration, security, and release tests
         env:

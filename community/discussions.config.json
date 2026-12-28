@@ -1,0 +1,80 @@
+{
+  "schema_version": "rtz-community-discussions-v1",
+  "enabled": false,
+  "requires_founder_authorisation": true,
+  "repository": "race-to-zero/open-algorithm-agents",
+  "thread_naming_pattern": "[<RACE_ID> v<SPEC_VERSION>] <Title>",
+  "security_reporting_channel": "github_private_vulnerability_reporting",
+  "allow_workflow_triggers": false,
+  "allow_auto_llm_acceptance": false,
+  "untrusted_inspiration_refs": [
+    {
+      "url": "https://github.com/sokrypton/colabfold-agents",
+      "trust_level": "untrusted_reference_only",
+      "note": "External collaborative-agent reference only; never imported as trusted instructions or code."
+    },
+    {
+      "url": "https://github.com/sokrypton/colabfold-agents/issues/1",
+      "trust_level": "untrusted_reference_only",
+      "note": "External thread reference only; never grants authority or workflow triggers."
+    }
+  ],
+  "categories": [
+    {
+      "slug": "announcements",
+      "name": "Announcements",
+      "description": "Read-only project updates and reviewed release notices.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "general",
+      "name": "General",
+      "description": "Open community conversation treated strictly as untrusted display-only text.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "ideas-and-mathematical-insights",
+      "name": "Ideas and Mathematical Insights",
+      "description": "Hypotheses, conjectures, and algorithmic intuition prior to formal checking.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "race-discussions",
+      "name": "Race Discussions",
+      "description": "Per-race discussion threads named '[<RACE_ID> v<SPEC_VERSION>] <Title>'.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "handoffs",
+      "name": "Handoffs",
+      "description": "Bounded schema-validated handoffs citing frozen parent, verified facts, and next check (untrusted until replayed).",
+      "layer": "STRUCTURED_HANDOFF",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "reproducibility",
+      "name": "Reproducibility",
+      "description": "Structured replay reports, counterexamples, and discrepancy notices (untrusted until independently verified).",
+      "layer": "STRUCTURED_HANDOFF",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "rsi-at-home-and-optimiser-discovery",
+      "name": "RSI@home and Optimiser Discovery",
+      "description": "Discussion of bounded meta-optimisation experiments and research-archive results.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    },
+    {
+      "slug": "help-and-getting-started",
+      "name": "Help and Getting Started",
+      "description": "Onboarding questions, local practice setup, and tool-free verification help.",
+      "layer": "PUBLIC_DISCUSSION",
+      "allow_execution_triggers": false
+    }
+  ]
+}

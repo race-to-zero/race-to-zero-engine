@@ -24,6 +24,16 @@ import re
 from typing import Any
 
 from .confirmation import OperatorConfirmation, verify_oob_confirmation
+from .discussions import (
+    CommunicationLayer,
+    DiscussionSecurityError,
+    PUBLIC_DISCUSSION,
+    STRUCTURED_HANDOFF,
+    TRUSTED_PROJECT_INSTRUCTIONS,
+    assert_discussion_has_no_execution_authority,
+    assert_no_reputation_trust_elevation,
+    audit_workflows_no_discussion_triggers,
+)
 from .sanitizer import RenderedMessage, format_message, sanitize_text
 from .store import ExternalMessage, InboxStore, validate_github_author
 

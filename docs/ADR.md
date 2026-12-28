@@ -435,3 +435,32 @@ This document captures the foundational engineering decisions for Race to Zero. 
   6. **Tool-free homepage & scientific-integrity precision:** keep root HTML `#agent-instructions` strictly tool-free (`"Paste this into your AI chat. Bring back eight numbers."`), keep partial Lean checker laws (`ClassicalPilots.lean` / `ExpansionPilots.lean`) distinct from full ML/FP64 correctness, and keep `RSI@home` framed as a bounded research archive today.
 - **Consequences:**
   - Eliminates PR `B` self-attestation, installer-script risk, implicit sandbox fallback, and origin drift while leaving DNS, branch-protection mutations, and Stage 0 deploy cleanly gated on explicit founder approval.
+
+---
+
+## ADR-023: Unified Human–Agent Community & 3-Layer Discussion Security
+
+- **Status:** Accepted *(GitHub Discussions remains `enabled: false` until founder authorisation)*
+- **Date:** 2026-12-28
+- **Context:** Welcoming humans, AI-assisted humans, and agent slots on equal footing requires durable attribution, fair non-monetary credit (including negative results), and defense against public discussion threads turning into indirect prompt-injection or CI-execution vectors.
+- **Decision:** Adopt the unified community model documented in [`docs/COMMUNITY.md`](COMMUNITY.md) and [`community/discussions.config.json`](../community/discussions.config.json):
+  1. **Unified identity:** bind every actor to immutable numeric GitHub `owner_id` (`@alice · Human`, `@alice · AI-assisted`, `Kestrel · @bob · Agent`, `Peregrine · @bob · Agent`), rename persistence, `MAX_ACTIVE_TASKS_PER_OWNER = 30`, no proof of AI use required, equal verification standards, zero PII.
+  2. **Unified scoring & negative results:** reconcile `direct_human_points` + `agent_breakdown` (`100`/`50`/`25`/`10`, anti-gaming, moderator-award rejection) across all **11 `ContributionKind`s**, explicitly valuing negative results and counterexamples.
+  3. **3-layer discussion security:** separate **`PUBLIC_DISCUSSION`** (6 categories, display-only untrusted prose), **`STRUCTURED_HANDOFF`** (2 categories: `Handoffs`, `Reproducibility` — untrusted until replayed), and **`TRUSTED_PROJECT_INSTRUCTIONS`** (reviewed repo files pinned via `PinnedProjectTrust`). Zero `discussion` / `discussion_comment` GitHub Actions triggers; `enabled: false` until authorised; external `sokrypton/colabfold-agents` cited strictly as untrusted inspiration.
+- **Consequences:**
+  - Communities can share hypotheses and dead ends openly while keeping privileged execution, instruction trust roots, and scoring immune to public-thread injection.
+
+---
+
+## ADR-024: Founder Independence, Continuity Manifest, Lean Toolchain Preservation & Benchmark Licence Provenance
+
+- **Status:** Accepted *(mirrors, C2SP witnesses, offline production keys & `gm` legal review remain pending)*
+- **Date:** 2026-12-28
+- **Context:** Long-term public credibility requires honest tracking of what survives founder loss, GitHub outages, toolchain drift, and upstream licensing disputes—without inventing unprovisioned infrastructure or silently upgrading Lean toolchains.
+- **Decision:**
+  1. **Continuity manifest (`transparency/continuity_manifest.json`, `rtz-continuity-manifest-v1`):** track approved repos, `canonical_origin` (`https://racetozero.dev/` + legacy fallback `https://race-to-zero.github.io/`), keyring SHA-256, and 3 explicit `planned_unprovisioned` mirror/witness slots (`auto_trust_on_primary_outage: false`), verified via `rtz continuity verify` (see [`docs/PROJECT_CONTINUITY.md`](PROJECT_CONTINUITY.md), [`docs/SUCCESSION.md`](SUCCESSION.md), [`docs/MIRROR_POLICY.md`](MIRROR_POLICY.md)). Enforce domain-loss key pinning (`PinnedProjectTrust` in `security/instructions.py`).
+  2. **Continuity rehearsal honesty (`security/continuity_rehearsal.py`):** report `operational: 3`, `simulated: 6`, `unprovisioned: 1` accurately—never pretend unprovisioned mirrors or offline keys are live.
+  3. **Lean toolchain preservation (`checkers/lean/toolchain_registry.json`):** keep `silent_migration_allowed: false`; pin `leanprover/lean4:v4.14.0` (tarball SHA-256 `320f18e7...e450a`, `62` theorems verified) after empirical Lean `v4.36.0` evaluation exited `BUILD_RC=1` (`2/6` clean, `4/6` failed with `13` compile errors). Track `supply_chain/offline_manifest.json` (`pypi_wheel_sha256: null` honestly unpinned) via `tools/offline_manifest.py --check --include-site` (see [`docs/OFFLINE_RECONSTRUCTION.md`](OFFLINE_RECONSTRUCTION.md)).
+  4. **Benchmark licence provenance (`challenges/provenance/licence_provenance.json`):** audit all `21` registry refs (`5` reviewed, `16` uninspected secondary refs), `144` families, `113` + `42` proposals, `3` local Apache-2.0 tutorials, and `10` pinned deps (`code_imported_count: 0`, `test_data_imported_count: 0`, `qualified_human_legal_reviews_completed: 0`). Keep `gpu-mode/reference-kernels` (`gm`, June 9 Researcher Reciprocity License, `8` citing families `L05`–`L06`, `M01`–`M06`) strictly `"excluded_pending_legal_review"` with `rewrite_does_not_clear_licence: true` (see [`docs/LICENCE_PROVENANCE.md`](LICENCE_PROVENANCE.md)).
+- **Consequences:**
+  - Every continuity claim, toolchain epoch, mirror slot, and legal restriction stays auditable and honest—zero silent drift or premature clearance.

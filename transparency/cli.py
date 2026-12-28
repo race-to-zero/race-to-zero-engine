@@ -1681,6 +1681,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_cp_ver.add_argument("--json", action="store_true", help="Output JSON.")
     p_cp_ver.set_defaults(func=_checkpoint_verify)
 
+    p_cont = sub.add_parser("continuity", help="Signed continuity manifest inspection and verification.")
+    cont_sub = p_cont.add_subparsers(dest="continuity_command", required=True)
+
+    p_cont_show = cont_sub.add_parser("show", help="Print the continuity manifest.")
+    p_cont_show.add_argument("--manifest", default=None, help="Path to continuity_manifest.json.")
+    p_cont_show.add_argument("--json", action="store_true", help="Output JSON.")
+    p_cont_show.set_defaults(func=_continuity_show_cmd)
+
+    p_cont_ver = cont_sub.add_parser("verify", help="Verify continuity manifest schema, digests, and signatures.")
+    p_cont_ver.add_argument("--manifest", default=None, help="Path to continuity_manifest.json.")
+    p_cont_ver.add_argument("--keyring", default=str(DEFAULT_KEYRING), help="Path to public keyring JSON.")
+    p_cont_ver.add_argument("--require-signature", action="store_true", help="Fail if manifest is unsigned.")
+    p_cont_ver.add_argument("--no-check-policies", action="store_true", help="Skip local file SHA-256 verification.")
+    p_cont_ver.add_argument("--replacement-origin", default=None, help="Verify candidate replacement origin is approved.")
+    p_cont_ver.add_argument("--json", action="store_true", help="Output JSON.")
+    p_cont_ver.set_defaults(func=_continuity_verify_cmd)
+
+    p_cont_stat = cont_sub.add_parser("status", help="Show concise continuity readiness summary.")
+    p_cont_stat.add_argument("--manifest", default=None, help="Path to continuity_manifest.json.")
+    p_cont_stat.add_argument("--keyring", default=str(DEFAULT_KEYRING), help="Path to public keyring JSON.")
+    p_cont_stat.add_argument("--json", action="store_true", help="Output JSON.")
+    p_cont_stat.set_defaults(func=_continuity_status_cmd)
+
     p_sb = sub.add_parser("sbean", help="Safe Bean (.sbean) commands.")
     sb_sub = p_sb.add_subparsers(dest="sbean_command", required=True)
     p_sb_chk = sb_sub.add_parser("check", help="Validate a .sbean file statically.")
@@ -1717,6 +1740,61 @@ def build_parser() -> argparse.ArgumentParser:
     p_conv.set_defaults(func=_convert_cmd)
 
     return parser
+
+
+def _continuity_show_cmd(args: argparse.Namespace) -> int:
+    from .continuity import DEFAULT_CONTINUITY_MANIFEST, load_continuity_manifest
+
+    path = Path(args.manifest) if args.manifest else DEFAULT_CONTINUITY_MANIFEST
+    try:
+        manifest = load_continuity_manifest(path)
+    except Exception as exc:
+        _emit({"command": "continuity show", "status": "error", "error": str(exc)}, args.json)
+        return 1
+    _emit(manifest, args.json)
+    return 0
+
+
+def _continuity_verify_cmd(args: argparse.Namespace) -> int:
+    from .continuity import (
+        DEFAULT_CONTINUITY_MANIFEST,
+        load_continuity_manifest,
+        verify_continuity_manifest,
+    )
+
+    manifest_path = Path(args.manifest) if args.manifest else DEFAULT_CONTINUITY_MANIFEST
+    try:
+        manifest = load_continuity_manifest(manifest_path)
+        keyring = load_keyring(Path(args.keyring)) if args.keyring and Path(args.keyring).is_file() else None
+        result = verify_continuity_manifest(
+            manifest,
+            repo_root=REPO_ROOT,
+            keyring=keyring,
+            require_signature=bool(args.require_signature),
+            check_policy_files=not bool(args.no_check_policies),
+            replacement_origin=args.replacement_origin,
+        )
+    except Exception as exc:
+        _emit({"command": "continuity verify", "status": "error", "error": str(exc)}, args.json)
+        return 1
+    result["command"] = "continuity verify"
+    _emit(result, args.json)
+    return 0 if result["ok"] else 1
+
+
+def _continuity_status_cmd(args: argparse.Namespace) -> int:
+    from .continuity import DEFAULT_CONTINUITY_MANIFEST, get_continuity_status
+
+    manifest_path = Path(args.manifest) if args.manifest else DEFAULT_CONTINUITY_MANIFEST
+    try:
+        keyring = load_keyring(Path(args.keyring)) if args.keyring and Path(args.keyring).is_file() else None
+        result = get_continuity_status(manifest_path, keyring=keyring, repo_root=REPO_ROOT)
+    except Exception as exc:
+        _emit({"command": "continuity status", "status": "error", "error": str(exc)}, args.json)
+        return 1
+    result["command"] = "continuity status"
+    _emit(result, args.json)
+    return 0 if not result["errors"] else 1
 
 
 def _convert_cmd(args: argparse.Namespace) -> int:

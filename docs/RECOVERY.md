@@ -2,7 +2,7 @@
 
 > **Never hide a failure. Freeze the affected path, link the reversal, re-verify descendants, and publish the exact audit trail.**
 
-This document gives actionable recovery steps for 9 failure scenarios—complementing [`docs/INCIDENT_RUNBOOK.md`](INCIDENT_RUNBOOK.md) (operational emergency stops & Pages rollback)—and lists founder-only GitHub organisation settings cleanly separated from repository code controls.
+This document gives actionable recovery steps for 9 failure scenarios—complementing [`docs/INCIDENT_RUNBOOK.md`](INCIDENT_RUNBOOK.md), [`docs/PROJECT_CONTINUITY.md`](PROJECT_CONTINUITY.md) (`operational: 3`, `simulated: 6`, `unprovisioned: 1`), [`docs/SUCCESSION.md`](SUCCESSION.md), [`docs/OFFLINE_RECONSTRUCTION.md`](OFFLINE_RECONSTRUCTION.md), and [`docs/MIRROR_POLICY.md`](MIRROR_POLICY.md)—and lists founder-only GitHub organisation settings cleanly separated from repository code controls.
 
 Where cascading invalidation applies, run re-verification via `transparency/recovery.py` (when wired in your checkout) and rebuild public views strictly from `events/ledger.jsonl` (`rtz reconstruct` and `python3 -m tools.export_snapshot`).
 
