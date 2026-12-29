@@ -3166,6 +3166,25 @@ def export_all(
             rid == "M03" and ver_str == "v1"
         ):
             export_pkg_entries.append(pkg)
+        elif rid in open_versions_preview and 1 <= spec_ver < open_versions_preview[rid]:
+            v_cases = REPO_ROOT / "challenges" / rid / ver_str / "cases.json"
+            if v_cases.is_file():
+                try:
+                    c_doc = json.loads(v_cases.read_text(encoding="utf-8"))
+                    c_list = c_doc.get("cases") if isinstance(c_doc, dict) else None
+                    if (
+                        isinstance(c_list, list)
+                        and c_list
+                        and all(
+                            isinstance(c, dict)
+                            and c.get("headroom_status") == "PROVEN_OPTIMAL"
+                            and c.get("lifecycle_state") == "optimal"
+                            for c in c_list
+                        )
+                    ):
+                        export_pkg_entries.append(pkg)
+                except (OSError, json.JSONDecodeError):
+                    pass
     challenge_artifacts, manifest_info = _collect_public_challenge_artifacts(export_pkg_entries)
 
     prod_snapshot = build_production_snapshot(
