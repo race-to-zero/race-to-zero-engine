@@ -83,6 +83,12 @@ jobs:
             printf '%s\n' '{}' > "$TMP_CIDX"
           fi
           MOD_ARGS=(--quarantine-index "$TMP_QIDX" --clearance-index "$TMP_CIDX")
+          # Seed prior sanitized snapshot from discussions-snapshot so unchanged issues skip comment API calls.
+          if git fetch --depth=1 origin discussions-snapshot:refs/remotes/origin/discussions-snapshot 2>/dev/null; then
+            if git cat-file -e origin/discussions-snapshot:community/research_issues_snapshot.json 2>/dev/null; then
+              git show origin/discussions-snapshot:community/research_issues_snapshot.json > community/research_issues_snapshot.json
+            fi
+          fi
           python3 -m tools.rtz_cli chat \
             --permissions-file "$TMP_PERMS" \
             sync-snapshot \

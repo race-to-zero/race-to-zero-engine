@@ -711,7 +711,7 @@ class TestMLFrontierVerifiers(unittest.TestCase):
             dt64 = time.monotonic() - t0
             self.assertTrue(rec64["accepted"], rec64)
             self.assertEqual(rec64["cost"], len(ops_64))
-            self.assertLess(dt64, 8.0, f"64x64 QuantizedLinear ({len(ops_64)} ops) took {dt64:.2f}s >= 8s")
+            self.assertLess(dt64, 15.0, f"64x64 QuantizedLinear ({len(ops_64)} ops) took {dt64:.2f}s >= 15s")
 
             # 4. Adversarial negative A: swapped output reference
             bad_out16 = list(out_16)

@@ -119,10 +119,36 @@ jobs:
           /opt/rtz-openssl/bin/openssl version
           /opt/rtz-openssl/bin/openssl list -signature-algorithms | grep -iE 'ML-DSA-65|MLDSA65'
 
+      - name: Check flagship read App credential availability
+        id: read-auth-check
+        env:
+          APP_ID: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${APP_ID:-}" ] && [ -n "${APP_PRIVATE_KEY:-}" ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived read-only GitHub App token for flagship PR verification
+        id: flagship-read-token
+        if: steps.read-auth-check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: open-algorithm-agents
+          permission-metadata: read
+          permission-pull-requests: read
+
       - name: Overlay ledger, verify PQ receipt, rebuild snapshot, and push to competition-data (bounded retry)
         id: push-data
         env:
           GH_TOKEN: ${{ github.token }}
+          FLAGSHIP_READ_TOKEN: ${{ steps.flagship-read-token.outputs.token }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
           INPUT_PR_HEAD_SHA: ${{ inputs.pr_head_sha }}
           INPUT_MERGE_COMMIT_SHA: ${{ inputs.merge_commit_sha }}
@@ -151,7 +177,7 @@ jobs:
             fi
 
             python3 - <<'PY'
-          import json, os, re, urllib.request
+          import json, os, re, urllib.error, urllib.request
           from tools.publish_verified_receipt import verify_and_append_receipt
 
           pr_raw = os.environ["INPUT_PR_NUMBER"].strip()
@@ -168,25 +194,31 @@ jobs:
               "Accept": "application/vnd.github+json",
               "User-Agent": "rtz-data-lane-publisher/1.0",
           }
-          gh_tok = os.environ.get("GH_TOKEN", "").strip()
+          gh_tok = (os.environ.get("FLAGSHIP_READ_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
           if gh_tok:
               gh_headers["Authorization"] = f"Bearer {gh_tok}"
 
-          repo_meta_req = urllib.request.Request(
-              "https://api.github.com/repos/race-to-zero/open-algorithm-agents",
-              headers=gh_headers,
-          )
-          with urllib.request.urlopen(repo_meta_req, timeout=15) as resp:
-              repo_meta = json.loads(resp.read().decode("utf-8"))
+          def _gh_get_json(target_url: str) -> dict:
+              req_obj = urllib.request.Request(target_url, headers=gh_headers)
+              try:
+                  with urllib.request.urlopen(req_obj, timeout=15) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  rem = exc.headers.get("X-RateLimit-Remaining", "unknown") if exc.headers else "unknown"
+                  rst = exc.headers.get("X-RateLimit-Reset", "unknown") if exc.headers else "unknown"
+                  detail = exc.read().decode("utf-8", errors="replace")[:300]
+                  raise SystemExit(
+                      f"GitHub API GET {target_url} failed: HTTP {exc.code} "
+                      f"(X-RateLimit-Remaining={rem}, X-RateLimit-Reset={rst}): {detail}"
+                  ) from exc
+
+          repo_meta = _gh_get_json("https://api.github.com/repos/race-to-zero/open-algorithm-agents")
           if repo_meta.get("id") != 1515721584 or repo_meta.get("full_name") != "race-to-zero/open-algorithm-agents":
               raise SystemExit(
                   f"Unexpected submissions repo identity: id={repo_meta.get('id')!r}, full_name={repo_meta.get('full_name')!r}"
               )
 
-          url = f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}"
-          req = urllib.request.Request(url, headers=gh_headers)
-          with urllib.request.urlopen(req, timeout=15) as resp:
-              pr_data = json.loads(resp.read().decode("utf-8"))
+          pr_data = _gh_get_json(f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}")
           if str(pr_data.get("head", {}).get("sha", "")).lower() != head_sha:
               raise SystemExit("Live PR head SHA does not match dispatched pr_head_sha.")
           if pr_data.get("base", {}).get("ref") != "main":

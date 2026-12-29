@@ -714,6 +714,27 @@ class GitHubResearchIssuesClient:
             raise ResearchIssueError(f"GitHub REST HTTP {status}: {body}")
         raise ResearchIssueError(f"GitHub REST HTTP {status}: {body}")
 
+    def fetch_open_issues_bulk(self, *, max_pages: int = 25) -> dict[int, dict[str, Any]]:
+        """Bulk-fetch open non-PR issues via paginated REST calls (100/page)."""
+        self.permissions.require("read")
+        by_num: dict[int, dict[str, Any]] = {}
+        for page in range(1, max_pages + 1):
+            _, _, body = self._request(
+                "GET",
+                f"/repos/{self.repository}/issues?state=open&sort=updated&direction=desc&per_page=100&page={page}",
+            )
+            if not isinstance(body, list):
+                raise ResearchIssueError("Unexpected non-list payload from bulk open issues endpoint")
+            for item in body:
+                if not isinstance(item, dict) or "pull_request" in item:
+                    continue
+                num = item.get("number")
+                if type(num) is int and num > 0:
+                    by_num[num] = item
+            if len(body) < 100:
+                break
+        return by_num
+
     def fetch_issue(self, issue_number: int) -> dict[str, Any]:
         self.permissions.require("read")
         _, _, body = self._request("GET", f"/repos/{self.repository}/issues/{int(issue_number)}")
@@ -1443,13 +1464,80 @@ class GitHubResearchIssuesClient:
             out["issues"] = refiltered_issues
             return out
 
+        # Load previous snapshot (if present) for fail-closed cached note reuse on unchanged issues.
+        prev_by_num: dict[int, Mapping[str, Any]] = {}
+        sp_existing = Path(snapshot_path)
+        if sp_existing.is_file():
+            try:
+                prev_doc = json.loads(sp_existing.read_text(encoding="utf-8"))
+                if isinstance(prev_doc, Mapping):
+                    for prow in prev_doc.get("issues") or []:
+                        if isinstance(prow, Mapping) and type(prow.get("issue_number")) is int:
+                            prev_by_num[int(prow["issue_number"])] = prow
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+                prev_by_num = {}
+        elif isinstance(self._cache.get("snapshot"), Mapping):
+            for prow in self._cache["snapshot"].get("issues") or []:
+                if isinstance(prow, Mapping) and type(prow.get("issue_number")) is int:
+                    prev_by_num[int(prow["issue_number"])] = prow
+
+        def _cached_note_ok(item: Mapping[str, Any]) -> bool:
+            nid = str(item.get("content_node_id") or "").strip()
+            sha = str(item.get("content_sha256") or "").strip()
+            rev = str(item.get("revision") or item.get("updated_utc") or item.get("timestamp_utc") or "")
+            if q_index is not None and automod_qcheck is not None and nid and sha:
+                if automod_qcheck(nid, sha, q_index):
+                    return False
+            if enforce_clearance and has_clear_fn is not None:
+                ok, _ = has_clear_fn(
+                    content_node_id=nid,
+                    content_sha256=sha,
+                    revision=rev,
+                    clearance_index=c_index,
+                    quarantine_index=q_index,
+                    repository_id=self.repository_id,
+                    expected_policy_version=expected_policy_version,
+                    now_utc=now_utc,
+                )
+                return bool(ok)
+            return True
+
         try:
+            # Avoid hitting real network when a test subclass overrides fetch_issue without bulk.
+            live_by_num: dict[int, dict[str, Any]] | None = None
+            uses_custom_fetch = type(self).fetch_issue is not GitHubResearchIssuesClient.fetch_issue
+            if not uses_custom_fetch:
+                try:
+                    live_by_num = self.fetch_open_issues_bulk()
+                except ResearchIssueError as bulk_exc:
+                    # Only fall back per-issue on non-rate-limit endpoint misses (e.g. minimal mock transport).
+                    msg = str(bulk_exc)
+                    if "HTTP 403" in msg or "HTTP 429" in msg:
+                        raise
+                    live_by_num = None
+
             for entry in reg.get("issues") or []:
                 if not isinstance(entry, Mapping) or not entry.get("issue_number"):
                     continue
                 num = int(entry["issue_number"])
-                live = self.fetch_issue(num)
-                comments = self.fetch_issue_comments(num)
+                live = live_by_num.get(num) if live_by_num is not None else None
+                prev_issue = prev_by_num.get(num)
+                if live is None:
+                    if str(entry.get("status") or "").lower() == "closed" and prev_issue is not None:
+                        if not safety_unavailable and _cached_note_ok(prev_issue):
+                            kept_notes = [
+                                dict(n)
+                                for n in (prev_issue.get("recent_notes") or [])
+                                if isinstance(n, Mapping) and _cached_note_ok(n)
+                            ]
+                            iss_copy = dict(prev_issue)
+                            iss_copy["recent_notes"] = kept_notes
+                            issues_out.append(iss_copy)
+                            recent.extend(kept_notes)
+                        else:
+                            excluded_count += 1
+                        continue
+                    live = self.fetch_issue(num)
                 iss_node_id = str(entry.get("issue_node_id") or live.get("node_id") or f"issue-{num}")
                 iss_title_raw = str(live.get("title") or entry.get("title") or "")
                 iss_body_raw = str(live.get("body") or "")
@@ -1470,7 +1558,28 @@ class GitHubResearchIssuesClient:
                     excluded_count += 1
                     continue
 
-                recent_comments: list[dict[str, Any]] = []
+                live_ccount = live.get("comments")
+                reused_notes: list[dict[str, Any]] | None = None
+                if type(live_ccount) is int and live_ccount == 0:
+                    comments = []
+                elif (
+                    type(live_ccount) is int
+                    and prev_issue is not None
+                    and str(prev_issue.get("revision") or "") == iss_updated
+                    and int(prev_issue.get("comment_count", -1)) == live_ccount
+                ):
+                    comments = []
+                    reused_notes = [
+                        dict(n)
+                        for n in (prev_issue.get("recent_notes") or [])
+                        if isinstance(n, Mapping) and _cached_note_ok(n)
+                    ]
+                else:
+                    comments = self.fetch_issue_comments(num)
+
+                recent_comments: list[dict[str, Any]] = list(reused_notes) if reused_notes is not None else []
+                if reused_notes is not None:
+                    recent.extend(recent_comments)
                 for c in comments:
                     user = c.get("user") or {}
                     login, uid, ver = validate_github_author(user.get("login"), user.get("id"))
