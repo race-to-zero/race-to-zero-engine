@@ -260,6 +260,31 @@ class TestLegacyPlanImporter(unittest.TestCase):
                             with self.assertRaises(SBeanError) as ctx:
                                 lower_sbean_to_race_ir(raw)
                             self.assertIn("G02 requires exactly 1 tropdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_groups_valid.sbean":
+                            # Historical pre-Milestone-3 groups fixture; K03 v1 now requires ArithmeticCircuit dag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("K03 requires exactly 1 dag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_codec_delta_valid.sbean":
+                            # Historical pre-Milestone-3 codec fixture; O05 v1 now requires BitwiseCircuit bitdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("O05 requires exactly 1 bitdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_codec_rle_valid.sbean":
+                            # Historical pre-Milestone-3 codec fixture; O06 v1 now requires BitwiseCircuit bitdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("O06 requires exactly 1 bitdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_triangle_count_valid.sbean":
+                            # Historical pre-Milestone-3 witness fixture; G05 v1 now requires TropicalCircuit tropdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("G05 requires exactly 1 tropdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_mst_valid.sbean":
+                            # Historical pre-Milestone-3 witness fixture; G08 v1 now requires TropicalCircuit tropdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("G08 requires exactly 1 tropdag declaration", str(ctx.exception))
                         else:
                             lres = lower_sbean_to_race_ir(raw)
                             self.assertEqual(lres.case_id, entry["case"])
