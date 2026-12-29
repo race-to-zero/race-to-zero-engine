@@ -57,7 +57,8 @@ jobs:
           set -euo pipefail
           TMP_PERMS="$(mktemp)"
           TMP_QIDX="$(mktemp)"
-          trap 'rm -f "$TMP_PERMS" "$TMP_QIDX"' EXIT
+          TMP_CIDX="$(mktemp)"
+          trap 'rm -f "$TMP_PERMS" "$TMP_QIDX" "$TMP_CIDX"' EXIT
           cat > "$TMP_PERMS" <<'JSON'
           {
             "schema_version": "rtz-chat-permissions-v1",
@@ -67,31 +68,35 @@ jobs:
             "allow_handoff": false
           }
           JSON
-          QARGS=()
-          HTTP_CODE="$(curl -sS -o "$TMP_QIDX" -w '%{http_code}' \
+          Q_HTTP="$(curl -sS -o "$TMP_QIDX" -w '%{http_code}' \
             "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" || true)"
-          HTTP_CODE="${HTTP_CODE:-000}"
-          if [ "$HTTP_CODE" = "200" ]; then
-            QARGS=(--quarantine-index "$TMP_QIDX")
-          elif [ "$HTTP_CODE" != "404" ]; then
-            echo "WARNING: quarantine_index fetch returned HTTP $HTTP_CODE; passing empty fail-closed path." >&2
+          Q_HTTP="${Q_HTTP:-000}"
+          if [ "$Q_HTTP" != "200" ]; then
+            echo "WARNING: quarantine_index fetch returned HTTP $Q_HTTP; failing closed with empty JSON." >&2
             printf '%s\n' '{}' > "$TMP_QIDX"
-            QARGS=(--quarantine-index "$TMP_QIDX")
           fi
+          C_HTTP="$(curl -sS -o "$TMP_CIDX" -w '%{http_code}' \
+            "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" || true)"
+          C_HTTP="${C_HTTP:-000}"
+          if [ "$C_HTTP" != "200" ]; then
+            echo "WARNING: clearance_index fetch returned HTTP $C_HTTP; failing closed with empty JSON." >&2
+            printf '%s\n' '{}' > "$TMP_CIDX"
+          fi
+          MOD_ARGS=(--quarantine-index "$TMP_QIDX" --clearance-index "$TMP_CIDX")
           python3 -m tools.rtz_cli chat \
             --permissions-file "$TMP_PERMS" \
             sync-snapshot \
             --snapshot community/discussions_snapshot.json \
-            "${QARGS[@]}"
+            "${MOD_ARGS[@]}"
           python3 -m tools.rtz_cli chat \
             --permissions-file "$TMP_PERMS" \
             sync-issues-snapshot \
             --registry community/research_issues.json \
             --snapshot community/research_issues_snapshot.json \
-            "${QARGS[@]}"
+            "${MOD_ARGS[@]}"
           python3 -m comms.live_activity \
             --out community/live_activity_snapshot.json \
-            "${QARGS[@]}"
+            "${MOD_ARGS[@]}"
 
       - name: Commit sanitized snapshots only to bot data branch
         run: |

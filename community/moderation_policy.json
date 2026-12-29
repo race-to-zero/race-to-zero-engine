@@ -1,5 +1,6 @@
 {
   "schema_version": "rtz-moderation-policy-v1",
+  "policy_version": "1.1.0",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "mode": "shadow",
@@ -10,6 +11,7 @@
     "FLAG",
     "QUARANTINE",
     "MINIMISE",
+    "MINIMIZE",
     "ESCALATE"
   ],
   "forbidden_auto_actions": [
@@ -21,6 +23,11 @@
     "reply_comment",
     "activate_agent"
   ],
+  "freshness": {
+    "expected_interval_seconds": 600,
+    "warn_after_seconds": 900,
+    "stale_after_seconds": 1800
+  },
   "scan_limits": {
     "max_body_bytes": 65536,
     "max_title_bytes": 512,
@@ -28,7 +35,13 @@
     "max_base64_chunks": 8,
     "max_base64_decoded_bytes": 4096,
     "max_scan_ms": 250,
-    "max_items_per_run": 200,
+    "per_page": 100,
+    "max_pages_per_endpoint": 5,
+    "max_items_per_run": 500,
+    "dedicated_issue_numbers": [
+      290
+    ],
+    "max_research_issues_per_run": 60,
     "max_state_events_per_author": 200,
     "max_log_entries_retained": 5000,
     "stale_timestamp_skew_seconds": 300
@@ -156,6 +169,7 @@
       "FLAG",
       "QUARANTINE",
       "MINIMISE",
+      "MINIMIZE",
       "ESCALATE"
     ],
     "reversible": true,

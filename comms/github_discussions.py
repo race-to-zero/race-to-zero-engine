@@ -763,11 +763,78 @@ class GitHubDiscussionsClient:
                 ids.append(rmsg.id)
         return ids
 
-    def read_sanitized_discussion(self, discussion: Mapping[str, Any]) -> tuple[TaintedContent, list[dict[str, Any]]]:
-        """Render a discussion strictly through InboxStore + CommunicationReader + TaintedContent."""
+    def read_sanitized_discussion(
+        self,
+        discussion: Mapping[str, Any],
+        *,
+        clearance_index: Path | str | Mapping[str, Any] | None = None,
+        quarantine_index: Path | str | Mapping[str, Any] | None = None,
+        require_positive_clearance: bool = True,
+        expected_policy_version: str | None = None,
+        now_utc: datetime | str | float | None = None,
+    ) -> tuple[TaintedContent, list[dict[str, Any]]]:
+        """Render a discussion strictly through positive clearance + InboxStore + CommunicationReader."""
         assert_no_reputation_trust_elevation(PUBLIC_DISCUSSION)
+        from .ingestion import _load_automod_api, _load_clearance_api, load_quarantine_index
+
+        enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+        filtered_disc = dict(discussion)
+        if enforce_clearance:
+            q_index, q_unavail = load_quarantine_index(quarantine_index)
+            if q_unavail:
+                return mark_tainted("", ()), []
+            try:
+                _lp, _ev, _qc, content_sha_fn = _load_automod_api()
+                load_clear_fn, eval_fresh_fn, has_clear_fn = _load_clearance_api()
+            except Exception:
+                return mark_tainted("", ()), []
+            c_index, c_state = load_clear_fn(clearance_index)
+            if c_state != "loaded" or c_index is None:
+                return mark_tainted("", ()), []
+            freshness = eval_fresh_fn(
+                c_index,
+                now_utc=now_utc,
+                expected_repository_id=int(self.config.get("repository_id", 1515721584)),
+                expected_policy_version=expected_policy_version,
+            )
+            if not freshness.get("ok"):
+                return mark_tainted("", ()), []
+
+            def _node_ok(node: Mapping[str, Any]) -> bool:
+                if bool(node.get("isMinimized") or node.get("is_minimized") or node.get("isDeleted") or node.get("is_deleted")):
+                    return False
+                nid = str(node.get("id") or node.get("node_id") or "").strip()
+                if not nid:
+                    return False
+                rev = str(node.get("updatedAt") or node.get("createdAt") or "")
+                sha = content_sha_fn("", str(node.get("body") or ""))
+                ok, _ = has_clear_fn(
+                    content_node_id=nid,
+                    content_sha256=sha,
+                    revision=rev,
+                    clearance_index=c_index,
+                    quarantine_index=q_index,
+                    repository_id=int(self.config.get("repository_id", 1515721584)),
+                    expected_policy_version=expected_policy_version,
+                    now_utc=now_utc,
+                )
+                return bool(ok)
+
+            kept_comments: list[dict[str, Any]] = []
+            for comment in ((discussion.get("comments") or {}).get("nodes") or []):
+                if not isinstance(comment, dict) or not _node_ok(comment):
+                    continue
+                c_copy = dict(comment)
+                kept_replies = [
+                    r for r in ((comment.get("replies") or {}).get("nodes") or [])
+                    if isinstance(r, dict) and _node_ok(r)
+                ]
+                c_copy["replies"] = {"nodes": kept_replies}
+                kept_comments.append(c_copy)
+            filtered_disc["comments"] = {"nodes": kept_comments}
+
         with InboxStore(":memory:") as store:
-            msg_ids = self.ingest_discussion_to_inbox(discussion, store)
+            msg_ids = self.ingest_discussion_to_inbox(filtered_disc, store)
             reader = CommunicationReader(store)
             rendered = reader.read(include_seen=True, mark_seen=False)
             text = "\n\n".join(r.rendered for r in rendered)
@@ -1082,16 +1149,22 @@ def sync_discussions_snapshot(
     race_threads_path: Path | str = DEFAULT_RACE_THREADS_PATH,
     max_recent_activity: int = 30,
     quarantine_index: Path | str | Mapping[str, Any] | None = None,
+    clearance_index: Path | str | Mapping[str, Any] | None = None,
     require_safety_state: bool = True,
+    require_positive_clearance: bool = True,
+    expected_policy_version: str | None = None,
+    now_utc: datetime | str | float | None = None,
 ) -> dict[str, Any]:
-    """Fetch public discussions and write bounded, AutoMod-gated `discussions_snapshot.json`."""
+    """Fetch public discussions and write bounded, AutoMod positive-clearance-gated `discussions_snapshot.json`."""
     from .ingestion import (
         COMMUNITY_SAFETY_TAGLINE,
         SafeCommunityIngestor,
         _load_automod_api,
+        _load_clearance_api,
         load_quarantine_index,
     )
 
+    repo_id = int(client.config.get("repository_id", 1515721584))
     snap_path = Path(snapshot_path)
     existing_snap: dict[str, Any] = {}
     if snap_path.is_file():
@@ -1103,18 +1176,65 @@ def sync_discussions_snapshot(
     fetched = client.list_discussions(use_cache=True)
     discussions = fetched["discussions"]
 
+    human_github_urls: list[str] = []
+    for disc in discussions:
+        if not isinstance(disc, dict):
+            continue
+        du = str(disc.get("url") or "")
+        if du.startswith("https://github.com/race-to-zero/") and du not in human_github_urls:
+            human_github_urls.append(du)
+
     q_index, q_unavail = load_quarantine_index(quarantine_index)
     safety_unavailable = bool(q_unavail)
     automod_eval = None
     automod_qcheck = None
     automod_policy = None
+    content_sha_fn: Any = None
+    c_index: dict[str, Any] | None = None
+    freshness: dict[str, Any] | None = None
+    enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+
     if not safety_unavailable:
         try:
-            load_pol, automod_eval, automod_qcheck, _content_sha = _load_automod_api()
+            load_pol, automod_eval, automod_qcheck, content_sha_fn = _load_automod_api()
             automod_policy = load_pol()
         except Exception:
-            if require_safety_state:
+            if require_safety_state or enforce_clearance:
                 safety_unavailable = True
+
+    if not safety_unavailable and enforce_clearance:
+        try:
+            load_clear_fn, eval_fresh_fn, _has_clear_fn = _load_clearance_api()
+            c_index, c_state = load_clear_fn(clearance_index)
+            if c_state != "loaded" or c_index is None:
+                safety_unavailable = True
+                freshness = {
+                    "ok": False,
+                    "state": c_state,
+                    "reason": f"clearance_index_{c_state}",
+                    "last_scan_utc": None,
+                    "is_stale": True,
+                    "coverage_complete": False,
+                }
+            else:
+                freshness = eval_fresh_fn(
+                    c_index,
+                    now_utc=now_utc,
+                    expected_repository_id=repo_id,
+                    expected_policy_version=expected_policy_version,
+                )
+                if not freshness.get("ok"):
+                    safety_unavailable = True
+        except Exception as exc:
+            safety_unavailable = True
+            freshness = {
+                "ok": False,
+                "state": "corrupt",
+                "reason": f"clearance_check_error: {type(exc).__name__}",
+                "last_scan_utc": None,
+                "is_stale": True,
+                "coverage_complete": False,
+            }
 
     def _screen_item(
         *,
@@ -1130,12 +1250,18 @@ def sync_discussions_snapshot(
         url: str = "",
     ) -> tuple[bool, dict[str, Any]]:
         if safety_unavailable:
-            return False, {"automod_status": "UNAVAILABLE"}
+            return False, {"automod_status": "UNAVAILABLE", "content_sha256": ""}
         if automod_eval is None or automod_qcheck is None:
-            return True, {"automod_status": "ALLOW"}
+            sha_val = content_sha_fn(title, body) if content_sha_fn is not None else ""
+            return True, {"automod_status": "ALLOW", "content_sha256": sha_val}
         ing = SafeCommunityIngestor(
             policy=automod_policy,
             quarantine_index=q_index,
+            clearance_index=c_index if enforce_clearance else None,
+            require_positive_clearance=enforce_clearance,
+            expected_policy_version=expected_policy_version,
+            repository_id=repo_id,
+            now_utc=now_utc,
             automod_evaluator=automod_eval,
             quarantine_checker=automod_qcheck,
         )
@@ -1156,11 +1282,12 @@ def sync_discussions_snapshot(
             ]
         )
         if res["safety_state_unavailable"] or not res["records"]:
-            return False, {"automod_status": "EXCLUDED"}
+            return False, {"automod_status": "EXCLUDED", "content_sha256": ""}
         rec0 = res["records"][0]
         return True, {
             "automod_status": rec0["automod_decision"],
             "automod_rule_ids": rec0["automod_rule_ids"],
+            "content_sha256": rec0["body_sha256"],
         }
 
     welcome = existing_snap.get("welcome_discussion")
@@ -1178,6 +1305,7 @@ def sync_discussions_snapshot(
         disc_node_id = str(disc.get("id") or f"disc-{int(disc.get('number') or 0)}")
         title_raw = str(disc.get("title") or "")
         body_raw = str(disc.get("body") or "")
+        d_updated = str(disc.get("updatedAt") or disc.get("createdAt") or "")
         title_esc = _escape_plain_text(title_raw, max_len=160)
         cat_slug = str(((disc.get("category") or {}).get("slug")) or "general")
         url = str(disc.get("url") or "")
@@ -1192,7 +1320,7 @@ def sync_discussions_snapshot(
             title=title_raw,
             author_login=d_login if d_ver else None,
             author_id=d_id,
-            updated_at=str(disc.get("updatedAt") or disc.get("createdAt") or ""),
+            updated_at=d_updated,
             is_minimized=bool(disc.get("isMinimized")),
             is_deleted=bool(disc.get("isDeleted")),
             url=url,
@@ -1225,13 +1353,17 @@ def sync_discussions_snapshot(
         recent_activity.append(
             {
                 "kind": "discussion",
+                "content_node_id": disc_node_id,
+                "content_sha256": d_mod["content_sha256"],
+                "revision": d_updated,
+                "updated_utc": d_updated,
                 "discussion_number": int(disc.get("number") or 0),
                 "race_id": race_id,
                 "category_slug": cat_slug,
                 "title": title_esc,
                 "summary": _escape_plain_text(body_raw, max_len=180),
                 "contributor_label": d_label,
-                "timestamp_utc": str(disc.get("updatedAt") or disc.get("createdAt") or ""),
+                "timestamp_utc": d_updated,
                 "url": url,
                 "edited": bool(disc.get("lastEditedAt")),
                 "automod_status": d_mod["automod_status"],
@@ -1241,13 +1373,17 @@ def sync_discussions_snapshot(
         if cat_slug == "q-a" or title_raw.strip().endswith("?"):
             open_questions.append(
                 {
+                    "content_node_id": disc_node_id,
+                    "content_sha256": d_mod["content_sha256"],
+                    "revision": d_updated,
+                    "updated_utc": d_updated,
                     "discussion_number": int(disc.get("number") or 0),
                     "race_id": race_id,
                     "title": title_esc,
                     "answered": bool(disc.get("isAnswered")),
                     "contributor_label": d_label,
                     "url": url,
-                    "timestamp_utc": str(disc.get("updatedAt") or disc.get("createdAt") or ""),
+                    "timestamp_utc": d_updated,
                 }
             )
 
@@ -1258,6 +1394,7 @@ def sync_discussions_snapshot(
             c_author = comment.get("author") or {}
             c_login, c_id, c_ver = validate_github_author(c_author.get("login"), c_author.get("databaseId"))
             c_body = str(comment.get("body") or "")
+            c_updated = str(comment.get("updatedAt") or comment.get("createdAt") or "")
             is_min = bool(comment.get("isMinimized"))
             is_del = bool(comment.get("isDeleted"))
             is_ed = bool(comment.get("lastEditedAt"))
@@ -1270,7 +1407,7 @@ def sync_discussions_snapshot(
                 body=c_body,
                 author_login=c_login if c_ver else None,
                 author_id=c_id,
-                updated_at=str(comment.get("updatedAt") or comment.get("createdAt") or ""),
+                updated_at=c_updated,
                 is_minimized=is_min,
                 is_deleted=is_del,
                 url=c_url,
@@ -1296,6 +1433,10 @@ def sync_discussions_snapshot(
                     "label": c_label,
                 }
                 rec = {
+                    "content_node_id": c_node_id,
+                    "content_sha256": c_mod["content_sha256"],
+                    "revision": c_updated,
+                    "updated_utc": c_updated,
                     "handoff_id": ho.handoff_id,
                     "race_id": ho.race_id,
                     "spec_version": ho.spec_version,
@@ -1306,7 +1447,7 @@ def sync_discussions_snapshot(
                     "negative_result": ho.negative_result,
                     "status": parsed["status"],
                     "edited": parsed["edited"],
-                    "timestamp_utc": str(comment.get("updatedAt") or comment.get("createdAt") or ""),
+                    "timestamp_utc": c_updated,
                     "url": c_url,
                     "automod_status": c_mod["automod_status"],
                 }
@@ -1318,13 +1459,17 @@ def sync_discussions_snapshot(
                 recent_activity.append(
                     {
                         "kind": "handoff",
+                        "content_node_id": c_node_id,
+                        "content_sha256": c_mod["content_sha256"],
+                        "revision": c_updated,
+                        "updated_utc": c_updated,
                         "discussion_number": int(disc.get("number") or 0),
                         "race_id": ho.race_id,
                         "category_slug": cat_slug,
                         "title": title_esc,
                         "summary": rec["summary"],
                         "contributor_label": c_label,
-                        "timestamp_utc": rec["timestamp_utc"],
+                        "timestamp_utc": c_updated,
                         "url": c_url,
                         "edited": parsed["edited"],
                         "automod_status": c_mod["automod_status"],
@@ -1341,13 +1486,17 @@ def sync_discussions_snapshot(
                 recent_activity.append(
                     {
                         "kind": "comment",
+                        "content_node_id": c_node_id,
+                        "content_sha256": c_mod["content_sha256"],
+                        "revision": c_updated,
+                        "updated_utc": c_updated,
                         "discussion_number": int(disc.get("number") or 0),
                         "race_id": race_id,
                         "category_slug": cat_slug,
                         "title": title_esc,
                         "summary": _escape_plain_text(c_body, max_len=180),
                         "contributor_label": c_label,
-                        "timestamp_utc": str(comment.get("updatedAt") or comment.get("createdAt") or ""),
+                        "timestamp_utc": c_updated,
                         "url": c_url,
                         "edited": is_ed,
                         "automod_status": c_mod["automod_status"],
@@ -1363,12 +1512,14 @@ def sync_discussions_snapshot(
     snapshot = {
         "schema_version": "rtz-discussions-snapshot-v1",
         "repository": client.repository,
-        "repository_id": int(client.config.get("repository_id", 1515721584)),
+        "repository_id": repo_id,
         "discussions_url": f"https://github.com/{client.repository}/discussions",
         "discussions_enabled": bool(client.config.get("enabled", False)),
         "last_synced_utc": _utc_now_iso(),
         "offline_fallback": bool(fetched.get("offline_fallback", False)),
         "safety_state_unavailable": safety_unavailable,
+        "moderation_freshness": freshness,
+        "human_github_urls": human_github_urls[:50],
         "automod_excluded_count": excluded_count,
         "trust_notice": (
             f"{COMMUNITY_SAFETY_TAGLINE} "

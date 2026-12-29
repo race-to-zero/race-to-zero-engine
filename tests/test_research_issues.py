@@ -344,7 +344,11 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
                 "user": {"login": "bob", "id": 1002},
             })
 
-            snap = client.sync_research_issues_snapshot(registry_path=reg_p, snapshot_path=snap_p)
+            snap = client.sync_research_issues_snapshot(
+                registry_path=reg_p,
+                snapshot_path=snap_p,
+                require_positive_clearance=False,
+            )
             raw = json.dumps(snap)
             self.assertNotIn("<script>", raw)
             self.assertIn("&lt;script&gt;", raw)

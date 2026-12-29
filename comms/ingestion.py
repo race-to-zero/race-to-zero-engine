@@ -73,11 +73,12 @@ ALLOWED_CONTENT_TYPES: frozenset[str] = frozenset(
     {"issue", "issue_comment", "discussion", "discussion_comment", "handoff"}
 )
 ALLOWED_AUTOMOD_DECISIONS: frozenset[str] = frozenset(
-    {"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "ESCALATE"}
+    {"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "MINIMIZE", "ESCALATE"}
 )
 EXCLUDED_AUTOMOD_DECISIONS: frozenset[str] = frozenset(
-    {"QUARANTINE", "MINIMISE", "ESCALATE"}
+    {"QUARANTINE", "MINIMISE", "MINIMIZE", "ESCALATE"}
 )
+DEFAULT_REPOSITORY_ID = 1515721584
 
 HARD_AUTONOMY_BOUNDARY_ACTIONS: frozenset[str] = frozenset(
     {
@@ -245,6 +246,17 @@ def _load_automod_api() -> tuple[Any, Any, Any, Any]:
     return load_moderation_policy, evaluate_content, is_quarantined_in_index, compute_content_sha256
 
 
+def _load_clearance_api() -> tuple[Any, Any, Any]:
+    """Lazily load positive-clearance helpers from `comms.automod` (`#automod-p0`)."""
+    from .automod import (
+        evaluate_clearance_freshness,
+        has_positive_clearance,
+        load_clearance_index,
+    )
+
+    return load_clearance_index, evaluate_clearance_freshness, has_positive_clearance
+
+
 def load_quarantine_index(
     source: Path | str | Mapping[str, Any] | None,
 ) -> tuple[dict[str, Any] | None, bool]:
@@ -340,6 +352,11 @@ class SafeCommunityIngestor:
         policy: Mapping[str, Any] | None = None,
         quarantine_index: Path | str | Mapping[str, Any] | None = None,
         require_quarantine_index: bool = False,
+        clearance_index: Path | str | Mapping[str, Any] | None = None,
+        require_positive_clearance: bool = False,
+        expected_policy_version: str | None = None,
+        repository_id: int = DEFAULT_REPOSITORY_ID,
+        now_utc: datetime | str | float | None = None,
         max_records: int = MAX_INGESTION_RECORDS,
         state_store: Any | None = None,
         overrides: Mapping[str, Any] | None = None,
@@ -351,6 +368,11 @@ class SafeCommunityIngestor:
         self._policy_arg = dict(policy) if isinstance(policy, Mapping) else None
         self._quarantine_source = quarantine_index
         self._require_quarantine_index = bool(require_quarantine_index)
+        self._clearance_source = clearance_index
+        self._require_positive_clearance = bool(require_positive_clearance)
+        self._expected_policy_version = expected_policy_version
+        self._repository_id = int(repository_id)
+        self._now_utc = now_utc
         self._max_records = max(1, min(int(max_records), MAX_INGESTION_RECORDS))
         self._state_store = state_store
         self._overrides = dict(overrides) if isinstance(overrides, Mapping) else None
@@ -369,6 +391,7 @@ class SafeCommunityIngestor:
         *,
         reason: str,
         human_urls: list[str],
+        moderation_freshness: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         if self._raise_on_unavailable:
             raise IngestionSafetyError(reason)
@@ -377,6 +400,7 @@ class SafeCommunityIngestor:
             "tagline": COMMUNITY_SAFETY_TAGLINE,
             "safety_state_unavailable": True,
             "safety_reason": reason,
+            "moderation_freshness": moderation_freshness,
             "untrusted_data": True,
             "records": [],
             "excluded_counts": {"safety_state_unavailable": len(raw_items)},
@@ -405,6 +429,59 @@ class SafeCommunityIngestor:
                 reason="quarantine_index_unavailable_or_corrupt",
                 human_urls=human_urls,
             )
+
+        # Positive-clearance gate (`#automod-p0`): active whenever clearance_index is supplied
+        # or require_positive_clearance=True.
+        enforce_clearance = bool(self._require_positive_clearance or self._clearance_source is not None)
+        c_index: dict[str, Any] | None = None
+        freshness: dict[str, Any] | None = None
+        has_clearance_fn: Any = None
+        if enforce_clearance:
+            try:
+                load_clear_fn, eval_fresh_fn, has_clearance_fn = _load_clearance_api()
+                c_index, c_state = load_clear_fn(self._clearance_source)
+                if c_state != "loaded" or c_index is None:
+                    freshness = {
+                        "ok": False,
+                        "state": c_state,
+                        "reason": f"clearance_index_{c_state}",
+                        "last_scan_utc": None,
+                        "is_stale": True,
+                        "coverage_complete": False,
+                    }
+                    return self._empty_unavailable(
+                        items_list,
+                        reason=f"clearance_index_{c_state}",
+                        human_urls=human_urls,
+                        moderation_freshness=freshness,
+                    )
+                freshness = eval_fresh_fn(
+                    c_index,
+                    now_utc=self._now_utc,
+                    expected_repository_id=self._repository_id,
+                    expected_policy_version=self._expected_policy_version,
+                )
+                if not freshness.get("ok"):
+                    return self._empty_unavailable(
+                        items_list,
+                        reason=str(freshness.get("reason") or "clearance_freshness_failed"),
+                        human_urls=human_urls,
+                        moderation_freshness=freshness,
+                    )
+            except Exception as exc:
+                return self._empty_unavailable(
+                    items_list,
+                    reason=f"clearance_api_unavailable: {type(exc).__name__}",
+                    human_urls=human_urls,
+                    moderation_freshness={
+                        "ok": False,
+                        "state": "corrupt",
+                        "reason": f"clearance_api_unavailable: {type(exc).__name__}",
+                        "last_scan_utc": None,
+                        "is_stale": True,
+                        "coverage_complete": False,
+                    },
+                )
 
         # Resolve AutoMod engine + policy + canonical digest function fail-closed.
         try:
@@ -508,7 +585,38 @@ class SafeCommunityIngestor:
                     items_list,
                     reason=f"quarantine_check_error: {type(exc).__name__}",
                     human_urls=human_urls,
+                    moderation_freshness=freshness,
                 )
+
+            # Enforce positive ALLOW clearance bound to (repo_id, node_id, revision, sha256, policy_version).
+            if enforce_clearance and has_clearance_fn is not None:
+                try:
+                    cleared, c_reason = has_clearance_fn(
+                        content_node_id=node_id,
+                        content_sha256=body_sha,
+                        revision=updated_at,
+                        clearance_index=c_index,
+                        quarantine_index=q_index,
+                        repository_id=self._repository_id,
+                        expected_policy_version=self._expected_policy_version,
+                        now_utc=self._now_utc,
+                    )
+                except Exception as exc:
+                    return self._empty_unavailable(
+                        items_list,
+                        reason=f"clearance_check_error: {type(exc).__name__}",
+                        human_urls=human_urls,
+                        moderation_freshness=freshness,
+                    )
+                if not cleared:
+                    _bump(f"clearance_denied:{c_reason}")
+                    updated_revisions[node_id] = {
+                        "body_sha256": body_sha,
+                        "updated_at": updated_at,
+                        "deleted": False,
+                        "excluded": True,
+                    }
+                    continue
 
             safe_login, valid_id, _verified = validate_github_author(
                 raw.get("author_login"),
@@ -549,6 +657,7 @@ class SafeCommunityIngestor:
                 or dec_name in EXCLUDED_AUTOMOD_DECISIONS
                 or excl_agent
                 or excl_site
+                or (enforce_clearance and (dec_name != "ALLOW" or would_enforce != "ALLOW"))
             ):
                 _bump(f"automod_{dec_name.lower() if dec_name in EXCLUDED_AUTOMOD_DECISIONS else 'excluded'}")
                 updated_revisions[node_id] = {
@@ -597,6 +706,7 @@ class SafeCommunityIngestor:
             "tagline": COMMUNITY_SAFETY_TAGLINE,
             "safety_state_unavailable": False,
             "safety_reason": None,
+            "moderation_freshness": freshness,
             "untrusted_data": True,
             "records": [r.to_dict() for r in records],
             "excluded_counts": dict(sorted(excluded.items())),

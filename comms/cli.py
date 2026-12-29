@@ -291,10 +291,14 @@ def add_chat_subparsers(parser: argparse.ArgumentParser) -> None:
     p_read = sub.add_parser("read", help="Read one Research Issue (or Discussion with --discussion)")
     p_read.add_argument("number", type=int)
     p_read.add_argument("--discussion", action="store_true")
+    p_read.add_argument("--clearance-index", default=None)
+    p_read.add_argument("--quarantine-index", default=None)
 
     p_rec = sub.add_parser("recent", help="Show recent activity from sanitized snapshot")
     p_rec.add_argument("--discussion", action="store_true")
     p_rec.add_argument("--snapshot", default=None)
+    p_rec.add_argument("--clearance-index", default=None)
+    p_rec.add_argument("--quarantine-index", default=None)
     p_rec.add_argument("--limit", type=int, default=15)
 
     p_post = sub.add_parser("post", help="Post note on Research Issue (or create Discussion with --discussion)")
@@ -365,12 +369,14 @@ def add_chat_subparsers(parser: argparse.ArgumentParser) -> None:
     p_sync_iss.add_argument("--registry", default=str(DEFAULT_RESEARCH_ISSUES_PATH))
     p_sync_iss.add_argument("--snapshot", default=str(DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH))
     p_sync_iss.add_argument("--quarantine-index", default=None)
+    p_sync_iss.add_argument("--clearance-index", default=None)
     p_sync_iss.add_argument("--max-recent", type=int, default=30)
 
     p_sync = sub.add_parser("sync-snapshot", help="Fetch and write sanitized discussions_snapshot.json")
     p_sync.add_argument("--snapshot", default=str(DEFAULT_SNAPSHOT_PATH))
     p_sync.add_argument("--race-threads", default=str(DEFAULT_RACE_THREADS_PATH))
     p_sync.add_argument("--quarantine-index", default=None)
+    p_sync.add_argument("--clearance-index", default=None)
     p_sync.add_argument("--max-recent", type=int, default=30)
 
     p_am = sub.add_parser("automod", help="Run AutoMod policy inspection or content evaluation (shadow default)")
@@ -446,13 +452,107 @@ def dispatch_chat_command(
             print(json.dumps({"ok": False, "error": f"Snapshot not found: {snap_path}"}), file=sys.stderr)
             return 1
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        c_path = getattr(args, "clearance_index", None)
+        q_path = getattr(args, "quarantine_index", None)
+        activity = list(snap.get("recent_activity") or [])
+        mod_fresh = snap.get("moderation_freshness")
+        failed_closed = False
+        fail_reason: str | None = None
+
+        from .ingestion import _load_automod_api, _load_clearance_api, load_quarantine_index
+
+        q_index, q_unavail = load_quarantine_index(q_path)
+        if q_unavail:
+            failed_closed = True
+            fail_reason = "quarantine_index_unavailable_or_corrupt"
+            activity = []
+        elif c_path is not None:
+            try:
+                _lp, _ev, qcheck_fn, _cs = _load_automod_api()
+                load_clear_fn, eval_fresh_fn, has_clear_fn = _load_clearance_api()
+                c_index, c_state = load_clear_fn(c_path)
+                if c_state != "loaded" or c_index is None:
+                    failed_closed = True
+                    fail_reason = f"clearance_index_{c_state}"
+                    mod_fresh = {"ok": False, "state": c_state, "reason": fail_reason, "is_stale": True, "coverage_complete": False}
+                    activity = []
+                else:
+                    mod_fresh = eval_fresh_fn(c_index, expected_repository_id=int(snap.get("repository_id", 1515721584)))
+                    if not mod_fresh.get("ok"):
+                        failed_closed = True
+                        fail_reason = str(mod_fresh.get("reason") or "clearance_freshness_failed")
+                        activity = []
+                    else:
+                        filtered = []
+                        for item in activity:
+                            if not isinstance(item, dict):
+                                continue
+                            nid = str(item.get("content_node_id") or "").strip()
+                            sha = str(item.get("content_sha256") or "").strip()
+                            rev = str(item.get("updated_utc") or item.get("timestamp_utc") or "")
+                            if q_index is not None and nid and sha and qcheck_fn(nid, sha, q_index):
+                                continue
+                            ok, _ = has_clear_fn(
+                                content_node_id=nid,
+                                content_sha256=sha,
+                                revision=rev,
+                                clearance_index=c_index,
+                                quarantine_index=q_index,
+                                repository_id=int(snap.get("repository_id", 1515721584)),
+                            )
+                            if ok:
+                                filtered.append(item)
+                        activity = filtered
+            except Exception as exc:
+                failed_closed = True
+                fail_reason = f"clearance_check_error: {type(exc).__name__}"
+                activity = []
+        else:
+            # Validate snapshot-embedded moderation_freshness fail-closed when present.
+            if snap.get("safety_state_unavailable") is True:
+                failed_closed = True
+                fail_reason = "snapshot_safety_state_unavailable"
+                activity = []
+            elif not isinstance(mod_fresh, dict) and activity:
+                failed_closed = True
+                fail_reason = "snapshot_missing_moderation_freshness"
+                activity = []
+            elif isinstance(mod_fresh, dict) and (
+                mod_fresh.get("ok") is not True
+                or mod_fresh.get("is_stale") is True
+                or mod_fresh.get("coverage_complete") is not True
+            ):
+                failed_closed = True
+                fail_reason = str(mod_fresh.get("reason") or "snapshot_moderation_stale_or_incomplete")
+                activity = []
+            elif q_index is not None:
+                try:
+                    _lp, _ev, qcheck_fn, _cs = _load_automod_api()
+                    activity = [
+                        it for it in activity
+                        if isinstance(it, dict)
+                        and not (
+                            it.get("content_node_id")
+                            and it.get("content_sha256")
+                            and qcheck_fn(str(it["content_node_id"]), str(it["content_sha256"]), q_index)
+                        )
+                    ]
+                except Exception:
+                    failed_closed = True
+                    fail_reason = "quarantine_check_error"
+                    activity = []
+
         print(
             json.dumps(
                 {
                     "ok": True,
                     "source": "discussions" if use_disc else "research_issues",
                     "last_synced_utc": snap.get("last_synced_utc"),
-                    "recent_activity": (snap.get("recent_activity") or [])[: max(0, args.limit)],
+                    "safety_state_unavailable": failed_closed,
+                    "safety_reason": fail_reason,
+                    "moderation_freshness": mod_fresh,
+                    "human_github_urls": snap.get("human_github_urls", []),
+                    "recent_activity": activity[: max(0, args.limit)],
                     "trust_notice": snap.get("trust_notice"),
                 },
                 indent=2,
@@ -544,10 +644,18 @@ def dispatch_chat_command(
                 if target is None:
                     print(json.dumps({"ok": False, "error": f"Discussion #{args.number} not found"}), file=sys.stderr)
                     return 1
-                tainted, items = dc.read_sanitized_discussion(target)
+                tainted, items = dc.read_sanitized_discussion(
+                    target,
+                    clearance_index=getattr(args, "clearance_index", None),
+                    quarantine_index=getattr(args, "quarantine_index", None),
+                )
                 print(json.dumps({"ok": True, "source": "discussions", "number": args.number, "tainted": tainted.tainted, "comment_count": len(items), "comments": items}, indent=2))
             else:
-                tainted, items = _get_issues_client().read_sanitized_issue(args.number)
+                tainted, items = _get_issues_client().read_sanitized_issue(
+                    args.number,
+                    clearance_index=getattr(args, "clearance_index", None),
+                    quarantine_index=getattr(args, "quarantine_index", None),
+                )
                 print(json.dumps({"ok": True, "source": "research_issues", "number": args.number, "tainted": tainted.tainted, "comment_count": len(items), "comments": items}, indent=2))
             return 0
         if cmd == "post":
@@ -638,8 +746,9 @@ def dispatch_chat_command(
                 snapshot_path=args.snapshot,
                 max_recent_activity=args.max_recent,
                 quarantine_index=getattr(args, "quarantine_index", None),
+                clearance_index=getattr(args, "clearance_index", None),
             )
-            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "issue_count": len(snap["issues"]), "recent_activity_count": len(snap["recent_activity"])}, indent=2))
+            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "moderation_freshness": snap.get("moderation_freshness"), "issue_count": len(snap["issues"]), "recent_activity_count": len(snap["recent_activity"])}, indent=2))
             return 0
         if cmd == "sync-snapshot":
             snap = sync_discussions_snapshot(
@@ -648,8 +757,9 @@ def dispatch_chat_command(
                 race_threads_path=args.race_threads,
                 max_recent_activity=args.max_recent,
                 quarantine_index=getattr(args, "quarantine_index", None),
+                clearance_index=getattr(args, "clearance_index", None),
             )
-            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "recent_activity_count": len(snap["recent_activity"]), "handoff_count": len(snap["handoffs"])}, indent=2))
+            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "moderation_freshness": snap.get("moderation_freshness"), "recent_activity_count": len(snap["recent_activity"]), "handoff_count": len(snap["handoffs"])}, indent=2))
             return 0
         if cmd == "automod":
             try:

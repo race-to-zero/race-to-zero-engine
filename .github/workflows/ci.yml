@@ -99,6 +99,7 @@ jobs:
           tests/test_worker_reservations.py
           tests/test_operator_config.py
           tests/test_automod.py
+          tests/test_automod_positive_clearance.py
           tests/test_safe_ingestion.py
           tests/test_bot_attribution.py
           tests/test_saturation_and_equivalence.py

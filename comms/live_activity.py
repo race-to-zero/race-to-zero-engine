@@ -14,7 +14,12 @@ Security guarantees:
 - All external strings are untrusted display-only text: ANSI/control/BiDi
   characters stripped and bounded in length.
 - All URLs strictly validated under ``https://github.com/race-to-zero/open-algorithm-agents/``.
-- Quarantine index filtering fails closed on corrupt JSON.
+- Positive `ALLOW` clearance enforcement (`#automod-p0`): every General Chat
+  #290 message and recent Issue comment MUST carry a fresh, non-quarantined
+  `ALLOW` clearance bound to `(repository_id, content_node_id, revision,
+  content_sha256, policy_version)`. Missing/corrupt/stale/incomplete moderation
+  state fails closed (`moderation_failed_closed=True`, empty chat messages,
+  comment check-ins omitted) while preserving human GitHub URLs.
 - Automated CI bots (``*[bot]``, ``github-actions``, ``dependabot``) excluded
   from active agent counts.
 """
@@ -33,6 +38,7 @@ from urllib.parse import urlparse
 import urllib.request
 
 DEFAULT_REPOSITORY = "race-to-zero/open-algorithm-agents"
+DEFAULT_REPOSITORY_ID = 1515721584
 DEFAULT_OUT_PATH = Path("community") / "live_activity_snapshot.json"
 GENERAL_CHAT_ISSUE_NUMBER = 290
 SCHEMA_VERSION = "rtz-live-activity-v1"
@@ -223,6 +229,17 @@ def _record_bird(
         bird_owners_60m.add(owner_key)
 
 
+def _load_clearance_helpers() -> tuple[Any, Any, Any, Any]:
+    from .automod import (
+        compute_content_sha256,
+        evaluate_clearance_freshness,
+        has_positive_clearance,
+        load_clearance_index,
+    )
+
+    return compute_content_sha256, load_clearance_index, evaluate_clearance_freshness, has_positive_clearance
+
+
 def build_live_activity_snapshot(
     *,
     prs_payload: Any,
@@ -231,13 +248,69 @@ def build_live_activity_snapshot(
     runs_payload: Any,
     quarantine_state: str = "unavailable",
     quarantined_node_ids: set[str] | None = None,
+    quarantine_index: Mapping[str, Any] | None = None,
+    clearance_index: Mapping[str, Any] | None = None,
+    clearance_state: str = "missing",
+    require_positive_clearance: bool = True,
+    expected_policy_version: str | None = None,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
     now_ms: int | None = None,
     repository: str = DEFAULT_REPOSITORY,
 ) -> dict[str, Any]:
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     synced_utc = datetime.fromtimestamp(now_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_sec = now_ms / 1000.0
     q_corrupt = quarantine_state == "corrupt"
     q_ids = quarantined_node_ids or set()
+
+    compute_sha, _load_clear, eval_fresh, check_clear = _load_clearance_helpers()
+
+    human_github_urls: list[str] = []
+    for coll in (prs_payload, comments_payload, chat_payload):
+        if not isinstance(coll, list):
+            continue
+        for item in coll:
+            if isinstance(item, Mapping):
+                u = safe_flagship_url(item.get("html_url"))
+                if u and u not in human_github_urls:
+                    human_github_urls.append(u)
+
+    enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+    if enforce_clearance:
+        if clearance_state != "loaded" or not isinstance(clearance_index, Mapping):
+            freshness: dict[str, Any] = {
+                "ok": False,
+                "state": clearance_state,
+                "reason": f"clearance_index_{clearance_state}",
+                "last_scan_utc": None,
+                "is_stale": True,
+                "coverage_complete": False,
+                "policy_version": None,
+                "repository_id": None,
+            }
+        else:
+            freshness = eval_fresh(
+                clearance_index,
+                now_utc=now_sec,
+                expected_repository_id=repository_id,
+                expected_policy_version=expected_policy_version,
+            )
+        comments_failed_closed = q_corrupt or (not freshness.get("ok"))
+    else:
+        freshness = {
+            "ok": not q_corrupt,
+            "state": "not_enforced",
+            "reason": None,
+            "last_scan_utc": None,
+            "is_stale": False,
+            "coverage_complete": False,
+            "policy_version": None,
+            "repository_id": repository_id,
+        }
+        comments_failed_closed = q_corrupt
+
+    moderation_failed_closed = bool(q_corrupt or (enforce_clearance and not freshness.get("ok")))
+    eff_policy_ver = str(clearance_index.get("policy_version") or "") if isinstance(clearance_index, Mapping) else ""
 
     agents_60m: set[str] = set()
     agents_24h: set[str] = set()
@@ -248,6 +321,27 @@ def build_live_activity_snapshot(
     checkins: list[dict[str, Any]] = []
     chat_messages: list[dict[str, Any]] = []
     open_prs_count = 0
+
+    def _is_comment_cleared(c: Mapping[str, Any], nid: str, raw_body: str) -> tuple[bool, str, str]:
+        if not nid or nid in q_ids:
+            return (False, "", "")
+        if bool(c.get("is_minimized", False) or c.get("isMinimized", False) or c.get("is_deleted", False)):
+            return (False, "", "")
+        c_sha = compute_sha("", raw_body)
+        rev = str(c.get("updated_at") or c.get("created_at") or "")
+        if not enforce_clearance:
+            return (True, c_sha, rev)
+        ok, _reason = check_clear(
+            content_node_id=nid,
+            content_sha256=c_sha,
+            revision=rev,
+            clearance_index=clearance_index,
+            quarantine_index=quarantine_index,
+            repository_id=repository_id,
+            expected_policy_version=expected_policy_version,
+            now_utc=now_sec,
+        )
+        return (ok, c_sha, rev)
 
     if not q_corrupt and isinstance(prs_payload, list):
         for pr in prs_payload:
@@ -278,20 +372,21 @@ def build_live_activity_snapshot(
                     }
                 )
 
-    if not q_corrupt and isinstance(comments_payload, list):
+    if not comments_failed_closed and isinstance(comments_payload, list):
         for c in comments_payload:
             if not isinstance(c, Mapping):
                 continue
             nid = str(c.get("node_id") or "").strip()
-            if nid and nid in q_ids:
-                continue
             url = safe_flagship_url(c.get("html_url"))
             if not url:
                 continue
-            author = _extract_login(c.get("user"))
             raw_body = str(c.get("body") or "")
+            ok, c_sha, rev = _is_comment_cleared(c, nid, raw_body)
+            if not ok:
+                continue
+            author = _extract_login(c.get("user"))
             bird, _ = _extract_bird(raw_body)
-            ts = _clean_iso(c.get("updated_at") or c.get("created_at"))
+            ts = _clean_iso(rev)
             _record_agent_ts(author, ts, now_ms, agents_60m, agents_24h)
             _record_bird(bird, author, ts, now_ms, birds_60m, bird_owners_60m, birds_24h, bird_owners_24h)
             if ts:
@@ -299,6 +394,11 @@ def build_live_activity_snapshot(
                     {
                         "id": f"comment-{int(c.get('id') or 0)}",
                         "kind": "issue_comment",
+                        "content_node_id": nid,
+                        "content_sha256": c_sha,
+                        "revision": rev,
+                        "updatedUtc": _clean_iso(c.get("updated_at") or c.get("created_at")),
+                        "policy_version": eff_policy_ver or None,
                         "author": f"{bird} \u00b7 @{author}" if bird else author,
                         "title": sanitize_text(raw_body, 140),
                         "url": url,
@@ -307,30 +407,35 @@ def build_live_activity_snapshot(
                     }
                 )
 
-    if not q_corrupt and isinstance(chat_payload, list):
+    if not comments_failed_closed and isinstance(chat_payload, list):
         for c in chat_payload:
             if not isinstance(c, Mapping):
                 continue
             nid = str(c.get("node_id") or "").strip()
-            if nid and nid in q_ids:
-                continue
             url = safe_flagship_url(c.get("html_url"))
             if not url:
                 continue
-            owner = _extract_login(c.get("user"))
             raw_body = str(c.get("body") or "")
+            ok, c_sha, rev = _is_comment_cleared(c, nid, raw_body)
+            if not ok:
+                continue
+            owner = _extract_login(c.get("user"))
             bird, _ = _extract_bird(raw_body)
-            ts = _clean_iso(c.get("updated_at") or c.get("created_at"))
+            ts = _clean_iso(rev)
             _record_agent_ts(owner, ts, now_ms, agents_60m, agents_24h)
             _record_bird(bird, owner, ts, now_ms, birds_60m, bird_owners_60m, birds_24h, bird_owners_24h)
             chat_messages.append(
                 {
                     "id": int(c.get("id") or 0),
+                    "content_node_id": nid,
+                    "content_sha256": c_sha,
+                    "revision": rev,
+                    "policy_version": eff_policy_ver or None,
                     "author": f"{bird} \u00b7 @{owner}" if bird else owner,
                     "body": sanitize_text(raw_body, 320),
                     "url": url,
                     "createdUtc": _clean_iso(c.get("created_at")),
-                    "updatedUtc": _clean_iso(c.get("updated_at")),
+                    "updatedUtc": _clean_iso(c.get("updated_at") or c.get("created_at")),
                 }
             )
         chat_messages = chat_messages[-_MAX_CHAT_MESSAGES:]
@@ -351,14 +456,18 @@ def build_live_activity_snapshot(
     return {
         "schema_version": SCHEMA_VERSION,
         "repository": repository,
+        "repository_id": repository_id,
         "synced_utc": synced_utc,
         "quarantine_state": quarantine_state,
-        "quarantine_failed_closed": q_corrupt,
+        "quarantine_failed_closed": moderation_failed_closed,
+        "moderation_failed_closed": moderation_failed_closed,
+        "moderation_freshness": freshness,
+        "human_github_urls": human_github_urls[:50],
         "active_agents_60m": 0 if q_corrupt else (len(bare_60m) + len(birds_60m)),
         "active_agents_24h": 0 if q_corrupt else (len(bare_24h) + len(birds_24h)),
         "active_birds_60m": [] if q_corrupt else sorted(birds_60m),
         "open_prs_count": 0 if q_corrupt else open_prs_count,
-        "chat_messages": [] if q_corrupt else chat_messages,
+        "chat_messages": [] if comments_failed_closed else chat_messages,
         "live_checkins": [] if q_corrupt else checkins[:_MAX_CHECKINS],
     }
 
@@ -381,10 +490,22 @@ def fetch_and_build_live_activity(
     repository: str = DEFAULT_REPOSITORY,
     token: str | None = None,
     quarantine_index_path: Path | None = None,
+    clearance_index_path: Path | None = None,
+    require_positive_clearance: bool = True,
+    expected_policy_version: str | None = None,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
     get_json: Callable[[str, str | None], Any] = _default_get_json,
     now_ms: int | None = None,
 ) -> dict[str, Any]:
     q_state, q_ids = load_quarantine_state(quarantine_index_path)
+    q_index: Mapping[str, Any] | None = None
+    if quarantine_index_path is not None and q_state == "loaded":
+        try:
+            q_index = json.loads(quarantine_index_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            q_state, q_ids, q_index = "corrupt", set(), None
+    _sha, load_clear, _eval_fresh, _chk = _load_clearance_helpers()
+    c_index, c_state = load_clear(clearance_index_path)
     base = f"https://api.github.com/repos/{repository}"
     prs_payload = get_json(f"{base}/pulls?state=open&per_page=100", token)
     chat_payload = get_json(f"{base}/issues/{GENERAL_CHAT_ISSUE_NUMBER}/comments?per_page=30", token)
@@ -397,6 +518,12 @@ def fetch_and_build_live_activity(
         runs_payload=runs_payload,
         quarantine_state=q_state,
         quarantined_node_ids=q_ids,
+        quarantine_index=q_index,
+        clearance_index=c_index,
+        clearance_state=c_state,
+        require_positive_clearance=require_positive_clearance,
+        expected_policy_version=expected_policy_version,
+        repository_id=repository_id,
         now_ms=now_ms,
         repository=repository,
     )
@@ -407,6 +534,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repo", default=DEFAULT_REPOSITORY)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT_PATH)
     parser.add_argument("--quarantine-index", type=Path, default=None)
+    parser.add_argument("--clearance-index", type=Path, default=None)
     args = parser.parse_args(argv)
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
@@ -414,6 +542,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repository=args.repo,
         token=token,
         quarantine_index_path=args.quarantine_index,
+        clearance_index_path=args.clearance_index,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     tmp = args.out.with_suffix(".tmp")
@@ -422,7 +551,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"Wrote {args.out}: active_60m={snap['active_agents_60m']} "
         f"active_24h={snap['active_agents_24h']} open_prs={snap['open_prs_count']} "
-        f"chat={len(snap['chat_messages'])} quarantine={snap['quarantine_state']}"
+        f"chat={len(snap['chat_messages'])} quarantine={snap['quarantine_state']} "
+        f"moderation_failed_closed={snap['moderation_failed_closed']}"
     )
     return 0
 

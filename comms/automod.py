@@ -56,16 +56,32 @@ DEFAULT_REPOSITORY = "race-to-zero/open-algorithm-agents"
 DEFAULT_REPOSITORY_ID = 1515721584
 DEFAULT_API_BASE = "https://api.github.com"
 
-VALID_DECISIONS: frozenset[str] = frozenset({"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "ESCALATE"})
+CLEARANCE_INDEX_SCHEMA_VERSION = "rtz-automod-clearance-v1"
+DEFAULT_POLICY_VERSION = "1.1.0"
+DEFAULT_WARN_AFTER_SECONDS = 900
+DEFAULT_STALE_AFTER_SECONDS = 1800
+FUTURE_TIMESTAMP_SKEW_SECONDS = 300
+MAX_CLEARANCE_INDEX_BYTES = 8 * 1024 * 1024
+MAX_CLEARANCE_INDEX_DEPTH = 12
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+VALID_DECISIONS: frozenset[str] = frozenset({"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "MINIMIZE", "ESCALATE"})
 VALID_MODES: frozenset[str] = frozenset({"shadow", "enforce"})
 VALID_CLASSIFIERS: frozenset[str] = frozenset({"SPAM", "OFF_TOPIC", "ABUSE"})
 _DECISION_RANK: dict[str, int] = {
     "ALLOW": 0,
     "FLAG": 1,
     "MINIMISE": 2,
+    "MINIMIZE": 2,
     "QUARANTINE": 3,
     "ESCALATE": 4,
 }
+
+
+def _normalize_decision(dec: Any) -> str:
+    """Canonicalize legacy 'MINIMIZE' alias to 'MINIMISE'."""
+    val = str(dec or "").strip().upper()
+    return "MINIMISE" if val == "MINIMIZE" else val
 _CONFIDENCE_RANK: dict[str, int] = {"none": 0, "medium": 1, "high": 2}
 
 # Bounded base64 extraction (avoids ReDoS / giant-blob memory spikes).
@@ -482,12 +498,14 @@ def _lookup_active_override(
         return None
     if entry.get("active") is False:
         return None
-    dec = entry.get("decision")
+    dec = _normalize_decision(entry.get("decision"))
     if dec not in VALID_DECISIONS:
         return None
     if entry.get("repository_id") is not None and int(entry["repository_id"]) != repository_id:
         return None
-    return dict(entry)
+    out = dict(entry)
+    out["decision"] = dec
+    return out
 
 
 def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
@@ -936,6 +954,334 @@ def evaluate_content(
     )
 
 
+def _check_json_depth(text: str, max_depth: int) -> None:
+    depth = 0
+    in_str = False
+    esc = False
+    for ch in text:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                raise ValueError(f"JSON nesting depth exceeds {max_depth}")
+        elif ch in "}]":
+            depth = max(0, depth - 1)
+
+
+def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"Duplicate JSON key: {k!r}")
+        out[k] = v
+    return out
+
+
+def _parse_now_epoch(now_utc: datetime | str | float | int | None) -> float:
+    if now_utc is None:
+        return time.time()
+    if isinstance(now_utc, datetime):
+        dt = now_utc if now_utc.tzinfo is not None else now_utc.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    if isinstance(now_utc, (int, float)) and not isinstance(now_utc, bool):
+        return float(now_utc)
+    if isinstance(now_utc, str):
+        parsed = _parse_iso_epoch(now_utc)
+        if parsed is not None:
+            return parsed
+    raise AutoModError(f"Invalid now_utc value: {now_utc!r}")
+
+
+def load_clearance_index(
+    source: Path | str | Mapping[str, Any] | None,
+) -> tuple[dict[str, Any] | None, str]:
+    """Load and validate `rtz-automod-clearance-v1`.
+
+    Returns ``(index_dict, status)`` where ``status`` is
+    ``"loaded" | "missing" | "corrupt"``.
+    """
+    if source is None:
+        return None, "missing"
+    if isinstance(source, Mapping):
+        if (
+            source.get("schema_version") != CLEARANCE_INDEX_SCHEMA_VERSION
+            or not isinstance(source.get("entries"), Mapping)
+        ):
+            return None, "corrupt"
+        return dict(source), "loaded"
+    path = Path(source)
+    if path.is_symlink():
+        return None, "corrupt"
+    if not path.exists():
+        return None, "missing"
+    if not path.is_file():
+        return None, "corrupt"
+    try:
+        raw_bytes = path.read_bytes()
+        if len(raw_bytes) > MAX_CLEARANCE_INDEX_BYTES:
+            return None, "corrupt"
+        text = raw_bytes.decode("utf-8")
+        _check_json_depth(text, MAX_CLEARANCE_INDEX_DEPTH)
+        parsed = json.loads(text, object_pairs_hook=_reject_dup_keys)
+    except (OSError, UnicodeDecodeError, ValueError, json.JSONDecodeError):
+        return None, "corrupt"
+    if (
+        not isinstance(parsed, dict)
+        or parsed.get("schema_version") != CLEARANCE_INDEX_SCHEMA_VERSION
+        or not isinstance(parsed.get("entries"), dict)
+    ):
+        return None, "corrupt"
+    return parsed, "loaded"
+
+
+def evaluate_clearance_freshness(
+    clearance_index: Mapping[str, Any] | None,
+    *,
+    now_utc: datetime | str | float | int | None = None,
+    expected_repository_id: int = DEFAULT_REPOSITORY_ID,
+    expected_policy_version: str | None = None,
+) -> dict[str, Any]:
+    """Validate `rtz-automod-clearance-v1` freshness, coverage, repo ID, and policy version."""
+    base: dict[str, Any] = {
+        "ok": False,
+        "state": "missing",
+        "reason": "clearance_index_missing",
+        "last_scan_utc": None,
+        "age_seconds": None,
+        "is_stale": True,
+        "is_warning": False,
+        "warn_after_seconds": None,
+        "stale_after_seconds": None,
+        "coverage_complete": False,
+        "backlog_remaining": False,
+        "partial_failures": [],
+        "policy_version": None,
+        "repository_id": None,
+    }
+    if clearance_index is None:
+        return base
+    if not isinstance(clearance_index, Mapping):
+        return {**base, "state": "corrupt", "reason": "clearance_index_not_mapping"}
+    if (
+        clearance_index.get("schema_version") != CLEARANCE_INDEX_SCHEMA_VERSION
+        or not isinstance(clearance_index.get("entries"), Mapping)
+    ):
+        return {**base, "state": "corrupt", "reason": "invalid_clearance_schema"}
+
+    raw_repo_id = clearance_index.get("repository_id")
+    repo_id = raw_repo_id if (type(raw_repo_id) is int and raw_repo_id > 0) else None
+    pol_ver = str(clearance_index.get("policy_version") or "").strip() or None
+    last_scan_raw = str(clearance_index.get("last_scan_utc") or "").strip() or None
+    cov_complete = clearance_index.get("coverage_complete") is True
+    backlog = bool(clearance_index.get("backlog_remaining", False))
+    raw_failures = clearance_index.get("partial_failures")
+    partial_failures = (
+        [dict(f) for f in raw_failures if isinstance(f, Mapping)]
+        if isinstance(raw_failures, list)
+        else []
+    )
+    warn_s_raw = clearance_index.get("warn_after_seconds", DEFAULT_WARN_AFTER_SECONDS)
+    stale_s_raw = clearance_index.get("stale_after_seconds", DEFAULT_STALE_AFTER_SECONDS)
+    if (
+        isinstance(warn_s_raw, bool)
+        or not isinstance(warn_s_raw, (int, float))
+        or warn_s_raw <= 0
+        or isinstance(stale_s_raw, bool)
+        or not isinstance(stale_s_raw, (int, float))
+        or stale_s_raw < warn_s_raw
+    ):
+        return {
+            **base,
+            "state": "corrupt",
+            "reason": "invalid_freshness_thresholds",
+            "repository_id": repo_id,
+            "policy_version": pol_ver,
+            "last_scan_utc": last_scan_raw,
+            "partial_failures": partial_failures,
+        }
+    warn_s = int(warn_s_raw)
+    stale_s = int(stale_s_raw)
+    meta = {
+        **base,
+        "last_scan_utc": last_scan_raw,
+        "warn_after_seconds": warn_s,
+        "stale_after_seconds": stale_s,
+        "coverage_complete": cov_complete,
+        "backlog_remaining": backlog,
+        "partial_failures": partial_failures,
+        "policy_version": pol_ver,
+        "repository_id": repo_id,
+    }
+
+    if repo_id != int(expected_repository_id):
+        return {**meta, "state": "wrong_repo", "reason": f"expected_repo_{expected_repository_id}"}
+    if not pol_ver:
+        return {**meta, "state": "wrong_policy", "reason": "missing_policy_version"}
+    if expected_policy_version is not None and pol_ver != str(expected_policy_version).strip():
+        return {
+            **meta,
+            "state": "wrong_policy",
+            "reason": f"policy_version_mismatch:{pol_ver}!={expected_policy_version}",
+        }
+    if not last_scan_raw:
+        return {**meta, "state": "invalid_timestamp", "reason": "missing_last_scan_utc"}
+    scan_ts = _parse_iso_epoch(last_scan_raw)
+    if scan_ts is None:
+        return {**meta, "state": "invalid_timestamp", "reason": "invalid_last_scan_utc"}
+    now_ts = _parse_now_epoch(now_utc)
+    if scan_ts > now_ts + FUTURE_TIMESTAMP_SKEW_SECONDS:
+        return {
+            **meta,
+            "state": "invalid_timestamp",
+            "reason": "future_last_scan_utc_skew_exceeded",
+            "age_seconds": round(now_ts - scan_ts, 3),
+        }
+    age_s = max(0.0, now_ts - scan_ts)
+    meta["age_seconds"] = round(age_s, 3)
+
+    if not cov_complete:
+        return {
+            **meta,
+            "state": "incomplete",
+            "reason": "coverage_incomplete",
+            "is_stale": age_s > stale_s,
+            "is_warning": age_s > warn_s,
+        }
+    if age_s > stale_s:
+        return {
+            **meta,
+            "state": "stale",
+            "reason": f"clearance_stale:{int(age_s)}s>{stale_s}s",
+            "is_stale": True,
+            "is_warning": True,
+        }
+    if age_s > warn_s:
+        return {
+            **meta,
+            "ok": True,
+            "state": "warn",
+            "reason": f"clearance_aging:{int(age_s)}s>{warn_s}s",
+            "is_stale": False,
+            "is_warning": True,
+        }
+    return {
+        **meta,
+        "ok": True,
+        "state": "fresh",
+        "reason": "ok",
+        "is_stale": False,
+        "is_warning": False,
+    }
+
+
+def has_positive_clearance(
+    *,
+    content_node_id: str,
+    content_sha256: str,
+    revision: str,
+    clearance_index: Mapping[str, Any] | None,
+    quarantine_index: Mapping[str, Any] | None = None,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
+    expected_policy_version: str | None = None,
+    now_utc: datetime | str | float | int | None = None,
+) -> tuple[bool, str]:
+    """Verify positive ALLOW clearance bound to freshness, repo, node, revision, SHA-256, and policy."""
+    fresh = evaluate_clearance_freshness(
+        clearance_index,
+        now_utc=now_utc,
+        expected_repository_id=repository_id,
+        expected_policy_version=expected_policy_version,
+    )
+    if not fresh["ok"]:
+        return False, f"freshness:{fresh['state']}"
+
+    node_id = str(content_node_id or "").strip()
+    norm_sha = str(content_sha256 or "").strip().lower()
+    rev = str(revision or "").strip()
+    if not node_id:
+        return False, "missing_node_id"
+    if not _HEX64_RE.fullmatch(norm_sha):
+        return False, "invalid_content_sha256"
+    if not rev:
+        return False, "missing_revision"
+
+    if quarantine_index is not None and is_quarantined_in_index(node_id, norm_sha, quarantine_index):
+        return False, "quarantined"
+
+    assert clearance_index is not None
+    entries = clearance_index.get("entries")
+    if not isinstance(entries, Mapping):
+        return False, "corrupt_entries"
+    entry = entries.get(node_id)
+    if not isinstance(entry, Mapping):
+        return False, "missing_clearance"
+    if type(entry.get("repository_id")) is not int or entry["repository_id"] != int(repository_id):
+        return False, "repo_mismatch"
+    if str(entry.get("content_node_id") or "").strip() != node_id:
+        return False, "node_mismatch"
+    if (
+        _normalize_decision(entry.get("decision")) != "ALLOW"
+        or _normalize_decision(entry.get("would_enforce_decision")) != "ALLOW"
+    ):
+        return False, "not_allow"
+    eff_pol = str(expected_policy_version or clearance_index.get("policy_version") or "").strip()
+    if not eff_pol or str(entry.get("policy_version") or "").strip() != eff_pol:
+        return False, "policy_version_mismatch"
+    if str(entry.get("revision") or "").strip() != rev:
+        return False, "revision_mismatch"
+    if str(entry.get("content_sha256") or "").strip().lower() != norm_sha:
+        return False, "sha256_mismatch"
+    return True, "cleared"
+
+
+def update_clearance_index(
+    clearance_index: dict[str, Any],
+    decision: AutoModDecision,
+    *,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
+    policy_version: str = DEFAULT_POLICY_VERSION,
+    updated_at: str = "",
+    evaluated_utc: str | None = None,
+) -> dict[str, Any]:
+    """Upsert ALLOW entry or evict node from `rtz-automod-clearance-v1` (zero raw prose)."""
+    clearance_index["schema_version"] = CLEARANCE_INDEX_SCHEMA_VERSION
+    clearance_index["repository_id"] = int(repository_id)
+    clearance_index["policy_version"] = str(policy_version)
+    entries = clearance_index.setdefault("entries", {})
+    if (
+        _normalize_decision(decision.decision) == "ALLOW"
+        and _normalize_decision(decision.would_enforce_decision) == "ALLOW"
+        and not decision.exclude_from_agent_ingestion
+        and not decision.exclude_from_website
+    ):
+        rev = str(updated_at or "")
+        entries[decision.content_node_id] = {
+            "repository_id": int(repository_id),
+            "content_node_id": decision.content_node_id,
+            "content_type": decision.content_type,
+            "revision": rev,
+            "updated_at": rev,
+            "content_sha256": decision.body_sha256,
+            "policy_version": str(policy_version),
+            "decision": "ALLOW",
+            "would_enforce_decision": "ALLOW",
+            "evaluated_utc": evaluated_utc or _utc_now_iso(),
+            "override_applied": bool(decision.override_applied),
+        }
+    else:
+        entries.pop(decision.content_node_id, None)
+    return clearance_index
+
+
 def is_quarantined_in_index(
     content_node_id: str,
     body_sha256: str | None,
@@ -1099,26 +1445,226 @@ class AutoModGitHubRunner:
                 f"Unexpected repository identity: id={meta.get('id')!r}, full_name={meta.get('full_name')!r}"
             )
 
-    def fetch_recent_items(self, *, max_items: int = 200) -> list[dict[str, Any]]:
-        """Read-only fetch of recent Issues, Issue comments, Discussions & Discussion comments."""
-        items: list[dict[str, Any]] = []
-        # 1. Recent Issues (excluding PRs)
-        st, _, issues = self._http(
-            "GET",
-            f"{DEFAULT_API_BASE}/repos/{self.repository}/issues?state=open&sort=updated&direction=desc&per_page=50",
-            None,
-            self._headers(),
-        )
-        if st == 200 and isinstance(issues, list):
+    def _safe_http(
+        self,
+        method: str,
+        url: str,
+        payload: dict[str, Any] | None,
+        headers: dict[str, str],
+        *,
+        source: str,
+        partial_failures: list[dict[str, Any]],
+    ) -> tuple[int, Any] | None:
+        try:
+            st, _hdrs, body = self._http(method, url, payload, headers)
+        except Exception as exc:
+            partial_failures.append(
+                {"source": source, "status": 0, "detail": f"exception:{type(exc).__name__}"}
+            )
+            return None
+        if st != 200:
+            partial_failures.append(
+                {"source": source, "status": int(st), "detail": f"http_{st}"}
+            )
+            return None
+        return st, body
+
+    def _fetch_issue_comments_paginated(
+        self,
+        issue_number: int,
+        *,
+        per_page: int,
+        max_pages: int,
+        source: str,
+        partial_failures: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], bool]:
+        out: list[dict[str, Any]] = []
+        backlog = False
+        for page in range(1, max_pages + 1):
+            resp = self._safe_http(
+                "GET",
+                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/{int(issue_number)}/comments?per_page={per_page}&page={page}",
+                None,
+                self._headers(),
+                source=source,
+                partial_failures=partial_failures,
+            )
+            if resp is None:
+                break
+            _, comments = resp
+            if not isinstance(comments, list):
+                partial_failures.append(
+                    {"source": source, "status": 200, "detail": "malformed_non_list"}
+                )
+                break
+            for c in comments:
+                if not isinstance(c, Mapping):
+                    continue
+                user = c.get("user") or {}
+                out.append(
+                    {
+                        "content_node_id": str(c.get("node_id") or ""),
+                        "content_type": "issue_comment",
+                        "issue_number": int(issue_number),
+                        "title": "",
+                        "body": str(c.get("body") or ""),
+                        "author_login": str(user.get("login") or ""),
+                        "author_id": user.get("id"),
+                        "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
+                        "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
+                    }
+                )
+            if len(comments) < per_page:
+                break
+            if page == max_pages:
+                backlog = True
+        return out, backlog
+
+    def _load_research_issue_numbers(self, path: Path | None) -> list[int]:
+        if path is None or not path.is_file():
+            return []
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return []
+        if not isinstance(doc, Mapping) or int(doc.get("repository_id") or 0) != self.repository_id:
+            return []
+        nums: list[int] = []
+        seen: set[int] = set()
+        for row in doc.get("issues") or []:
+            if isinstance(row, Mapping):
+                num = row.get("issue_number")
+                if type(num) is int and num > 0 and num not in seen:
+                    seen.add(num)
+                    nums.append(num)
+        nums.sort()
+        return nums
+
+    def fetch_recent_items(
+        self,
+        *,
+        max_items: int | None = None,
+        cursors: Mapping[str, Any] | None = None,
+        canonical_issues_path: Path | None = None,
+        full_rescan: bool = False,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """Read-only paginated fetch of Issues, #290, Research Issues & Discussions.
+
+        Returns ``(items, coverage_meta)`` with strict ``partial_failures`` and
+        ``coverage_complete`` accounting so PR comment storms or API errors can
+        never silently produce a false-complete moderation state.
+        """
+        limits = self.policy.get("scan_limits") or {}
+        per_page = max(1, min(int(limits.get("per_page", 100)), 100))
+        max_pages = max(1, int(limits.get("max_pages_per_endpoint", 5)))
+        eff_max_items = max(1, int(max_items if max_items is not None else limits.get("max_items_per_run", 500)))
+        dedicated_nums = [
+            int(n) for n in (limits.get("dedicated_issue_numbers") or [290]) if type(n) is int and n > 0
+        ]
+        max_research_batch = max(1, int(limits.get("max_research_issues_per_run", 60)))
+
+        items_by_node: dict[str, dict[str, Any]] = {}
+        dedicated_node_ids: set[str] = set()
+        partial_failures: list[dict[str, Any]] = []
+        backlog_remaining = False
+        cursors_updated: dict[str, Any] = dict(cursors or {})
+        scan_stats: dict[str, int] = {
+            "dedicated_issues": len(dedicated_nums),
+            "dedicated_comments": 0,
+            "open_issues": 0,
+            "per_issue_comment_targets": 0,
+            "per_issue_comments": 0,
+            "recent_comments_scanned": 0,
+            "discussions": 0,
+            "discussion_comments": 0,
+            "discussion_replies": 0,
+        }
+
+        def _upsert(item: dict[str, Any], *, dedicated: bool = False) -> None:
+            nid = str(item.get("content_node_id") or "").strip()
+            if not nid:
+                return
+            if dedicated:
+                dedicated_node_ids.add(nid)
+            prev = items_by_node.get(nid)
+            if prev is None or str(item.get("updated_at") or "") >= str(prev.get("updated_at") or ""):
+                items_by_node[nid] = item
+
+        # 1. Dedicated General Chat (#290) issue body + paginated comments EVERY run.
+        for dnum in dedicated_nums:
+            iresp = self._safe_http(
+                "GET",
+                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/{dnum}",
+                None,
+                self._headers(),
+                source=f"dedicated_issue_{dnum}",
+                partial_failures=partial_failures,
+            )
+            if iresp is not None:
+                _, idoc = iresp
+                if isinstance(idoc, Mapping) and "pull_request" not in idoc:
+                    user = idoc.get("user") or {}
+                    _upsert(
+                        {
+                            "content_node_id": str(idoc.get("node_id") or ""),
+                            "content_type": "issue",
+                            "issue_number": dnum,
+                            "title": str(idoc.get("title") or ""),
+                            "body": str(idoc.get("body") or ""),
+                            "author_login": str(user.get("login") or ""),
+                            "author_id": user.get("id"),
+                            "updated_at": str(idoc.get("updated_at") or ""),
+                            "is_minimized": False,
+                        },
+                        dedicated=True,
+                    )
+                else:
+                    partial_failures.append(
+                        {"source": f"dedicated_issue_{dnum}", "status": 200, "detail": "malformed_issue"}
+                    )
+            dcomments, d_backlog = self._fetch_issue_comments_paginated(
+                dnum,
+                per_page=per_page,
+                max_pages=max_pages,
+                source=f"dedicated_issue_{dnum}_comments",
+                partial_failures=partial_failures,
+            )
+            if d_backlog:
+                backlog_remaining = True
+            scan_stats["dedicated_comments"] += len(dcomments)
+            for dc in dcomments:
+                _upsert(dc, dedicated=True)
+
+        # 2. Paginated open non-PR issues.
+        comment_targets: list[int] = []
+        seen_targets: set[int] = set(dedicated_nums)
+        for page in range(1, max_pages + 1):
+            resp = self._safe_http(
+                "GET",
+                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues?state=open&sort=updated&direction=desc&per_page={per_page}&page={page}",
+                None,
+                self._headers(),
+                source=f"open_issues_page_{page}",
+                partial_failures=partial_failures,
+            )
+            if resp is None:
+                break
+            _, issues = resp
+            if not isinstance(issues, list):
+                partial_failures.append(
+                    {"source": f"open_issues_page_{page}", "status": 200, "detail": "malformed_non_list"}
+                )
+                break
             for it in issues:
                 if not isinstance(it, Mapping) or "pull_request" in it:
                     continue
                 user = it.get("user") or {}
-                items.append(
+                inum = it.get("number")
+                _upsert(
                     {
                         "content_node_id": str(it.get("node_id") or ""),
                         "content_type": "issue",
-                        "issue_number": it.get("number"),
+                        "issue_number": inum,
                         "title": str(it.get("title") or ""),
                         "body": str(it.get("body") or ""),
                         "author_login": str(user.get("login") or ""),
@@ -1127,21 +1673,86 @@ class AutoModGitHubRunner:
                         "is_minimized": False,
                     }
                 )
-        # 2. Recent Issue comments
-        st, _, comments = self._http(
-            "GET",
-            f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/comments?sort=updated&direction=desc&per_page=50",
-            None,
-            self._headers(),
+                scan_stats["open_issues"] += 1
+                ccount = it.get("comments")
+                if type(inum) is int and inum > 0 and inum not in seen_targets and type(ccount) is int and ccount > 0:
+                    seen_targets.add(inum)
+                    comment_targets.append(inum)
+            if len(issues) < per_page:
+                break
+            if page == max_pages:
+                backlog_remaining = True
+
+        # 3. Direct per-issue comment fetches: all recently updated open non-PR issues (comments > 0)
+        #    plus a rotating batch across canonical research_issues.json (normal rotation does NOT
+        #    trigger backlog_remaining; actual HTTP/GraphQL errors or page-cap overflow always do).
+        eff_canon = (
+            canonical_issues_path
+            if canonical_issues_path is not None
+            else (REPO_ROOT / "community" / "research_issues.json")
         )
-        if st == 200 and isinstance(comments, list):
+        recent_targets = list(comment_targets)
+        capped_targets = recent_targets if full_rescan else recent_targets[:max_research_batch]
+        if len(recent_targets) > len(capped_targets):
+            backlog_remaining = True
+
+        research_nums = self._load_research_issue_numbers(eff_canon)
+        if research_nums:
+            remaining_slots = len(research_nums) if full_rescan else max(0, max_research_batch - len(capped_targets))
+            if remaining_slots > 0:
+                offset = 0 if full_rescan else max(0, int(cursors_updated.get("research_issue_offset", 0) or 0))
+                offset = offset % len(research_nums)
+                selected = [
+                    research_nums[(offset + i) % len(research_nums)]
+                    for i in range(min(remaining_slots, len(research_nums)))
+                ]
+                cursors_updated["research_issue_offset"] = (offset + len(selected)) % len(research_nums)
+                for rnum in selected:
+                    if rnum not in seen_targets:
+                        seen_targets.add(rnum)
+                        capped_targets.append(rnum)
+
+        scan_stats["per_issue_comment_targets"] = len(capped_targets)
+        for tnum in capped_targets:
+            tcomments, t_backlog = self._fetch_issue_comments_paginated(
+                tnum,
+                per_page=per_page,
+                max_pages=max_pages,
+                source=f"issue_{tnum}_comments",
+                partial_failures=partial_failures,
+            )
+            if t_backlog:
+                backlog_remaining = True
+            scan_stats["per_issue_comments"] += len(tcomments)
+            for tc in tcomments:
+                _upsert(tc)
+
+        # 4. Paginated /issues/comments catch-all (skipping /pull/ client-side).
+        for page in range(1, max_pages + 1):
+            resp = self._safe_http(
+                "GET",
+                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/comments?sort=updated&direction=desc&per_page={per_page}&page={page}",
+                None,
+                self._headers(),
+                source=f"issues_comments_page_{page}",
+                partial_failures=partial_failures,
+            )
+            if resp is None:
+                break
+            _, comments = resp
+            if not isinstance(comments, list):
+                partial_failures.append(
+                    {"source": f"issues_comments_page_{page}", "status": 200, "detail": "malformed_non_list"}
+                )
+                break
+            scan_stats["recent_comments_scanned"] += len(comments)
             for c in comments:
                 if not isinstance(c, Mapping):
                     continue
                 if "/pull/" in str(c.get("html_url") or ""):
                     continue
                 user = c.get("user") or {}
-                items.append(
+                _upsert(
                     {
                         "content_node_id": str(c.get("node_id") or ""),
                         "content_type": "issue_comment",
@@ -1150,23 +1761,41 @@ class AutoModGitHubRunner:
                         "author_login": str(user.get("login") or ""),
                         "author_id": user.get("id"),
                         "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
-                        "is_minimized": False,
+                        "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
                     }
                 )
-        # 3. Recent Discussions + Discussion comments via GraphQL (best-effort when token has discussions:read).
-        if self._token:
+            if len(comments) < per_page:
+                break
+            if page == max_pages:
+                backlog_remaining = True
+
+        # 5. Paginated GraphQL Discussions + comments + replies (strict error capture).
+        if not self._token:
+            partial_failures.append(
+                {"source": "graphql_discussions", "status": 0, "detail": "missing_token"}
+            )
+        else:
             owner, name = self.repository.split("/", 1)
-            query = """
-            query($owner:String!, $name:String!) {
+            disc_query = """
+            query($owner:String!, $name:String!, $after:String) {
               repository(owner:$owner, name:$name) {
-                discussions(first:25, orderBy:{field:UPDATED_AT, direction:DESC}) {
+                discussions(first:25, after:$after, orderBy:{field:UPDATED_AT, direction:DESC}) {
+                  pageInfo { hasNextPage endCursor }
                   nodes {
                     id title body updatedAt
                     author { login ... on User { databaseId } }
-                    comments(last:20) {
+                    comments(first:50) {
+                      pageInfo { hasNextPage endCursor }
                       nodes {
                         id body updatedAt isMinimized
                         author { login ... on User { databaseId } }
+                        replies(first:25) {
+                          pageInfo { hasNextPage endCursor }
+                          nodes {
+                            id body updatedAt isMinimized
+                            author { login ... on User { databaseId } }
+                          }
+                        }
                       }
                     }
                   }
@@ -1174,23 +1803,147 @@ class AutoModGitHubRunner:
               }
             }
             """
-            gst, _, gbody = self._http(
-                "POST",
-                f"{DEFAULT_API_BASE}/graphql",
-                {"query": query, "variables": {"owner": owner, "name": name}},
-                self._headers(json_body=True),
-            )
-            if gst == 200 and isinstance(gbody, Mapping):
-                dnodes = (
-                    ((gbody.get("data") or {}).get("repository") or {}).get("discussions") or {}
-                ).get("nodes") or []
+            more_comments_query = """
+            query($id:ID!, $after:String) {
+              node(id:$id) {
+                ... on Discussion {
+                  comments(first:50, after:$after) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      id body updatedAt isMinimized
+                      author { login ... on User { databaseId } }
+                      replies(first:25) {
+                        pageInfo { hasNextPage endCursor }
+                        nodes {
+                          id body updatedAt isMinimized
+                          author { login ... on User { databaseId } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """
+            more_replies_query = """
+            query($id:ID!, $after:String) {
+              node(id:$id) {
+                ... on DiscussionComment {
+                  replies(first:50, after:$after) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      id body updatedAt isMinimized
+                      author { login ... on User { databaseId } }
+                    }
+                  }
+                }
+              }
+            }
+            """
+
+            def _ingest_reply_nodes(rnodes: Sequence[Any]) -> None:
+                for rp in rnodes:
+                    if not isinstance(rp, Mapping):
+                        continue
+                    rau = rp.get("author") or {}
+                    _upsert(
+                        {
+                            "content_node_id": str(rp.get("id") or ""),
+                            "content_type": "discussion_comment",
+                            "title": "",
+                            "body": str(rp.get("body") or ""),
+                            "author_login": str(rau.get("login") or ""),
+                            "author_id": rau.get("databaseId"),
+                            "updated_at": str(rp.get("updatedAt") or ""),
+                            "is_minimized": bool(rp.get("isMinimized", False)),
+                        }
+                    )
+                    scan_stats["discussion_replies"] += 1
+
+            def _ingest_comment_nodes(cnodes: Sequence[Any]) -> None:
+                nonlocal backlog_remaining
+                for dc in cnodes:
+                    if not isinstance(dc, Mapping):
+                        continue
+                    cau = dc.get("author") or {}
+                    dc_id = str(dc.get("id") or "")
+                    _upsert(
+                        {
+                            "content_node_id": dc_id,
+                            "content_type": "discussion_comment",
+                            "title": "",
+                            "body": str(dc.get("body") or ""),
+                            "author_login": str(cau.get("login") or ""),
+                            "author_id": cau.get("databaseId"),
+                            "updated_at": str(dc.get("updatedAt") or ""),
+                            "is_minimized": bool(dc.get("isMinimized", False)),
+                        }
+                    )
+                    scan_stats["discussion_comments"] += 1
+                    rep_conn = dc.get("replies") or {}
+                    _ingest_reply_nodes(rep_conn.get("nodes") or [])
+                    r_info = rep_conn.get("pageInfo") or {}
+                    r_after = r_info.get("endCursor")
+                    r_has_next = bool(r_info.get("hasNextPage", False))
+                    r_page = 1
+                    while r_has_next and r_after and r_page < max_pages:
+                        r_page += 1
+                        r_resp = self._safe_http(
+                            "POST",
+                            f"{DEFAULT_API_BASE}/graphql",
+                            {"query": more_replies_query, "variables": {"id": dc_id, "after": r_after}},
+                            self._headers(json_body=True),
+                            source="graphql_discussion_replies",
+                            partial_failures=partial_failures,
+                        )
+                        if r_resp is None:
+                            break
+                        _, r_body = r_resp
+                        if not isinstance(r_body, Mapping) or r_body.get("errors"):
+                            partial_failures.append(
+                                {"source": "graphql_discussion_replies", "status": 200, "detail": "graphql_errors"}
+                            )
+                            break
+                        r_conn2 = ((r_body.get("data") or {}).get("node") or {}).get("replies") or {}
+                        _ingest_reply_nodes(r_conn2.get("nodes") or [])
+                        r_info2 = r_conn2.get("pageInfo") or {}
+                        r_has_next = bool(r_info2.get("hasNextPage", False))
+                        r_after = r_info2.get("endCursor")
+                    if r_has_next:
+                        backlog_remaining = True
+
+            d_after: str | None = None
+            for d_page in range(1, max_pages + 1):
+                g_resp = self._safe_http(
+                    "POST",
+                    f"{DEFAULT_API_BASE}/graphql",
+                    {"query": disc_query, "variables": {"owner": owner, "name": name, "after": d_after}},
+                    self._headers(json_body=True),
+                    source=f"graphql_discussions_page_{d_page}",
+                    partial_failures=partial_failures,
+                )
+                if g_resp is None:
+                    break
+                _, gbody = g_resp
+                if not isinstance(gbody, Mapping):
+                    partial_failures.append(
+                        {"source": f"graphql_discussions_page_{d_page}", "status": 200, "detail": "malformed_graphql"}
+                    )
+                    break
+                if gbody.get("errors"):
+                    partial_failures.append(
+                        {"source": f"graphql_discussions_page_{d_page}", "status": 200, "detail": "graphql_errors"}
+                    )
+                disc_conn = ((gbody.get("data") or {}).get("repository") or {}).get("discussions") or {}
+                dnodes = disc_conn.get("nodes") or []
                 for d in dnodes:
                     if not isinstance(d, Mapping):
                         continue
                     au = d.get("author") or {}
-                    items.append(
+                    did = str(d.get("id") or "")
+                    _upsert(
                         {
-                            "content_node_id": str(d.get("id") or ""),
+                            "content_node_id": did,
                             "content_type": "discussion",
                             "title": str(d.get("title") or ""),
                             "body": str(d.get("body") or ""),
@@ -1200,25 +1953,71 @@ class AutoModGitHubRunner:
                             "is_minimized": False,
                         }
                     )
-                    for dc in ((d.get("comments") or {}).get("nodes") or []):
-                        if not isinstance(dc, Mapping):
-                            continue
-                        cau = dc.get("author") or {}
-                        items.append(
-                            {
-                                "content_node_id": str(dc.get("id") or ""),
-                                "content_type": "discussion_comment",
-                                "title": "",
-                                "body": str(dc.get("body") or ""),
-                                "author_login": str(cau.get("login") or ""),
-                                "author_id": cau.get("databaseId"),
-                                "updated_at": str(dc.get("updatedAt") or ""),
-                                "is_minimized": bool(dc.get("isMinimized", False)),
-                            }
+                    scan_stats["discussions"] += 1
+                    c_conn = d.get("comments") or {}
+                    _ingest_comment_nodes(c_conn.get("nodes") or [])
+                    c_info = c_conn.get("pageInfo") or {}
+                    c_after = c_info.get("endCursor")
+                    c_has_next = bool(c_info.get("hasNextPage", False))
+                    c_page = 1
+                    while c_has_next and c_after and c_page < max_pages:
+                        c_page += 1
+                        c_resp = self._safe_http(
+                            "POST",
+                            f"{DEFAULT_API_BASE}/graphql",
+                            {"query": more_comments_query, "variables": {"id": did, "after": c_after}},
+                            self._headers(json_body=True),
+                            source="graphql_discussion_comments",
+                            partial_failures=partial_failures,
                         )
-        filtered = [it for it in items if it.get("content_node_id")][:max_items]
+                        if c_resp is None:
+                            break
+                        _, c_body = c_resp
+                        if not isinstance(c_body, Mapping) or c_body.get("errors"):
+                            partial_failures.append(
+                                {"source": "graphql_discussion_comments", "status": 200, "detail": "graphql_errors"}
+                            )
+                            break
+                        c_conn2 = ((c_body.get("data") or {}).get("node") or {}).get("comments") or {}
+                        _ingest_comment_nodes(c_conn2.get("nodes") or [])
+                        c_info2 = c_conn2.get("pageInfo") or {}
+                        c_has_next = bool(c_info2.get("hasNextPage", False))
+                        c_after = c_info2.get("endCursor")
+                    if c_has_next:
+                        backlog_remaining = True
+                d_info = disc_conn.get("pageInfo") or {}
+                if not d_info.get("hasNextPage"):
+                    break
+                d_after = d_info.get("endCursor")
+                if not d_after:
+                    break
+                if d_page == max_pages:
+                    backlog_remaining = True
+
+        all_items = list(items_by_node.values())
+        if len(all_items) > eff_max_items:
+            backlog_remaining = True
+            # Dedicated #290 items are always retained; fill remainder with newest items first.
+            dedicated_items = [it for it in all_items if it["content_node_id"] in dedicated_node_ids]
+            other_items = sorted(
+                (it for it in all_items if it["content_node_id"] not in dedicated_node_ids),
+                key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")),
+                reverse=True,
+            )
+            keep_n = max(0, eff_max_items - len(dedicated_items))
+            filtered = dedicated_items + other_items[:keep_n]
+        else:
+            filtered = all_items
+
         filtered.sort(key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")))
-        return filtered
+        coverage_meta: dict[str, Any] = {
+            "coverage_complete": (len(partial_failures) == 0 and not backlog_remaining),
+            "partial_failures": partial_failures,
+            "backlog_remaining": backlog_remaining,
+            "scan_stats": scan_stats,
+            "cursors_updated": cursors_updated,
+        }
+        return filtered, coverage_meta
 
     def _minimize_comment_graphql(self, node_id: str, classifier: str) -> bool:
         assert_moderator_no_scientific_authority("minimize_comment")
@@ -1254,9 +2053,11 @@ class AutoModGitHubRunner:
         state_path: Path,
         quarantine_path: Path,
         log_path: Path,
+        clearance_path: Path | None = None,
         overrides_path: Path | None = None,
         mode_override: str | None = None,
         canonical_issues_path: Path | None = None,
+        full_rescan: bool = False,
     ) -> dict[str, Any]:
         """Run one bounded AutoMod sweep and persist minimal metadata outputs."""
         self.verify_repo_identity()
@@ -1266,20 +2067,37 @@ class AutoModGitHubRunner:
                 raise AutoModError(f"Invalid mode override: {mode_override!r}")
             eff_policy["mode"] = mode_override
         mode = str(eff_policy["mode"])
+        policy_version = str(eff_policy.get("policy_version") or DEFAULT_POLICY_VERSION)
+        freshness_cfg = eff_policy.get("freshness") or {}
+        warn_after_s = int(freshness_cfg.get("warn_after_seconds", DEFAULT_WARN_AFTER_SECONDS))
+        stale_after_s = int(freshness_cfg.get("stale_after_seconds", DEFAULT_STALE_AFTER_SECONDS))
         limits = eff_policy.get("scan_limits") or {}
-        max_items = int(limits.get("max_items_per_run", 200))
+        max_items = int(limits.get("max_items_per_run", 500))
         max_log = int(limits.get("max_log_entries_retained", 5000))
 
         state: dict[str, Any] = (
             json.loads(state_path.read_text(encoding="utf-8"))
             if state_path.is_file()
-            else {"schema_version": "rtz-automod-state-v1", "authors": {}, "seen_revisions": {}}
+            else {"schema_version": "rtz-automod-state-v1", "authors": {}, "seen_revisions": {}, "cursors": {}}
         )
         quarantine: dict[str, Any] = (
             json.loads(quarantine_path.read_text(encoding="utf-8"))
             if quarantine_path.is_file()
             else {"schema_version": "rtz-automod-quarantine-v1", "repository_id": self.repository_id, "entries": {}}
         )
+        clearance: dict[str, Any] = (
+            json.loads(clearance_path.read_text(encoding="utf-8"))
+            if (clearance_path is not None and clearance_path.is_file())
+            else {
+                "schema_version": CLEARANCE_INDEX_SCHEMA_VERSION,
+                "repository": self.repository,
+                "repository_id": self.repository_id,
+                "policy_version": policy_version,
+                "entries": {},
+            }
+        )
+        if not isinstance(clearance.get("entries"), dict):
+            clearance["entries"] = {}
         overrides: dict[str, Any] | None = (
             json.loads(overrides_path.read_text(encoding="utf-8"))
             if (overrides_path is not None and overrides_path.is_file())
@@ -1292,49 +2110,82 @@ class AutoModGitHubRunner:
             else (Path(__file__).resolve().parent.parent / "community" / "research_issues.json")
         )
         canonical_issue_node_ids = _load_canonical_issue_node_ids(eff_canonical_path)
-        items = self.fetch_recent_items(max_items=max_items)
+        items, coverage_meta = self.fetch_recent_items(
+            max_items=max_items,
+            cursors=state.get("cursors") if isinstance(state.get("cursors"), Mapping) else None,
+            canonical_issues_path=eff_canonical_path,
+            full_rescan=full_rescan,
+        )
         new_logs: list[dict[str, Any]] = []
         counts: dict[str, int] = {"ALLOW": 0, "FLAG": 0, "QUARANTINE": 0, "MINIMISE": 0, "ESCALATE": 0}
         actions_taken = 0
+        scan_ts_iso = _utc_now_iso()
 
         for it in items:
-            prev = (state.get("seen_revisions") or {}).get(it["content_node_id"])
+            nid = it["content_node_id"]
+            rev = str(it.get("updated_at") or "")
+            is_min = bool(it.get("is_minimized", False))
             sha = compute_content_sha256(it.get("title", ""), it.get("body", ""))
-            # Skip already-evaluated unchanged revisions (unless an override applies).
+            prev = (state.get("seen_revisions") or {}).get(nid)
             has_override = _lookup_active_override(
                 overrides,
                 repository_id=self.repository_id,
-                content_node_id=it["content_node_id"],
+                content_node_id=nid,
                 body_sha256=sha,
             ) is not None
-            if (
-                not has_override
-                and isinstance(prev, dict)
+            existing_clr = (clearance.get("entries") or {}).get(nid)
+            valid_existing_clr = (
+                isinstance(existing_clr, Mapping)
+                and existing_clr.get("content_sha256") == sha
+                and existing_clr.get("revision") == rev
+                and existing_clr.get("policy_version") == policy_version
+                and _normalize_decision(existing_clr.get("decision")) == "ALLOW"
+                and _normalize_decision(existing_clr.get("would_enforce_decision")) == "ALLOW"
+            )
+            unchanged_rev = (
+                isinstance(prev, dict)
                 and prev.get("body_sha256") == sha
-                and prev.get("updated_at") == it.get("updated_at", "")
+                and prev.get("updated_at") == rev
+                and bool(prev.get("is_minimized", False)) == is_min
+                and prev.get("policy_version") == policy_version
+            )
+            # Re-evaluate whenever revision/hash/minimized/policy changed, override exists,
+            # full_rescan requested, or unchanged ALLOW item is missing from clearance_index.
+            if (
+                not full_rescan
+                and not has_override
+                and unchanged_rev
+                and (valid_existing_clr or is_quarantined_in_index(nid, sha, quarantine))
             ):
                 continue
 
             # Exempt ONLY trusted repo-reconciled canonical Research Issue nodes and github-actions[bot]
             # (numeric ID 41898282) from R06 spam-rate counters; ALL content rules (R01-R05, R07-R09) still run.
             exempt_r06 = (
-                (it["content_type"] == "issue" and it["content_node_id"] in canonical_issue_node_ids)
+                (it["content_type"] == "issue" and nid in canonical_issue_node_ids)
                 or it.get("author_id") == 41898282
             )
             dec = evaluate_content(
-                content_node_id=it["content_node_id"],
+                content_node_id=nid,
                 content_type=it["content_type"],
                 title=it.get("title", ""),
                 body=it.get("body", ""),
                 author_login=it.get("author_login"),
                 author_id=it.get("author_id"),
-                updated_at=it.get("updated_at", ""),
-                is_minimized=bool(it.get("is_minimized", False)),
+                updated_at=rev,
+                is_minimized=is_min,
                 policy=eff_policy,
                 state_store=state,
                 overrides=overrides,
                 exempt_r06=exempt_r06,
             )
+            # Persist revision metadata needed for policy/minimized change detection.
+            rev_meta = state.setdefault("seen_revisions", {}).setdefault(nid, {})
+            rev_meta["body_sha256"] = dec.body_sha256
+            rev_meta["updated_at"] = rev
+            rev_meta["is_minimized"] = is_min
+            rev_meta["policy_version"] = policy_version
+
             counts[dec.would_enforce_decision] = counts.get(dec.would_enforce_decision, 0) + 1
             gh_action = "none"
             if (
@@ -1344,7 +2195,7 @@ class AutoModGitHubRunner:
                 and dec.decision in ("MINIMISE", "QUARANTINE", "ESCALATE")
             ):
                 if dec.content_type in ("issue_comment", "discussion_comment") and dec.minimise_classifier:
-                    if self._minimize_comment_graphql(dec.content_node_id, dec.minimise_classifier):
+                    if self._minimize_comment_graphql(nid, dec.minimise_classifier):
                         gh_action = f"minimize:{dec.minimise_classifier}"
                         actions_taken += 1
                 elif dec.content_type == "issue" and it.get("issue_number") and dec.escalate_to_maintainers:
@@ -1356,33 +2207,78 @@ class AutoModGitHubRunner:
                 quarantine,
                 dec,
                 repository_id=self.repository_id,
-                updated_at=it.get("updated_at", ""),
+                updated_at=rev,
+            )
+            update_clearance_index(
+                clearance,
+                dec,
+                repository_id=self.repository_id,
+                policy_version=policy_version,
+                updated_at=rev,
+                evaluated_utc=scan_ts_iso,
             )
             new_logs.append(
                 dec.to_log_entry(
                     repository_id=self.repository_id,
                     author_id=it.get("author_id"),
-                    updated_at=it.get("updated_at", ""),
+                    updated_at=rev,
+                    evaluated_at=scan_ts_iso,
                     github_action_taken=gh_action,
                 )
             )
 
+        # Defense-in-depth: never retain a clearance entry for any actively quarantined node.
+        q_entries = quarantine.get("entries") or {}
+        for q_nid, q_row in q_entries.items():
+            if isinstance(q_row, Mapping) and q_row.get("active") is not False:
+                clearance["entries"].pop(q_nid, None)
+
         state["schema_version"] = "rtz-automod-state-v1"
-        state["updated_utc"] = _utc_now_iso()
+        state["updated_utc"] = scan_ts_iso
+        state["last_scan_utc"] = scan_ts_iso
+        state["policy_version"] = policy_version
+        state["coverage_complete"] = bool(coverage_meta["coverage_complete"])
+        state["backlog_remaining"] = bool(coverage_meta["backlog_remaining"])
+        state["partial_failures"] = list(coverage_meta["partial_failures"])
+        state["cursors"] = dict(coverage_meta["cursors_updated"])
+
+        clearance["schema_version"] = CLEARANCE_INDEX_SCHEMA_VERSION
+        clearance["repository"] = self.repository
+        clearance["repository_id"] = self.repository_id
+        clearance["policy_version"] = policy_version
+        clearance["mode"] = mode
+        clearance["last_scan_utc"] = scan_ts_iso
+        clearance["warn_after_seconds"] = warn_after_s
+        clearance["stale_after_seconds"] = stale_after_s
+        clearance["coverage_complete"] = bool(coverage_meta["coverage_complete"])
+        clearance["partial_failures"] = list(coverage_meta["partial_failures"])
+        clearance["backlog_remaining"] = bool(coverage_meta["backlog_remaining"])
+        clearance["scan_stats"] = dict(coverage_meta["scan_stats"])
+
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         quarantine_path.parent.mkdir(parents=True, exist_ok=True)
         quarantine_path.write_text(json.dumps(quarantine, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        if clearance_path is not None:
+            clearance_path.parent.mkdir(parents=True, exist_ok=True)
+            clearance_path.write_text(json.dumps(clearance, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         if new_logs:
             append_decision_log(log_path, new_logs, max_entries_retained=max_log)
 
         return {
             "ok": True,
             "mode": mode,
+            "policy_version": policy_version,
+            "last_scan_utc": scan_ts_iso,
+            "coverage_complete": bool(coverage_meta["coverage_complete"]),
+            "partial_failures": list(coverage_meta["partial_failures"]),
+            "backlog_remaining": bool(coverage_meta["backlog_remaining"]),
+            "scan_stats": dict(coverage_meta["scan_stats"]),
             "scanned_items": len(items),
             "evaluated_new_or_edited": len(new_logs),
             "actions_taken": actions_taken,
             "would_enforce_counts": counts,
+            "active_cleared": len(clearance.get("entries") or {}),
             "active_quarantined": len(quarantine.get("entries") or {}),
         }
 
@@ -1399,8 +2295,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_run.add_argument("--mode", choices=("shadow", "enforce"), default=None)
     p_run.add_argument("--state", type=Path, default=Path("automod/state.json"))
     p_run.add_argument("--quarantine", type=Path, default=Path("automod/quarantine_index.json"))
+    p_run.add_argument("--clearance", type=Path, default=Path("automod/clearance_index.json"))
     p_run.add_argument("--log", type=Path, default=Path("automod/decision_log.jsonl"))
     p_run.add_argument("--overrides", type=Path, default=Path("automod/overrides.json"))
+    p_run.add_argument("--full-rescan", action="store_true")
 
     p_eval = sub.add_parser("eval", help="Evaluate a single JSON payload locally (zero network).")
     p_eval.add_argument("--policy", type=Path, default=DEFAULT_MODERATION_POLICY_PATH)
@@ -1426,9 +2324,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = runner.run_once(
         state_path=args.state,
         quarantine_path=args.quarantine,
+        clearance_path=args.clearance,
         log_path=args.log,
         overrides_path=args.overrides,
         mode_override=args.mode,
+        full_rescan=bool(args.full_rescan),
     )
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0

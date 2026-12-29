@@ -832,8 +832,12 @@ class TestSnapshotSyncExportScoringAndWorkflow(unittest.TestCase):
             self.assertIn("@", uses)
             sha = uses.split("@", 1)[1]
             self.assertRegex(sha, SHA40_RE, msg=f"unpinned action: {uses}")
-        # P1-4: only HTTP 404 may skip --quarantine-index; HTTP 000 must fail closed.
-        self.assertIn('elif [ "$HTTP_CODE" != "404" ]; then', raw_wf)
+        # P0 fail-closed: any non-200 HTTP response (including 404 or 000) writes `{}`
+        # and ALWAYS passes both --quarantine-index and --clearance-index.
+        self.assertIn('if [ "$Q_HTTP" != "200" ]; then', raw_wf)
+        self.assertIn('if [ "$C_HTTP" != "200" ]; then', raw_wf)
+        self.assertIn("clearance_index.json", raw_wf)
+        self.assertIn('MOD_ARGS=(--quarantine-index "$TMP_QIDX" --clearance-index "$TMP_CIDX")', raw_wf)
         self.assertNotIn('"$HTTP_CODE" != "000"', raw_wf)
         # P1-4: CI workflow runs both test_automod.py and test_safe_ingestion.py.
         ci_raw = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

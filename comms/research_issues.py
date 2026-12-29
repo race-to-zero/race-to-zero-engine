@@ -736,10 +736,65 @@ class GitHubResearchIssuesClient:
                 break
         return comments
 
-    def read_sanitized_issue(self, issue_number: int) -> tuple[TaintedContent, list[dict[str, Any]]]:
-        """Read an issue's comments strictly through InboxStore + CommunicationReader + TaintedContent."""
+    def read_sanitized_issue(
+        self,
+        issue_number: int,
+        *,
+        clearance_index: Path | str | Mapping[str, Any] | None = None,
+        quarantine_index: Path | str | Mapping[str, Any] | None = None,
+        require_positive_clearance: bool = True,
+        expected_policy_version: str | None = None,
+        now_utc: datetime | str | float | None = None,
+    ) -> tuple[TaintedContent, list[dict[str, Any]]]:
+        """Read an issue's comments strictly through positive clearance + InboxStore + CommunicationReader."""
         assert_no_reputation_trust_elevation(PUBLIC_DISCUSSION)
+        from .ingestion import _load_automod_api, _load_clearance_api, load_quarantine_index
+
         comments = self.fetch_issue_comments(issue_number)
+        enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+        if enforce_clearance:
+            q_index, q_unavail = load_quarantine_index(quarantine_index)
+            if q_unavail:
+                return mark_tainted("", ()), []
+            try:
+                _lp, _ev, _qc, content_sha_fn = _load_automod_api()
+                load_clear_fn, eval_fresh_fn, has_clear_fn = _load_clearance_api()
+            except Exception:
+                return mark_tainted("", ()), []
+            c_index, c_state = load_clear_fn(clearance_index)
+            if c_state != "loaded" or c_index is None:
+                return mark_tainted("", ()), []
+            freshness = eval_fresh_fn(
+                c_index,
+                now_utc=now_utc,
+                expected_repository_id=self.repository_id,
+                expected_policy_version=expected_policy_version,
+            )
+            if not freshness.get("ok"):
+                return mark_tainted("", ()), []
+            kept: list[dict[str, Any]] = []
+            for c in comments:
+                if bool(c.get("is_minimized", False) or c.get("isMinimized", False) or c.get("is_deleted", False)):
+                    continue
+                nid = str(c.get("node_id") or "").strip()
+                if not nid:
+                    continue
+                rev = str(c.get("updated_at") or c.get("created_at") or "")
+                sha = content_sha_fn("", str(c.get("body") or ""))
+                ok, _ = has_clear_fn(
+                    content_node_id=nid,
+                    content_sha256=sha,
+                    revision=rev,
+                    clearance_index=c_index,
+                    quarantine_index=q_index,
+                    repository_id=self.repository_id,
+                    expected_policy_version=expected_policy_version,
+                    now_utc=now_utc,
+                )
+                if ok:
+                    kept.append(c)
+            comments = kept
+
         with InboxStore(":memory:") as store:
             ids: list[int] = []
             for c in comments:
@@ -1205,13 +1260,18 @@ class GitHubResearchIssuesClient:
         snapshot_path: Path | str = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
         max_recent_activity: int = 30,
         quarantine_index: Path | str | Mapping[str, Any] | None = None,
+        clearance_index: Path | str | Mapping[str, Any] | None = None,
         require_safety_state: bool = True,
+        require_positive_clearance: bool = True,
+        expected_policy_version: str | None = None,
+        now_utc: datetime | str | float | None = None,
     ) -> dict[str, Any]:
-        """Read-only sync writing bounded, AutoMod-gated `research_issues_snapshot.json`."""
+        """Read-only sync writing bounded, AutoMod positive-clearance-gated `research_issues_snapshot.json`."""
         from .ingestion import (
             COMMUNITY_SAFETY_TAGLINE,
             SafeCommunityIngestor,
             _load_automod_api,
+            _load_clearance_api,
             load_quarantine_index,
         )
 
@@ -1220,6 +1280,7 @@ class GitHubResearchIssuesClient:
         issues_out: list[dict[str, Any]] = []
         recent: list[dict[str, Any]] = []
         contributors: dict[str, dict[str, Any]] = {}
+        human_github_urls: list[str] = []
         offline_fallback = False
         excluded_count = 0
 
@@ -1228,23 +1289,81 @@ class GitHubResearchIssuesClient:
         automod_eval = None
         automod_qcheck = None
         automod_policy = None
+        content_sha_fn: Any = None
+        c_index: dict[str, Any] | None = None
+        freshness: dict[str, Any] | None = None
+        has_clear_fn: Any = None
+        enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+
         if not safety_unavailable:
             try:
-                load_pol, automod_eval, automod_qcheck, _content_sha = _load_automod_api()
+                load_pol, automod_eval, automod_qcheck, content_sha_fn = _load_automod_api()
                 automod_policy = load_pol()
             except Exception:
-                if require_safety_state:
+                if require_safety_state or enforce_clearance:
                     safety_unavailable = True
 
-        def _screen_comment(c: Mapping[str, Any], node_id: str, url: str) -> tuple[bool, str]:
+        if not safety_unavailable and enforce_clearance:
+            try:
+                load_clear_fn, eval_fresh_fn, has_clear_fn = _load_clearance_api()
+                c_index, c_state = load_clear_fn(clearance_index)
+                if c_state != "loaded" or c_index is None:
+                    safety_unavailable = True
+                    freshness = {
+                        "ok": False,
+                        "state": c_state,
+                        "reason": f"clearance_index_{c_state}",
+                        "last_scan_utc": None,
+                        "is_stale": True,
+                        "coverage_complete": False,
+                    }
+                else:
+                    freshness = eval_fresh_fn(
+                        c_index,
+                        now_utc=now_utc,
+                        expected_repository_id=self.repository_id,
+                        expected_policy_version=expected_policy_version,
+                    )
+                    if not freshness.get("ok"):
+                        safety_unavailable = True
+            except Exception as exc:
+                safety_unavailable = True
+                freshness = {
+                    "ok": False,
+                    "state": "corrupt",
+                    "reason": f"clearance_check_error: {type(exc).__name__}",
+                    "last_scan_utc": None,
+                    "is_stale": True,
+                    "coverage_complete": False,
+                }
+
+        def _screen_entry(
+            *,
+            node_id: str,
+            ctype: str,
+            title: str,
+            body: str,
+            user: Mapping[str, Any],
+            updated_at: str,
+            is_minimized: bool,
+            is_deleted: bool,
+            url: str,
+        ) -> tuple[bool, str, str]:
+            if url.startswith("https://github.com/race-to-zero/") and url not in human_github_urls:
+                human_github_urls.append(url)
             if safety_unavailable:
-                return False, "UNAVAILABLE"
+                return False, "UNAVAILABLE", ""
             if automod_eval is None or automod_qcheck is None:
-                return True, "ALLOW"
-            user = c.get("user") or {}
+                sha_val = content_sha_fn(title, body) if content_sha_fn is not None else ""
+                return True, "ALLOW", sha_val
             ing = SafeCommunityIngestor(
                 policy=automod_policy,
                 quarantine_index=q_index,
+                clearance_index=c_index if enforce_clearance else None,
+                require_positive_clearance=enforce_clearance,
+                expected_policy_version=expected_policy_version,
+                repository_id=self.repository_id,
+                now_utc=now_utc,
                 automod_evaluator=automod_eval,
                 quarantine_checker=automod_qcheck,
             )
@@ -1252,20 +1371,77 @@ class GitHubResearchIssuesClient:
                 [
                     {
                         "content_node_id": node_id,
-                        "content_type": "issue_comment",
-                        "body": str(c.get("body") or ""),
+                        "content_type": ctype,
+                        "title": title,
+                        "body": body,
                         "author_login": user.get("login"),
                         "author_id": user.get("id"),
-                        "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
-                        "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
-                        "is_deleted": bool(c.get("is_deleted", False)),
+                        "updated_at": updated_at,
+                        "is_minimized": is_minimized,
+                        "is_deleted": is_deleted,
                         "url": url,
                     }
                 ]
             )
             if res["safety_state_unavailable"] or not res["records"]:
-                return False, "EXCLUDED"
-            return True, str(res["records"][0]["automod_decision"])
+                return False, "EXCLUDED", ""
+            rec0 = res["records"][0]
+            return True, str(rec0["automod_decision"]), str(rec0["body_sha256"])
+
+        def _refilter_cached_snap(cached_snap: dict[str, Any]) -> dict[str, Any]:
+            out = dict(cached_snap)
+            out["offline_fallback"] = True
+            out["safety_state_unavailable"] = safety_unavailable
+            out["moderation_freshness"] = freshness
+            if safety_unavailable:
+                out["recent_activity"] = []
+                out["contributors"] = []
+                out["issues"] = [
+                    {**iss, "recent_notes": []}
+                    for iss in (cached_snap.get("issues") or [])
+                    if isinstance(iss, Mapping)
+                ]
+                return out
+
+            def _cached_item_ok(item: Mapping[str, Any]) -> bool:
+                nid = str(item.get("content_node_id") or "").strip()
+                sha = str(item.get("content_sha256") or "").strip()
+                rev = str(item.get("revision") or item.get("updated_utc") or item.get("timestamp_utc") or "")
+                if q_index is not None and automod_qcheck is not None and nid and sha:
+                    if automod_qcheck(nid, sha, q_index):
+                        return False
+                if enforce_clearance and has_clear_fn is not None:
+                    ok, _ = has_clear_fn(
+                        content_node_id=nid,
+                        content_sha256=sha,
+                        revision=rev,
+                        clearance_index=c_index,
+                        quarantine_index=q_index,
+                        repository_id=self.repository_id,
+                        expected_policy_version=expected_policy_version,
+                        now_utc=now_utc,
+                    )
+                    return bool(ok)
+                return True
+
+            out["recent_activity"] = [
+                it for it in (cached_snap.get("recent_activity") or [])
+                if isinstance(it, Mapping) and _cached_item_ok(it)
+            ]
+            refiltered_issues: list[dict[str, Any]] = []
+            for iss in (cached_snap.get("issues") or []):
+                if not isinstance(iss, Mapping):
+                    continue
+                if enforce_clearance and has_clear_fn is not None and not _cached_item_ok(iss):
+                    continue
+                iss_copy = dict(iss)
+                iss_copy["recent_notes"] = [
+                    n for n in (iss.get("recent_notes") or [])
+                    if isinstance(n, Mapping) and _cached_item_ok(n)
+                ]
+                refiltered_issues.append(iss_copy)
+            out["issues"] = refiltered_issues
+            return out
 
         try:
             for entry in reg.get("issues") or []:
@@ -1274,6 +1450,26 @@ class GitHubResearchIssuesClient:
                 num = int(entry["issue_number"])
                 live = self.fetch_issue(num)
                 comments = self.fetch_issue_comments(num)
+                iss_node_id = str(entry.get("issue_node_id") or live.get("node_id") or f"issue-{num}")
+                iss_title_raw = str(live.get("title") or entry.get("title") or "")
+                iss_body_raw = str(live.get("body") or "")
+                iss_updated = str(live.get("updated_at") or live.get("created_at") or "")
+                iss_url = str(entry.get("url") or live.get("html_url") or "")
+                iss_ok, _iss_status, iss_sha = _screen_entry(
+                    node_id=iss_node_id,
+                    ctype="issue",
+                    title=iss_title_raw,
+                    body=iss_body_raw,
+                    user=live.get("user") if isinstance(live.get("user"), Mapping) else {},
+                    updated_at=iss_updated,
+                    is_minimized=bool(live.get("is_minimized", False)),
+                    is_deleted=bool(live.get("is_deleted", False)),
+                    url=iss_url,
+                )
+                if not iss_ok:
+                    excluded_count += 1
+                    continue
+
                 recent_comments: list[dict[str, Any]] = []
                 for c in comments:
                     user = c.get("user") or {}
@@ -1283,7 +1479,18 @@ class GitHubResearchIssuesClient:
                     if not c_url.startswith("https://github.com/race-to-zero/"):
                         c_url = str(entry.get("url") or "")
                     c_node_id = str(c.get("node_id") or c.get("id") or f"ic-{num}")
-                    c_ok, c_status = _screen_comment(c, c_node_id, c_url)
+                    c_updated = str(c.get("updated_at") or c.get("created_at") or "")
+                    c_ok, c_status, c_sha = _screen_entry(
+                        node_id=c_node_id,
+                        ctype="issue_comment",
+                        title="",
+                        body=body_raw,
+                        user=user if isinstance(user, Mapping) else {},
+                        updated_at=c_updated,
+                        is_minimized=bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
+                        is_deleted=bool(c.get("is_deleted", False)),
+                        url=c_url,
+                    )
                     if not c_ok:
                         excluded_count += 1
                         continue
@@ -1315,13 +1522,17 @@ class GitHubResearchIssuesClient:
                             }
                         summary = _escape_plain_text(body_raw, max_len=200)
                     item = {
+                        "content_node_id": c_node_id,
+                        "content_sha256": c_sha,
+                        "revision": c_updated,
+                        "updated_utc": c_updated,
                         "issue_number": num,
                         "race_id": str(entry["race_id"]),
                         "case_id": entry.get("case_id"),
                         "tag": tag,
                         "summary": summary,
                         "contributor_label": label,
-                        "timestamp_utc": str(c.get("updated_at") or c.get("created_at") or ""),
+                        "timestamp_utc": c_updated,
                         "url": c_url,
                         "automod_status": c_status,
                     }
@@ -1340,24 +1551,25 @@ class GitHubResearchIssuesClient:
                         "race_id": str(entry["race_id"]),
                         "spec_version": int(entry["spec_version"]),
                         "case_id": entry.get("case_id"),
-                        "issue_node_id": str(entry.get("issue_node_id") or live.get("node_id") or ""),
+                        "content_node_id": iss_node_id,
+                        "content_sha256": iss_sha,
+                        "issue_node_id": iss_node_id,
                         "issue_number": num,
-                        "title": _escape_plain_text(str(live.get("title") or entry.get("title") or ""), max_len=160),
-                        "url": str(entry.get("url") or live.get("html_url") or ""),
+                        "title": _escape_plain_text(iss_title_raw, max_len=160),
+                        "url": iss_url,
                         "state": str(live.get("state") or entry.get("status") or "open"),
                         "labels": live_labels or list(entry.get("labels") or []),
                         "comment_count": int(live.get("comments", len(comments))),
-                        "updated_utc": str(live.get("updated_at") or ""),
+                        "revision": iss_updated,
+                        "updated_utc": iss_updated,
                         "recent_notes": recent_comments[:5],
                     }
                 )
         except (OSError, urllib.error.URLError, ResearchIssueError):
             if self._cache.get("snapshot") is not None:
-                offline_fallback = True
-                cached_snap = dict(self._cache["snapshot"])
-                cached_snap["offline_fallback"] = True
-                Path(snapshot_path).write_text(json.dumps(cached_snap, indent=2) + "\n", encoding="utf-8")
-                return cached_snap
+                refiltered = _refilter_cached_snap(dict(self._cache["snapshot"]))
+                Path(snapshot_path).write_text(json.dumps(refiltered, indent=2) + "\n", encoding="utf-8")
+                return refiltered
             raise
 
         recent.sort(key=lambda r: r["timestamp_utc"], reverse=True)
@@ -1369,6 +1581,8 @@ class GitHubResearchIssuesClient:
             "last_synced_utc": _utc_now_iso(),
             "offline_fallback": offline_fallback,
             "safety_state_unavailable": safety_unavailable,
+            "moderation_freshness": freshness,
+            "human_github_urls": human_github_urls[:50],
             "automod_excluded_count": excluded_count,
             "trust_notice": (
                 f"{COMMUNITY_SAFETY_TAGLINE} "

@@ -345,7 +345,7 @@ class TestSanitizationHandoffsAndReconcile(unittest.TestCase):
             cache_path=None,
             transport=lambda q, v, h: (200, {}, {"data": {"repository": {"discussions": {"pageInfo": {"hasNextPage": False}, "nodes": [poison]}}}}),
         )
-        tainted, items = client.read_sanitized_discussion(poison)
+        tainted, items = client.read_sanitized_discussion(poison, require_positive_clearance=False)
         self.assertTrue(tainted.tainted)
         self.assertIn("| UNTRUSTED |", items[0]["rendered"])
         self.assertNotIn("\x1b[31m", items[0]["rendered"])
@@ -355,11 +355,16 @@ class TestSanitizationHandoffsAndReconcile(unittest.TestCase):
             with self.assertRaises(bridge.PersistenceBoundaryError):
                 guard.write_if_allowed("AGENTS.md", content=tainted)
 
-        # Snapshot HTML-escapes all titles/bodies and excludes secrets.
+        # Snapshot HTML-escapes all titles/bodies and excludes secrets (explicit opt-out only for XSS escape unit check).
         with tempfile.TemporaryDirectory() as td:
             snap_p = Path(td) / "snap.json"
             rt_p = Path(td) / "rt.json"
-            snap = sync_discussions_snapshot(client, snapshot_path=snap_p, race_threads_path=rt_p)
+            snap = sync_discussions_snapshot(
+                client,
+                snapshot_path=snap_p,
+                race_threads_path=rt_p,
+                require_positive_clearance=False,
+            )
             raw_json = json.dumps(snap)
             self.assertNotIn("<script>", raw_json)
             self.assertNotIn("<img ", raw_json)
