@@ -164,7 +164,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 2e545f4191c774387adfd931bd8eeaa8390ffbe2
+          ref: 56315eb1b399a48f3554d82b57bb3a6e771b359f
           path: _site
           persist-credentials: false
 
@@ -292,7 +292,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 2e545f4191c774387adfd931bd8eeaa8390ffbe2
+          ref: 56315eb1b399a48f3554d82b57bb3a6e771b359f
           path: race-to-zero.github.io
           persist-credentials: false
 
