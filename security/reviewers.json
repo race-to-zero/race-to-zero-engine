@@ -40,7 +40,7 @@
         "security_reviewer"
       ],
       "status": "active",
-      "added_by_pr": null,
+      "added_by_pr": 1,
       "appointed_by": 39216971,
       "revoked_utc": null,
       "expires_utc": "2027-06-29T00:00:00Z"
