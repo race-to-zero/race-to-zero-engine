@@ -584,8 +584,8 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
         )
         self.assertIn("MINIMIZE", policy["allowed_decisions"])
         self.assertEqual(policy["scan_limits"]["per_page"], 100)
-        self.assertEqual(policy["scan_limits"]["max_pages_per_endpoint"], 5)
-        self.assertEqual(policy["scan_limits"]["max_items_per_run"], 500)
+        self.assertEqual(policy["scan_limits"]["max_pages_per_endpoint"], 12)
+        self.assertEqual(policy["scan_limits"]["max_items_per_run"], 2000)
         self.assertEqual(policy["scan_limits"]["dedicated_issue_numbers"], [290])
         self.assertEqual(policy["scan_limits"]["max_research_issues_per_run"], 60)
 

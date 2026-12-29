@@ -1565,6 +1565,8 @@ class AutoModGitHubRunner:
         ]
         max_research_batch = max(1, int(limits.get("max_research_issues_per_run", 60)))
 
+        scan_start_dt = datetime.now(timezone.utc)
+        scan_start_iso = scan_start_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
         items_by_node: dict[str, dict[str, Any]] = {}
         dedicated_node_ids: set[str] = set()
         partial_failures: list[dict[str, Any]] = []
@@ -1578,6 +1580,7 @@ class AutoModGitHubRunner:
             "per_issue_comment_targets": 0,
             "per_issue_comments": 0,
             "recent_comments_scanned": 0,
+            "issues_comments_since_used": 0,
             "discussions": 0,
             "discussion_comments": 0,
             "discussion_replies": 0,
@@ -1775,22 +1778,44 @@ class AutoModGitHubRunner:
                 _upsert(tc)
 
         # 4. Paginated /issues/comments catch-all (skipping /pull/ client-side).
+        since_param: str | None = None
+        if not full_rescan:
+            raw_since = cursors_updated.get("issues_comments_since") or (
+                state.get("last_scan_utc") if isinstance(state, Mapping) else None
+            )
+            if raw_since:
+                since_ep = _parse_iso_epoch(str(raw_since))
+                if since_ep is not None:
+                    overlap_dt = datetime.fromtimestamp(max(0.0, since_ep - 120.0), tz=timezone.utc)
+                    since_param = overlap_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if since_param:
+            scan_stats["issues_comments_since_used"] = 1
+        comments_partial_fail = False
+        comments_hit_cap = False
         for page in range(1, max_pages + 1):
+            comments_url = (
+                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/comments"
+                f"?sort=updated&direction=desc&per_page={per_page}&page={page}"
+            )
+            if since_param:
+                comments_url += f"&since={since_param}"
             resp = self._safe_http(
                 "GET",
-                f"{DEFAULT_API_BASE}/repos/{self.repository}/issues/comments?sort=updated&direction=desc&per_page={per_page}&page={page}",
+                comments_url,
                 None,
                 self._headers(),
                 source=f"issues_comments_page_{page}",
                 partial_failures=partial_failures,
             )
             if resp is None:
+                comments_partial_fail = True
                 break
             _, comments = resp
             if not isinstance(comments, list):
                 partial_failures.append(
                     {"source": f"issues_comments_page_{page}", "status": 200, "detail": "malformed_non_list"}
                 )
+                comments_partial_fail = True
                 break
             scan_stats["recent_comments_scanned"] += len(comments)
             for c in comments:
@@ -1814,7 +1839,10 @@ class AutoModGitHubRunner:
             if len(comments) < per_page:
                 break
             if page == max_pages:
+                comments_hit_cap = True
                 backlog_remaining = True
+        if not comments_partial_fail and not comments_hit_cap:
+            cursors_updated["issues_comments_since"] = scan_start_iso
 
         # 5. Paginated GraphQL Discussions + comments + replies (strict error capture).
         if not self._token:

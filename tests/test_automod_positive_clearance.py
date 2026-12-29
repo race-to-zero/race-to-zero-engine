@@ -569,6 +569,141 @@ class TestPositiveClearanceEndToEnd(unittest.TestCase):
             self.assertEqual(res["records"], [])
             self.assertIn(chat_url, res["human_github_urls"])
 
+    def test_10_incremental_since_cursor_and_large_open_issues_pagination(self) -> None:
+        ts = _now_iso(-180)
+        prior_scan_dt = datetime(2026, 12, 29, 17, 56, 25, tzinfo=timezone.utc)
+        prior_scan_iso = prior_scan_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        expected_since = (prior_scan_dt - timedelta(seconds=120)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        seen_comment_urls: list[str] = []
+
+        def _make_issue_page(page: int) -> list[dict]:
+            if page > 6:
+                return []
+            start = (page - 1) * 100
+            count = 100 if page < 6 else 40  # 540 total open items (> old 500 cap!)
+            items: list[dict] = []
+            for idx in range(count):
+                num = 1000 + start + idx
+                if num == 1000:
+                    items.append(
+                        {
+                            "number": num,
+                            "node_id": f"I_{num}",
+                            "title": "Research issue",
+                            "body": "Clean brief",
+                            "comments": 0,
+                            "created_at": ts,
+                            "updated_at": ts,
+                            "user": {"login": "alice", "id": 111},
+                        }
+                    )
+                else:
+                    items.append(
+                        {
+                            "number": num,
+                            "node_id": f"PR_{num}",
+                            "title": "Submission PR",
+                            "body": "",
+                            "pull_request": {"url": f"https://api.github.com/repos/x/y/pulls/{num}"},
+                            "comments": 0,
+                            "created_at": ts,
+                            "updated_at": ts,
+                            "user": {"login": "bob", "id": 222},
+                        }
+                    )
+            return items
+
+        def _fake_transport(
+            *, saturate_comments: bool
+        ):
+            def _t(method: str, url: str, _payload: object, _headers: dict) -> tuple[int, dict, object]:
+                if method == "GET" and url.endswith("/issues/290"):
+                    return 200, {}, {
+                        "number": 290, "node_id": "I_290", "title": "General Chat",
+                        "body": "Chat hub", "comments": 1, "created_at": ts, "updated_at": ts,
+                        "user": {"login": "Chokyotager", "id": 39216971},
+                    }
+                if method == "GET" and "/issues/290/comments" in url:
+                    return (200, {}, [{
+                        "id": 2901, "node_id": "IC_290_1", "body": "Benign note",
+                        "html_url": "https://github.com/race-to-zero/open-algorithm-agents/issues/290#issuecomment-2901",
+                        "created_at": ts, "updated_at": ts, "user": {"login": "alice", "id": 111},
+                    }]) if "&page=1" in url else (200, {}, [])
+                if method == "GET" and "/issues/comments?" in url:
+                    seen_comment_urls.append(url)
+                    if saturate_comments:
+                        return 200, {}, [
+                            {
+                                "id": i, "node_id": f"PR_C_{i}", "body": "PR comment",
+                                "html_url": f"https://github.com/race-to-zero/open-algorithm-agents/pull/{i}#issuecomment-{i}",
+                                "created_at": ts, "updated_at": ts, "user": {"login": "bot", "id": 500},
+                            }
+                            for i in range(100)
+                        ]
+                    return 200, {}, []
+                if method == "GET" and "/issues?" in url:
+                    for p in range(1, 13):
+                        if f"&page={p}" in url:
+                            return 200, {}, _make_issue_page(p)
+                    return 200, {}, []
+                if method == "POST" and url.endswith("/graphql"):
+                    return 200, {}, {
+                        "data": {
+                            "repository": {
+                                "discussions": {
+                                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                                    "nodes": [],
+                                }
+                            }
+                        }
+                    }
+                return 404, {}, {}
+
+            return _t
+
+        policy = automod.load_moderation_policy()
+        with tempfile.TemporaryDirectory() as td:
+            canon = Path(td) / "research_issues.json"
+            canon.write_text(json.dumps({"repository_id": 1515721584, "issues": []}), encoding="utf-8")
+
+            # Case A: 540 open items + incremental `since=` cursor -> complete coverage & cursor advanced.
+            runner_ok = automod.AutoModGitHubRunner(
+                repository="race-to-zero/open-algorithm-agents",
+                policy=policy,
+                token="fake-token",
+                transport=_fake_transport(saturate_comments=False),
+            )
+            _, meta_ok = runner_ok.fetch_recent_items(
+                cursors={},
+                state={"last_scan_utc": prior_scan_iso, "coverage_complete": True},
+                canonical_issues_path=canon,
+            )
+            self.assertTrue(seen_comment_urls)
+            self.assertIn(f"&since={expected_since}", seen_comment_urls[0])
+            self.assertEqual(meta_ok["scan_stats"]["issues_comments_since_used"], 1)
+            self.assertTrue(meta_ok["coverage_complete"])
+            self.assertFalse(meta_ok["backlog_remaining"])
+            self.assertEqual(meta_ok["partial_failures"], [])
+            self.assertIn("issues_comments_since", meta_ok["cursors_updated"])
+
+            # Case B: Genuine comment burst filling all 12 pages even with `since=` -> STILL fails closed!
+            seen_comment_urls.clear()
+            runner_cap = automod.AutoModGitHubRunner(
+                repository="race-to-zero/open-algorithm-agents",
+                policy=policy,
+                token="fake-token",
+                transport=_fake_transport(saturate_comments=True),
+            )
+            _, meta_cap = runner_cap.fetch_recent_items(
+                cursors={"issues_comments_since": prior_scan_iso},
+                state={"last_scan_utc": prior_scan_iso, "coverage_complete": True},
+                canonical_issues_path=canon,
+            )
+            self.assertEqual(len(seen_comment_urls), 12)
+            self.assertFalse(meta_cap["coverage_complete"])
+            self.assertTrue(meta_cap["backlog_remaining"])
+            self.assertEqual(meta_cap["cursors_updated"]["issues_comments_since"], prior_scan_iso)
+
 
 if __name__ == "__main__":
     unittest.main()
