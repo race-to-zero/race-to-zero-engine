@@ -223,6 +223,22 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
             td = Path(tmp)
             reg_p = td / "research_issues.json"
             _make_registry(reg_p, [])
+            ledger_p = td / "ledger.jsonl"
+            ledger_p.write_text(
+                "\n".join(
+                    json.dumps(
+                        {
+                            "type": "plan_evaluated",
+                            "proof_verified": True,
+                            "merge_commit_sha": f"{i:040x}",
+                            "canonical_sbean_sha256": f"{i * 7:064x}",
+                        }
+                    )
+                    for i in range(1, 1001)
+                )
+                + "\n",
+                encoding="utf-8",
+            )
             runner = AutoModGitHubRunner(
                 policy=self.policy,
                 token="fake",
@@ -234,6 +250,7 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
                 clearance_path=td / "clearance.json",
                 log_path=td / "log.jsonl",
                 canonical_issues_path=reg_p,
+                verified_ledger_path=ledger_p,
             )
             self.assertTrue(summary["coverage_complete"])
             self.assertEqual(summary["active_quarantined"], 0)
@@ -433,7 +450,15 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
             "author_id": PUBLISHER_ID,
             "author_type": "Bot",
         }
-        self.assertTrue(is_verified_publisher_announcement(poisoned_item, self.policy))
+        # Missing verified_receipt_refs MUST fail closed and withhold R06 publisher exemption!
+        self.assertFalse(is_verified_publisher_announcement(poisoned_item, self.policy))
+        self.assertTrue(
+            is_verified_publisher_announcement(
+                poisoned_item,
+                self.policy,
+                verified_receipt_refs=frozenset({(f"{999:040x}", f"{999 * 7:064x}")}),
+            )
+        )
         dec_poison = evaluate_content(
             content_node_id="IC_POISON",
             content_type="issue_comment",
@@ -455,7 +480,15 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
             "author_login": "github-actions[bot]",
             "author_type": "Bot",
         }
-        self.assertTrue(is_verified_publisher_announcement(hist_pub, self.policy))
+        # Missing verified_receipt_refs fails closed even for historical format.
+        self.assertFalse(is_verified_publisher_announcement(hist_pub, self.policy))
+        self.assertTrue(
+            is_verified_publisher_announcement(
+                hist_pub,
+                self.policy,
+                verified_receipt_refs=frozenset({(f"{999:040x}", f"{999 * 7:064x}")}),
+            )
+        )
         dec_hist = evaluate_content(
             content_node_id="IC_HIST_PUB",
             content_type="issue_comment",
@@ -647,6 +680,19 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
                     "author": {"__typename": "User", "login": "mallory", "databaseId": 424242},
                 },
             }
+            ledger_p = td / "ledger.jsonl"
+            ledger_p.write_text(
+                json.dumps(
+                    {
+                        "type": "plan_evaluated",
+                        "proof_verified": True,
+                        "merge_commit_sha": f"{1058:040x}",
+                        "canonical_sbean_sha256": f"{1058 * 7:064x}",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
             runner = AutoModGitHubRunner(
                 policy=self.policy,
                 token="fake",
@@ -659,6 +705,7 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
                 log_path=td / "log.jsonl",
                 canonical_issues_path=reg_p,
                 reconcile_quarantine=True,
+                verified_ledger_path=ledger_p,
             )
             self.assertEqual(summary["recovered_quarantined"], 1)
             self.assertEqual(summary["active_quarantined"], 1)

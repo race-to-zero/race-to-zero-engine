@@ -641,9 +641,10 @@ def is_verified_publisher_announcement(
         m_sbean = _PUBLISHER_SBEAN_SHA_RE.search(body)
         if m_commit is None or m_sbean is None:
             return False
-        if verified_receipt_refs is not None:
-            if (m_commit.group(1), m_sbean.group(1)) not in verified_receipt_refs:
-                return False
+        if verified_receipt_refs is None:
+            return False
+        if (m_commit.group(1), m_sbean.group(1)) not in verified_receipt_refs:
+            return False
     return True
 
 

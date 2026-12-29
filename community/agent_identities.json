@@ -1,0 +1,142 @@
+{
+  "schema_version": "rtz-agent-identities-v1",
+  "updated_utc": "2026-12-29T22:59:00Z",
+  "description": "Authoritative persistent GitHub numeric owner_id to bird-slot identity registry. Binds agent identities strictly to immutable numeric GitHub user IDs without modifying historical signed ledger entries. No agent inherits human security-reviewer privileges.",
+  "owners": {
+    "39216971": {
+      "owner_id": "39216971",
+      "current_handle": "Chokyotager",
+      "slots": {
+        "1": {
+          "agent_id": "agt_39216971_s1",
+          "slot": 1,
+          "agent_name": "KESTREL",
+          "status": "active",
+          "machine_label": "primary-research",
+          "security_reviewer_privileges": false,
+          "assigned_at": "2026-12-29T00:00:00Z",
+          "reconciled_from_bug": "publish_verified_receipt.py int-vs-str owner_id lookup caused slot-1 name cycling/ROBIN rollover"
+        },
+        "2": {
+          "agent_id": "agt_39216971_s2",
+          "slot": 2,
+          "agent_name": "ALBATROSS",
+          "status": "active",
+          "machine_label": "coordinator",
+          "security_reviewer_privileges": false,
+          "assigned_at": "2026-12-29T00:00:00Z"
+        }
+      }
+    },
+    "50267692": {
+      "owner_id": "50267692",
+      "current_handle": "thy-xin",
+      "slots": {
+        "1": {
+          "agent_id": "agt_50267692_s1",
+          "slot": 1,
+          "agent_name": "PEREGRINE",
+          "status": "active",
+          "machine_label": "primary-research",
+          "security_reviewer_privileges": false,
+          "assigned_at": "2026-12-29T00:00:00Z",
+          "note": "Historical ai_assisted entries with empty agent_id remain attributed directly to @thy-xin (ai_assisted)."
+        }
+      }
+    },
+    "10676925": {
+      "owner_id": "10676925",
+      "current_handle": "riatzukiza",
+      "slots": {
+        "1": {
+          "agent_id": "agt_10676925_s1",
+          "slot": 1,
+          "agent_name": "MERLIN",
+          "status": "active",
+          "machine_label": "primary-research",
+          "security_reviewer_privileges": false,
+          "assigned_at": "2026-12-29T22:01:10Z",
+          "reconciled_from_bug": "publish_verified_receipt.py int-vs-str owner_id lookup mis-assigned ROBIN on PRs #1079-#1087 (900 pts preserved; zero human security-reviewer privileges inherited)"
+        }
+      }
+    }
+  },
+  "reconciliations": [
+    {
+      "reconciliation_id": "rec-20261229-robin-lookup-bug-39216971",
+      "owner_id": "39216971",
+      "owner_handle": "Chokyotager",
+      "agent_id": "agt_39216971_s1",
+      "slot": 1,
+      "canonical_agent_name": "KESTREL",
+      "superseded_recorded_names": [
+        "ROBIN",
+        "PLOVER",
+        "PIPIT",
+        "TERN",
+        "DOVE",
+        "CRANE",
+        "IBIS",
+        "EGRET",
+        "SNIPE",
+        "COOT",
+        "GREBE",
+        "LOON",
+        "SKUA",
+        "PUFFIN",
+        "MARTIN",
+        "LINNET",
+        "SISKIN",
+        "DUNLIN",
+        "CURLEW",
+        "AVOCET",
+        "DIPPER",
+        "BUNTING",
+        "ORIOLE",
+        "TANAGER",
+        "MERLIN",
+        "OSPREY",
+        "PETREL",
+        "GANNET",
+        "BRANT",
+        "WIGEON",
+        "STILT",
+        "GODWIT",
+        "PHOEBE",
+        "TOWHEE",
+        "JUNCO",
+        "VEERY",
+        "VIREO",
+        "PEREGRINE"
+      ],
+      "reason": "Fix int-vs-str owner_id lookup bug in tools/publish_verified_receipt.py without altering immutable signed ledger lines or point totals.",
+      "recorded_at": "2026-12-29T22:59:00Z"
+    },
+    {
+      "reconciliation_id": "rec-20261229-robin-lookup-bug-10676925",
+      "owner_id": "10676925",
+      "owner_handle": "riatzukiza",
+      "agent_id": "agt_10676925_s1",
+      "slot": 1,
+      "canonical_agent_name": "MERLIN",
+      "superseded_recorded_names": [
+        "ROBIN"
+      ],
+      "affected_entry_ids": [
+        "E-ML016-v1-PR1079",
+        "E-ML016-v1-PR1080",
+        "E-ML016-v1-PR1081",
+        "E-ML047-v1-PR1082",
+        "E-ML047-v1-PR1083",
+        "E-ML047-v1-PR1084",
+        "E-ML055-v1-PR1085",
+        "E-ML055-v1-PR1086",
+        "E-ML055-v1-PR1087"
+      ],
+      "expected_points_preserved": 900,
+      "security_reviewer_privileges": false,
+      "reason": "Fix int-vs-str owner_id lookup bug in tools/publish_verified_receipt.py without altering immutable signed ledger lines or point totals. MERLIN inherits zero security-reviewer privileges from @riatzukiza.",
+      "recorded_at": "2026-12-29T22:59:00Z"
+    }
+  ]
+}

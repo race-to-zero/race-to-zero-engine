@@ -19,10 +19,13 @@ Rules (Race-to-Zero-Agent.md §4):
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import Enum
+from pathlib import Path
 from typing import Any, Iterable
 
 MAX_ACTIVE_TASKS_PER_OWNER = 30
@@ -133,6 +136,33 @@ BIRD_NAMES: tuple[str, ...] = (
     "VIREO",
     "KESTREL",
     "PEREGRINE",
+    "ALBATROSS",
+    "FALCON",
+    "HARRIER",
+    "GOSHAWK",
+    "CONDOR",
+    "EAGLE",
+    "KINGFISHER",
+    "PELICAN",
+    "CORMORANT",
+    "SHEARWATER",
+    "GUILLEMOT",
+    "SPOONBILL",
+    "WAXWING",
+    "NUTHATCH",
+    "SWALLOW",
+    "STARLING",
+    "THRUSH",
+    "WARBLER",
+    "FULMAR",
+    "BITTERN",
+    "STORK",
+    "BUZZARD",
+    "SPARROW",
+    "RAZORBILL",
+    "AUKLET",
+    "LAPWING",
+    "RAIL",
 )
 
 _HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
@@ -241,24 +271,37 @@ class AgentSlot:
     agent_name: str
     status: str  # "active" | "retired"
     assigned_at: str
+    machine_label: str | None = None
+    device_fingerprint_sha256: str | None = None
+    security_reviewer_privileges: bool = False
 
     def to_snapshot_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "agent_id": self.agent_id,
             "slot": self.slot,
             "agent_name": self.agent_name,
             "status": self.status,
+            "security_reviewer_privileges": False,
         }
+        if self.machine_label:
+            out["machine_label"] = self.machine_label
+        return out
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "agent_id": self.agent_id,
             "owner_id": self.owner_id,
             "slot": self.slot,
             "agent_name": self.agent_name,
             "status": self.status,
             "assigned_at": self.assigned_at,
+            "security_reviewer_privileges": False,
         }
+        if self.machine_label:
+            out["machine_label"] = self.machine_label
+        if self.device_fingerprint_sha256:
+            out["device_fingerprint_sha256"] = self.device_fingerprint_sha256
+        return out
 
 
 @dataclass
@@ -336,6 +379,7 @@ class IdentityRegistry:
         *,
         bird_pool: Iterable[str] = BIRD_NAMES,
         automation_enabled: bool = False,
+        hash_allocate: bool = False,
         max_active_tasks_per_owner: int = MAX_ACTIVE_TASKS_PER_OWNER,
         checkin_interval_seconds: int = CHECKIN_INTERVAL_SECONDS,
         silence_expiry_seconds: int = SILENCE_EXPIRY_SECONDS,
@@ -368,13 +412,54 @@ class IdentityRegistry:
         self._leases: dict[str, TaskLease] = {}  # key: f"{owner_id}:{task_id}"
 
         self.automation_enabled: bool = bool(automation_enabled)
+        self.hash_allocate: bool = bool(hash_allocate)
         self.max_active_tasks_per_owner: int = int(max_active_tasks_per_owner)
         self.checkin_interval_seconds: int = int(checkin_interval_seconds)
         self.silence_expiry_seconds: int = int(silence_expiry_seconds)
 
-    def _allocate_next_name(self) -> str:
-        """Allocate next globally unique bird name with sequential exhaustion numbering."""
+    def _allocate_next_name(
+        self,
+        *,
+        owner_id: str | None = None,
+        slot_num: int = 1,
+        preferred_name: str | None = None,
+    ) -> str:
+        """Allocate next globally unique bird name (or validated preferred name).
+
+        When ``hash_allocate=True`` and ``owner_id`` is provided, probes starting
+        at ``sha256(f"{owner_id}:{slot_num}") % pool_len`` so distinct new owners
+        never collide on ``BIRD_NAMES[0]`` (ROBIN) even in fresh registries.
+        """
+        if preferred_name is not None:
+            cand = preferred_name.strip().upper()
+            if not re.fullmatch(r"[A-Z]{2,16}", cand):
+                raise IdentityError(f"Invalid preferred bird name: {preferred_name!r}")
+            if is_reserved_name(cand):
+                raise IdentityError(f"Preferred bird name is reserved: {cand}")
+            if cand in self._allocated_names:
+                raise IdentityError(f"Preferred bird name is already allocated or retired: {cand}")
+            self._allocated_names.add(cand)
+            return cand
+
         pool_len = len(self._bird_pool)
+        if self.hash_allocate and owner_id is not None:
+            start = (
+                int.from_bytes(
+                    hashlib.sha256(f"{owner_id}:{slot_num}".encode("ascii")).digest()[:8],
+                    "big",
+                )
+                % pool_len
+            )
+            round_num = 1
+            while True:
+                for offset in range(pool_len):
+                    base = self._bird_pool[(start + offset) % pool_len]
+                    candidate = base if round_num == 1 else f"{base}-{round_num}"
+                    if candidate not in self._allocated_names and not is_reserved_name(candidate):
+                        self._allocated_names.add(candidate)
+                        return candidate
+                round_num += 1
+
         while True:
             idx = self._next_name_cursor
             self._next_name_cursor += 1
@@ -408,12 +493,17 @@ class IdentityRegistry:
         at: datetime,
         slot: int | None = None,
         request_new_slot: bool = False,
+        preferred_name: str | None = None,
+        machine_label: str | None = None,
+        device_fingerprint_sha256: str | None = None,
     ) -> tuple[OwnerRecord, AgentSlot]:
         """Resolve an authenticated GitHub owner to a bird slot in receipt order.
 
         - First time an owner_id appears: allocates slot 1.
         - Later appearances default to slot 1 unless ``slot`` (must already exist
           and belong to the same owner_id) or ``request_new_slot=True`` is given.
+        - ``preferred_name`` allows selecting an available non-reserved bird name
+          strictly at slot-creation time; collisions/impersonation fail closed.
         - If the owner's handle changed, updates display handle while preserving
           history, slot, agent_id, and bird name.
         - If a recycled handle arrives with a different numeric owner_id, a brand
@@ -427,6 +517,10 @@ class IdentityRegistry:
             raise IdentityError("Cannot pass both an explicit slot and request_new_slot=True")
         if slot is not None and (isinstance(slot, bool) or not isinstance(slot, int) or slot < 1):
             raise IdentityError("slot must be a positive integer")
+        if machine_label is not None and not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", machine_label):
+            raise IdentityError(f"Invalid machine_label: {machine_label!r}")
+        if device_fingerprint_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", device_fingerprint_sha256):
+            raise IdentityError("device_fingerprint_sha256 must be 64-char lowercase hex")
 
         owner = self._owners.get(norm_id)
         if owner is None:
@@ -447,19 +541,40 @@ class IdentityRegistry:
             )
             self._owners[norm_id] = owner
             self._active_handles[clean_handle.lower()] = norm_id
-            assigned = self._create_slot(owner, 1, ts_str)
+            assigned = self._create_slot(
+                owner,
+                1,
+                ts_str,
+                preferred_name=preferred_name,
+                machine_label=machine_label,
+                device_fingerprint_sha256=device_fingerprint_sha256,
+            )
             return owner, assigned
 
         self._sync_handle(owner, clean_handle, ts_str)
 
         if request_new_slot:
             next_slot_num = max(owner.slots.keys(), default=0) + 1
-            assigned = self._create_slot(owner, next_slot_num, ts_str)
+            assigned = self._create_slot(
+                owner,
+                next_slot_num,
+                ts_str,
+                preferred_name=preferred_name,
+                machine_label=machine_label,
+                device_fingerprint_sha256=device_fingerprint_sha256,
+            )
             return owner, assigned
 
         target_slot_num = 1 if slot is None else slot
         if not owner.slots and not request_new_slot and target_slot_num == 1:
-            assigned = self._create_slot(owner, 1, ts_str)
+            assigned = self._create_slot(
+                owner,
+                1,
+                ts_str,
+                preferred_name=preferred_name,
+                machine_label=machine_label,
+                device_fingerprint_sha256=device_fingerprint_sha256,
+            )
             return owner, assigned
         existing = owner.slots.get(target_slot_num)
         if existing is None:
@@ -470,11 +585,28 @@ class IdentityRegistry:
             raise IdentityError(
                 f"Slot {target_slot_num} ({existing.agent_name}) for owner {norm_id} is retired"
             )
+        if preferred_name is not None and preferred_name.strip().upper() != existing.agent_name:
+            raise IdentityError(
+                f"Slot {target_slot_num} is permanently bound to {existing.agent_name}; cannot rename to {preferred_name!r}"
+            )
         return owner, existing
 
-    def _create_slot(self, owner: OwnerRecord, slot_num: int, ts_str: str) -> AgentSlot:
+    def _create_slot(
+        self,
+        owner: OwnerRecord,
+        slot_num: int,
+        ts_str: str,
+        *,
+        preferred_name: str | None = None,
+        machine_label: str | None = None,
+        device_fingerprint_sha256: str | None = None,
+    ) -> AgentSlot:
         agent_id = f"agt_{owner.owner_id}_s{slot_num}"
-        bird_name = self._allocate_next_name()
+        bird_name = self._allocate_next_name(
+            owner_id=owner.owner_id,
+            slot_num=slot_num,
+            preferred_name=preferred_name,
+        )
         record = AgentSlot(
             agent_id=agent_id,
             owner_id=owner.owner_id,
@@ -482,6 +614,9 @@ class IdentityRegistry:
             agent_name=bird_name,
             status="active",
             assigned_at=ts_str,
+            machine_label=machine_label,
+            device_fingerprint_sha256=device_fingerprint_sha256,
+            security_reviewer_privileges=False,
         )
         owner.slots[slot_num] = record
         self._agents[agent_id] = record
@@ -763,6 +898,7 @@ class IdentityRegistry:
     def to_dict(self) -> dict[str, Any]:
         return {
             "automation_enabled": self.automation_enabled,
+            "hash_allocate": self.hash_allocate,
             "bird_pool": list(self._bird_pool),
             "next_name_cursor": self._next_name_cursor,
             "allocated_names": sorted(self._allocated_names),
@@ -775,3 +911,189 @@ class IdentityRegistry:
                 for key, lease in sorted(self._leases.items())
             },
         }
+
+
+DEFAULT_CANONICAL_IDENTITIES_PATH = (
+    Path(__file__).resolve().parent.parent / "community" / "agent_identities.json"
+)
+
+
+def load_canonical_identity_map(
+    path: Path | str | None = DEFAULT_CANONICAL_IDENTITIES_PATH,
+) -> dict[str, Any]:
+    """Load the authoritative persistent agent-identity registry (fail-safe empty if absent).
+
+    Returns a dict with:
+      - ``by_agent_id``: ``{(owner_id_str, agent_id): {slot, agent_name, status, machine_label}}``
+      - ``by_owner_slot``: ``{(owner_id_str, slot_int): {agent_id, slot, agent_name, status, machine_label}}``
+      - ``allocated_names``: ``set[str]`` (uppercase)
+      - ``reconciliations``: list of audit notes
+    Never grants security-reviewer privileges to any agent identity.
+    """
+    empty: dict[str, Any] = {
+        "by_agent_id": {},
+        "by_owner_slot": {},
+        "allocated_names": set(),
+        "reconciliations": [],
+    }
+    if path is None:
+        return empty
+    p = Path(path)
+    if not p.is_file():
+        return empty
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or raw.get("schema_version") != "rtz-agent-identities-v1":
+        raise IdentityError(f"Invalid agent identity registry schema in {p}")
+    by_agent_id: dict[tuple[str, str], dict[str, Any]] = {}
+    by_owner_slot: dict[tuple[str, int], dict[str, Any]] = {}
+    allocated: set[str] = set()
+    owners = raw.get("owners") or {}
+    if isinstance(owners, dict):
+        for raw_oid, orec in owners.items():
+            if not isinstance(orec, dict):
+                continue
+            oid = normalize_owner_id(raw_oid)
+            slots = orec.get("slots") or {}
+            if not isinstance(slots, dict):
+                continue
+            for raw_slot, srec in slots.items():
+                if not isinstance(srec, dict):
+                    continue
+                slot_num = int(srec.get("slot", raw_slot))
+                aid = str(srec.get("agent_id") or f"agt_{oid}_s{slot_num}").strip()
+                aname = str(srec.get("agent_name") or "").strip().upper()
+                if not aid or not aname:
+                    continue
+                if is_reserved_name(aname):
+                    raise IdentityError(f"Canonical agent name is reserved: {aname}")
+                entry = {
+                    "owner_id": oid,
+                    "agent_id": aid,
+                    "slot": slot_num,
+                    "agent_name": aname,
+                    "status": str(srec.get("status") or "active"),
+                    "machine_label": srec.get("machine_label"),
+                    "security_reviewer_privileges": False,
+                }
+                by_agent_id[(oid, aid)] = entry
+                by_owner_slot[(oid, slot_num)] = entry
+                allocated.add(aname)
+    recons = raw.get("reconciliations")
+    return {
+        "by_agent_id": by_agent_id,
+        "by_owner_slot": by_owner_slot,
+        "allocated_names": allocated,
+        "reconciliations": list(recons) if isinstance(recons, list) else [],
+    }
+
+
+def save_persistent_registry(registry: IdentityRegistry, path: Path | str) -> None:
+    """Persist an IdentityRegistry cleanly as canonical JSON."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    doc = {
+        "schema_version": "rtz-agent-identities-v1",
+        "updated_utc": _format_utc(datetime.now(timezone.utc)),
+        **registry.to_dict(),
+    }
+    p.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def load_persistent_registry(path: Path | str) -> IdentityRegistry:
+    """Restore an IdentityRegistry from a saved rtz-agent-identities-v1 JSON file."""
+    p = Path(path)
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema_version") != "rtz-agent-identities-v1":
+        raise IdentityError(f"Invalid persistent identity registry schema in {p}")
+    reg = IdentityRegistry(
+        bird_pool=doc.get("bird_pool") or BIRD_NAMES,
+        automation_enabled=bool(doc.get("automation_enabled", False)),
+        hash_allocate=bool(doc.get("hash_allocate", True)),
+    )
+    reg._next_name_cursor = int(doc.get("next_name_cursor", 0))
+    for nm in doc.get("allocated_names") or []:
+        if isinstance(nm, str) and nm.strip():
+            reg._allocated_names.add(nm.strip().upper())
+    owners = doc.get("owners") or {}
+    for raw_oid, orec in owners.items():
+        oid = normalize_owner_id(raw_oid)
+        handle = validate_handle(str(orec["current_handle"]))
+        owner = OwnerRecord(
+            owner_id=oid,
+            current_handle=handle,
+            handle_history=list(orec.get("handle_history") or [handle]),
+            first_seen_at=str(orec.get("first_seen_at") or ""),
+            last_seen_at=str(orec.get("last_seen_at") or ""),
+        )
+        for raw_slot, srec in (orec.get("slots") or {}).items():
+            snum = int(srec.get("slot", raw_slot))
+            aid = str(srec.get("agent_id") or f"agt_{oid}_s{snum}")
+            aname = str(srec["agent_name"]).strip().upper()
+            slot_obj = AgentSlot(
+                agent_id=aid,
+                owner_id=oid,
+                slot=snum,
+                agent_name=aname,
+                status=str(srec.get("status") or "active"),
+                assigned_at=str(srec.get("assigned_at") or ""),
+                machine_label=srec.get("machine_label"),
+                device_fingerprint_sha256=srec.get("device_fingerprint_sha256"),
+                security_reviewer_privileges=False,
+            )
+            owner.slots[snum] = slot_obj
+            reg._agents[aid] = slot_obj
+            reg._allocated_names.add(aname)
+        reg._owners[oid] = owner
+        reg._active_handles[handle.lower()] = oid
+    return reg
+
+
+def export_operator_recovery_file(
+    registry: IdentityRegistry,
+    owner_id: int | str,
+    slot: int,
+    out_path: Path | str,
+) -> dict[str, Any]:
+    """Export an offline operator-controlled recovery token bound strictly to owner_id + slot."""
+    norm_id = normalize_owner_id(owner_id)
+    owner = registry.get_owner(norm_id)
+    if owner is None or slot not in owner.slots:
+        raise IdentityError(f"Slot {slot} not found for owner {norm_id}")
+    s = owner.slots[slot]
+    payload = {
+        "schema_version": "rtz-agent-recovery-v1",
+        "owner_id": norm_id,
+        "agent_id": s.agent_id,
+        "slot": s.slot,
+        "agent_name": s.agent_name,
+        "machine_label": s.machine_label,
+        "device_fingerprint_sha256": s.device_fingerprint_sha256,
+        "security_reviewer_privileges": False,
+    }
+    canon = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    payload["binding_sha256"] = hashlib.sha256(canon).hexdigest()
+    p = Path(out_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return payload
+
+
+def verify_operator_recovery_file(
+    recovery_path: Path | str,
+    expected_owner_id: int | str,
+) -> dict[str, Any]:
+    """Verify an offline operator recovery file matches expected numeric owner_id and digest."""
+    norm_expected = normalize_owner_id(expected_owner_id)
+    data = json.loads(Path(recovery_path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema_version") != "rtz-agent-recovery-v1":
+        raise IdentityError("Invalid operator recovery file schema")
+    digest = str(data.get("binding_sha256") or "")
+    body = {k: v for k, v in data.items() if k != "binding_sha256"}
+    canon = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    if digest != hashlib.sha256(canon).hexdigest():
+        raise IdentityError("Operator recovery file binding_sha256 mismatch")
+    if normalize_owner_id(body.get("owner_id", "")) != norm_expected:
+        raise IdentityError("Operator recovery file owner_id does not match authenticated owner")
+    if body.get("security_reviewer_privileges") not in (False, None):
+        raise IdentityError("Operator recovery file cannot grant security_reviewer_privileges")
+    return body

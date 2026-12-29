@@ -32,7 +32,14 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from challenges.provenance.validator import get_cleared_clean_room_specs
-from tools.identity import BIRD_NAMES, IdentityError, IdentityRegistry, normalize_owner_id
+from tools.identity import (
+    BIRD_NAMES,
+    DEFAULT_CANONICAL_IDENTITIES_PATH,
+    IdentityError,
+    IdentityRegistry,
+    load_canonical_identity_map,
+    normalize_owner_id,
+)
 from tools.scoring import (
     ALLOWED_REVALIDATION_AXIOMS,
     EVENT_SCHEMA_VERSION,
@@ -89,37 +96,93 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _resolve_agent_slot_for_receipt(
+def _resolve_agent_slot_and_num_for_receipt(
     existing_events: list[dict[str, Any]],
     *,
-    owner_id: str,
+    owner_id: int | str,
     owner_handle: str,
     authorship_mode: str,
     ts: str,
-) -> tuple[str, str]:
-    """Assign/reuse deterministic slot-1 bird alias strictly for 'agent' authorship."""
+    requested_slot: int | None = None,
+    request_new_slot: bool = False,
+    preferred_agent_name: str | None = None,
+    machine_label: str | None = None,
+    device_fingerprint_sha256: str | None = None,
+    identity_registry_path: Path | None = DEFAULT_CANONICAL_IDENTITIES_PATH,
+) -> tuple[str, str, int]:
+    """Assign/reuse persistent bird alias strictly bound to normalized string owner_id.
+
+    Fixes the historic int-vs-str owner_id mismatch that caused ROBIN rollover.
+    No agent identity inherits human security-reviewer privileges.
+    """
     if authorship_mode != "agent":
-        return "", ""
-    slot1_by_owner: dict[str, tuple[str, str]] = {}
-    used_bird_names: set[str] = set()
+        return "", "", 1
+    norm_owner_id = normalize_owner_id(owner_id)
+    canon = load_canonical_identity_map(identity_registry_path)
+    slots_by_owner: dict[tuple[str, int], tuple[str, str]] = {}
+    used_bird_names: set[str] = set(canon["allocated_names"])
+    for (oid, snum), entry in canon["by_owner_slot"].items():
+        if entry.get("status") == "retired":
+            continue
+        slots_by_owner[(oid, int(snum))] = (str(entry["agent_id"]), str(entry["agent_name"]))
+
     for ev in existing_events:
         if not isinstance(ev, Mapping):
             continue
+        ev_type = ev.get("type")
+        ev_oid_raw = ev.get("owner_id")
+        if ev_oid_raw is None or str(ev_oid_raw).strip() == "":
+            continue
+        try:
+            ev_oid = normalize_owner_id(ev_oid_raw)
+        except IdentityError:
+            continue
+        if ev_type == "agent_identity_reconciled":
+            try:
+                ev_slot = int(ev.get("slot") or 1)
+            except (TypeError, ValueError):
+                ev_slot = 1
+            ev_aid = str(ev.get("agent_id") or f"agt_{ev_oid}_s{ev_slot}").strip()
+            ev_aname = str(ev.get("canonical_agent_name") or ev.get("agent_name") or "").strip().upper()
+            if ev_aid and ev_aname:
+                slots_by_owner[(ev_oid, ev_slot)] = (ev_aid, ev_aname)
+                used_bird_names.add(ev_aname)
+            continue
         ev_aid = str(ev.get("agent_id") or "").strip()
-        ev_aname = str(ev.get("agent_name") or "").strip()
+        ev_aname = str(ev.get("agent_name") or "").strip().upper()
         if not ev_aid:
             continue
-        if ev_aname:
-            used_bird_names.add(ev_aname.upper())
-        ev_oid = str(ev.get("owner_id") or "").strip()
         try:
-            ev_slot = int(ev.get("slot") or 0)
+            ev_slot = int(ev.get("slot") or 1)
         except (TypeError, ValueError):
-            ev_slot = 0
-        if ev_oid and ev_slot == 1:
-            slot1_by_owner[ev_oid] = (ev_aid, ev_aname or "Autonomous Agent")
-    if owner_id in slot1_by_owner:
-        return slot1_by_owner[owner_id]
+            ev_slot = 1
+        # Never overwrite an authoritative canonical/reconciled slot with a stale event.
+        if (ev_oid, ev_slot) not in slots_by_owner:
+            slots_by_owner[(ev_oid, ev_slot)] = (ev_aid, ev_aname or "Autonomous Agent")
+        if ev_aname and (ev_oid, ev_slot) not in canon["by_owner_slot"]:
+            used_bird_names.add(ev_aname)
+
+    if requested_slot is not None and request_new_slot:
+        raise PublishReceiptError("Cannot pass both requested_slot and request_new_slot=True.")
+
+    if not request_new_slot:
+        target_slot = 1 if requested_slot is None else int(requested_slot)
+        if target_slot < 1:
+            raise PublishReceiptError(f"Invalid requested_slot: {requested_slot!r}")
+        if (norm_owner_id, target_slot) in slots_by_owner:
+            aid, aname = slots_by_owner[(norm_owner_id, target_slot)]
+            if preferred_agent_name and preferred_agent_name.strip().upper() != aname.upper():
+                raise PublishReceiptError(
+                    f"Slot {target_slot} for owner {norm_owner_id} is permanently bound to {aname}; cannot spoof {preferred_agent_name!r}."
+                )
+            return aid, aname, target_slot
+        if target_slot > 1:
+            raise PublishReceiptError(
+                f"Slot {target_slot} does not exist for owner {norm_owner_id}; set request_new_slot=True to allocate."
+            )
+
+    existing_nums = [snum for (oid, snum) in slots_by_owner if oid == norm_owner_id]
+    next_slot_num = (max(existing_nums) + 1) if existing_nums else 1
     raw_ts = ts[:-1] + "+00:00" if ts.endswith("Z") else ts
     try:
         dt = datetime.fromisoformat(raw_ts)
@@ -127,10 +190,82 @@ def _resolve_agent_slot_for_receipt(
         dt = datetime.now(timezone.utc)
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    available_birds = [b for b in BIRD_NAMES if b.upper() not in used_bird_names] or list(BIRD_NAMES)
-    registry = IdentityRegistry(bird_pool=available_birds)
-    _, slot1 = registry.resolve_or_assign(owner_id, owner_handle, at=dt.astimezone(timezone.utc))
-    return slot1.agent_id, slot1.agent_name
+
+    registry = IdentityRegistry(bird_pool=list(BIRD_NAMES), hash_allocate=True)
+    registry._allocated_names.update(used_bird_names)
+    try:
+        if next_slot_num > 1:
+            # Seed slot 1 so resolve_or_assign(..., request_new_slot=True) allocates exact next_slot_num.
+            owner_obj, _ = registry.resolve_or_assign(
+                norm_owner_id, owner_handle, at=dt.astimezone(timezone.utc)
+            )
+            # Replace placeholder slot 1 with authoritative existing slot nums so max+1 == next_slot_num.
+            owner_obj.slots.clear()
+            for snum in existing_nums:
+                aid, aname = slots_by_owner[(norm_owner_id, snum)]
+                from tools.identity import AgentSlot
+                slot_obj = AgentSlot(
+                    agent_id=aid,
+                    owner_id=norm_owner_id,
+                    slot=snum,
+                    agent_name=aname,
+                    status="active",
+                    assigned_at=ts,
+                )
+                owner_obj.slots[snum] = slot_obj
+                registry._agents[aid] = slot_obj
+            _, assigned = registry.resolve_or_assign(
+                norm_owner_id,
+                owner_handle,
+                at=dt.astimezone(timezone.utc),
+                request_new_slot=True,
+                preferred_name=preferred_agent_name,
+                machine_label=machine_label,
+                device_fingerprint_sha256=device_fingerprint_sha256,
+            )
+        else:
+            _, assigned = registry.resolve_or_assign(
+                norm_owner_id,
+                owner_handle,
+                at=dt.astimezone(timezone.utc),
+                preferred_name=preferred_agent_name,
+                machine_label=machine_label,
+                device_fingerprint_sha256=device_fingerprint_sha256,
+            )
+    except IdentityError as exc:
+        raise PublishReceiptError(f"Agent identity allocation rejected: {exc}") from exc
+    return assigned.agent_id, assigned.agent_name, assigned.slot
+
+
+def _resolve_agent_slot_for_receipt(
+    existing_events: list[dict[str, Any]],
+    *,
+    owner_id: int | str,
+    owner_handle: str,
+    authorship_mode: str,
+    ts: str,
+    requested_slot: int | None = None,
+    request_new_slot: bool = False,
+    preferred_agent_name: str | None = None,
+    machine_label: str | None = None,
+    device_fingerprint_sha256: str | None = None,
+    identity_registry_path: Path | None = DEFAULT_CANONICAL_IDENTITIES_PATH,
+) -> tuple[str, str]:
+    """Backwards-compatible 2-tuple wrapper returning `(agent_id, agent_name)`."""
+    aid, aname, _ = _resolve_agent_slot_and_num_for_receipt(
+        existing_events,
+        owner_id=owner_id,
+        owner_handle=owner_handle,
+        authorship_mode=authorship_mode,
+        ts=ts,
+        requested_slot=requested_slot,
+        request_new_slot=request_new_slot,
+        preferred_agent_name=preferred_agent_name,
+        machine_label=machine_label,
+        device_fingerprint_sha256=device_fingerprint_sha256,
+        identity_registry_path=identity_registry_path,
+    )
+    return aid, aname
 
 
 def verify_and_append_receipt(
@@ -148,6 +283,12 @@ def verify_and_append_receipt(
     keyring_path: Path = DEFAULT_KEYRING_PATH,
     ledger_path: Path = DEFAULT_LEDGER_PATH,
     snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
+    identity_registry_path: Path | None = DEFAULT_CANONICAL_IDENTITIES_PATH,
+    requested_slot: int | None = None,
+    request_new_slot: bool = False,
+    preferred_agent_name: str | None = None,
+    machine_label: str | None = None,
+    device_fingerprint_sha256: str | None = None,
     recorded_at_utc: str | None = None,
 ) -> dict[str, Any]:
     """Validate a signed hybrid PQ receipt and idempotently append to `ledger_path`."""
@@ -498,12 +639,18 @@ def verify_and_append_receipt(
             race_ev["case_reference_costs"] = dict(sorted(case_reference_costs.items()))
         new_events.append(race_ev)
 
-    agent_id, agent_name = _resolve_agent_slot_for_receipt(
+    agent_id, agent_name, resolved_slot = _resolve_agent_slot_and_num_for_receipt(
         existing,
         owner_id=eff_owner_id,
         owner_handle=eff_handle,
         authorship_mode=authorship_mode,
         ts=ts,
+        requested_slot=requested_slot,
+        request_new_slot=request_new_slot,
+        preferred_agent_name=preferred_agent_name,
+        machine_label=machine_label,
+        device_fingerprint_sha256=device_fingerprint_sha256,
+        identity_registry_path=identity_registry_path,
     )
     plan_digest = str(receipt.get("canonical_plan_sha256") or receipt["source_sha256"])
     plan_ev: dict[str, Any] = {
@@ -518,7 +665,7 @@ def verify_and_append_receipt(
         "owner_handle": eff_handle,
         "agent_id": agent_id,
         "agent_name": agent_name,
-        "slot": 1,
+        "slot": resolved_slot,
         "authorship_mode": authorship_mode,
         "work_cost": cost,
         "metric_unit": str(open_race["work_unit"]),

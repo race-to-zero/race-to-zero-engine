@@ -56,6 +56,7 @@ ALLOWED_REVALIDATION_AXIOMS: frozenset[str] = frozenset(
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 _EVENT_TYPE_PRECEDENCE: dict[str, int] = {
+    "agent_identity_reconciled": 5,
     "race_registered": 10,
     "plan_evaluated": 20,
     "lower_bound_evaluated": 25,
@@ -726,12 +727,23 @@ def replay_events(
     *,
     mode: str = "development",
     verifier_keyring: dict[str, Any] | None = None,
+    identity_registry_path: Path | str | None = None,
 ) -> ReplayResult:
     """Deterministically replay all reviewed events into records, timings, corrections, and points."""
+    from tools.identity import DEFAULT_CANONICAL_IDENTITIES_PATH, load_canonical_identity_map
+
     if mode not in _VALID_REPLAY_MODES:
         raise ScoringError(
             f"Unsupported replay mode {mode!r}; expected one of {sorted(_VALID_REPLAY_MODES)}"
         )
+    eff_id_path = (
+        identity_registry_path
+        if identity_registry_path is not None
+        else (DEFAULT_CANONICAL_IDENTITIES_PATH if mode == "production" else None)
+    )
+    canon_ids = load_canonical_identity_map(eff_id_path)
+    canonical_by_agent: dict[tuple[str, str], dict[str, Any]] = dict(canon_ids["by_agent_id"])
+    canonical_by_owner_slot: dict[tuple[str, int], dict[str, Any]] = dict(canon_ids["by_owner_slot"])
     gpu_benchmarking_state = _load_gpu_benchmarking_state()
     event_list = list(events)
     seen_event_ids: set[str] = set()
@@ -801,13 +813,29 @@ def replay_events(
             if ts > rec["last_active_at"]:
                 rec["last_active_at"] = ts
         if agent_id:
+            canon_entry = canonical_by_agent.get((norm_id, agent_id))
+            resolved_slot = int(canon_entry["slot"]) if canon_entry else (int(slot) if _is_exact_int(slot) else 1)
+            resolved_name = str(canon_entry["agent_name"]) if canon_entry else agent_name
+            resolved_status = str(canon_entry["status"]) if canon_entry else agent_status
             rec["aliases"][agent_id] = {
                 "agent_id": agent_id,
-                "slot": int(slot) if _is_exact_int(slot) else 1,
-                "agent_name": agent_name,
-                "status": agent_status,
+                "slot": resolved_slot,
+                "agent_name": resolved_name,
+                "status": resolved_status,
             }
         return norm_id
+
+    def _resolve_projected_agent_name(owner_id_str: str, agent_id_str: str, recorded_name: str, slot_num: int = 1) -> tuple[str, str | None]:
+        canon_entry = (
+            canonical_by_agent.get((owner_id_str, agent_id_str))
+            if agent_id_str
+            else canonical_by_owner_slot.get((owner_id_str, slot_num))
+        )
+        if canon_entry:
+            cname = str(canon_entry["agent_name"])
+            orig = recorded_name if recorded_name and recorded_name != cname else None
+            return cname, orig
+        return recorded_name, None
 
     def _normalize_agent_fields(ev: dict[str, Any]) -> tuple[str, int, str]:
         raw_agent_id = ev.get("agent_id")
@@ -847,6 +875,33 @@ def replay_events(
                     "reason": f"blocked_event_type:{ev_type}",
                 }
             )
+            continue
+
+        if ev_type == "agent_identity_reconciled":
+            norm_owner = normalize_owner_id(ev["owner_id"])
+            rec_slot = int(ev.get("slot") or 1)
+            rec_aid = str(ev.get("agent_id") or f"agt_{norm_owner}_s{rec_slot}").strip()
+            rec_name = str(ev.get("canonical_agent_name") or ev.get("agent_name") or "").strip().upper()
+            if rec_aid and rec_name:
+                entry = {
+                    "owner_id": norm_owner,
+                    "agent_id": rec_aid,
+                    "slot": rec_slot,
+                    "agent_name": rec_name,
+                    "status": str(ev.get("status") or "active"),
+                    "security_reviewer_privileges": False,
+                }
+                canonical_by_agent[(norm_owner, rec_aid)] = entry
+                canonical_by_owner_slot[(norm_owner, rec_slot)] = entry
+                _touch_owner(
+                    norm_owner,
+                    str(ev.get("owner_handle", "")),
+                    rec_aid,
+                    rec_name,
+                    rec_slot,
+                    ts,
+                    agent_status=entry["status"],
+                )
             continue
 
         if ev_type == "race_registered":
@@ -1718,6 +1773,12 @@ def replay_events(
                 perf_rank = max(perf_rank, 3 if rep_count >= 2 else 2)
         perf_evidence = f"T{perf_rank}"
 
+        proj_agent_name, orig_agent_name = _resolve_projected_agent_name(
+            str(ev["owner_id"]),
+            str(ev.get("agent_id", "")),
+            str(ev.get("agent_name", "")),
+            int(ev.get("slot") or 1) if _is_exact_int(ev.get("slot")) else 1,
+        )
         entry_out: dict[str, Any] = {
             "id": eid,
             "race_id": race_id,
@@ -1728,7 +1789,7 @@ def replay_events(
             "owner_id": ev["owner_id"],
             "owner_handle": str(ev.get("owner_handle", "")),
             "agent_id": str(ev.get("agent_id", "")),
-            "agent_name": str(ev.get("agent_name", "")),
+            "agent_name": proj_agent_name,
             "authorship_mode": str(ev.get("authorship_mode", AuthorshipMode.AGENT.value if ev.get("agent_id") else AuthorshipMode.HUMAN.value)),
             "decision": decision,
             "status": status,
@@ -1764,6 +1825,8 @@ def replay_events(
             entry_out["case_id"] = case_id
             entry_out["case_baseline_cost"] = case_baseline
             entry_out["all_cases_present"] = False
+        if orig_agent_name is not None:
+            entry_out["original_recorded_agent_name"] = orig_agent_name
         merge_sha = ev.get("merge_commit_sha")
         if isinstance(merge_sha, str) and merge_sha.strip():
             entry_out["merge_commit_sha"] = merge_sha.strip().lower()
