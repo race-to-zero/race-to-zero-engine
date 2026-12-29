@@ -171,7 +171,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 6997c808d2ae873c46654b1ad111b7d9e5215ffd
+          ref: 9f686e3c7e63b0d8211f1a71807e9d80ff1fe4f9
           path: _site
           persist-credentials: false
 
@@ -246,6 +246,7 @@ jobs:
           tests/test_competition_e2e_staging.py
           tests/test_ml_frontier_verifiers.py
           tests/test_xlr8_pilot_at04.py
+          tests/test_ml_frontier_wave_b.py
           -v
 
   security-audit:
@@ -304,7 +305,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 6997c808d2ae873c46654b1ad111b7d9e5215ffd
+          ref: 9f686e3c7e63b0d8211f1a71807e9d80ff1fe4f9
           path: race-to-zero.github.io
           persist-credentials: false
 
