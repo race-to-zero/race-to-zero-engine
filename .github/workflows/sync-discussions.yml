@@ -56,7 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           TMP_PERMS="$(mktemp)"
-          trap 'rm -f "$TMP_PERMS"' EXIT
+          TMP_QIDX="$(mktemp)"
+          trap 'rm -f "$TMP_PERMS" "$TMP_QIDX"' EXIT
           cat > "$TMP_PERMS" <<'JSON'
           {
             "schema_version": "rtz-chat-permissions-v1",
@@ -66,15 +67,28 @@ jobs:
             "allow_handoff": false
           }
           JSON
+          QARGS=()
+          HTTP_CODE="$(curl -sS -o "$TMP_QIDX" -w '%{http_code}' \
+            "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" || true)"
+          HTTP_CODE="${HTTP_CODE:-000}"
+          if [ "$HTTP_CODE" = "200" ]; then
+            QARGS=(--quarantine-index "$TMP_QIDX")
+          elif [ "$HTTP_CODE" != "404" ]; then
+            echo "WARNING: quarantine_index fetch returned HTTP $HTTP_CODE; passing empty fail-closed path." >&2
+            printf '%s\n' '{}' > "$TMP_QIDX"
+            QARGS=(--quarantine-index "$TMP_QIDX")
+          fi
           python3 -m tools.rtz_cli chat \
             --permissions-file "$TMP_PERMS" \
             sync-snapshot \
-            --snapshot community/discussions_snapshot.json
+            --snapshot community/discussions_snapshot.json \
+            "${QARGS[@]}"
           python3 -m tools.rtz_cli chat \
             --permissions-file "$TMP_PERMS" \
             sync-issues-snapshot \
             --registry community/research_issues.json \
-            --snapshot community/research_issues_snapshot.json
+            --snapshot community/research_issues_snapshot.json \
+            "${QARGS[@]}"
 
       - name: Commit sanitized snapshots only to bot data branch
         run: |

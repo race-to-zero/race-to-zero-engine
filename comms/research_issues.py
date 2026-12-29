@@ -1204,14 +1204,68 @@ class GitHubResearchIssuesClient:
         registry_path: Path | str = DEFAULT_RESEARCH_ISSUES_PATH,
         snapshot_path: Path | str = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
         max_recent_activity: int = 30,
+        quarantine_index: Path | str | Mapping[str, Any] | None = None,
+        require_safety_state: bool = True,
     ) -> dict[str, Any]:
-        """Read-only sync writing bounded, sanitized, HTML-escaped `research_issues_snapshot.json`."""
+        """Read-only sync writing bounded, AutoMod-gated `research_issues_snapshot.json`."""
+        from .ingestion import (
+            COMMUNITY_SAFETY_TAGLINE,
+            SafeCommunityIngestor,
+            _load_automod_api,
+            load_quarantine_index,
+        )
+
         self.permissions.require("read")
         reg = load_research_issues_registry(registry_path)
         issues_out: list[dict[str, Any]] = []
         recent: list[dict[str, Any]] = []
         contributors: dict[str, dict[str, Any]] = {}
         offline_fallback = False
+        excluded_count = 0
+
+        q_index, q_unavail = load_quarantine_index(quarantine_index)
+        safety_unavailable = bool(q_unavail)
+        automod_eval = None
+        automod_qcheck = None
+        automod_policy = None
+        if not safety_unavailable:
+            try:
+                load_pol, automod_eval, automod_qcheck, _content_sha = _load_automod_api()
+                automod_policy = load_pol()
+            except Exception:
+                if require_safety_state:
+                    safety_unavailable = True
+
+        def _screen_comment(c: Mapping[str, Any], node_id: str, url: str) -> tuple[bool, str]:
+            if safety_unavailable:
+                return False, "UNAVAILABLE"
+            if automod_eval is None or automod_qcheck is None:
+                return True, "ALLOW"
+            user = c.get("user") or {}
+            ing = SafeCommunityIngestor(
+                policy=automod_policy,
+                quarantine_index=q_index,
+                automod_evaluator=automod_eval,
+                quarantine_checker=automod_qcheck,
+            )
+            res = ing.ingest_batch(
+                [
+                    {
+                        "content_node_id": node_id,
+                        "content_type": "issue_comment",
+                        "body": str(c.get("body") or ""),
+                        "author_login": user.get("login"),
+                        "author_id": user.get("id"),
+                        "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
+                        "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
+                        "is_deleted": bool(c.get("is_deleted", False)),
+                        "url": url,
+                    }
+                ]
+            )
+            if res["safety_state_unavailable"] or not res["records"]:
+                return False, "EXCLUDED"
+            return True, str(res["records"][0]["automod_decision"])
 
         try:
             for entry in reg.get("issues") or []:
@@ -1225,6 +1279,14 @@ class GitHubResearchIssuesClient:
                     user = c.get("user") or {}
                     login, uid, ver = validate_github_author(user.get("login"), user.get("id"))
                     body_raw = str(c.get("body") or "")
+                    c_url = str(c.get("html_url") or entry.get("url") or "")
+                    if not c_url.startswith("https://github.com/race-to-zero/"):
+                        c_url = str(entry.get("url") or "")
+                    c_node_id = str(c.get("node_id") or c.get("id") or f"ic-{num}")
+                    c_ok, c_status = _screen_comment(c, c_node_id, c_url)
+                    if not c_ok:
+                        excluded_count += 1
+                        continue
                     tag = parse_optional_tag(body_raw)
                     parsed_ho = parse_community_handoff_from_body(
                         body_raw,
@@ -1252,9 +1314,6 @@ class GitHubResearchIssuesClient:
                                 "label": label,
                             }
                         summary = _escape_plain_text(body_raw, max_len=200)
-                    c_url = str(c.get("html_url") or entry.get("url") or "")
-                    if not c_url.startswith("https://github.com/race-to-zero/"):
-                        c_url = str(entry.get("url") or "")
                     item = {
                         "issue_number": num,
                         "race_id": str(entry["race_id"]),
@@ -1264,6 +1323,7 @@ class GitHubResearchIssuesClient:
                         "contributor_label": label,
                         "timestamp_utc": str(c.get("updated_at") or c.get("created_at") or ""),
                         "url": c_url,
+                        "automod_status": c_status,
                     }
                     recent_comments.append(item)
                     recent.append(item)
@@ -1308,7 +1368,10 @@ class GitHubResearchIssuesClient:
             "issues_url": f"https://github.com/{self.repository}/issues",
             "last_synced_utc": _utc_now_iso(),
             "offline_fallback": offline_fallback,
+            "safety_state_unavailable": safety_unavailable,
+            "automod_excluded_count": excluded_count,
             "trust_notice": (
+                f"{COMMUNITY_SAFETY_TAGLINE} "
                 "Research issue prose and optional [TAG] labels are untrusted display-only data. "
                 "They never establish verified records, points, closure, or workflow authority."
             ),

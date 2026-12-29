@@ -364,12 +364,24 @@ def add_chat_subparsers(parser: argparse.ArgumentParser) -> None:
     p_sync_iss = sub.add_parser("sync-issues-snapshot", help="Fetch and sanitize research_issues_snapshot.json")
     p_sync_iss.add_argument("--registry", default=str(DEFAULT_RESEARCH_ISSUES_PATH))
     p_sync_iss.add_argument("--snapshot", default=str(DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH))
+    p_sync_iss.add_argument("--quarantine-index", default=None)
     p_sync_iss.add_argument("--max-recent", type=int, default=30)
 
     p_sync = sub.add_parser("sync-snapshot", help="Fetch and write sanitized discussions_snapshot.json")
     p_sync.add_argument("--snapshot", default=str(DEFAULT_SNAPSHOT_PATH))
     p_sync.add_argument("--race-threads", default=str(DEFAULT_RACE_THREADS_PATH))
+    p_sync.add_argument("--quarantine-index", default=None)
     p_sync.add_argument("--max-recent", type=int, default=30)
+
+    p_am = sub.add_parser("automod", help="Run AutoMod policy inspection or content evaluation (shadow default)")
+    p_am.add_argument("--policy", default=None)
+    p_am.add_argument("--node-id", default=None)
+    p_am.add_argument("--content-type", default="issue_comment")
+    p_am.add_argument("--title", default="")
+    p_am.add_argument("--body", default=None)
+    p_am.add_argument("--body-file", default=None)
+    p_am.add_argument("--author-login", default=None)
+    p_am.add_argument("--author-id", type=int, default=None)
 
 
 def dispatch_chat_command(
@@ -625,8 +637,9 @@ def dispatch_chat_command(
                 registry_path=args.registry,
                 snapshot_path=args.snapshot,
                 max_recent_activity=args.max_recent,
+                quarantine_index=getattr(args, "quarantine_index", None),
             )
-            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "issue_count": len(snap["issues"]), "recent_activity_count": len(snap["recent_activity"])}, indent=2))
+            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "issue_count": len(snap["issues"]), "recent_activity_count": len(snap["recent_activity"])}, indent=2))
             return 0
         if cmd == "sync-snapshot":
             snap = sync_discussions_snapshot(
@@ -634,8 +647,31 @@ def dispatch_chat_command(
                 snapshot_path=args.snapshot,
                 race_threads_path=args.race_threads,
                 max_recent_activity=args.max_recent,
+                quarantine_index=getattr(args, "quarantine_index", None),
             )
-            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "recent_activity_count": len(snap["recent_activity"]), "handoff_count": len(snap["handoffs"])}, indent=2))
+            print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "recent_activity_count": len(snap["recent_activity"]), "handoff_count": len(snap["handoffs"])}, indent=2))
+            return 0
+        if cmd == "automod":
+            try:
+                from .automod import evaluate_content, load_moderation_policy
+            except ImportError as exc:
+                print(json.dumps({"ok": False, "error": f"comms.automod unavailable: {exc}"}), file=sys.stderr)
+                return 1
+            pol = load_moderation_policy(Path(args.policy)) if args.policy else load_moderation_policy()
+            if args.body is None and args.body_file is None:
+                print(json.dumps({"ok": True, "schema_version": pol.get("schema_version"), "mode": pol.get("mode")}, indent=2))
+                return 0
+            raw_body = Path(args.body_file).read_text(encoding="utf-8") if args.body_file else args.body
+            dec = evaluate_content(
+                content_node_id=args.node_id or "cli-local-item",
+                content_type=args.content_type,
+                body=raw_body,
+                title=args.title,
+                author_login=args.author_login,
+                author_id=args.author_id,
+                policy=pol,
+            )
+            print(json.dumps({"ok": True, "decision": dec.decision, "would_enforce_decision": dec.would_enforce_decision, "mode": dec.mode, "confidence": dec.confidence, "rule_ids": list(dec.rule_ids), "exclude_from_agent_ingestion": dec.exclude_from_agent_ingestion, "exclude_from_website": dec.exclude_from_website, "reason_summary": dec.reason_summary}, indent=2))
             return 0
     except (ChatPermissionError, RateLimitError, DiscussionsTransportError, ResearchIssueError, HandoffError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)

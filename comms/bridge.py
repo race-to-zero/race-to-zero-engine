@@ -99,6 +99,11 @@ _PROTECTED_EXACT_NAMES: frozenset[str] = frozenset(
         "config.yaml",
         "config.yml",
         "settings.json",
+        "operator_config.json",
+        "worker_policy.json",
+        "moderation_policy.json",
+        "overrides.json",
+        "quarantine_index.json",
     }
 )
 _PROTECTED_PREFIXES: tuple[str, ...] = ("memory", "system", "allowlist", "policy", ".env")

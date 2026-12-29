@@ -62,6 +62,7 @@ DEFAULT_RACE_THREADS_PATH = REPO_ROOT / "community" / "race_threads.json"
 DEFAULT_DISCUSSIONS_SNAPSHOT_PATH = REPO_ROOT / "community" / "discussions_snapshot.json"
 DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
 DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH = REPO_ROOT / "community" / "research_issues_snapshot.json"
+DEFAULT_AUTOMOD_QUARANTINE_PATH = REPO_ROOT / "community" / "automod_quarantine_index.json"
 DEFAULT_CONTINUITY_MANIFEST_PATH = REPO_ROOT / "transparency" / "continuity_manifest.json"
 DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_registry.json"
 DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
@@ -1627,16 +1628,41 @@ def _compact_thread_rows(raw: Any) -> list[dict[str, Any]]:
     return rows
 
 
-def _compact_discussion_items(raw: Any, *, limit: int = 20) -> list[dict[str, Any]]:
+def _compact_discussion_items(
+    raw: Any,
+    *,
+    limit: int = 20,
+    quarantine_index: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     out: list[dict[str, Any]] = []
     for item in raw[:limit]:
-        if isinstance(item, dict):
-            clean = dict(item)
-            clean.pop("body_html", None)
-            clean.pop("raw_html", None)
-            out.append(clean)
+        if not isinstance(item, dict):
+            continue
+        status_u = str(item.get("automod_status") or item.get("automod_decision") or "").upper()
+        if (
+            bool(item.get("quarantined", False))
+            or bool(item.get("is_minimized", False))
+            or bool(item.get("is_deleted", False))
+            or status_u in ("QUARANTINE", "MINIMISE", "ESCALATE", "EXCLUDED", "UNAVAILABLE")
+        ):
+            continue
+        if quarantine_index is not None:
+            node_id = str(item.get("content_node_id") or item.get("discussion_node_id") or "")
+            body_sha = item.get("body_sha256") or item.get("content_sha256")
+            if node_id:
+                try:
+                    from comms.automod import is_quarantined_in_index
+
+                    if is_quarantined_in_index(node_id, body_sha if isinstance(body_sha, str) else None, quarantine_index):
+                        continue
+                except Exception:
+                    continue
+        clean = dict(item)
+        clean.pop("body_html", None)
+        clean.pop("raw_html", None)
+        out.append(clean)
     return out
 
 
@@ -1670,9 +1696,16 @@ def _build_community_block(
     discussions_snapshot_path: Path = DEFAULT_DISCUSSIONS_SNAPSHOT_PATH,
     research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
     research_issues_snapshot_path: Path = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
+    quarantine_index_path: Path | None = None,
 ) -> dict[str, Any]:
     from comms.discussions import model_moderation_capacity
+    from comms.ingestion import load_quarantine_index
     from tools.handoff import ContributionKind
+
+    q_src = quarantine_index_path if quarantine_index_path is not None else (
+        DEFAULT_AUTOMOD_QUARANTINE_PATH if DEFAULT_AUTOMOD_QUARANTINE_PATH.exists() else None
+    )
+    q_index, q_unavail = load_quarantine_index(q_src)
 
     cfg = json.loads(discussions_config_path.read_text(encoding="utf-8"))
     categories = [
@@ -1735,11 +1768,12 @@ def _build_community_block(
                         }
                 if not race_threads and ds_doc.get("race_threads"):
                     race_threads = _compact_thread_rows(ds_doc["race_threads"])
-                recent_activity = _compact_discussion_items(ds_doc.get("recent_activity"))
-                handoffs = _compact_discussion_items(ds_doc.get("handoffs"))
-                open_questions = _compact_discussion_items(ds_doc.get("open_questions"))
-                negative_results = _compact_discussion_items(ds_doc.get("negative_results"))
-                reproduction_requests = _compact_discussion_items(ds_doc.get("reproduction_requests"))
+                if not q_unavail and not bool(ds_doc.get("safety_state_unavailable", False)):
+                    recent_activity = _compact_discussion_items(ds_doc.get("recent_activity"), quarantine_index=q_index)
+                    handoffs = _compact_discussion_items(ds_doc.get("handoffs"), quarantine_index=q_index)
+                    open_questions = _compact_discussion_items(ds_doc.get("open_questions"), quarantine_index=q_index)
+                    negative_results = _compact_discussion_items(ds_doc.get("negative_results"), quarantine_index=q_index)
+                    reproduction_requests = _compact_discussion_items(ds_doc.get("reproduction_requests"), quarantine_index=q_index)
         except (OSError, json.JSONDecodeError, ValueError):
             pass
 
@@ -1760,7 +1794,8 @@ def _build_community_block(
                 ri_last_synced_utc = str(raw_rs) if isinstance(raw_rs, str) and raw_rs else None
                 if not ri_issues and ris_doc.get("issues"):
                     ri_issues = _compact_research_issue_rows(ris_doc["issues"])
-                ri_activity = _compact_discussion_items(ris_doc.get("recent_activity"))
+                if not q_unavail and not bool(ris_doc.get("safety_state_unavailable", False)):
+                    ri_activity = _compact_discussion_items(ris_doc.get("recent_activity"), quarantine_index=q_index)
         except (OSError, json.JSONDecodeError, ValueError):
             pass
 

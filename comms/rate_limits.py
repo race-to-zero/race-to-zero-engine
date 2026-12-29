@@ -44,9 +44,12 @@ class RateLimitConfig:
     per_race_cooldown_seconds: int = 900  # 1 post/comment per race per 15 min
     per_owner_per_hour: int = 10
     per_owner_per_day: int = 30
+    max_distinct_threads_per_hour: int = 6
     dedup_window_seconds: int = 86_400  # 24 hours
     max_auto_reply_depth: int = 2
     near_dup_jaccard_threshold: float = 0.85
+    no_unsolicited_mention_auto_reply: bool = True
+    no_agent_activation_from_community: bool = True
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any] | None) -> RateLimitConfig:
@@ -57,12 +60,20 @@ class RateLimitConfig:
             if type(val) is not int or val <= 0:
                 raise ValueError(f"rate_limits.{key} must be a positive int, got {val!r}")
             return val
+        def _bool(key: str, default: bool) -> bool:
+            val = raw.get(key, default)
+            if not isinstance(val, bool):
+                raise ValueError(f"rate_limits.{key} must be a bool, got {val!r}")
+            return val
         return cls(
             per_race_cooldown_seconds=_pos_int("per_race_cooldown_seconds", 900),
             per_owner_per_hour=_pos_int("per_owner_per_hour", 10),
             per_owner_per_day=_pos_int("per_owner_per_day", 30),
+            max_distinct_threads_per_hour=_pos_int("max_distinct_threads_per_hour", 6),
             dedup_window_seconds=_pos_int("dedup_window_seconds", 86_400),
             max_auto_reply_depth=_pos_int("max_auto_reply_depth", 2),
+            no_unsolicited_mention_auto_reply=_bool("no_unsolicited_mention_auto_reply", True),
+            no_agent_activation_from_community=_bool("no_agent_activation_from_community", True),
         )
 
 
@@ -72,6 +83,41 @@ class RateLimitDecision:
     reason: str | None
     retry_after_seconds: int = 0
     enforcement_scope: str = "local_client_advisory"
+
+
+def no_unsolicited_mention_auto_reply(
+    *,
+    is_mention: bool,
+    operator_explicitly_requested: bool = False,
+    config: RateLimitConfig | None = None,
+) -> RateLimitDecision:
+    """Block unsolicited mention-triggered auto-replies unless operator explicitly requested."""
+    cfg = config or RateLimitConfig()
+    if cfg.no_unsolicited_mention_auto_reply and is_mention and not operator_explicitly_requested:
+        return RateLimitDecision(
+            allowed=False,
+            reason="unsolicited mention auto-reply blocked (no_unsolicited_mention_auto_reply=true)",
+            retry_after_seconds=0,
+        )
+    return RateLimitDecision(allowed=True, reason=None, retry_after_seconds=0)
+
+
+def no_agent_activation_from_community(
+    *,
+    source: str,
+    operator_initiated: bool = False,
+    config: RateLimitConfig | None = None,
+) -> RateLimitDecision:
+    """Block agent activation originating from public community prose or events."""
+    cfg = config or RateLimitConfig()
+    src = str(source or "").strip().lower()
+    if cfg.no_agent_activation_from_community and not operator_initiated:
+        return RateLimitDecision(
+            allowed=False,
+            reason=f"agent activation from community source {src!r} blocked (no_agent_activation_from_community=true)",
+            retry_after_seconds=0,
+        )
+    return RateLimitDecision(allowed=True, reason=None, retry_after_seconds=0)
 
 
 def enforcement_boundary_note() -> str:
@@ -171,6 +217,7 @@ class RateLimiter:
         owner_id: str | int,
         race_id: str | None,
         body: str,
+        thread_id: str | None = None,
         reply_depth: int = 0,
         now_ts: float | None = None,
     ) -> RateLimitDecision:
@@ -215,6 +262,26 @@ class RateLimiter:
                 reason=f"owner {oid} hit per_owner_per_day={self.config.per_owner_per_day}",
                 retry_after_seconds=wait,
             )
+
+        # 2b. Cross-thread spam cap (max distinct threads per hour per owner).
+        thread_key = (thread_id or "").strip() or None
+        if thread_key is not None:
+            recent_threads = {
+                str(e["thread_id"])
+                for e in hour_events
+                if e.get("thread_id")
+            }
+            if thread_key not in recent_threads and len(recent_threads) >= self.config.max_distinct_threads_per_hour:
+                oldest = min(float(e["ts"]) for e in hour_events)
+                wait = max(1, int(3_600.0 - (now - oldest) + 0.999))
+                return RateLimitDecision(
+                    allowed=False,
+                    reason=(
+                        f"owner {oid} hit max_distinct_threads_per_hour="
+                        f"{self.config.max_distinct_threads_per_hour}"
+                    ),
+                    retry_after_seconds=wait,
+                )
 
         # 3. Per-race cooldown (1 post/comment per race per 15 min per owner).
         if race_key is not None:
@@ -267,6 +334,7 @@ class RateLimiter:
         owner_id: str | int,
         race_id: str | None,
         body: str,
+        thread_id: str | None = None,
         agent_name: str | None = None,
         reply_depth: int = 0,
         now_ts: float | None = None,
@@ -276,6 +344,7 @@ class RateLimiter:
             owner_id=owner_id,
             race_id=race_id,
             body=body,
+            thread_id=thread_id,
             reply_depth=reply_depth,
             now_ts=now,
         )
@@ -290,6 +359,7 @@ class RateLimiter:
                 "ts": now,
                 "owner_id": str(int(owner_id)),
                 "race_id": (race_id or "").strip().upper() or None,
+                "thread_id": (thread_id or "").strip() or None,
                 "agent_name": agent_name,
                 "reply_depth": reply_depth,
                 "body_sha256": digest,

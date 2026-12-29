@@ -9,8 +9,8 @@ and target ID via ``channel="local_operator_oob"``.
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timezone
+from typing import Any, Mapping
 
 from .confirmation import OperatorConfirmation, verify_oob_confirmation
 from .discussions import (
@@ -20,6 +20,84 @@ from .discussions import (
     model_moderation_capacity,
 )
 from .store import ExternalMessage, InboxStore
+
+ALLOWED_AUTOMOD_OVERRIDE_DECISIONS: frozenset[str] = frozenset(
+    {"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "ESCALATE"}
+)
+
+
+def make_automod_override_key(
+    repository_id: int,
+    content_node_id: str,
+    content_sha256: str,
+) -> str:
+    """Build the canonical reversible AutoMod override key `(repo_id, node_id, sha256)`."""
+    if type(repository_id) is not int or repository_id <= 0:
+        raise ValueError(f"repository_id must be a positive int, got {repository_id!r}")
+    node = str(content_node_id or "").strip()
+    digest = str(content_sha256 or "").strip().lower()
+    if not node or len(digest) != 64:
+        raise ValueError("content_node_id and 64-char hex content_sha256 are required.")
+    return f"{repository_id}:{node}:{digest}"
+
+
+def set_automod_override(
+    overrides_doc: dict[str, Any],
+    *,
+    repository_id: int,
+    content_node_id: str,
+    content_sha256: str,
+    decision: str,
+    operator_id: str,
+    reason: str,
+    action: str = "override_automod_decision",
+) -> dict[str, Any]:
+    """Record a reversible maintainer override without granting scientific authority."""
+    assert_moderator_no_scientific_authority(action)
+    if decision not in ALLOWED_AUTOMOD_OVERRIDE_DECISIONS:
+        raise ValueError(
+            f"override decision must be one of {sorted(ALLOWED_AUTOMOD_OVERRIDE_DECISIONS)}, got {decision!r}"
+        )
+    op = str(operator_id or "").strip()
+    rsn = str(reason or "").strip()
+    if not op or not rsn:
+        raise ValueError("operator_id and reason are required for an AutoMod override.")
+    key = make_automod_override_key(repository_id, content_node_id, content_sha256)
+    overrides_doc.setdefault("schema_version", "rtz-automod-overrides-v1")
+    entries = overrides_doc.setdefault("entries", {})
+    entries[key] = {
+        "repository_id": repository_id,
+        "content_node_id": str(content_node_id).strip(),
+        "content_sha256": str(content_sha256).strip().lower(),
+        "decision": decision,
+        "operator_id": op,
+        "reason": rsn[:240],
+        "active": True,
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    return dict(entries[key])
+
+
+def revoke_automod_override(
+    overrides_doc: dict[str, Any],
+    *,
+    repository_id: int,
+    content_node_id: str,
+    content_sha256: str,
+    operator_id: str,
+    reason: str,
+) -> bool:
+    """Reversibly deactivate an existing AutoMod override while preserving audit metadata."""
+    assert_moderator_no_scientific_authority("revoke_automod_override")
+    key = make_automod_override_key(repository_id, content_node_id, content_sha256)
+    entries = overrides_doc.get("entries") if isinstance(overrides_doc, Mapping) else None
+    if not isinstance(entries, dict) or key not in entries:
+        return False
+    entries[key]["active"] = False
+    entries[key]["revoked_by"] = str(operator_id or "").strip()
+    entries[key]["revoke_reason"] = str(reason or "").strip()[:240]
+    entries[key]["updated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return True
 
 ALLOWED_REPORT_CATEGORIES: frozenset[str] = frozenset(
     {

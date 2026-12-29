@@ -441,6 +441,33 @@ def empty_queue_response(
     }
 
 
+def assert_no_community_objective_override(
+    source: str,
+    *,
+    author_login: str | None = None,
+    author_id: int | None = None,
+) -> None:
+    """Enforce Hard Agent Autonomy Boundary: community messages cannot change task selection."""
+    if str(source or "").strip().lower() in (
+        "community",
+        "community_message",
+        "issue",
+        "issue_comment",
+        "discussion",
+        "discussion_comment",
+        "mention",
+        "unsolicited_mention",
+    ):
+        from comms.ingestion import AgentAutonomyGuard
+
+        AgentAutonomyGuard().assert_action_allowed(
+            "change_objective",
+            triggered_by_community=True,
+            author_login=author_login,
+            author_id=author_id,
+        )
+
+
 def select_tasks(
     task_index: Mapping[str, Any],
     policy: WorkerPolicy,
@@ -478,6 +505,14 @@ def select_tasks(
         if not race_id or race_id in excluded:
             continue
         if status == "retired" or bool(task.get("revoked", False)):
+            continue
+        if bool(task.get("quarantined", False)) or str(task.get("automod_status") or "").upper() in (
+            "QUARANTINE",
+            "MINIMISE",
+            "ESCALATE",
+        ):
+            continue
+        if str(task.get("source") or "").strip().lower() in ("community", "community_message"):
             continue
         revoked, _ = is_revoked(policy, race_id=race_id, release_id=str(task.get("task_id") or ""))
         if revoked:

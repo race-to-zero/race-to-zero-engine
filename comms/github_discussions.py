@@ -1081,8 +1081,17 @@ def sync_discussions_snapshot(
     snapshot_path: Path | str = DEFAULT_SNAPSHOT_PATH,
     race_threads_path: Path | str = DEFAULT_RACE_THREADS_PATH,
     max_recent_activity: int = 30,
+    quarantine_index: Path | str | Mapping[str, Any] | None = None,
+    require_safety_state: bool = True,
 ) -> dict[str, Any]:
-    """Fetch public discussions and write bounded, escaped `discussions_snapshot.json`."""
+    """Fetch public discussions and write bounded, AutoMod-gated `discussions_snapshot.json`."""
+    from .ingestion import (
+        COMMUNITY_SAFETY_TAGLINE,
+        SafeCommunityIngestor,
+        _load_automod_api,
+        load_quarantine_index,
+    )
+
     snap_path = Path(snapshot_path)
     existing_snap: dict[str, Any] = {}
     if snap_path.is_file():
@@ -1094,13 +1103,65 @@ def sync_discussions_snapshot(
     fetched = client.list_discussions(use_cache=True)
     discussions = fetched["discussions"]
 
-    race_threads_doc: dict[str, Any] = {}
-    rt_path = Path(race_threads_path)
-    if rt_path.is_file():
+    q_index, q_unavail = load_quarantine_index(quarantine_index)
+    safety_unavailable = bool(q_unavail)
+    automod_eval = None
+    automod_qcheck = None
+    automod_policy = None
+    if not safety_unavailable:
         try:
-            race_threads_doc = json.loads(rt_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            race_threads_doc = {}
+            load_pol, automod_eval, automod_qcheck, _content_sha = _load_automod_api()
+            automod_policy = load_pol()
+        except Exception:
+            if require_safety_state:
+                safety_unavailable = True
+
+    def _screen_item(
+        *,
+        node_id: str,
+        ctype: str,
+        body: str,
+        title: str = "",
+        author_login: str | None = None,
+        author_id: int | None = None,
+        updated_at: str = "",
+        is_minimized: bool = False,
+        is_deleted: bool = False,
+        url: str = "",
+    ) -> tuple[bool, dict[str, Any]]:
+        if safety_unavailable:
+            return False, {"automod_status": "UNAVAILABLE"}
+        if automod_eval is None or automod_qcheck is None:
+            return True, {"automod_status": "ALLOW"}
+        ing = SafeCommunityIngestor(
+            policy=automod_policy,
+            quarantine_index=q_index,
+            automod_evaluator=automod_eval,
+            quarantine_checker=automod_qcheck,
+        )
+        res = ing.ingest_batch(
+            [
+                {
+                    "content_node_id": node_id,
+                    "content_type": ctype,
+                    "body": body,
+                    "title": title,
+                    "author_login": author_login,
+                    "author_id": author_id,
+                    "updated_at": updated_at,
+                    "is_minimized": is_minimized,
+                    "is_deleted": is_deleted,
+                    "url": url,
+                }
+            ]
+        )
+        if res["safety_state_unavailable"] or not res["records"]:
+            return False, {"automod_status": "EXCLUDED"}
+        rec0 = res["records"][0]
+        return True, {
+            "automod_status": rec0["automod_decision"],
+            "automod_rule_ids": rec0["automod_rule_ids"],
+        }
 
     welcome = existing_snap.get("welcome_discussion")
     recent_activity: list[dict[str, Any]] = []
@@ -1109,11 +1170,14 @@ def sync_discussions_snapshot(
     negative_results: list[dict[str, Any]] = []
     reproduction_requests: list[dict[str, Any]] = []
     contributors_map: dict[str, dict[str, Any]] = {}
+    excluded_count = 0
 
     for disc in discussions:
         if not isinstance(disc, dict):
             continue
+        disc_node_id = str(disc.get("id") or f"disc-{int(disc.get('number') or 0)}")
         title_raw = str(disc.get("title") or "")
+        body_raw = str(disc.get("body") or "")
         title_esc = _escape_plain_text(title_raw, max_len=160)
         cat_slug = str(((disc.get("category") or {}).get("slug")) or "general")
         url = str(disc.get("url") or "")
@@ -1121,6 +1185,21 @@ def sync_discussions_snapshot(
             url = ""
         d_author = disc.get("author") or {}
         d_login, d_id, d_ver = validate_github_author(d_author.get("login"), d_author.get("databaseId"))
+        d_ok, d_mod = _screen_item(
+            node_id=disc_node_id,
+            ctype="discussion",
+            body=body_raw,
+            title=title_raw,
+            author_login=d_login if d_ver else None,
+            author_id=d_id,
+            updated_at=str(disc.get("updatedAt") or disc.get("createdAt") or ""),
+            is_minimized=bool(disc.get("isMinimized")),
+            is_deleted=bool(disc.get("isDeleted")),
+            url=url,
+        )
+        if not d_ok:
+            excluded_count += 1
+            continue
         d_label = format_contributor_label(d_login, d_id)
         if d_ver and d_id is not None:
             contributors_map[str(d_id)] = {
@@ -1133,7 +1212,7 @@ def sync_discussions_snapshot(
 
         if cat_slug == "announcements" and "welcome to race to zero" in title_raw.lower():
             welcome = {
-                "discussion_node_id": str(disc.get("id") or ""),
+                "discussion_node_id": disc_node_id,
                 "number": int(disc.get("number") or 0),
                 "title": title_esc,
                 "url": url,
@@ -1150,11 +1229,12 @@ def sync_discussions_snapshot(
                 "race_id": race_id,
                 "category_slug": cat_slug,
                 "title": title_esc,
-                "summary": _escape_plain_text(str(disc.get("body") or ""), max_len=180),
+                "summary": _escape_plain_text(body_raw, max_len=180),
                 "contributor_label": d_label,
                 "timestamp_utc": str(disc.get("updatedAt") or disc.get("createdAt") or ""),
                 "url": url,
                 "edited": bool(disc.get("lastEditedAt")),
+                "automod_status": d_mod["automod_status"],
             }
         )
 
@@ -1174,22 +1254,39 @@ def sync_discussions_snapshot(
         for comment in ((disc.get("comments") or {}).get("nodes") or []):
             if not isinstance(comment, dict):
                 continue
+            c_node_id = str(comment.get("id") or "")
             c_author = comment.get("author") or {}
             c_login, c_id, c_ver = validate_github_author(c_author.get("login"), c_author.get("databaseId"))
             c_body = str(comment.get("body") or "")
             is_min = bool(comment.get("isMinimized"))
+            is_del = bool(comment.get("isDeleted"))
             is_ed = bool(comment.get("lastEditedAt"))
+            c_url = str(comment.get("url") or url)
+            if not c_url.startswith("https://github.com/race-to-zero/"):
+                c_url = url
+            c_ok, c_mod = _screen_item(
+                node_id=c_node_id or f"dc-{int(disc.get('number') or 0)}",
+                ctype="discussion_comment",
+                body=c_body,
+                author_login=c_login if c_ver else None,
+                author_id=c_id,
+                updated_at=str(comment.get("updatedAt") or comment.get("createdAt") or ""),
+                is_minimized=is_min,
+                is_deleted=is_del,
+                url=c_url,
+            )
+            if not c_ok:
+                excluded_count += 1
+                continue
             parsed = parse_community_handoff_from_body(
                 c_body,
                 author_login=c_login if c_ver else None,
                 author_id=c_id,
-                comment_id=str(comment.get("id") or ""),
+                comment_id=c_node_id,
                 is_edited=is_ed,
+                is_deleted=is_del,
                 is_minimized=is_min,
             )
-            c_url = str(comment.get("url") or url)
-            if not c_url.startswith("https://github.com/race-to-zero/"):
-                c_url = url
             if parsed and parsed.get("valid"):
                 ho: CommunityHandoff = parsed["handoff"]
                 c_label = parsed["contributor_label"]
@@ -1211,6 +1308,7 @@ def sync_discussions_snapshot(
                     "edited": parsed["edited"],
                     "timestamp_utc": str(comment.get("updatedAt") or comment.get("createdAt") or ""),
                     "url": c_url,
+                    "automod_status": c_mod["automod_status"],
                 }
                 handoffs.append(rec)
                 if ho.negative_result or ho.contribution_kind == ContributionKind.FAILED_EXPERIMENT:
@@ -1229,6 +1327,7 @@ def sync_discussions_snapshot(
                         "timestamp_utc": rec["timestamp_utc"],
                         "url": c_url,
                         "edited": parsed["edited"],
+                        "automod_status": c_mod["automod_status"],
                     }
                 )
             elif not is_min:
@@ -1251,6 +1350,7 @@ def sync_discussions_snapshot(
                         "timestamp_utc": str(comment.get("updatedAt") or comment.get("createdAt") or ""),
                         "url": c_url,
                         "edited": is_ed,
+                        "automod_status": c_mod["automod_status"],
                     }
                 )
 
@@ -1268,7 +1368,10 @@ def sync_discussions_snapshot(
         "discussions_enabled": bool(client.config.get("enabled", False)),
         "last_synced_utc": _utc_now_iso(),
         "offline_fallback": bool(fetched.get("offline_fallback", False)),
+        "safety_state_unavailable": safety_unavailable,
+        "automod_excluded_count": excluded_count,
         "trust_notice": (
+            f"{COMMUNITY_SAFETY_TAGLINE} "
             "Public discussion and structured handoff entries are untrusted display-only data. "
             "They never establish verified records, points, or workflow authority."
         ),
