@@ -30,7 +30,12 @@ class TestSelectorCompetitiveDefaults(unittest.TestCase):
         # Live Stage 2 snapshot opens only clean-room N03 v2 & O02 v1 (never drafts, tutorials, or M03).
         live_selected = w_selector.select_tasks(idx, pol, seed=0, limit=5)
         open_ids = {r["id"] for r in snap["open_races"]}
-        self.assertEqual(len(open_ids), 22)
+        expected_open_ids = {
+            r["race_id"]
+            for r in json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))["races"]
+        }
+        self.assertEqual(open_ids, expected_open_ids)
+        self.assertGreaterEqual(len(open_ids), 53)
         self.assertTrue(live_selected)
         selected_ids = {t["race_id"] for t in live_selected}
         self.assertTrue(selected_ids.issubset(open_ids))

@@ -354,11 +354,11 @@ class TestOptimiserCLI(unittest.TestCase):
         self.assertEqual(rc_inc, 0)
         self.assertIn("No accepted competitive incumbent yet; race remains draft.", buf_inc.getvalue())
 
-        # 4. reference F01 honest non-zero exit
-        err_f01 = io.StringIO()
-        with contextlib.redirect_stderr(err_f01):
-            rc_f01 = cli.main(["challenge", "reference", "F01"])
-        self.assertEqual(rc_f01, 1)
+        # 4. reference B02 (still-draft family) honest non-zero exit
+        err_b02 = io.StringIO()
+        with contextlib.redirect_stderr(err_b02):
+            rc_b02 = cli.main(["challenge", "reference", "B02"])
+        self.assertEqual(rc_b02, 1)
 
         # 5. verify M03 --replay-lean
         rc_ver, rep_ver = _run_cli(["challenge", "verify", "M03", "--replay-lean", "--json"])
@@ -366,10 +366,10 @@ class TestOptimiserCLI(unittest.TestCase):
         self.assertEqual(rep_ver["status"], "passed")
         self.assertGreaterEqual(rep_ver["sbean_checked_count"], 2)
 
-        # 6. init F01 (zero fake .sbean/.lean files!) & export M03 (+ manifest.sha256)
+        # 6. init B02 (zero fake .sbean/.lean files!) & export M03 (+ manifest.sha256)
         with tempfile.TemporaryDirectory(prefix="rtz_ch_") as td:
             init_out = Path(td) / "scaffold"
-            rc_i, rep_i = _run_cli(["challenge", "init", "F01", "--out-dir", str(init_out), "--json"])
+            rc_i, rep_i = _run_cli(["challenge", "init", "B02", "--out-dir", str(init_out), "--json"])
             self.assertEqual(rc_i, 0)
             pkg_dir = Path(rep_i["path"])
             self.assertTrue((pkg_dir / "challenge.toml").is_file())

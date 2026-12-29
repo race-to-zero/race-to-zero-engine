@@ -250,6 +250,16 @@ class TestLegacyPlanImporter(unittest.TestCase):
                             with self.assertRaises(SBeanError) as ctx:
                                 lower_sbean_to_race_ir(raw)
                             self.assertIn("CL13 requires exactly 1 network", str(ctx.exception))
+                        elif entry["file"] == "wave_a_codec_bitpack_valid.sbean":
+                            # Historical pre-Milestone-2 codec fixture; O04 v1 now requires BitwiseCircuit bitdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("O04 requires exactly 1 bitdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_shortest_path_valid.sbean":
+                            # Historical pre-Milestone-2 witness fixture; G02 v1 now requires TropicalCircuit tropdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("G02 requires exactly 1 tropdag declaration", str(ctx.exception))
                         else:
                             lres = lower_sbean_to_race_ir(raw)
                             self.assertEqual(lres.case_id, entry["case"])

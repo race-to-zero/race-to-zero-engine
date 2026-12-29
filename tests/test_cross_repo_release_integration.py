@@ -273,7 +273,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             self.assertEqual(lic_proc.returncode, 0, f"Node Stage 2 licence check failed: {lic_proc.stdout}{lic_proc.stderr}")
             open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
             expected_open_ids = sorted(r["race_id"] for r in open_doc["races"])
-            self.assertEqual(len(expected_open_ids), 22)
+            self.assertGreaterEqual(len(expected_open_ids), 53)
             self.assertEqual(sorted(json.loads(lic_proc.stdout)["open_race_ids"]), expected_open_ids)
 
             # Verify Stage 0 paused-empty parity against an isolated paused copy of snapshot.json.
