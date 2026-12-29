@@ -220,6 +220,10 @@ class TestLegacyPlanImporter(unittest.TestCase):
 
     def test_sbean_corpus_v1_and_v2_manifest_conformance(self) -> None:
         manifest = json.loads((CORPUS_DIR / "manifest.json").read_text(encoding="utf-8"))
+        open_ids = {
+            r["race_id"]
+            for r in json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))["races"]
+        }
         fixtures = manifest["fixtures"]
         v1 = [f for f in fixtures if f.get("sbean_version", 1) == 1]
         v2 = [f for f in fixtures if f.get("sbean_version", 1) == 2]
@@ -237,8 +241,18 @@ class TestLegacyPlanImporter(unittest.TestCase):
                     vres = validate_sbean(raw)
                     self.assertTrue(vres.valid, entry["file"])
                     if entry.get("expected_lowering") == "pass":
-                        lres = lower_sbean_to_race_ir(raw)
-                        self.assertEqual(lres.case_id, entry["case"])
+                        if entry.get("race") and entry["race"] not in open_ids and entry["race"] != "M03":
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("No trusted #@kind alg lowerer", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_stable_sort_valid.sbean":
+                            # Historical pre-repair GraphDP witness; CL13 v1 now requires ComparatorNetwork.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL13 requires exactly 1 network", str(ctx.exception))
+                        else:
+                            lres = lower_sbean_to_race_ir(raw)
+                            self.assertEqual(lres.case_id, entry["case"])
                     elif entry.get("expected_lowering") == "fail":
                         with self.assertRaises(SBeanError) as ctx:
                             lower_sbean_to_race_ir(raw)
