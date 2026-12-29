@@ -120,7 +120,7 @@ class TestXLR8PilotAT04(unittest.TestCase):
     def test_internal_isolation_and_compact_metadata(self) -> None:
         """AT04 must remain strictly internal, absent from open_races.json, with compact metadata only."""
         self.assertIn("DynamicMaskCoverChecker", ALL_CHECKER_FAMILIES)
-        self.assertEqual(len(ALL_CHECKER_FAMILIES), 12)
+        self.assertEqual(len(ALL_CHECKER_FAMILIES), 13)
 
         open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))
         open_ids = {r["race_id"] for r in open_doc["races"]}

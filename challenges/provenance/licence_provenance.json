@@ -2095,7 +2095,7 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
@@ -2108,8 +2108,21 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML004",
+      "spec_version": 1,
+      "package_path": "challenges/ML004/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML005",
@@ -2121,7 +2134,7 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
@@ -2134,7 +2147,7 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
@@ -2147,8 +2160,21 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML010",
+      "spec_version": 1,
+      "package_path": "challenges/ML010/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML014",
@@ -2160,8 +2186,21 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML015",
+      "spec_version": 1,
+      "package_path": "challenges/ML015/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML016",
@@ -2173,8 +2212,112 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML017",
+      "spec_version": 1,
+      "package_path": "challenges/ML017/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML018",
+      "spec_version": 1,
+      "package_path": "challenges/ML018/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML019",
+      "spec_version": 1,
+      "package_path": "challenges/ML019/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML020",
+      "spec_version": 1,
+      "package_path": "challenges/ML020/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML025",
+      "spec_version": 1,
+      "package_path": "challenges/ML025/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.DynamicMaskCover (RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML026",
+      "spec_version": 1,
+      "package_path": "challenges/ML026/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.DynamicMaskCover (RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML027",
+      "spec_version": 1,
+      "package_path": "challenges/ML027/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML028",
+      "spec_version": 1,
+      "package_path": "challenges/ML028/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML034",
@@ -2186,8 +2329,34 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML041",
+      "spec_version": 1,
+      "package_path": "challenges/ML041/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML042",
+      "spec_version": 1,
+      "package_path": "challenges/ML042/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML047",
@@ -2199,8 +2368,73 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML048",
+      "spec_version": 1,
+      "package_path": "challenges/ML048/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML049",
+      "spec_version": 1,
+      "package_path": "challenges/ML049/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML051",
+      "spec_version": 1,
+      "package_path": "challenges/ML051/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML052",
+      "spec_version": 1,
+      "package_path": "challenges/ML052/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML054",
+      "spec_version": 1,
+      "package_path": "challenges/ML054/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML055",
@@ -2212,8 +2446,34 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML058",
+      "spec_version": 1,
+      "package_path": "challenges/ML058/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML059",
+      "spec_version": 1,
+      "package_path": "challenges/ML059/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Wave B v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "ML061",
@@ -2225,7 +2485,7 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.CertifiedPolyApprox (RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
@@ -2238,7 +2498,7 @@
       "test_data_imported": false,
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
-      "founder_activated_utc": "2026-12-29T19:30:00Z",
+      "founder_activated_utc": "2026-12-29T22:15:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in RaceToZero.Families.CertifiedPolyApprox (RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {

@@ -2,7 +2,7 @@
   "schema_version": "rtz-ml-frontier-roadmap-v1",
   "generated_by": "tools/ml_frontier_generator.py",
   "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
-  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). Only the 12 Wave A races are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
+  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). 32 families (12 Wave A + 20 Wave B) are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
   "total_families": 100,
   "wave_a_open_count": 12,
   "wave_a_open_ids": [
@@ -19,10 +19,68 @@
     "ML061",
     "ML062"
   ],
+  "wave_b_open_count": 20,
+  "wave_b_open_ids": [
+    "ML004",
+    "ML010",
+    "ML015",
+    "ML017",
+    "ML018",
+    "ML019",
+    "ML020",
+    "ML025",
+    "ML026",
+    "ML027",
+    "ML028",
+    "ML041",
+    "ML042",
+    "ML048",
+    "ML049",
+    "ML051",
+    "ML052",
+    "ML054",
+    "ML058",
+    "ML059"
+  ],
+  "ml_frontier_open_count": 32,
+  "ml_frontier_open_ids": [
+    "ML001",
+    "ML002",
+    "ML004",
+    "ML005",
+    "ML006",
+    "ML007",
+    "ML010",
+    "ML014",
+    "ML015",
+    "ML016",
+    "ML017",
+    "ML018",
+    "ML019",
+    "ML020",
+    "ML025",
+    "ML026",
+    "ML027",
+    "ML028",
+    "ML034",
+    "ML041",
+    "ML042",
+    "ML047",
+    "ML048",
+    "ML049",
+    "ML051",
+    "ML052",
+    "ML054",
+    "ML055",
+    "ML058",
+    "ML059",
+    "ML061",
+    "ML062"
+  ],
   "counts_by_status": {
-    "open": 12,
+    "open": 32,
     "needs_new_verifier": 27,
-    "research_draft": 61
+    "research_draft": 41
   },
   "counts_by_priority": {
     "A": 68,
@@ -40,8 +98,10 @@
     "CertifiedPolyApprox": 15,
     "CommunicationSchedule": 12,
     "ComparatorNetwork": 1,
-    "ExactTilingSchedule": 4,
-    "MemorySchedule": 36,
+    "DynamicMaskCover": 2,
+    "ExactTilingSchedule": 2,
+    "FusionRematDAG": 11,
+    "MemorySchedule": 25,
     "PermutationCache": 3,
     "QuantizedLinear": 8,
     "TropicalCircuit": 2
@@ -63,6 +123,12 @@
         "ML034",
         "ML061",
         "ML062"
+      ],
+      "wave_b_open_ids": [
+        "ML004",
+        "ML010",
+        "ML015",
+        "ML042"
       ]
     },
     {
@@ -80,6 +146,20 @@
         "ML055",
         "ML061",
         "ML062"
+      ],
+      "wave_b_open_ids": [
+        "ML004",
+        "ML015",
+        "ML017",
+        "ML018",
+        "ML020",
+        "ML026",
+        "ML048",
+        "ML049",
+        "ML051",
+        "ML054",
+        "ML058",
+        "ML059"
       ]
     },
     {
@@ -94,6 +174,13 @@
         "ML006",
         "ML007",
         "ML034"
+      ],
+      "wave_b_open_ids": [
+        "ML010",
+        "ML019",
+        "ML027",
+        "ML028",
+        "ML041"
       ]
     },
     {
@@ -104,6 +191,16 @@
       "total_related_family_count": 27,
       "wave_a_open_ids": [
         "ML016"
+      ],
+      "wave_b_open_ids": [
+        "ML017",
+        "ML018",
+        "ML019",
+        "ML020",
+        "ML025",
+        "ML026",
+        "ML027",
+        "ML052"
       ]
     },
     {
@@ -119,6 +216,10 @@
         "ML034",
         "ML061",
         "ML062"
+      ],
+      "wave_b_open_ids": [
+        "ML041",
+        "ML042"
       ]
     },
     {
@@ -131,6 +232,19 @@
         "ML016",
         "ML047",
         "ML055"
+      ],
+      "wave_b_open_ids": [
+        "ML017",
+        "ML018",
+        "ML025",
+        "ML028",
+        "ML048",
+        "ML049",
+        "ML051",
+        "ML052",
+        "ML054",
+        "ML058",
+        "ML059"
       ]
     }
   ],
@@ -344,10 +458,10 @@
       "title": "Multi-output GEMM with shared intermediate computations",
       "founder_item_text": "Multi-output GEMM with shared intermediate computations.",
       "why_it_matters": "Several outputs computed from overlapping operands (for example QKV or gate/up projections) can share intermediate bilinear products; the existing BilinearTensor checker already verifies multi-output tensors exactly.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "BilinearTensor",
-      "needed_verifier_semantics": "Existing BilinearTensor checker suffices; needs frozen coupled multi-output tensors, strong baselines and an equivalence audit against ML014/H05.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "ML014",
         "H05",
@@ -613,10 +727,10 @@
       "title": "Unstructured sparse GEMV with shared intermediate sums",
       "founder_item_text": "Unstructured sparse GEMV with shared intermediate sums.",
       "why_it_matters": "Fixed unstructured sparse weight vectors repeat column pairs across rows; shared partial sums cut additions exactly as in ternary CSE, generalized to integer coefficients.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "QuantizedLinear",
-      "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for fixed integer sparse rows; needs frozen sparse matrices with documented provenance.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "ML005",
         "N03",
@@ -837,10 +951,10 @@
       "title": "Simultaneous input-gradient and weight-gradient computation",
       "founder_item_text": "Simultaneous input-gradient and weight-gradient computation.",
       "why_it_matters": "dX = dY W^T and dW = X^T dY share dY; computing both jointly exposes bilinear sharing that independent backward GEMMs miss.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "BilinearTensor",
-      "needed_verifier_semantics": "Existing BilinearTensor checker suffices (backward-only coupled tensor); must pass equivalence audit against ML014, which also includes the forward product.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "ML014",
         "C01"
@@ -930,10 +1044,10 @@
       "title": "Exact SDPA backward IO minimization",
       "founder_item_text": "Exact SDPA backward IO minimization.",
       "why_it_matters": "Attention backward dominates long-context training; tiled schedules decide what to reload versus recompute for dQ, dK and dV.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned tiled backward DAG; must stay distinct from A01 (fwd+bwd causal SDPA abstraction) and ML016.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A01",
         "A02",
@@ -976,10 +1090,10 @@
       "title": "Joint SDPA forward/backward recomputation optimization",
       "founder_item_text": "Joint SDPA forward/backward recomputation optimization.",
       "why_it_matters": "Choosing which forward statistics to save for backward couples both passes; joint optimization beats tuning each pass separately.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a joint fwd+bwd DAG; overlaps A01 and must pass the equivalence audit before activation.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A01",
         "ML016",
@@ -1020,10 +1134,10 @@
       "title": "GQA forward with shared KV computation",
       "founder_item_text": "GQA forward with shared KV computation.",
       "why_it_matters": "Grouped-query attention shares one KV head across several query heads; loading each KV tile once per group cuts HBM traffic.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned grouped DAG; A02 already covers GQA backward and must be compared.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A02",
         "ML016"
@@ -1062,10 +1176,10 @@
       "title": "GQA backward with shared gradient computation",
       "founder_item_text": "GQA backward with shared gradient computation.",
       "why_it_matters": "GQA backward must accumulate dK and dV across all query heads of a group; scheduling these shared reductions governs memory traffic.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race A02 (grouped-query attention backward) and must be differentiated or folded into an A02 successor.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A02"
       ],
@@ -1273,10 +1387,10 @@
       "title": "Block-sparse attention with arbitrary fixed masks",
       "founder_item_text": "Block-sparse attention with arbitrary fixed masks.",
       "why_it_matters": "Arbitrary fixed block masks generalize window and document masks; tile covers must be exact with zero leakage.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "ExactTilingSchedule",
-      "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed masks; overlaps open race A06 (attention with a fixed block mask).",
+      "verifier_family": "DynamicMaskCover",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A06",
         "A03",
@@ -1318,10 +1432,10 @@
       "title": "Variable-length and packed-document attention",
       "founder_item_text": "Variable-length and packed-document attention.",
       "why_it_matters": "Packing several documents per sequence removes padding but creates block-diagonal causal masks.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "ExactTilingSchedule",
-      "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed packed masks; overlaps open race A04 (packed document attention).",
+      "verifier_family": "DynamicMaskCover",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A04",
         "A06"
@@ -1360,10 +1474,10 @@
       "title": "Attention with shared prefixes",
       "founder_item_text": "Attention with shared prefixes.",
       "why_it_matters": "Many requests share system prompts; reading the shared prefix KV once per batch removes redundant traffic.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned prefix-tree DAG; overlaps T05 (shared KV prefix reuse).",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "T05",
         "A05"
@@ -1402,10 +1516,10 @@
       "title": "Paged KV-cache allocation and access scheduling",
       "founder_item_text": "Paged KV-cache allocation and access scheduling.",
       "why_it_matters": "Paged KV caches avoid fragmentation but introduce page-table indirection; ordering page accesses improves locality.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "PermutationCache",
-      "needed_verifier_semantics": "Existing PermutationCache checker suffices for frozen page-access traces; overlaps A05 (decode with a paged KV cache).",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A05",
         "T05"
@@ -1971,10 +2085,10 @@
       "title": "Quantized GEMV with outlier decomposition",
       "founder_item_text": "Quantized GEMV with outlier decomposition.",
       "why_it_matters": "Rare large-magnitude channels can be split into a sparse high-precision path plus a dense low-bit path, minimizing total exact work.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "QuantizedLinear",
-      "needed_verifier_semantics": "Existing QuantizedLinear checker verifies the integer part exactly; overlaps open race Q01 (outlier-split projection) and must be audited.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "Q01",
         "ML034"
@@ -2013,10 +2127,10 @@
       "title": "Hadamard and alternative orthogonal transform factorizations",
       "founder_item_text": "Hadamard and alternative orthogonal transform factorizations.",
       "why_it_matters": "Fast Walsh-Hadamard and related transforms suppress quantization outliers; minimal exact add/sub circuits speed quantized inference.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ArithmeticCircuit",
-      "needed_verifier_semantics": "Existing linear ArithmeticCircuit/QuantizedLinear checkers verify exact integer transforms; needs frozen non-power-of-two sizes and baselines.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "I05",
         "S02",
@@ -2273,10 +2387,10 @@
       "title": "Vocabulary-parallel cross-entropy",
       "founder_item_text": "Vocabulary-parallel cross-entropy.",
       "why_it_matters": "Sharding the vocabulary across ranks requires exact exchange of max and sum statistics and target logits without gathering full logits.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "CommunicationSchedule",
-      "needed_verifier_semantics": "Existing CommunicationSchedule checker covers the collective; overlaps open race P06 (vocabulary-parallel loss).",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P06",
         "F03",
@@ -2317,10 +2431,10 @@
       "title": "Fused SwiGLU forward and backward",
       "founder_item_text": "Fused SwiGLU forward and backward.",
       "why_it_matters": "Gated MLPs expand hidden states; fusing gate/up projections and recomputing activations in backward halves memory traffic.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F02 (SwiGLU projection).",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "F02",
         "B04"
@@ -2401,10 +2515,10 @@
       "title": "Residual plus RMSNorm forward and backward",
       "founder_item_text": "Residual plus RMSNorm forward and backward.",
       "why_it_matters": "Fusing residual addition with RMSNorm removes an HBM round trip at every block entry.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F01 (residual plus RMSNorm).",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "F01",
         "F05"
@@ -2443,10 +2557,10 @@
       "title": "QKV projection, rotary embeddings and attention fusion",
       "founder_item_text": "QKV projection, rotary embeddings and attention fusion.",
       "why_it_matters": "Applying rotary embeddings inside the QKV projection and feeding attention directly avoids separate memory-bound kernels.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned fused DAG; overlaps F04 (rotary embeddings with QKV packing).",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "F04",
         "A01",
@@ -2528,10 +2642,10 @@
       "title": "Full MLP forward/backward fusion",
       "founder_item_text": "Full MLP forward/backward fusion.",
       "why_it_matters": "Treating the entire MLP (norm, up/gate, activation, down, residual) and its backward as one graph exposes cross-operator reuse.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must stay distinct from ML055 (whole block) and F02.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "F02",
         "F01",
@@ -2703,10 +2817,10 @@
       "title": "Activation checkpointing and rematerialization",
       "founder_item_text": "Activation checkpointing and rematerialization.",
       "why_it_matters": "Optimal checkpoint placement under heterogeneous op costs beats uniform per-layer checkpointing.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps P08 (pipeline activation rematerialization) and R06.",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P08",
         "R06"
@@ -2747,10 +2861,10 @@
       "title": "AdamW state update and data movement",
       "founder_item_text": "AdamW state update and data movement.",
       "why_it_matters": "Optimizer steps are bandwidth bound; fusing state reads and writes across tensors cuts step time.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F06 (AdamW update).",
+      "verifier_family": "FusionRematDAG",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "F06",
         "E01",

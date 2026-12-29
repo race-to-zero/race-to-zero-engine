@@ -45,7 +45,7 @@ READINESS_MATRIX_PATH = REPO_ROOT / "challenges" / "readiness_matrix.json"
 ROADMAP_PATH = REPO_ROOT / "challenges" / "ml_frontier" / "roadmap.json"
 
 FOUNDER_UID = 39216971
-ACTIVATED_UTC = "2026-12-29T19:30:00Z"
+ACTIVATED_UTC = "2026-12-29T22:15:00Z"
 SOURCE = "ml_frontier"
 STANDARD_AXIOMS = ["Classical.choice", "Quot.sound", "propext"]
 
@@ -64,9 +64,9 @@ def _write_json(path: Path, doc: Any) -> None:
 
 def load_wave_a_ids() -> list[str]:
     roadmap = _load_json(ROADMAP_PATH)
-    ids = [str(x) for x in roadmap["wave_a_open_ids"]]
+    ids = [str(x) for x in (roadmap.get("ml_frontier_open_ids") or roadmap["wave_a_open_ids"])]
     if len(ids) != len(set(ids)):
-        raise RuntimeError("Duplicate Wave A IDs in roadmap.")
+        raise RuntimeError("Duplicate ML Frontier open IDs in roadmap.")
     return sorted(ids)
 
 
@@ -284,8 +284,8 @@ def activate(*, write: bool) -> dict[str, Any]:
             "founder_github_user_id": FOUNDER_UID,
             "founder_activated_utc": ACTIVATED_UTC,
             "notes": (
-                f"Clean-room Apache-2.0 ML Frontier Wave A v1 specification verified in {e['lean_module']} "
-                f"({e['lean_theorem']}); zero upstream code or data imported; zero gm reciprocity hold."
+                f"Clean-room Apache-2.0 ML Frontier Wave {(e.get('ml_frontier') or {}).get('wave', 'A')} v1 specification "
+                f"verified in {e['lean_module']} ({e['lean_theorem']}); zero upstream code or data imported; zero gm reciprocity hold."
             ),
         }
     prov["clean_room_self_contained_specs"] = [existing_cr[k] for k in sorted(existing_cr)]

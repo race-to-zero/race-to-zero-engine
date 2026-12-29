@@ -60,6 +60,12 @@ from .memory_schedule import (
     MemoryScheduleChecker,
     simulate_mem_schedule,
 )
+from .fusion_remat_dag import (
+    FusionNodeSpec,
+    FusionRematDAGCase,
+    FusionRematDAGChecker,
+    simulate_fusion_remat_dag,
+)
 from .permutation_cache import (
     PermutationCacheCase,
     PermutationCacheChecker,
@@ -91,6 +97,7 @@ ALL_CHECKER_FAMILIES: dict[str, type] = {
     "BitwiseCircuitChecker": BitwiseCircuitChecker,
     "TropicalCircuitChecker": TropicalCircuitChecker,
     "MemoryScheduleChecker": MemoryScheduleChecker,
+    "FusionRematDAGChecker": FusionRematDAGChecker,
     "BilinearTensorChecker": BilinearTensorChecker,
     "CertifiedPolyApproxChecker": CertifiedPolyApproxChecker,
     "QuantizedLinearChecker": QuantizedLinearChecker,
@@ -144,6 +151,10 @@ __all__ = [
     "MemoryScheduleCase",
     "MemoryScheduleChecker",
     "simulate_mem_schedule",
+    "FusionNodeSpec",
+    "FusionRematDAGCase",
+    "FusionRematDAGChecker",
+    "simulate_fusion_remat_dag",
     "BilinTensorEntry",
     "BilinTerm",
     "BilinearTensorCase",

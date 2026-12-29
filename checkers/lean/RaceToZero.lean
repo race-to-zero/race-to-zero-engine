@@ -17,6 +17,7 @@ import RaceToZero.Families.BitwiseCodec
 import RaceToZero.Families.BitwiseCircuit
 import RaceToZero.Families.TropicalCircuit
 import RaceToZero.Families.MemorySchedule
+import RaceToZero.Families.FusionRematDAG
 import RaceToZero.Families.CommunicationSchedule
 import RaceToZero.Families.BilinearTensor
 import RaceToZero.Families.CertifiedPolyApprox

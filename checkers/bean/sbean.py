@@ -109,6 +109,9 @@ MAX_ALG_TROPDAG_CONST_ABS = 10_000
 MAX_ALG_MEMSCHED_CAPACITY = 64
 MAX_ALG_MEMSCHED_INSTRS = 512
 MAX_ALG_MEMSCHED_ID = 255
+MAX_ALG_FUSION_CAPACITY = 256
+MAX_ALG_FUSION_INSTRS = 512
+MAX_ALG_FUSION_ID = 255
 MAX_ALG_COMMSCHED_RANKS = 16
 MAX_ALG_COMMSCHED_CHUNKS = 32
 MAX_ALG_COMMSCHED_ROUNDS = 64
@@ -939,6 +942,16 @@ class AlgMemSchedDecl:
 
 
 @dataclass(frozen=True)
+class AlgFusionRematDAGDecl:
+    name: str
+    capacity: int
+    allow_recompute: bool
+    instrs: tuple[AlgMemSchedInstr, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
 class AlgCommOp:
     kind: str  # "send" | "reduce"
     src: int
@@ -1058,6 +1071,7 @@ AlgDecl = (
     | AlgBitDagDecl
     | AlgTropDagDecl
     | AlgMemSchedDecl
+    | AlgFusionRematDAGDecl
     | AlgCommSchedDecl
     | AlgBilinTensorDecl
     | AlgPolyApproxDecl
@@ -4209,6 +4223,69 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(mdecl)
             ast_nodes += 1 + len(instrs)
 
+        elif kw == "fusion_remat_dag":
+            cur.advance()
+            ntok = cur.expect_ident("fusion_remat_dag name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("capacity")
+            cur.expect_punct(":")
+            cap, cap_tok = cur.expect_nat("fusion_remat_dag capacity", max_val=MAX_ALG_FUSION_CAPACITY)
+            if cap < 1:
+                raise SBeanError("fusion_remat_dag capacity must be >= 1", line=cap_tok.line, col=cap_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("allow_recompute")
+            cur.expect_punct(":")
+            ar_tok = cur.expect_ident("fusion_remat_dag allow_recompute")
+            if ar_tok.text == "true":
+                allow_recompute = True
+            elif ar_tok.text == "false":
+                allow_recompute = False
+            else:
+                raise SBeanError(
+                    f"fusion_remat_dag allow_recompute must be 'true' or 'false', got {ar_tok.text!r}",
+                    line=ar_tok.line,
+                    col=ar_tok.col,
+                )
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            instrs = []
+            while cur.peek().text != "}":
+                it = cur.peek()
+                if it.kind == "EOF":
+                    raise SBeanError(f"Unterminated fusion_remat_dag {ntok.text}", line=it.line, col=it.col)
+                op_tok = cur.expect_ident("fusion_remat_dag instruction")
+                if op_tok.text not in ALLOWED_MEMSCHED_OPS:
+                    raise SBeanError(
+                        f"Unsupported fusion_remat_dag instruction {op_tok.text!r}; allowed: {sorted(ALLOWED_MEMSCHED_OPS)}",
+                        line=op_tok.line,
+                        col=op_tok.col,
+                    )
+                cur.expect_punct("(")
+                item_id, _ = cur.expect_nat(f"fusion_remat_dag {op_tok.text} id", max_val=MAX_ALG_FUSION_ID)
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                instrs.append(AlgMemSchedInstr(op_tok.text, item_id, it.line, it.col))
+                if len(instrs) > MAX_ALG_FUSION_INSTRS:
+                    raise SBeanError(
+                        f"fusion_remat_dag {ntok.text} instruction count exceeds limit {MAX_ALG_FUSION_INSTRS}",
+                        line=it.line,
+                        col=it.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            if not instrs:
+                raise SBeanError(
+                    f"fusion_remat_dag {ntok.text} must contain at least 1 instruction",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            fdecl = AlgFusionRematDAGDecl(ntok.text, cap, allow_recompute, tuple(instrs), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(fdecl)
+            ast_nodes += 1 + len(instrs)
+
         elif kw == "commsched":
             cur.advance()
             ntok = cur.expect_ident("commsched name")
@@ -5010,6 +5087,14 @@ def _format_alg_module(mod: AlgModule) -> str:
             for instr in d.instrs:
                 lines.append(f"    {instr.op}({instr.item_id});")
             lines.append("  }")
+        elif isinstance(d, AlgFusionRematDAGDecl):
+            ar_s = "true" if d.allow_recompute else "false"
+            lines.append(
+                f"  fusion_remat_dag {d.name}(capacity: {d.capacity}, allow_recompute: {ar_s}) {{"
+            )
+            for instr in d.instrs:
+                lines.append(f"    {instr.op}({instr.item_id});")
+            lines.append("  }")
         elif isinstance(d, AlgCommSchedDecl):
             lines.append(f"  commsched {d.name}(ranks: {d.ranks}, chunks: {d.chunks}) {{")
             for rnd in d.rounds:
@@ -5452,6 +5537,14 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
             "allow_recompute": decl.allow_recompute,
             "instrs": [[instr.op, instr.item_id] for instr in decl.instrs],
         }
+    if isinstance(decl, AlgFusionRematDAGDecl):
+        return {
+            "decl": "fusion_remat_dag",
+            "name": decl.name,
+            "capacity": decl.capacity,
+            "allow_recompute": decl.allow_recompute,
+            "instrs": [[instr.op, instr.item_id] for instr in decl.instrs],
+        }
     if isinstance(decl, AlgCommSchedDecl):
         return {
             "decl": "commsched",
@@ -5755,6 +5848,18 @@ def _lower_open_race_alg(
         m_ir.pop("decl", None)
         m_ir.pop("name", None)
         plan = {"case_id": case_id, **m_ir}
+    elif alg_block == "fusion_remat_dag":
+        fblocks = [d for d in mod.decls if isinstance(d, AlgFusionRematDAGDecl)]
+        if len(fblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 fusion_remat_dag declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        f_ir = lower_alg_decl_to_ir(fblocks[0])
+        f_ir.pop("decl", None)
+        f_ir.pop("name", None)
+        plan = {"case_id": case_id, **f_ir}
     elif alg_block == "commsched":
         cblocks = [d for d in mod.decls if isinstance(d, AlgCommSchedDecl)]
         if len(cblocks) != 1 or len(mod.decls) != 1:
@@ -6304,7 +6409,7 @@ def analyze_sbean_resources(
             elif isinstance(d, AlgTropDagDecl):
                 dag_nodes += len(d.ops)
                 extra_items += len(d.out_refs)
-            elif isinstance(d, AlgMemSchedDecl):
+            elif isinstance(d, (AlgMemSchedDecl, AlgFusionRematDAGDecl)):
                 extra_items += len(d.instrs)
             elif isinstance(d, AlgCommSchedDecl):
                 extra_items += sum(len(r.ops) for r in d.rounds)

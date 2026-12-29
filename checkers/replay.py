@@ -3369,6 +3369,104 @@ def _build_open_race_snippet(
         ])
         return ok, cost, (None if ok else (res.error or "Rejected by MemorySchedule checker.")), snippet, ["replay_check", thm], thm
 
+    if family == "FusionRematDAG" and alg_block == "fusion_remat_dag":
+        from checkers.families.fusion_remat_dag import (
+            FusionNodeSpec,
+            FusionRematDAGCase,
+            FusionRematDAGChecker,
+        )
+
+        num_nodes = _require_strict_int(spec["num_nodes"], 1, 256, "spec.num_nodes")
+        capacity = _require_strict_int(spec["capacity"], 1, 256, "spec.capacity")
+        allow_recompute = spec["allow_recompute"]
+        if type(allow_recompute) is not bool:
+            raise ValidationError("spec.allow_recompute must be a boolean.")
+        max_instrs = _require_strict_int(spec["max_instrs"], 1, 512, "spec.max_instrs")
+        load_unit_cost = _require_strict_int(spec["load_unit_cost"], 0, 10**6, "spec.load_unit_cost")
+        store_unit_cost = _require_strict_int(spec["store_unit_cost"], 0, 10**6, "spec.store_unit_cost")
+        raw_nodes = spec["nodes"]
+        if not isinstance(raw_nodes, list) or len(raw_nodes) != num_nodes:
+            raise ValidationError("spec.nodes length must equal spec.num_nodes.")
+        parsed_nodes_fr: list[FusionNodeSpec] = []
+        lean_nodes_fr: list[str] = []
+        for idx, rn in enumerate(raw_nodes):
+            if not isinstance(rn, dict):
+                raise ValidationError(f"spec.nodes[{idx}] must be an object.")
+            nid = _require_strict_int(rn["id"], 0, 255, f"spec.nodes[{idx}].id")
+            if nid != idx:
+                raise ValidationError(f"spec.nodes[{idx}].id ({nid}) != {idx}.")
+            nsize = _require_strict_int(rn["size"], 1, 64, f"spec.nodes[{idx}].size")
+            nrec = _require_strict_int(rn["recompute_cost"], 0, 10**6, f"spec.nodes[{idx}].recompute_cost")
+            deps_list_fr: list[int] = []
+            for d in rn["deps"]:
+                dv = _require_strict_int(d, 0, 255, f"spec.nodes[{idx}].deps")
+                if dv >= idx:
+                    raise ValidationError(f"spec.nodes[{idx}].deps entry {dv} must be < {idx}.")
+                deps_list_fr.append(dv)
+            deps_fr = tuple(deps_list_fr)
+            is_in = rn["is_input"]
+            is_out = rn["is_output"]
+            if type(is_in) is not bool or type(is_out) is not bool:
+                raise ValidationError(f"spec.nodes[{idx}] is_input/is_output must be booleans.")
+            parsed_nodes_fr.append(FusionNodeSpec(nid, deps_fr, nsize, nrec, is_in, is_out))
+            lean_nodes_fr.append(
+                f"{{ id := {nid}, deps := {_fmt_nat_list(list(deps_fr))}, "
+                f"size := {nsize}, recomputeCost := {nrec}, "
+                f"isInput := {'true' if is_in else 'false'}, isOutput := {'true' if is_out else 'false'} }}"
+            )
+        if "capacity" in plan and plan["capacity"] != capacity:
+            raise ValidationError(f"fusion_remat_dag capacity={plan['capacity']} != spec capacity={capacity}.")
+        if "allow_recompute" in plan and plan["allow_recompute"] != allow_recompute:
+            raise ValidationError(
+                f"fusion_remat_dag allow_recompute={plan['allow_recompute']!r} != spec allow_recompute={allow_recompute!r}."
+            )
+
+        fcase = FusionRematDAGCase(
+            race_id=rid,
+            case_id=case_id,
+            num_nodes=num_nodes,
+            capacity=capacity,
+            allow_recompute=allow_recompute,
+            max_instrs=max_instrs,
+            load_unit_cost=load_unit_cost,
+            store_unit_cost=store_unit_cost,
+            nodes=tuple(parsed_nodes_fr),
+        )
+        res = FusionRematDAGChecker().verify_case(
+            fcase,
+            {"capacity": capacity, "allow_recompute": allow_recompute, "instrs": plan["instrs"]},
+        )
+        ok = res.valid
+        cost = res.cost if res.cost is not None else 0
+        lean_instrs_fr: list[str] = []
+        for idx, instr in enumerate(plan["instrs"]):
+            if not isinstance(instr, list) or len(instr) != 2:
+                raise ValidationError(f"fusion_remat_dag instrs[{idx}] malformed.")
+            iop = instr[0]
+            if iop not in ("load", "compute", "store", "evict"):
+                raise ValidationError(f"Unsupported fusion_remat_dag instruction {iop!r}.")
+            iid = _require_strict_int(instr[1], 0, 255, f"instrs[{idx}][1]")
+            lean_instrs_fr.append(f"FusionInstr.{iop} {iid}")
+        thm = "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.FusionRematDAG",
+            "open RaceToZero.Families.FusionRematDAG",
+            "def replaySpec : FusionDAGSpec :=",
+            f"  {{ numNodes := {num_nodes}, capacity := {capacity}, "
+            f"allowRecompute := {'true' if allow_recompute else 'false'}, "
+            f"maxInstrs := {max_instrs}, loadUnitCost := {load_unit_cost}, storeUnitCost := {store_unit_cost}, "
+            f"nodes := [{', '.join(lean_nodes_fr)}] }}",
+            f"def replayInstrs : List FusionInstr := [{', '.join(lean_instrs_fr)}]",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 8192 in",
+            f"theorem replay_check : checkFusionRematDAG replaySpec replayInstrs {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (res.error or "Rejected by FusionRematDAG checker.")), snippet, ["replay_check", thm], thm
+
     if family == "CommunicationSchedule" and alg_block == "commsched":
         num_ranks = _require_strict_int(spec["num_ranks"], 2, 16, "spec.num_ranks")
         num_chunks = _require_strict_int(spec["num_chunks"], 1, 32, "spec.num_chunks")

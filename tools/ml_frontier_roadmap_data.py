@@ -32,6 +32,37 @@ WAVE_A_OPEN_IDS: tuple[str, ...] = (
     "ML062",
 )
 
+WAVE_B_OPEN_IDS: tuple[str, ...] = (
+    "ML004",
+    "ML010",
+    "ML015",
+    "ML017",
+    "ML018",
+    "ML019",
+    "ML020",
+    "ML025",
+    "ML026",
+    "ML027",
+    "ML028",
+    "ML041",
+    "ML042",
+    "ML048",
+    "ML049",
+    "ML051",
+    "ML052",
+    "ML054",
+    "ML058",
+    "ML059",
+)
+
+ALL_ML_FRONTIER_OPEN_IDS: tuple[str, ...] = tuple(sorted(WAVE_A_OPEN_IDS + WAVE_B_OPEN_IDS))
+
+_WAVE_B_FUSION_IDS: frozenset[str] = frozenset({
+    "ML017", "ML018", "ML019", "ML020", "ML027",
+    "ML049", "ML051", "ML052", "ML054", "ML058", "ML059",
+})
+_WAVE_B_DMC_IDS: frozenset[str] = frozenset({"ML025", "ML026"})
+
 IMPACT_AREAS: tuple[dict[str, str], ...] = (
     {
         "key": "faster_matrix_multiplication",
@@ -628,7 +659,22 @@ _WAVE_A_ENTRIES: list[dict[str, Any]] = [
 
 def build_ml_frontier_families() -> list[dict[str, Any]]:
     """Return all 100 ML Frontier family definitions (ML001-ML100), founder-aligned."""
-    merged = [dict(e) for e in _WAVE_A_ENTRIES] + founder_aligned_rows()
+    wave_b_set = set(WAVE_B_OPEN_IDS)
+    founder_rows = []
+    for raw in founder_aligned_rows():
+        e = dict(raw)
+        mid = e["ml_id"]
+        if mid in wave_b_set:
+            e["status"] = "open"
+            e["wave"] = "B"
+            e["existing_verifier_sufficient"] = True
+            e["needed_verifier_semantics"] = None
+            if mid in _WAVE_B_FUSION_IDS:
+                e["verifier_family"] = "FusionRematDAG"
+            elif mid in _WAVE_B_DMC_IDS:
+                e["verifier_family"] = "DynamicMaskCover"
+        founder_rows.append(e)
+    merged = [dict(e) for e in _WAVE_A_ENTRIES] + founder_rows
     merged.sort(key=lambda e: int(e["number"]))
     return merged
 
@@ -641,7 +687,11 @@ def build_roadmap_document() -> dict[str, Any]:
     assert ids == [f"ML{i:03d}" for i in range(1, 101)], "ML001-ML100 sequence mismatch"
 
     open_ids = [e["ml_id"] for e in families if e["status"] == "open"]
-    assert tuple(open_ids) == WAVE_A_OPEN_IDS, f"Open IDs mismatch: {open_ids}"
+    assert tuple(open_ids) == ALL_ML_FRONTIER_OPEN_IDS, f"Open IDs mismatch: {open_ids}"
+    wave_a_ids = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "A"]
+    wave_b_ids = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "B"]
+    assert tuple(wave_a_ids) == WAVE_A_OPEN_IDS
+    assert tuple(wave_b_ids) == WAVE_B_OPEN_IDS
 
     counts_by_status: dict[str, int] = {"open": 0, "needs_new_verifier": 0, "research_draft": 0}
     counts_by_priority: dict[str, int] = {"A": 0, "B": 0}
@@ -659,12 +709,14 @@ def build_roadmap_document() -> dict[str, Any]:
         k = area["key"]
         primary_fams = [e["ml_id"] for e in families if e["impact_area"] == k]
         all_fams = [e["ml_id"] for e in families if e["impact_area"] == k or k in e["secondary_impact_areas"]]
-        wave_a_fams = [e["ml_id"] for e in families if e["status"] == "open" and (e["impact_area"] == k or k in e["secondary_impact_areas"])]
+        wave_a_fams = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "A" and (e["impact_area"] == k or k in e["secondary_impact_areas"])]
+        wave_b_fams = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "B" and (e["impact_area"] == k or k in e["secondary_impact_areas"])]
         impact_summary.append({
             **area,
             "primary_family_count": len(primary_fams),
             "total_related_family_count": len(all_fams),
             "wave_a_open_ids": wave_a_fams,
+            "wave_b_open_ids": wave_b_fams,
         })
 
     return {
@@ -673,12 +725,16 @@ def build_roadmap_document() -> dict[str, Any]:
         "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
         "invariant_note": (
             "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry "
-            "(challenges/registry/problems.json). Only the 12 Wave A races are open for competitive intake; "
+            "(challenges/registry/problems.json). 32 families (12 Wave A + 20 Wave B) are open for competitive intake; "
             "needs_new_verifier and research_draft entries never inflate open race counts."
         ),
         "total_families": len(families),
-        "wave_a_open_count": len(open_ids),
-        "wave_a_open_ids": open_ids,
+        "wave_a_open_count": len(wave_a_ids),
+        "wave_a_open_ids": wave_a_ids,
+        "wave_b_open_count": len(wave_b_ids),
+        "wave_b_open_ids": wave_b_ids,
+        "ml_frontier_open_count": len(open_ids),
+        "ml_frontier_open_ids": open_ids,
         "counts_by_status": counts_by_status,
         "counts_by_priority": counts_by_priority,
         "counts_by_wave": counts_by_wave,

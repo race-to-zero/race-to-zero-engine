@@ -872,22 +872,22 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         optimal_primary_count = sum(
             1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
         )
-        self.assertEqual(len(open_all_ids), 155)
+        self.assertEqual(len(open_all_ids), 175)
         self.assertEqual(len(open_primary_ids), 135)
         self.assertEqual(active_primary_count, 135)
         self.assertEqual(optimal_primary_count, 0)
         self.assertEqual(prod["counts"], {
-            "open_races": 155,
+            "open_races": 175,
             "primary_families_total": 144,
             "primary_open_families": 135,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
             "classical_open_families": 8,
             "classical_draft_proposals": 34,
-            "ml_frontier_open_count": 12,
+            "ml_frontier_open_count": 32,
             "ml_frontier_total_families": 100,
-            "open_competitive_cases": 463,
-            "assignable_cases": 460,
+            "open_competitive_cases": 523,
+            "assignable_cases": 520,
             "formally_optimal_cases": 2,
             "solved_challenges": 8,
             "verifier_limited_cases": 1,
@@ -985,7 +985,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 460)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 520)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])

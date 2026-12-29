@@ -45,12 +45,12 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(self.on_disk, self.report)
         self.assertEqual(self.report["schema_version"], "rtz-headroom-report-v1")
         self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
-        self.assertEqual(self.report["total_races"], 155)
-        self.assertEqual(self.report["total_cases"], 465)
-        self.assertEqual(self.report["active_open_races"], 155)
+        self.assertEqual(self.report["total_races"], 175)
+        self.assertEqual(self.report["total_cases"], 525)
+        self.assertEqual(self.report["active_open_races"], 175)
         self.assertEqual(self.report["solved_optimal_races"], 0)
         self.assertEqual(self.report["formally_optimal_cases"], 2)
-        self.assertEqual(self.report["assignable_cases"], 460)
+        self.assertEqual(self.report["assignable_cases"], 520)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
@@ -58,10 +58,10 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(counts["PROVEN_OPTIMAL"], 2)
         self.assertEqual(counts["VERIFIER_LIMITED"], 1)
         self.assertEqual(counts["POTENTIALLY_VERIFIER_LIMITED"], 1)
-        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 461)
+        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 521)
         self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 400)
-        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 461)
-        self.assertEqual(sum(counts.values()), 465)
+        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 521)
+        self.assertEqual(sum(counts.values()), 525)
 
         # Active open_races has all 8 v1 optimal families superseded by v2; verify archived v1 files remain optimal on disk.
         by_rid = self.report["by_race_id"]
@@ -127,8 +127,8 @@ class TestChallengeLinter(unittest.TestCase):
             summary["ok"],
             f"Linter failures: {[r for r in summary['results'] if not r['ok']]}",
         )
-        self.assertEqual(summary["audited_races"], 155)
-        self.assertEqual(summary["passed_races"], 155)
+        self.assertEqual(summary["audited_races"], 175)
+        self.assertEqual(summary["passed_races"], 175)
         for res in summary["results"]:
             self.assertEqual(res["total_checks"], 14)
             self.assertEqual(res["passed_checks"], 14, res["race_id"])

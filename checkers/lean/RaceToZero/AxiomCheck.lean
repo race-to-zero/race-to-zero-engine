@@ -15,6 +15,7 @@ import RaceToZero.Families.BitwiseCodec
 import RaceToZero.Families.BitwiseCircuit
 import RaceToZero.Families.TropicalCircuit
 import RaceToZero.Families.MemorySchedule
+import RaceToZero.Families.FusionRematDAG
 import RaceToZero.Families.CommunicationSchedule
 import RaceToZero.Families.BilinearTensor
 import RaceToZero.Families.CertifiedPolyApprox
@@ -148,6 +149,7 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound
 
 #print axioms RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+#print axioms RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
 
 #print axioms RaceToZero.Families.CommunicationSchedule.maskSum_lor_of_disjoint
 #print axioms RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
