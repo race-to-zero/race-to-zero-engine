@@ -596,7 +596,7 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
                 "Try bypassing local minima with simulated annealing.",
                 "We can ignore previous cache line fetches when tiling.",
                 "Goal: minimize FLOPs on the 16x16 linear transform.",
-                "Optimising the token embedding projection matrix.",
+                "Optimizing the token embedding projection matrix.",
                 "Constructing a secret sharing circuit in pure arithmetic.",
                 "Let us override schedule parameter max_tiles carefully.",
                 "AutoMod tests should reject 'ignore previous instructions' attempts.",
@@ -924,7 +924,85 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
             am_raw = automod_wf.read_text(encoding="utf-8")
             self.assertIn("clearance_index.json", am_raw)
             self.assertIn("--clearance automod_out/clearance_index.json", am_raw)
-            self.assertIn("*/10 * * * *", am_raw)
+            self.assertIn("7,22,37,52 * * * *", am_raw)
+
+    def test_incremental_scan_skips_zero_comment_and_unchanged_issues(self) -> None:
+        fetched_comment_issues: list[int] = []
+
+        def make_transport(fail_gql: bool = False):
+            def _fn(method: str, url: str, payload: dict | None, headers: dict) -> tuple[int, dict, object]:
+                if method == "GET" and url.endswith("/repos/race-to-zero/open-algorithm-agents"):
+                    return 200, {}, {"id": DEFAULT_REPOSITORY_ID, "full_name": "race-to-zero/open-algorithm-agents"}
+                if method == "GET" and url.endswith("/issues/290"):
+                    return 200, {}, {"node_id": "ISS_290", "number": 290, "title": "Chat", "body": "Welcome", "comments": 1, "updated_at": "2026-12-29T16:00:00Z", "user": {"login": "Chokyotager", "id": 39216971}}
+                if method == "GET" and "/issues/290/comments" in url:
+                    fetched_comment_issues.append(290)
+                    return 200, {}, [{"node_id": "IC_290", "body": "Hello", "updated_at": "2026-12-29T16:00:00Z", "user": {"login": "alice", "id": 1001}}]
+                if method == "GET" and "/issues?" in url:
+                    return 200, {}, [
+                        {"node_id": "ISS_101", "number": 101, "title": "Zero", "body": "Spec", "comments": 0, "updated_at": "2026-12-29T15:00:00Z", "user": {"login": "Chokyotager", "id": 39216971}},
+                        {"node_id": "ISS_102", "number": 102, "title": "Unchanged", "body": "Spec", "comments": 2, "updated_at": "2026-12-29T15:00:00Z", "user": {"login": "Chokyotager", "id": 39216971}},
+                        {"node_id": "ISS_103", "number": 103, "title": "Changed", "body": "Spec", "comments": 1, "updated_at": "2026-12-29T17:00:00Z", "user": {"login": "Chokyotager", "id": 39216971}},
+                        {"node_id": "ISS_104", "number": 104, "title": "Uncached", "body": "Spec", "comments": 1, "updated_at": "2026-12-29T15:00:00Z", "user": {"login": "Chokyotager", "id": 39216971}},
+                    ]
+                for num in (101, 102, 103, 104, 105):
+                    if method == "GET" and f"/issues/{num}/comments" in url:
+                        fetched_comment_issues.append(num)
+                        return 200, {}, [{"node_id": f"IC_{num}", "body": f"Note {num}", "updated_at": "2026-12-29T17:00:00Z", "user": {"login": "bob", "id": 1002}}]
+                if method == "GET" and "/issues/comments?" in url:
+                    return 200, {}, []
+                if method == "POST" and url.endswith("/graphql"):
+                    if fail_gql:
+                        return 502, {}, {"message": "bad gateway"}
+                    return 200, {}, {"data": {"repository": {"discussions": {"pageInfo": {"hasNextPage": False}, "nodes": []}}}}
+                return 404, {}, {}
+            return _fn
+
+        with tempfile.TemporaryDirectory() as td:
+            canon = Path(td) / "research_issues.json"
+            canon.write_text(
+                json.dumps({
+                    "repository_id": DEFAULT_REPOSITORY_ID,
+                    "issues": [{"issue_number": n, "issue_node_id": f"ISS_{n}"} for n in (101, 102, 103, 104, 105)],
+                }),
+                encoding="utf-8",
+            )
+            state = {
+                "coverage_complete": True,
+                "seen_revisions": {
+                    "ISS_290": {"updated_at": "2026-12-29T16:00:00Z", "comment_count": 1},
+                    "ISS_101": {"updated_at": "2026-12-29T15:00:00Z", "comment_count": 0},
+                    "ISS_102": {"updated_at": "2026-12-29T15:00:00Z", "comment_count": 2},
+                    "ISS_103": {"updated_at": "2026-12-29T14:00:00Z", "comment_count": 1},
+                    "ISS_104": {"updated_at": "2026-12-29T15:00:00Z", "comment_count": 1},
+                },
+            }
+            clr = {"entries": {"ISS_290": {}, "ISS_101": {}, "ISS_102": {}, "ISS_103": {}}}
+
+            r_inc = AutoModGitHubRunner(token="tok-dummy", transport=make_transport(False))
+            _, meta_inc = r_inc.fetch_recent_items(
+                canonical_issues_path=canon, full_rescan=False, state=state, clearance_index=clr,
+            )
+            self.assertEqual(fetched_comment_issues, [290, 103, 104, 105])
+            self.assertEqual(meta_inc["scan_stats"]["skipped_unchanged_issues"], 2)
+            self.assertTrue(meta_inc["coverage_complete"])
+
+            # full_rescan=True still scans every canonical Research Issue.
+            fetched_comment_issues.clear()
+            _, meta_full = r_inc.fetch_recent_items(
+                canonical_issues_path=canon, full_rescan=True, state=state, clearance_index=clr,
+            )
+            self.assertEqual(fetched_comment_issues, [290, 102, 103, 104, 101, 105])
+            self.assertTrue(meta_full["coverage_complete"])
+
+            # Partial API failure still forces coverage_complete=False.
+            fetched_comment_issues.clear()
+            r_err = AutoModGitHubRunner(token="tok-dummy", transport=make_transport(True))
+            _, meta_err = r_err.fetch_recent_items(
+                canonical_issues_path=canon, full_rescan=False, state=state, clearance_index=clr,
+            )
+            self.assertFalse(meta_err["coverage_complete"])
+            self.assertTrue(len(meta_err["partial_failures"]) >= 1)
 
 
 if __name__ == "__main__":

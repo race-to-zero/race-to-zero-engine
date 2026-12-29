@@ -4,7 +4,7 @@
 """25-Step Continuous E2E Staging Acceptance Test + 13 Rejection & Recovery Tests.
 
 Runs ONE continuous evidence chain in an isolated temporary staging workspace
-using real competitive challenge artefacts (`challenges/N03/v2/` and
+using real competitive challenge artifacts (`challenges/N03/v2/` and
 `challenges/O02/v1/`), real bounded search + pinned CuBeans PT-EMC, real
 `submissions/scripts/screen_submission.py`, real Lean 4.14.0 verification,
 real asymmetric signed receipts (`transparency.signing`), real `PublishRole`
@@ -1577,7 +1577,7 @@ def run_13_rejection_and_recovery_tests() -> dict[str, Any]:
             "dup_json_key_code": sc_dupkey.rejection_code,
         }
 
-        # 5. Unauthorised files (script/workflow/binary/symlink/path traversal)
+        # 5. Unauthorized files (script/workflow/binary/symlink/path traversal)
         hostile_vectors = [
             ("script_exec", PRFile("submissions/N03/v2/evil-001/exploit.py", b"print(1)\n", mode="100755")),
             ("workflow", PRFile(".github/workflows/pwn.yml", b"name: pwn\n")),

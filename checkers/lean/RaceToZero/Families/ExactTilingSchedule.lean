@@ -6,7 +6,7 @@
 
 **STRICT SCOPE WARNING:**
 This module proves discrete **tile-plan coverage, disjointness/multiplicity,
-and modelled work-slot / padded-MAC / intermediate-byte accounting** ONLY
+and modeled work-slot / padded-MAC / intermediate-byte accounting** ONLY
 (`A01`, `A02`, `M02`, `M04`, `K03`, `R01`).
 It **NEVER** proves floating-point rounding, BF16/FP16/FP32 error bounds,
 softmax/exp/log-sum-exp numerical stability, gradient numerical accuracy,

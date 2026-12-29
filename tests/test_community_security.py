@@ -47,7 +47,7 @@ class TestDiscussionsConfig(unittest.TestCase):
         self.assertFalse(cfg["allow_workflow_triggers"])
         self.assertFalse(cfg["allow_auto_llm_acceptance"])
 
-        # Enabling without founder authorisation metadata must fail closed.
+        # Enabling without founder authorization metadata must fail closed.
         bad_cfg = dict(cfg)
         bad_cfg.pop("founder_github_user_id", None)
         with self.assertRaises(discussions.DiscussionSecurityError):

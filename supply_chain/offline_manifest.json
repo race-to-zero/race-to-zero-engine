@@ -72,7 +72,7 @@
     },
     {
       "path": "checkers/lean/check_axioms.py",
-      "sha256": "dc8f68809f1db6999f0c9901002450874bf41ae5b7e90bfc986b38598e470dac",
+      "sha256": "52bd45d75542f59ffa9b5921017690e58796b1ee3f5fa48c5fc96a1a33b83b9f",
       "bytes": 10848,
       "role": "Independent Lean theorem & axiom checker",
       "required": true
@@ -86,7 +86,7 @@
     },
     {
       "path": "checkers/bean/sbean.py",
-      "sha256": "b4cf766073d3045fdfbe1539cf666d6abb2d2cc1be231d5807ac2ee78e098d0b",
+      "sha256": "be5eeb0c9c6ff54b102c06c0af30d8381ba6943d2da4b1ab48710889775d15e8",
       "bytes": 276638,
       "role": "Positive AST allowlist & resource analyzer for .sbean",
       "required": true
@@ -139,7 +139,7 @@
       "path": "public/fonts/OFL-SpaceGrotesk.txt",
       "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
       "bytes": 4495,
-      "role": "Space Grotesk SIL OFL 1.1 licence text",
+      "role": "Space Grotesk SIL OFL 1.1 license text",
       "required": true
     },
     {
@@ -160,7 +160,7 @@
       "path": "public/fonts/roboto/OFL.txt",
       "sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
       "bytes": 4394,
-      "role": "Roboto SIL OFL 1.1 licence text",
+      "role": "Roboto SIL OFL 1.1 license text",
       "required": true
     }
   ],
@@ -187,7 +187,7 @@
       "present": true,
       "sha256": "743a8dd823c4f8409efaa637525f3cf0c15230a4554cdb3ad70568db97dfe75c",
       "bytes": 5087,
-      "licence_scope": "Third-party notices and licence inventory"
+      "licence_scope": "Third-party notices and license inventory"
     },
     {
       "repo": "race-to-zero.github.io",

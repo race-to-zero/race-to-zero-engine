@@ -1494,7 +1494,7 @@ def _build_arith_family(rid: str) -> dict[str, Any]:
                     outs_r.append(b_ref.add(b_ref.mul(a, b), b_ref.mul(c, d)))
                     outs_r.append(b_ref.add(b_ref.mul(b, b), b_ref.mul(d, d)))
         elif rid == "K02":
-            # Nearest-neighbour classification: squared L2 distances from query (q0, q1, q2) to `m = reps+1` prototypes (p_{k,0}, p_{k,1}, p_{k,2})
+            # Nearest-neighbor classification: squared L2 distances from query (q0, q1, q2) to `m = reps+1` prototypes (p_{k,0}, p_{k,1}, p_{k,2})
             # Naive: ||q - p_k||^2 = (q0-p_k0)^2 + (q1-p_k1)^2 + (q2-p_k2)^2 = 3*m muls? Wait: expanding ||q||^2 + ||p_k||^2 - 2 q.p_k:
             # Better: 2 queries (q0, q1) x `reps` prototypes in 2D (p_{k,0}, p_{k,1}):
             # Naive computes (q_{i,0} - p_{k,0})^2 + (q_{i,1} - p_{k,1})^2 for every (i, k) pair = 4*reps muls!

@@ -130,7 +130,7 @@ class TestOptimiserInterfaceAndLibrary(unittest.TestCase):
                 self.assertIsNotNone(b1)
                 self.assertEqual(b1, b2)
 
-                # Space-aware optimisers must also run on permutation and discrete spaces.
+                # Space-aware optimizers must also run on permutation and discrete spaces.
                 if "permutation" in opt1.capabilities.supported_spaces:
                     op_p = get_optimiser(name, perm, seed=11)
                     for _ in range(16):

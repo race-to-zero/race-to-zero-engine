@@ -8,7 +8,7 @@ All Lean 4.14.0 proofs are replayed live — zero synthetic proof success.
 
 Primary clean non-`gm` challenge:
   - `N03` (`demo-spmv`): `21 -> 18 -> 15 -> 12` reads (42.8571% fewer reads).
-Isolated dev-only demonstration (NOT activated, licence-held):
+Isolated dev-only demonstration (NOT activated, license-held):
   - `M03` (`challenges/M03/v1/`): `80 -> 48` operations (40.0% fewer operations).
 
 Usage:
@@ -126,7 +126,7 @@ def _resolve_onboarding_files() -> dict[str, Any]:
     rows = tut["block_columns_by_row"]
     row_spec = " ".join(f"{i}={''.join(str(v) for v in row)}" for i, row in enumerate(rows))
     fallback_text = (
-        f"Reorder rows 0\u2013{len(rows) - 1} to minimise memory reads.\n"
+        f"Reorder rows 0\u2013{len(rows) - 1} to minimize memory reads.\n"
         f"{row_spec}\n"
         "Read each row left to right. Start empty and keep the 3 most recently used "
         "distinct digits across rows. Count a read when a digit is absent. "
@@ -321,7 +321,7 @@ def _build_rehearsal_site_snapshot(
     base["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     base["intake_status_message"] = (
         f"[TEMP CPU E2E REHEARSAL · {phase_label}] {n03_claim}; "
-        f"M03 dev-only (gm licence hold, not activated): {m03_claim}."
+        f"M03 dev-only (gm license hold, not activated): {m03_claim}."
     )
     base["entries"] = replay_res.entries
     base["contributors"] = replay_res.contributors
@@ -1148,7 +1148,7 @@ def main(argv: list[str] | None = None) -> int:
             f"gpu_modules={report['gpu_modules_loaded']})"
         )
         print(f"  N03: {report['steps']['8_work_reduction_claim']['n03_work_reduction']}")
-        print(f"  M03 (dev-only, licence hold): {report['steps']['8_work_reduction_claim']['m03_dev_only_work_reduction']}")
+        print(f"  M03 (dev-only, license hold): {report['steps']['8_work_reduction_claim']['m03_dev_only_work_reduction']}")
         print(f"  Signing mode: {report['steps']['10_revalidation_receipt_signing']['signing_mode']}")
         print(f"  Step 16: {report['steps']['16_cascading_withdrawal_revalidation']}")
     return 0 if report["passed"] else 1

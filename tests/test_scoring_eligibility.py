@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Exhaustive P0 reward-integrity & centralised AwardEligibilityPolicy tests."""
+"""Exhaustive P0 reward-integrity & centralized AwardEligibilityPolicy tests."""
 
 from __future__ import annotations
 

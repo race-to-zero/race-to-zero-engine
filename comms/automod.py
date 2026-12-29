@@ -1547,6 +1547,8 @@ class AutoModGitHubRunner:
         cursors: Mapping[str, Any] | None = None,
         canonical_issues_path: Path | None = None,
         full_rescan: bool = False,
+        state: Mapping[str, Any] | None = None,
+        clearance_index: Mapping[str, Any] | None = None,
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         """Read-only paginated fetch of Issues, #290, Research Issues & Discussions.
 
@@ -1572,6 +1574,7 @@ class AutoModGitHubRunner:
             "dedicated_issues": len(dedicated_nums),
             "dedicated_comments": 0,
             "open_issues": 0,
+            "skipped_unchanged_issues": 0,
             "per_issue_comment_targets": 0,
             "per_issue_comments": 0,
             "recent_comments_scanned": 0,
@@ -1579,6 +1582,17 @@ class AutoModGitHubRunner:
             "discussion_comments": 0,
             "discussion_replies": 0,
         }
+        seen_revs = (
+            state.get("seen_revisions")
+            if isinstance(state, Mapping) and isinstance(state.get("seen_revisions"), Mapping)
+            else {}
+        )
+        clr_entries = (
+            clearance_index.get("entries")
+            if isinstance(clearance_index, Mapping) and isinstance(clearance_index.get("entries"), Mapping)
+            else {}
+        )
+        prev_coverage_ok = not isinstance(state, Mapping) or (state.get("coverage_complete") is not False)
 
         def _upsert(item: dict[str, Any], *, dedicated: bool = False) -> None:
             nid = str(item.get("content_node_id") or "").strip()
@@ -1638,6 +1652,7 @@ class AutoModGitHubRunner:
         # 2. Paginated open non-PR issues.
         comment_targets: list[int] = []
         seen_targets: set[int] = set(dedicated_nums)
+        known_issue_comments: dict[int, int] = {}
         for page in range(1, max_pages + 1):
             resp = self._safe_http(
                 "GET",
@@ -1660,22 +1675,42 @@ class AutoModGitHubRunner:
                     continue
                 user = it.get("user") or {}
                 inum = it.get("number")
-                _upsert(
-                    {
-                        "content_node_id": str(it.get("node_id") or ""),
-                        "content_type": "issue",
-                        "issue_number": inum,
-                        "title": str(it.get("title") or ""),
-                        "body": str(it.get("body") or ""),
-                        "author_login": str(user.get("login") or ""),
-                        "author_id": user.get("id"),
-                        "updated_at": str(it.get("updated_at") or ""),
-                        "is_minimized": False,
-                    }
-                )
-                scan_stats["open_issues"] += 1
+                inid = str(it.get("node_id") or "")
+                irev = str(it.get("updated_at") or "")
                 ccount = it.get("comments")
-                if type(inum) is int and inum > 0 and inum not in seen_targets and type(ccount) is int and ccount > 0:
+                issue_item: dict[str, Any] = {
+                    "content_node_id": inid,
+                    "content_type": "issue",
+                    "issue_number": inum,
+                    "title": str(it.get("title") or ""),
+                    "body": str(it.get("body") or ""),
+                    "author_login": str(user.get("login") or ""),
+                    "author_id": user.get("id"),
+                    "updated_at": irev,
+                    "is_minimized": False,
+                }
+                if type(ccount) is int:
+                    issue_item["comment_count"] = ccount
+                _upsert(issue_item)
+                scan_stats["open_issues"] += 1
+                if type(inum) is int and inum > 0 and inum not in seen_targets:
+                    if type(ccount) is int:
+                        known_issue_comments[inum] = ccount
+                        if ccount <= 0:
+                            if not full_rescan:
+                                scan_stats["skipped_unchanged_issues"] += 1
+                            continue
+                    if not full_rescan and type(ccount) is int and prev_coverage_ok:
+                        prev_meta = seen_revs.get(inid)
+                        prev_ccount = prev_meta.get("comment_count") if isinstance(prev_meta, Mapping) else None
+                        rev_unchanged = (
+                            isinstance(prev_meta, Mapping)
+                            and str(prev_meta.get("updated_at") or "") == irev
+                            and (prev_ccount is None or prev_ccount == ccount)
+                        )
+                        if rev_unchanged and inid in clr_entries:
+                            scan_stats["skipped_unchanged_issues"] += 1
+                            continue
                     seen_targets.add(inum)
                     comment_targets.append(inum)
             if len(issues) < per_page:
@@ -1683,9 +1718,11 @@ class AutoModGitHubRunner:
             if page == max_pages:
                 backlog_remaining = True
 
-        # 3. Direct per-issue comment fetches: all recently updated open non-PR issues (comments > 0)
-        #    plus a rotating batch across canonical research_issues.json (normal rotation does NOT
-        #    trigger backlog_remaining; actual HTTP/GraphQL errors or page-cap overflow always do).
+        # 3. Direct per-issue comment fetches:
+        #    - Incremental runs (`full_rescan=False`): fetch only issues with `comments > 0`
+        #      whose revision/count changed or clearance entry is missing (or prior run was
+        #      incomplete), plus canonical research issues whose comment count is unknown.
+        #    - Full rescans (`full_rescan=True`): keep rotating/full batch across all canonical issues.
         eff_canon = (
             canonical_issues_path
             if canonical_issues_path is not None
@@ -1698,19 +1735,29 @@ class AutoModGitHubRunner:
 
         research_nums = self._load_research_issue_numbers(eff_canon)
         if research_nums:
-            remaining_slots = len(research_nums) if full_rescan else max(0, max_research_batch - len(capped_targets))
-            if remaining_slots > 0:
-                offset = 0 if full_rescan else max(0, int(cursors_updated.get("research_issue_offset", 0) or 0))
-                offset = offset % len(research_nums)
-                selected = [
-                    research_nums[(offset + i) % len(research_nums)]
-                    for i in range(min(remaining_slots, len(research_nums)))
-                ]
-                cursors_updated["research_issue_offset"] = (offset + len(selected)) % len(research_nums)
-                for rnum in selected:
-                    if rnum not in seen_targets:
-                        seen_targets.add(rnum)
-                        capped_targets.append(rnum)
+            candidate_research = (
+                research_nums
+                if full_rescan
+                else [rnum for rnum in research_nums if rnum not in known_issue_comments]
+            )
+            if candidate_research:
+                remaining_slots = (
+                    len(candidate_research)
+                    if full_rescan
+                    else max(0, max_research_batch - len(capped_targets))
+                )
+                if remaining_slots > 0:
+                    offset = 0 if full_rescan else max(0, int(cursors_updated.get("research_issue_offset", 0) or 0))
+                    offset = offset % len(candidate_research)
+                    selected = [
+                        candidate_research[(offset + i) % len(candidate_research)]
+                        for i in range(min(remaining_slots, len(candidate_research)))
+                    ]
+                    cursors_updated["research_issue_offset"] = (offset + len(selected)) % len(candidate_research)
+                    for rnum in selected:
+                        if rnum not in seen_targets:
+                            seen_targets.add(rnum)
+                            capped_targets.append(rnum)
 
         scan_stats["per_issue_comment_targets"] = len(capped_targets)
         for tnum in capped_targets:
@@ -2115,6 +2162,8 @@ class AutoModGitHubRunner:
             cursors=state.get("cursors") if isinstance(state.get("cursors"), Mapping) else None,
             canonical_issues_path=eff_canonical_path,
             full_rescan=full_rescan,
+            state=state,
+            clearance_index=clearance,
         )
         new_logs: list[dict[str, Any]] = []
         counts: dict[str, int] = {"ALLOW": 0, "FLAG": 0, "QUARANTINE": 0, "MINIMISE": 0, "ESCALATE": 0}
@@ -2185,6 +2234,8 @@ class AutoModGitHubRunner:
             rev_meta["updated_at"] = rev
             rev_meta["is_minimized"] = is_min
             rev_meta["policy_version"] = policy_version
+            if type(it.get("comment_count")) is int:
+                rev_meta["comment_count"] = int(it["comment_count"])
 
             counts[dec.would_enforce_decision] = counts.get(dec.would_enforce_decision, 0) + 1
             gh_action = "none"

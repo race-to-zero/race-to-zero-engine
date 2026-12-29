@@ -1,9 +1,9 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Fair, anti-reward-hacking evaluator for Race to Zero optimisers.
+"""Fair, anti-reward-hacking evaluator for Race to Zero optimizers.
 
 Design guarantees:
-  - Frozen per-task normalisation bounds (f_baseline, f_target); never a moving leaderboard.
+  - Frozen per-task normalization bounds (f_baseline, f_target); never a moving leaderboard.
   - Separate evaluation-count metrics (NAUC, evals_to_first_improvement, diversity,
     valid_proposal_rate) and wall-clock metrics (wall_seconds, optimiser_overhead_s,
     evaluator_overhead_s, time_to_first_improvement_s).
@@ -261,7 +261,7 @@ def evaluate_optimiser(
     seeds: tuple[int, ...] = (1, 2, 3),
     optimiser_name: str | None = None,
 ) -> dict[str, Any]:
-    """Evaluate one optimiser across all tasks and seeds with frozen bounds."""
+    """Evaluate one optimizer across all tasks and seeds with frozen bounds."""
     if not tasks:
         raise ValueError("tasks must be non-empty")
     if budget_evals < 1:

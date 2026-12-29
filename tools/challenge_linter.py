@@ -352,9 +352,9 @@ def lint_race_package(
                 neg_checked = len(neg_list)
     _rec("10_negative_fixtures_rejected", not neg_errs, "; ".join(neg_errs) or f"{neg_checked} negative fixture(s) verified")
 
-    # 11. Licence & clean-room provenance clearance
+    # 11. License & clean-room provenance clearance
     lic_ok = (rid, spec_ver) in cleared_specs and race_entry.get("production_clearance") == "cleared_clean_room_apache2"
-    _rec("11_licence_clearance", lic_ok, "cleared_clean_room_apache2" if lic_ok else "missing clean-room licence clearance")
+    _rec("11_licence_clearance", lic_ok, "cleared_clean_room_apache2" if lic_ok else "missing clean-room license clearance")
 
     # 12. Scope & backward honesty
     scope_errs: list[str] = []

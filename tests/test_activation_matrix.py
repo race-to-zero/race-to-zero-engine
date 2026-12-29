@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Schema, disk-recomputed counts, licence-hold, and honesty tests for activation_matrix.json."""
+"""Schema, disk-recomputed counts, license-hold, and honesty tests for activation_matrix.json."""
 
 from __future__ import annotations
 

@@ -16,9 +16,9 @@ Covered obligations:
 - **CL-19 (Edit distance):** empty match soundness, exact deletion script cost
   for empty target, general script cost upper bound, and head-preservation for
   `match` operations.
-- **CL-07 (K-means deterministic nearest-centre tie-break):** non-negative
+- **CL-07 (K-means deterministic nearest-center tie-break):** non-negative
   squared distance, exact attainment of returned minimum distance, global
-  minimality across all centres, and deterministic lowest-index tie-breaking.
+  minimality across all centers, and deterministic lowest-index tie-breaking.
 
 Explicitly UNPROVED here (separate future modules / contracts):
 - Full dynamic-program optimality proof for CL-19 (edit distance lower bounds).
@@ -275,7 +275,7 @@ theorem cl19_match_preserves_head (ops : List EditOp) (c : Nat) (src dst : List 
     exact ⟨tail, hEq.symm, rfl⟩
 
 -- ============================================================================
--- CL-07 — K-means deterministic nearest-centre lowest-index tie-break
+-- CL-07 — K-means deterministic nearest-center lowest-index tie-break
 -- ============================================================================
 
 /-- Exact squared Euclidean distance over integer coordinate vectors. -/
@@ -309,7 +309,7 @@ def selectNearestAux (p : List Int) (idx bestIdx : Nat) (bestDist : Int) :
     else
       selectNearestAux p (idx + 1) bestIdx bestDist cs
 
-/-- Deterministic nearest-centre selector (`none` on empty centre list). -/
+/-- Deterministic nearest-center selector (`none` on empty center list). -/
 def selectNearest (p : List Int) : List (List Int) → Option (Nat × Int)
   | [] => none
   | c :: cs => some (selectNearestAux p 1 0 (distSq p c) cs)
@@ -387,7 +387,7 @@ private theorem selectNearestAux_sound (p : List Int) (idx bestIdx : Nat) (bestD
 
 /-- Soundness of `selectNearest`: returned `(bestIdx, bestDist)` lies in bounds,
     attains `bestDist` at `centres[bestIdx]`, achieves minimum squared distance
-    across every candidate centre, breaks ties strictly toward the lowest index,
+    across every candidate center, breaks ties strictly toward the lowest index,
     and is non-negative. -/
 theorem cl07_select_nearest_sound (p : List Int) (centres : List (List Int))
     (bestIdx : Nat) (bestDist : Int)

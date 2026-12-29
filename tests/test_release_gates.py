@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for behavioural Stage 0–4 release gates and GitHub approval verifier."""
+"""Unit tests for behavioral Stage 0–4 release gates and GitHub approval verifier."""
 
 from __future__ import annotations
 
@@ -898,11 +898,11 @@ class TestSecurityReleaseGates(unittest.TestCase):
         self.assertEqual(r_bad_res["decision"], "BLOCKED")
         self.assertIn("invalid_finding_resolved_type:F1", r_bad_res["blockers"])
 
-    def test_audit_current_repo_gates_runs_real_behavioural_probes(self) -> None:
+    def test_audit_current_repo_gates_runs_real_behavioral_probes(self) -> None:
         audit = audit_current_repo_gates()
         obs = audit["observations"]
-        # Real behavioural probes ran and passed!
-        self.assertIn("behaviourally", obs["comms_safety_behaviour_verified"])
+        # Real behavioral probes ran and passed!
+        self.assertIn("behaviorally", obs["comms_safety_behaviour_verified"])
         self.assertIn("reduced to 0", obs["privacy_sanitizer_behaviour_verified"])
         self.assertIn("dup/over-cost/over-window", obs["fairness_caps_behaviour_verified"])
         from challenges.contracts import training_races_requiring_backward
@@ -1056,10 +1056,10 @@ class TestSecurityReleaseGates(unittest.TestCase):
             ("_check_zero_practice_routes", "zero_practice_routes"),
             ("_check_helpers_byte_identical", "helpers_byte_identical"),
             ("_check_workflows_sha_pinned", "actions_all_sha_pinned"),
-            ("_probe_contract_drift_behaviour", "contract_drift_zero"),
-            ("_probe_comms_safety_behaviour", "comms_safety_behaviour_verified"),
-            ("_probe_privacy_sanitizer_behaviour", "privacy_sanitizer_behaviour_verified"),
-            ("_probe_fairness_caps_behaviour", "fairness_caps_behaviour_verified"),
+            ("_probe_contract_drift_behavior", "contract_drift_zero"),
+            ("_probe_comms_safety_behavior", "comms_safety_behaviour_verified"),
+            ("_probe_privacy_sanitizer_behavior", "privacy_sanitizer_behaviour_verified"),
+            ("_probe_fairness_caps_behavior", "fairness_caps_behaviour_verified"),
         ]
         # Each probe returning False -> BLOCKED BY IMPLEMENTATION + failed_prerequisite:<name>.
         for fn_name, check_name in probe_cases:
@@ -1115,7 +1115,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         ):
             with tempfile.TemporaryDirectory() as td:
                 root = _make_temp_eng(Path(td), pause_snapshot=True)
-                with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                      patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")), \
                      patch(f"security.release_gates.{fn_name}", return_value=(None, f"dist absent {check_name}")):
                     res = audit_current_repo_gates(repo_root=root, site_root=web_root)
@@ -1149,7 +1149,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             bad_cap = json.loads((root / "security" / "capabilities.json").read_text(encoding="utf-8"))
             bad_cap["capabilities"]["gpu_benchmarking"]["status"] = "available_locally"
             (root / "security" / "capabilities.json").write_text(json.dumps(bad_cap), encoding="utf-8")
-            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+            with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                  patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
                 r_cap = audit_current_repo_gates(repo_root=root, site_root=web_root)
             self.assertFalse(r_cap["readiness_breakdown"]["software_prerequisites_satisfied"])
@@ -1161,7 +1161,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = _make_temp_eng(Path(td))
             (root / "security" / "approval_policy.json").write_text("{corrupt", encoding="utf-8")
-            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+            with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                  patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
                 r_ap = audit_current_repo_gates(repo_root=root, site_root=web_root)
             self.assertFalse(r_ap["readiness_breakdown"]["software_prerequisites_satisfied"])
@@ -1173,7 +1173,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = _make_temp_eng(Path(td))
             (root / "security" / "reviewers.json").write_text("{corrupt", encoding="utf-8")
-            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+            with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                  patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
                 r_rr = audit_current_repo_gates(repo_root=root, site_root=web_root)
             self.assertFalse(r_rr["readiness_breakdown"]["software_prerequisites_satisfied"])
@@ -1191,7 +1191,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 snap = json.loads((root / "snapshots" / "public" / "snapshot.json").read_text(encoding="utf-8"))
                 mut(snap)
                 (root / "snapshots" / "public" / "snapshot.json").write_text(json.dumps(snap), encoding="utf-8")
-                with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+                with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                      patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
                     r_sn = audit_current_repo_gates(repo_root=root, site_root=web_root)
                 self.assertFalse(r_sn["readiness_breakdown"]["software_prerequisites_satisfied"], mutate_label)
@@ -1203,14 +1203,14 @@ class TestSecurityReleaseGates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = _make_temp_eng(Path(td))
             (root / "snapshots" / "public" / "snapshot.json").unlink()
-            with patch("security.release_gates._probe_contract_drift_behaviour", return_value=(True, "ok")), \
+            with patch("security.release_gates._probe_contract_drift_behavior", return_value=(True, "ok")), \
                  patch("security.release_gates._check_workflows_sha_pinned", return_value=(True, "ok")):
                 r_sn_miss = audit_current_repo_gates(repo_root=root, site_root=web_root)
             self.assertFalse(r_sn_miss["readiness_breakdown"]["software_prerequisites_satisfied"])
             self.assertEqual(r_sn_miss["stage_classification"]["stage_0_static_website"]["classification"], "BLOCKED BY UNAVAILABLE EVIDENCE")
             self.assertIn("unavailable_prerequisite:snapshot_paused_and_empty", r_sn_miss["stages"]["stage_0_static_website"]["blockers"])
 
-    def test_progressive_decentralisation_stage12_pillars_and_stage34_locked(self) -> None:
+    def test_progressive_decentralization_stage12_pillars_and_stage34_locked(self) -> None:
         base_checks = {
             k: True
             for k in STAGE_CHECKS["stage_2_competitive_race"]
@@ -1280,11 +1280,11 @@ class TestSecurityReleaseGates(unittest.TestCase):
 
 
     def test_stage2_bootstrap_open_n03_o02_and_blocks_m03_gm_hold(self) -> None:
-        from security.release_gates import _check_open_races_licence_clearance
+        from security.release_gates import _check_open_races_license_clearance
 
-        # Clean-room versioned specs N03 v2 and O02 v1 pass licence clearance.
+        # Clean-room versioned specs N03 v2 and O02 v1 pass license clearance.
         ok_blockers: list[str] = []
-        _check_open_races_licence_clearance(
+        _check_open_races_license_clearance(
             [{"id": "N03", "spec_version": 2}, {"id": "O02", "spec_version": 1}],
             ok_blockers,
         )
@@ -1298,7 +1298,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             (["N03"], "N03"),
         ):
             bad_blockers: list[str] = []
-            _check_open_races_licence_clearance(bad_races, bad_blockers)
+            _check_open_races_license_clearance(bad_races, bad_blockers)
             self.assertTrue(
                 any("uncleared_licence_in_open_races" in b and expected_id in b for b in bad_blockers),
                 f"{bad_races}: {bad_blockers}",

@@ -1,12 +1,12 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Diverse CPU-evaluable optimiser benchmark suite with anti-reward-hacking isolation.
+"""Diverse CPU-evaluable optimizer benchmark suite with anti-reward-hacking isolation.
 
 Categories:
   - continuous: shifted/rotated Sphere, Rosenbrock, Rastrigin, Ackley, Griewank,
     Schwefel, Levy, ill-conditioned Ellipsoid, and deterministic noisy multimodal.
   - discrete: exact N03 8-row LRU cache ordering (from problems.json),
-    makespan scheduling, bin packing, and planted-chromatic graph colouring.
+    makespan scheduling, bin packing, and planted-chromatic graph coloring.
   - program: exact M03 fixed ternary GEMV add/sub DAG (from problems.json) and
     exact symbolic arithmetic CSE simplification.
   - gpu_schedule_proxy: CPU-analytical tile/occupancy cost proxy (explicitly
@@ -936,7 +936,7 @@ def get_benchmark_suite(split: str = "dev", *, seed: int = 0) -> list[BenchmarkT
         _make_scheduling_task(split=split, seed=seed),
         _make_bin_packing_task(split=split, seed=seed),
         _make_graph_colouring_task(split=split, seed=seed),
-        # C. Computational Program Optimisation (2)
+        # C. Computational Program Optimization (2)
         get_m03_optimiser_task(seed=seed, split=split),
         _make_cse_task(split=split, seed=seed),
         # D. GPU Schedule CPU-Analytical Proxy (1)
@@ -953,7 +953,7 @@ def make_meta_optimiser_task(
     split: str = "dev",
     candidate_to_optimiser: Callable[[Any], Callable[..., Any]] | None = None,
 ) -> BenchmarkTask:
-    """Wrap a sub-suite so a meta-optimiser can score candidate .obean programs.
+    """Wrap a sub-suite so a meta-optimizer can score candidate .obean programs.
 
     Objective is ``1.0 - mean_nauc`` (lower is better; baseline=1.0, target=0.0).
     """

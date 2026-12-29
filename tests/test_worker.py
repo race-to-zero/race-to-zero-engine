@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for the pull-based decentralised worker (`worker/`) and `rtz` CLI."""
+"""Tests for the pull-based decentralized worker (`worker/`) and `rtz` CLI."""
 
 from __future__ import annotations
 

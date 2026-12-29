@@ -77,7 +77,7 @@ class OperatorConfigError(ValueError):
 
 @dataclass(frozen=True)
 class StopConditions:
-    """Explicit local stop conditions honoured by Race to Zero worker runs."""
+    """Explicit local stop conditions honored by Race to Zero worker runs."""
 
     stop_file: Path | None = None
     max_consecutive_failures: int = 10

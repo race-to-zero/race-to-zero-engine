@@ -285,6 +285,39 @@ class TestLegacyPlanImporter(unittest.TestCase):
                             with self.assertRaises(SBeanError) as ctx:
                                 lower_sbean_to_race_ir(raw)
                             self.assertIn("G08 requires exactly 1 tropdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_apsp_valid.sbean":
+                            # Historical pre-Milestone-4 witness fixture; CL02 v1 now requires TropicalCircuit tropdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL02 requires exactly 1 tropdag declaration", str(ctx.exception))
+                        elif entry["file"] in (
+                            "wave_a_witness_bellman_ford_dist_valid.sbean",
+                            "wave_a_witness_bellman_ford_neg_cycle_valid.sbean",
+                        ):
+                            # Historical pre-Milestone-4 witness fixture; CL03 v1 now requires TropicalCircuit tropdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL03 requires exactly 1 tropdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_max_flow_valid.sbean":
+                            # Historical pre-Milestone-4 witness fixture; CL04 v1 now requires CommunicationSchedule commsched.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL04 requires exactly 1 commsched declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_bipartite_matching_valid.sbean":
+                            # Historical pre-Milestone-4 witness fixture; CL05 v1 now requires BitwiseCircuit bitdag.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL05 requires exactly 1 bitdag declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_scc_valid.sbean":
+                            # Historical pre-Milestone-4 witness fixture; CL06 v1 now requires PermutationCache perm + schedule.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL06 requires perm + exactly 1 schedule declaration", str(ctx.exception))
+                        elif entry["file"] == "wave_a_witness_edit_distance_valid.sbean":
+                            # Historical pre-Milestone-4 witness fixture; CL19 v1 now requires MemorySchedule memsched.
+                            with self.assertRaises(SBeanError) as ctx:
+                                lower_sbean_to_race_ir(raw)
+                            self.assertIn("CL19 requires exactly 1 memsched declaration", str(ctx.exception))
                         else:
                             lres = lower_sbean_to_race_ir(raw)
                             self.assertEqual(lres.case_id, entry["case"])

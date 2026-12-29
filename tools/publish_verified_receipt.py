@@ -181,7 +181,7 @@ def verify_and_append_receipt(
     pr_num = int(pr_str)
     spec_ver = int(ver_str)
 
-    # 1. Enforce clean-room licence clearance + live open snapshot gate.
+    # 1. Enforce clean-room license clearance + live open snapshot gate.
     cleared = get_cleared_clean_room_specs()
     if (rid, spec_ver) not in cleared:
         raise PublishReceiptError(

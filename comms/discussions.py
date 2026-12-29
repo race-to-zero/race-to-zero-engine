@@ -243,7 +243,7 @@ def assert_moderator_no_scientific_authority(action: str) -> None:
     if act in FORBIDDEN_MODERATOR_SCIENTIFIC_ACTIONS:
         raise DiscussionSecurityError(
             f"Moderator action {act!r} forbidden: moderators have no scientific, "
-            "scoring, verification-override, or optimiser-promotion authority."
+            "scoring, verification-override, or optimizer-promotion authority."
         )
 
 

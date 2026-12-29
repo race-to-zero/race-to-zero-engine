@@ -1015,17 +1015,17 @@ def _make_m4_coupled_dag(rid: str, num_nodes: int, seed: int, is_bwd: bool) -> l
 def _build_memsched_m4_family(rid: str, spec_ver: int, is_bwd: bool) -> dict[str, Any]:
     cfg = {
         "A01": (True, 6, 5, 1, "Discrete fwd+bwd causal-SDPA activation checkpointing & recomputation schedule abstraction (36/46/56 nodes, SRAM cap 6..8, recompute allowed); covers both forward O and backward dQ/dK/dV dependency arcs, not FP32/BF16 arithmetic."),
-        "A02": (True, 6, 6, 1, "Discrete fwd+bwd grouped-query attention KV-gradient accumulation & rematerialisation schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32/BF16 gradients."),
+        "A02": (True, 6, 6, 1, "Discrete fwd+bwd grouped-query attention KV-gradient accumulation & rematerialization schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32/BF16 gradients."),
         "C01": (True, 5, 5, 1, "Discrete fwd+bwd convolution weight-gradient patch-reuse & checkpointing schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 kernels."),
-        "C08": (True, 5, 6, 1, "Discrete fwd+bwd group-normalisation per-group statistics reuse & checkpointing schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 gradients."),
-        "D01": (True, 6, 5, 2, "Discrete fwd+bwd direct preference optimisation (DPO) token-sum & gradient schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 autograd."),
+        "C08": (True, 5, 6, 1, "Discrete fwd+bwd group-normalization per-group statistics reuse & checkpointing schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 gradients."),
+        "D01": (True, 6, 5, 2, "Discrete fwd+bwd direct preference optimization (DPO) token-sum & gradient schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 autograd."),
         "D04": (False, 5, 5, 2, "Discrete fwd+bwd symmetric contrastive loss row/column similarity block reuse schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation); does not verify FP32 gradients."),
         "D07": (True, 5, 5, 1, "Discrete fwd+bwd soft Dice overlap loss indexed-reduction & gradient schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 autograd."),
-        "D08": (True, 6, 5, 1, "Discrete fwd+bwd group relative policy optimisation (GRPO) reward-norm & clipped objective schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 gradients."),
+        "D08": (True, 6, 5, 1, "Discrete fwd+bwd group relative policy optimization (GRPO) reward-norm & clipped objective schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 gradients."),
         "R02": (True, 6, 6, 1, "Discrete fwd+bwd LSTM multi-step gate activation checkpointing schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 autograd."),
         "R06": (True, 6, 6, 1, "Discrete fwd+bwd recurrent backpropagation Revolve-class activation checkpointing schedule abstraction (36/46/56 nodes, SRAM cap 6..8); does not verify FP32 gradients."),
-        "B01": (False, 5, 4, 2, "Discrete batch-normalisation streaming statistics & update fast-memory transfer schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation)."),
-        "V06": (True, 5, 5, 1, "Discrete graph-attention fused edge-scoring & segmented-normalisation memory schedule abstraction (36/46/56 nodes, SRAM cap 6..8)."),
+        "B01": (False, 5, 4, 2, "Discrete batch-normalization streaming statistics & update fast-memory transfer schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation)."),
+        "V06": (True, 5, 5, 1, "Discrete graph-attention fused edge-scoring & segmented-normalization memory schedule abstraction (36/46/56 nodes, SRAM cap 6..8)."),
         "H04": (False, 5, 5, 2, "Discrete conjugate-gradient fused sparse-product & inner-product memory transfer schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation)."),
         "B06": (False, 5, 6, 2, "Discrete fwd+bwd grid-sampling backward image/coordinate deposit fast-memory schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation); does not verify FP32 gradients."),
         "CL19": (True, 5, 5, 1, "Discrete 2D edit-distance DP grid pebbling & Hirschberg-style recomputation schedule (36/46/56 DP cells, SRAM cap 6..8, recompute allowed)."),
@@ -1809,14 +1809,14 @@ def _build_commsched_m4_family(rid: str, spec_ver: int, is_bwd: bool) -> dict[st
 
 
 # =============================================================================
-# Package writer & full catalogue integration
+# Package writer & full catalog integration
 # =============================================================================
 
 def _work_unit_for(verifier_family: str, submode: str | None) -> str:
     if verifier_family == "PermutationCache":
-        return "Modelled block transfers (LRU cache misses + permutation table + output restoration)"
+        return "Modeled block transfers (LRU cache misses + permutation table + output restoration)"
     if verifier_family == "MemorySchedule":
-        return "Modelled fast-memory transfer & rematerialisation cost"
+        return "Modeled fast-memory transfer & rematerialization cost"
     if verifier_family == "BitwiseCircuit":
         return "Boolean gates (total ops)" if submode == "total" else "Nonlinear Boolean gates (AND + OR)"
     if verifier_family == "TropicalCircuit":
@@ -1824,8 +1824,8 @@ def _work_unit_for(verifier_family: str, submode: str | None) -> str:
     if verifier_family == "ArithmeticCircuit":
         return "Binary additions and subtractions" if submode == "linear" else "Scalar multiplications"
     if verifier_family == "CommunicationSchedule":
-        return "Modelled collective communication cost (alpha * rounds + directed link bytes)"
-    return "Modelled operations"
+        return "Modeled collective communication cost (alpha * rounds + directed link bytes)"
+    return "Modeled operations"
 
 
 def _write_m4_package(
@@ -1850,7 +1850,7 @@ def _write_m4_package(
         title = f"{title} (v2)"
     dom = "general" if source == "classical" else ("ml" if meta_info["domain"] == "Machine learning" else "general")
     fam_name = meta_info.get("family") or meta_info.get("area") or "Classical algorithms"
-    task_str = meta_info.get("task") or meta_info.get("summary") or f"Optimise {title}."
+    task_str = meta_info.get("task") or meta_info.get("summary") or f"Optimize {title}."
     req_res = meta_info.get("required_result") or f"Exact verified output for {title}."
 
     for c in cases:

@@ -378,7 +378,7 @@ def build_saturation_registry(
     if search_ready < 30:
         rec = "Replenish: stage harder Tier 2-4 successors immediately (search-ready pool < 30 cases)."
     elif plateau_cases > search_ready * 0.25:
-        rec = "Prioritise formal lower-bound closures & harder v2 successors for plateaued cases."
+        rec = "Prioritize formal lower-bound closures & harder v2 successors for plateaued cases."
     elif tier_dist.get("tier_3", 0) + tier_dist.get("tier_4", 0) < 15:
         rec = "Stage more Tier 3-4 challenges to challenge frontier agents."
     else:

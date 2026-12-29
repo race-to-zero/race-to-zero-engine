@@ -16,8 +16,8 @@ What this module proves:
   (no missing pairs, no duplicate writes), and satisfy an explicit reduction
   order (`kMajor` for forward; declared `kMajor` or `qMajor` for backward).
 - Launch count (`fwdTiles.length + bwdTiles.length`) is within `spec.maxLaunches`.
-- Per-tile modelled working SRAM bytes fit within `spec.memCapBytes`.
-- Accepted cost equals exact modelled scalar multiply-adds (MACs) across both
+- Per-tile modeled working SRAM bytes fit within `spec.memCapBytes`.
+- Accepted cost equals exact modeled scalar multiply-adds (MACs) across both
   forward (`Q K^T`, `P V`) and backward (optional `Q K^T` recomputation,
   `dO V^T`, `P^T dO`, `dS K`, `dS^T Q`), including padded work inside diagonal
   tiles and across `batch * heads`.
@@ -169,13 +169,13 @@ def bwdMACs (headDim : Nat) (recompute : Bool) (tiles : List Tile2D) : Nat :=
   let factor := if recompute then 5 else 4
   factor * tileSlots tiles * headDim
 
-/-- Total modelled forward+backward scalar MACs across `batch * heads`. -/
+/-- Total modeled forward+backward scalar MACs across `batch * heads`. -/
 def totalTrainingMACs (spec : A01Spec) (plan : A01Plan) : Nat :=
   spec.batch * spec.heads *
     (fwdMACs spec.headDim plan.fwdTiles +
      bwdMACs spec.headDim plan.recomputeForwardScores plan.bwdTiles)
 
-/-- Modelled per-tile SRAM working bytes:
+/-- Modeled per-tile SRAM working bytes:
     BF16 `Q` (`m*D*2`) + BF16 `K` (`n*D*2`) + BF16 `V` (`n*D*2`) + FP32 score/prob (`m*n*4`). -/
 def tileWorkingBytes (t : Tile2D) (headDim : Nat) : Nat :=
   let m := t.qEnd - t.qStart

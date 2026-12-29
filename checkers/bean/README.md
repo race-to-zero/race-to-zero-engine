@@ -6,7 +6,7 @@ This directory pins upstream Bean and CuBeans revisions and provides a bounded J
 
 Exact pins live in [`upstream_pins.json`](upstream_pins.json):
 
-| Dependency | Repository / PyPI | Commit | Date | Licence | Notes |
+| Dependency | Repository / PyPI | Commit | Date | License | Notes |
 |---|---|---|---|---|---|
 | Bean | `Chokyotager/Bean` (`v0.5.3`) / `bean-lang==0.5.3` | `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7` | 2026-12-25 | MIT | Pure stdlib wheel (`dependencies = []`), CLI `beanc = beanc:main`, verifier mode `strict_v1`, requires `leanprover/lean4:v4.36.0` |
 | CuBeans | `Chokyotager/CuBeans` / `cubeans==0.1.0a1` (`not_installed_cpu_only`) | `99bbba880dfc271e740c230f0dfe268a6eadc125` | 2026-12-28 | MIT | Evolutionary optimizer (`PT-EMC` + `MAP-Elites`, incl. PR #1 `4b9441b0`/`9dfd6bf2` + `dd25878a` replica-exchange sign fix); 18 `specs/attention/` specs, 8 `specs/gemm/` specs |
@@ -33,7 +33,7 @@ Because host Lean `4.14.0` does not match `v4.36.0` and the `lean/` Lake workspa
 |---|---|---|---|---|---|
 | `a01_causal_tile` | `A01` | Causal SDPA training tile plan (`fwd` + `dQ`/`dK`/`dV`, BF16, recompute/workspace checks) | Not enabled (needs reviewed fwd+bwd emitter) | Yes (requires Lean proof) | No |
 | `m01_gemv_sched` | `M01` | Streaming GEMV schedule plan (workspace & launch caps) | `bean_ast` + `bean_typecheck` on internal `bf16` semantics-only template (NOT a proof) | **No** | **Yes** |
-| `m02_gemm_sched` | `M02` | Training GEMM schedule projection (`fwd` + `dX` + `dW`, scratch & shared-memory caps) | Not enabled (needs reviewed fwd+dX+dW emitter) | **No** (modelled temp bytes reported unverified) | **Yes** |
+| `m02_gemm_sched` | `M02` | Training GEMM schedule projection (`fwd` + `dX` + `dW`, scratch & shared-memory caps) | Not enabled (needs reviewed fwd+dX+dW emitter) | **No** (modeled temp bytes reported unverified) | **Yes** |
 | `m03_ternary_dag` | `M03` | Bounded straight-line add/sub DAG (acyclicity, op count, coefficient magnitude, peak live registers) | `bean_ast` + `bean_typecheck` on internal `i32` DAG template (NOT a proof) | Yes (requires Lean proof) | No |
 
 ### Safe Bean (`.sbean` v1)
@@ -51,7 +51,7 @@ python3 -m checkers.bean.sbean check challenges/corpus/sbean/m03_candidate_48ops
 The adapter rejects:
 - Raw uploaded `.bean`, `.gbean`, `.cbean`, `.lean`, `.olean`, `.cu`, `.hip`, `.py`, `.so`, `.o`, `.a`, `.dll`, `.dylib`, `.ptx`, `.cubin`, `.sh`, `.exe` files or references
 - Duplicate JSON keys, non-finite numbers (`NaN`, `Infinity`), null bytes, excessive byte size/nesting/array lengths/integer ranges
-- Arbitrary externs, imports, tactics, plugins, custom initialisers, host hooks, callbacks, compiler flags, paths/URLs, oracles, certificates, and cache blobs
+- Arbitrary externs, imports, tactics, plugins, custom initializers, host hooks, callbacks, compiler flags, paths/URLs, oracles, certificates, and cache blobs
 
 ## Why Compilation ≠ Proof
 

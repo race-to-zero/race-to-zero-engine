@@ -83,7 +83,7 @@ def reorderingCost (permTableBlocks restoreRowsPerBlock : Nat) (plan : List Nat)
   else
     permTableBlocks + ceilDiv disp restoreRowsPerBlock
 
-/-- Total modelled block transfers: x-block LRU misses plus reordering overhead. -/
+/-- Total modeled block transfers: x-block LRU misses plus reordering overhead. -/
 def totalBlockTransfers
     (cap permTableBlocks restoreRowsPerBlock : Nat)
     (rows : List (List Nat))

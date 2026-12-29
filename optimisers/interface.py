@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""General, optimiser-agnostic search interface with external budget tracking."""
+"""General, optimizer-agnostic search interface with external budget tracking."""
 
 from __future__ import annotations
 
@@ -184,7 +184,7 @@ class SearchSpace:
 
 @dataclass(frozen=True)
 class OptimiserCapabilities:
-    """Explicit capability and availability metadata for an optimiser."""
+    """Explicit capability and availability metadata for an optimizer."""
 
     name: str
     family: str
@@ -214,7 +214,7 @@ class OptimiserCapabilities:
 
 @dataclass(frozen=True)
 class EvaluationRequest:
-    """Candidate proposed by an optimiser for independent evaluation."""
+    """Candidate proposed by an optimizer for independent evaluation."""
 
     candidate: Any
     tag: str = ""
@@ -223,7 +223,7 @@ class EvaluationRequest:
 
 @dataclass(frozen=True)
 class EvaluationFeedback:
-    """Independent evaluation feedback returned to an optimiser (lower objective is better)."""
+    """Independent evaluation feedback returned to an optimizer (lower objective is better)."""
 
     objective: float
     valid: bool = True
@@ -232,7 +232,7 @@ class EvaluationFeedback:
 
 
 class BudgetTracker:
-    """External hard budget enforcement — limits cannot be modified by an optimiser."""
+    """External hard budget enforcement — limits cannot be modified by an optimizer."""
 
     def __init__(
         self,
@@ -315,7 +315,7 @@ class BudgetTracker:
 
 @dataclass(frozen=True)
 class OptimiserState:
-    """Bounded, SHA-256-integrity-checked JSON-serializable optimiser checkpoint."""
+    """Bounded, SHA-256-integrity-checked JSON-serializable optimizer checkpoint."""
 
     name: str
     seed: int
@@ -359,7 +359,7 @@ class OptimiserState:
 
 
 class Optimiser(ABC):
-    """Abstract base class for ask/tell optimisers across arbitrary search spaces."""
+    """Abstract base class for ask/tell optimizers across arbitrary search spaces."""
 
     def __init__(self, space: SearchSpace, *, seed: int = 0) -> None:
         self.space = space
@@ -377,7 +377,7 @@ class Optimiser(ABC):
     def _ensure_space_supported(self) -> None:
         if self.space.space_type not in self.capabilities.supported_spaces:
             raise ValueError(
-                f"Optimiser {self.capabilities.name!r} does not support space_type "
+                f"Optimizer {self.capabilities.name!r} does not support space_type "
                 f"{self.space.space_type!r}; supported={self.capabilities.supported_spaces}"
             )
 

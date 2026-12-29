@@ -273,7 +273,7 @@ class TestEvaluator(unittest.TestCase):
             next(t for t in get_benchmark_suite("dev", seed=0) if t.category == "gpu_schedule_proxy"),
         ]
 
-        # Constructive "constant oracle-free" better N03? Keep both legitimate optimisers!
+        # Constructive "constant oracle-free" better N03? Keep both legitimate optimizers!
         def _random_factory(space: SearchSpace, *, seed: int = 0) -> Optimiser:
             return _DummyRandomOptimiser(space, seed=seed)
 

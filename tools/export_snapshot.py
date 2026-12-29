@@ -180,7 +180,7 @@ DISCOVERY_LEVELS: list[dict[str, Any]] = [
 ]
 
 OPTIMISER_DISCLAIMER = (
-    "Level 2 optimiser benchmarks measure empirical search efficiency on frozen suites "
+    "Level 2 optimizer benchmarks measure empirical search efficiency on frozen suites "
     "(separate eval-count and wall-clock tracks). They never earn Level 1 formal work "
     "records or Level 0 GPU speed claims. Research-archive-only; zero auto-deployment."
 )
@@ -194,17 +194,17 @@ PERFORMANCE_LEVELS_LEGEND: list[dict[str, str]] = [
     {
         "level": "T1",
         "label": "Single Independent Operator",
-        "meaning": "One approved independent organisation passed checks on a pinned hardware config.",
+        "meaning": "One approved independent organization passed checks on a pinned hardware config.",
     },
     {
         "level": "T2",
         "label": "Two-Operator Replicated",
-        "meaning": "Two distinct approved organisations agree on the same hardware configuration.",
+        "meaning": "Two distinct approved organizations agree on the same hardware configuration.",
     },
     {
         "level": "T3",
         "label": "Multi-Org Replicated (3+)",
-        "meaning": "Three or more independent approved organisations agree with matching 95% CIs.",
+        "meaning": "Three or more independent approved organizations agree with matching 95% CIs.",
     },
 ]
 
@@ -1577,7 +1577,7 @@ def _build_expansion_artifacts(
     ).encode("utf-8")
     if len(catalogue_bytes) > MAX_EXPANSION_CATALOGUE_BYTES:
         raise RuntimeError(
-            f"Expansion catalogue exceeds 300 KiB cap: "
+            f"Expansion catalog exceeds 300 KiB cap: "
             f"{len(catalogue_bytes)} > {MAX_EXPANSION_CATALOGUE_BYTES} bytes"
         )
     catalogue_sha256 = _sha256_bytes(catalogue_bytes)

@@ -257,7 +257,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             live_snap_path = SITE_ROOT / "src" / "data" / "snapshot.json"
             live_snap_obj = json.loads(live_snap_path.read_text(encoding="utf-8"))
 
-            # Verify live Stage 2 open snapshot licence clearance in Node (N03 v2, O02 v1).
+            # Verify live Stage 2 open snapshot license clearance in Node (N03 v2, O02 v1).
             lic_prov_path = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
             lic_proc = subprocess.run(
                 [
@@ -270,7 +270,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            self.assertEqual(lic_proc.returncode, 0, f"Node Stage 2 licence check failed: {lic_proc.stdout}{lic_proc.stderr}")
+            self.assertEqual(lic_proc.returncode, 0, f"Node Stage 2 license check failed: {lic_proc.stdout}{lic_proc.stderr}")
             open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
             expected_open_ids = sorted(r["race_id"] for r in open_doc["races"])
             self.assertGreaterEqual(len(expected_open_ids), 53)

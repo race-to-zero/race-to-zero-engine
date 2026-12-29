@@ -548,7 +548,7 @@ def symEvalArithOps (polys : List Poly) : List ArithOp → Option (List Poly)
 /-- Executable checker for general integer arithmetic DAGs (`checkArithDAG`):
     verifies op budget, exact multiply count `expectedMuls`, exact add/sub/neg
     count `expectedAddSubs`, bounded `.scale` coefficients, acyclicity, and
-    exact symbolic polynomial equivalence to `targetPolys` (normalised canonically). -/
+    exact symbolic polynomial equivalence to `targetPolys` (normalized canonically). -/
 def checkArithDAG
     (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
     (targetPolys : List Poly)

@@ -146,7 +146,7 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(counts["tutorials"], 3)
         self.assertEqual(counts["aliases"], len(self.snap["family_aliases"]["aliases"]))
 
-        # Licence provenance clean-room specs match open_races.json 1-to-1
+        # License provenance clean-room specs match open_races.json 1-to-1
         lic_ids = sorted(s["race_id"] for s in self.lic_doc["clean_room_self_contained_specs"])
         self.assertEqual(lic_ids, open_ids)
 

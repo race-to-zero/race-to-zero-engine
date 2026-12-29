@@ -164,7 +164,7 @@ class TestChallengeLinter(unittest.TestCase):
         self.assertFalse(res3["ok"])
         self.assertIn("12_scope_and_backward_honesty", res3["failed_checks"])
 
-        # 4. Uncleared licence fails check 11
+        # 4. Uncleared license fails check 11
         bad_lic = copy.deepcopy(k04)
         bad_lic["production_clearance"] = "pending_upstream_review"
         res4 = lint_race_package(bad_lic, headroom_report=hr_doc, readiness_by_id=rm_by_id, cleared_specs=cleared)

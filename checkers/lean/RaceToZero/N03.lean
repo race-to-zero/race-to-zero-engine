@@ -5,7 +5,7 @@
 # N03 Practice Checker (`demo-spmv`)
 
 Unranked tutorial: reorder 8 block rows of a 64×64 sparse matrix (8×8 blocks)
-to minimise x-block reads in an empty, fully associative, 3-block LRU cache.
+to minimize x-block reads in an empty, fully associative, 3-block LRU cache.
 
 Rows are embedded verbatim from `Race-to-Zero-Problems.json` (`demo-spmv`).
 The order of block accesses within each row is fixed and preserved.

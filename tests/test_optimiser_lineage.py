@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for optimiser lineage, anti-gaming attribution, packaging, and CLI routing."""
+"""Tests for optimizer lineage, anti-gaming attribution, packaging, and CLI routing."""
 
 from __future__ import annotations
 
@@ -211,7 +211,7 @@ class TestOptimiserLineage(unittest.TestCase):
             evidence_sha256=_sha("d500"),
         )
         credit = compute_non_monetary_credit(ledger)
-        # Only direct optimiser owner (1004) receives flat POINTS_ASSIST (25); ancestors get 0!
+        # Only direct optimizer owner (1004) receives flat POINTS_ASSIST (25); ancestors get 0!
         self.assertEqual(len(credit["awards"]), 1)
         self.assertEqual(credit["awards"][0]["recipient_user_id"], 1004)
         self.assertEqual(credit["awards"][0]["points"], POINTS_ASSIST)

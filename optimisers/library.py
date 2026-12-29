@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Pure-stdlib reference optimiser library with full deterministic checkpointing.
+"""Pure-stdlib reference optimizer library with full deterministic checkpointing.
 
-Every optimiser is honestly implemented and labelled — no algorithm is ever
-relabelled as another. `PTEMCProbeAdapter` probes pinned CuBeans availability
+Every optimizer is honestly implemented and labeled — no algorithm is ever
+relabeled as another. `PTEMCProbeAdapter` probes pinned CuBeans availability
 and reports `availability="unavailable"` when missing instead of substituting
-another optimiser under the PT-EMC name.
+another optimizer under the PT-EMC name.
 """
 
 from __future__ import annotations
@@ -680,7 +680,7 @@ class GeneticAlgorithmOptimiser(_BaseStatefulOptimiser):
 
 
 class DifferentialEvolutionOptimiser(_BaseStatefulOptimiser):
-    """DE/rand/1/bin continuous optimiser."""
+    """DE/rand/1/bin continuous optimizer."""
 
     def __init__(self, space: SearchSpace, *, seed: int = 0, pop_size: int = 12, f_weight: float = 0.7, cr: float = 0.8) -> None:
         super().__init__(space, seed=seed)
@@ -1207,7 +1207,7 @@ class SurrogateAssistedOptimiser(_BaseStatefulOptimiser):
 
 
 class PTEMCProbeAdapter(Optimiser):
-    """Honest CuBeans PT-EMC availability probe — never substitutes another optimiser."""
+    """Honest CuBeans PT-EMC availability probe — never substitutes another optimizer."""
 
     def __init__(self, space: SearchSpace, *, seed: int = 0, cubeans_root: Any = None) -> None:
         super().__init__(space, seed=seed)
@@ -1272,14 +1272,14 @@ OPTIMISER_REGISTRY: dict[str, type[Optimiser]] = {
 
 
 def list_optimisers() -> list[OptimiserCapabilities]:
-    """Return capability metadata for every registered optimiser without executing searches."""
+    """Return capability metadata for every registered optimizer without executing searches."""
     dummy_cont = SearchSpace("continuous", 2, bounds=((-1.0, 1.0), (-1.0, 1.0)))
     return [cls(dummy_cont, seed=0).capabilities for cls in OPTIMISER_REGISTRY.values()]
 
 
 def get_optimiser(name: str, space: SearchSpace, *, seed: int = 0, **kwargs: Any) -> Optimiser:
-    """Instantiate a registered optimiser by exact name."""
+    """Instantiate a registered optimizer by exact name."""
     cls = OPTIMISER_REGISTRY.get(name)
     if cls is None:
-        raise KeyError(f"Unknown optimiser {name!r}; available={sorted(OPTIMISER_REGISTRY)}")
+        raise KeyError(f"Unknown optimizer {name!r}; available={sorted(OPTIMISER_REGISTRY)}")
     return cls(space, seed=seed, **kwargs)

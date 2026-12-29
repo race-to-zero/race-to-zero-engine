@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for decentralised verification network, independence invariants, and scale projections."""
+"""Tests for decentralized verification network, independence invariants, and scale projections."""
 
 from __future__ import annotations
 

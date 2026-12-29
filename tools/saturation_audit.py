@@ -40,7 +40,7 @@ def check_no_unmarked_saturated_cases(
     Fails closed (``ok=False``) when:
     - Any race or case declares an invalid ``search_space_status``.
     - Any ``verifier_limited`` or ``potentially_verifier_limited`` race/case is
-      improperly labelled ``lifecycle_state`` in ``("optimal", "closed")``.
+      improperly labeled ``lifecycle_state`` in ``("optimal", "closed")``.
     - Any ``globally_optimal`` / ``closed`` status lacks ``lower_bound == upper``.
     - A supplied saturation finding shows ``restricted_lower_bound >= incumbent_cost``
       with ``has_unrestricted_verifier=False`` while the case is still advertised

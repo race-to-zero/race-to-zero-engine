@@ -62,7 +62,7 @@ class GraphDPChecker:
         """Verify an edge-relaxation schedule (`edge_order`) producing exact
         single-source shortest-path distances with primal-dual optimality check
         (`dist[v] <= dist[u] + w` for all edges AND tight parent witnesses for all
-        reachable vertices), charging modelled LRU block reads of vertex blocks!
+        reachable vertices), charging modeled LRU block reads of vertex blocks!
         """
         try:
             if not isinstance(plan, dict):

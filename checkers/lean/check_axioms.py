@@ -91,7 +91,7 @@ CLASSICAL_PILOT_THEOREMS: frozenset[str] = frozenset({
     "RaceToZero.ClassicalPilots.cl19_empty_target_cost",
     "RaceToZero.ClassicalPilots.cl19_edit_script_cost_bound",
     "RaceToZero.ClassicalPilots.cl19_match_preserves_head",
-    # CL-07 (k-means deterministic nearest-centre tie-break)
+    # CL-07 (k-means deterministic nearest-center tie-break)
     "RaceToZero.ClassicalPilots.distSq_nonneg",
     "RaceToZero.ClassicalPilots.cl07_select_nearest_sound",
 })

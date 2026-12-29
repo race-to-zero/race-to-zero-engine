@@ -1480,7 +1480,7 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         with self.assertRaises(Exception):
             setattr(cont_task, "f_baseline", 0.0)
 
-        # 4. Hostile optimiser emitting NaN / Inf / malformed requests is rejected AND charged to BudgetTracker.
+        # 4. Hostile optimizer emitting NaN / Inf / malformed requests is rejected AND charged to BudgetTracker.
         class _HostileNaNOptimiser:
             def __init__(self, space: interface.SearchSpace, seed: int = 0) -> None:
                 self.space = space
@@ -1511,7 +1511,7 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         self.assertEqual(run0["invalid_proposals"], 6)
         self.assertIsNone(run0["best_verified_objective"])
 
-        # 5. Bounded meta_evolve honours stop_file, never auto-deploys, never modifies evaluator/limits,
+        # 5. Bounded meta_evolve honors stop_file, never auto-deploys, never modifies evaluator/limits,
         #    and does not promote without beating fresh_confirmation by min_confirmation_delta.
         with tempfile.TemporaryDirectory(prefix="rtz_sec_me_") as td:
             td_path = Path(td)

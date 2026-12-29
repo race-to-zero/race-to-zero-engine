@@ -451,7 +451,7 @@ def evaluate_award_eligibility(
     raw_target: dict[str, Any] | None = None,
     record: dict[str, Any] | None = None,
 ) -> tuple[bool, str | None, str | None]:
-    """Centralised single-source-of-truth eligibility check for all award kinds.
+    """Centralized single-source-of-truth eligibility check for all award kinds.
 
     Returns ``(eligible, award_status, block_reason)`` where ``award_status`` is
     one of ``"active" | "frozen" | "reversed"`` when ``eligible`` is ``True``.
@@ -1871,7 +1871,7 @@ def replay_events(
                 }
             )
 
-    # 4b. Documented assists (25 pts): centralised eligibility + dedup + no cycle.
+    # 4b. Documented assists (25 pts): centralized eligibility + dedup + no cycle.
     seen_assists: set[tuple[str, str]] = set()
     assist_edges: dict[tuple[str, int], dict[str, set[str]]] = {}
     for arec in assist_records:
@@ -1918,7 +1918,7 @@ def replay_events(
             }
         )
 
-    # 4c. Independent reproductions (10 pts): centralised eligibility + dedup.
+    # 4c. Independent reproductions (10 pts): centralized eligibility + dedup.
     seen_repros: set[tuple[str, str]] = set()
     for rrec in repro_records:
         eid = str(rrec["entry_id"])
@@ -1957,7 +1957,7 @@ def replay_events(
             }
         )
 
-    # 4d. Confirmed bugs (50 pts): centralised eligibility + dedup per (owner_id, bug_id).
+    # 4d. Confirmed bugs (50 pts): centralized eligibility + dedup per (owner_id, bug_id).
     # Retained even when the bug causes the target entry to be withdrawn or rejected!
     seen_bugs: set[tuple[str, str]] = set()
     for brec in bug_records:

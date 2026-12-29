@@ -5,7 +5,7 @@ Security boundary:
 - Accepts only bounded, duplicate-key-free, finite JSON matching an allowlisted
   reviewed template schema.
 - Rejects raw source/object uploads (.bean, .gbean, .cbean, .lean, .olean, .cu,
-  .hip, .py, .so, .o, etc.), externs, custom initialisers, host hooks, callbacks,
+  .hip, .py, .so, .o, etc.), externs, custom initializers, host hooks, callbacks,
   compiler flags, paths/URLs, oracles, and cache blobs.
 - Lowering produces deterministic canonical IR metadata only; it never compiles
   or executes contributed content and NEVER treats Bean compilation as proof.

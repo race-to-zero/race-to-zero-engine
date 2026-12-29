@@ -1,13 +1,13 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Structural/formal vs empirical verification gate for `.obean` optimisers.
+"""Structural/formal vs empirical verification gate for `.obean` optimizers.
 
 Scientific contract:
 - Strictly separates **structurally/formally verified properties**
   (`verified_properties`) from **empirical benchmark observations**.
-- An optimiser's empirical benchmark score (e.g., NAUC) NEVER proves universal
+- An optimizer's empirical benchmark score (e.g., NAUC) NEVER proves universal
   optimality, formal computational work reduction, or GPU wall-clock speedup.
-- Downstream discoveries emitted by an optimiser (e.g., M03 `.sbean` programs)
+- Downstream discoveries emitted by an optimizer (e.g., M03 `.sbean` programs)
   still require independent pinned Lean 4.14.0 verification via
   `checkers.pipeline.run_sbean_pipeline`.
 - Zero collapsed `"verified": true` summary flag.
@@ -32,7 +32,7 @@ ALLOWED_OPT_DIMS: frozenset[str] = frozenset({
 })
 
 EMPIRICAL_DISCLAIMER = (
-    "Empirical optimiser benchmark scores (e.g. NAUC) reflect observed finite-budget "
+    "Empirical optimizer benchmark scores (e.g. NAUC) reflect observed finite-budget "
     "search behavior on the declared suite ONLY. They NEVER prove universal "
     "optimality, formal work reduction, or GPU wall-clock speedup."
 )
@@ -122,7 +122,7 @@ def _probe_obean_runtime(
         reloaded.load_state_dict(st)
     except Exception as exc:
         return (
-            _prop("failed", f"Optimiser crashed under hostile feedback probe: {exc}", "runtime_budget_probe"),
+            _prop("failed", f"Optimizer crashed under hostile feedback probe: {exc}", "runtime_budget_probe"),
             _prop("failed", f"Candidate probe halted: {exc}", "runtime_candidate_probe"),
         )
 
@@ -149,7 +149,7 @@ def verify_optimiser_submission(
     m03_candidate_sbean: str | None = None,
     replay_lean: bool = True,
 ) -> dict[str, Any]:
-    """Verify structural/formal properties of an `.obean` optimiser separately from empirical metrics."""
+    """Verify structural/formal properties of an `.obean` optimizer separately from empirical metrics."""
     if not isinstance(obean_text, str) or not obean_text.strip():
         return {
             "schema_version": "rtz-optimiser-verification-v1",

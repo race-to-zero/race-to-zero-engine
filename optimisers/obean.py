@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Safe `.obean` v1 optimiser-strategy profile, validator, interpreter, and mutator.
+"""Safe `.obean` v1 optimizer-strategy profile, validator, interpreter, and mutator.
 
 `.obean` v1 is a compatible restricted Bean profile (`#@obean version=1` /
-`#@kind obean`) separating expressive meta-optimisation mathematics (population
+`#@kind obean`) separating expressive meta-optimization mathematics (population
 dynamics, mutation/recombination, adaptive acceptance, annealing schedules,
 momentum/memory, covariance/step adaptation, islands/migration, novelty weight,
 surrogate blending, restart policy, and dynamic budget split) from execution

@@ -1,18 +1,18 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Non-monetary optimiser lineage, attribution, and anti-gaming ledger.
+"""Non-monetary optimizer lineage, attribution, and anti-gaming ledger.
 
 Design rules:
-- Optimiser `parent_id` links are immutable once registered.
+- Optimizer `parent_id` links are immutable once registered.
 - Strict anti-gaming checks reject circular lineage (cycles), self-attribution
   loops, self-reproductions, duplicate credits, and unbounded recursive fan-out.
 - Credit is strictly flat, capped, and non-monetary:
     - Direct downstream discovery assist: `POINTS_ASSIST` (25) to the directly
-      used optimiser's owner ONLY (zero recursive ancestor propagation).
+      used optimizer's owner ONLY (zero recursive ancestor propagation).
     - Independent reproduction: `POINTS_REPRODUCTION` (10) per distinct
-      non-author reproducer per optimiser.
+      non-author reproducer per optimizer.
     - Zero points for submission volume, timing, or spend.
-- Revoked optimisers retain immutable history (`revoked=True`) while suspending
+- Revoked optimizers retain immutable history (`revoked=True`) while suspending
   unconfirmed downstream credit flags for audit.
 """
 
@@ -75,7 +75,7 @@ def _require_login(value: str, name: str) -> str:
 
 @dataclass
 class OptimiserRecord:
-    """Immutable-parent lineage record for one registered optimiser version."""
+    """Immutable-parent lineage record for one registered optimizer version."""
 
     optimiser_id: str
     version: str
@@ -196,7 +196,7 @@ class OptimiserLineageLedger:
             if pid == oid:
                 raise OptimiserLineageError(f"Circular credit rejected: {oid!r} cannot be its own parent.")
             if pid not in self._records:
-                raise OptimiserLineageError(f"Parent optimiser not registered: {pid!r}.")
+                raise OptimiserLineageError(f"Parent optimizer not registered: {pid!r}.")
             if self._would_create_successor_cycle(pid, oid):
                 raise OptimiserLineageError(f"Circular lineage rejected between {pid!r} and {oid!r}.")
 
@@ -248,7 +248,7 @@ class OptimiserLineageLedger:
         """Record a downstream discovery that used `optimiser_id`.
 
         Rejects self-attribution loops by default (`contributor_user_id ==
-        optimiser.contributor_user_id`). Even if an entry is recorded with
+        optimizer.contributor_user_id`). Even if an entry is recorded with
         `allow_self_attribution=True`, `compute_non_monetary_credit` NEVER
         awards assist points for self-use.
         """
@@ -261,7 +261,7 @@ class OptimiserLineageLedger:
         if uid == rec.contributor_user_id and not allow_self_attribution:
             raise OptimiserLineageError(
                 f"Self-attribution loop rejected: owner user_id={uid} cannot claim "
-                f"downstream assist credit on their own optimiser {optimiser_id!r}."
+                f"downstream assist credit on their own optimizer {optimiser_id!r}."
             )
 
         for existing in rec.downstream_discoveries:
@@ -272,7 +272,7 @@ class OptimiserLineageLedger:
 
         if did in self._discovery_credit_claims:
             raise OptimiserLineageError(
-                f"Discovery {did!r} already attributes a direct optimiser (flat cap={MAX_DIRECT_ASSISTS_PER_DISCOVERY})."
+                f"Discovery {did!r} already attributes a direct optimizer (flat cap={MAX_DIRECT_ASSISTS_PER_DISCOVERY})."
             )
 
         entry = {
@@ -326,7 +326,7 @@ class OptimiserLineageLedger:
         revoked_by: str | None = None,
         recorded_at: str | None = None,
     ) -> dict[str, Any]:
-        """Mark an optimiser revoked while preserving its full immutable history."""
+        """Mark an optimizer revoked while preserving its full immutable history."""
         rec = self.get(optimiser_id)
         if not isinstance(reason, str) or not reason.strip():
             raise OptimiserLineageError("Revocation reason must be a non-empty string.")
@@ -375,14 +375,14 @@ def compute_non_monetary_credit(ledger: OptimiserLineageLedger) -> dict[str, Any
     """Compute strictly flat, capped, non-monetary recognition credit from lineage.
 
     Rules enforced:
-    - Direct optimiser used by a downstream discovery earns flat `POINTS_ASSIST`
-      (25) ONLY for that optimiser's owner — zero recursive ancestor fan-out!
-    - Self-attribution (`disc.contributor_user_id == optimiser.contributor_user_id`)
+    - Direct optimizer used by a downstream discovery earns flat `POINTS_ASSIST`
+      (25) ONLY for that optimizer's owner — zero recursive ancestor fan-out!
+    - Self-attribution (`disc.contributor_user_id == optimizer.contributor_user_id`)
       always earns 0 points (defense-in-depth).
-    - Revoked optimisers suspend unconfirmed downstream assist credit for audit
+    - Revoked optimizers suspend unconfirmed downstream assist credit for audit
       while keeping history visible.
     - Independent non-author reproductions earn flat `POINTS_REPRODUCTION` (10)
-      once per reproducer per optimiser.
+      once per reproducer per optimizer.
     - Monetary value is strictly 0.
     """
     awards: list[dict[str, Any]] = []
@@ -432,7 +432,7 @@ def compute_non_monetary_credit(ledger: OptimiserLineageLedger) -> dict[str, Any
                     "contributor_login": rec.contributor_login,
                     "points_suspended": POINTS_ASSIST,
                     "status": "suspended_revoked_optimiser",
-                    "reason": "Optimiser is revoked; downstream credit suspended for audit.",
+                    "reason": "Optimizer is revoked; downstream credit suspended for audit.",
                 })
                 continue
 
@@ -481,7 +481,7 @@ def compute_non_monetary_credit(ledger: OptimiserLineageLedger) -> dict[str, Any
                     "recipient_login": repro["reproducer_login"],
                     "points_suspended": POINTS_REPRODUCTION,
                     "status": "suspended_revoked_optimiser",
-                    "reason": "Optimiser is revoked; reproduction credit held for audit.",
+                    "reason": "Optimizer is revoked; reproduction credit held for audit.",
                 })
                 continue
             award = {
@@ -512,7 +512,7 @@ def compute_non_monetary_credit(ledger: OptimiserLineageLedger) -> dict[str, Any
 
 
 def build_lineage_graph(ledger: OptimiserLineageLedger) -> dict[str, Any]:
-    """Export JSON-serializable nodes and edges for `/optimisers/` visualisation."""
+    """Export JSON-serializable nodes and edges for `/optimisers/` visualization."""
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     seen_discoveries: set[str] = set()

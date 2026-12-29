@@ -1,6 +1,6 @@
-# Safe `.obean` v1 Optimiser Strategy Specification
+# Safe `.obean` v1 Optimizer Strategy Specification
 
-`.obean` v1 is a **compatible restricted Bean profile** describing bounded, auditable **optimiser strategies** (meta-algorithms that propose candidates), strictly separate from `.sbean` (candidate **solutions**).
+`.obean` v1 is a **compatible restricted Bean profile** describing bounded, auditable **optimizer strategies** (meta-algorithms that propose candidates), strictly separate from `.sbean` (candidate **solutions**).
 
 > **Principle:** *Maximum freedom of mathematical expression, minimum authority over the execution environment.*
 

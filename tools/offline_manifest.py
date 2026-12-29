@@ -66,16 +66,16 @@ _SITE_ARTIFACT_SPECS: tuple[tuple[str, str], ...] = (
     ("package.json", "Website direct dependency declarations"),
     ("package-lock.json", "Website npm lockfile (content-addressed integrity)"),
     ("public/fonts/SpaceGrotesk_700Bold.ttf", "Bundled Space Grotesk Bold font"),
-    ("public/fonts/OFL-SpaceGrotesk.txt", "Space Grotesk SIL OFL 1.1 licence text"),
+    ("public/fonts/OFL-SpaceGrotesk.txt", "Space Grotesk SIL OFL 1.1 license text"),
     ("public/fonts/roboto/Roboto_400Regular.ttf", "Bundled Roboto Regular font"),
     ("public/fonts/roboto/Roboto_700Bold.ttf", "Bundled Roboto Bold font"),
-    ("public/fonts/roboto/OFL.txt", "Roboto SIL OFL 1.1 licence text"),
+    ("public/fonts/roboto/OFL.txt", "Roboto SIL OFL 1.1 license text"),
 )
 
 _NOTICE_SPECS: tuple[tuple[str, str, str], ...] = (
     ("race-to-zero-engine", "LICENSE", "Apache License 2.0 (original Race to Zero code)"),
     ("race-to-zero-engine", "NOTICE", "Optional Apache NOTICE file (not present in repo)"),
-    ("race-to-zero-engine", "THIRD_PARTY_NOTICES.md", "Third-party notices and licence inventory"),
+    ("race-to-zero-engine", "THIRD_PARTY_NOTICES.md", "Third-party notices and license inventory"),
     ("race-to-zero.github.io", "public/fonts/OFL-SpaceGrotesk.txt", "SIL OFL 1.1 for Space Grotesk Bold"),
     ("race-to-zero.github.io", "public/fonts/roboto/OFL.txt", "SIL OFL 1.1 for Roboto Regular/Bold"),
 )

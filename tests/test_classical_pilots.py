@@ -104,7 +104,7 @@ class TestCL07KMeans(unittest.TestCase):
         eq = solve_cl07_lloyd(CL07_CASES["equidistant_tie"])
         self.assertEqual(eq["trajectory"][0]["assignments"][1], 0)
 
-        # Confirm empty centre (9999, 9999) stays unchanged across all updates.
+        # Confirm empty center (9999, 9999) stays unchanged across all updates.
         em = solve_cl07_lloyd(CL07_CASES["empty_centre"])
         for step in em["trajectory"]:
             self.assertEqual(step["counts"][2], 0)
@@ -123,7 +123,7 @@ class TestCL07KMeans(unittest.TestCase):
 
         inst_e = CL07_CASES["empty_centre"]
         bad_empty = solve_cl07_lloyd(inst_e)
-        bad_empty["trajectory"][0]["centres"][2] = [0, 0]  # dropped/re-seeded empty centre!
+        bad_empty["trajectory"][0]["centres"][2] = [0, 0]  # dropped/re-seeded empty center!
         self.assertFalse(verify_cl07_result(inst_e, bad_empty)[0])
 
         bad_final = solve_cl07_lloyd(inst_e)

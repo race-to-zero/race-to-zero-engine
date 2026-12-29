@@ -106,7 +106,7 @@ def _perm_cost(
 
 
 def _greedy_perm_reference(rows: list[list[int]], cap: int) -> list[int]:
-    """Simple 1-pass greedy nearest-neighbour ordering (beats scrambled identity, leaves deep TSP/2-opt headroom)."""
+    """Simple 1-pass greedy nearest-neighbor ordering (beats scrambled identity, leaves deep TSP/2-opt headroom)."""
     n = len(rows)
     sets = [set(r) for r in rows]
     used = [False] * n
@@ -233,7 +233,7 @@ def _build_perm_family(rid: str) -> dict[str, Any]:
         ),
         "G01": (
             "scheduling_abstraction",
-            "Exact BFS frontier vertex-block visit permutation minimizing LRU neighbour-block reads + restoration (N = 32, 64, 96 frontier vertices; cap = 4, 5, 6).",
+            "Exact BFS frontier vertex-block visit permutation minimizing LRU neighbor-block reads + restoration (N = 32, 64, 96 frontier vertices; cap = 4, 5, 6).",
         ),
         "G04": (
             "scheduling_abstraction",
@@ -245,7 +245,7 @@ def _build_perm_family(rid: str) -> dict[str, Any]:
         ),
         "G07": (
             "scheduling_abstraction",
-            "Exact neighbour-scan vertex ordering for maximal independent set conflict checks under fixed LRU cache (N = 32, 64, 96 vertices; cap = 4, 5, 6).",
+            "Exact neighbor-scan vertex ordering for maximal independent set conflict checks under fixed LRU cache (N = 32, 64, 96 vertices; cap = 4, 5, 6).",
         ),
         "H03": (
             "complete_problem",
@@ -1135,7 +1135,7 @@ def _build_arith_m3_family(rid: str) -> dict[str, Any]:
             n_in = nv * di + di * do
             def _X(u: int, f: int) -> int: return u * di + f
             def _W(f: int, c: int) -> int: return nv * di + f * do + c
-            # Baseline: unfactored sum over neighbours of X[v] @ W
+            # Baseline: unfactored sum over neighbors of X[v] @ W
             bb = ArithBuilderM3(n_in)
             ob = []
             for u in range(len(adj)):
@@ -1147,7 +1147,7 @@ def _build_arith_m3_family(rid: str) -> dict[str, Any]:
                             acc = p if acc is None else bb.add(acc, p)
                     assert acc is not None
                     ob.append(acc)
-            # Reference: aggregate neighbours first (A @ X) then naive matmul by W -> len(adj) * di * do muls
+            # Reference: aggregate neighbors first (A @ X) then naive matmul by W -> len(adj) * di * do muls
             br = ArithBuilderM3(n_in)
             or_ = []
             for u in range(len(adj)):
@@ -1162,7 +1162,7 @@ def _build_arith_m3_family(rid: str) -> dict[str, Any]:
                     for f in range(1, di):
                         acc = br.add(acc, br.mul(agg[f], _W(f, c)))
                     or_.append(acc)
-            # Witness: aggregate neighbours first + Strassen 2x2 on first 2 output rows x first 2 output cols!
+            # Witness: aggregate neighbors first + Strassen 2x2 on first 2 output rows x first 2 output cols!
             bw = ArithBuilderM3(n_in)
             aggs = []
             for u in range(len(adj)):
@@ -1984,7 +1984,7 @@ def _build_tropical_m3_family(rid: str) -> dict[str, Any]:
         "G05": ("min_plus", "mathematical_subproblem", "Exact (min,+) tropical oriented-wedge 2-hop contraction circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
         "G08": ("min_plus", "mathematical_subproblem", "Exact (min,+) tropical dominated-edge & cluster-bridge contraction circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
         "T03": ("max_plus", "mathematical_subproblem", "Exact (max,+) tropical speculative-draft threshold prefix circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
-        "T06": ("max_plus", "mathematical_subproblem", "Exact (max,+) tropical log-normalisation / max-logit score circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
+        "T06": ("max_plus", "mathematical_subproblem", "Exact (max,+) tropical log-normalization / max-logit score circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
         "B08": ("max_plus", "mathematical_subproblem", "Exact (max,+) tropical capsule-routing vote-agreement circuits over Z^N (6x6, 8x8, 10x10 matrices; cost = tropical operations)."),
     }
     semiring, cls_val, scope_note = cfg[rid]
@@ -2226,7 +2226,7 @@ def _hierarchical_2island_allreduce(
     # Island 0: 0..half-1, Island 1: half..2*half-1.
     # For each island, reduce all chunks to gateway (0 for isl0, half for isl1) via cheap intra-island ring hops!
     rounds: list[list[tuple[str, int, int, int]]] = []
-    # Phase 1: intra-island reduce towards gateway (half-1 steps)
+    # Phase 1: intra-island reduce toward gateway (half-1 steps)
     for step in range(half - 1):
         ops = []
         # Island 0: (step+1) -> (step+2)%half
@@ -2765,9 +2765,9 @@ def _build_commsched_m3_family(rid: str) -> dict[str, Any]:
 
 def _work_unit_for(fam_info: dict[str, Any], verifier_family: str, submode: str | None) -> str:
     if verifier_family == "PermutationCache":
-        return "Modelled block transfers (LRU cache misses + permutation table + output restoration)"
+        return "Modeled block transfers (LRU cache misses + permutation table + output restoration)"
     if verifier_family == "MemorySchedule":
-        return "Modelled fast-memory transfer & rematerialisation cost"
+        return "Modeled fast-memory transfer & rematerialization cost"
     if verifier_family == "BitwiseCircuit":
         return "Boolean gates (total ops)" if submode == "total" else "Nonlinear Boolean gates (AND + OR)"
     if verifier_family == "TropicalCircuit":
@@ -2775,8 +2775,8 @@ def _work_unit_for(fam_info: dict[str, Any], verifier_family: str, submode: str 
     if verifier_family == "ArithmeticCircuit":
         return "Binary additions and subtractions" if submode == "linear" else "Scalar multiplications"
     if verifier_family == "CommunicationSchedule":
-        return "Modelled collective communication cost (alpha * rounds + directed link bytes)"
-    return str(fam_info.get("proposed_work_unit") or "Modelled operations")
+        return "Modeled collective communication cost (alpha * rounds + directed link bytes)"
+    return str(fam_info.get("proposed_work_unit") or "Modeled operations")
 
 
 def _write_package_files(

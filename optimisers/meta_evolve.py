@@ -1,9 +1,9 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Bounded recursive self-improvement loop for `.obean` optimisers (`optimisers.meta_evolve`).
+"""Bounded recursive self-improvement loop for `.obean` optimizers (`optimisers.meta_evolve`).
 
 Implements the exact 11-step safe meta-evolution protocol:
-1. Validate incumbent `.obean` optimiser + record immutable `parent_sha256`.
+1. Validate incumbent `.obean` optimizer + record immutable `parent_sha256`.
 2. Freeze `dev` and `fresh_confirmation` benchmark suite digests + budgets.
 3. Each generation (checking `stop_file`, `wall_budget_s`, `max_generations`
    before EVERY step): generate successor `.obean` programs via
@@ -198,7 +198,7 @@ def _stopped(config: MetaEvolveConfig, start_monotonic: float) -> tuple[bool, st
 
 
 def assert_production_promotion_disabled(doc: dict[str, Any] | None = None) -> None:
-    """Fail closed unless autonomous production optimiser promotion is disabled by policy."""
+    """Fail closed unless autonomous production optimizer promotion is disabled by policy."""
     from security.capabilities import CapabilityDisabledError, get_capability, load_capabilities
 
     cfg = load_capabilities() if doc is None else doc
@@ -220,7 +220,7 @@ def promote_optimiser_to_production(*_args: Any, **_kwargs: Any) -> dict[str, An
 
     # Always raises CapabilityDisabledError while disabled_by_policy.
     assert_capability_enabled("autonomous_optimiser_promotion", context="production")
-    raise RuntimeError("Autonomous production optimiser promotion is prohibited by policy.")
+    raise RuntimeError("Autonomous production optimizer promotion is prohibited by policy.")
 
 
 def run_meta_evolution(
@@ -243,7 +243,7 @@ def run_meta_evolution(
     checkpoint_log = state_dir / "checkpoints.jsonl"
     archive_head_path = state_dir / "archive_head.json"
 
-    # Step 1: Validate incumbent `.obean` optimiser + record immutable parent SHA-256.
+    # Step 1: Validate incumbent `.obean` optimizer + record immutable parent SHA-256.
     inc_val = obean_mod.validate_obean(parent_obean_text)
     if not inc_val.valid:
         raise ValueError(f"Incumbent .obean failed validation: {'; '.join(inc_val.errors)}")
@@ -484,7 +484,7 @@ def run_meta_evolution(
     reference_comparison: list[dict[str, Any]] = []
     for ref_name in reference_names:
         ref_factory = lambda space, *, seed=0, _n=ref_name: library_mod.get_optimiser(_n, space, seed=seed)
-        # Filter cleanly to tasks whose space_type is supported by this reference optimiser.
+        # Filter cleanly to tasks whose space_type is supported by this reference optimizer.
         compat_tasks = []
         skipped_spaces: list[str] = []
         for task in conf_suite:

@@ -1746,7 +1746,7 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
             if not isinstance(sp["init_kind"], str):
                 raise SBeanError(f"state_sig[{idx}].init_kind must be a string")
             if sp["init_kind"].lower() == "custom":
-                raise SBeanError(f"Custom state initialiser rejected at state_sig[{idx}]")
+                raise SBeanError(f"Custom state initializer rejected at state_sig[{idx}]")
         depth = max(depth, _scan_safe_leaf(sp, depth=2, max_depth=max_depth, path=f"$.state_sig[{idx}]"))
 
     # mut_state
@@ -1759,7 +1759,7 @@ def _validate_capsule_allowlist(data: Mapping[str, Any], *, max_depth: int) -> i
             if not isinstance(ms["init_kind"], str):
                 raise SBeanError(f"mut_state[{idx}].init_kind must be a string")
             if ms["init_kind"].lower() == "custom":
-                raise SBeanError(f"Custom state initialiser rejected at mut_state[{idx}]")
+                raise SBeanError(f"Custom state initializer rejected at mut_state[{idx}]")
         depth = max(depth, _scan_safe_leaf(ms, depth=2, max_depth=max_depth, path=f"$.mut_state[{idx}]"))
 
     # dim_args

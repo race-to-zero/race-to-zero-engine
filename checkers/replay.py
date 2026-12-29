@@ -168,7 +168,7 @@ _ASSUMPTIONS_BY_RACE: dict[str, list[str]] = {
         "Lean 4.14.0 kernel and Lake toolchain trusted.",
         "Clean-room Apache-2.0 competitive N03 v2 contract covering frozen cases N03-1 (64x64), N03-2 (256x256), and N03-3 (1024x1024).",
         "Charges exact fully-associative LRU cache misses plus permutation-table transfer and output-row restoration writes; proves bijection and exact output restoration.",
-        "Floating-point SpMV arithmetic and wall-clock GPU timing remain separate from modelled block transfers.",
+        "Floating-point SpMV arithmetic and wall-clock GPU timing remain separate from modeled block transfers.",
     ],
     "o02-topk-v1": [
         "Lean 4.14.0 kernel and Lake toolchain trusted.",

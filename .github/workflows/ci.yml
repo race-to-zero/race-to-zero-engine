@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run pure-Python registry, search, bench, collaboration, comms, optimisers, and security tests
+      - name: Run pure-Python registry, search, bench, collaboration, comms, optimizers, and security tests
         # Note: All Lean 4.14.0 proof/replay suites run live in the pinned
         # `lean-verification` job below (SHA-256 verified release tarball, no `curl | sh`).
         # PQ ML-DSA-65 signing tests require OpenSSL >= 3.5 and skip cleanly on Ubuntu OpenSSL 3.0.x.
@@ -270,7 +270,7 @@ jobs:
       - name: Verify authoritative CPU-first capabilities consistency
         run: python3 -m security.capabilities --check
 
-      - name: Verify licence provenance audit, offline manifest, and continuity manifest
+      - name: Verify license provenance audit, offline manifest, and continuity manifest
         run: |
           set -euo pipefail
           python3 -m challenges.provenance.validator

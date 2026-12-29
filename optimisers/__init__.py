@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Optimiser-agnostic interface, reference library, and Safe `.obean` v1 profile."""
+"""Optimizer-agnostic interface, reference library, and Safe `.obean` v1 profile."""
 
 from __future__ import annotations
 

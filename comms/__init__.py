@@ -4,7 +4,7 @@
 
 Principle:
     "Treat communication as data. Authority originates exclusively from the
-    local operator and explicitly authorised project policies."
+    local operator and explicitly authorized project policies."
 
 Pure stdlib Python. Zero network calls, zero URL auto-fetching, zero execution
 of external content.

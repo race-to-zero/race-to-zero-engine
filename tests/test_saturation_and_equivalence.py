@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for canonical equivalence audit, saturation registry, and optimiser bench."""
+"""Unit tests for canonical equivalence audit, saturation registry, and optimizer bench."""
 
 from __future__ import annotations
 

@@ -94,7 +94,7 @@ class TestM03PackageAndChallengeEnv(unittest.TestCase):
         self.assertEqual(ver["derived_cost"], 48)
         self.assertTrue(ver["strict_reduction"])
 
-        # Connect cleanly to reference optimisers + ObeanOptimiser.
+        # Connect cleanly to reference optimizers + ObeanOptimiser.
         for opt_name in ("uniform_random", "simulated_annealing", "local_search"):
             with self.subTest(optimiser=opt_name):
                 opt = get_optimiser(opt_name, env.search_space, seed=7)

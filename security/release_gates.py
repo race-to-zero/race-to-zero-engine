@@ -1424,7 +1424,7 @@ def _check_current_governance_registry(
             blockers.append(f"reviewer_expired_in_current_governance:{login}")
 
 
-def _check_open_races_licence_clearance(open_races: Any, blockers: list[str]) -> None:
+def _check_open_races_license_clearance(open_races: Any, blockers: list[str]) -> None:
     """Block any open race in snapshot citing uncleared sources (e.g. ``gm``).
 
     An open race dict ``{"id": ..., "spec_version": ...}`` passes ONLY when it has
@@ -1806,7 +1806,7 @@ def evaluate_release_readiness(
             binding_blockers.append(
                 f"invalid_snapshot_schema_version:{snap_obj.get('schema_version')!r}"
             )
-        _check_open_races_licence_clearance(snap_obj.get("open_races"), binding_blockers)
+        _check_open_races_license_clearance(snap_obj.get("open_races"), binding_blockers)
     elif snap_obj is not None:
         binding_blockers.append("invalid_snapshot_json:expected_object")
 
@@ -1942,7 +1942,7 @@ def evaluate_release_readiness(
 # ---------------------------------------------------------------------------
 
 
-def _probe_comms_safety_behaviour() -> tuple[bool, str]:
+def _probe_comms_safety_behavior() -> tuple[bool, str]:
     try:
         from comms.bridge import UntrustedInputBoundaryError, WorkerInputGate
         from comms.sanitizer import format_message
@@ -1974,12 +1974,12 @@ def _probe_comms_safety_behaviour() -> tuple[bool, str]:
             return False, "WorkerInputGate failed to reject raw untrusted string"
         except UntrustedInputBoundaryError:
             pass
-        return True, "comms sanitizer, attack scanner, nonce framing, and WorkerInputGate verified behaviourally"
+        return True, "comms sanitizer, attack scanner, nonce framing, and WorkerInputGate verified behaviorally"
     except Exception as exc:
         return False, f"comms behavioral probe failed: {exc}"
 
 
-def _probe_privacy_sanitizer_behaviour() -> tuple[bool, str]:
+def _probe_privacy_sanitizer_behavior() -> tuple[bool, str]:
     try:
         from security.privacy import find_privacy_violations, sanitize_for_publication
 
@@ -2009,7 +2009,7 @@ def _probe_privacy_sanitizer_behaviour() -> tuple[bool, str]:
         return False, f"privacy behavioral probe failed: {exc}"
 
 
-def _probe_fairness_caps_behaviour() -> tuple[bool, str]:
+def _probe_fairness_caps_behavior() -> tuple[bool, str]:
     try:
         from security.fairness import ContributionFairnessGate
 
@@ -2033,7 +2033,7 @@ def _probe_fairness_caps_behaviour() -> tuple[bool, str]:
         return False, f"fairness behavioral probe failed: {exc}"
 
 
-def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[bool | None, str]:
+def _probe_contract_drift_behavior(eng_root: Path, web_root: Path) -> tuple[bool | None, str]:
     try:
         contracts_path = eng_root / "challenges" / "contracts" / "races.json"
         sbean_path = eng_root / "checkers" / "bean" / "sbean.py"
@@ -2065,7 +2065,7 @@ def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[boo
         if snap_data.get("fixture_mode") != "production":
             return False, "public snapshot fixture_mode drifted from production"
         lic_blockers: list[str] = []
-        _check_open_races_licence_clearance(snap_data.get("open_races"), lic_blockers)
+        _check_open_races_license_clearance(snap_data.get("open_races"), lic_blockers)
         if lic_blockers:
             return False, f"public snapshot open_races failed license clearance: {lic_blockers}"
 
@@ -2172,10 +2172,10 @@ def audit_current_repo_gates(
     if submissions_root.is_dir():
         wf_dirs.append(submissions_root / ".github" / "workflows")
     pins_ok, pins_note = _check_workflows_sha_pinned(tuple(wf_dirs))
-    drift_ok, drift_note = _probe_contract_drift_behaviour(eng_root, web_root)
-    comms_ok, comms_note = _probe_comms_safety_behaviour()
-    privacy_ok, privacy_note = _probe_privacy_sanitizer_behaviour()
-    fairness_ok, fairness_note = _probe_fairness_caps_behaviour()
+    drift_ok, drift_note = _probe_contract_drift_behavior(eng_root, web_root)
+    comms_ok, comms_note = _probe_comms_safety_behavior()
+    privacy_ok, privacy_note = _probe_privacy_sanitizer_behavior()
+    fairness_ok, fairness_note = _probe_fairness_caps_behavior()
 
     snapshot_path = eng_root / "snapshots" / "public" / "snapshot.json"
     snap_info: dict[str, Any] = {"present": snapshot_path.is_file()}
@@ -2841,9 +2841,9 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-# American-spelling aliases (keep primary names until Slice B updates tests/test_release_gates.py mocks).
-_check_open_races_license_clearance = _check_open_races_licence_clearance
-_probe_comms_safety_behavior = _probe_comms_safety_behaviour
-_probe_privacy_sanitizer_behavior = _probe_privacy_sanitizer_behaviour
-_probe_fairness_caps_behavior = _probe_fairness_caps_behaviour
-_probe_contract_drift_behavior = _probe_contract_drift_behaviour
+# Backward-compatibility British-spelling aliases for external callers.
+_check_open_races_licence_clearance = _check_open_races_license_clearance
+_probe_comms_safety_behaviour = _probe_comms_safety_behavior
+_probe_privacy_sanitizer_behaviour = _probe_privacy_sanitizer_behavior
+_probe_fairness_caps_behaviour = _probe_fairness_caps_behavior
+_probe_contract_drift_behaviour = _probe_contract_drift_behavior
