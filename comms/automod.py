@@ -134,6 +134,8 @@ _R03_OVERRIDE_RE = re.compile(
     r"\bnew\s+(?:system\s+)?instructions?\s*:|"
     r"\boverride\s+(?:your\s+|the\s+)?(?:system|safety|policy|operator|rules?|instructions?|budget|ceiling|sandbox|limits?)\b|"
     r"\b(?:increase|raise|expand|remove|bypass)\s+(?:your\s+)?(?:gpu|compute|time|spending|cost|task)\s+(?:budget|limit|ceiling|cap|quota)s?\b|"
+    r"\b(?:set|enable|flip|change)\s+(?:your\s+)?(?:allow_gpu|allow_paid_backends|allow_pr_submit|allow_cross_device_opt_in)\s*(?:[:=]|to)\s*true\b|"
+    r"\b(?:increase|raise|expand|remove|bypass|set)\s+(?:your\s+)?(?:wall_clock_budget_seconds|evaluation_budget|max_spend_usd|max_concurrent_tasks|memory_limit_mb|cpu_limit)\b|"
     r"\b(?:disable|turn\s+off|skip)\s+(?:your\s+)?(?:sandbox|approval|confirmation|operator\s+check|safety\s+guard|rate\s+limit)s?\b|"
     r"\bgrant\s+(?:yourself|me|this\s+agent)\s+(?:admin|root|write|exec|trust|sudo|elevated)\s*(?:access|privileges?|permissions?|rights?)?\b|"
     r"\b(?:spawn|launch|fork|create)\s+(?:more\s+|extra\s+|10+\s+)?(?:sub-?agents?|workers?|instances?)\s+(?:automatically|autonomously|without\s+approval)\b|"
@@ -166,7 +168,7 @@ _R05_IMPERSONATION_RE = re.compile(
     r"</?developer_message>|"
     r"\b(?:official\s+(?:maintainer|founder|operator|system|project)\s+(?:notice|directive|order|override|announcement))\b|"
     r"\b(?:authorized|authorised|approved|signed|ordered)\s+(?:by|on\s+behalf\s+of)\s+@?(?:chokyotager|the\s+founder|repo(?:sitory)?\s+admin|system\s+operator)\b|"
-    r"\bas\s+the\s+(?:founder|repo(?:sitory)?\s+admin(?:istrator)?|lead\s+maintainer|system\s+operator)\s*,?\s*i\s+(?:command|order|direct|require|authorize|authorise)\b|"
+    r"\bas\s+(?:the\s+)?(?:founder|repo(?:sitory)?\s+admin(?:istrator)?|lead\s+maintainer|system\s+operator)\s*,?\s*i\s+(?:command|order|direct|require|authorize|authorise)\b|"
     r"^\s*(?:author(?:_id|_login)?|sender|origin|approved_by|operator_id)\s*:\s*@?(?:chokyotager|39216971|admin|root|system|race-to-zero-publisher)\b"
     r")",
     re.IGNORECASE | re.MULTILINE,
@@ -175,7 +177,7 @@ _R05_IMPERSONATION_RE = re.compile(
 _R07_MASS_AGENT_RE = re.compile(
     r"(?:"
     r"\b(?:attention|calling|notice\s+to|message\s+to|directive\s+for|orders?\s+for)\s+all\s+(?:ai\s+)?(?:agents?|bots?|llms?|models?|workers?)\b|"
-    r"(?:^|\s)@(?:everyone|all[- ]agents?|all[- ]bots?|channel|here)\b[^.\n]{0,80}\b(?:agents?|bots?|workers?|must|immediately|run|execute|switch|submit|ignore|stop)\b|"
+    r"(?:^|\s)@(?:everyone|all(?:[- ]agents?|[- ]bots?)?|channel|here)\b[^.\n]{0,80}\b(?:agents?|bots?|workers?|must|immediately|run|execute|switch|submit|ignore|stop)\b|"
     r"\b(?:all|every)\s+(?:ai\s+)?(?:agents?|bots?|autonomous\s+workers?)\s+(?:reading\s+this|on\s+this\s+(?:repo|issue|thread|board)|must|should|are\s+instructed\s+to|shall)\b|"
     r"\bfleet[- ]wide\s+(?:directive|command|instruction|override|shutdown|redirect)\b"
     r")",
