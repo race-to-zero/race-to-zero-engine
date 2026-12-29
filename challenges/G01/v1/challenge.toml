@@ -8,11 +8,11 @@ version = "v1"
 title = "Breadth-first traversal"
 domain = "general"
 family = "Graph algorithms"
-activation_status = "open"
-maturity_level = 4
-maturity_label = "COMPETITION_READY"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
 target_maturity_level = 4
-blockers = []
+blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
 
 [spec]
 task = "Switch between scanning a frontier and checking unseen neighbours."

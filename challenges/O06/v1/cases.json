@@ -2,7 +2,7 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "O06",
   "version": "v1",
-  "activation_status": "open",
+  "activation_status": "draft",
   "checker_family": "BitwiseCodec",
   "lean_module": "RaceToZero.Families.BitwiseCodec",
   "lean_theorem": "RaceToZero.Families.BitwiseCodec.checkRleCodec_sound",
@@ -118,5 +118,7 @@
         "max_runs": 18
       }
     }
-  ]
+  ],
+  "demotion_reason": "cost_metric_mismatch",
+  "required_repair": "Codec cost metric measures packed representation size rather than work ops; needs op-level verifier."
 }

@@ -25,6 +25,7 @@ Safety invariants:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -43,6 +44,7 @@ from tools.handoff import (
     assess_handoff_status,
 )
 from tools.scoring import assert_replay_invariants, load_events_jsonl, replay_events
+from tools.search_space import describe_search_space_status, is_case_bot_eligible
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REPO_REGISTRY = REPO_ROOT / "challenges" / "registry" / "problems.json"
@@ -63,6 +65,7 @@ DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_r
 DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
 DEFAULT_OPEN_RACES_PATH = REPO_ROOT / "challenges" / "open_races.json"
 DEFAULT_ACTIVATION_MATRIX_PATH = REPO_ROOT / "challenges" / "activation_matrix.json"
+DEFAULT_READINESS_MATRIX_PATH = REPO_ROOT / "challenges" / "readiness_matrix.json"
 SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/open-algorithm-agents"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
@@ -103,6 +106,8 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "schema_version",
         "fixture_mode",
         "generated_at",
+        "last_scientific_record_utc",
+        "last_synced_utc",
         "intake_paused",
         "intake_status_message",
         "counts",
@@ -117,6 +122,7 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "contributors",
         "handoffs",
         "solved_archive",
+        "readiness_summary",
         "transparency",
         "agents",
         "task_index",
@@ -220,6 +226,17 @@ EXACT_TRANSPARENCY_KEYS: frozenset[str] = frozenset(
 EXACT_COUNT_KEYS: frozenset[str] = frozenset(
     {
         "open_races",
+        "primary_families_total",
+        "primary_open_families",
+        "primary_draft_families",
+        "classical_proposals_total",
+        "classical_open_families",
+        "classical_draft_proposals",
+        "open_competitive_cases",
+        "solved_challenges",
+        "verifier_limited_cases",
+        "potentially_verifier_limited_cases",
+        "aliases",
         "timing_only_races",
         "draft_families",
         "ml_families",
@@ -338,7 +355,7 @@ def _load_verified_registry(
 def _draft_blockers(fam: dict[str, Any]) -> list[str]:
     blockers: list[str] = []
     if fam.get("proposed_work_unit") is None:
-        blockers.append("GPU benchmarking is planned for a future release (disabled_by_policy).")
+        blockers.append("Isolated GPU benchmarking is planned for a future release.")
         blockers.append("Timing-only candidate: no integer work metric approved yet")
     else:
         blockers.append("Lean checker soundness proof and instance replay not yet approved")
@@ -762,7 +779,7 @@ def _build_open_races_from_packages(
             "case_baselines": case_baselines,
             "cases": snap_cases,
             "precision": str(meta["numerical_contract"]["model"]),
-            "device_target": "CPU-only formal verification (Lean 4.14.0); GPU benchmarking disabled_by_policy",
+            "device_target": "CPU-only formal verification (Lean 4.14.0); isolated GPU benchmarking planned for a future stage",
             "exclusions": [
                 "Wall-clock latency and GPU timings are separate from formal work records.",
                 "No external gm/upstream code or test data imported (clean-room Apache-2.0 spec).",
@@ -961,14 +978,97 @@ def _build_dev_performance_evidence() -> dict[str, Any]:
 
 
 def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
-    from worker.selector import build_task_index_from_snapshot
-
-    task_index = build_task_index_from_snapshot(
-        snapshot,
-        snapshot_sha256=None,
-        generated_at=snapshot["generated_at"],
+    from worker.selector import (
+        SUPPORTED_SEARCH_ADAPTERS,
+        TASK_INDEX_SCHEMA_VERSION,
+        build_task_index_from_snapshot,
     )
-    snapshot["task_index"] = task_index
+
+    if snapshot.get("fixture_mode") != "production":
+        task_index = build_task_index_from_snapshot(
+            snapshot,
+            snapshot_sha256=None,
+            generated_at=snapshot["generated_at"],
+        )
+        snapshot["task_index"] = task_index
+        return snapshot
+
+    # Production Rule B: strictly include ONLY bot_eligible == True cases of open races.
+    # Never include drafts, verifier_limited (e.g. O02-2), formally_optimal, or closed cases/races.
+    fam_domain_by_id = {
+        str(f.get("id")): str(f.get("domain") or "General computing")
+        for f in snapshot.get("families", [])
+        if isinstance(f, dict) and f.get("id")
+    }
+    tasks: list[dict[str, Any]] = []
+    for race in snapshot.get("open_races", []):
+        if not isinstance(race, dict):
+            continue
+        if race.get("status") != "open" or race.get("record_enabled") is not True:
+            continue
+        if str(race.get("lifecycle_state", "open")) != "open":
+            continue
+        if race.get("bot_eligible") is False:
+            continue
+        rid = str(race["id"])
+        spec_ver = int(race.get("spec_version") or 1)
+        family = str(race.get("family") or "General")[:128]
+        domain = fam_domain_by_id.get(rid, "General computing")[:64]
+        work_unit = str(race["work_unit"])[:256] if isinstance(race.get("work_unit"), str) else None
+        has_adapter = rid in SUPPORTED_SEARCH_ADAPTERS
+        cincs = race.get("case_incumbents") or {}
+        assignable = race.get("assignable_case_ids") or []
+        for cid in assignable:
+            cinfo = cincs.get(cid)
+            if not isinstance(cinfo, dict) or cinfo.get("bot_eligible") is not True:
+                continue
+            b_cost = cinfo.get("baseline_cost")
+            i_cost = cinfo.get("cost")
+            eff_base = b_cost if isinstance(b_cost, int) and not isinstance(b_cost, bool) else None
+            eff_inc = i_cost if isinstance(i_cost, int) and not isinstance(i_cost, bool) else eff_base
+            base_headroom = 0.65 + (0.25 if has_adapter else 0.0)
+            if eff_base and eff_inc is not None and eff_base > 0:
+                rem = max(0.0, min(1.0, eff_inc / eff_base))
+                base_headroom = 0.5 * base_headroom + 0.5 * rem
+            tasks.append(
+                {
+                    "task_id": f"{cid}-v{spec_ver}",
+                    "race_id": rid,
+                    "case_id": str(cid),
+                    "spec_version": spec_ver,
+                    "family": family,
+                    "domain": domain,
+                    "phase": "open",
+                    "status": "open",
+                    "record_enabled": True,
+                    "dispatch_enabled": bool(race.get("dispatch_enabled", False)),
+                    "bot_eligible": True,
+                    "hardware_class": "cpu-only",
+                    "has_search_adapter": has_adapter,
+                    "headroom_score": round(max(0.0, min(1.0, base_headroom)), 4),
+                    "exploration_count": 0,
+                    "days_since_improvement": 0.0,
+                    "outstanding_verifications": 0,
+                    "missing_reproductions": 0,
+                    "baseline_cost": eff_base,
+                    "incumbent_cost": eff_inc,
+                    "work_unit": work_unit,
+                    "blockers": [],
+                    "revoked": False,
+                    "is_tutorial": False,
+                    "prior_unsuccessful_attempts": 0,
+                    "recent_activity_count": 0,
+                    "estimated_compute_units": 10,
+                }
+            )
+    snapshot["task_index"] = {
+        "schema_version": TASK_INDEX_SCHEMA_VERSION,
+        "generated_at": snapshot["generated_at"],
+        "snapshot_sha256": None,
+        "source_fixture_mode": "production",
+        "intake_paused": bool(snapshot.get("intake_paused", False)),
+        "tasks": tasks,
+    }
     return snapshot
 
 
@@ -984,19 +1084,162 @@ def _order_tutorials(raw_tutorials: list[dict[str, Any]]) -> list[dict[str, Any]
     return ordered
 
 
+def _latest_scientific_record_utc(events: list[dict[str, Any]]) -> str | None:
+    """Return the latest ISO-8601 UTC timestamp from verified ledger events, or None when empty."""
+    stamps: list[str] = []
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        ts = ev.get("timestamp_utc") or ev.get("recorded_at")
+        if isinstance(ts, str) and ts.endswith("Z"):
+            stamps.append(ts)
+    return max(stamps) if stamps else None
+
+
+def _build_readiness_summary(
+    *,
+    readiness_matrix_path: Path = DEFAULT_READINESS_MATRIX_PATH,
+) -> dict[str, dict[str, Any]]:
+    """Build compact per-race readiness & exclusion map from readiness_matrix.json and packages."""
+    import tomllib
+
+    summary: dict[str, dict[str, Any]] = {}
+
+    if readiness_matrix_path.is_file():
+        doc = json.loads(readiness_matrix_path.read_text(encoding="utf-8"))
+        rows: list[dict[str, Any]] = []
+        if isinstance(doc, dict):
+            for key in ("races", "entries", "rows"):
+                val = doc.get(key)
+                if isinstance(val, list):
+                    rows = [r for r in val if isinstance(r, dict)]
+                    break
+            if not rows and isinstance(doc.get("by_race_id"), dict):
+                rows = [r for r in doc["by_race_id"].values() if isinstance(r, dict)]
+        for row in rows:
+            rid = str(row.get("race_id", "")).strip()
+            if not rid:
+                continue
+            status = str(
+                row.get("readiness_status")
+                or row.get("status")
+                or row.get("audit_status")
+                or "draft"
+            )
+            excl = row.get("exclusion_reason") or row.get("demotion_reason")
+            repair = row.get("required_repair")
+            act = row.get("activation_status")
+            note = row.get("summary") or row.get("notes")
+            entry: dict[str, Any] = {
+                "race_id": rid,
+                "readiness_status": status,
+                "exclusion_reason": str(excl) if excl is not None else None,
+                "required_repair": str(repair) if repair is not None else None,
+                "summary": str(note) if note is not None else None,
+            }
+            if type(row.get("spec_version")) is int and row["spec_version"] >= 1:
+                entry["spec_version"] = int(row["spec_version"])
+            if isinstance(act, str) and act.strip():
+                entry["activation_status"] = act.strip()
+            summary[rid] = entry
+
+    # Fill in any demoted package metadata from challenge.toml + evidence_record.json
+    # when not yet covered by readiness_matrix.json.
+    _REPAIR_HINTS: dict[str, str] = {
+        "semantic_proxy_excluded": "Replace the proxy model with a domain-faithful Lean 4.14.0 semantic verifier matching the stated mathematical task.",
+        "cost_metric_mismatch": "Align the Lean 4.14.0 verified cost metric with the stated work unit before reopening.",
+        "output_witness_only": "Replace the fixed-instance output witness with an operation-counting algorithm verifier in Lean 4.14.0.",
+    }
+    for toml_path in sorted((REPO_ROOT / "challenges").glob("*/*/challenge.toml")):
+        try:
+            meta = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        rid = str(meta.get("race_id", "")).strip()
+        if not rid or rid in summary:
+            continue
+        act = str(meta.get("activation_status", "draft")).strip()
+        if act == "open":
+            continue
+        ev_path = toml_path.parent / "evidence_record.json"
+        demotion_code: str | None = None
+        if ev_path.is_file():
+            try:
+                ev_doc = json.loads(ev_path.read_text(encoding="utf-8"))
+                raw_dr = ev_doc.get("demotion_reason")
+                if isinstance(raw_dr, str) and raw_dr.strip():
+                    demotion_code = raw_dr.strip()
+            except Exception:
+                pass
+        blockers = meta.get("blockers") or []
+        blocker_text = str(blockers[0]).strip() if isinstance(blockers, list) and blockers else None
+        if demotion_code or (blocker_text and any(k in blocker_text for k in _REPAIR_HINTS)):
+            if demotion_code is None and blocker_text:
+                demotion_code = blocker_text.split(":", 1)[0].strip()
+            ver_str = str(meta.get("version", "v1")).lstrip("v")
+            spec_ver = int(ver_str) if ver_str.isdigit() else 1
+            summary[rid] = {
+                "race_id": rid,
+                "spec_version": spec_ver,
+                "readiness_status": f"demoted_{demotion_code}" if demotion_code else "demoted_draft",
+                "activation_status": act,
+                "exclusion_reason": blocker_text or demotion_code,
+                "required_repair": _REPAIR_HINTS.get(
+                    demotion_code or "",
+                    "Provide a domain-faithful Lean 4.14.0 verifier and matching cost metric before reopening.",
+                ),
+                "summary": f"Demoted to draft pending domain-faithful Lean verification ({rid} v{spec_ver}).",
+            }
+    return dict(sorted(summary.items()))
+
+
 def _compute_counts(
     families: list[dict[str, Any]],
     tutorials: list[dict[str, Any]],
     open_races: list[dict[str, Any]],
+    *,
+    classical_backlog: dict[str, Any] | None = None,
+    family_aliases: dict[str, Any] | None = None,
+    solved_archive: list[dict[str, Any]] | None = None,
 ) -> dict[str, int]:
     ml_count = sum(1 for f in families if f.get("domain") == "Machine learning")
     general_count = sum(1 for f in families if f.get("domain") == "General computing")
     collections = {f["family"] for f in families}
     total_cases = sum(len(f.get("cases", [])) for f in families)
     timing_only_count = sum(1 for r in open_races if r.get("status") == "timing_only")
+    primary_open = sum(1 for r in open_races if r.get("source", "primary") == "primary")
+    classical_open = sum(1 for r in open_races if r.get("source") == "classical")
     draft_count = sum(1 for f in families if f.get("publication") == "draft")
+    classical_total = len((classical_backlog or {}).get("proposals", []))
+    classical_draft = max(0, classical_total - classical_open)
+    open_competitive_cases = sum(len(r.get("cases", [])) for r in open_races)
+    verifier_limited_cases = 0
+    potentially_verifier_limited_cases = 0
+    for r in open_races:
+        cincs = r.get("case_incumbents")
+        if isinstance(cincs, dict):
+            for cinfo in cincs.values():
+                if not isinstance(cinfo, dict):
+                    continue
+                st = cinfo.get("search_space_status")
+                if st == "verifier_limited":
+                    verifier_limited_cases += 1
+                elif st == "potentially_verifier_limited":
+                    potentially_verifier_limited_cases += 1
+    alias_count = len((family_aliases or {}).get("aliases", {}))
     return {
         "open_races": len(open_races),
+        "primary_families_total": len(families),
+        "primary_open_families": primary_open,
+        "primary_draft_families": draft_count,
+        "classical_proposals_total": classical_total,
+        "classical_open_families": classical_open,
+        "classical_draft_proposals": classical_draft,
+        "open_competitive_cases": open_competitive_cases,
+        "solved_challenges": len(solved_archive or ()),
+        "verifier_limited_cases": verifier_limited_cases,
+        "potentially_verifier_limited_cases": potentially_verifier_limited_cases,
+        "aliases": alias_count,
         "timing_only_races": timing_only_count,
         "draft_families": draft_count,
         "ml_families": ml_count,
@@ -1452,12 +1695,18 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         raise RuntimeError(f"Invalid target_governance_mode: {snapshot['target_governance_mode']!r}")
     if snapshot["submissions_repo_url"] != SUBMISSIONS_REPO_URL:
         raise RuntimeError(f"Unexpected submissions_repo_url: {snapshot['submissions_repo_url']!r}")
+    if snapshot["last_synced_utc"] != snapshot["generated_at"]:
+        raise RuntimeError(
+            f"Snapshot last_synced_utc ({snapshot['last_synced_utc']!r}) != generated_at ({snapshot['generated_at']!r})"
+        )
     if expected_mode == "production":
         counts = snapshot["counts"]
         open_count = len(snapshot["open_races"])
         primary_open_count = sum(
             1 for r in snapshot["open_races"] if r.get("source", "primary") == "primary"
         )
+        classical_open_count = open_count - primary_open_count
+        open_case_count = sum(len(r.get("cases", [])) for r in snapshot["open_races"])
         if snapshot["intake_paused"] is not (open_count == 0):
             raise RuntimeError(
                 f"Production intake_paused ({snapshot['intake_paused']}) disagrees with open_races ({open_count})"
@@ -1469,7 +1718,19 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             )
         if counts["open_races"] != open_count or counts["timing_only_races"] != 0:
             raise RuntimeError(f"Unexpected production open/timing-only counts: {counts}")
-        if counts["draft_families"] != (144 - primary_open_count) or counts["total_cases"] != 433 or counts["tutorials"] != 3:
+        if (
+            counts["primary_families_total"] != 144
+            or counts["primary_open_families"] != primary_open_count
+            or counts["primary_draft_families"] != (144 - primary_open_count)
+            or counts["draft_families"] != (144 - primary_open_count)
+            or counts["classical_proposals_total"] != 42
+            or counts["classical_open_families"] != classical_open_count
+            or counts["classical_draft_proposals"] != (42 - classical_open_count)
+            or counts["open_competitive_cases"] != open_case_count
+            or counts["solved_challenges"] != len(snapshot["solved_archive"])
+            or counts["total_cases"] != 433
+            or counts["tutorials"] != 3
+        ):
             raise RuntimeError(f"Unexpected production counts: {counts}")
         if counts["ml_families"] != 100 or counts["general_families"] != 44 or counts["collections"] != 20:
             raise RuntimeError(f"Unexpected production domain/collection counts: {counts}")
@@ -1478,12 +1739,33 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
                 if snapshot[key] != []:
                     raise RuntimeError(f"Production snapshot field {key!r} must be empty []")
         if snapshot["entries"] == []:
+            if snapshot["last_scientific_record_utc"] is not None:
+                raise RuntimeError(
+                    f"Production last_scientific_record_utc must be None when entries is empty: "
+                    f"{snapshot['last_scientific_record_utc']!r}"
+                )
             tp = snapshot["transparency"]
             if tp["tree_size"] != 0 or tp["merkle_root_sha256"] != EMPTY_MERKLE_ROOT_SHA256 or tp["head_event_sha256"] is not None:
                 raise RuntimeError(f"Production genesis transparency block must be empty: {tp}")
             ag = snapshot["agents"]
             if ag["active_count"] != 0 or ag["registered_slots"] != 0 or ag["active_sessions"] != [] or ag["roster"] != []:
                 raise RuntimeError(f"Production agents block must have 0 active/registered slots: {ag}")
+        # Rule B invariant: task_index MUST contain ONLY bot_eligible == True cases of open races.
+        expected_eligible_cases: set[str] = set()
+        for r in snapshot["open_races"]:
+            for cid in r.get("assignable_case_ids", []):
+                expected_eligible_cases.add(str(cid))
+        indexed_cases: set[str] = set()
+        for t in snapshot["task_index"]["tasks"]:
+            if t.get("status") != "open" or t.get("bot_eligible") is not True:
+                raise RuntimeError(f"Non-bot-eligible task leaked into production task_index: {t}")
+            indexed_cases.add(str(t.get("case_id", "")))
+        if indexed_cases != expected_eligible_cases:
+            raise RuntimeError(
+                f"Production task_index cases mismatch assignable_case_ids: "
+                f"extra={sorted(indexed_cases - expected_eligible_cases)}, "
+                f"missing={sorted(expected_eligible_cases - indexed_cases)}"
+            )
 
 
 def build_production_snapshot(
@@ -1571,16 +1853,29 @@ def build_production_snapshot(
                 )
             else:
                 cinfo["search_space_status"] = "open"
-        race_obj["search_space_status"] = (
-            "potentially_verifier_limited" if rid == "O02" else "open"
+            cinfo["bot_eligible"] = is_case_bot_eligible(
+                race_obj["lifecycle_state"],
+                cinfo["search_space_status"],
+            )
+        assignable_case_ids = sorted(
+            cid for cid, cinfo in race_obj["case_incumbents"].items() if cinfo["bot_eligible"]
         )
-        race_obj["search_space_note"] = (
-            "O02-1 is open with unrestricted Hamming-weight<=3 Lean 4.14.0 verification; "
-            "O02-2 and O02-3 allow leaf(w<=8) + partitionMerge and are potentially_verifier_limited "
-            "beyond current certificate bounds."
-            if rid == "O02"
-            else None
+        for case_spec in race_obj.get("cases", []):
+            cid = str(case_spec.get("case_id", ""))
+            cinfo = race_obj["case_incumbents"].get(cid)
+            if isinstance(cinfo, dict):
+                case_spec["search_space_status"] = cinfo["search_space_status"]
+                if "search_space_note" in cinfo:
+                    case_spec["search_space_note"] = cinfo["search_space_note"]
+                case_spec["bot_eligible"] = bool(cinfo["bot_eligible"])
+        race_sss, race_ss_note = describe_search_space_status(
+            rid,
+            {cid: cinfo["search_space_status"] for cid, cinfo in race_obj["case_incumbents"].items()},
         )
+        race_obj["search_space_status"] = race_sss
+        race_obj["search_space_note"] = race_ss_note
+        race_obj["assignable_case_ids"] = assignable_case_ids
+        race_obj["bot_eligible"] = len(assignable_case_ids) > 0
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 
     assert_runtime_matches_capabilities()
@@ -1615,21 +1910,34 @@ def build_production_snapshot(
             status_msg = (
                 f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
                 f"({open_labels}) via PRs to race-to-zero/open-algorithm-agents. "
-                "M03 remains closed pending legal review; GPU benchmarking disabled."
+                "M03 remains closed pending legal review; isolated GPU benchmarking planned for a future stage."
             )
         else:
+            classical_noun = "classical race" if classical_open == 1 else "classical races"
+            open_case_total = sum(len(r.get("cases", [])) for r in open_races)
             status_msg = (
                 f"Stage 2 CPU-only competition is OPEN for {len(open_races)} clean-room "
-                f"Apache-2.0 races ({primary_open} primary families, {classical_open} classical "
-                "pilots). Submit candidate.sbean via PR to race-to-zero/open-algorithm-agents."
+                f"Apache-2.0 races ({primary_open} primary families, {classical_open} {classical_noun}, "
+                f"{open_case_total} independently competitive cases). Submit candidate.sbean via PR to "
+                "race-to-zero/open-algorithm-agents."
             )
+    solved_archive: list[dict[str, Any]] = []
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "fixture_mode": "production",
         "generated_at": generated_at,
+        "last_scientific_record_utc": _latest_scientific_record_utc(events),
+        "last_synced_utc": generated_at,
         "intake_paused": intake_paused,
         "intake_status_message": status_msg,
-        "counts": _compute_counts(families, tutorials, open_races),
+        "counts": _compute_counts(
+            families,
+            tutorials,
+            open_races,
+            classical_backlog=classical_backlog,
+            family_aliases=family_aliases,
+            solved_archive=solved_archive,
+        ),
         "tutorials": tutorials,
         "families": families,
         "references": dict(reg["references"]),
@@ -1640,7 +1948,8 @@ def build_production_snapshot(
         "log": list(prod_replay.log) if events else [],
         "contributors": list(prod_replay.contributors) if events else [],
         "handoffs": [],
-        "solved_archive": [],
+        "solved_archive": solved_archive,
+        "readiness_summary": _build_readiness_summary(),
         "transparency": {
             "algorithm": "sha256",
             "merkle_scheme": "rfc6962",
@@ -1861,16 +2170,26 @@ def build_dev_fixtures_snapshot(
         "active_sessions": dev_active_sessions,
         "roster": dev_roster,
     }
+    dev_solved_archive: list[dict[str, Any]] = []
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "fixture_mode": "development_only",
         "generated_at": generated_at,
+        "last_scientific_record_utc": _latest_scientific_record_utc(events),
+        "last_synced_utc": generated_at,
         "intake_paused": True,
         "intake_status_message": (
             "DEVELOPMENT FIXTURES ONLY — synthetic records, points, and timings for "
             "local UI rehearsal. Never publish to production."
         ),
-        "counts": _compute_counts(families, tutorials, open_races),
+        "counts": _compute_counts(
+            families,
+            tutorials,
+            open_races,
+            classical_backlog=classical_backlog,
+            family_aliases=family_aliases,
+            solved_archive=dev_solved_archive,
+        ),
         "tutorials": tutorials,
         "families": families,
         "references": dict(reg["references"]),
@@ -1881,7 +2200,8 @@ def build_dev_fixtures_snapshot(
         "log": replay.log,
         "contributors": replay.contributors,
         "handoffs": handoffs,
-        "solved_archive": [],
+        "solved_archive": dev_solved_archive,
+        "readiness_summary": _build_readiness_summary(),
         "transparency": transparency_block,
         "agents": agents_block,
         "optimiser_discovery": _build_dev_optimiser_discovery(),
@@ -1989,12 +2309,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dev-dir", type=Path, default=DEFAULT_DEV_DIR)
     parser.add_argument("--prod-generated-at", default=DEFAULT_PRODUCTION_GENERATED_AT)
     parser.add_argument("--dev-generated-at", default=DEFAULT_DEV_GENERATED_AT)
+    parser.add_argument(
+        "--sync-now",
+        action="store_true",
+        help="Stamp production last_synced_utc / generated_at with current UTC wall-clock time.",
+    )
     args = parser.parse_args(argv)
 
+    prod_generated_at = (
+        datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if args.sync_now
+        else args.prod_generated_at
+    )
     prod_sha, dev_sha = export_all(
         public_dir=args.public_dir,
         dev_dir=args.dev_dir,
-        prod_generated_at=args.prod_generated_at,
+        prod_generated_at=prod_generated_at,
         dev_generated_at=args.dev_generated_at,
     )
     print(f"[export_snapshot] public:       {args.public_dir / 'snapshot.json'}  sha256={prod_sha}")

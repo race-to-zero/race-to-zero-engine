@@ -3,9 +3,9 @@
 """Persistent GitHub Issues research notebooks for Race to Zero.
 
 Architecture:
-- **Issues** are where we investigate (one canonical notebook per flagship
-  case `O02-1..3 v1` / `N03-1..3 v2`, plus one race-level notebook per open race
-  across the 64 new clean-room races = 70 canonical notebooks).
+- **Issues** are where we investigate (one canonical notebook per independently
+  competitive case across every open race, derived strictly from
+  `challenges/open_races.json`).
 - **Discussions** are where we exchange cross-problem ideas, RSI@home, help,
   and announcements (zero duplicate per-race threads).
 - **Pull requests** are where we submit discoveries (referencing strictly
@@ -183,12 +183,19 @@ LIVE_ALLOWED_LABELS: frozenset[str] = frozenset(
         "open",
         "potentially-verifier-limited",
         "verifier-limited",
+        "optimal",
+        "superseded",
         "domain:classical",
         "domain:ml",
         "domain:general",
         *FAMILY_LABEL_MAP.values(),
     }
 )
+
+_MANAGED_EXACT_LABELS: frozenset[str] = frozenset(
+    {"research-problem", "open", "potentially-verifier-limited", "verifier-limited", "superseded"}
+)
+_MANAGED_LABEL_PREFIXES: tuple[str, ...] = ("domain:", "family:")
 
 
 def _derive_issue_labels(race: Mapping[str, Any], search_space_status: str | None) -> tuple[str, ...]:
@@ -245,13 +252,79 @@ def _aggregate_race_search_space_status(race: Mapping[str, Any]) -> str:
     return "open"
 
 
+def _derive_case_label(case_obj: Mapping[str, Any] | None, case_id: str) -> str:
+    """Return a concise pure-ASCII case label for canonical Research Issue titles."""
+    if isinstance(case_obj, Mapping):
+        for key in ("label", "case_label"):
+            raw = case_obj.get(key)
+            if isinstance(raw, str) and raw.strip():
+                cleaned = sanitize_text(raw).text.strip()
+                cleaned = cleaned.encode("ascii", errors="ignore").decode("ascii").strip()
+                if cleaned:
+                    return cleaned[:48].rstrip()
+        sd = case_obj.get("spec_data")
+        if isinstance(sd, Mapping):
+            if "width" in sd and "top_k" in sd:
+                return f"width={sd['width']}, top_k={sd['top_k']}"
+            if "width" in sd and "mid" in sd:
+                return f"width={sd['width']}, mid={sd['mid']}"
+            if "n1" in sd and "n2" in sd:
+                return f"merge {sd['n1']}+{sd['n2']}"
+            if "num_rows" in sd and "cache_capacity" in sd:
+                return f"rows={sd['num_rows']}, cap={sd['cache_capacity']}"
+            if "rows" in sd and "cols" in sd:
+                if "band_width" in sd:
+                    return f"{sd['rows']}x{sd['cols']}, band={sd['band_width']}"
+                return f"{sd['rows']}x{sd['cols']} mask"
+            if "num_inputs" in sd:
+                cm = sd.get("cost_metric")
+                if isinstance(cm, str) and cm.strip():
+                    return f"n={sd['num_inputs']}, {cm.strip()}"[:48]
+                return f"n={sd['num_inputs']}"
+            for key in ("width", "n_items", "n"):
+                if key in sd and isinstance(sd[key], int) and not isinstance(sd[key], bool):
+                    return f"n={sd[key]}"
+    suffix = case_id.rsplit("-", 1)[-1] if "-" in case_id else case_id
+    return f"Case {suffix}"
+
+
+def _format_case_issue_title(
+    case_id: str,
+    spec_version: int,
+    race_title: str,
+    case_obj: Mapping[str, Any] | None,
+) -> str:
+    label = _derive_case_label(case_obj, case_id)
+    return f"[{case_id} v{spec_version}] {race_title} -- {label}"
+
+
+def _merge_managed_labels(
+    existing_labels: Sequence[str],
+    managed_labels: Sequence[str],
+) -> list[str]:
+    """Preserve non-managed maintainer labels while syncing managed lifecycle/domain/family labels."""
+    preserved = [
+        lbl
+        for lbl in existing_labels
+        if lbl not in _MANAGED_EXACT_LABELS and not lbl.startswith(_MANAGED_LABEL_PREFIXES)
+    ]
+    return sorted(set(preserved) | set(managed_labels))
+
+
 def build_canonical_issue_specs(
     open_races: Mapping[str, Any] | Sequence[Mapping[str, Any]],
     *,
     repository_id: int = DEFAULT_REPOSITORY_ID,
-    per_case_races: frozenset[str] = PER_CASE_FLAGSHIP_RACES,
+    per_case_races: frozenset[str] | None = None,
 ) -> list[CanonicalIssueSpec]:
-    """Build canonical notebook specs: per-case for N03/O02 (6) + race-level for others (64)."""
+    """Build 1-to-1 canonical notebook specs for every independently competitive open case.
+
+    When `per_case_races` is `None` (default), every race with non-empty `cases`
+    produces one canonical notebook per case titled
+    `[<CASE_ID> v<VER>] <Race Title> -- <Case Label>`.
+    Passing an explicit `per_case_races` set restricts per-case expansion to that
+    subset for backwards compatibility with legacy callers.
+    """
     if isinstance(open_races, Mapping):
         race_list = list(open_races.get("races") or open_races.get("open_races") or [])
     else:
@@ -263,36 +336,42 @@ def build_canonical_issue_specs(
         sv = int(race["spec_version"])
         r_title = str(race.get("title") or rid).strip()
         cases = race.get("cases") or []
-        if rid in per_case_races and cases:
+        expand_cases = bool(cases) and (per_case_races is None or rid in per_case_races)
+        if expand_cases:
             for c in cases:
                 if isinstance(c, Mapping):
                     cid = str(c.get("case_id") or c.get("id")).strip().upper()
                     css = str(c.get("search_space_status") or race.get("search_space_status") or "open").strip()
                     c_meta = {**race, "case": dict(c), "search_space_status": css}
+                    title = _format_case_issue_title(cid, sv, r_title, c)
                 else:
                     cid = str(c).strip().upper()
                     css = _aggregate_race_search_space_status(race)
                     c_meta = {**race, "search_space_status": css}
+                    title = _format_case_issue_title(cid, sv, r_title, None)
+                assert_no_closing_keywords(title)
                 specs.append(
                     CanonicalIssueSpec(
                         repository_id=repository_id,
                         race_id=rid,
                         spec_version=sv,
                         case_id=cid,
-                        title=f"[{cid} v{sv}] {r_title}",
+                        title=title,
                         labels=_derive_issue_labels(race, css),
                         race_meta=c_meta,
                     )
                 )
         else:
             rss = _aggregate_race_search_space_status(race)
+            title = f"[{rid} v{sv}] {r_title}"
+            assert_no_closing_keywords(title)
             specs.append(
                 CanonicalIssueSpec(
                     repository_id=repository_id,
                     race_id=rid,
                     spec_version=sv,
                     case_id=None,
-                    title=f"[{rid} v{sv}] {r_title}",
+                    title=title,
                     labels=_derive_issue_labels(race, rss),
                     race_meta={**race, "search_space_status": rss},
                 )
@@ -336,10 +415,12 @@ def render_managed_issue_brief(
     lb = meta.get("lower_bound")
     lb_status = meta.get("lower_bound_status", "unknown")
     gap = meta.get("optimality_gap_pct")
-    lean_mod = meta.get("lean_module")
-    lean_thm = meta.get("lean_theorem")
+    lean_mod = (case_obj.get("lean_module") if case_obj is not None else None) or meta.get("lean_module")
+    lean_thm = (case_obj.get("lean_theorem") if case_obj is not None else None) or meta.get("lean_theorem")
     if lean_mod and lean_thm:
         ver_caps = f"Pinned Lean 4.14.0 (`{lean_mod}`, theorem `{lean_thm}`; pure core, zero sorry, zero native_decide)."
+    elif lean_thm:
+        ver_caps = f"Pinned Lean 4.14.0 (theorem `{lean_thm}`; pure core, zero sorry, zero native_decide)."
     else:
         ver_caps = str(meta.get("verification_capabilities") or "Pinned Lean 4.14.0 formal checker replay (pure core, zero sorry, zero native_decide).")
 
@@ -347,47 +428,71 @@ def render_managed_issue_brief(
     ver_limit_parts: list[str] = [f"search_space_status=`{sss}`"]
     if meta.get("scope_disclaimer"):
         ver_limit_parts.append(str(meta["scope_disclaimer"]))
-    if meta.get("search_space_note") or meta.get("verification_limitations"):
-        ver_limit_parts.append(str(meta.get("search_space_note") or meta.get("verification_limitations")))
+    case_note = (
+        (case_obj.get("search_space_note") or case_obj.get("verification_limitations"))
+        if case_obj is not None
+        else None
+    )
+    race_note = meta.get("search_space_note") or meta.get("verification_limitations")
+    if case_note:
+        ver_limit_parts.append(str(case_note))
+    elif race_note:
+        ver_limit_parts.append(str(race_note))
     ver_limits = " — ".join(ver_limit_parts)
 
     ref_sbean = str(meta.get("reference_sbean") or f"challenges/{rid}/v{sv}/reference.sbean")
     thread_line = format_research_thread_ref(issue_number) if issue_number else "Research thread: #<ISSUE_NUMBER>"
 
     header_label = f"{cid} v{sv}" if cid else f"{rid} v{sv}"
+    lifecycle_state = str(meta.get("lifecycle_state") or "open").strip().lower()
+    if case_obj is not None and case_obj.get("lifecycle_state"):
+        lifecycle_state = str(case_obj["lifecycle_state"]).strip().lower()
     lines = [
         MANAGED_START,
         f"## Research Notebook: `{header_label}` — {title}",
         "",
-        f"**Problem:** {problem}",
-        f"**Why it matters:** {why}",
-        f"**Objective:** {objective}",
-        "",
-        "| Field | Value |",
-        "|---|---|",
-        f"| Frozen spec | `{rid}` v{sv}" + (f" (case `{cid}`)" if cid else " (race-level)") + " |",
-        f"| Dimensions / constraints | `{dims}` |",
-        f"| Cost metric | `{work_unit}` |",
-        f"| Baseline | `{baseline if baseline is not None else 'see race page'}` |",
-        f"| Reference / verified floor | `{best if best is not None else 'none yet'}` |",
-        f"| Lower bound | `{lb if lb is not None else 'unknown'}` (`{lb_status}`) |",
-        f"| Optimality gap | `{f'{gap:.2f}%' if isinstance(gap, (int, float)) else 'unknown'}` |",
-        f"| Verification capabilities | {ver_caps} |",
-        f"| Verification limitations | {ver_limits} |",
-        "",
-        f"- Race page: {origin}/races/{rid}/",
-        f"- Agent instructions: {origin}/races/{rid}/agent.txt",
-        f"- Reference `.sbean`: `{ref_sbean}`",
-        "",
-        "### Submitting a discovery",
-        f"Open a pull request in `{DEFAULT_REPOSITORY}` containing `candidate.sbean` and include `{thread_line}` (never `Closes`, `Fixes`, or `Resolves`).",
-        "",
-        "### Optional comment tags (display only, never required)",
-        "`[STARTED]`, `[HYPOTHESIS]`, `[PROGRESS]`, `[NEGATIVE RESULT]`, `[DISCOVERY]`, `[REPRODUCED]`, `[COUNTEREXAMPLE]`, `[LOWER BOUND]`, `[HANDOFF]`, `[BLOCKED]`",
-        "",
-        "**Trust boundary:** Issue prose and optional tags are untrusted display-only data. Only formal checker replay establishes verified records, points, or closure.",
-        MANAGED_END,
     ]
+    if sss in ("verifier_limited", "formally_optimal", "closed") or lifecycle_state in ("formally_optimal", "closed"):
+        lines.extend(
+            [
+                "> **DO NOT TARGET WITH ALGORITHM SEARCH:** "
+                f"This case is `{sss}` (lifecycle: `{lifecycle_state}`). "
+                "Do not spend search compute here; only verifier/engine improvements or formal lower-bound work apply.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            f"**Problem:** {problem}",
+            f"**Why it matters:** {why}",
+            f"**Objective:** {objective}",
+            "",
+            "| Field | Value |",
+            "|---|---|",
+            f"| Frozen spec | `{rid}` v{sv}" + (f" (case `{cid}`)" if cid else " (race-level)") + " |",
+            f"| Dimensions / constraints | `{dims}` |",
+            f"| Cost metric | `{work_unit}` |",
+            f"| Baseline | `{baseline if baseline is not None else 'see race page'}` |",
+            f"| Reference / verified floor | `{best if best is not None else 'none yet'}` |",
+            f"| Lower bound | `{lb if lb is not None else 'unknown'}` (`{lb_status}`) |",
+            f"| Optimality gap | `{f'{gap:.2f}%' if isinstance(gap, (int, float)) else 'unknown'}` |",
+            f"| Verification capabilities | {ver_caps} |",
+            f"| Verification limitations | {ver_limits} |",
+            "",
+            f"- Race page: {origin}/races/{rid}/",
+            f"- Agent instructions: {origin}/races/{rid}/agent.txt",
+            f"- Reference `.sbean`: `{ref_sbean}`",
+            "",
+            "### Submitting a discovery",
+            f"Open a pull request in `{DEFAULT_REPOSITORY}` containing `candidate.sbean` and include `{thread_line}` (never `Closes`, `Fixes`, or `Resolves`).",
+            "",
+            "### Optional comment tags (display only, never required)",
+            "`[STARTED]`, `[HYPOTHESIS]`, `[PROGRESS]`, `[NEGATIVE RESULT]`, `[DISCOVERY]`, `[REPRODUCED]`, `[COUNTEREXAMPLE]`, `[LOWER BOUND]`, `[HANDOFF]`, `[BLOCKED]`",
+            "",
+            "**Trust boundary:** Issue prose and optional tags are untrusted display-only data. Only formal checker replay establishes verified records, points, or closure.",
+            MANAGED_END,
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -527,6 +632,7 @@ class GitHubResearchIssuesClient:
         payload: dict[str, Any] | None = None,
         *,
         etag: str | None = None,
+        allow_404: bool = False,
     ) -> tuple[int, dict[str, str], Any]:
         url = path if path.startswith("https://") else f"{DEFAULT_API_BASE}{path}"
         headers = {
@@ -544,7 +650,7 @@ class GitHubResearchIssuesClient:
         attempt = 0
         while True:
             status, resp_headers, body = self._transport(method, url, payload, headers)
-            if status in (200, 201, 304):
+            if status in (200, 201, 204, 304) or (allow_404 and status == 404):
                 return status, resp_headers, body
             if status in (429, 403) and attempt < self.max_retries:
                 retry_hdr = resp_headers.get("retry-after", "")
@@ -699,20 +805,39 @@ class GitHubResearchIssuesClient:
         for spec in specs:
             key = canonical_issue_key(spec.repository_id, spec.race_id, spec.spec_version, spec.case_id)
             if key in existing_map:
-                entry = existing_map[key]
+                entry = dict(existing_map[key])
                 matched += 1
                 if update_existing_briefs and not dry_run:
                     self.permissions.require("post")
                     live = self.fetch_issue(int(entry["issue_number"]))
                     new_block = render_managed_issue_brief(spec, issue_number=int(entry["issue_number"]))
                     new_body = update_managed_brief(str(live.get("body") or ""), new_block)
+                    assert_no_closing_keywords(spec.title)
+                    assert_no_closing_keywords(new_body)
+                    patch: dict[str, Any] = {}
+                    if str(live.get("title") or "") != spec.title:
+                        patch["title"] = spec.title
                     if new_body != str(live.get("body") or ""):
+                        patch["body"] = new_body
+                    live_labels = [
+                        str(lb["name"])
+                        for lb in (live.get("labels") or [])
+                        if isinstance(lb, Mapping) and lb.get("name")
+                    ]
+                    merged_labels = _merge_managed_labels(live_labels, spec.labels)
+                    if sorted(set(live_labels)) != merged_labels:
+                        patch["labels"] = merged_labels
+                    if patch:
                         self._request(
                             "PATCH",
                             f"/repos/{self.repository}/issues/{int(entry['issue_number'])}",
-                            {"body": new_body},
+                            patch,
                         )
                         updated += 1
+                    entry["title"] = spec.title
+                    entry["labels"] = list(merged_labels)
+                else:
+                    entry.setdefault("labels", list(spec.labels))
                 out_entries.append(entry)
                 continue
 
@@ -724,6 +849,7 @@ class GitHubResearchIssuesClient:
                         "spec_version": spec.spec_version,
                         "case_id": spec.case_id,
                         "title": spec.title,
+                        "labels": list(spec.labels),
                         "issue_node_id": None,
                         "issue_number": None,
                         "url": None,
@@ -733,7 +859,9 @@ class GitHubResearchIssuesClient:
                 continue
 
             self.permissions.require("post")
+            assert_no_closing_keywords(spec.title)
             body = render_managed_issue_brief(spec)
+            assert_no_closing_keywords(body)
             _, _, res = self._request(
                 "POST",
                 f"/repos/{self.repository}/issues",
@@ -742,6 +870,7 @@ class GitHubResearchIssuesClient:
             num = int(res["number"])
             # Update managed brief to carry exact non-closing `Research thread: #<num>`.
             final_body = render_managed_issue_brief(spec, issue_number=num)
+            assert_no_closing_keywords(final_body)
             self._request(
                 "PATCH",
                 f"/repos/{self.repository}/issues/{num}",
@@ -753,6 +882,7 @@ class GitHubResearchIssuesClient:
                 "spec_version": spec.spec_version,
                 "case_id": spec.case_id,
                 "title": spec.title,
+                "labels": list(spec.labels),
                 "issue_node_id": str(res["node_id"]),
                 "issue_number": num,
                 "url": str(res["html_url"]),
@@ -763,11 +893,12 @@ class GitHubResearchIssuesClient:
             created += 1
 
         out_entries.sort(key=lambda e: (e["race_id"], e["spec_version"], e["case_id"] or ""))
+        per_case_race_ids = sorted({e["race_id"] for e in out_entries if e.get("case_id")})
         new_doc = {
             "schema_version": "rtz-research-issues-v1",
             "repository": self.repository,
             "repository_id": self.repository_id,
-            "per_case_races": sorted(PER_CASE_FLAGSHIP_RACES),
+            "per_case_races": per_case_race_ids,
             "updated_utc": _utc_now_iso(),
             "issues": out_entries,
         }
@@ -869,6 +1000,58 @@ class GitHubResearchIssuesClient:
             {"state": "closed", "state_reason": "completed"},
         )
         return {"closed": True, "issue_number": issue_number, "issue": res}
+
+    def close_demoted_issue(
+        self,
+        *,
+        issue_number: int,
+        race_id: str,
+        spec_version: int,
+        exclusion_reason: str,
+        required_repair: str,
+        readiness_matrix_ref: str = "challenges/readiness_matrix.json",
+    ) -> dict[str, Any]:
+        """Close a demoted draft race notebook with a transparent audit comment and `superseded` label."""
+        self.permissions.require("post")
+        safe_reason = sanitize_text(exclusion_reason).text.strip()
+        safe_repair = sanitize_text(required_repair).text.strip()
+        if not safe_reason or not safe_repair:
+            raise ResearchIssueError(
+                "Closing a demoted issue requires non-empty exclusion_reason and required_repair."
+            )
+        body = "\n".join(
+            [
+                f"[BLOCKED] Demoted to draft during pre-publicity semantic integrity audit (`{race_id}` v{spec_version}).",
+                "",
+                f"- Audit matrix: `{readiness_matrix_ref}`",
+                f"- Exclusion reason: `{safe_reason}`",
+                f"- Required repair before reopening: {safe_repair}",
+                f"- Preservation: The challenge package remains on disk at `challenges/{race_id}/v{spec_version}/` with `activation_status: \"draft\"`; no work is deleted.",
+                "- Note: This notebook is superseded pending a domain-faithful Lean 4.14.0 verifier (not solved or proved optimal).",
+            ]
+        )
+        assert_no_closing_keywords(body)
+        self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/labels",
+            {"labels": ["superseded"]},
+        )
+        self._request(
+            "DELETE",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/labels/open",
+            allow_404=True,
+        )
+        _, _, res = self._request(
+            "PATCH",
+            f"/repos/{self.repository}/issues/{int(issue_number)}",
+            {"state": "closed", "state_reason": "not_planned"},
+        )
+        return {"closed": True, "superseded": True, "issue_number": issue_number, "issue": res}
 
     def reopen_invalidated_issue(
         self,
@@ -973,6 +1156,11 @@ class GitHubResearchIssuesClient:
                     recent.append(item)
 
                 recent_comments.sort(key=lambda r: r["timestamp_utc"], reverse=True)
+                live_labels = [
+                    str(lb["name"])
+                    for lb in (live.get("labels") or [])
+                    if isinstance(lb, Mapping) and lb.get("name")
+                ]
                 issues_out.append(
                     {
                         "repository_id": int(entry.get("repository_id", self.repository_id)),
@@ -984,6 +1172,7 @@ class GitHubResearchIssuesClient:
                         "title": _escape_plain_text(str(live.get("title") or entry.get("title") or ""), max_len=160),
                         "url": str(entry.get("url") or live.get("html_url") or ""),
                         "state": str(live.get("state") or entry.get("status") or "open"),
+                        "labels": live_labels or list(entry.get("labels") or []),
                         "comment_count": int(live.get("comments", len(comments))),
                         "updated_utc": str(live.get("updated_at") or ""),
                         "recent_notes": recent_comments[:5],

@@ -8,7 +8,7 @@ Status legend: `[ ]` required before gate approval · `[x]` verified with eviden
 
 ## Gate A: Public Practice Site Launch (`race-to-zero.github.io`)
 
-*Scope: Static site with landing page, three unranked local tutorials (N03, A01, M03), read-only draft catalogue (144 families, 433 cases, **0 open races**), and honest empty states for results/entries/log/contributors.*
+*Historical Stage 0 bootstrap scope: Static site with landing page, three unranked local tutorials (N03, A01, M03), read-only draft catalogue (144 families, 433 cases, **0 open races** at initial Stage 0 launch), and honest empty states for results/entries/log/contributors. For current live open races and counts, consult [`challenges/open_races.json`](../challenges/open_races.json), `snapshots/public/snapshot.json`, and `https://racetozero.dev/agent.txt`.*
 
 ### Account & Repository Hardening
 - [ ] Founder and all maintainers under `race-to-zero` have **2FA enabled** with recovery codes stored offline.

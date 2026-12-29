@@ -5,10 +5,10 @@
   "source_digests": {
     "problems.json": "45ba1a5e02ea44bf2b11c56e3b209f38b90d811ed308ddbab3b1c9254fae1e6d",
     "races.json": "206342c0c36528cff484719ee226f942f7eb4663b13f2e730c819bc998e7e56c",
-    "licence_provenance.json": "5fa5e24284beaa90a69f9ae1927f093390a5038ad6dfb5eb5a9a634acb1ddeaf",
+    "licence_provenance.json": "7b2f6b91a3408db765d58e94953f9d2c2ae1a7d97548ee970690ee4e1edf5aaa",
     "classical_backlog.json": "a6fe92f834c3e512d770b6c324ae3f0e5027697f66fbdc1b86932aa04b63c4c8",
     "expansion_proposal_map.json": "3825e21ebf6a87d43a863eeb18bfdcc7d92f0d92d1cf0b17ed95b7fe32796196",
-    "coverage_matrix.json": "d2f6a6eb09bd6e7a286f2fb535d9c7b1d39513b19dba0eb377d8797df9fe74c7"
+    "coverage_matrix.json": "56f845e724d0a52ea79b4e3f44808e623deaa4c38c13f7c344efe0a4beb39766"
   },
   "catalogue_counts": {
     "primary_families": 144,
@@ -30,17 +30,17 @@
   "operational_breakdown": {
     "draft_formally_verified_pending_founder_review": 1,
     "draft_proposed": 176,
-    "draft_specified": 6,
-    "draft_tile_plan_only_pending_fp_proof": 3,
+    "draft_specified": 45,
+    "draft_tile_plan_only_pending_fp_proof": 8,
     "draft_tutorial_superseded_by_v2": 1,
-    "open": 66,
+    "open": 22,
     "research_queue_blocked": 2,
     "timing_only": 3
   },
   "licence_breakdown": {
     "clean_room_math_spec_excluded_ref_gm_pending_legal_review": 2,
-    "clean_room_math_spec_pending_licence_review": 7,
-    "cleared_clean_room_apache2": 66,
+    "clean_room_math_spec_pending_licence_review": 51,
+    "cleared_clean_room_apache2": 22,
     "cleared_reference_only_no_import": 7,
     "excluded_pending_legal_review": 6,
     "pending_upstream_review": 170
@@ -320,7 +320,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize KV and scratch block transfers: Schedule page reads and partial softmax merges for one query.",
       "supported_cases": [
         "A05-1",
@@ -336,14 +336,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact KV and scratch block transfers (challenges/A05/v1/cases.json)",
       "negative_tests": "challenges/A05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cu": "pending_upstream_review",
           "fi": "cleared_reference_only_no_import"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 A05 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -352,8 +352,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "A06",
@@ -684,7 +686,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Comparisons under fixed arithmetic and storage limits: Prune disjoint box pairs before greedy overlap testing.",
       "supported_cases": [
         "B07-1",
@@ -700,7 +702,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork exact Comparisons under fixed arithmetic and storage limits (challenges/B07/v1/cases.json)",
       "negative_tests": "challenges/B07/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
@@ -708,7 +710,7 @@
           "kb": "cleared_reference_only_no_import"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 B07 v1 specification (RaceToZero.Families.ComparatorNetwork); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -717,8 +719,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "B08",
@@ -2164,7 +2168,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Switch between scanning a frontier and checking unseen neighbours.",
       "supported_cases": [
         "G01-1",
@@ -2180,14 +2184,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/G01/v1/cases.json)",
       "negative_tests": "challenges/G01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G01 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2196,15 +2200,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Group nonnegative edge relaxations to avoid repeated scans.",
       "supported_cases": [
         "G02-1",
@@ -2220,14 +2226,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Index and value block reads under a fixed cache and preprocessing budget (challenges/G02/v1/cases.json)",
       "negative_tests": "challenges/G02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G02 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2236,15 +2242,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G03",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse out-degree scaling in a sparse ranking update.",
       "supported_cases": [
         "G03-1",
@@ -2260,14 +2268,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/G03/v1/cases.json)",
       "negative_tests": "challenges/G03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G03 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2276,15 +2284,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G04",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Contract components while preserving an original vertex map.",
       "supported_cases": [
         "G04-1",
@@ -2300,14 +2310,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/G04/v1/cases.json)",
       "negative_tests": "challenges/G04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G04 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2316,15 +2326,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Comparisons under fixed arithmetic and storage limits: Orient edges to shorten sorted neighbour intersections.",
       "supported_cases": [
         "G05-1",
@@ -2340,14 +2352,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Comparisons under fixed arithmetic and storage limits (challenges/G05/v1/cases.json)",
       "negative_tests": "challenges/G05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G05 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2356,15 +2368,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G06",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Reuse shortest-path predecessor lists in dependency accumulation.",
       "supported_cases": [
         "G06-1",
@@ -2380,14 +2394,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/G06/v1/cases.json)",
       "negative_tests": "challenges/G06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G06 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2396,15 +2410,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G07",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Skip redundant neighbour tests in a supplied greedy order.",
       "supported_cases": [
         "G07-1",
@@ -2420,13 +2436,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/G07/v1/cases.json)",
       "negative_tests": "challenges/G07/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G07 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2435,15 +2451,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "G08",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Comparisons under fixed arithmetic and storage limits: Eliminate dominated edges before component merging.",
       "supported_cases": [
         "G08-1",
@@ -2459,13 +2477,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Comparisons under fixed arithmetic and storage limits (challenges/G08/v1/cases.json)",
       "negative_tests": "challenges/G08/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 G08 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2474,15 +2492,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H01",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Schedule trailing updates for a positive-definite matrix.",
       "supported_cases": [
         "H01-1",
@@ -2498,7 +2518,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/H01/v1/cases.json)",
       "negative_tests": "challenges/H01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2506,7 +2526,7 @@
           "ra": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 H01 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2515,15 +2535,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse vector panels when applying ordered reflectors.",
       "supported_cases": [
         "H02-1",
@@ -2539,7 +2561,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/H02/v1/cases.json)",
       "negative_tests": "challenges/H02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2547,7 +2569,7 @@
           "ra": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 H02 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2556,15 +2578,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H03",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Group sparse paths by output block using known sparsity patterns.",
       "supported_cases": [
         "H03-1",
@@ -2580,7 +2604,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/H03/v1/cases.json)",
       "negative_tests": "challenges/H03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2588,7 +2612,7 @@
           "ra": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 H03 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2597,15 +2621,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H04",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Combine sparse products and reductions for one iteration.",
       "supported_cases": [
         "H04-1",
@@ -2621,7 +2647,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/H04/v1/cases.json)",
       "negative_tests": "challenges/H04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2629,7 +2655,7 @@
           "ra": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 H04 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2638,8 +2664,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H05",
@@ -2687,7 +2715,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Reorder contributions using a frozen connectivity table.",
       "supported_cases": [
         "H06-1",
@@ -2703,7 +2731,7 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Index and value block reads under a fixed cache and preprocessing budget (challenges/H06/v1/cases.json)",
       "negative_tests": "challenges/H06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2711,7 +2739,7 @@
           "ra": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 H06 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2720,8 +2748,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "H07",
@@ -2888,7 +2918,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Buffer block transfers: Schedule horizontal and vertical passes with line buffers.",
       "supported_cases": [
         "I03-1",
@@ -2904,13 +2934,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Buffer block transfers (challenges/I03/v1/cases.json)",
       "negative_tests": "challenges/I03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 I03 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2919,15 +2949,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "I04",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Sum of arithmetic and comparisons over the full RGB cube: Split the RGB cube and prune dominated palette entries.",
       "supported_cases": [
         "I04-1",
@@ -2943,13 +2975,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork exact Sum of arithmetic and comparisons over the full RGB cube (challenges/I04/v1/cases.json)",
       "negative_tests": "challenges/I04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 I04 v1 specification (RaceToZero.Families.ComparatorNetwork); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -2958,8 +2990,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "I05",
@@ -3044,7 +3078,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Comparisons under fixed arithmetic and storage limits: Share equivalent splits across a fixed decision forest.",
       "supported_cases": [
         "K01-1",
@@ -3060,13 +3094,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork exact Comparisons under fixed arithmetic and storage limits (challenges/K01/v1/cases.json)",
       "negative_tests": "challenges/K01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K01 v1 specification (RaceToZero.Families.ComparatorNetwork); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3075,15 +3109,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "K02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Certify bounds that skip distance evaluations for five neighbours.",
       "supported_cases": [
         "K02-1",
@@ -3099,13 +3135,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ExactTilingSchedule exact Scalar multiplications under fixed addition and storage caps (challenges/K02/v1/cases.json)",
       "negative_tests": "challenges/K02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K02 v1 specification (RaceToZero.Families.ExactTilingSchedule); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3114,15 +3150,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."
+      ],
+      "operational_status": "draft_tile_plan_only_pending_fp_proof"
     },
     {
       "race_id": "K03",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share distance bounds across assignments and centroid updates.",
       "supported_cases": [
         "K03-1",
@@ -3138,13 +3176,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ExactTilingSchedule exact Scalar multiplications under fixed addition and storage caps (challenges/K03/v1/cases.json)",
       "negative_tests": "challenges/K03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K03 v1 specification (RaceToZero.Families.ExactTilingSchedule); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3153,8 +3191,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."
+      ],
+      "operational_status": "draft_tile_plan_only_pending_fp_proof"
     },
     {
       "race_id": "K04",
@@ -3200,7 +3240,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Reuse diagonal precision terms across mixture responsibilities.",
       "supported_cases": [
         "K05-1",
@@ -3216,13 +3256,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ExactTilingSchedule exact Scalar multiplications under fixed addition and storage caps (challenges/K05/v1/cases.json)",
       "negative_tests": "challenges/K05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K05 v1 specification (RaceToZero.Families.ExactTilingSchedule); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3231,15 +3271,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."
+      ],
+      "operational_status": "draft_tile_plan_only_pending_fp_proof"
     },
     {
       "race_id": "K06",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share squared-distance terms across support vectors and classes.",
       "supported_cases": [
         "K06-1",
@@ -3255,13 +3297,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ExactTilingSchedule exact Scalar multiplications under fixed addition and storage caps (challenges/K06/v1/cases.json)",
       "negative_tests": "challenges/K06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K06 v1 specification (RaceToZero.Families.ExactTilingSchedule); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3270,15 +3312,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."
+      ],
+      "operational_status": "draft_tile_plan_only_pending_fp_proof"
     },
     {
       "race_id": "K07",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiply-adds including padding and recomputation under fixed auxiliary limits: Factor a Hessian-vector product without forming a dense Hessian.",
       "supported_cases": [
         "K07-1",
@@ -3294,13 +3338,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ExactTilingSchedule exact Scalar multiply-adds including padding and recomputation under fixed auxiliary limits (challenges/K07/v1/cases.json)",
       "negative_tests": "challenges/K07/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "sk": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 K07 v1 specification (RaceToZero.Families.ExactTilingSchedule); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3309,8 +3353,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."
+      ],
+      "operational_status": "draft_tile_plan_only_pending_fp_proof"
     },
     {
       "race_id": "K08",
@@ -3356,7 +3402,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Slow-memory block transfers: Choose tiles and order for a fixed scratch capacity.",
       "supported_cases": [
         "L01-1",
@@ -3372,13 +3418,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Slow-memory block transfers (challenges/L01/v1/cases.json)",
       "negative_tests": "challenges/L01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 L01 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3387,15 +3433,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "L02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Word moves: Order cycles for an ABC to BCA layout change.",
       "supported_cases": [
         "L02-1",
@@ -3411,13 +3459,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Word moves (challenges/L02/v1/cases.json)",
       "negative_tests": "challenges/L02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 L02 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3426,15 +3474,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "L03",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Shuffle instructions at fixed register count: Synthesise an allowed shuffle sequence for a fixed set of requested source lanes.",
       "supported_cases": [
         "L03-1",
@@ -3450,13 +3500,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Shuffle instructions at fixed register count (challenges/L03/v1/cases.json)",
       "negative_tests": "challenges/L03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 L03 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3465,15 +3515,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "L04",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Serial service rounds under the published bank model: Find a bijective address map reducing serial bank service.",
       "supported_cases": [
         "L04-1",
@@ -3489,13 +3541,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Serial service rounds under the published bank model (challenges/L04/v1/cases.json)",
       "negative_tests": "challenges/L04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 L04 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3504,8 +3556,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "L05",
@@ -3868,7 +3922,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Slow-memory block transfers: Tile the five-point update across space and time.",
       "supported_cases": [
         "N01-1",
@@ -3884,14 +3938,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Slow-memory block transfers (challenges/N01/v1/cases.json)",
       "negative_tests": "challenges/N01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ra": "pending_upstream_review",
           "sc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 N01 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -3900,8 +3954,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "N02",
@@ -4032,7 +4088,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Block transfers at fixed fast-memory capacity: Schedule substitutions and reused blocks for several right-hand sides.",
       "supported_cases": [
         "N04-1",
@@ -4048,14 +4104,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Block transfers at fixed fast-memory capacity (challenges/N04/v1/cases.json)",
       "negative_tests": "challenges/N04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ra": "pending_upstream_review",
           "sc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 N04 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4064,15 +4120,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "N05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Global block transfers: Reschedule an existing radix-2 butterfly graph.",
       "supported_cases": [
         "N05-1",
@@ -4088,14 +4146,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Global block transfers (challenges/N05/v1/cases.json)",
       "negative_tests": "challenges/N05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ra": "pending_upstream_review",
           "sc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 N05 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4104,8 +4162,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "N06",
@@ -4272,7 +4332,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Fixed-width logical and shift operations: Share shifts and masks across word boundaries.",
       "supported_cases": [
         "O04-1",
@@ -4288,14 +4348,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.BitwiseCodec exact Fixed-width logical and shift operations (challenges/O04/v1/cases.json)",
       "negative_tests": "challenges/O04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review",
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 O04 v1 specification (RaceToZero.Families.BitwiseCodec); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (cost_metric_mismatch); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4304,15 +4364,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "cost_metric_mismatch: Codec cost metric measures packed representation size rather than work ops; needs op-level verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "O05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scratch words read and written: Unpack signed deltas and reconstruct prefixes without scratch expansion.",
       "supported_cases": [
         "O05-1",
@@ -4328,14 +4390,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.BitwiseCodec exact Scratch words read and written (challenges/O05/v1/cases.json)",
       "negative_tests": "challenges/O05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review",
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 O05 v1 specification (RaceToZero.Families.BitwiseCodec); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (cost_metric_mismatch); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4344,15 +4406,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "cost_metric_mismatch: Codec cost metric measures packed representation size rather than work ops; needs op-level verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "O06",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Temporary word transfers: Fuse boundary detection and run output.",
       "supported_cases": [
         "O06-1",
@@ -4368,14 +4432,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.BitwiseCodec exact Temporary word transfers (challenges/O06/v1/cases.json)",
       "negative_tests": "challenges/O06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "pb": "pending_upstream_review",
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 O06 v1 specification (RaceToZero.Families.BitwiseCodec); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (cost_metric_mismatch); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -4384,8 +4448,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "cost_metric_mismatch: Codec cost metric measures packed representation size rather than work ops; needs op-level verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "P01",
@@ -5649,7 +5715,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled block movements: Fuse stable bucket assignment and permutation.",
       "supported_cases": [
         "S05-1",
@@ -5665,13 +5731,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled block movements (challenges/S05/v1/cases.json)",
       "negative_tests": "challenges/S05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "fi": "cleared_reference_only_no_import"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 S05 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -5680,15 +5746,17 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "S06",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Record moves under a scan budget: Reuse counts while removing inactive entries.",
       "supported_cases": [
         "S06-1",
@@ -5704,13 +5772,13 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Record moves under a scan budget (challenges/S06/v1/cases.json)",
       "negative_tests": "challenges/S06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cc": "pending_upstream_review"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 S06 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -5719,8 +5787,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "T01",
@@ -5772,7 +5842,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Comparisons under fixed arithmetic and storage limits: Prune expansions using certified row bounds.",
       "supported_cases": [
         "T02-1",
@@ -5788,14 +5858,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork exact Comparisons under fixed arithmetic and storage limits (challenges/T02/v1/cases.json)",
       "negative_tests": "challenges/T02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "fi": "cleared_reference_only_no_import",
           "tb": "cleared_reference_only_no_import"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 T02 v1 specification (RaceToZero.Families.ComparatorNetwork); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -5804,8 +5874,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "T03",
@@ -5902,7 +5974,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Schedule copy-on-write page updates for branching histories.",
       "supported_cases": [
         "T05-1",
@@ -5918,14 +5990,14 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/T05/v1/cases.json)",
       "negative_tests": "challenges/T05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {
           "fi": "cleared_reference_only_no_import",
           "tb": "cleared_reference_only_no_import"
         },
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 T05 v1 specification (RaceToZero.Families.PermutationCache); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (semantic_proxy_excluded); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "frozen_mathematical_contract",
@@ -5934,8 +6006,10 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "T06",
@@ -6432,7 +6506,7 @@
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Shortest route between two points (Edge relaxations and priority-queue pops)",
       "supported_cases": [
         "CL01-1",
@@ -6448,11 +6522,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Edge relaxations and priority-queue pops (challenges/CL01/v1/cases.json)",
       "negative_tests": "challenges/CL01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL01 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6460,15 +6534,17 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-02",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "All-pairs shortest paths (Edge relaxations or min-plus multiply-adds)",
       "supported_cases": [
         "CL02-1",
@@ -6484,11 +6560,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Edge relaxations or min-plus multiply-adds (challenges/CL02/v1/cases.json)",
       "negative_tests": "challenges/CL02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL02 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6496,15 +6572,17 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-03",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Signed single-source paths (Signed edge relaxations)",
       "supported_cases": [
         "CL03-1",
@@ -6520,11 +6598,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Signed edge relaxations (challenges/CL03/v1/cases.json)",
       "negative_tests": "challenges/CL03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL03 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6532,15 +6610,17 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-04",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Maximum flow (Residual-edge inspections and augmentations/pushes)",
       "supported_cases": [
         "CL04-1",
@@ -6556,11 +6636,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Residual-edge inspections and augmentations/pushes (challenges/CL04/v1/cases.json)",
       "negative_tests": "challenges/CL04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL04 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6568,15 +6648,17 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-05",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Maximum bipartite matching (Alternating-edge inspections)",
       "supported_cases": [
         "CL05-1",
@@ -6592,11 +6674,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Alternating-edge inspections (challenges/CL05/v1/cases.json)",
       "negative_tests": "challenges/CL05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL05 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6604,15 +6686,17 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-06",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Strongly connected components (Directed edge scans and stack/index operations)",
       "supported_cases": [
         "CL06-1",
@@ -6628,11 +6712,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Directed edge scans and stack/index operations (challenges/CL06/v1/cases.json)",
       "negative_tests": "challenges/CL06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL06 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -6640,8 +6724,10 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-07",
@@ -6875,11 +6961,11 @@
       ],
       "mathematical_contract": "Verify sorted non-decreasing keys, exact multiset permutation, and stability of original indices on equal keys.",
       "numerical_and_approx_policy": "evaluation_track=exact_proved_work",
-      "frozen_baseline": "challenges/CL13/v1/baseline.sbean (3 cases, baseline total 36 Digit-pass element reads/writes and histogram updates)",
-      "reference_implementation": "challenges/CL13/v1/reference.sbean (verified reference total 36 Digit-pass element reads/writes and histogram updates)",
-      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkStableSortCert_sound (0 sorry, 0 native_decide, standard axioms only)",
-      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Digit-pass element reads/writes and histogram updates (challenges/CL13/v1/cases.json)",
+      "frozen_baseline": "challenges/CL13/v1/baseline.sbean (3 cases, baseline total 139 Compare-exchanges)",
+      "reference_implementation": "challenges/CL13/v1/reference.sbean (verified reference total 104 Compare-exchanges)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=network, submode=stable_sort) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ComparatorNetwork exact Compare-exchanges (challenges/CL13/v1/cases.json)",
       "negative_tests": "challenges/CL13/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
@@ -7079,7 +7165,7 @@
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Edit distance (DP cell evaluations or bit-vector ops)",
       "supported_cases": [
         "CL19-1",
@@ -7095,11 +7181,11 @@
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact DP cell evaluations or bit-vector ops (challenges/CL19/v1/cases.json)",
       "negative_tests": "challenges/CL19/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "cleared_clean_room_apache2",
+        "classification": "clean_room_math_spec_pending_licence_review",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
-        "notes": "Clean-room Apache-2.0 CL19 v1 specification (RaceToZero.Families.GraphDP); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+        "notes": "Demoted to draft (output_witness_only); package retained on disk pending domain-faithful verifier."
       },
       "activation_prerequisites": [
         "promote_proposal_to_official_race_spec",
@@ -7107,8 +7193,10 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [],
-      "operational_status": "open"
+      "current_blockers": [
+        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+      ],
+      "operational_status": "draft_specified"
     },
     {
       "race_id": "CL-20",

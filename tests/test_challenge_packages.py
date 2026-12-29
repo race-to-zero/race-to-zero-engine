@@ -64,7 +64,7 @@ class TestCoverageMatrix(unittest.TestCase):
         open_primary = {
             r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"
         }
-        self.assertEqual(len(open_primary), 58)
+        self.assertEqual(len(open_primary), 21)
         for e in doc["families"]:
             expected_act = "open" if e["race_id"] in open_primary else "draft"
             self.assertEqual(e["activation_status"], expected_act, e["race_id"])

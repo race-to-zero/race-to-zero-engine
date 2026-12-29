@@ -2,13 +2,13 @@
   "schema_version": "rtz-challenge-evidence-v1",
   "race_id": "K07",
   "version": "v1",
-  "activation_status": "open",
+  "activation_status": "draft",
   "recorded_checks": {
     "reference_executed_ok": true,
     "baseline_executed_ok": true,
-    "proof_replayed_ok": true,
+    "proof_replayed_ok": false,
     "axioms_clean": true,
-    "independent_readiness_reviewed": true,
+    "independent_readiness_reviewed": false,
     "reproduction_receipts_verified": false
   },
   "lean_verification": {
@@ -49,5 +49,6 @@
     "policy_mode": "bootstrap_founder_governed",
     "founder_github_user_id": 39216971,
     "activated_utc": "2026-12-29T09:30:00Z"
-  }
+  },
+  "demotion_reason": "semantic_proxy_excluded"
 }

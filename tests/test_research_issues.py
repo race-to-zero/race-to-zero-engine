@@ -23,6 +23,7 @@ from comms.research_issues import (  # noqa: E402
     MANAGED_END,
     MANAGED_START,
     OPTIONAL_RESEARCH_TAGS,
+    PER_CASE_FLAGSHIP_RACES,
     ResearchIssueError,
     assert_no_closing_keywords,
     build_canonical_issue_specs,
@@ -38,35 +39,62 @@ from tools.identity import AuthorshipMode  # noqa: E402
 
 
 class TestResearchIssuesSpecsAndGuards(unittest.TestCase):
-    def test_70_canonical_issue_specs(self) -> None:
+    def test_one_to_one_per_case_canonical_issue_specs(self) -> None:
         races = [
             {
-                "id": "O02", "spec_version": 1, "title": "Top-K Comparator Networks",
-                "cases": [{"case_id": "O02-1"}, {"case_id": "O02-2"}, {"case_id": "O02-3"}],
-                "baseline_cost": 663, "work_unit": "comparators",
+                "id": "O02", "spec_version": 1, "title": "Top-k network",
+                "cases": [
+                    {"case_id": "O02-1", "search_space_status": "open", "spec_data": {"width": 16, "top_k": 3}},
+                    {"case_id": "O02-2", "search_space_status": "verifier_limited", "spec_data": {"width": 32, "top_k": 5}},
+                    {"case_id": "O02-3", "search_space_status": "potentially_verifier_limited", "spec_data": {"width": 64, "top_k": 7}},
+                ],
+                "baseline_cost": 663, "work_unit": "comparators", "checker_family": "ComparatorNetwork",
             },
             {
-                "id": "N03", "spec_version": 2, "title": "Sparse Matrix-Vector Cache",
-                "cases": [{"case_id": "N03-1"}, {"case_id": "N03-2"}, {"case_id": "N03-3"}],
-                "baseline_cost": 524, "work_unit": "cache_reads",
+                "id": "N03", "spec_version": 2, "title": "Sparse matrix times vector",
+                "cases": [
+                    {"case_id": "N03-1", "spec_data": {"num_rows": 16, "cache_capacity": 5}},
+                    {"case_id": "N03-2", "spec_data": {"num_rows": 24, "cache_capacity": 6}},
+                    {"case_id": "N03-3", "spec_data": {"num_rows": 32, "cache_capacity": 8}},
+                ],
+                "baseline_cost": 524, "work_unit": "cache_reads", "checker_family": "PermutationCache",
             },
         ]
-        for idx in range(1, 65):
+        for idx in range(1, 21):
             races.append({
                 "id": f"R{idx:02d}", "spec_version": 1, "title": f"Clean-room Race {idx}",
-                "cases": [{"case_id": f"R{idx:02d}-1"}, {"case_id": f"R{idx:02d}-2"}, {"case_id": f"R{idx:02d}-3"}],
-                "family": "arithmetic_circuit",
+                "cases": [
+                    {"case_id": f"R{idx:02d}-1", "spec_data": {"num_inputs": 4}},
+                    {"case_id": f"R{idx:02d}-2", "spec_data": {"num_inputs": 6}},
+                    {"case_id": f"R{idx:02d}-3", "spec_data": {"num_inputs": 8}},
+                ],
+                "checker_family": "ArithmeticCircuit",
             })
         specs = build_canonical_issue_specs(races)
-        self.assertEqual(len(specs), 70)
-        per_case = [s for s in specs if s.case_id is not None]
-        race_lvl = [s for s in specs if s.case_id is None]
-        self.assertEqual(len(per_case), 6)
-        self.assertEqual(len(race_lvl), 64)
-        self.assertEqual(
-            sorted(s.case_id for s in per_case),
-            ["N03-1", "N03-2", "N03-3", "O02-1", "O02-2", "O02-3"],
-        )
+        self.assertEqual(len(specs), 66)
+        self.assertTrue(all(s.case_id is not None for s in specs))
+        self.assertEqual(len({(s.race_id, s.spec_version, s.case_id) for s in specs}), 66)
+        o02_specs = {s.case_id: s for s in specs if s.race_id == "O02"}
+        self.assertEqual(o02_specs["O02-1"].title, "[O02-1 v1] Top-k network -- width=16, top_k=3")
+        self.assertNotIn("verifier-limited", o02_specs["O02-1"].labels)
+        self.assertNotIn("potentially-verifier-limited", o02_specs["O02-1"].labels)
+        self.assertIn("verifier-limited", o02_specs["O02-2"].labels)
+        self.assertIn("potentially-verifier-limited", o02_specs["O02-3"].labels)
+        # Rule B: verifier_limited / formally_optimal / closed carry explicit DO NOT TARGET banner.
+        self.assertNotIn("DO NOT TARGET WITH ALGORITHM SEARCH", render_managed_issue_brief(o02_specs["O02-1"], issue_number=4))
+        self.assertIn("DO NOT TARGET WITH ALGORITHM SEARCH", render_managed_issue_brief(o02_specs["O02-2"], issue_number=5))
+        self.assertNotIn("DO NOT TARGET WITH ALGORITHM SEARCH", render_managed_issue_brief(o02_specs["O02-3"], issue_number=6))
+        opt_spec = build_canonical_issue_specs([{
+            "id": "X01", "spec_version": 1, "title": "Solved", "lifecycle_state": "formally_optimal",
+            "cases": [{"case_id": "X01-1", "search_space_status": "formally_optimal"}],
+        }])[0]
+        self.assertIn("DO NOT TARGET WITH ALGORITHM SEARCH", render_managed_issue_brief(opt_spec, issue_number=99))
+
+        # Explicit legacy per_case_races override remains supported.
+        legacy = build_canonical_issue_specs(races, per_case_races=PER_CASE_FLAGSHIP_RACES)
+        self.assertEqual(len(legacy), 26)
+        self.assertEqual(len([s for s in legacy if s.case_id is not None]), 6)
+        self.assertEqual(len([s for s in legacy if s.case_id is None]), 20)
 
     def test_managed_brief_preserves_manual_prose(self) -> None:
         spec = build_canonical_issue_specs([{"id": "O02", "spec_version": 1, "title": "Top-K", "cases": [{"case_id": "O02-1"}]}])[0]
@@ -126,8 +154,18 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
                 return 201, {}, obj
             if method == "PATCH" and "/issues/" in url:
                 num = int(url.rstrip("/").split("/")[-1])
-                issues_db[num].update(payload or {})
+                patch = dict(payload or {})
+                if "labels" in patch:
+                    issues_db[num]["labels"] = [{"name": l} for l in patch.pop("labels")]
+                issues_db[num].update(patch)
                 return 200, {}, issues_db[num]
+            if method == "DELETE" and "/labels/" in url:
+                num = int(url.split("/")[-3])
+                target_lbl = url.rsplit("/", 1)[-1]
+                issues_db[num]["labels"] = [
+                    l for l in issues_db[num]["labels"] if l["name"] != target_lbl
+                ]
+                return 200, {}, issues_db[num]["labels"]
             if method == "POST" and url.endswith("/labels"):
                 num = int(url.split("/")[-2])
                 for l in (payload or {}).get("labels", []):
@@ -282,6 +320,51 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
             listed = json.loads(buf.getvalue())
             self.assertEqual(listed["source"], "research_issues")
             self.assertEqual(len(listed["issues"]), 1)
+
+            # Updating briefs syncs title & managed labels while preserving maintainer labels.
+            issues_db[num]["labels"].append({"name": "active-research"})
+            issues_db[num]["labels"].append({"name": "potentially-verifier-limited"})
+            races_upd = [
+                {
+                    "id": "O02",
+                    "spec_version": 1,
+                    "title": "Top-k network",
+                    "checker_family": "ComparatorNetwork",
+                    "cases": [{
+                        "case_id": "O02-1",
+                        "search_space_status": "open",
+                        "lean_theorem": "RaceToZero.O02TopK.checkTopKHammingLeK_sound",
+                        "spec_data": {"width": 16, "top_k": 3},
+                    }],
+                }
+            ]
+            ru = client.reconcile_research_issues(
+                open_races=races_upd, registry_path=reg_p, update_existing_briefs=True
+            )
+            self.assertEqual(ru["updated"], 1)
+            self.assertEqual(issues_db[num]["title"], "[O02-1 v1] Top-k network -- width=16, top_k=3")
+            lbl_names = {l["name"] for l in issues_db[num]["labels"]}
+            self.assertIn("active-research", lbl_names)
+            self.assertIn("family:comparator-network", lbl_names)
+            self.assertNotIn("potentially-verifier-limited", lbl_names)
+            self.assertIn("checkTopKHammingLeK_sound", issues_db[num]["body"])
+
+            # Closing a demoted race adds `superseded`, removes `open`, sets `not_planned`, zero closing keywords.
+            dem = client.close_demoted_issue(
+                issue_number=num,
+                race_id="A05",
+                spec_version=1,
+                exclusion_reason="semantic_proxy_excluded",
+                required_repair="Replace generic PermutationCache proxy with domain-faithful paged KV cache verifier.",
+            )
+            self.assertTrue(dem["closed"])
+            self.assertEqual(issues_db[num]["state"], "closed")
+            self.assertEqual(issues_db[num]["state_reason"], "not_planned")
+            dem_lbls = {l["name"] for l in issues_db[num]["labels"]}
+            self.assertIn("superseded", dem_lbls)
+            self.assertNotIn("open", dem_lbls)
+            self.assertIn("challenges/readiness_matrix.json", comments_db[num][-1]["body"])
+            assert_no_closing_keywords(comments_db[num][-1]["body"])
 
 
 if __name__ == "__main__":

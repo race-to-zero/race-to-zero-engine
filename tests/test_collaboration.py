@@ -863,12 +863,23 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
         open_all_ids = sorted(r["race_id"] for r in open_doc["races"])
         open_primary_ids = {r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"}
-        self.assertEqual(len(open_all_ids), 66)
-        self.assertEqual(len(open_primary_ids), 58)
+        self.assertEqual(len(open_all_ids), 22)
+        self.assertEqual(len(open_primary_ids), 21)
         self.assertEqual(prod["counts"], {
-            "open_races": 66,
+            "open_races": 22,
+            "primary_families_total": 144,
+            "primary_open_families": 21,
+            "primary_draft_families": 123,
+            "classical_proposals_total": 42,
+            "classical_open_families": 1,
+            "classical_draft_proposals": 41,
+            "open_competitive_cases": 66,
+            "solved_challenges": 0,
+            "verifier_limited_cases": 1,
+            "potentially_verifier_limited_cases": 1,
+            "aliases": len(prod["family_aliases"]["aliases"]),
             "timing_only_races": 0,
-            "draft_families": 86,
+            "draft_families": 123,
             "ml_families": 100,
             "general_families": 44,
             "collections": 20,
@@ -894,9 +905,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertIsNone(fam_by_id["M01"]["proposed_work_unit"])
         self.assertIsNone(fam_by_id["E08"]["proposed_work_unit"])
         self.assertTrue(any("Timing-only" in b for b in fam_by_id["M01"]["blockers"]))
-        self.assertTrue(any("disabled_by_policy" in b for b in fam_by_id["M01"]["blockers"]))
+        self.assertTrue(any("future release" in b for b in fam_by_id["M01"]["blockers"]))
         self.assertTrue(any("Timing-only" in b for b in fam_by_id["E08"]["blockers"]))
-        self.assertTrue(any("disabled_by_policy" in b for b in fam_by_id["E08"]["blockers"]))
+        self.assertTrue(any("future release" in b for b in fam_by_id["E08"]["blockers"]))
 
         dev = build_dev_fixtures_snapshot()
         self.assertEqual(set(dev.keys()), EXACT_TOP_KEYS)
@@ -948,8 +959,11 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 152)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 65)
         for task in prod["task_index"]["tasks"]:
+            self.assertEqual(task["status"], "open")
+            self.assertTrue(task["bot_eligible"])
+            self.assertNotEqual(task.get("case_id"), "O02-2")
             self.assertNotIn("task", task)
             self.assertNotIn("required_result", task)
         self.assertEqual(prod["optimiser_discovery"]["fixture_mode"], "production")
@@ -973,7 +987,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["family_count"], 144)
         self.assertEqual(cov["total_case_count"], 433)
         self.assertEqual(sum(cov["by_level"].values()), 144)
-        self.assertEqual(cov["by_level"]["4"], 58)
+        self.assertEqual(cov["by_level"]["4"], 21)
         self.assertEqual(cov["by_level"]["3"], 1)
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
@@ -993,7 +1007,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/open-algorithm-agents")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
-        self.assertEqual(ams["activated_count"], 66)
+        self.assertEqual(ams["activated_count"], 22)
         self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
         self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
         self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)

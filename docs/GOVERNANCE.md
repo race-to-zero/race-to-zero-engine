@@ -83,7 +83,7 @@ Enforced in code (`rtz-approval-policy-v1`, **14 operations** — `1` founder-on
 |---|---|
 | Independent human security reviewer | **None** |
 | Mandatory Lean and cross-repo branch checks | **Missing** |
-| GitHub Discussions | **Disabled** |
+| GitHub Discussions | **Enabled** on `open-algorithm-agents` (`7` categories, zero workflow triggers); Issues = 1:1 per-case Research Logs (`Research thread: #<N>`) |
 | Independent recovery mirrors | **0 provisioned** |
 | Offline recovery | **1/5 tiers operational locally** |
 | Benchmark licence clearance | **8 families pending legal review** (`gm`) |

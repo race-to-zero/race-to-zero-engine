@@ -106,7 +106,7 @@ Recomputed from [`docs/SBEAN_CATALOGUE_AUDIT.md`](SBEAN_CATALOGUE_AUDIT.md) and 
 | `NEEDS_FP_OR_SPARSE_PROOFS` | `40` | `A04`–`A06`, `B01`/`B05`/`B07`/`B08`, `C02`–`C07`, `D03`/`D06`, `E01`/`E03`/`E05`/`E06`, `F06`, `M06`, `R01`–`R08` (excl. `R02`/`R06`), `T01`–`T08`, `V01`/`V04`–`V08` | **Verifier limit:** floating-point or sparse equivalence proofs unformalised (`M06` also `gm`-held). | `draft`. |
 | `NEEDS_DISTRIBUTED_IR` | `8` | `P01`–`P08` | **IR + verifier + licence limit:** multi-rank collective topology, communication overlap, and NCCL reference review unformalised. | `draft`. |
 | `TIMING_ONLY_CLOSED` | `2` | `E08`, `M01` | Deliberate `proposed_work_unit: null` (timing-only; GPU benchmarking currently `disabled_by_policy`; `M01` also `gm`-held). | `draft` / `disabled_by_policy`. |
-| **Total** | **`144`** | **`433` cases** | **Zero** families currently have proved global optimality. | **Only `N03 v2` and `O02 v1` are active competitive contracts.** |
+| **Total** | **`144`** | **`433` cases** | **Zero** families currently have proved global optimality. | **Source of truth: [`challenges/open_races.json`](../challenges/open_races.json) & `challenges/readiness_matrix.json` (Wave 1 audit: `22` open = `21` primary + `1` classical `CL13`, `66` cases; `44` demoted to `draft`).** |
 
 ---
 

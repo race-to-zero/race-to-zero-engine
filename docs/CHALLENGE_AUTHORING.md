@@ -50,9 +50,9 @@ Write a pure, reproducible scorer (no network, no GPU, no randomness, no dynamic
 - Sum integer costs across all frozen cases by default, and publish per-case costs alongside the total.
 - Preserve exact determinism across Python runs and across any browser-side mirror validator (`src/lib/scoring.ts`, `src/lib/sbean.ts`).
 
-### Safe Bean (`.sbean` v1) input contract
+### Safe Bean (`.sbean` v2 / v1) input contract
 
-Alongside bounded JSON plans, approved races may accept reviewed **`.sbean` v1** text files supporting `#@kind bean` and `#@kind cbean` (safe operator capsules). Every `.sbean` submission must start with:
+Public competitive intake accepts **`candidate.sbean` ONLY** (`#@sbean version=2` `#@kind alg`, fail-closed `#@kind bound`, and backwards-compatible v1 `#@kind bean`/`#@kind cbean`; raw `plan.json` is rejected in public PRs). Every `.sbean` submission starts with a strict header:
 
 ```text
 #@sbean version=1

@@ -37,11 +37,11 @@ class TestWaveBOpenRaces(unittest.TestCase):
 
     def test_open_races_manifest_counts_and_safety_gates(self) -> None:
         self.assertEqual(self.open_doc["schema_version"], "rtz-open-races-v1")
-        self.assertEqual(len(self.races), 66)
-        self.assertEqual(len(self.new_races), 64)
-        self.assertEqual(self.open_doc["primary_open_count"], 58)
-        self.assertEqual(self.open_doc["classical_open_count"], 8)
-        self.assertEqual(self.open_doc["total_open_case_count"], 198)
+        self.assertEqual(len(self.races), 22)
+        self.assertEqual(len(self.new_races), 20)
+        self.assertEqual(self.open_doc["primary_open_count"], 21)
+        self.assertEqual(self.open_doc["classical_open_count"], 1)
+        self.assertEqual(self.open_doc["total_open_case_count"], 66)
 
         closed_gm = {"L05", "L06", "M01", "M02", "M03", "M04", "M05", "M06"}
         for entry in self.races:
@@ -95,9 +95,9 @@ class TestWaveBOpenRaces(unittest.TestCase):
                     (rid, label, snippet, req_thms)
                 )
 
-        self.assertEqual(len(by_family), 6)
+        self.assertEqual(len(by_family), 3)
         total_lean = sum(len(v) for v in by_family.values())
-        self.assertEqual(total_lean + static_invalid_rejects, 64 * 3)
+        self.assertEqual(total_lean + static_invalid_rejects, len(self.new_races) * 3)
 
         if not _lean_available():
             self.skipTest("Lean 4.14.0 Lake toolchain not available")
@@ -163,13 +163,11 @@ class TestWaveBOpenRaces(unittest.TestCase):
         if not _lean_available():
             self.skipTest("Lean 4.14.0 Lake toolchain not available")
         for fpath, expected_ok in (
-            ("challenges/A05/v1/reference.sbean", True),
             ("challenges/S01/v1/reference.sbean", True),
             ("challenges/O01/v1/reference.sbean", True),
             ("challenges/A04/v1/reference.sbean", True),
-            ("challenges/O04/v1/reference.sbean", True),
-            ("challenges/CL04/v1/reference.sbean", True),
-            ("challenges/CL04/v1/tests/invalid_case1.sbean", False),
+            ("challenges/CL13/v1/reference.sbean", True),
+            ("challenges/CL13/v1/tests/invalid_case1.sbean", False),
         ):
             with self.subTest(path=fpath):
                 rec = replay.verify_sbean_bytes((REPO_ROOT / fpath).read_bytes())

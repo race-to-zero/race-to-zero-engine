@@ -5,7 +5,12 @@
 #@case CL13-2
 #@parent none
 alg cl13_2_base {
-  witness cert(kind: stable_sort) {
-    perm = [2, 3, 8, 11, 10, 4, 6, 7, 0, 1, 9, 5];
+  network stable_sort_net(width: 10, top_k: 10) {
+    cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(3, 4); cmp(4, 5); cmp(5, 6); cmp(6, 7); cmp(7, 8);
+    cmp(8, 9); cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(3, 4); cmp(4, 5); cmp(5, 6); cmp(6, 7);
+    cmp(7, 8); cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(3, 4); cmp(4, 5); cmp(5, 6); cmp(6, 7);
+    cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(3, 4); cmp(4, 5); cmp(5, 6); cmp(0, 1); cmp(1, 2);
+    cmp(2, 3); cmp(3, 4); cmp(4, 5); cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(3, 4); cmp(0, 1);
+    cmp(1, 2); cmp(2, 3); cmp(0, 1); cmp(1, 2); cmp(0, 1);
   }
 }

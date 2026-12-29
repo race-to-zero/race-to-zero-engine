@@ -59,16 +59,16 @@ def check_no_unmarked_saturated_cases(
         r_life = str(race.get("lifecycle_state", "open"))
         if r_sss is not None and r_sss not in SEARCH_SPACE_STATUSES:
             errors.append(f"{rid}: invalid search_space_status {r_sss!r}")
-        if r_sss in ("verifier_limited", "potentially_verifier_limited") and r_life in ("optimal", "closed"):
+        if r_sss in ("verifier_limited", "partially_verifier_limited", "potentially_verifier_limited") and r_life in ("optimal", "closed"):
             errors.append(
                 f"{rid}: verifier-limited race MUST NOT be marked lifecycle_state={r_life!r}"
             )
-        if r_sss == "globally_optimal":
+        if r_sss in ("globally_optimal", "formally_optimal"):
             lb = race.get("lower_bound")
             agg = race.get("aggregate_incumbent_cost", race.get("baseline_cost"))
             if lb is None or agg is None or lb != agg:
                 errors.append(
-                    f"{rid}: globally_optimal requires full-space lower_bound ({lb!r}) == upper ({agg!r})"
+                    f"{rid}: {r_sss} requires full-space lower_bound ({lb!r}) == upper ({agg!r})"
                 )
         case_incs = race.get("case_incumbents")
         if isinstance(case_incs, Mapping):
@@ -110,7 +110,7 @@ def check_no_unmarked_saturated_cases(
                     f"{rid}/{cid}: unmarked verifier exhaustion "
                     f"(restricted_lower_bound={r_lb} >= incumbent_cost={inc}, no unrestricted verifier)"
                 )
-            elif css in ("globally_optimal", "closed"):
+            elif css in ("globally_optimal", "formally_optimal", "closed"):
                 errors.append(
                     f"{rid}/{cid}: restricted-bound saturation MUST NOT be marked {css!r}"
                 )

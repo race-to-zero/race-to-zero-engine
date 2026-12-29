@@ -117,6 +117,13 @@
       ],
       "pattern": "^[0-9a-f]{40}$"
     },
+    "merge_commit_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
     "owner_github_id": {
       "type": "integer",
       "minimum": 1

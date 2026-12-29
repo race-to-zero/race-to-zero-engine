@@ -15,19 +15,19 @@ target_maturity_level = 4
 blockers = []
 
 [spec]
-task = "Stable integer sorting -- Verify sorted non-decreasing keys, exact multiset permutation, and stability of original indices on equal keys."
-required_result = "Verify sorted non-decreasing keys, exact multiset permutation, and stability of original indices on equal keys."
+task = "Minimise compare-exchange count for stable sorting networks over (key, origIdx) tagged items across CL13-1 (N=8), CL13-2 (N=10), and CL13-3 (N=12)."
+required_result = "Return a valid comparator network (0 <= i < j < N) proved via Knuth's 0-1 principle to sort every TaggedItem input stably under strict (key, origIdx) order."
 contract_ref = "challenges/open_races.json#/races/CL13"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
 
 [numerical_contract]
-model = "exact_discrete_clean_room_v1"
+model = "exact_total_order_with_index_tiebreak"
 exact_arithmetic = true
-error_bound = "0 (exact Lean 4.14.0 formal verification)"
+error_bound = "0 (universal 0-1 principle over all TaggedItem inputs)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.GraphDP."
+notes = "Clean-room Apache-2.0 stable sorting network specification verified by RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,18 +44,18 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=witness) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphDP)."
+rationale = "Native Safe Bean v2 (#@kind alg, network) verified in pure core Lean 4.14.0 (RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound)."
 
 [cost_metric]
-unit = "Digit-pass element reads/writes and histogram updates"
+unit = "Compare-exchanges"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Digit-pass element reads/writes and histogram updates verified by RaceToZero.Families.GraphDP.checkStableSortCert_sound."
+description = "Exact compare-exchange count verified by RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound across CL13-1 (N=8), CL13-2 (N=10), and CL13-3 (N=12)."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.GraphDP"
-unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+lean_checker_module = "RaceToZero.Families.ComparatorNetwork"
+unproved_obligations = ["Hardware wall-clock timing and parallel circuit depth are excluded from compare-exchange work count."]
 
 [benchmark]
 required_for_record = false

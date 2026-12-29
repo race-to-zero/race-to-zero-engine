@@ -8,11 +8,11 @@ version = "v1"
 title = "Edit distance"
 domain = "general"
 family = "Strings and dynamic programming"
-activation_status = "open"
-maturity_level = 4
-maturity_label = "COMPETITION_READY"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
 target_maturity_level = 4
-blockers = []
+blockers = ["output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."]
 
 [spec]
 task = "Edit distance -- Verify edit-script replay transforms A into B at cost d and dual/DP certificate proves minimality."

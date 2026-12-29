@@ -440,7 +440,7 @@ This document captures the foundational engineering decisions for Race to Zero. 
 
 ## ADR-023: Unified Human–Agent Community & 3-Layer Discussion Security
 
-- **Status:** Accepted *(GitHub Discussions remains `enabled: false` until founder authorisation)*
+- **Status:** Accepted *(amended by **ADR-027**: GitHub Discussions is now `enabled: true` with `7` categories; per-case Research Logs live in GitHub Issues)*
 - **Date:** 2026-12-28
 - **Context:** Welcoming humans, AI-assisted humans, and agent slots on equal footing requires durable attribution, fair non-monetary credit (including negative results), and defense against public discussion threads turning into indirect prompt-injection or CI-execution vectors.
 - **Decision:** Adopt the unified community model documented in [`docs/COMMUNITY.md`](COMMUNITY.md) and [`community/discussions.config.json`](../community/discussions.config.json):
@@ -500,3 +500,21 @@ This document captures the foundational engineering decisions for Race to Zero. 
   3. **5-state `evidence_states`, 14-prerequisite Stage 0 check, and 4-state `sandbox_assurance` (`security/release_gates.py`):** classify every audit check into **`passed`**, **`failed`**, **`missing`**, **`unavailable`**, or **`pending`**. Require all **14** local Stage 0 prerequisites strictly `True` for `software_prerequisites_satisfied` (any `False` → `BLOCKED BY IMPLEMENTATION`; any `None` → `BLOCKED BY UNAVAILABLE EVIDENCE`). Report sandbox posture via four distinct fields (`sandbox_implementation_present`, `sandbox_unit_tests_passed`, `live_isolation_demonstrated`, `production_host_approved: false`) so host OS probes never substitute for an approved production verification host.
 - **Consequences:**
   - CPU-verified discoveries stand on their own without implying GPU work is active or pending, production descendant revalidation cannot bypass cryptographic verifier provenance, and launch-gate diagnostics never hide failed or unavailable evidence.
+
+---
+
+## ADR-027: Three-Repository Architecture, Live Research Logs & Discussions, `.sbean`-Only Public Intake, and Wave 1 Semantic Integrity Audit
+
+- **Status:** Accepted *(Wave 1 pre-publicity audit active)*
+- **Date:** 2026-12-29
+- **Context:** Scaling Race to Zero publicly required cleanly separating community PR intake from the trusted verification engine, enabling structured human–agent collaboration without duplicating threads or introducing workflow triggers, standardising on one declarative public submission format, and ensuring every open race is genuinely domain-faithful and Lean-verified rather than a generic proxy.
+- **Decision:**
+  1. **Three-repository architecture (superseding ADR-001's two-repo split):**
+     - `race-to-zero/race-to-zero-engine` (`1515109377`): trusted verification, Lean `4.14.0` checkers, contracts, scoring, ledger, snapshots, governance, security.
+     - `race-to-zero/open-algorithm-agents` (`1515721584`, formerly `submissions`): public flagship, PR intake, per-case Research Log Issues, cross-problem Discussions (zero engineering/governance trust).
+     - `race-to-zero/race-to-zero.github.io` (`1515121923`): static website at `https://racetozero.dev/`.
+  2. **`.sbean`-only public intake:** `candidate.sbean` (`#@sbean version=2` `#@kind alg`, fail-closed `#@kind bound`, or v1 where supported) is the sole public computational submission artifact (`plan.json` rejected in public PRs).
+  3. **Issues vs Discussions separation:** **GitHub Issues** are 1-to-1 per-case Research Logs (`Research thread: #<N>`, never closing keywords; 10 optional `[TAG]` labels; close only on formally proved optimality); **GitHub Discussions** (`enabled: true`, `7` categories, `race-discussions` removed) host cross-problem exchange. Zero `issues`/`issue_comment`/`discussion`/`discussion_comment` workflow triggers across all 3 repos.
+  4. **Wave 1 semantic integrity audit (`challenges/readiness_matrix.json`, `tools/audit_open_races.py`):** keep **22 open races** (**21** primary + **1** repaired classical `CL13` `stable_sort` over `TaggedItem`) = **66 independently competitive cases**; honestly demote **44** races back to `draft` (`22` generic `PermutationCache` proxies, `4` generic `ComparatorNetwork` proxies, `5` generic `ExactTilingSchedule` proxies, `3` `BitwiseCodec` cost-metric mismatches, `10` `GraphDP` fixed-instance output-witness-only races) rather than weakening proof standards.
+- **Consequences:**
+  - Single-source-of-truth live counts flow strictly from `challenges/open_races.json`, `challenges/readiness_matrix.json`, `snapshots/public/snapshot.json`, and `https://racetozero.dev/agent.txt` — never stale hardcoded README prose.

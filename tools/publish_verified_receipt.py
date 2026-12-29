@@ -97,6 +97,8 @@ def verify_and_append_receipt(
     race_id: str,
     spec_version: int | str,
     receipt_json_b64: str,
+    merge_commit_sha: str | None = None,
+    require_merge_commit: bool = False,
     owner_id: int | str | None = None,
     owner_handle: str | None = None,
     keyring_path: Path = DEFAULT_KEYRING_PATH,
@@ -111,6 +113,13 @@ def verify_and_append_receipt(
     rid = str(race_id).strip()
     ver_str = str(spec_version).strip()
     b64_str = str(receipt_json_b64).strip()
+    merge_sha: str | None = None
+    if merge_commit_sha is not None and str(merge_commit_sha).strip() != "":
+        merge_sha = str(merge_commit_sha).strip().lower()
+        if not _SHA40_RE.match(merge_sha):
+            raise PublishReceiptError(f"Invalid merge_commit_sha: {merge_commit_sha!r}")
+    elif require_merge_commit:
+        raise PublishReceiptError("merge_commit_sha (40-char lowercase hex) is required.")
 
     if isinstance(pr_number, bool) or not _PR_RE.match(pr_str):
         raise PublishReceiptError(f"Invalid pr_number: {pr_number!r}")
@@ -336,16 +345,47 @@ def verify_and_append_receipt(
     entry_id = f"E-{rid}-v{spec_ver}-PR{pr_num}"
     for ev in existing:
         if ev.get("event_id") == event_id or ev.get("entry_id") == entry_id:
+            existing_merge = ev.get("merge_commit_sha")
+            if (
+                require_merge_commit
+                and existing_merge
+                and merge_sha is not None
+                and str(existing_merge).lower() != merge_sha
+            ):
+                raise PublishReceiptError(
+                    f"Conflicting merge_commit_sha for {entry_id}: "
+                    f"ledger has {existing_merge!r}, got {merge_sha!r}."
+                )
             return {
                 "ok": True,
                 "status": "duplicate_noop",
                 "appended": False,
-                "event_id": event_id,
-                "entry_id": entry_id,
+                "event_id": str(ev.get("event_id") or event_id),
+                "entry_id": str(ev.get("entry_id") or entry_id),
+                "discovery_id": str(ev.get("discovery_id") or expected_discovery_id),
                 "race_id": rid,
                 "spec_version": spec_ver,
-                "cost": cost,
+                "case_id": ev.get("case_id"),
+                "cost": int(ev.get("work_cost", cost)),
+                "merge_commit_sha": (
+                    str(existing_merge).lower() if existing_merge else merge_sha
+                ),
             }
+
+    # Prevent duplicate credit by re-submitting an identical canonical .sbean across PRs.
+    for ev in existing:
+        if ev.get("type") != "plan_evaluated":
+            continue
+        if (
+            ev.get("race_id") == rid
+            and ev.get("spec_version") == spec_ver
+            and ev.get("case_id") == case_id
+            and str(ev.get("canonical_sbean_sha256") or "").lower() == canonical_sbean_sha256
+        ):
+            raise PublishReceiptError(
+                f"Duplicate canonical_sbean_sha256 {canonical_sbean_sha256[:12]}... "
+                f"already recorded by {ev.get('entry_id')} for ({rid}, v{spec_ver}, case={case_id})."
+            )
 
     prior_replay = replay_events(existing, mode="production") if existing else None
     parent_id: str | None = None
@@ -458,6 +498,8 @@ def verify_and_append_receipt(
         plan_ev["case_id"] = case_id
         plan_ev["case_baseline_cost"] = case_baseline_cost
         plan_ev["case_costs"] = case_costs
+    if merge_sha is not None:
+        plan_ev["merge_commit_sha"] = merge_sha
     new_events.append(plan_ev)
 
     # Verify full replay and scoring invariants before persisting!
@@ -481,6 +523,7 @@ def verify_and_append_receipt(
         "all_cases_present": all_cases_present,
         "authorship_mode": authorship_mode,
         "parent_id": parent_id,
+        "merge_commit_sha": merge_sha,
         "owner_id": eff_owner_id,
         "owner_handle": eff_handle,
         "signature_algorithm": ALG_HYBRID,
@@ -497,6 +540,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--race-id", required=True)
     parser.add_argument("--spec-version", required=True)
     parser.add_argument("--receipt-b64-env", default="INPUT_RECEIPT_B64")
+    parser.add_argument("--merge-commit-sha", default=None)
+    parser.add_argument("--require-merge-commit", action="store_true")
     parser.add_argument("--owner-id", default=None)
     parser.add_argument("--owner-handle", default=None)
     parser.add_argument("--keyring", type=Path, default=DEFAULT_KEYRING_PATH)
@@ -512,6 +557,8 @@ def main(argv: list[str] | None = None) -> int:
         race_id=args.race_id,
         spec_version=args.spec_version,
         receipt_json_b64=b64_val,
+        merge_commit_sha=args.merge_commit_sha,
+        require_merge_commit=bool(args.require_merge_commit),
         owner_id=args.owner_id,
         owner_handle=args.owner_handle,
         keyring_path=args.keyring,

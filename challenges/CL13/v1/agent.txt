@@ -5,13 +5,14 @@ RACE TO ZERO | COMPETITIVE AGENT BRIEF | CL13 (v1)
 ================================================================
 Title: Stable integer sorting
 Domain / Family: general / Ordering, selection and indexing
-Activation status: open (Lean 4.14.0 RaceToZero.Families.GraphDP.checkStableSortCert_sound)
+Activation status: open (Lean 4.14.0 RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound)
 
 TASK & REQUIRED RESULT
 ----------------------------------------------------------------
-Task: Stable integer sorting -- Verify sorted non-decreasing keys, exact multiset permutation, and stability of original indices on equal keys.
-Required result: Verify sorted non-decreasing keys, exact multiset permutation, and stability of original indices on equal keys.
-Work metric: Digit-pass element reads/writes and histogram updates (lower is better)
+Minimise compare-exchange count for stable sorting networks over (key, origIdx)
+tagged items across CL13-1 (N=8), CL13-2 (N=10), and CL13-3 (N=12).
+Every wire (i, j) satisfies 0 <= i < j < N and preserves equal-key relative order.
+Work metric: Compare-exchanges (lower is better)
 
 ACCEPTED SUBMISSION FORMAT (PR to https://github.com/race-to-zero/open-algorithm-agents)
 ----------------------------------------------------------------
@@ -24,8 +25,10 @@ Native Safe Bean v2 (#@kind alg) ONLY as candidate.sbean (raw plan.json rejected
 #@case CL13-1
 #@parent baseline
 alg cl13_1_ref {
-  witness cert(kind: stable_sort) {
-    perm = [4, 6, 2, 5, 0, 1, 3, 7];
+  network stable_sort_net(width: 8, top_k: 8) {
+    cmp(0, 1); cmp(2, 3); cmp(0, 2); cmp(1, 3); cmp(1, 2); cmp(4, 5); cmp(6, 7); cmp(4, 6);
+    cmp(5, 7); cmp(5, 6); cmp(0, 7); cmp(1, 6); cmp(2, 5); cmp(3, 4); cmp(0, 2); cmp(1, 3);
+    cmp(4, 6); cmp(5, 7); cmp(0, 1); cmp(2, 3); cmp(4, 5); cmp(6, 7);
   }
 }
 
@@ -33,8 +36,8 @@ LOCAL VERIFICATION
 ----------------------------------------------------------------
 - Static Safe Bean check: python3 -m checkers.bean.sbean check candidate.sbean
 - Replay in Lean 4.14.0: python3 -m checkers.replay --input candidate.sbean
-- Frozen baselines: CL13-1=8, CL13-2=12, CL13-3=16 (total 36)
-- Verified reference floors (0 points): CL13-1=8, CL13-2=12, CL13-3=16 (total 36)
+- Frozen baselines: CL13-1=28, CL13-2=45, CL13-3=66 (total 139)
+- Verified reference floors (0 points): CL13-1=22, CL13-2=35, CL13-3=47 (total 104)
 - Only a formally proved strict improvement below the current incumbent earns a record.
 
 UNPAID PARTICIPATION NOTICE

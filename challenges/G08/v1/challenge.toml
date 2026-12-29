@@ -8,11 +8,11 @@ version = "v1"
 title = "Minimum spanning forest"
 domain = "general"
 family = "Graph algorithms"
-activation_status = "open"
-maturity_level = 4
-maturity_label = "COMPETITION_READY"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
 target_maturity_level = 4
-blockers = []
+blockers = ["output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."]
 
 [spec]
 task = "Eliminate dominated edges before component merging."

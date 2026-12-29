@@ -38,6 +38,15 @@
     "generated_at": {
       "$ref": "#/$defs/iso_utc"
     },
+    "last_scientific_record_utc": {
+      "oneOf": [
+        { "$ref": "#/$defs/iso_utc" },
+        { "type": "null" }
+      ]
+    },
+    "last_synced_utc": {
+      "$ref": "#/$defs/iso_utc"
+    },
     "intake_paused": {
       "type": "boolean"
     },
@@ -118,6 +127,12 @@
       "type": "array",
       "items": {
         "type": "object"
+      }
+    },
+    "readiness_summary": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/readiness_entry"
       }
     },
     "transparency": {
@@ -909,6 +924,50 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     },
+    "readiness_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "race_id",
+        "readiness_status"
+      ],
+      "properties": {
+        "race_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "readiness_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activation_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclusion_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "required_repair": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "snapshot_counts": {
       "type": "object",
       "additionalProperties": false,
@@ -924,6 +983,50 @@
       ],
       "properties": {
         "open_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primary_families_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primary_open_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primary_draft_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classical_proposals_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classical_open_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classical_draft_proposals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_competitive_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "solved_challenges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verifier_limited_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "potentially_verifier_limited_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aliases": {
           "type": "integer",
           "minimum": 0
         },
@@ -1145,6 +1248,27 @@
               "string"
             ]
           }
+        },
+        "search_space_status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "partially_verifier_limited",
+            "potentially_verifier_limited",
+            "verifier_limited",
+            "formally_optimal",
+            "globally_optimal",
+            "closed"
+          ]
+        },
+        "search_space_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bot_eligible": {
+          "type": "boolean"
         }
       }
     },
@@ -1414,8 +1538,10 @@
                 "type": "string",
                 "enum": [
                   "open",
+                  "partially_verifier_limited",
                   "potentially_verifier_limited",
                   "verifier_limited",
+                  "formally_optimal",
                   "globally_optimal",
                   "closed"
                 ]
@@ -1425,6 +1551,9 @@
                   "string",
                   "null"
                 ]
+              },
+              "bot_eligible": {
+                "type": "boolean"
               }
             }
           }
@@ -1471,8 +1600,10 @@
           "type": "string",
           "enum": [
             "open",
+            "partially_verifier_limited",
             "potentially_verifier_limited",
             "verifier_limited",
+            "formally_optimal",
             "globally_optimal",
             "closed"
           ]
@@ -1482,6 +1613,16 @@
             "string",
             "null"
           ]
+        },
+        "bot_eligible": {
+          "type": "boolean"
+        },
+        "assignable_case_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "cases": {
           "type": "array",
@@ -1842,6 +1983,13 @@
             "null"
           ],
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "merge_commit_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$"
         },
         "merkle_leaf_index": {
           "type": [
@@ -2722,6 +2870,14 @@
               "race_id": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
+              },
+              "case_id": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 64
+              },
+              "bot_eligible": {
+                "type": "boolean"
               },
               "spec_version": {
                 "type": "integer",

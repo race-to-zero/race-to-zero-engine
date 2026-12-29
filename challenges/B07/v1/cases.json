@@ -2,7 +2,7 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "B07",
   "version": "v1",
-  "activation_status": "open",
+  "activation_status": "draft",
   "checker_family": "ComparatorNetwork",
   "lean_module": "RaceToZero.Families.ComparatorNetwork",
   "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound",
@@ -43,5 +43,7 @@
         "max_comparators": 256
       }
     }
-  ]
+  ],
+  "demotion_reason": "semantic_proxy_excluded",
+  "required_repair": "Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."
 }

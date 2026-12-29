@@ -22,9 +22,9 @@
     "by_maturity_level": {
       "0": 79,
       "1": 6,
-      "2": 0,
+      "2": 37,
       "3": 1,
-      "4": 58,
+      "4": 21,
       "5": 0
     },
     "by_domain": {
@@ -32,18 +32,18 @@
         "total_families": 44,
         "level_0": 2,
         "level_1": 0,
-        "level_2": 0,
+        "level_2": 26,
         "level_3": 0,
-        "level_4": 42,
+        "level_4": 16,
         "level_5": 0
       },
       "ml": {
         "total_families": 100,
         "level_0": 77,
         "level_1": 6,
-        "level_2": 0,
+        "level_2": 11,
         "level_3": 1,
-        "level_4": 16,
+        "level_4": 5,
         "level_5": 0
       }
     },
@@ -183,9 +183,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -399,9 +399,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1307,9 +1307,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1329,9 +1329,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1351,9 +1351,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1373,9 +1373,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1395,9 +1395,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1417,9 +1417,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1439,9 +1439,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1461,9 +1461,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1483,9 +1483,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1505,9 +1505,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1527,9 +1527,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1549,9 +1549,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1593,9 +1593,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1703,9 +1703,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1725,9 +1725,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1791,9 +1791,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1813,9 +1813,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1835,9 +1835,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1879,9 +1879,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1901,9 +1901,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1923,9 +1923,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1967,9 +1967,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -1989,9 +1989,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2011,9 +2011,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2033,9 +2033,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2271,9 +2271,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2337,9 +2337,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2359,9 +2359,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2469,9 +2469,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2491,9 +2491,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -2513,9 +2513,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -3309,9 +3309,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -3331,9 +3331,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -3381,9 +3381,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {
@@ -3459,9 +3459,9 @@
       "contract_formalisable": true,
       "cost_independently_verifiable": true,
       "missing_primitives": [],
-      "maturity_level": 4,
-      "maturity_label": "COMPETITION_READY",
-      "activation_status": "open",
+      "maturity_level": 2,
+      "maturity_label": "EXECUTABLE",
+      "activation_status": "draft",
       "notes": ""
     },
     {

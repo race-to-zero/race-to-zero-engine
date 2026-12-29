@@ -8,11 +8,11 @@ version = "v1"
 title = "Palette assignment"
 domain = "general"
 family = "Imaging and rendering"
-activation_status = "open"
-maturity_level = 4
-maturity_label = "COMPETITION_READY"
+activation_status = "draft"
+maturity_level = 2
+maturity_label = "EXECUTABLE"
 target_maturity_level = 4
-blockers = []
+blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."]
 
 [spec]
 task = "Split the RGB cube and prune dominated palette entries."

@@ -152,7 +152,7 @@ Every successor challenge links back to its predecessor archive entry for scient
 
 ## 11. Current live status & toy reference example
 
-- **Production competitive races today:** both **`N03 v2`** and **`O02 v1`** remain **`lifecycle_state: "open"`** with **`lower_bound: null`**, **`lower_bound_status: "unknown"`**, **`optimality_gap_pct: null`**, and **`solved_archive: []`**. Zero competitive races have a reviewed production lower-bound verifier enabled, and **zero** optimality claims are made for them.
+- **Production competitive races today:** consult [`challenges/open_races.json`](../challenges/open_races.json) and [`snapshots/public/snapshot.json`](../snapshots/public/snapshot.json) for live per-case `lifecycle_state`, `search_space_status`, `lower_bound`, and `optimality_gap_pct` (after Wave 1 audit: `22` open races = `21` primary + `1` classical `CL13`, `66` independently competitive cases, `solved_archive: []`). `O02-1` is `open` under unrestricted Lean `4.14.0` Hamming-weight `<= 3` verification, `O02-2` is `verifier_limited`, and `O02-3` is `potentially_verifier_limited` (`lower_bound: null` / `"unknown"` wherever no full-space lower-bound proof exists — zero fabricated optimality claims).
 - **Planned pure-Lean `N=3` reference demonstration (`sort3`):** the smallest illustrative model compares baseline 4 comparators on `N=3` wires against the optimal 3-comparator sorting network `[(0, 1), (1, 2), (0, 1)]` and a universal proof over all `1 + 3 + 9 = 13` networks of length `<= 2` proving none sorts all inputs (`3 == 3`, `Gap = 0.0%`). *(Implementation and lifecycle tests are tracked in the active engineering wave under `checkers/lean/` and `tests/`; this is an educational finite model, not a production race closure.)*
 
 ---

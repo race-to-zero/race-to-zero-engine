@@ -18,6 +18,7 @@ import unittest
 
 from tools.export_snapshot import build_production_snapshot
 from tools.publish_verified_receipt import PublishReceiptError, verify_and_append_receipt
+from tools.reconcile_submission import ReconcileError, reconcile_submission
 from tools.scoring import assert_replay_invariants, load_events_jsonl, replay_events
 from transparency.signing import (
     ALG_ED25519,
@@ -237,35 +238,63 @@ class TestPublishVerifiedReceipt(unittest.TestCase):
 
     def test_independent_per_case_strict_improvements_and_snapshot_projection(self) -> None:
         h1, h2, h3 = "1" * 40, "2" * 40, "3" * 40
+        m1 = "9" * 40
         s_o1 = self._make_signed(
             pr_number=10, head_sha=h1, race_id="O02", spec_version=1,
             case_id="O02-1", cost=34, incumbent_cost=35, authorship_mode="ai_assisted",
             submission_id="o02-v1-c1-34", ts="2026-12-29T00:10:00Z",
         )
+        # require_merge_commit=True fails closed without 40-char merge_commit_sha.
+        with self.assertRaisesRegex(PublishReceiptError, "merge_commit_sha"):
+            verify_and_append_receipt(
+                pr_number=10, pr_head_sha=h1, submission_id="o02-v1-c1-34",
+                race_id="O02", spec_version=1, receipt_json_b64=_b64(s_o1),
+                require_merge_commit=True,
+                owner_id=100001, owner_handle="alice",
+                keyring_path=self.keyring_path, ledger_path=self.ledger_path,
+                snapshot_path=self.snapshot_path,
+            )
         r1 = verify_and_append_receipt(
             pr_number=10, pr_head_sha=h1, submission_id="o02-v1-c1-34",
             race_id="O02", spec_version=1, receipt_json_b64=_b64(s_o1),
+            merge_commit_sha=m1, require_merge_commit=True,
             owner_id=100001, owner_handle="alice",
             keyring_path=self.keyring_path, ledger_path=self.ledger_path,
             snapshot_path=self.snapshot_path,
         )
         self.assertTrue(r1["appended"])
+        self.assertEqual(r1["merge_commit_sha"], m1)
         self.assertEqual(r1["case_id"], "O02-1")
         self.assertEqual(r1["case_baseline_cost"], 42)
         self.assertEqual(r1["incumbent_before"], 35)
         self.assertFalse(r1["all_cases_present"])
         self.assertEqual(r1["authorship_mode"], "ai_assisted")
 
-        # Duplicate replay is an idempotent no-op.
+        # Duplicate replay is an idempotent no-op returning full reconciliation fields.
         r_dup = verify_and_append_receipt(
             pr_number=10, pr_head_sha=h1, submission_id="o02-v1-c1-34",
             race_id="O02", spec_version=1, receipt_json_b64=_b64(s_o1),
+            merge_commit_sha=m1, require_merge_commit=True,
             owner_id=100001, owner_handle="alice",
             keyring_path=self.keyring_path, ledger_path=self.ledger_path,
             snapshot_path=self.snapshot_path,
         )
         self.assertFalse(r_dup["appended"])
         self.assertEqual(r_dup["status"], "duplicate_noop")
+        self.assertEqual(r_dup["discovery_id"], "RTZ-000010")
+        self.assertEqual(r_dup["entry_id"], "E-O02-v1-PR10")
+        self.assertEqual(r_dup["merge_commit_sha"], m1)
+
+        # Conflicting merge_commit_sha on duplicate replay fails closed.
+        with self.assertRaisesRegex(PublishReceiptError, "Conflicting merge_commit_sha"):
+            verify_and_append_receipt(
+                pr_number=10, pr_head_sha=h1, submission_id="o02-v1-c1-34",
+                race_id="O02", spec_version=1, receipt_json_b64=_b64(s_o1),
+                merge_commit_sha="8" * 40, require_merge_commit=True,
+                owner_id=100001, owner_handle="alice",
+                keyring_path=self.keyring_path, ledger_path=self.ledger_path,
+                snapshot_path=self.snapshot_path,
+            )
 
         # Independent case O02-2=101 must succeed without colliding with O02-1=34.
         s_o2 = self._make_signed(
@@ -326,10 +355,11 @@ class TestPublishVerifiedReceipt(unittest.TestCase):
         self.assertEqual(o02["case_incumbents"]["O02-3"]["source"], "verified_reference")
         self.assertEqual(n03["aggregate_incumbent_cost"], 207)
 
-        # Tied O02-1=34 must fail closed.
+        # Tied O02-1=34 (distinct canonical .sbean digest) must fail closed on strict improvement.
         s_tie = self._make_signed(
             pr_number=13, head_sha="4" * 40, race_id="O02", spec_version=1,
             case_id="O02-1", cost=34, incumbent_cost=34, authorship_mode="human",
+            canonical_sbean_sha256="d" * 64,
         )
         with self.assertRaisesRegex(PublishReceiptError, "No strict improvement"):
             verify_and_append_receipt(
@@ -480,6 +510,7 @@ class TestPublishWorkflowAndAgentBriefs(unittest.TestCase):
         for key in (
             "pr_number:",
             "pr_head_sha:",
+            "merge_commit_sha:",
             "submission_id:",
             "race_id:",
             "spec_version:",
@@ -487,6 +518,12 @@ class TestPublishWorkflowAndAgentBriefs(unittest.TestCase):
         ):
             self.assertIn(key, wf)
         self.assertIn("verify_and_append_receipt", wf)
+        self.assertIn('pr_data.get("merged") is not True', wf)
+        self.assertIn("require_merge_commit=True", wf)
+        self.assertIn(
+            "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e", wf
+        )
+        self.assertNotIn("dispatch was skipped", wf)
         self.assertNotIn("receipt.get(\"payload\"", wf)
         self.assertNotIn("$CONDA", wf)
         self.assertNotIn("conda-forge", wf)
@@ -497,6 +534,70 @@ class TestPublishWorkflowAndAgentBriefs(unittest.TestCase):
         self.assertIn("refs/heads/competition-data", wf)
         self.assertNotIn("git push origin HEAD:main", wf)
         self.assertIn("publish-competition-snapshot.yml/dispatches", wf)
+
+    def test_reconcile_submission_rejects_unmerged_and_supports_idempotent_dispatch(self) -> None:
+        calls: list[tuple[str, str, dict | None]] = []
+        pr_state = {"merged": False, "merge_commit_sha": None}
+        merge_sha = "7" * 40
+        head_sha = "6" * 40
+        data_sha = "5" * 40
+        snap_sha = "4" * 64
+
+        def transport(method: str, url: str, payload: dict | None, headers: dict) -> tuple[int, dict, object]:
+            calls.append((method, url, payload))
+            if method == "GET" and url.endswith("/repos/race-to-zero/open-algorithm-agents"):
+                return 200, {}, {"id": 1515721584, "full_name": "race-to-zero/open-algorithm-agents"}
+            if method == "GET" and url.endswith("/pulls/74"):
+                return 200, {}, {
+                    "state": "closed" if pr_state["merged"] else "open",
+                    "merged": pr_state["merged"],
+                    "head": {"sha": head_sha},
+                    "merge_commit_sha": pr_state["merge_commit_sha"],
+                }
+            if method == "POST" and url.endswith("/dispatches"):
+                return 204, {}, {}
+            return 404, {}, {}
+
+        with tempfile.TemporaryDirectory() as td:
+            ledger_p = Path(td) / "ledger.jsonl"
+            manifest_p = Path(td) / "manifest.sha256"
+            manifest_p.write_text(f"{snap_sha}  snapshot.json\n", encoding="utf-8")
+            rcpt_p = Path(td) / "receipt.json"
+            rcpt_p.write_text(
+                json.dumps({
+                    "race_id": "O02",
+                    "spec_version": 1,
+                    "assumptions": ["submission_id=o02-v1-c1-31"],
+                }),
+                encoding="utf-8",
+            )
+
+            # Unmerged PR fails closed on dispatch.
+            rep_open = reconcile_submission(
+                pr_number=74, ledger_path=ledger_p, manifest_path=manifest_p,
+                data_commit_sha=data_sha, transport=transport,
+            )
+            self.assertEqual(rep_open["status"], "pending_merge")
+            with self.assertRaisesRegex(ReconcileError, "not merged"):
+                reconcile_submission(
+                    pr_number=74, ledger_path=ledger_p, manifest_path=manifest_p,
+                    receipt_path=rcpt_p, dispatch_data=True, data_commit_sha=data_sha,
+                    dispatch_token="tok-dummy", transport=transport,
+                )
+
+            # Merged PR dispatches both data lane & website snapshot cleanly (zero token leakage).
+            pr_state["merged"] = True
+            pr_state["merge_commit_sha"] = merge_sha
+            rep_merged = reconcile_submission(
+                pr_number=74, ledger_path=ledger_p, manifest_path=manifest_p,
+                receipt_path=rcpt_p, dispatch_data=True, dispatch_site=True,
+                data_commit_sha=data_sha, dispatch_token="tok-secret-never-print",
+                transport=transport,
+            )
+            self.assertEqual(rep_merged["status"], "pending_data_lane")
+            self.assertEqual(rep_merged["merge_commit_sha"], merge_sha)
+            self.assertEqual(len(rep_merged["dispatched"]), 2)
+            self.assertNotIn("tok-secret-never-print", json.dumps(rep_merged))
 
     def test_open_race_agent_txt_pure_ascii_and_reference_floors(self) -> None:
         for rel, expected in (

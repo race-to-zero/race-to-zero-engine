@@ -2094,6 +2094,31 @@ def _build_open_race_snippet(
             ])
             return ok, cost, (None if ok else "Rejected by checkSort01."), snippet, ["replay_check", thm], thm
 
+        if sm == "stable_sort":
+            w_n = _require_strict_int(spec["width"], 1, 64, "spec.width")
+            cost = len(wires)
+            ok = len(wires) <= max_comps and all(0 <= a < b < w_n for a, b in wires)
+            if ok:
+                for bits in itertools.product((0, 1), repeat=w_n):
+                    cnt = sum(bits)
+                    if _run_bool(list(bits)) != [1] * cnt + [0] * (w_n - cnt):
+                        ok = False
+                        break
+            thm = "RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ComparatorNetwork",
+                "open RaceToZero.Families.ComparatorNetwork",
+                f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkStableSortNet {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkStableSortNet."), snippet, ["replay_check", thm], thm
+
         if sm == "topk":
             w_n = _require_strict_int(spec["width"], 1, 64, "spec.width")
             w_k = _require_strict_int(spec["top_k"], 1, w_n, "spec.top_k")

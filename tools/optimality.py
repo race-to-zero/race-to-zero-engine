@@ -36,8 +36,10 @@ LIFECYCLE_STATES: tuple[str, ...] = (
 
 SEARCH_SPACE_STATUSES: tuple[str, ...] = (
     "open",
+    "partially_verifier_limited",
     "potentially_verifier_limited",
     "verifier_limited",
+    "formally_optimal",
     "globally_optimal",
     "closed",
 )

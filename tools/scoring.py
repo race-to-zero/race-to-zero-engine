@@ -1752,6 +1752,9 @@ def replay_events(
             entry_out["case_id"] = case_id
             entry_out["case_baseline_cost"] = case_baseline
             entry_out["all_cases_present"] = False
+        merge_sha = ev.get("merge_commit_sha")
+        if isinstance(merge_sha, str) and merge_sha.strip():
+            entry_out["merge_commit_sha"] = merge_sha.strip().lower()
         computed_entries[eid] = entry_out
 
     # Pass 4: compute deterministic point awards strictly via ELIGIBILITY_MATRIX.

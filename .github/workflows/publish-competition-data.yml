@@ -21,6 +21,10 @@ on:
         description: "Exact 40-char lowercase hex head commit SHA of the verified PR"
         required: true
         type: string
+      merge_commit_sha:
+        description: "Exact 40-char lowercase hex squash-merge commit SHA on main"
+        required: true
+        type: string
       submission_id:
         description: "Bounded submission identifier (e.g. n03-v2-001)"
         required: true
@@ -129,8 +133,10 @@ jobs:
 
       - name: Verify hybrid PQ receipt, resolve PR author ID, and append to ledger
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
           INPUT_PR_HEAD_SHA: ${{ inputs.pr_head_sha }}
+          INPUT_MERGE_COMMIT_SHA: ${{ inputs.merge_commit_sha }}
           INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
           INPUT_RACE_ID: ${{ inputs.race_id }}
           INPUT_SPEC_VERSION: ${{ inputs.spec_version }}
@@ -147,14 +153,22 @@ jobs:
           head_sha = os.environ["INPUT_PR_HEAD_SHA"].strip().lower()
           if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
               raise SystemExit(f"Invalid pr_head_sha: {head_sha!r}")
+          merge_sha = os.environ["INPUT_MERGE_COMMIT_SHA"].strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{40}", merge_sha):
+              raise SystemExit(f"Invalid merge_commit_sha: {merge_sha!r}")
+
+          gh_headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "rtz-data-lane-publisher/1.0",
+          }
+          gh_tok = os.environ.get("GH_TOKEN", "").strip()
+          if gh_tok:
+              gh_headers["Authorization"] = f"Bearer {gh_tok}"
 
           # Verify flagship submissions repository immutable ID before trusting PR metadata.
           repo_meta_req = urllib.request.Request(
               "https://api.github.com/repos/race-to-zero/open-algorithm-agents",
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "User-Agent": "rtz-data-lane-publisher/1.0",
-              },
+              headers=gh_headers,
           )
           with urllib.request.urlopen(repo_meta_req, timeout=15) as resp:
               repo_meta = json.loads(resp.read().decode("utf-8"))
@@ -163,21 +177,22 @@ jobs:
                   f"Unexpected submissions repo identity: id={repo_meta.get('id')!r}, full_name={repo_meta.get('full_name')!r}"
               )
 
-          # Resolve authenticated numeric GitHub owner ID from public flagship PR API.
+          # Resolve authenticated numeric GitHub owner ID and require confirmed merge on main.
           url = f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}"
-          req = urllib.request.Request(
-              url,
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "User-Agent": "rtz-data-lane-publisher/1.0",
-              },
-          )
+          req = urllib.request.Request(url, headers=gh_headers)
           with urllib.request.urlopen(req, timeout=15) as resp:
               pr_data = json.loads(resp.read().decode("utf-8"))
           if str(pr_data.get("head", {}).get("sha", "")).lower() != head_sha:
               raise SystemExit("Live PR head SHA does not match dispatched pr_head_sha.")
           if pr_data.get("base", {}).get("ref") != "main":
               raise SystemExit("PR base branch must be main.")
+          if pr_data.get("merged") is not True:
+              raise SystemExit(f"PR #{pr_raw} is not merged; refusing to publish competition data.")
+          live_merge_sha = str(pr_data.get("merge_commit_sha") or "").strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{40}", live_merge_sha) or live_merge_sha != merge_sha:
+              raise SystemExit(
+                  f"Live PR merge_commit_sha {live_merge_sha!r} != dispatched {merge_sha!r}."
+              )
           user = pr_data.get("user") or {}
           owner_id = user.get("id")
           owner_handle = user.get("login")
@@ -185,6 +200,8 @@ jobs:
           res = verify_and_append_receipt(
               pr_number=pr_raw,
               pr_head_sha=head_sha,
+              merge_commit_sha=merge_sha,
+              require_merge_commit=True,
               submission_id=os.environ["INPUT_SUBMISSION_ID"],
               race_id=os.environ["INPUT_RACE_ID"],
               spec_version=os.environ["INPUT_SPEC_VERSION"],
@@ -198,7 +215,7 @@ jobs:
       - name: Rebuild snapshot, refresh continuity manifest digest, and verify invariants
         run: |
           set -euo pipefail
-          python3 -m tools.export_snapshot
+          python3 -m tools.export_snapshot --sync-now
           git checkout -- snapshots/dev-fixtures/
           python3 - <<'PY'
           import datetime, hashlib, json
@@ -249,8 +266,17 @@ jobs:
         run: |
           set -euo pipefail
           if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
-            echo "No data-lane file changes to commit."
+            echo "No data-lane file changes to commit; reconciling website dispatch from existing competition-data state."
+            if [ -n "${COMP_DATA_REMOTE_SHA:-}" ]; then
+              DATA_COMMIT_SHA="${COMP_DATA_REMOTE_SHA}"
+              SNAPSHOT_SHA256="$(git show "${COMP_DATA_REMOTE_SHA}:snapshots/public/manifest.sha256" | awk '$2=="snapshot.json"{print $1}')"
+            else
+              DATA_COMMIT_SHA="$(git rev-parse HEAD)"
+              SNAPSHOT_SHA256="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+            fi
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+            echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -275,20 +301,46 @@ jobs:
             --body "Automated data-lane update containing only events/ledger.jsonl, snapshots/public/*, and transparency/continuity_manifest.json." \
             || true
 
-      - name: Dispatch website snapshot publish workflow if configured
-        if: steps.push-data.outputs.changed == 'true'
+      - name: Check website dispatch credential availability
+        id: dispatch-auth-check
         env:
+          APP_ID: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${APP_ID:-}" ] && [ -n "${APP_PRIVATE_KEY:-}" ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived GitHub App token for website snapshot dispatch
+        id: app-token
+        if: steps.dispatch-auth-check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: race-to-zero.github.io
+          permission-actions: write
+
+      - name: Dispatch website snapshot publish workflow (fail-closed)
+        env:
+          SITE_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           RTZ_SITE_DATA_DISPATCH_TOKEN: ${{ secrets.RTZ_SITE_DATA_DISPATCH_TOKEN }}
           DATA_COMMIT_SHA: ${{ steps.push-data.outputs.data_commit_sha }}
           SNAPSHOT_SHA256: ${{ steps.push-data.outputs.snapshot_sha256 }}
         run: |
           set -euo pipefail
-          if [ -z "${RTZ_SITE_DATA_DISPATCH_TOKEN:-}" ]; then
-            echo "RTZ_SITE_DATA_DISPATCH_TOKEN not set; skipping website dispatch."
-            exit 0
+          DISPATCH_TOKEN="${SITE_APP_TOKEN:-${RTZ_SITE_DATA_DISPATCH_TOKEN:-}}"
+          if [ -z "${DISPATCH_TOKEN:-}" ]; then
+            echo "ERROR: neither GitHub App (RTZ_PUBLISHER_APP_ID/RTZ_PUBLISHER_APP_PRIVATE_KEY) nor RTZ_SITE_DATA_DISPATCH_TOKEN is configured; website snapshot dispatch cannot proceed." >&2
+            exit 1
           fi
+          export DISPATCH_TOKEN
           python3 - <<'PY'
-          import json, os, re, urllib.request
+          import json, os, re, urllib.error, urllib.request
           sha = os.environ["DATA_COMMIT_SHA"].strip().lower()
           snap = os.environ["SNAPSHOT_SHA256"].strip().lower()
           if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -308,11 +360,17 @@ jobs:
               method="POST",
               headers={
                   "Accept": "application/vnd.github+json",
-                  "Authorization": f"Bearer {os.environ['RTZ_SITE_DATA_DISPATCH_TOKEN']}",
+                  "Authorization": f"Bearer {os.environ['DISPATCH_TOKEN']}",
                   "Content-Type": "application/json",
                   "User-Agent": "rtz-data-lane-publisher/1.0",
               },
           )
-          with urllib.request.urlopen(req, timeout=15) as resp:
-              print(f"Dispatched website snapshot workflow: HTTP {resp.status}")
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  if not (200 <= resp.status < 300):
+                      raise SystemExit(f"Unexpected HTTP status {resp.status} dispatching website snapshot workflow.")
+                  print(f"Dispatched website snapshot workflow: HTTP {resp.status}")
+          except urllib.error.HTTPError as exc:
+              detail = exc.read().decode("utf-8", errors="replace")[:300]
+              raise SystemExit(f"Failed to dispatch website snapshot workflow: HTTP {exc.code}: {detail}") from exc
           PY

@@ -4,10 +4,10 @@
 
 This guide connects Race to Zero's continuity, succession, offline reconstruction, mirror/witness, and licence-provenance controls. It distinguishes what is **operational** today, what is **simulated**, and what remains **unprovisioned**.
 
-**Current verified baseline:** `open-algorithm-agents` HEAD **`d86072d`** (CI run **`52358319546`**, all **4/4** jobs `success` including live sandboxed `Lean 4.14.0 formal verification`) and `race-to-zero.github.io` HEAD **`59c2404`** (CI run **`52358048346`**, `success`). Canonical production origin is `https://racetozero.dev/` (`public/CNAME` remains absent pending DNS/TLS/Stage 0 approval).
+**Current verified baseline:** `race-to-zero-engine` HEAD **`fc35c62`** (CI run **`52500759874`**, 4/4 `success`), `race-to-zero.github.io` HEAD **`b503483`** (CI run **`52500752941`**, 2/2 `success`), and `open-algorithm-agents` HEAD **`29ff0ac`** (CI run **`52500769237`**, `success`), plus Wave 1 pre-publicity audit (`22` open races = `21` primary + `1` classical `CL13`, `66` independently competitive cases; `44` demoted to `draft` in `challenges/readiness_matrix.json`). Live canonical origin is `https://racetozero.dev/`.
 
 ### Outstanding infrastructure (`security/approval_policy.json`)
-- **Independent human security reviewer:** None · **Mandatory Lean and cross-repo branch checks:** Missing · **GitHub Discussions:** Disabled · **Independent recovery mirrors:** 0 provisioned · **Offline recovery:** 1/5 tiers operational locally · **Benchmark licence clearance:** 8 families pending legal review (`gm`). See [`docs/GOVERNANCE.md`](GOVERNANCE.md) for the full 11-row Operation Approval Matrix (`rtz-approval-policy-v1`).
+- **Independent human security reviewer:** None · **Mandatory Lean and cross-repo branch checks:** Verify on `race-to-zero-engine` · **GitHub Discussions:** **Enabled** (`7` categories, zero workflow triggers) · **Independent recovery mirrors:** 0 provisioned · **Offline recovery:** 1/5 tiers operational locally · **Benchmark licence clearance:** 8 families pending legal review (`gm`). See [`docs/GOVERNANCE.md`](GOVERNANCE.md) for the full 14-row Operation Approval Matrix (`rtz-approval-policy-v1`).
 
 ---
 
@@ -17,7 +17,7 @@ This guide connects Race to Zero's continuity, succession, offline reconstructio
 - [`docs/OFFLINE_RECONSTRUCTION.md`](OFFLINE_RECONSTRUCTION.md) — Clean offline build/replay runbook, pinned Lean `4.14.0`, and empirical Lean `v4.36.0` evaluation.
 - [`docs/MIRROR_POLICY.md`](MIRROR_POLICY.md) — Multi-mirror / C2SP witness policy and domain-loss key pinning (`rtz-continuity-manifest-v1`).
 - [`docs/LICENCE_PROVENANCE.md`](LICENCE_PROVENANCE.md) — Complete provenance audit across 21 registry refs, 144 families, and `gm` reciprocity legal flag.
-- [`docs/COMMUNITY.md`](COMMUNITY.md) — Unified human–agent identity, scoring, disabled GitHub Discussions, and 3-layer comms security.
+- [`docs/COMMUNITY.md`](COMMUNITY.md) — Unified human–agent identity, scoring, GitHub Issues Research Logs, enabled GitHub Discussions (`7` categories), and 3-layer comms security.
 - [`docs/FOUNDER_INDEPENDENCE.md`](FOUNDER_INDEPENDENCE.md) · [`docs/GOVERNANCE.md`](GOVERNANCE.md) · [`docs/RECOVERY.md`](RECOVERY.md).
 
 ---
@@ -71,7 +71,7 @@ These actions require human / GitHub organisation admin authority and cannot be 
 - [ ] **2nd and 3rd independent stewards:** onboard distinct-org, distinct-operator humans into `security/reviewers.json` via reviewed PRs (`min_distinct_orgs: 2`).
 - [ ] **Offline `hybrid-ed25519-ml-dsa-65` signing keys:** run an air-gapped key ceremony and publish only public keys in `transparency/keys/keyring.json`.
 - [ ] **External mirrors & C2SP witnesses:** provision independent Git forge, archival bundle mirror, and C2SP transparency witness; update `transparency/continuity_manifest.json` via signed PR.
-- [ ] **GitHub Discussions activation:** keep `community/discussions.config.json` `enabled: false` until authorised; enable Discussions manually with zero `discussion`/`discussion_comment` workflow triggers.
+- [x] **GitHub Discussions activation:** enabled manually on `race-to-zero/open-algorithm-agents` (`has_discussions: true`, `7` categories, zero `issues`/`issue_comment`/`discussion`/`discussion_comment` workflow triggers; see `docs/COMMUNITY.md`).
 - [ ] **`racetozero.dev` registrar, DNS & TLS custody:** verify domain ownership, enable registrar MFA/auto-renew, point DNS, enforce HTTPS, add `public/CNAME` only after Stage 0 approval.
 - [ ] **Qualified human legal review of `gm`:** obtain formal review for `gpu-mode/reference-kernels` (June 9 Researcher Reciprocity License) before touching any derived code or test data (`8` families cite `gm`).
 - [ ] **Upstream Bean PR approval:** review and authorise (or decline) pushing local-only branches `fix/cbean-strict-hybrid-attr` (`e599c88`) and `fix/gbean-v2-preserve-int-dtype` (`ef63e77`) per `ADR-014`.

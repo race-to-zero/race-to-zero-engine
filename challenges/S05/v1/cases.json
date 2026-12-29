@@ -2,7 +2,7 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "S05",
   "version": "v1",
-  "activation_status": "open",
+  "activation_status": "draft",
   "checker_family": "PermutationCache",
   "lean_module": "RaceToZero.Families.PermutationCache",
   "lean_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
@@ -484,5 +484,7 @@
         ]
       }
     }
-  ]
+  ],
+  "demotion_reason": "semantic_proxy_excluded",
+  "required_repair": "Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
 }

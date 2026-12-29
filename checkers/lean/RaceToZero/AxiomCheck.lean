@@ -92,6 +92,7 @@ import RaceToZero.O02RestrictedBound
 #print axioms RaceToZero.Families.ComparatorNetwork.checkMergeSortedRunsDepth_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.checkSort01_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.checkSort01Cert_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound
 
 #print axioms RaceToZero.Families.ArithmeticCircuit.dot_zipWith_applyOp
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound

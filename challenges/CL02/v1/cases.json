@@ -2,7 +2,7 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "CL02",
   "version": "v1",
-  "activation_status": "open",
+  "activation_status": "draft",
   "checker_family": "GraphDP",
   "lean_module": "RaceToZero.Families.GraphDP",
   "lean_theorem": "RaceToZero.Families.GraphDP.checkAPSPCert_sound",
@@ -158,5 +158,7 @@
         ]
       }
     }
-  ]
+  ],
+  "demotion_reason": "output_witness_only",
+  "required_repair": "Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
 }
