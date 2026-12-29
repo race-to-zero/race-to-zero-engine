@@ -109,6 +109,10 @@ MAX_ALG_TROPDAG_CONST_ABS = 10_000
 MAX_ALG_MEMSCHED_CAPACITY = 64
 MAX_ALG_MEMSCHED_INSTRS = 512
 MAX_ALG_MEMSCHED_ID = 255
+MAX_ALG_COMMSCHED_RANKS = 16
+MAX_ALG_COMMSCHED_CHUNKS = 32
+MAX_ALG_COMMSCHED_ROUNDS = 64
+MAX_ALG_COMMSCHED_TRANSFERS = 512
 ALLOWED_BITDAG_COST_MODES: frozenset[str] = frozenset({"total", "nonlinear"})
 ALLOWED_BITDAG_OPS: dict[str, int] = {
     "and": 2,
@@ -119,6 +123,7 @@ ALLOWED_BITDAG_OPS: dict[str, int] = {
 }
 ALLOWED_TROPDAG_SEMIRINGS: frozenset[str] = frozenset({"min_plus", "max_plus"})
 ALLOWED_MEMSCHED_OPS: frozenset[str] = frozenset({"load", "compute", "store", "evict"})
+ALLOWED_COMMSCHED_OPS: frozenset[str] = frozenset({"send", "reduce"})
 _BIT_TROP_VAR_RE = re.compile(r"^x(0|[1-9][0-9]*)$")
 _BIT_TROP_TMP_RE = re.compile(r"^t(0|[1-9][0-9]*)$")
 ALLOWED_DAG_OPS: dict[str, int] = {
@@ -917,6 +922,33 @@ class AlgMemSchedDecl:
     col: int
 
 
+@dataclass(frozen=True)
+class AlgCommOp:
+    kind: str  # "send" | "reduce"
+    src: int
+    dst: int
+    chunk: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCommRound:
+    ops: tuple[AlgCommOp, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCommSchedDecl:
+    name: str
+    ranks: int
+    chunks: int
+    rounds: tuple[AlgCommRound, ...]
+    line: int
+    col: int
+
+
 AlgDecl = (
     AlgPermDecl
     | AlgScheduleDecl
@@ -930,6 +962,7 @@ AlgDecl = (
     | AlgBitDagDecl
     | AlgTropDagDecl
     | AlgMemSchedDecl
+    | AlgCommSchedDecl
 )
 
 
@@ -2085,6 +2118,11 @@ class _AlgLexer:
                     self._pos += 1
                     self._col += 1
                 tokens.append(_Tok("IDENT", t[start_p : self._pos], start_l, start_c))
+                continue
+            if ch == "-" and self._pos + 1 < n and t[self._pos + 1] == ">":
+                tokens.append(_Tok("PUNCT", "->", self._line, self._col))
+                self._pos += 2
+                self._col += 2
                 continue
             if ch == "-" and self._pos + 1 < n and t[self._pos + 1].isdigit():
                 start_l, start_c = self._line, self._col
@@ -4062,6 +4100,87 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(mdecl)
             ast_nodes += 1 + len(instrs)
 
+        elif kw == "commsched":
+            cur.advance()
+            ntok = cur.expect_ident("commsched name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("ranks")
+            cur.expect_punct(":")
+            n_ranks, r_tok = cur.expect_nat("commsched ranks", max_val=MAX_ALG_COMMSCHED_RANKS)
+            if n_ranks < 2:
+                raise SBeanError("commsched ranks must be >= 2", line=r_tok.line, col=r_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("chunks")
+            cur.expect_punct(":")
+            n_chunks, c_tok = cur.expect_nat("commsched chunks", max_val=MAX_ALG_COMMSCHED_CHUNKS)
+            if n_chunks < 1:
+                raise SBeanError("commsched chunks must be >= 1", line=c_tok.line, col=c_tok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            rounds_list: list[AlgCommRound] = []
+            total_xfers = 0
+            while cur.peek().text != "}":
+                rt = cur.peek()
+                if rt.kind == "EOF":
+                    raise SBeanError(f"Unterminated commsched {ntok.text}", line=rt.line, col=rt.col)
+                cur.expect_kw("round")
+                cur.expect_punct("{")
+                ops_list: list[AlgCommOp] = []
+                while cur.peek().text != "}":
+                    ot = cur.peek()
+                    if ot.kind == "EOF":
+                        raise SBeanError(f"Unterminated round in commsched {ntok.text}", line=ot.line, col=ot.col)
+                    op_tok = cur.expect_ident("commsched op")
+                    if op_tok.text not in ALLOWED_COMMSCHED_OPS:
+                        raise SBeanError(
+                            f"Unsupported commsched op {op_tok.text!r}; allowed: {sorted(ALLOWED_COMMSCHED_OPS)}",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    src_r, src_tok = cur.expect_nat(f"commsched {op_tok.text} src", max_val=n_ranks - 1)
+                    cur.expect_punct("->")
+                    dst_r, dst_tok = cur.expect_nat(f"commsched {op_tok.text} dst", max_val=n_ranks - 1)
+                    if src_r == dst_r:
+                        raise SBeanError(
+                            f"commsched {op_tok.text} src and dst must differ (got {src_r})",
+                            line=dst_tok.line,
+                            col=dst_tok.col,
+                        )
+                    cur.expect_kw("chunk")
+                    chk_id, _ = cur.expect_nat(f"commsched {op_tok.text} chunk", max_val=n_chunks - 1)
+                    cur.expect_punct(";")
+                    ops_list.append(AlgCommOp(op_tok.text, src_r, dst_r, chk_id, ot.line, ot.col))
+                    total_xfers += 1
+                    if total_xfers > MAX_ALG_COMMSCHED_TRANSFERS:
+                        raise SBeanError(
+                            f"commsched {ntok.text} total transfers exceed limit {MAX_ALG_COMMSCHED_TRANSFERS}",
+                            line=ot.line,
+                            col=ot.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                cur.expect_punct("}")
+                if not ops_list:
+                    raise SBeanError(
+                        f"commsched {ntok.text} round must contain at least 1 transfer",
+                        line=rt.line,
+                        col=rt.col,
+                    )
+                rounds_list.append(AlgCommRound(tuple(ops_list), rt.line, rt.col))
+                if len(rounds_list) > MAX_ALG_COMMSCHED_ROUNDS:
+                    raise SBeanError(
+                        f"commsched {ntok.text} round count exceeds limit {MAX_ALG_COMMSCHED_ROUNDS}",
+                        line=rt.line,
+                        col=rt.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            cdecl = AlgCommSchedDecl(ntok.text, n_ranks, n_chunks, tuple(rounds_list), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(cdecl)
+            ast_nodes += 1 + len(rounds_list) + total_xfers
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -4328,6 +4447,14 @@ def _format_alg_module(mod: AlgModule) -> str:
             )
             for instr in d.instrs:
                 lines.append(f"    {instr.op}({instr.item_id});")
+            lines.append("  }")
+        elif isinstance(d, AlgCommSchedDecl):
+            lines.append(f"  commsched {d.name}(ranks: {d.ranks}, chunks: {d.chunks}) {{")
+            for rnd in d.rounds:
+                lines.append("    round {")
+                for op in rnd.ops:
+                    lines.append(f"      {op.kind} {op.src} -> {op.dst} chunk {op.chunk};")
+                lines.append("    }")
             lines.append("  }")
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
@@ -4721,6 +4848,17 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
             "allow_recompute": decl.allow_recompute,
             "instrs": [[instr.op, instr.item_id] for instr in decl.instrs],
         }
+    if isinstance(decl, AlgCommSchedDecl):
+        return {
+            "decl": "commsched",
+            "name": decl.name,
+            "ranks": decl.ranks,
+            "chunks": decl.chunks,
+            "rounds": [
+                [[op.kind, op.src, op.dst, op.chunk] for op in rnd.ops]
+                for rnd in decl.rounds
+            ],
+        }
     return {
         "decl": "witness",
         "name": decl.name,
@@ -4959,6 +5097,18 @@ def _lower_open_race_alg(
         m_ir.pop("decl", None)
         m_ir.pop("name", None)
         plan = {"case_id": case_id, **m_ir}
+    elif alg_block == "commsched":
+        cblocks = [d for d in mod.decls if isinstance(d, AlgCommSchedDecl)]
+        if len(cblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 commsched declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        c_ir = lower_alg_decl_to_ir(cblocks[0])
+        c_ir.pop("decl", None)
+        c_ir.pop("name", None)
+        plan = {"case_id": case_id, **c_ir}
     else:
         raise SBeanError(
             f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",
@@ -5442,6 +5592,8 @@ def analyze_sbean_resources(
                 extra_items += len(d.out_refs)
             elif isinstance(d, AlgMemSchedDecl):
                 extra_items += len(d.instrs)
+            elif isinstance(d, AlgCommSchedDecl):
+                extra_items += sum(len(r.ops) for r in d.rounds)
         declared_tensor_elems = perm_elems
         estimated_expanded_ops = wire_count + dag_nodes + perm_elems + extra_items
         estimated_inter_bytes = (wire_count + dag_nodes + perm_elems + extra_items) * 8

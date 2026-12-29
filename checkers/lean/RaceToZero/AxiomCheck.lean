@@ -15,6 +15,7 @@ import RaceToZero.Families.BitwiseCodec
 import RaceToZero.Families.BitwiseCircuit
 import RaceToZero.Families.TropicalCircuit
 import RaceToZero.Families.MemorySchedule
+import RaceToZero.Families.CommunicationSchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -102,6 +103,12 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.ArithmeticCircuit.dot_zipWith_applyOp
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithWitnessOps_append
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_intro
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_meta_false
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_out_false
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_wit_false
 
 #print axioms RaceToZero.Families.GraphDP.checkShortestPathCert_sound
 #print axioms RaceToZero.Families.GraphDP.checkEditScript_sound
@@ -133,6 +140,9 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound
 
 #print axioms RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+
+#print axioms RaceToZero.Families.CommunicationSchedule.maskSum_lor_of_disjoint
+#print axioms RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound
@@ -182,14 +192,20 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.O02RestrictedBound.merge_lb_2_2_3
 #print axioms RaceToZero.O02RestrictedBound.topKCert_dp_lower_bound
 
--- ArithmeticLowerBound (reusable fraction-free rank & linear distinct-row bounds)
+-- ArithmeticLowerBound (reusable fraction-free rank, bilinear flattening & linear distinct-row bounds)
 #print axioms RaceToZero.Families.ArithmeticLowerBound.int_matrix_rank_le
 #print axioms RaceToZero.Families.ArithmeticLowerBound.symEvalArithOps_nonlinear_span
 #print axioms RaceToZero.Families.ArithmeticLowerBound.arithRankLowerBound_of_symEval
 #print axioms RaceToZero.Families.ArithmeticLowerBound.checkArithRankLowerBound_sound
 #print axioms RaceToZero.Families.ArithmeticLowerBound.checkLinearDistinctLowerBound_sound
+#print axioms RaceToZero.Families.ArithmeticLowerBound.symPairCoeff_polyMul
+#print axioms RaceToZero.Families.ArithmeticLowerBound.ker_subset_implies_span
+#print axioms RaceToZero.Families.ArithmeticLowerBound.quad_vanish_span
+#print axioms RaceToZero.Families.ArithmeticLowerBound.bilinearFlatteningLB_of_symEval
+#print axioms RaceToZero.Families.ArithmeticLowerBound.checkBilinearFlatteningLB_sound
+#print axioms RaceToZero.Families.ArithmeticLowerBound.checkBilinearFlatteningLB_witness_sound
 
--- LowerBoundCerts (21 concrete solved-family optimality theorems + O03-1)
+-- LowerBoundCerts (25 concrete solved-family optimality theorems + O03-1)
 #print axioms RaceToZero.LowerBoundCerts.h05_1_mul_lower_bound
 #print axioms RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound
 #print axioms RaceToZero.LowerBoundCerts.h05_3_mul_lower_bound
@@ -212,3 +228,11 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.LowerBoundCerts.s03_2_mul_lower_bound
 #print axioms RaceToZero.LowerBoundCerts.s03_3_mul_lower_bound
 #print axioms RaceToZero.LowerBoundCerts.o03_1_lower_bound_3
+#print axioms RaceToZero.LowerBoundCerts.h07_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h07_1_mul_lower_bound_witness
+#print axioms RaceToZero.LowerBoundCerts.h07_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h07_2_mul_lower_bound_witness
+#print axioms RaceToZero.LowerBoundCerts.h07_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h07_3_mul_lower_bound_witness
+#print axioms RaceToZero.LowerBoundCerts.h08_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h08_1_mul_lower_bound_witness

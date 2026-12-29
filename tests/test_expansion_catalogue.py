@@ -43,7 +43,7 @@ from challenges.registry.validator import (
 from tools.export_snapshot import _compute_counts
 
 HANDOFF_PROBLEMS_PATH = Path("/data/RaceToZero/Race-to-Zero-Problems.json")
-MAX_PUBLIC_SNAPSHOT_BYTES = 2 * 1024 * 1024
+MAX_PUBLIC_SNAPSHOT_BYTES = 4 * 1024 * 1024
 MAX_EXPANSION_CATALOGUE_BYTES = 300 * 1024
 MAX_DEV_SNAPSHOT_BYTES = 1_048_576
 
@@ -348,7 +348,7 @@ class TestEvidenceBackedMaturity(unittest.TestCase):
         matrix = build_coverage_matrix()
         self.assertEqual(
             matrix["summary"]["by_maturity_level"],
-            {"0": 55, "1": 5, "2": 24, "3": 39, "4": 21, "5": 0},
+            {"0": 27, "1": 5, "2": 2, "3": 90, "4": 20, "5": 0},
         )
         m03_row = next(r for r in matrix["families"] if r["race_id"] == "M03")
         self.assertEqual(m03_row["maturity_level"], 3)
@@ -381,7 +381,7 @@ class TestSplitSnapshotExport(unittest.TestCase):
         self.assertEqual(manifest_entries.get("expansion-catalogue.json"), cat_sha)
 
         snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
-        pub_doc = load_json_strict(public_snap_path)
+        pub_doc = load_json_strict(public_snap_path, max_bytes=MAX_PUBLIC_SNAPSHOT_BYTES)
         dev_doc = load_json_strict(dev_snap_path)
         validate_against_schema(pub_doc, snap_schema)
         validate_against_schema(dev_doc, snap_schema)

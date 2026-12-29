@@ -711,4 +711,201 @@ theorem o03_1_lower_bound_3 (net : List (Nat × Nat))
   rw [htrue] at hfalse
   cases hfalse
 
+-- ============================================================================
+-- H07 v1: Coupled 2×2 bilinear transform (full-space bilinear flattening)
+-- Proves exact global optimality (4, 8, 12) over ALL unrestricted ArithDAGs!
+-- ============================================================================
+
+def h07_1TargetPolys : List Poly :=
+[
+  [([0, 2], 1), ([0, 5], 1), ([1, 3], 1), ([1, 4], 1)],
+  [([0, 2], 1), ([0, 5], (-1 : Int)), ([1, 3], (-1 : Int)), ([1, 4], 1)]
+]
+
+def h07_1FlatCert : BilinearFlatteningCert :=
+  { xVars := [0, 1],
+    yVars := [2, 3, 4, 5],
+    pairs := [(0, 0), (0, 1), (1, 0), (1, 1)],
+    rightInv := [
+      [1, 0, 1, 0],
+      [0, 1, 0, (-1 : Int)],
+      [0, 1, 0, 1],
+      [1, 0, (-1 : Int), 0]
+    ],
+    detScale := 2 }
+
+theorem h07_1_flattening_cert :
+    checkBilinearFlatteningLB h07_1TargetPolys h07_1FlatCert 4 = true := by
+  decide
+
+/-- Exact full-space multiplication lower bound for `H07-1`: EVERY valid
+    `ArithDAG` (including arbitrary non-bilinear `(x+y)*(x'+y')` products,
+    reuse, cancellation, and higher-degree intermediates) computing `H07-1`
+    requires at least `4` `.mul` operations (matching reference cost `4`). -/
+theorem h07_1_mul_lower_bound :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat) (p : ArithDAG),
+      checkArithDAG 6 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_1TargetPolys p expectedMuls expectedAddSubs = true →
+      4 ≤ arithMulCount p.ops ∧ 4 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_sound 6 4 h07_1TargetPolys h07_1FlatCert h07_1_flattening_cert
+
+theorem h07_1_mul_lower_bound_witness :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat)
+      (p : ArithDAG) (witness : List Poly),
+      checkArithDAGWitness 6 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_1TargetPolys p witness expectedMuls expectedAddSubs = true →
+      4 ≤ arithMulCount p.ops ∧ 4 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_witness_sound 6 4 h07_1TargetPolys h07_1FlatCert h07_1_flattening_cert
+
+def h07_2TargetPolys : List Poly :=
+[
+  [([0, 2], 1), ([0, 5], 1), ([1, 3], 1), ([1, 4], 1)],
+  [([0, 2], 1), ([0, 5], (-1 : Int)), ([1, 3], (-1 : Int)), ([1, 4], 1)],
+  [([0, 6], 1), ([0, 9], 1), ([1, 7], 1), ([1, 8], 1)],
+  [([0, 6], 1), ([0, 9], (-1 : Int)), ([1, 7], (-1 : Int)), ([1, 8], 1)]
+]
+
+def h07_2FlatCert : BilinearFlatteningCert :=
+  { xVars := [0, 1],
+    yVars := [2, 3, 4, 5, 6, 7, 8, 9],
+    pairs := [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1)],
+    rightInv := [
+      [1, 0, 1, 0, 0, 0, 0, 0],
+      [0, 1, 0, (-1 : Int), 0, 0, 0, 0],
+      [0, 1, 0, 1, 0, 0, 0, 0],
+      [1, 0, (-1 : Int), 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 1, 0],
+      [0, 0, 0, 0, 0, 1, 0, (-1 : Int)],
+      [0, 0, 0, 0, 0, 1, 0, 1],
+      [0, 0, 0, 0, 1, 0, (-1 : Int), 0]
+    ],
+    detScale := 2 }
+
+theorem h07_2_flattening_cert :
+    checkBilinearFlatteningLB h07_2TargetPolys h07_2FlatCert 8 = true := by
+  decide
+
+/-- Exact full-space multiplication lower bound for `H07-2`: EVERY valid
+    `ArithDAG` computing `H07-2` requires at least `8` `.mul` operations
+    (matching reference cost `8`). -/
+theorem h07_2_mul_lower_bound :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat) (p : ArithDAG),
+      checkArithDAG 10 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_2TargetPolys p expectedMuls expectedAddSubs = true →
+      8 ≤ arithMulCount p.ops ∧ 8 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_sound 10 8 h07_2TargetPolys h07_2FlatCert h07_2_flattening_cert
+
+theorem h07_2_mul_lower_bound_witness :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat)
+      (p : ArithDAG) (witness : List Poly),
+      checkArithDAGWitness 10 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_2TargetPolys p witness expectedMuls expectedAddSubs = true →
+      8 ≤ arithMulCount p.ops ∧ 8 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_witness_sound 10 8 h07_2TargetPolys h07_2FlatCert h07_2_flattening_cert
+
+def h07_3TargetPolys : List Poly :=
+[
+  [([0, 2], 1), ([0, 5], 1), ([1, 3], 1), ([1, 4], 1)],
+  [([0, 2], 1), ([0, 5], (-1 : Int)), ([1, 3], (-1 : Int)), ([1, 4], 1)],
+  [([0, 6], 1), ([0, 9], 1), ([1, 7], 1), ([1, 8], 1)],
+  [([0, 6], 1), ([0, 9], (-1 : Int)), ([1, 7], (-1 : Int)), ([1, 8], 1)],
+  [([0, 10], 1), ([0, 13], 1), ([1, 11], 1), ([1, 12], 1)],
+  [([0, 10], 1), ([0, 13], (-1 : Int)), ([1, 11], (-1 : Int)), ([1, 12], 1)]
+]
+
+def h07_3FlatCert : BilinearFlatteningCert :=
+  { xVars := [0, 1],
+    yVars := [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    pairs := [
+      (0, 0), (0, 1), (1, 0), (1, 1),
+      (2, 0), (2, 1), (3, 0), (3, 1),
+      (4, 0), (4, 1), (5, 0), (5, 1)
+    ],
+    rightInv := [
+      [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 1, 0, (-1 : Int), 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+      [1, 0, (-1 : Int), 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 1, 0, (-1 : Int), 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, (-1 : Int), 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, (-1 : Int)],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, (-1 : Int), 0]
+    ],
+    detScale := 2 }
+
+set_option maxHeartbeats 8000000 in
+theorem h07_3_flattening_cert :
+    checkBilinearFlatteningLB h07_3TargetPolys h07_3FlatCert 12 = true := by
+  decide
+
+/-- Exact full-space multiplication lower bound for `H07-3`: EVERY valid
+    `ArithDAG` computing `H07-3` requires at least `12` `.mul` operations
+    (matching reference cost `12`). -/
+theorem h07_3_mul_lower_bound :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat) (p : ArithDAG),
+      checkArithDAG 14 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_3TargetPolys p expectedMuls expectedAddSubs = true →
+      12 ≤ arithMulCount p.ops ∧ 12 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_sound 14 12 h07_3TargetPolys h07_3FlatCert h07_3_flattening_cert
+
+theorem h07_3_mul_lower_bound_witness :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat)
+      (p : ArithDAG) (witness : List Poly),
+      checkArithDAGWitness 14 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h07_3TargetPolys p witness expectedMuls expectedAddSubs = true →
+      12 ≤ arithMulCount p.ops ∧ 12 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_witness_sound 14 12 h07_3TargetPolys h07_3FlatCert h07_3_flattening_cert
+
+-- ============================================================================
+-- H08-1: Symmetric 5-tap FIR convolution (full-space bilinear flattening)
+-- Proves exact global optimality (6) over ALL unrestricted ArithDAGs!
+-- (`H08-2` and `H08-3` remain honestly `LOWER_BOUND_PENDING`.)
+-- ============================================================================
+
+def h08_1TargetPolys : List Poly :=
+[
+  [([0, 3], 1), ([0, 7], 1), ([1, 4], 1), ([1, 6], 1), ([2, 5], 1)],
+  [([0, 4], 1), ([0, 8], 1), ([1, 5], 1), ([1, 7], 1), ([2, 6], 1)]
+]
+
+def h08_1FlatCert : BilinearFlatteningCert :=
+  { xVars := [0, 1, 2],
+    yVars := [3, 4, 5, 6, 7, 8],
+    pairs := [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)],
+    rightInv := [
+      [1, 0, 1, 0, (-1 : Int), 0],
+      [0, 1, 0, 0, 0, (-1 : Int)],
+      [0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 0, 1],
+      [0, 0, (-1 : Int), 0, 1, 0],
+      [0, (-1 : Int), 0, 1, 0, 1]
+    ],
+    detScale := 1 }
+
+theorem h08_1_flattening_cert :
+    checkBilinearFlatteningLB h08_1TargetPolys h08_1FlatCert 6 = true := by
+  decide
+
+/-- Exact full-space multiplication lower bound for `H08-1`: EVERY valid
+    `ArithDAG` computing `H08-1` requires at least `6` `.mul` operations
+    (matching reference cost `6`). -/
+theorem h08_1_mul_lower_bound :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat) (p : ArithDAG),
+      checkArithDAG 9 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h08_1TargetPolys p expectedMuls expectedAddSubs = true →
+      6 ≤ arithMulCount p.ops ∧ 6 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_sound 9 6 h08_1TargetPolys h08_1FlatCert h08_1_flattening_cert
+
+theorem h08_1_mul_lower_bound_witness :
+    ∀ (maxOps maxMuls maxAddSubs maxCoeffAbs expectedMuls expectedAddSubs : Nat)
+      (p : ArithDAG) (witness : List Poly),
+      checkArithDAGWitness 9 maxOps maxMuls maxAddSubs maxCoeffAbs
+        h08_1TargetPolys p witness expectedMuls expectedAddSubs = true →
+      6 ≤ arithMulCount p.ops ∧ 6 ≤ expectedMuls :=
+  checkBilinearFlatteningLB_witness_sound 9 6 h08_1TargetPolys h08_1FlatCert h08_1_flattening_cert
+
 end RaceToZero.LowerBoundCerts

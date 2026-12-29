@@ -1,0 +1,496 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "H05",
+  "version": "v2",
+  "activation_status": "staged_draft",
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound",
+  "alg_block": "dag",
+  "alg_submode": "arith",
+  "scope_disclaimer": null,
+  "generator_id": "BilinearArithGenerator",
+  "generator_version": "1.0.0",
+  "generator_digest": "383650c5859dc309b2c6b7d8a8f7db8c3a741feaa47b214a20759df91a1cd0b3",
+  "difficulty_tier": 4,
+  "discovery_level": "level_b_family",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer ArithDAG coupled bilinear contraction (rotation counts [3, 4, 5], cost = scalar multiplications; exact over Z, zero division).",
+  "held_out_confirmation_envelope": {
+    "rotation_counts": [
+      7,
+      8
+    ],
+    "note": "Held-out larger rotation families."
+  },
+  "cases": [
+    {
+      "case_id": "H05-1",
+      "baseline_cost": 12,
+      "reference_cost": 9,
+      "search_space_status": "open",
+      "difficulty_tier": 4,
+      "spec_data": {
+        "num_inputs": 10,
+        "max_ops": 41,
+        "max_muls": 20,
+        "max_add_subs": 42,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                9
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                8
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      },
+      "shape": {
+        "num_inputs": 10,
+        "num_outputs": 6,
+        "max_ops": 41,
+        "max_muls": 20,
+        "cost_metric": "muls"
+      },
+      "lifecycle_state": "staged_draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "bot_eligible": false,
+      "notes": "3 coupled exact-Z 2D bilinear rotation blocks (naive 12 muls, Gauss 9 muls)."
+    },
+    {
+      "case_id": "H05-2",
+      "baseline_cost": 16,
+      "reference_cost": 12,
+      "search_space_status": "open",
+      "difficulty_tier": 4,
+      "spec_data": {
+        "num_inputs": 12,
+        "max_ops": 49,
+        "max_muls": 24,
+        "max_add_subs": 48,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                10
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                11
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                11
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                10
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                8
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                4
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      },
+      "shape": {
+        "num_inputs": 12,
+        "num_outputs": 8,
+        "max_ops": 49,
+        "max_muls": 24,
+        "cost_metric": "muls"
+      },
+      "lifecycle_state": "staged_draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "bot_eligible": false,
+      "notes": "4 coupled exact-Z 2D bilinear rotation blocks (naive 16 muls, Gauss 12 muls)."
+    },
+    {
+      "case_id": "H05-3",
+      "baseline_cost": 20,
+      "reference_cost": 15,
+      "search_space_status": "open",
+      "difficulty_tier": 5,
+      "spec_data": {
+        "num_inputs": 14,
+        "max_ops": 55,
+        "max_muls": 28,
+        "max_add_subs": 54,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                2,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                8
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                4
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                12
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                13
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                13
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                12
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                10
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                11
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                2,
+                11
+              ],
+              1
+            ],
+            [
+              [
+                3,
+                10
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      },
+      "shape": {
+        "num_inputs": 14,
+        "num_outputs": 10,
+        "max_ops": 55,
+        "max_muls": 28,
+        "cost_metric": "muls"
+      },
+      "lifecycle_state": "staged_draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "bot_eligible": false,
+      "notes": "5 coupled exact-Z 2D bilinear rotation blocks (naive 20 muls, Gauss 15 muls)."
+    }
+  ]
+}

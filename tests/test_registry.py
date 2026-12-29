@@ -417,25 +417,25 @@ class TestSchemasAndSpecs(unittest.TestCase):
         self.assertTrue(public_path.is_file(), "snapshots/public/snapshot.json missing")
         self.assertTrue(dev_path.is_file(), "snapshots/dev-fixtures/snapshot.json missing")
 
-        public_snap = load_json_strict(public_path)
+        public_snap = load_json_strict(public_path, max_bytes=4_194_304)
         validate_against_schema(public_snap, schema)
         self.assertEqual(public_snap["fixture_mode"], "production")
-        self.assertEqual(public_snap["counts"]["open_races"], 53)
-        self.assertEqual(public_snap["counts"]["primary_open_families"], 52)
+        self.assertEqual(public_snap["counts"]["open_races"], 103)
+        self.assertEqual(public_snap["counts"]["primary_open_families"], 102)
         self.assertEqual(public_snap["counts"]["classical_open_families"], 1)
-        self.assertEqual(public_snap["counts"]["draft_families"], 85)
-        self.assertEqual(public_snap["counts"]["primary_draft_families"], 85)
+        self.assertEqual(public_snap["counts"]["draft_families"], 35)
+        self.assertEqual(public_snap["counts"]["primary_draft_families"], 35)
         self.assertEqual(public_snap["counts"]["classical_draft_proposals"], 41)
-        self.assertEqual(public_snap["counts"]["open_competitive_cases"], 158)
-        self.assertEqual(public_snap["counts"]["assignable_cases"], 157)
-        self.assertEqual(public_snap["counts"]["formally_optimal_cases"], 22)
-        self.assertEqual(public_snap["counts"]["solved_challenges"], 7)
+        self.assertEqual(public_snap["counts"]["open_competitive_cases"], 307)
+        self.assertEqual(public_snap["counts"]["assignable_cases"], 306)
+        self.assertEqual(public_snap["counts"]["formally_optimal_cases"], 23)
+        self.assertEqual(public_snap["counts"]["solved_challenges"], 8)
         if not public_snap["entries"]:
             self.assertIsNone(public_snap["last_scientific_record_utc"])
         else:
             self.assertIsInstance(public_snap["last_scientific_record_utc"], str)
 
-        dev_snap = load_json_strict(dev_path)
+        dev_snap = load_json_strict(dev_path, max_bytes=4_194_304)
         validate_against_schema(dev_snap, schema)
         self.assertEqual(dev_snap["fixture_mode"], "development_only")
         self.assertGreater(len(dev_snap["entries"]), 0)
@@ -461,7 +461,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
 
     def test_transparency_fields_in_snapshot_and_event_schemas(self) -> None:
         snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
-        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json")
+        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json", max_bytes=4_194_304)
         digest_a = "a" * 64
         digest_b = "b" * 64
         digest_c = "c" * 64
@@ -565,7 +565,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
 
     def test_optional_agents_dashboard_in_snapshot_schema(self) -> None:
         snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
-        public_snap = load_json_strict(REPO_ROOT / "snapshots" / "public" / "snapshot.json")
+        public_snap = load_json_strict(REPO_ROOT / "snapshots" / "public" / "snapshot.json", max_bytes=4_194_304)
 
         with_agents = json.loads(json.dumps(public_snap))
         with_agents["agents"] = {
@@ -620,7 +620,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
 
     def test_snapshot_optional_contract_and_verification_dimensions(self) -> None:
         snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
-        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json")
+        dev_snap = load_json_strict(REPO_ROOT / "snapshots" / "dev-fixtures" / "snapshot.json", max_bytes=4_194_304)
         extended = json.loads(json.dumps(dev_snap))
         extended["families"][0]["contract"] = {
             "activation_status": "draft",

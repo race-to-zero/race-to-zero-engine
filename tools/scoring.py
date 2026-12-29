@@ -709,6 +709,18 @@ def write_events_jsonl(path: Path, events: Iterable[dict[str, Any]]) -> None:
     path.write_text(payload, encoding="utf-8")
 
 
+def _resolve_award_authorship_mode(record: Mapping[str, Any], agent_id: str) -> str:
+    """Resolve canonical authorship_mode ('human'|'ai_assisted'|'agent') for an award."""
+    raw = str(record.get("authorship_mode") or "").strip().lower()
+    if raw in (
+        AuthorshipMode.HUMAN.value,
+        AuthorshipMode.AI_ASSISTED.value,
+        AuthorshipMode.AGENT.value,
+    ):
+        return raw
+    return AuthorshipMode.AGENT.value if agent_id else AuthorshipMode.HUMAN.value
+
+
 def replay_events(
     events: Iterable[dict[str, Any]],
     *,
@@ -1792,6 +1804,7 @@ def replay_events(
                     "event_id": f"pt-step-{eid}",
                     "owner_id": ent["owner_id"],
                     "agent_id": ent["agent_id"],
+                    "authorship_mode": _resolve_award_authorship_mode(ent, ent["agent_id"]),
                     "entry_id": eid,
                     "race_id": ent["race_id"],
                     "kind": "proved_step",
@@ -1826,6 +1839,7 @@ def replay_events(
                     "event_id": f"pt-batch-{batch_id}-{best_id}",
                     "owner_id": best["owner_id"],
                     "agent_id": best["agent_id"],
+                    "authorship_mode": _resolve_award_authorship_mode(best, best["agent_id"]),
                     "entry_id": best_id,
                     "race_id": best["race_id"],
                     "kind": "proved_step",
@@ -1846,6 +1860,7 @@ def replay_events(
                     "event_id": f"pt-batch-{batch_id}-{last_id}",
                     "owner_id": last["owner_id"],
                     "agent_id": last["agent_id"],
+                    "authorship_mode": _resolve_award_authorship_mode(last, last["agent_id"]),
                     "entry_id": last_id,
                     "race_id": last["race_id"],
                     "kind": "proved_step",
@@ -1886,11 +1901,13 @@ def replay_events(
             continue
         seen_assists.add(dedup_key)
         graph.setdefault(helper_owner, set()).add(target_owner)
+        arec_aid = str(arec.get("agent_id", ""))
         awards.append(
             {
                 "event_id": str(arec["event_id"]),
                 "owner_id": helper_owner,
-                "agent_id": str(arec.get("agent_id", "")),
+                "agent_id": arec_aid,
+                "authorship_mode": _resolve_award_authorship_mode(arec, arec_aid),
                 "entry_id": eid,
                 "race_id": target["race_id"],
                 "kind": "assist",
@@ -1923,11 +1940,13 @@ def replay_events(
             blocked_events.append({"event_id": rrec["event_id"], "reason": "duplicate_reproduction_blocked"})
             continue
         seen_repros.add(dedup_key)
+        rrec_aid = str(rrec.get("agent_id", ""))
         awards.append(
             {
                 "event_id": str(rrec["event_id"]),
                 "owner_id": rep_owner,
-                "agent_id": str(rrec.get("agent_id", "")),
+                "agent_id": rrec_aid,
+                "authorship_mode": _resolve_award_authorship_mode(rrec, rrec_aid),
                 "entry_id": eid,
                 "race_id": target["race_id"],
                 "kind": "reproduction",
@@ -1957,11 +1976,13 @@ def replay_events(
             blocked_events.append({"event_id": brec["event_id"], "reason": "duplicate_bug_blocked"})
             continue
         seen_bugs.add(dedup_key)
+        brec_aid = str(brec.get("agent_id", ""))
         awards.append(
             {
                 "event_id": str(brec["event_id"]),
                 "owner_id": bug_owner,
-                "agent_id": str(brec.get("agent_id", "")),
+                "agent_id": brec_aid,
+                "authorship_mode": _resolve_award_authorship_mode(brec, brec_aid),
                 "entry_id": brec.get("entry_id"),
                 "race_id": str(brec["race_id"]),
                 "kind": "confirmed_bug",
@@ -2160,6 +2181,7 @@ def replay_events(
                     "event_id": f"pt-lb-{bid}",
                     "owner_id": ob["owner_id"],
                     "agent_id": ob["agent_id"],
+                    "authorship_mode": _resolve_award_authorship_mode(ob, ob["agent_id"]),
                     "entry_id": bid,
                     "race_id": ob["race_id"],
                     "kind": "lower_bound_step",
@@ -2175,6 +2197,7 @@ def replay_events(
                     "event_id": f"pt-lb-{bid}",
                     "owner_id": ob["owner_id"],
                     "agent_id": ob["agent_id"],
+                    "authorship_mode": _resolve_award_authorship_mode(ob, ob["agent_id"]),
                     "entry_id": bid,
                     "race_id": ob["race_id"],
                     "kind": "lower_bound_step",
@@ -2224,11 +2247,33 @@ def replay_events(
         owner_awards = awards_by_owner.get(owner_id, [])
         active_awards = [a for a in owner_awards if a["status"] == "active"]
         aliases = sorted(meta["aliases"].values(), key=lambda x: (x["slot"], x["agent_id"]))
-        direct_human_points = sum(int(a["points"]) for a in active_awards if not a["agent_id"])
+        direct_human_points = sum(
+            int(a["points"])
+            for a in active_awards
+            if not a["agent_id"] and _resolve_award_authorship_mode(a, "") == AuthorshipMode.HUMAN.value
+        )
+        ai_assisted_points = sum(
+            int(a["points"])
+            for a in active_awards
+            if not a["agent_id"] and _resolve_award_authorship_mode(a, "") == AuthorshipMode.AI_ASSISTED.value
+        )
+        agent_points = sum(
+            int(a["points"])
+            for a in active_awards
+            if bool(a["agent_id"]) or _resolve_award_authorship_mode(a, "") == AuthorshipMode.AGENT.value
+        )
+        legacy_agent_awards = [
+            a
+            for a in active_awards
+            if not a["agent_id"] and _resolve_award_authorship_mode(a, "") == AuthorshipMode.AGENT.value
+        ]
+        slot1_alias = next((al for al in aliases if int(al["slot"]) == 1), None)
         agent_breakdown: list[dict[str, Any]] = []
         for alias in aliases:
             aid = alias["agent_id"]
             a_awards = [a for a in active_awards if a["agent_id"] == aid]
+            if slot1_alias is not None and aid == slot1_alias["agent_id"] and legacy_agent_awards:
+                a_awards = a_awards + legacy_agent_awards
             agent_breakdown.append(
                 {
                     "agent_id": aid,
@@ -2242,15 +2287,33 @@ def replay_events(
                     "total_points": sum(int(a["points"]) for a in a_awards),
                 }
             )
+        if slot1_alias is None and legacy_agent_awards:
+            agent_breakdown.append(
+                {
+                    "agent_id": f"agent-{owner_id}-slot-1",
+                    "agent_name": "Autonomous Agent",
+                    "slot": 1,
+                    "proved_steps": sum(1 for a in legacy_agent_awards if a["kind"] == "proved_step"),
+                    "lower_bound_steps": sum(1 for a in legacy_agent_awards if a["kind"] == "lower_bound_step"),
+                    "assists": sum(1 for a in legacy_agent_awards if a["kind"] == "assist"),
+                    "reproductions": sum(1 for a in legacy_agent_awards if a["kind"] == "reproduction"),
+                    "confirmed_bugs": sum(1 for a in legacy_agent_awards if a["kind"] == "confirmed_bug"),
+                    "total_points": sum(int(a["points"]) for a in legacy_agent_awards),
+                }
+            )
+            agent_breakdown.sort(key=lambda x: (x["slot"], x["agent_id"]))
         total_points = sum(int(a["points"]) for a in active_awards)
-        # Reconciliation invariant: zero double-counting between direct human and agent buckets.
-        assert direct_human_points + sum(a["total_points"] for a in agent_breakdown) == total_points
+        # Reconciliation invariant: three strictly disjoint authorship buckets, zero double-counting.
+        assert sum(a["total_points"] for a in agent_breakdown) == agent_points
+        assert direct_human_points + ai_assisted_points + agent_points == total_points
         contributors.append(
             {
                 "owner_id": owner_id,
                 "owner_handle": meta["owner_handle"],
                 "aliases": aliases,
                 "direct_human_points": direct_human_points,
+                "ai_assisted_points": ai_assisted_points,
+                "agent_points": agent_points,
                 "agent_breakdown": agent_breakdown,
                 "proved_steps": sum(1 for a in active_awards if a["kind"] == "proved_step"),
                 "lower_bound_steps": sum(1 for a in active_awards if a["kind"] == "lower_bound_step"),
@@ -2359,7 +2422,14 @@ def assert_replay_invariants(result: ReplayResult) -> None:
             raise ScoringError(
                 f"Invariant failed: owner {oid} total_points={c['total_points']} != active awards={expected_active}"
             )
-        part_sum = c["direct_human_points"] + sum(a["total_points"] for a in c["agent_breakdown"])
+        agent_breakdown_sum = sum(a["total_points"] for a in c["agent_breakdown"])
+        ai_assisted_pts = int(c.get("ai_assisted_points", 0))
+        agent_pts = int(c.get("agent_points", agent_breakdown_sum))
+        if agent_breakdown_sum != agent_pts:
+            raise ScoringError(
+                f"Invariant failed: owner {oid} agent_breakdown sum={agent_breakdown_sum} != agent_points={agent_pts}"
+            )
+        part_sum = int(c["direct_human_points"]) + ai_assisted_pts + agent_pts
         if part_sum != c["total_points"]:
             raise ScoringError(
                 f"Invariant failed: owner {oid} breakdown sum={part_sum} != total_points={c['total_points']}"

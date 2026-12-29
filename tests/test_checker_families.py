@@ -107,13 +107,13 @@ class TestCheckerFamilies(unittest.TestCase):
         from checkers.bean import sbean
 
         # N01 is now open under MemorySchedule (memsched); verify lowerer accepts it,
-        # a still-demoted draft (G01: semantic_proxy_excluded) is rejected, and PermutationCacheChecker works.
+        # a still-demoted draft (G03) is rejected, and PermutationCacheChecker works.
         d_open = CHALLENGES / "N01" / "v1"
         self.assertTrue(validate_challenge_package(d_open)["valid"], "N01")
         low_n01 = sbean.lower_sbean_to_race_ir((d_open / "baseline.sbean").read_text(encoding="utf-8"))
         self.assertEqual(low_n01.header_race, "N01")
-        d_draft = CHALLENGES / "G01" / "v1"
-        self.assertTrue(validate_challenge_package(d_draft)["valid"], "G01")
+        d_draft = CHALLENGES / "G03" / "v1"
+        self.assertTrue(validate_challenge_package(d_draft)["valid"], "G03")
         with self.assertRaises(sbean.SBeanError):
             sbean.lower_sbean_to_race_ir((d_draft / "baseline.sbean").read_text(encoding="utf-8"))
         chk = PermutationCacheChecker()
@@ -199,13 +199,13 @@ class TestCheckerFamilies(unittest.TestCase):
             self.assertFalse(ri.proves_fp_kernel_correctness)
             self.assertGreater(len(ri.unproved_obligations), 0)
 
-        # V07 is an open ExactTilingSchedule race (explicit scope_disclaimer enforced); K03 draft rejected by lowerer.
+        # V07 is an open ExactTilingSchedule race (explicit scope_disclaimer enforced); H04 draft rejected by lowerer.
         from checkers.bean import sbean
 
-        k03_dir = CHALLENGES / "K03" / "v1"
-        self.assertTrue(validate_challenge_package(k03_dir)["valid"], "K03")
+        h04_dir = CHALLENGES / "H04" / "v1"
+        self.assertTrue(validate_challenge_package(h04_dir)["valid"], "H04")
         with self.assertRaises(sbean.SBeanError):
-            sbean.lower_sbean_to_race_ir((k03_dir / "baseline.sbean").read_text(encoding="utf-8"))
+            sbean.lower_sbean_to_race_ir((h04_dir / "baseline.sbean").read_text(encoding="utf-8"))
         self._verify_open_sbean_pkg("V07", expect_strict_gain=True)
         open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
         v07_entry = next(r for r in open_doc["races"] if r["race_id"] == "V07")

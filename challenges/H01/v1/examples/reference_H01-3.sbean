@@ -4,10 +4,63 @@
 #@spec_version 1
 #@case H01-3
 #@parent baseline
-alg h01_3_ref {
-  perm row_order[32] = [0, 8, 16, 24, 1, 9, 17, 25, 2, 10, 18, 26, 3, 11, 19, 27, 4, 12, 20, 28, 5, 13, 21, 29, 6, 14, 22, 30, 7, 15, 23, 31];
-  schedule access_sched(rows: 32) {
-    visit row_order;
-    restore identity;
+alg main {
+  memsched main(capacity: 6, allow_recompute: false) {
+    load(1);
+    load(3);
+    compute(4);
+    load(2);
+    compute(5);
+    compute(6);
+    evict(3);
+    compute(7);
+    evict(2);
+    compute(8);
+    evict(7);
+    compute(9);
+    evict(5);
+    compute(10);
+    store(10);
+    evict(9);
+    compute(11);
+    evict(8);
+    compute(12);
+    evict(11);
+    compute(13);
+    evict(6);
+    compute(14);
+    evict(13);
+    compute(15);
+    evict(14);
+    compute(16);
+    evict(12);
+    compute(17);
+    evict(4);
+    compute(18);
+    evict(17);
+    compute(19);
+    evict(16);
+    compute(20);
+    store(20);
+    evict(18);
+    compute(21);
+    evict(15);
+    compute(22);
+    evict(21);
+    compute(23);
+    evict(20);
+    compute(24);
+    evict(19);
+    compute(25);
+    evict(10);
+    compute(26);
+    evict(23);
+    compute(27);
+    evict(25);
+    compute(28);
+    store(28);
+    evict(27);
+    compute(29);
+    store(29);
   }
 }

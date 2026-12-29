@@ -1839,7 +1839,7 @@ def _build_open_race_snippet(
             if ok:
                 ok = all(out[i] < len(regs) and regs[out[i]] == W[i] for i in range(len(W)))
             cost = len(ops_l)
-            ops_lit = "[" + ", ".join(f"Op.mk .{k} {l} {r}" for k, l, r in ops_l) + "]"
+            ops_lit = "[" + ", ".join(f"Op.mk OpKind.{k} {l} {r}" for k, l, r in ops_l) + "]"
             w_lit = _fmt_int_matrix(W)
             out_lit = _fmt_nat_list(out)
             thm = "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound"
@@ -1883,7 +1883,9 @@ def _build_open_race_snippet(
         n_muls = 0
         n_add_subs = 0
         lean_ops: list[str] = []
-        ok = len(raw_ops) <= max_ops and len(out) == len(target_polys)
+        parsed_ops: list[tuple[str, int, int]] = []
+        acyclic_ok = True
+        scales_ok = True
         for idx, op in enumerate(raw_ops):
             op_k = op[0]
             if op_k not in _ARITH_OP_CONSTR:
@@ -1891,29 +1893,34 @@ def _build_open_race_snippet(
             cur_reg = n_in + idx
             if op_k == "neg":
                 s = _require_strict_int(op[1], 0, 8192, "src")
-                lean_ops.append(f".neg {s}")
+                lean_ops.append(f"ArithOp.neg {s}")
+                parsed_ops.append(("neg", s, 0))
                 n_add_subs += 1
-                if ok and s < cur_reg:
+                if s < cur_reg and acyclic_ok:
                     p_regs.append({m: -c for m, c in p_regs[s].items()})
                 else:
-                    ok = False
+                    acyclic_ok = False
             elif op_k == "scale":
                 c_val = _require_strict_int(op[1], -10**9, 10**9, "coeff")
                 s = _require_strict_int(op[2], 0, 8192, "src")
-                lean_ops.append(f".scale {_fmt_int(c_val)} {s}")
-                if ok and s < cur_reg and abs(c_val) <= max_coeff_abs:
+                lean_ops.append(f"ArithOp.scale {_fmt_int(c_val)} {s}")
+                parsed_ops.append(("scale", c_val, s))
+                if abs(c_val) > max_coeff_abs:
+                    scales_ok = False
+                if s < cur_reg and acyclic_ok:
                     p_regs.append({} if c_val == 0 else {m: c_val * c for m, c in p_regs[s].items()})
                 else:
-                    ok = False
+                    acyclic_ok = False
             else:
                 l = _require_strict_int(op[1], 0, 8192, "lhs")
                 r = _require_strict_int(op[2], 0, 8192, "rhs")
-                lean_ops.append(f".{op_k} {l} {r}")
+                lean_ops.append(f"ArithOp.{op_k} {l} {r}")
+                parsed_ops.append((op_k, l, r))
                 if op_k == "mul":
                     n_muls += 1
                 else:
                     n_add_subs += 1
-                if ok and l < cur_reg and r < cur_reg:
+                if l < cur_reg and r < cur_reg and acyclic_ok:
                     if op_k == "add":
                         np = dict(p_regs[l])
                         for m, c in p_regs[r].items():
@@ -1931,11 +1938,27 @@ def _build_open_race_snippet(
                                 _poly_add_term(np, tuple(sorted(m1 + m2)), c1 * c2)
                         p_regs.append(np)
                 else:
-                    ok = False
-        if ok:
-            ok = n_muls <= max_muls and n_add_subs <= max_add_subs
-        if ok:
-            ok = all(out[i] < len(p_regs) and p_regs[out[i]] == _poly_norm(target_polys[i]) for i in range(len(target_polys)))
+                    acyclic_ok = False
+        meta_ok = (
+            len(raw_ops) <= max_ops
+            and n_muls <= max_muls
+            and n_add_subs <= max_add_subs
+            and len(out) == len(target_polys)
+            and acyclic_ok
+            and scales_ok
+        )
+        wit_polys: list[list[tuple[list[int], int]]] = []
+        bad_out_idx: int | None = None
+        if meta_ok and len(p_regs) == n_in + len(raw_ops):
+            wit_polys = [
+                [(list(m), c) for m, c in sorted(pr.items(), key=lambda kv: kv[0])]
+                for pr in p_regs
+            ]
+            for oi in range(len(target_polys)):
+                if out[oi] >= len(wit_polys) or wit_polys[out[oi]] != target_polys[oi]:
+                    bad_out_idx = oi
+                    break
+        ok = meta_ok and (len(wit_polys) == n_in + len(raw_ops)) and (bad_out_idx is None)
         cost_metric = str(spec.get("cost_metric", "ops"))
         if cost_metric == "muls":
             cost = n_muls
@@ -1945,24 +1968,124 @@ def _build_open_race_snippet(
             cost = len(raw_ops)
         def _fmt_poly(poly: list[tuple[list[int], int]]) -> str:
             return "[" + ", ".join(f"({_fmt_nat_list(m)}, {_fmt_int(c)})" for m, c in poly) + "]"
-        polys_lit = "[" + ", ".join(_fmt_poly(p) for p in target_polys) + "]"
         ops_lit = "[" + ", ".join(lean_ops) + "]"
         out_lit = _fmt_nat_list(out)
-        thm = "RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound"
-        exp_b = "true" if ok else "false"
-        snippet = "\n".join([
+        thm = "RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound"
+        meta_expr = (
+            f"((replayDag.ops.length <= {max_ops}) && "
+            f"(arithMulCount replayDag.ops <= {max_muls}) && "
+            f"(arithMulCount replayDag.ops == {n_muls}) && "
+            f"(arithAddSubCount replayDag.ops <= {max_add_subs}) && "
+            f"(arithAddSubCount replayDag.ops == {n_add_subs}) && "
+            f"(replayDag.out.length == replayPolys.length) && "
+            f"arithOpsAcyclic {n_in} replayDag.ops && "
+            f"arithScalesBounded {max_coeff_abs} replayDag.ops && "
+            f"(replayWitness.length == {n_in} + replayDag.ops.length))"
+        )
+        # Emit explicit-constructor chunked witness proofs (16 ops/chunk) so Lean 4.14.0
+        # avoids postponed dot-notation elaborator blowup and frees kernel whnf caches per chunk.
+        lines: list[str] = [
             "import RaceToZero.Families.ArithmeticCircuit",
             "open RaceToZero.Families.ArithmeticCircuit",
-            f"def replayPolys : List Poly := {polys_lit}",
-            f"def replayDag : ArithDAG := {{ ops := {ops_lit}, out := {out_lit} }}",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 16384 in",
-            f"theorem replay_check : checkArithDAG {n_in} {max_ops} {max_muls} {max_add_subs} {max_coeff_abs} replayPolys replayDag {n_muls} {n_add_subs} = {exp_b} := by decide",
+        ]
+        for ti, tp in enumerate(target_polys):
+            lines.append(f"private def t{ti} : Poly := {_fmt_poly(tp)}")
+        t_names = ", ".join(f"t{ti}" for ti in range(len(target_polys)))
+        lines.append(f"def replayPolys : List Poly := [{t_names}]")
+        chunk_size = 16
+        op_chunks = [lean_ops[i : i + chunk_size] for i in range(0, len(lean_ops), chunk_size)]
+        if not op_chunks:
+            lines.append(f"def replayDag : ArithDAG := {{ ops := [], out := {out_lit} }}")
+        else:
+            for ci, chunk in enumerate(op_chunks):
+                lines.append(f"private def ops_{ci} : List ArithOp := [{', '.join(chunk)}]")
+            # Right-associate append to match nested `checkArithWitnessOps_append`
+            ops_expr = f"ops_{len(op_chunks) - 1}"
+            for ci in range(len(op_chunks) - 2, -1, -1):
+                ops_expr = f"(ops_{ci} ++ {ops_expr})"
+            lines.append(f"def replayDag : ArithDAG := {{ ops := {ops_expr}, out := {out_lit} }}")
+        if ok:
+            for wi, wp in enumerate(wit_polys):
+                lines.append(f"private def w{wi} : Poly := {_fmt_poly(wp)}")
+            w_names = ", ".join(f"w{wi}" for wi in range(len(wit_polys)))
+            lines.append(f"def replayWitness : List Poly := [{w_names}]")
+            lines.append("set_option maxRecDepth 16384 in")
+            lines.append(f"private theorem replay_meta : {meta_expr} = true := by decide")
+            lines.append("set_option maxRecDepth 16384 in")
+            lines.append(
+                f"private theorem replay_init : (replayWitness.take {n_in} == initPolyBasis {n_in}) = true := by decide"
+            )
+            if not op_chunks:
+                lines.append(
+                    f"private theorem replay_wit : checkArithWitnessOps replayWitness {n_in} replayDag.ops = true := "
+                    "checkArithWitnessOps_nil _ _"
+                )
+            else:
+                offset = n_in
+                for ci, chunk in enumerate(op_chunks):
+                    lines.append("set_option maxHeartbeats 8000000 in")
+                    lines.append("set_option maxRecDepth 16384 in")
+                    lines.append(
+                        f"private theorem chunk_{ci} : checkArithWitnessOps replayWitness {offset} ops_{ci} = true := by decide"
+                    )
+                    offset += len(chunk)
+                wit_term = f"chunk_{len(op_chunks) - 1}"
+                for ci in range(len(op_chunks) - 2, -1, -1):
+                    wit_term = f"(checkArithWitnessOps_append _ _ ops_{ci} _ chunk_{ci} {wit_term})"
+                lines.append(
+                    f"private theorem replay_wit : checkArithWitnessOps replayWitness {n_in} replayDag.ops = true := {wit_term}"
+                )
+            lines.append("set_option maxHeartbeats 8000000 in")
+            lines.append("set_option maxRecDepth 16384 in")
+            lines.append(
+                "private theorem replay_out : (replayDag.out.zip replayPolys).all "
+                "(fun pair => match replayWitness[pair.1]? with | some sp => sp == pair.2 | none => false) = true := by decide"
+            )
+            lines.append(
+                f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
+                f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = true :="
+            )
+            lines.append("  checkArithDAGWitness_intro _ _ _ _ _ _ _ _ _ _ replay_meta replay_init replay_wit replay_out")
+        elif not meta_ok:
+            lines.append("def replayWitness : List Poly := []")
+            lines.append("set_option maxRecDepth 16384 in")
+            lines.append(f"private theorem replay_meta_false : {meta_expr} = false := by decide")
+            lines.append(
+                f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
+                f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = false :="
+            )
+            lines.append("  checkArithDAGWitness_false_of_meta_false _ _ _ _ _ _ _ _ _ _ replay_meta_false")
+        else:
+            assert bad_out_idx is not None
+            for wi, wp in enumerate(wit_polys):
+                lines.append(f"private def w{wi} : Poly := {_fmt_poly(wp)}")
+            w_names = ", ".join(f"w{wi}" for wi in range(len(wit_polys)))
+            lines.append(f"def replayWitness : List Poly := [{w_names}]")
+            bad_reg = out[bad_out_idx]
+            lines.append(
+                f"private theorem bad_out_fail : (match replayWitness[{bad_reg}]? with "
+                f"| some sp => sp == t{bad_out_idx} | none => false) = false := by decide"
+            )
+            lines.append("set_option maxRecDepth 16384 in")
+            lines.append(
+                "private theorem replay_out_false : (replayDag.out.zip replayPolys).all "
+                "(fun pair => match replayWitness[pair.1]? with | some sp => sp == pair.2 | none => false) = false := by"
+            )
+            for _ in range(bad_out_idx):
+                lines.append("  refine checkArithOutputs_false_tail _ _ _ _ _ ?_")
+            lines.append("  exact checkArithOutputs_false_here _ _ _ _ _ bad_out_fail")
+            lines.append(
+                f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
+                f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = false :="
+            )
+            lines.append("  checkArithDAGWitness_false_of_out_false _ _ _ _ _ _ _ _ _ _ replay_out_false")
+        lines.extend([
             "#print axioms replay_check",
             f"#print axioms {thm}",
             "",
         ])
-        return ok, cost, (None if ok else "Rejected by ArithmeticCircuit checkArithDAG."), snippet, ["replay_check", thm], thm
+        snippet = "\n".join(lines)
+        return ok, cost, (None if ok else "Rejected by ArithmeticCircuit checkArithDAGWitness."), snippet, ["replay_check", thm], thm
 
     if family == "ComparatorNetwork" and alg_block == "network":
         import itertools
@@ -2789,14 +2912,14 @@ def _build_open_race_snippet(
             ok = True
             for op in script_raw:
                 if op == "match":
-                    lean_ops_e.append(".matchChar")
+                    lean_ops_e.append("EditOp.matchChar")
                     if si >= len(src):
                         ok = False
                     else:
                         out_chars.append(src[si])
                         si += 1
                 elif op == "del":
-                    lean_ops_e.append(".delChar")
+                    lean_ops_e.append("EditOp.delChar")
                     cost += 1
                     if si >= len(src):
                         ok = False
@@ -2804,7 +2927,7 @@ def _build_open_race_snippet(
                         si += 1
                 elif isinstance(op, list) and len(op) == 2 and op[0] == "sub":
                     c = int(op[1])
-                    lean_ops_e.append(f".subChar {c}")
+                    lean_ops_e.append(f"EditOp.subChar {c}")
                     cost += 1
                     if si >= len(src):
                         ok = False
@@ -2813,7 +2936,7 @@ def _build_open_race_snippet(
                         si += 1
                 elif isinstance(op, list) and len(op) == 2 and op[0] == "ins":
                     c = int(op[1])
-                    lean_ops_e.append(f".insChar {c}")
+                    lean_ops_e.append(f"EditOp.insChar {c}")
                     cost += 1
                     out_chars.append(c)
                 else:
@@ -2895,21 +3018,21 @@ def _build_open_race_snippet(
             if okind == "and" and len(op) == 3:
                 l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
-                lean_ops.append(f".andOp {l} {r}")
+                lean_ops.append(f"BitOp.andOp {l} {r}")
             elif okind == "or" and len(op) == 3:
                 l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
-                lean_ops.append(f".orOp {l} {r}")
+                lean_ops.append(f"BitOp.orOp {l} {r}")
             elif okind == "xor" and len(op) == 3:
                 l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
-                lean_ops.append(f".xorOp {l} {r}")
+                lean_ops.append(f"BitOp.xorOp {l} {r}")
             elif okind == "not" and len(op) == 2:
                 s = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
-                lean_ops.append(f".notOp {s}")
+                lean_ops.append(f"BitOp.notOp {s}")
             elif okind == "const" and len(op) == 2:
                 cv = _require_strict_int(op[1], 0, 1, f"ops[{idx}][1]")
-                lean_ops.append(f".constOp {'true' if cv == 1 else 'false'}")
+                lean_ops.append(f"BitOp.constOp {'true' if cv == 1 else 'false'}")
             else:
                 raise ValidationError(f"Unsupported bitdag op[{idx}]: {op!r}.")
         out_ids = [_require_strict_int(v, 0, 512, f"out[{i}]") for i, v in enumerate(plan["out"])]
@@ -2983,15 +3106,15 @@ def _build_open_race_snippet(
             if okind == "add":
                 s = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 c = _require_strict_int(op[2], -max_const_abs, max_const_abs, f"ops[{idx}][2]")
-                lean_ops.append(f".addConst {s} {_fmt_int(c)}")
+                lean_ops.append(f"TropOp.addConst {s} {_fmt_int(c)}")
             elif okind == "min" and semiring == "min_plus":
                 l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
-                lean_ops.append(f".minOp {l} {r}")
+                lean_ops.append(f"TropOp.minOp {l} {r}")
             elif okind == "max" and semiring == "max_plus":
                 l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
                 r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
-                lean_ops.append(f".maxOp {l} {r}")
+                lean_ops.append(f"TropOp.maxOp {l} {r}")
             else:
                 raise ValidationError(f"Disallowed tropdag op[{idx}] {op!r} for semiring {semiring!r}.")
         out_ids = [_require_strict_int(v, 0, 512, f"out[{i}]") for i, v in enumerate(plan["out"])]
@@ -3092,7 +3215,7 @@ def _build_open_race_snippet(
             if iop not in ("load", "compute", "store", "evict"):
                 raise ValidationError(f"Unsupported memsched instruction {iop!r}.")
             iid = _require_strict_int(instr[1], 0, 255, f"instrs[{idx}][1]")
-            lean_instrs.append(f".{iop} {iid}")
+            lean_instrs.append(f"MemInstr.{iop} {iid}")
         thm = "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound"
         exp_b = "true" if ok else "false"
         snippet = "\n".join([
@@ -3112,6 +3235,168 @@ def _build_open_race_snippet(
             "",
         ])
         return ok, cost, (None if ok else (res.error or "Rejected by MemorySchedule checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "CommunicationSchedule" and alg_block == "commsched":
+        num_ranks = _require_strict_int(spec["num_ranks"], 2, 16, "spec.num_ranks")
+        num_chunks = _require_strict_int(spec["num_chunks"], 1, 32, "spec.num_chunks")
+        port_limit = _require_strict_int(spec["port_limit"], 1, 4, "spec.port_limit")
+        max_rounds = _require_strict_int(spec["max_rounds"], 1, 64, "spec.max_rounds")
+        max_transfers = _require_strict_int(spec["max_transfers"], 1, 512, "spec.max_transfers")
+        alpha = _require_strict_int(spec["alpha"], 0, 10**6, "spec.alpha")
+        raw_edges = spec["edges"]
+        if not isinstance(raw_edges, list) or not raw_edges:
+            raise ValidationError("spec.edges must be a non-empty list.")
+        edges_cs: list[tuple[int, int, int]] = []
+        edge_cost_map: dict[tuple[int, int], int] = {}
+        for ei, re_item in enumerate(raw_edges):
+            if not isinstance(re_item, list) or len(re_item) != 3:
+                raise ValidationError(f"spec.edges[{ei}] must be [u, v, cost].")
+            u = _require_strict_int(re_item[0], 0, num_ranks - 1, f"spec.edges[{ei}][0]")
+            v = _require_strict_int(re_item[1], 0, num_ranks - 1, f"spec.edges[{ei}][1]")
+            ec = _require_strict_int(re_item[2], 1, 10**6, f"spec.edges[{ei}][2]")
+            if u == v:
+                raise ValidationError(f"spec.edges[{ei}] self-loop ({u} -> {v}) is disallowed.")
+            edges_cs.append((u, v, ec))
+            edge_cost_map.setdefault((u, v), ec)
+        max_mask_val = (1 << num_ranks) - 1
+        def _parse_mask_grid(raw_g: Any, label: str) -> list[list[int]]:
+            if not isinstance(raw_g, list) or len(raw_g) != num_ranks:
+                raise ValidationError(f"{label} must have {num_ranks} rows.")
+            grid: list[list[int]] = []
+            for ri, row in enumerate(raw_g):
+                if not isinstance(row, list) or len(row) != num_chunks:
+                    raise ValidationError(f"{label}[{ri}] must have {num_chunks} entries.")
+                grid.append([
+                    _require_strict_int(m, 0, max_mask_val, f"{label}[{ri}][{ci}]")
+                    for ci, m in enumerate(row)
+                ])
+            return grid
+        init_masks = _parse_mask_grid(spec["init_masks"], "spec.init_masks")
+        target_masks = _parse_mask_grid(spec["target_masks"], "spec.target_masks")
+        if "ranks" in plan and plan["ranks"] != num_ranks:
+            raise ValidationError(f"commsched ranks={plan['ranks']} != spec num_ranks={num_ranks}.")
+        if "chunks" in plan and plan["chunks"] != num_chunks:
+            raise ValidationError(f"commsched chunks={plan['chunks']} != spec num_chunks={num_chunks}.")
+        raw_rounds = plan["rounds"]
+        if not isinstance(raw_rounds, list):
+            raise ValidationError("commsched plan.rounds must be a list.")
+        parsed_rounds: list[list[tuple[str, int, int, int]]] = []
+        total_xfers = 0
+        for ri, rnd in enumerate(raw_rounds):
+            if not isinstance(rnd, list):
+                raise ValidationError(f"commsched rounds[{ri}] must be a list.")
+            r_ops: list[tuple[str, int, int, int]] = []
+            for oi, op in enumerate(rnd):
+                if not isinstance(op, list) or len(op) != 4:
+                    raise ValidationError(f"commsched rounds[{ri}][{oi}] malformed.")
+                okind = op[0]
+                if okind not in ("send", "reduce"):
+                    raise ValidationError(f"Unsupported commsched op {okind!r}.")
+                su = _require_strict_int(op[1], 0, num_ranks - 1, f"rounds[{ri}][{oi}].src")
+                dv = _require_strict_int(op[2], 0, num_ranks - 1, f"rounds[{ri}][{oi}].dst")
+                ch = _require_strict_int(op[3], 0, num_chunks - 1, f"rounds[{ri}][{oi}].chunk")
+                r_ops.append((okind, su, dv, ch))
+                total_xfers += 1
+            parsed_rounds.append(r_ops)
+
+        # Mirror CommunicationSchedule.lean `checkCommSchedule`
+        cur_masks = [list(row) for row in init_masks]
+        ok = len(parsed_rounds) <= max_rounds and total_xfers <= max_transfers
+        bw_cost = 0
+        err_msg: str | None = None
+        if not ok:
+            err_msg = "commsched exceeded max_rounds or max_transfers."
+        if ok:
+            for ri, r_ops in enumerate(parsed_rounds):
+                sends_cnt = [0] * num_ranks
+                recvs_cnt = [0] * num_ranks
+                for _, su, dv, _ in r_ops:
+                    sends_cnt[su] += 1
+                    recvs_cnt[dv] += 1
+                if any(c > port_limit for c in sends_cnt) or any(c > port_limit for c in recvs_cnt):
+                    ok = False
+                    err_msg = f"Round {ri} exceeded port_limit={port_limit}."
+                    break
+                prev_masks = [list(row) for row in cur_masks]
+                sent_targets: set[tuple[int, int]] = set()
+                any_targets: set[tuple[int, int]] = set()
+                for okind, su, dv, ch in r_ops:
+                    if su == dv or (su, dv) not in edge_cost_map:
+                        ok = False
+                        err_msg = f"Round {ri} used invalid link ({su} -> {dv})."
+                        break
+                    src_m = prev_masks[su][ch]
+                    if src_m == 0:
+                        ok = False
+                        err_msg = f"Round {ri} sent empty chunk ({su}, {ch})."
+                        break
+                    tgt = (dv, ch)
+                    if okind == "send":
+                        if tgt in any_targets:
+                            ok = False
+                            err_msg = f"Round {ri} conflicting send write to {tgt}."
+                            break
+                        cur_masks[dv][ch] = src_m
+                        sent_targets.add(tgt)
+                        any_targets.add(tgt)
+                    else:
+                        if tgt in sent_targets:
+                            ok = False
+                            err_msg = f"Round {ri} mixed send and reduce to {tgt}."
+                            break
+                        dst_m = cur_masks[dv][ch]
+                        if (dst_m & src_m) != 0:
+                            ok = False
+                            err_msg = f"Round {ri} non-disjoint reduce masks ({dst_m} & {src_m}) at {tgt}."
+                            break
+                        cur_masks[dv][ch] = dst_m | src_m
+                        any_targets.add(tgt)
+                    bw_cost += edge_cost_map[(su, dv)]
+                if not ok:
+                    break
+        if ok:
+            for r in range(num_ranks):
+                for c in range(num_chunks):
+                    tm = target_masks[r][c]
+                    if tm != 0 and cur_masks[r][c] != tm:
+                        ok = False
+                        err_msg = f"Final mask mismatch at rank {r}, chunk {c}: got {cur_masks[r][c]}, expected {tm}."
+                        break
+                if not ok:
+                    break
+        cost = alpha * len(parsed_rounds) + bw_cost if ok else 0
+        edges_lit = "[" + ", ".join(f"CommEdge.mk {u} {v} {ec}" for u, v, ec in edges_cs) + "]"
+        rounds_lits = [
+            "[" + ", ".join(
+                f"CommOp.mk CommOpKind.{okind} {su} {dv} {ch}" for okind, su, dv, ch in r_ops
+            ) + "]"
+            for r_ops in parsed_rounds
+        ]
+        thm = "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound"
+        exp_b = "true" if ok else "false"
+        snippet_lines = [
+            "import RaceToZero.Families.CommunicationSchedule",
+            "open RaceToZero.Families.CommunicationSchedule",
+            "def replaySpec : CommSpec :=",
+            f"  {{ numRanks := {num_ranks}, numChunks := {num_chunks}, "
+            f"edges := {edges_lit}, portLimit := {port_limit}, "
+            f"maxRounds := {max_rounds}, maxTransfers := {max_transfers}, alpha := {alpha}, "
+            f"initMasks := {_fmt_nat_matrix(init_masks)}, targetMasks := {_fmt_nat_matrix(target_masks)} }}",
+        ]
+        for ri, rlit in enumerate(rounds_lits):
+            snippet_lines.append(f"private def rnd_{ri} : List CommOp := {rlit}")
+        rnames = ", ".join(f"rnd_{ri}" for ri in range(len(rounds_lits)))
+        snippet_lines.extend([
+            f"def replayRounds : List (List CommOp) := [{rnames}]",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 16384 in",
+            f"theorem replay_check : checkCommSchedule replaySpec replayRounds {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        snippet = "\n".join(snippet_lines)
+        return ok, cost, (None if ok else (err_msg or "Rejected by CommunicationSchedule checker.")), snippet, ["replay_check", thm], thm
 
     raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
 

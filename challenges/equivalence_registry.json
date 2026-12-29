@@ -1,0 +1,2398 @@
+{
+  "anti_farming_policy": {
+    "constraint_variant": "Credit only genuine improvements satisfying the tighter constraint envelope that are not copied verbatim from a looser sibling.",
+    "heuristic_similar": "Independent problems; full normal discovery credit applies.",
+    "proven_equivalent": "Zero duplicate discovery points across proven_equivalent aliases; route contributors to the canonical race ID."
+  },
+  "application_aliases": [
+    {
+      "policy": "Disclose shared underlying kernel; evaluate constraint-tighter variant carefully before awarding duplicate discovery credit.",
+      "race_ids": [
+        "A05",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "I03",
+        "N01",
+        "N04",
+        "P08"
+      ],
+      "shared_group_ids": [
+        "EQ-67a2e4c06a",
+        "EQ-cee8cc793a",
+        "EQ-d424d03724"
+      ]
+    },
+    {
+      "policy": "Disclose shared underlying kernel; evaluate constraint-tighter variant carefully before awarding duplicate discovery credit.",
+      "race_ids": [
+        "A06",
+        "S04"
+      ],
+      "shared_group_ids": [
+        "EQ-0ed44b4509",
+        "EQ-753ed21094",
+        "EQ-ae398c9208"
+      ]
+    },
+    {
+      "policy": "Disclose shared underlying kernel; evaluate constraint-tighter variant carefully before awarding duplicate discovery credit.",
+      "race_ids": [
+        "C06",
+        "I02"
+      ],
+      "shared_group_ids": [
+        "EQ-92f75fdb91",
+        "EQ-f651ff167b",
+        "EQ-fdbc66d752"
+      ]
+    },
+    {
+      "policy": "Disclose shared underlying kernel; evaluate constraint-tighter variant carefully before awarding duplicate discovery credit.",
+      "race_ids": [
+        "CL13",
+        "S05"
+      ],
+      "shared_group_ids": [
+        "EQ-a2234ef5c3",
+        "EQ-b193336b3b"
+      ]
+    }
+  ],
+  "case_to_group_id": {
+    "A05-1": "EQ-d424d03724",
+    "A05-2": "EQ-67a2e4c06a",
+    "A05-3": "EQ-cee8cc793a",
+    "A06-1": "EQ-0ed44b4509",
+    "A06-2": "EQ-ae398c9208",
+    "A06-3": "EQ-753ed21094",
+    "C06-1": "EQ-f651ff167b",
+    "C06-2": "EQ-92f75fdb91",
+    "C06-3": "EQ-fdbc66d752",
+    "CL13-1": "EQ-a2234ef5c3",
+    "CL13-2": "EQ-b193336b3b",
+    "F01-1": "EQ-d424d03724",
+    "F01-2": "EQ-67a2e4c06a",
+    "F01-3": "EQ-cee8cc793a",
+    "F02-1": "EQ-d424d03724",
+    "F02-2": "EQ-67a2e4c06a",
+    "F02-3": "EQ-cee8cc793a",
+    "F03-1": "EQ-d424d03724",
+    "F03-2": "EQ-67a2e4c06a",
+    "F03-3": "EQ-cee8cc793a",
+    "F04-1": "EQ-d424d03724",
+    "F04-2": "EQ-67a2e4c06a",
+    "F04-3": "EQ-cee8cc793a",
+    "F05-1": "EQ-d424d03724",
+    "F05-2": "EQ-67a2e4c06a",
+    "F05-3": "EQ-cee8cc793a",
+    "F06-1": "EQ-d424d03724",
+    "F06-2": "EQ-67a2e4c06a",
+    "F06-3": "EQ-cee8cc793a",
+    "I02-1": "EQ-f651ff167b",
+    "I02-2": "EQ-92f75fdb91",
+    "I02-3": "EQ-fdbc66d752",
+    "I03-1": "EQ-d424d03724",
+    "I03-2": "EQ-67a2e4c06a",
+    "I03-3": "EQ-cee8cc793a",
+    "N01-1": "EQ-d424d03724",
+    "N01-2": "EQ-67a2e4c06a",
+    "N01-3": "EQ-cee8cc793a",
+    "N04-1": "EQ-d424d03724",
+    "N04-2": "EQ-67a2e4c06a",
+    "N04-3": "EQ-cee8cc793a",
+    "P08-1": "EQ-d424d03724",
+    "P08-2": "EQ-67a2e4c06a",
+    "P08-3": "EQ-cee8cc793a",
+    "S04-1": "EQ-0ed44b4509",
+    "S04-2": "EQ-ae398c9208",
+    "S04-3": "EQ-753ed21094",
+    "S05-2": "EQ-a2234ef5c3",
+    "S05-3": "EQ-b193336b3b"
+  },
+  "constraint_variant_groups": 8,
+  "constraint_variant_percentage": 10.61,
+  "duplicate_percentage": 0.91,
+  "duplicate_percentage_incl_subgroups": 5.45,
+  "equivalence_groups": [
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "canonical_core_sha256": "0ed44b450974d00a157e323f6c7eeff3206d69e2a36b71f2f26ca4bc1310b2ec",
+      "checker_family": "ExactTilingSchedule",
+      "constraint_differences": {},
+      "group_id": "EQ-0ed44b4509",
+      "identical_constraint_subgroups": [
+        [
+          "A06-1",
+          "S04-1"
+        ]
+      ],
+      "member_case_ids": [
+        "A06-1",
+        "S04-1"
+      ],
+      "member_race_ids": [
+        "A06",
+        "S04"
+      ],
+      "members": [
+        {
+          "case_id": "A06-1",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 16
+          },
+          "core_sha256": "0ed44b450974d00a157e323f6c7eeff3206d69e2a36b71f2f26ca4bc1310b2ec",
+          "full_sha256": "bed729a4baa69008f2e83a77835d76129a93217c2519e2535f480b61459b2234",
+          "race_id": "A06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "S04-1",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 16
+          },
+          "core_sha256": "0ed44b450974d00a157e323f6c7eeff3206d69e2a36b71f2f26ca4bc1310b2ec",
+          "full_sha256": "bed729a4baa69008f2e83a77835d76129a93217c2519e2535f480b61459b2234",
+          "race_id": "S04",
+          "spec_version": 1
+        }
+      ],
+      "note": "Exact duplicate core operator and constraints \u2014 treat as single discovery target.",
+      "relationship": "proven_equivalent"
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "canonical_core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+      "checker_family": "MemorySchedule",
+      "constraint_differences": {
+        "allow_recompute": [
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true
+        ],
+        "load_cost": [
+          5,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ],
+        "recompute_cost": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          1
+        ],
+        "store_cost": [
+          4,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ]
+      },
+      "group_id": "EQ-67a2e4c06a",
+      "identical_constraint_subgroups": [
+        [
+          "F01-2",
+          "F04-2",
+          "F06-2",
+          "I03-2"
+        ],
+        [
+          "F02-2",
+          "F05-2",
+          "N01-2"
+        ]
+      ],
+      "member_case_ids": [
+        "A05-2",
+        "F01-2",
+        "F02-2",
+        "F03-2",
+        "F04-2",
+        "F05-2",
+        "F06-2",
+        "I03-2",
+        "N01-2",
+        "N04-2",
+        "P08-2"
+      ],
+      "member_race_ids": [
+        "A05",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "I03",
+        "N01",
+        "N04",
+        "P08"
+      ],
+      "members": [
+        {
+          "case_id": "A05-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "eae415a4e76bff19f3470d65f6d5bd3f68f473f550f937d5d5f8adfe55b0116a",
+          "race_id": "A05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F01-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "ad85ee16d0808be76f26677bba936c9a3f9be66b79f3817e9bc65a0b7e6513f7",
+          "race_id": "F01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F02-2",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 78,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "7f860af5fcd4d78e61d8f043ddba20b5d5b7c29fb268d63fada1b490fcd512aa",
+          "race_id": "F02",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F03-2",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 6,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 6
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "c5f938960a975ad7ca7bfe1c2578db1ab8cd2fc33ca05067e07a03d6f5aae24f",
+          "race_id": "F03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F04-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "ad85ee16d0808be76f26677bba936c9a3f9be66b79f3817e9bc65a0b7e6513f7",
+          "race_id": "F04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F05-2",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 78,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "7f860af5fcd4d78e61d8f043ddba20b5d5b7c29fb268d63fada1b490fcd512aa",
+          "race_id": "F05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F06-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "ad85ee16d0808be76f26677bba936c9a3f9be66b79f3817e9bc65a0b7e6513f7",
+          "race_id": "F06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I03-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "ad85ee16d0808be76f26677bba936c9a3f9be66b79f3817e9bc65a0b7e6513f7",
+          "race_id": "I03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N01-2",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 78,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "7f860af5fcd4d78e61d8f043ddba20b5d5b7c29fb268d63fada1b490fcd512aa",
+          "race_id": "N01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N04-2",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 78,
+            "recompute_cost": 2,
+            "store_cost": 5
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "7072e129a75e98e29e1d1ee44d4c5982d4c10a44de71532559447bfb87342a5f",
+          "race_id": "N04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "P08-2",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 6,
+            "max_instrs": 78,
+            "recompute_cost": 1,
+            "store_cost": 6
+          },
+          "core_sha256": "67a2e4c06abd614badd81a1bf35493a5c0a526a4aebd816fd4422f2200fe6b73",
+          "full_sha256": "2a5b166ef7643233c8e6d16895b3bb48b4f4bea9d2990195ed761e0bda80085a",
+          "race_id": "P08",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (allow_recompute, load_cost, recompute_cost, store_cost).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "canonical_core_sha256": "753ed21094e65ad74a04e9bf9b13a64690b0fae9b32588ef041e7a782ba4760f",
+      "checker_family": "ExactTilingSchedule",
+      "constraint_differences": {},
+      "group_id": "EQ-753ed21094",
+      "identical_constraint_subgroups": [
+        [
+          "A06-3",
+          "S04-3"
+        ]
+      ],
+      "member_case_ids": [
+        "A06-3",
+        "S04-3"
+      ],
+      "member_race_ids": [
+        "A06",
+        "S04"
+      ],
+      "members": [
+        {
+          "case_id": "A06-3",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 32
+          },
+          "core_sha256": "753ed21094e65ad74a04e9bf9b13a64690b0fae9b32588ef041e7a782ba4760f",
+          "full_sha256": "65a3d23d126e7a2e666f3c985baefe09d403775231630cf6d6d497038788315a",
+          "race_id": "A06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "S04-3",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 32
+          },
+          "core_sha256": "753ed21094e65ad74a04e9bf9b13a64690b0fae9b32588ef041e7a782ba4760f",
+          "full_sha256": "65a3d23d126e7a2e666f3c985baefe09d403775231630cf6d6d497038788315a",
+          "race_id": "S04",
+          "spec_version": 1
+        }
+      ],
+      "note": "Exact duplicate core operator and constraints \u2014 treat as single discovery target.",
+      "relationship": "proven_equivalent"
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "canonical_core_sha256": "92f75fdb9181018deca6794f457807645a5d84364ad61b79954ee60f19661561",
+      "checker_family": "ArithmeticCircuit",
+      "constraint_differences": {
+        "max_l1": [
+          14,
+          12
+        ]
+      },
+      "group_id": "EQ-92f75fdb91",
+      "identical_constraint_subgroups": [],
+      "member_case_ids": [
+        "C06-2",
+        "I02-2"
+      ],
+      "member_race_ids": [
+        "C06",
+        "I02"
+      ],
+      "members": [
+        {
+          "case_id": "C06-2",
+          "constraints": {
+            "max_l1": 14,
+            "max_ops": 32
+          },
+          "core_sha256": "25031770d6d7144d94660c3dddc34512f552f7f300bc8badd070eea6731fa9b5",
+          "full_sha256": "7334784120c2a8c947c8b0a34c48f57e22f3b4cb03cc2b62d60e260bc99a4f00",
+          "race_id": "C06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I02-2",
+          "constraints": {
+            "max_l1": 12,
+            "max_ops": 32
+          },
+          "core_sha256": "25031770d6d7144d94660c3dddc34512f552f7f300bc8badd070eea6731fa9b5",
+          "full_sha256": "39f3a125a5abad6d71290461b68845f2dd6264714718fba9080c3ab30ed08887",
+          "race_id": "I02",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (max_l1).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "network",
+      "alg_submode": "stable_sort",
+      "canonical_core_sha256": "a2234ef5c3fac322e7b0b5932f965b5b9197989e19b51a2983321bd58ea7a1b3",
+      "checker_family": "ComparatorNetwork",
+      "constraint_differences": {
+        "max_comparators": [
+          64,
+          60
+        ]
+      },
+      "group_id": "EQ-a2234ef5c3",
+      "identical_constraint_subgroups": [],
+      "member_case_ids": [
+        "CL13-1",
+        "S05-2"
+      ],
+      "member_race_ids": [
+        "CL13",
+        "S05"
+      ],
+      "members": [
+        {
+          "case_id": "CL13-1",
+          "constraints": {
+            "cost_metric": null,
+            "max_comparators": 64,
+            "max_depth": null
+          },
+          "core_sha256": "a2234ef5c3fac322e7b0b5932f965b5b9197989e19b51a2983321bd58ea7a1b3",
+          "full_sha256": "e8484456adff6202c4bd4b8b674d82bfab10f5170900dedb2d0830af729eb72e",
+          "race_id": "CL13",
+          "spec_version": 1
+        },
+        {
+          "case_id": "S05-2",
+          "constraints": {
+            "cost_metric": null,
+            "max_comparators": 60,
+            "max_depth": null
+          },
+          "core_sha256": "a2234ef5c3fac322e7b0b5932f965b5b9197989e19b51a2983321bd58ea7a1b3",
+          "full_sha256": "8d98ff7069b6ef9b5bff572c577ec0ef68a3352aa9b6bad35d3b28cccf2a879d",
+          "race_id": "S05",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (max_comparators).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "canonical_core_sha256": "ae398c920840decfbb757515ee19a5510f8f15fdb7c34260c71ba37fb553a615",
+      "checker_family": "ExactTilingSchedule",
+      "constraint_differences": {},
+      "group_id": "EQ-ae398c9208",
+      "identical_constraint_subgroups": [
+        [
+          "A06-2",
+          "S04-2"
+        ]
+      ],
+      "member_case_ids": [
+        "A06-2",
+        "S04-2"
+      ],
+      "member_race_ids": [
+        "A06",
+        "S04"
+      ],
+      "members": [
+        {
+          "case_id": "A06-2",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 24
+          },
+          "core_sha256": "ae398c920840decfbb757515ee19a5510f8f15fdb7c34260c71ba37fb553a615",
+          "full_sha256": "a3a6ac2f018891dea5c57eefcdabf687a66161c9a4409920c6a53ee03f52863c",
+          "race_id": "A06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "S04-2",
+          "constraints": {
+            "allowed_heights": [],
+            "max_tiles": 24
+          },
+          "core_sha256": "ae398c920840decfbb757515ee19a5510f8f15fdb7c34260c71ba37fb553a615",
+          "full_sha256": "a3a6ac2f018891dea5c57eefcdabf687a66161c9a4409920c6a53ee03f52863c",
+          "race_id": "S04",
+          "spec_version": 1
+        }
+      ],
+      "note": "Exact duplicate core operator and constraints \u2014 treat as single discovery target.",
+      "relationship": "proven_equivalent"
+    },
+    {
+      "alg_block": "network",
+      "alg_submode": "stable_sort",
+      "canonical_core_sha256": "b193336b3b7dbde5b287a558493d7450d585339ba616113538d665735002ba20",
+      "checker_family": "ComparatorNetwork",
+      "constraint_differences": {
+        "max_comparators": [
+          96,
+          77
+        ]
+      },
+      "group_id": "EQ-b193336b3b",
+      "identical_constraint_subgroups": [],
+      "member_case_ids": [
+        "CL13-2",
+        "S05-3"
+      ],
+      "member_race_ids": [
+        "CL13",
+        "S05"
+      ],
+      "members": [
+        {
+          "case_id": "CL13-2",
+          "constraints": {
+            "cost_metric": null,
+            "max_comparators": 96,
+            "max_depth": null
+          },
+          "core_sha256": "b193336b3b7dbde5b287a558493d7450d585339ba616113538d665735002ba20",
+          "full_sha256": "a53d17d5bfe22d7528f4f1be3ed6f24695b80917e4dd8567239b0d73ea402f52",
+          "race_id": "CL13",
+          "spec_version": 1
+        },
+        {
+          "case_id": "S05-3",
+          "constraints": {
+            "cost_metric": null,
+            "max_comparators": 77,
+            "max_depth": null
+          },
+          "core_sha256": "b193336b3b7dbde5b287a558493d7450d585339ba616113538d665735002ba20",
+          "full_sha256": "0963ac0963847281e2e27289de326dd4aee934de632a6bfc58b70910cc57d1c0",
+          "race_id": "S05",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (max_comparators).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "canonical_core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+      "checker_family": "MemorySchedule",
+      "constraint_differences": {
+        "allow_recompute": [
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true
+        ],
+        "load_cost": [
+          5,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ],
+        "recompute_cost": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          1
+        ],
+        "store_cost": [
+          4,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ]
+      },
+      "group_id": "EQ-cee8cc793a",
+      "identical_constraint_subgroups": [
+        [
+          "F01-3",
+          "F04-3",
+          "F06-3",
+          "I03-3"
+        ],
+        [
+          "F02-3",
+          "F05-3",
+          "N01-3"
+        ]
+      ],
+      "member_case_ids": [
+        "A05-3",
+        "F01-3",
+        "F02-3",
+        "F03-3",
+        "F04-3",
+        "F05-3",
+        "F06-3",
+        "I03-3",
+        "N01-3",
+        "N04-3",
+        "P08-3"
+      ],
+      "member_race_ids": [
+        "A05",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "I03",
+        "N01",
+        "N04",
+        "P08"
+      ],
+      "members": [
+        {
+          "case_id": "A05-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "9ea30169916302bbe27a685a8887f804caf77a21e5c529906a8a8ee6f6c10696",
+          "race_id": "A05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F01-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "529d8fd87723743613a2efcea9dc0097748cde48ee4f1572dd5c998d1f0429a8",
+          "race_id": "F01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F02-3",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 99,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "afa1885cd8c46867d26ac4f22e4cd17375d8c435359d5dec8ab533845587a42e",
+          "race_id": "F02",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F03-3",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 6,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 6
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "6983f6d9f3226859ec8c69c5c70ff8603c62dde07301807585a3c37ad32d44a7",
+          "race_id": "F03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F04-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "529d8fd87723743613a2efcea9dc0097748cde48ee4f1572dd5c998d1f0429a8",
+          "race_id": "F04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F05-3",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 99,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "afa1885cd8c46867d26ac4f22e4cd17375d8c435359d5dec8ab533845587a42e",
+          "race_id": "F05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F06-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "529d8fd87723743613a2efcea9dc0097748cde48ee4f1572dd5c998d1f0429a8",
+          "race_id": "F06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I03-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 4,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "529d8fd87723743613a2efcea9dc0097748cde48ee4f1572dd5c998d1f0429a8",
+          "race_id": "I03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N01-3",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 99,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "afa1885cd8c46867d26ac4f22e4cd17375d8c435359d5dec8ab533845587a42e",
+          "race_id": "N01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N04-3",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 5,
+            "load_cost": 5,
+            "max_instrs": 99,
+            "recompute_cost": 2,
+            "store_cost": 5
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "cd35381dca62d628d0592552006618f20d91cee5ec4145d6378ff3de070e6ae7",
+          "race_id": "N04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "P08-3",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 5,
+            "load_cost": 6,
+            "max_instrs": 99,
+            "recompute_cost": 1,
+            "store_cost": 6
+          },
+          "core_sha256": "cee8cc793a65c160c363d478fc7831c0df6146a480feb0f21ab0e083ed0bba97",
+          "full_sha256": "a8a487b99635d102deadeb3b01cdaf596776578e324f7a9865801dd75a20b483",
+          "race_id": "P08",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (allow_recompute, load_cost, recompute_cost, store_cost).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "canonical_core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+      "checker_family": "MemorySchedule",
+      "constraint_differences": {
+        "allow_recompute": [
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true
+        ],
+        "load_cost": [
+          5,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ],
+        "recompute_cost": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2,
+          1
+        ],
+        "store_cost": [
+          4,
+          4,
+          5,
+          6,
+          4,
+          5,
+          4,
+          4,
+          5,
+          5,
+          6
+        ]
+      },
+      "group_id": "EQ-d424d03724",
+      "identical_constraint_subgroups": [
+        [
+          "F01-1",
+          "F04-1",
+          "F06-1",
+          "I03-1"
+        ],
+        [
+          "F02-1",
+          "F05-1",
+          "N01-1"
+        ]
+      ],
+      "member_case_ids": [
+        "A05-1",
+        "F01-1",
+        "F02-1",
+        "F03-1",
+        "F04-1",
+        "F05-1",
+        "F06-1",
+        "I03-1",
+        "N01-1",
+        "N04-1",
+        "P08-1"
+      ],
+      "member_race_ids": [
+        "A05",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "I03",
+        "N01",
+        "N04",
+        "P08"
+      ],
+      "members": [
+        {
+          "case_id": "A05-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 5,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "6428a3a4dee0531e840b7d7672391d176d8e1052a509e28788dae7ef69ec53f5",
+          "race_id": "A05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F01-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 4,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "6ac349606858c3ed4a72fe8f4d5c1526366cb9c788a38381b6b418b22283b3fe",
+          "race_id": "F01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F02-1",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 4,
+            "load_cost": 5,
+            "max_instrs": 64,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "7abb4915b06bcb5ef9c2a7838eac424451ca95ecbf16179fd0e25e4c3b63d248",
+          "race_id": "F02",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F03-1",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 4,
+            "load_cost": 6,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 6
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "c88c923629e17286d0c56bcc296f77180d6fb2ff7646396d4b541a776c0d0d16",
+          "race_id": "F03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F04-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 4,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "6ac349606858c3ed4a72fe8f4d5c1526366cb9c788a38381b6b418b22283b3fe",
+          "race_id": "F04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F05-1",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 4,
+            "load_cost": 5,
+            "max_instrs": 64,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "7abb4915b06bcb5ef9c2a7838eac424451ca95ecbf16179fd0e25e4c3b63d248",
+          "race_id": "F05",
+          "spec_version": 1
+        },
+        {
+          "case_id": "F06-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 4,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "6ac349606858c3ed4a72fe8f4d5c1526366cb9c788a38381b6b418b22283b3fe",
+          "race_id": "F06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I03-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 4,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 4
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "6ac349606858c3ed4a72fe8f4d5c1526366cb9c788a38381b6b418b22283b3fe",
+          "race_id": "I03",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N01-1",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 4,
+            "load_cost": 5,
+            "max_instrs": 64,
+            "recompute_cost": 1,
+            "store_cost": 5
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "7abb4915b06bcb5ef9c2a7838eac424451ca95ecbf16179fd0e25e4c3b63d248",
+          "race_id": "N01",
+          "spec_version": 1
+        },
+        {
+          "case_id": "N04-1",
+          "constraints": {
+            "allow_recompute": false,
+            "capacity": 4,
+            "load_cost": 5,
+            "max_instrs": 64,
+            "recompute_cost": 2,
+            "store_cost": 5
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "a0dc3742ea0ec729b89fbfbf3a5cc7d08ed135b5501a347e8447285011dd0d54",
+          "race_id": "N04",
+          "spec_version": 1
+        },
+        {
+          "case_id": "P08-1",
+          "constraints": {
+            "allow_recompute": true,
+            "capacity": 4,
+            "load_cost": 6,
+            "max_instrs": 64,
+            "recompute_cost": 1,
+            "store_cost": 6
+          },
+          "core_sha256": "d424d037247be01db1372d1f2d6281bf2e6eaf4adcc29cc600431a996a668e6b",
+          "full_sha256": "a04e21d2af4bfa40af8f5c866ee47bef97eb82c36c5e207044f3c4ac157b2f1c",
+          "race_id": "P08",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (allow_recompute, load_cost, recompute_cost, store_cost).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "canonical_core_sha256": "f651ff167b669ae6e97f9b0c79d7996bc43efe5857b0bfe174baf7cfee4f63ca",
+      "checker_family": "ArithmeticCircuit",
+      "constraint_differences": {
+        "max_l1": [
+          12,
+          10
+        ]
+      },
+      "group_id": "EQ-f651ff167b",
+      "identical_constraint_subgroups": [],
+      "member_case_ids": [
+        "C06-1",
+        "I02-1"
+      ],
+      "member_race_ids": [
+        "C06",
+        "I02"
+      ],
+      "members": [
+        {
+          "case_id": "C06-1",
+          "constraints": {
+            "max_l1": 12,
+            "max_ops": 32
+          },
+          "core_sha256": "747ca74999844d478d79fd33e16b6ac49bba2d4734da25a5245ddc0dbefc1987",
+          "full_sha256": "00ad0cc5fedceaf285bc8fa9b85ede714bb2dd0e4c9a2bd0211a7cd0eac71271",
+          "race_id": "C06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I02-1",
+          "constraints": {
+            "max_l1": 10,
+            "max_ops": 32
+          },
+          "core_sha256": "747ca74999844d478d79fd33e16b6ac49bba2d4734da25a5245ddc0dbefc1987",
+          "full_sha256": "90220be3fbea1957efbe691e947406b04fb700157ffd5eb55ae633dc1db69994",
+          "race_id": "I02",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (max_l1).",
+      "relationship": "constraint_variant"
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "canonical_core_sha256": "fdbc66d7529ff124f9cb92f4ed9ebed328eec9df3bd5a92a46b9631e3825426a",
+      "checker_family": "ArithmeticCircuit",
+      "constraint_differences": {
+        "max_l1": [
+          16,
+          14
+        ]
+      },
+      "group_id": "EQ-fdbc66d752",
+      "identical_constraint_subgroups": [],
+      "member_case_ids": [
+        "C06-3",
+        "I02-3"
+      ],
+      "member_race_ids": [
+        "C06",
+        "I02"
+      ],
+      "members": [
+        {
+          "case_id": "C06-3",
+          "constraints": {
+            "max_l1": 16,
+            "max_ops": 32
+          },
+          "core_sha256": "97b0d7803de6d82b8da4b73b59c633864cc1df003aace52337a556741f6a6d9e",
+          "full_sha256": "d13b8cb9f8a0f46a967eddcd997d0c780773c62b4cbf75c7a9063ae72a0d4983",
+          "race_id": "C06",
+          "spec_version": 1
+        },
+        {
+          "case_id": "I02-3",
+          "constraints": {
+            "max_l1": 14,
+            "max_ops": 32
+          },
+          "core_sha256": "97b0d7803de6d82b8da4b73b59c633864cc1df003aace52337a556741f6a6d9e",
+          "full_sha256": "65bdd25a116b2017044902b0a7196253cc6ed964381223ef60b5cbd4841090f0",
+          "race_id": "I02",
+          "spec_version": 1
+        }
+      ],
+      "note": "Identical canonical core operator with distinct resource/constraint bounds (max_l1).",
+      "relationship": "constraint_variant"
+    }
+  ],
+  "equivalent_or_variant_percentage": 11.52,
+  "generated_at_utc": "2026-12-29T16:17:08Z",
+  "generated_by": "tools/equivalence_audit.py",
+  "heuristic_similar_groups": 60,
+  "heuristic_similar_groups_detail": [
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-04581be789",
+      "member_case_ids": [
+        "I04-1",
+        "Q05-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 4
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 5,
+      "group_id": "SIM-06b2b6eeea",
+      "member_case_ids": [
+        "K02-1",
+        "K03-1",
+        "K05-2",
+        "N05-1",
+        "R03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-12a5ca6a48",
+      "member_case_ids": [
+        "T07-2",
+        "T07-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 20,
+        "num_polys": 6
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-16ac54ca8f",
+      "member_case_ids": [
+        "S01-2",
+        "S02-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-16eab824fd",
+      "member_case_ids": [
+        "C06-3",
+        "I01-3",
+        "I02-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_outputs": 7
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "max_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-1ddd4045e8",
+      "member_case_ids": [
+        "B08-3",
+        "T03-3",
+        "T06-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_outputs": 10
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 5,
+      "group_id": "SIM-1f08ca5d3c",
+      "member_case_ids": [
+        "H07-1",
+        "K02-3",
+        "R03-2",
+        "V04-1",
+        "V05-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 12,
+        "num_polys": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-1f7b5a2758",
+      "member_case_ids": [
+        "H08-2",
+        "K06-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_polys": 3
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "max_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 8,
+      "group_id": "SIM-2065a10722",
+      "member_case_ids": [
+        "B07-3",
+        "B08-2",
+        "D06-3",
+        "R05-3",
+        "T01-3",
+        "T02-3",
+        "T03-2",
+        "T06-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-284a17439b",
+      "member_case_ids": [
+        "Q01-1",
+        "S01-3",
+        "S02-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_outputs": 10
+      }
+    },
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-2bf6d8ca35",
+      "member_case_ids": [
+        "A03-3",
+        "A04-3",
+        "A06-3",
+        "S04-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": 16,
+        "groups": 0,
+        "rows": 16
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-2f8ba1b99c",
+      "member_case_ids": [
+        "C03-2",
+        "K03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 12,
+        "num_polys": 9
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-3f9fcce38d",
+      "member_case_ids": [
+        "H03-2",
+        "V01-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 6,
+        "num_rows": 64
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 4,
+      "group_id": "SIM-4170d4d4d6",
+      "member_case_ids": [
+        "C03-3",
+        "H07-3",
+        "R03-3",
+        "V04-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 16,
+        "num_polys": 12
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-462a947534",
+      "member_case_ids": [
+        "N02-3",
+        "S03-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 12,
+      "group_id": "SIM-477fe09f4c",
+      "member_case_ids": [
+        "C02-1",
+        "C04-1",
+        "C07-1",
+        "E01-1",
+        "E03-1",
+        "E05-1",
+        "E06-1",
+        "H01-1",
+        "H02-1",
+        "R01-1",
+        "T05-1",
+        "T08-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 5,
+        "num_nodes": 18
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "max_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 5,
+      "group_id": "SIM-4863c299b9",
+      "member_case_ids": [
+        "B07-1",
+        "D06-1",
+        "R05-1",
+        "T01-1",
+        "T02-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 4,
+        "num_outputs": 4
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-4ad9d645b4",
+      "member_case_ids": [
+        "C06-2",
+        "I01-2",
+        "I02-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 5
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-4fae6daae6",
+      "member_case_ids": [
+        "C05-3",
+        "O06-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 7
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 9,
+      "group_id": "SIM-50306df785",
+      "member_case_ids": [
+        "G01-3",
+        "G04-3",
+        "G06-3",
+        "G07-3",
+        "H06-3",
+        "L01-3",
+        "L02-3",
+        "L04-3",
+        "T04-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 6,
+        "num_rows": 96
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-53d61ce846",
+      "member_case_ids": [
+        "K02-2",
+        "V05-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_polys": 6
+      }
+    },
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-57ad93c272",
+      "member_case_ids": [
+        "A03-1",
+        "A04-1",
+        "A06-1",
+        "S04-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": 8,
+        "groups": 0,
+        "rows": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-5f7e6a601f",
+      "member_case_ids": [
+        "H05-1",
+        "I05-1",
+        "V03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_polys": 2
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-5fad5d98a5",
+      "member_case_ids": [
+        "K04-2",
+        "N06-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 4,
+        "num_polys": 6
+      }
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 12,
+      "group_id": "SIM-8103b4d8ba",
+      "member_case_ids": [
+        "C02-2",
+        "C04-2",
+        "C07-2",
+        "E01-2",
+        "E03-2",
+        "E05-2",
+        "E06-2",
+        "H01-2",
+        "H02-2",
+        "R01-2",
+        "T05-2",
+        "T08-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 5,
+        "num_nodes": 24
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-8633302e8f",
+      "member_case_ids": [
+        "P01-2",
+        "P06-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 4,
+        "num_ranks": 8
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 9,
+      "group_id": "SIM-86abef6381",
+      "member_case_ids": [
+        "G01-1",
+        "G04-1",
+        "G06-1",
+        "G07-1",
+        "H06-1",
+        "L01-1",
+        "L02-1",
+        "L04-1",
+        "T04-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 4,
+        "num_rows": 32
+      }
+    },
+    {
+      "alg_block": "network",
+      "alg_submode": "merge_depth",
+      "checker_family": "ComparatorNetwork",
+      "distinct_core_count": 3,
+      "group_id": "SIM-86ef6626f6",
+      "member_case_ids": [
+        "O03-1",
+        "O03-2",
+        "O03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "submode": "merge_depth",
+        "top_k": null,
+        "width": null
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 9,
+      "group_id": "SIM-8b87d07467",
+      "member_case_ids": [
+        "G01-2",
+        "G04-2",
+        "G06-2",
+        "G07-2",
+        "H06-2",
+        "L01-2",
+        "L02-2",
+        "L04-2",
+        "T04-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 5,
+        "num_rows": 64
+      }
+    },
+    {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 12,
+      "group_id": "SIM-9124379f5e",
+      "member_case_ids": [
+        "C02-3",
+        "C04-3",
+        "C07-3",
+        "E01-3",
+        "E03-3",
+        "E05-3",
+        "E06-3",
+        "H01-3",
+        "H02-3",
+        "R01-3",
+        "T05-3",
+        "T08-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 6,
+        "num_nodes": 30
+      }
+    },
+    {
+      "alg_block": "groups",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-9437ac79f6",
+      "member_case_ids": [
+        "P05-3",
+        "V07-3",
+        "V08-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": null,
+        "groups": 8,
+        "rows": null
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-9edf9f6469",
+      "member_case_ids": [
+        "B03-1",
+        "L03-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 5,
+        "num_outputs": 3
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-af264ce56c",
+      "member_case_ids": [
+        "G05-3",
+        "G08-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 10,
+        "num_outputs": 10
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 4,
+      "group_id": "SIM-b261ddaa24",
+      "member_case_ids": [
+        "H05-3",
+        "I05-3",
+        "T07-1",
+        "V03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 16,
+        "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-b5d83d5a97",
+      "member_case_ids": [
+        "D03-1",
+        "G02-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 4,
+        "num_outputs": 4
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 4,
+      "group_id": "SIM-b61f317eea",
+      "member_case_ids": [
+        "H05-2",
+        "I05-2",
+        "R04-2",
+        "V03-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 12,
+        "num_polys": 3
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-b630e4ce1c",
+      "member_case_ids": [
+        "C06-1",
+        "I01-1",
+        "I02-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 3
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-bda19d8c22",
+      "member_case_ids": [
+        "K06-1",
+        "K07-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_polys": 3
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-bfddfe42e7",
+      "member_case_ids": [
+        "O05-3",
+        "Q02-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 4,
+      "group_id": "SIM-c591ede277",
+      "member_case_ids": [
+        "D03-3",
+        "G02-3",
+        "G05-2",
+        "G08-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-ccbc8be63e",
+      "member_case_ids": [
+        "C03-1",
+        "R08-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_polys": 6
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-cce0e9c5ea",
+      "member_case_ids": [
+        "O05-2",
+        "Q02-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 7,
+        "num_outputs": 7
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-cf769b5d4e",
+      "member_case_ids": [
+        "B03-2",
+        "B03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 3
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-d000b2acd0",
+      "member_case_ids": [
+        "O04-3",
+        "O05-1",
+        "Q02-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 6
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-d0915b83b1",
+      "member_case_ids": [
+        "P02-2",
+        "P03-2",
+        "P04-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 8,
+        "num_ranks": 8
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-d498ddc5bf",
+      "member_case_ids": [
+        "P06-1",
+        "P07-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 3,
+        "num_ranks": 6
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-d879c6285c",
+      "member_case_ids": [
+        "H03-1",
+        "V01-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 5,
+        "num_rows": 32
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-d913a1cc2e",
+      "member_case_ids": [
+        "H03-3",
+        "V01-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 7,
+        "num_rows": 96
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-da2ea9c64c",
+      "member_case_ids": [
+        "P02-3",
+        "P03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 10,
+        "num_ranks": 10
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-da46644646",
+      "member_case_ids": [
+        "K04-3",
+        "N06-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 5,
+        "num_polys": 10
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-dab5e47780",
+      "member_case_ids": [
+        "S01-1",
+        "S02-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 6
+      }
+    },
+    {
+      "alg_block": "tiles",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-dbd5a23e0b",
+      "member_case_ids": [
+        "A03-2",
+        "A04-2",
+        "A06-2",
+        "S04-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": 12,
+        "groups": 0,
+        "rows": 12
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-dcd8aa8f77",
+      "member_case_ids": [
+        "P02-1",
+        "P03-1",
+        "P04-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 6,
+        "num_ranks": 6
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-e3880888fe",
+      "member_case_ids": [
+        "K04-1",
+        "N06-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 3,
+        "num_polys": 3
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-e4db9bcf63",
+      "member_case_ids": [
+        "N02-2",
+        "S03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 5,
+        "num_polys": 3
+      }
+    },
+    {
+      "alg_block": "groups",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-e666b2c3c0",
+      "member_case_ids": [
+        "P05-1",
+        "V07-1",
+        "V08-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": null,
+        "groups": 4,
+        "rows": null
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "max_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 8,
+      "group_id": "SIM-f364ef9a7d",
+      "member_case_ids": [
+        "B07-2",
+        "B08-1",
+        "D06-2",
+        "R05-2",
+        "T01-2",
+        "T02-2",
+        "T03-1",
+        "T06-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 6
+      }
+    },
+    {
+      "alg_block": "groups",
+      "alg_submode": "",
+      "checker_family": "ExactTilingSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-f8842845a3",
+      "member_case_ids": [
+        "P05-2",
+        "V07-2",
+        "V08-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cols": null,
+        "groups": 6,
+        "rows": null
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 4,
+      "group_id": "SIM-f8b6353e83",
+      "member_case_ids": [
+        "D03-2",
+        "G02-2",
+        "G05-1",
+        "G08-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 6
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-fdcd560b81",
+      "member_case_ids": [
+        "K01-1",
+        "L03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 6,
+        "num_outputs": 4
+      }
+    }
+  ],
+  "proven_equivalent_groups": 3,
+  "redundant_exact_cases": 3,
+  "redundant_exact_cases_incl_subgroups": 18,
+  "redundant_variant_cases": 35,
+  "schema_version": "rtz-equivalence-registry-v1",
+  "total_cases_audited": 330,
+  "total_races_audited": 110
+}

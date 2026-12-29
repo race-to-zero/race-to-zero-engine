@@ -8,11 +8,13 @@ version = "v1"
 title = "Logistic regression curvature"
 domain = "ml"
 family = "Classical machine learning"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ExactTilingSchedule proxy."]
+blockers = []
 
 [spec]
 task = "Factor a Hessian-vector product without forming a dense Hessian."
@@ -20,14 +22,16 @@ required_result = "Match the directional derivative of the regularised gradient.
 contract_ref = "challenges/contracts/races.json#/races/K07"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact logistic-regression Hessian-vector product (X^T diag(d) X) v polynomial circuits for frozen design matrices X (4x3, 5x3, 6x4; bilinear in diagonal curvature d and direction v; cost = scalar multiplications)."
 
 [numerical_contract]
-model = "exact_discrete_tile_schedule_plan"
+model = "exact_discrete_clean_room_v1"
 exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ArithmeticCircuit."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,18 +48,18 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=groups) verified in pure core Lean 4.14.0 (RaceToZero.Families.ExactTilingSchedule)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=dag) verified in pure core Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit)."
 
 [cost_metric]
-unit = "Scalar multiply-adds including padding and recomputation under fixed auxiliary limits"
+unit = "Scalar multiplications"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Scalar multiply-adds including padding and recomputation under fixed auxiliary limits verified by RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound."
+description = "Exact proved work cost in Scalar multiplications verified by RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound."
 
 [verification]
-semantic_verifier_status = "tile_plan_only"
-lean_checker_module = "RaceToZero.Families.ExactTilingSchedule"
-unproved_obligations = ["Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.ArithmeticCircuit"
+unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false

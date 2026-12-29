@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.PermutationCache.checkPermCache_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact finite-element mesh connectivity reordering minimizing LRU DOF-block misses + restoration (N = 32, 64, 96 elements; cap = 4, 5, 6).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.PermutationCache.checkPermCache_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Index and value block reads under a fixed cache and preprocessing budget`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `H06-1` | `59` | `31` | `open` |
-| `H06-2` | `88` | `33` | `open` |
-| `H06-3` | `117` | `43` | `open` |
-| **Total** | **`264`** | **`107`** | |
+| Case | Executable Shape | Baseline (`Modelled block transfers (LRU cache misses + permutation table + output restoration)`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `H06-1` | `num_rows=32, cache_capacity=4, perm_table_blocks=1, restore_rows_per_block=8` | `109` | `52` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `H06-2` | `num_rows=64, cache_capacity=5, perm_table_blocks=2, restore_rows_per_block=8` | `255` | `87` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `H06-3` | `num_rows=96, cache_capacity=6, perm_table_blocks=3, restore_rows_per_block=8` | `489` | `271` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`853`** | **`410`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

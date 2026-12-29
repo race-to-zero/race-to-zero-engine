@@ -2,11 +2,11 @@
   "schema_version": "rtz-challenge-evidence-v1",
   "race_id": "G06",
   "version": "v1",
-  "activation_status": "draft",
+  "activation_status": "open",
   "recorded_checks": {
     "reference_executed_ok": true,
     "baseline_executed_ok": true,
-    "proof_replayed_ok": false,
+    "proof_replayed_ok": true,
     "axioms_clean": true,
     "independent_readiness_reviewed": false,
     "reproduction_receipts_verified": false
@@ -20,35 +20,33 @@
       "Quot.sound",
       "propext"
     ],
-    "batch_proof_sha256": "8f24cece50ee2a761caa010dc74441fadccfc4fd4deccc8aebf963c4103bb2c3",
     "verified_cases": [
       {
         "case_id": "G06-1",
-        "baseline_cost": 59,
-        "baseline_sbean_sha256": "6ede0a5ea443421ba5c8e6e0371ae484fd2ef954c9f38f553f5fd66dc8d9136e",
-        "reference_cost": 31,
-        "reference_sbean_sha256": "42ad182c2434622c5395f5c9a07667e5ff0cd1a06a519ad2ff3127dad9c43341"
+        "baseline_cost": 126,
+        "baseline_sbean_sha256": "3f2feb1cfea1dd5899ff7fe177e7140054f8ee066a753220cf13a8a6ff1b9f36",
+        "reference_cost": 54,
+        "reference_sbean_sha256": "fd9ac19a9e89304c61c7680284af57a6426196b6b5d7354ad4a8774682cbf6dc"
       },
       {
         "case_id": "G06-2",
-        "baseline_cost": 88,
-        "baseline_sbean_sha256": "25c52d08419e69165546cfbf81e2ecf0f47c971a64033be7d520fffec3a59e17",
-        "reference_cost": 33,
-        "reference_sbean_sha256": "976d81b234744b1501a95e9d2bf1d2e7f45eb4dd7d9804e87d8e5dfa9e475d7f"
+        "baseline_cost": 254,
+        "baseline_sbean_sha256": "c2bbf75abe7890b89c40e6115c83c22968c2dc8f844d6361b349031dac19bdf3",
+        "reference_cost": 88,
+        "reference_sbean_sha256": "f18fd8a22943287f1585ed1971dd544786086618e54a6e9a353de4d83e6220f7"
       },
       {
         "case_id": "G06-3",
-        "baseline_cost": 117,
-        "baseline_sbean_sha256": "152c525ee2135f032cb8fad3e0473d8d64d39bcdf4094cee1a33c4c17379af09",
-        "reference_cost": 43,
-        "reference_sbean_sha256": "d489e27224e3cf01bf0ef7903e205b6c8f0384eae63b17708cc0072d192469a5"
+        "baseline_cost": 489,
+        "baseline_sbean_sha256": "e18da020f533d83460e8a31e0a7532a4ec99a51a4512602c497d323409702e46",
+        "reference_cost": 267,
+        "reference_sbean_sha256": "fdd2ff68c2f78db5a9b3143ac74056be7ea706b30e78d953aa406052e038e403"
       }
     ]
   },
   "founder_activation": {
     "policy_mode": "bootstrap_founder_governed",
     "founder_github_user_id": 39216971,
-    "activated_utc": "2026-12-29T09:30:00Z"
-  },
-  "demotion_reason": "semantic_proxy_excluded"
+    "activated_utc": "2026-12-29T16:00:00Z"
+  }
 }

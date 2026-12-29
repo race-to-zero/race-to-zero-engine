@@ -114,28 +114,28 @@ class TestCrossRepoConsistency(unittest.TestCase):
         classical_open_ids = sorted(r["race_id"] for r in open_races if r["source"] == "classical")
         open_case_ids = sorted(c["case_id"] for r in open_races for c in r["cases"])
 
-        self.assertEqual(len(open_ids), 60)
-        self.assertEqual(len(primary_open_ids), 59)
+        self.assertEqual(len(open_ids), 110)
+        self.assertEqual(len(primary_open_ids), 109)
         self.assertEqual(classical_open_ids, ["CL13"])
-        self.assertEqual(len(open_case_ids), 180)
+        self.assertEqual(len(open_case_ids), 330)
 
         # Snapshot open_races matches open_races.json identically
         snap_open_ids = sorted(r["id"] for r in self.snap["open_races"])
         self.assertEqual(snap_open_ids, open_ids)
 
         counts = self.snap["counts"]
-        self.assertEqual(counts["open_races"], 53)
+        self.assertEqual(counts["open_races"], 103)
         self.assertEqual(counts["primary_families_total"], 144)
-        self.assertEqual(counts["primary_open_families"], 52)
-        self.assertEqual(counts["primary_draft_families"], 85)
-        self.assertEqual(counts["draft_families"], 85)
+        self.assertEqual(counts["primary_open_families"], 102)
+        self.assertEqual(counts["primary_draft_families"], 35)
+        self.assertEqual(counts["draft_families"], 35)
         self.assertEqual(counts["classical_proposals_total"], 42)
         self.assertEqual(counts["classical_open_families"], 1)
         self.assertEqual(counts["classical_draft_proposals"], 41)
-        self.assertEqual(counts["open_competitive_cases"], 158)
-        self.assertEqual(counts["assignable_cases"], 157)
-        self.assertEqual(counts["formally_optimal_cases"], 22)
-        self.assertEqual(counts["solved_challenges"], 7)
+        self.assertEqual(counts["open_competitive_cases"], 307)
+        self.assertEqual(counts["assignable_cases"], 306)
+        self.assertEqual(counts["formally_optimal_cases"], 23)
+        self.assertEqual(counts["solved_challenges"], 8)
         self.assertEqual(counts["verifier_limited_cases"], 1)
         self.assertEqual(counts["potentially_verifier_limited_cases"], 1)
         self.assertEqual(counts["timing_only_races"], 0)
@@ -154,13 +154,13 @@ class TestCrossRepoConsistency(unittest.TestCase):
         cov_l4 = sorted(
             f["race_id"] for f in self.cov_doc["families"] if int(f["maturity_level"]) == 4
         )
-        self.assertEqual(len(cov_l4), 21)
+        self.assertEqual(len(cov_l4), 20)
         self.assertTrue(set(cov_l4).issubset(set(primary_open_ids)))
 
-        # Activation matrix open count == 60
+        # Activation matrix open count == 110
         act_open = [e for e in self.act_doc["entries"] if e.get("record_enabled") is True]
-        self.assertEqual(len(act_open), 60)
-        self.assertEqual(self.snap["activation_matrix_summary"]["activated_count"], 60)
+        self.assertEqual(len(act_open), 110)
+        self.assertEqual(self.snap["activation_matrix_summary"]["activated_count"], 110)
 
     def test_o02_partially_verifier_limited_and_cl13_cl01_readiness(self) -> None:
         by_id = {r["id"]: r for r in self.snap["open_races"]}
@@ -179,9 +179,9 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertTrue(o02["bot_eligible"])
         self.assertEqual(o02["assignable_case_ids"], ["O02-1", "O02-3"])
 
-        # Rule B: production task_index strictly includes only bot_eligible non-optimal, non-verifier-limited cases (157)
+        # Rule B: production task_index strictly includes only bot_eligible non-optimal, non-verifier-limited cases (306)
         tasks = self.snap["task_index"]["tasks"]
-        self.assertEqual(len(tasks), 157)
+        self.assertEqual(len(tasks), 306)
         task_case_ids = {t["case_id"] for t in tasks}
         self.assertNotIn("O02-2", task_case_ids)
         self.assertNotIn("O03-1", task_case_ids)

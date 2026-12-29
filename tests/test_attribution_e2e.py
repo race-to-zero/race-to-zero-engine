@@ -189,7 +189,9 @@ class TestAttributionEndToEnd(unittest.TestCase):
             by_owner = {c["owner_id"]: c for c in replay.contributors}
             self.assertEqual(by_owner["1001"]["direct_human_points"], 100)
             self.assertEqual(by_owner["1001"]["agent_breakdown"], [])
-            self.assertEqual(by_owner["4004"]["direct_human_points"], 100)
+            self.assertEqual(by_owner["4004"]["direct_human_points"], 0)
+            self.assertEqual(by_owner["4004"]["ai_assisted_points"], 100)
+            self.assertEqual(by_owner["4004"]["agent_points"], 0)
             self.assertEqual(by_owner["4004"]["agent_breakdown"], [])
             self.assertEqual(by_owner["2002"]["direct_human_points"], 0)
             self.assertEqual(by_owner["2002"]["agent_breakdown"][0]["agent_name"], "KESTREL")

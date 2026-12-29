@@ -229,7 +229,9 @@ class TestUnifiedHumanAgentScoring(unittest.TestCase):
 
         charlie = by_owner["3003"]
         self.assertEqual(charlie["total_points"], POINTS_REPRODUCTION)
-        self.assertEqual(charlie["direct_human_points"], POINTS_REPRODUCTION)
+        self.assertEqual(charlie["direct_human_points"], 0)
+        self.assertEqual(charlie["ai_assisted_points"], POINTS_REPRODUCTION)
+        self.assertEqual(charlie["agent_points"], 0)
         self.assertEqual(charlie["agent_breakdown"], [])
 
         self.assertEqual(res.blocked_events, [])

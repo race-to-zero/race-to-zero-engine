@@ -8,11 +8,13 @@ version = "v1"
 title = "Palette assignment"
 domain = "general"
 family = "Imaging and rendering"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."]
+blockers = []
 
 [spec]
 task = "Split the RGB cube and prune dominated palette entries."
@@ -20,6 +22,8 @@ required_result = "Match nearest squared distance for every 8-bit RGB triple, lo
 contract_ref = "challenges/contracts/races.json#/races/I04"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact Boolean quantized RGB-cube channel-dominance & palette-octant assignment circuits over all 2^N inputs (N = 6, 7, 8; cost = nonlinear AND/OR gates)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ComparatorNetwork."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.BitwiseCircuit."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=network) verified in pure core Lean 4.14.0 (RaceToZero.Families.ComparatorNetwork)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=bitdag) verified in pure core Lean 4.14.0 (RaceToZero.Families.BitwiseCircuit)."
 
 [cost_metric]
-unit = "Sum of arithmetic and comparisons over the full RGB cube"
+unit = "Nonlinear Boolean gates (AND + OR)"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Sum of arithmetic and comparisons over the full RGB cube verified by RaceToZero.Families.ComparatorNetwork.checkSort01_sound."
+description = "Exact proved work cost in Nonlinear Boolean gates (AND + OR) verified by RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.ComparatorNetwork"
+lean_checker_module = "RaceToZero.Families.BitwiseCircuit"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]

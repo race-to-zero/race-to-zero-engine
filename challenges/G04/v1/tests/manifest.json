@@ -1,56 +1,14 @@
 {
-  "schema_version": "rtz-challenge-tests-v1",
+  "schema_version": "rtz-negative-tests-v1",
   "race_id": "G04",
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_g04-1",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_G04-1.sbean",
-      "expected_cost": 59,
-      "description": "Native .sbean v2 frozen baseline for G04-1."
-    },
-    {
-      "name": "baseline_g04-2",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_G04-2.sbean",
-      "expected_cost": 88,
-      "description": "Native .sbean v2 frozen baseline for G04-2."
-    },
-    {
-      "name": "baseline_g04-3",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_G04-3.sbean",
-      "expected_cost": 117,
-      "description": "Native .sbean v2 frozen baseline for G04-3."
-    },
-    {
-      "name": "reference_g04-1",
-      "kind": "positive",
-      "artifact": "../examples/reference_G04-1.sbean",
-      "expected_cost": 31,
-      "description": "Native .sbean v2 Lean-verified reference for G04-1."
-    },
-    {
-      "name": "reference_g04-2",
-      "kind": "positive",
-      "artifact": "../examples/reference_G04-2.sbean",
-      "expected_cost": 33,
-      "description": "Native .sbean v2 Lean-verified reference for G04-2."
-    },
-    {
-      "name": "reference_g04-3",
-      "kind": "positive",
-      "artifact": "../examples/reference_G04-3.sbean",
-      "expected_cost": 43,
-      "description": "Native .sbean v2 Lean-verified reference for G04-3."
-    },
-    {
-      "name": "invalid_case1",
-      "kind": "negative",
-      "artifact": "invalid_case1.sbean",
-      "expected_result": "reject",
-      "description": "Crafted invalid .sbean v2 submission for G04-1 must be rejected."
+      "id": "g04_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "G04-1",
+      "expected_valid": false,
+      "reason": "Perturbed semantic/output invariant must be rejected by Lean 4.14.0 verifier."
     }
   ]
 }

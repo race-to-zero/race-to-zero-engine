@@ -892,4 +892,388 @@ theorem checkArithDAG_sound
     rw [heval]
     exact foldr_arith_out_eq p.out targetPolys spolys x houtlen hmatch
 
+/-- Linear-time witness checker for a single `ArithOp`: verifies `symEvalArithOp witness op = some witness[idx]`. -/
+def checkArithWitnessOps (witness : List Poly) (idx : Nat) : List ArithOp → Bool
+  | [] => true
+  | op :: rest =>
+    match symEvalArithOp witness op, witness[idx]? with
+    | some p, some w => (p == w) && checkArithWitnessOps witness (idx + 1) rest
+    | _, _ => false
+
+/-- Linear-time witness-backed checker for general integer arithmetic DAGs.
+    Avoids exponential re-evaluation of shared DAG nodes in kernel `by decide`
+    by validating each step directly against its literal canonical polynomial in `witness`. -/
+def checkArithDAGWitness
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly)
+    (p : ArithDAG)
+    (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat) : Bool :=
+  (p.ops.length <= maxOps) &&
+  (arithMulCount p.ops <= maxMuls) &&
+  (arithMulCount p.ops == expectedMuls) &&
+  (arithAddSubCount p.ops <= maxAddSubs) &&
+  (arithAddSubCount p.ops == expectedAddSubs) &&
+  (p.out.length == targetPolys.length) &&
+  arithOpsAcyclic numInputs p.ops &&
+  arithScalesBounded maxCoeffAbs p.ops &&
+  (witness.length == numInputs + p.ops.length) &&
+  (witness.take numInputs == initPolyBasis numInputs) &&
+  checkArithWitnessOps witness numInputs p.ops &&
+  (p.out.zip targetPolys).all (fun pair =>
+    match witness[pair.1]? with
+    | some sp => sp == pair.2
+    | none => false)
+
+private theorem getElem?_take_of_lt (l : List Poly) (k i : Nat) (hi : i < k) :
+    (l.take k)[i]? = l[i]? := by
+  simp [List.getElem?_take, hi]
+
+private theorem take_succ_of_getElem? (l : List Poly) (k : Nat) (w : Poly)
+    (h : l[k]? = some w) :
+    l.take (k + 1) = l.take k ++ [w] := by
+  induction l generalizing k with
+  | nil => simp at h
+  | cons hd tl ih =>
+    cases k with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at h
+      subst h
+      simp
+    | succ k' =>
+      simp only [List.getElem?_cons_succ] at h
+      simp only [List.take_succ_cons, List.cons_append]
+      exact congrArg (hd :: ·) (ih k' h)
+
+private theorem evalArithOps_witness_agree (x : List Int) (witness : List Poly)
+    (ops : List ArithOp) (k : Nat) (regs : List Int)
+    (hrel : regs = (witness.take k).map (evalPoly x))
+    (hacyc : arithOpsAcyclic k ops = true)
+    (hwit : checkArithWitnessOps witness k ops = true) :
+    evalArithOps regs ops = some ((witness.take (k + ops.length)).map (evalPoly x)) := by
+  induction ops generalizing k regs with
+  | nil =>
+    simp [evalArithOps, hrel]
+  | cons op rest ih =>
+    simp only [checkArithWitnessOps] at hwit
+    cases hsym : symEvalArithOp witness op with
+    | none => rw [hsym] at hwit; cases hwit
+    | some p =>
+      rw [hsym] at hwit
+      cases hwk : witness[k]? with
+      | none => rw [hwk] at hwit; cases hwit
+      | some w =>
+        rw [hwk, Bool.and_eq_true] at hwit
+        have hpw : p = w := eq_of_beq hwit.1
+        subst hpw
+        have hrest_wit : checkArithWitnessOps witness (k + 1) rest = true := hwit.2
+        have hstep : evalArithOp regs op = some (evalPoly x p) := by
+          cases op with
+          | add l r =>
+            simp only [arithOpsAcyclic, Bool.and_eq_true, decide_eq_true_eq] at hacyc
+            simp only [symEvalArithOp] at hsym
+            cases hl : witness[l]? with
+            | none => rw [hl] at hsym; cases hsym
+            | some pa =>
+              rw [hl] at hsym
+              cases hr : witness[r]? with
+              | none => rw [hr] at hsym; cases hsym
+              | some pb =>
+                rw [hr, Option.some.injEq] at hsym
+                subst hsym
+                have htl : (witness.take k)[l]? = some pa := (getElem?_take_of_lt witness k l hacyc.1.1).trans hl
+                have htr : (witness.take k)[r]? = some pb := (getElem?_take_of_lt witness k r hacyc.1.2).trans hr
+                simp [evalArithOp, hrel, List.getElem?_map, ← List.map_take, htl, htr, evalPoly_polyAdd]
+          | sub l r =>
+            simp only [arithOpsAcyclic, Bool.and_eq_true, decide_eq_true_eq] at hacyc
+            simp only [symEvalArithOp] at hsym
+            cases hl : witness[l]? with
+            | none => rw [hl] at hsym; cases hsym
+            | some pa =>
+              rw [hl] at hsym
+              cases hr : witness[r]? with
+              | none => rw [hr] at hsym; cases hsym
+              | some pb =>
+                rw [hr, Option.some.injEq] at hsym
+                subst hsym
+                have htl : (witness.take k)[l]? = some pa := (getElem?_take_of_lt witness k l hacyc.1.1).trans hl
+                have htr : (witness.take k)[r]? = some pb := (getElem?_take_of_lt witness k r hacyc.1.2).trans hr
+                simp [evalArithOp, hrel, List.getElem?_map, ← List.map_take, htl, htr, evalPoly_polySub]
+          | neg s =>
+            simp only [arithOpsAcyclic, Bool.and_eq_true, decide_eq_true_eq] at hacyc
+            simp only [symEvalArithOp] at hsym
+            cases hs' : witness[s]? with
+            | none => rw [hs'] at hsym; cases hsym
+            | some pa =>
+              rw [hs', Option.some.injEq] at hsym
+              subst hsym
+              have hts : (witness.take k)[s]? = some pa := (getElem?_take_of_lt witness k s hacyc.1).trans hs'
+              simp [evalArithOp, hrel, List.getElem?_map, ← List.map_take, hts, evalPoly_polyNeg]
+          | mul l r =>
+            simp only [arithOpsAcyclic, Bool.and_eq_true, decide_eq_true_eq] at hacyc
+            simp only [symEvalArithOp] at hsym
+            cases hl : witness[l]? with
+            | none => rw [hl] at hsym; cases hsym
+            | some pa =>
+              rw [hl] at hsym
+              cases hr : witness[r]? with
+              | none => rw [hr] at hsym; cases hsym
+              | some pb =>
+                rw [hr, Option.some.injEq] at hsym
+                subst hsym
+                have htl : (witness.take k)[l]? = some pa := (getElem?_take_of_lt witness k l hacyc.1.1).trans hl
+                have htr : (witness.take k)[r]? = some pb := (getElem?_take_of_lt witness k r hacyc.1.2).trans hr
+                simp [evalArithOp, hrel, List.getElem?_map, ← List.map_take, htl, htr, evalPoly_polyMul]
+          | scale c s =>
+            simp only [arithOpsAcyclic, Bool.and_eq_true, decide_eq_true_eq] at hacyc
+            simp only [symEvalArithOp] at hsym
+            cases hs' : witness[s]? with
+            | none => rw [hs'] at hsym; cases hsym
+            | some pa =>
+              rw [hs', Option.some.injEq] at hsym
+              subst hsym
+              have hts : (witness.take k)[s]? = some pa := (getElem?_take_of_lt witness k s hacyc.1).trans hs'
+              simp [evalArithOp, hrel, List.getElem?_map, ← List.map_take, hts, evalPoly_polyScale]
+        have hacyc_rest : arithOpsAcyclic (k + 1) rest = true := by
+          cases op <;> simp only [arithOpsAcyclic, Bool.and_eq_true] at hacyc <;> exact hacyc.2
+        have hrel' : regs ++ [evalPoly x p] = (witness.take (k + 1)).map (evalPoly x) := by
+          rw [take_succ_of_getElem? witness k p hwk, List.map_append, List.map_singleton, hrel]
+        simp only [evalArithOps, hstep]
+        have hrec := ih (k + 1) (regs ++ [evalPoly x p]) hrel' hacyc_rest hrest_wit
+        have hlen : (k + 1) + rest.length = k + (op :: rest).length := by
+          simp only [List.length_cons]; omega
+        rw [hlen] at hrec
+        exact hrec
+
+/-- **Master Soundness Theorem (`checkArithDAGWitness_sound`)**:
+    Identical universal soundness guarantee as `checkArithDAG_sound`, verified
+    in linear steps over the literal canonical polynomial witness. -/
+theorem checkArithDAGWitness_sound
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly)
+    (p : ArithDAG)
+    (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat)
+    (h : checkArithDAGWitness numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+          targetPolys p witness expectedMuls expectedAddSubs = true) :
+    p.ops.length ≤ maxOps ∧
+    arithMulCount p.ops ≤ maxMuls ∧
+    arithMulCount p.ops = expectedMuls ∧
+    arithAddSubCount p.ops ≤ maxAddSubs ∧
+    arithAddSubCount p.ops = expectedAddSubs ∧
+    arithOpsAcyclic numInputs p.ops = true ∧
+    arithScalesBounded maxCoeffAbs p.ops = true ∧
+    (∀ x : List Int, x.length = numInputs →
+      evalArithDAG p x = some (targetPolys.map (evalPoly x))) := by
+  simp only [checkArithDAGWitness, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hmaxOps, hmaxMuls⟩, hexpMuls⟩, hmaxAdds⟩, hexpAdds⟩, houtlen⟩, hacyc⟩, hsc⟩, hwlen⟩, hinitw⟩, hwit⟩, hmatch⟩
+  refine ⟨hmaxOps, hmaxMuls, hexpMuls, hmaxAdds, hexpAdds, hacyc, hsc, ?_⟩
+  intro x hx
+  have hinit : x = (witness.take numInputs).map (evalPoly x) := by
+    rw [hinitw]
+    have hget : ∀ (l : List Int) (idx : Nat) (hidx : idx < l.length), l[idx]'hidx = l.getD idx 0 := by
+      intro l
+      induction l with
+      | nil => intro _ h; simp at h
+      | cons a as ih =>
+        intro idx hidx
+        cases idx with
+        | zero => rfl
+        | succ k => exact ih k (by simp at hidx; omega)
+    apply List.ext_getElem
+    · simp [initPolyBasis, hx]
+    · intro i hi1 hi2
+      simp only [initPolyBasis, List.map_map, Function.comp_def, List.getElem_map,
+        List.getElem_range, evalPoly, evalMon, Int.one_mul, Int.mul_one, Int.add_zero]
+      exact hget x i hi1
+  have heval := evalArithOps_witness_agree x witness p.ops numInputs x hinit hacyc hwit
+  have htake_all : witness.take (numInputs + p.ops.length) = witness := by
+    rw [← hwlen, List.take_length]
+  rw [htake_all] at heval
+  unfold evalArithDAG
+  rw [heval]
+  exact foldr_arith_out_eq p.out targetPolys witness x houtlen hmatch
+
+-- Compositional per-op witness proof builders so Lean 4 kernel checks each
+-- operation in O(1) isolated memory (no monolithic `by decide` over 100+ polys).
+
+theorem checkArithWitnessOps_nil (witness : List Poly) (idx : Nat) :
+    checkArithWitnessOps witness idx [] = true := rfl
+
+theorem checkArithWitnessOps_append (witness : List Poly) (idx : Nat) (ops1 ops2 : List ArithOp)
+    (h1 : checkArithWitnessOps witness idx ops1 = true)
+    (h2 : checkArithWitnessOps witness (idx + ops1.length) ops2 = true) :
+    checkArithWitnessOps witness idx (ops1 ++ ops2) = true := by
+  induction ops1 generalizing idx with
+  | nil => simpa using h2
+  | cons op rest ih =>
+    simp only [List.cons_append, checkArithWitnessOps] at h1 ⊢
+    cases hsym : symEvalArithOp witness op with
+    | none => rw [hsym] at h1; cases h1
+    | some p =>
+      rw [hsym] at h1
+      cases hwk : witness[idx]? with
+      | none => rw [hwk] at h1; cases h1
+      | some w =>
+        rw [hwk, Bool.and_eq_true] at h1
+        simp only [h1.1, Bool.true_and]
+        have hlen : idx + 1 + rest.length = idx + (op :: rest).length := by
+          simp only [List.length_cons]; omega
+        rw [← hlen] at h2
+        exact ih (idx + 1) h1.2 h2
+
+theorem checkArithWitnessStep_add (witness : List Poly) (idx l r : Nat)
+    (pa pb pw : Poly) (rest : List ArithOp)
+    (hl : witness[l]? = some pa) (hr : witness[r]? = some pb) (hw : witness[idx]? = some pw)
+    (hpoly : polyAdd pa pb = pw)
+    (hrest : checkArithWitnessOps witness (idx + 1) rest = true) :
+    checkArithWitnessOps witness idx (.add l r :: rest) = true := by
+  simp only [checkArithWitnessOps, symEvalArithOp, hl, hr, hw, hpoly, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithWitnessStep_sub (witness : List Poly) (idx l r : Nat)
+    (pa pb pw : Poly) (rest : List ArithOp)
+    (hl : witness[l]? = some pa) (hr : witness[r]? = some pb) (hw : witness[idx]? = some pw)
+    (hpoly : polySub pa pb = pw)
+    (hrest : checkArithWitnessOps witness (idx + 1) rest = true) :
+    checkArithWitnessOps witness idx (.sub l r :: rest) = true := by
+  simp only [checkArithWitnessOps, symEvalArithOp, hl, hr, hw, hpoly, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithWitnessStep_neg (witness : List Poly) (idx s : Nat)
+    (pa pw : Poly) (rest : List ArithOp)
+    (hs : witness[s]? = some pa) (hw : witness[idx]? = some pw)
+    (hpoly : polyNeg pa = pw)
+    (hrest : checkArithWitnessOps witness (idx + 1) rest = true) :
+    checkArithWitnessOps witness idx (.neg s :: rest) = true := by
+  simp only [checkArithWitnessOps, symEvalArithOp, hs, hw, hpoly, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithWitnessStep_mul (witness : List Poly) (idx l r : Nat)
+    (pa pb pw : Poly) (rest : List ArithOp)
+    (hl : witness[l]? = some pa) (hr : witness[r]? = some pb) (hw : witness[idx]? = some pw)
+    (hpoly : polyMul pa pb = pw)
+    (hrest : checkArithWitnessOps witness (idx + 1) rest = true) :
+    checkArithWitnessOps witness idx (.mul l r :: rest) = true := by
+  simp only [checkArithWitnessOps, symEvalArithOp, hl, hr, hw, hpoly, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithWitnessStep_scale (witness : List Poly) (idx s : Nat) (c : Int)
+    (pa pw : Poly) (rest : List ArithOp)
+    (hs : witness[s]? = some pa) (hw : witness[idx]? = some pw)
+    (hpoly : polyScale c pa = pw)
+    (hrest : checkArithWitnessOps witness (idx + 1) rest = true) :
+    checkArithWitnessOps witness idx (.scale c s :: rest) = true := by
+  simp only [checkArithWitnessOps, symEvalArithOp, hs, hw, hpoly, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithOutputs_nil (witness : List Poly) :
+    (([] : List Nat).zip ([] : List Poly)).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = true := rfl
+
+theorem checkArithOutputs_cons (witness : List Poly) (idx : Nat) (tp sp : Poly)
+    (orest : List Nat) (trest : List Poly)
+    (hw : witness[idx]? = some sp)
+    (heq : sp = tp)
+    (hrest : (orest.zip trest).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = true) :
+    ((idx :: orest).zip (tp :: trest)).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = true := by
+  simp only [List.zip_cons_cons, List.all_cons, hw, heq, beq_self_eq_true, Bool.true_and]
+  exact hrest
+
+theorem checkArithDAGWitness_intro
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly) (p : ArithDAG) (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat)
+    (hmeta :
+      ((p.ops.length <= maxOps) &&
+       (arithMulCount p.ops <= maxMuls) &&
+       (arithMulCount p.ops == expectedMuls) &&
+       (arithAddSubCount p.ops <= maxAddSubs) &&
+       (arithAddSubCount p.ops == expectedAddSubs) &&
+       (p.out.length == targetPolys.length) &&
+       arithOpsAcyclic numInputs p.ops &&
+       arithScalesBounded maxCoeffAbs p.ops &&
+       (witness.length == numInputs + p.ops.length)) = true)
+    (hinit : (witness.take numInputs == initPolyBasis numInputs) = true)
+    (hwit : checkArithWitnessOps witness numInputs p.ops = true)
+    (hout : (p.out.zip targetPolys).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = true) :
+    checkArithDAGWitness numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+      targetPolys p witness expectedMuls expectedAddSubs = true := by
+  unfold checkArithDAGWitness
+  simp only [hmeta, hinit, hwit, hout, Bool.true_and]
+
+theorem checkArithDAGWitness_false_of_meta_false
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly) (p : ArithDAG) (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat)
+    (hmeta :
+      ((p.ops.length <= maxOps) &&
+       (arithMulCount p.ops <= maxMuls) &&
+       (arithMulCount p.ops == expectedMuls) &&
+       (arithAddSubCount p.ops <= maxAddSubs) &&
+       (arithAddSubCount p.ops == expectedAddSubs) &&
+       (p.out.length == targetPolys.length) &&
+       arithOpsAcyclic numInputs p.ops &&
+       arithScalesBounded maxCoeffAbs p.ops &&
+       (witness.length == numInputs + p.ops.length)) = false) :
+    checkArithDAGWitness numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+      targetPolys p witness expectedMuls expectedAddSubs = false := by
+  unfold checkArithDAGWitness
+  simp only [hmeta, Bool.false_and]
+
+theorem checkArithDAGWitness_false_of_out_false
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly) (p : ArithDAG) (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat)
+    (hout : (p.out.zip targetPolys).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = false) :
+    checkArithDAGWitness numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+      targetPolys p witness expectedMuls expectedAddSubs = false := by
+  unfold checkArithDAGWitness
+  simp only [hout, Bool.and_false]
+
+theorem checkArithOutputs_false_here (witness : List Poly) (idx : Nat) (tp : Poly)
+    (orest : List Nat) (trest : List Poly)
+    (hfail : (match witness[idx]? with | some sp => sp == tp | none => false) = false) :
+    ((idx :: orest).zip (tp :: trest)).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = false := by
+  simp only [List.zip_cons_cons, List.all_cons, hfail, Bool.false_and]
+
+theorem checkArithOutputs_false_tail (witness : List Poly) (idx : Nat) (tp : Poly)
+    (orest : List Nat) (trest : List Poly)
+    (hrest : (orest.zip trest).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = false) :
+    ((idx :: orest).zip (tp :: trest)).all (fun pair =>
+      match witness[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = false := by
+  simp only [List.zip_cons_cons, List.all_cons, hrest, Bool.and_false]
+
+theorem checkArithDAGWitness_false_of_wit_false
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly) (p : ArithDAG) (witness : List Poly)
+    (expectedMuls expectedAddSubs : Nat)
+    (hwit : checkArithWitnessOps witness numInputs p.ops = false) :
+    checkArithDAGWitness numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+      targetPolys p witness expectedMuls expectedAddSubs = false := by
+  unfold checkArithDAGWitness
+  simp only [hwit, Bool.and_false, Bool.false_and]
+
 end RaceToZero.Families.ArithmeticCircuit

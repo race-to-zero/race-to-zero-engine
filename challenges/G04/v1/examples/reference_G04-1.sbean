@@ -4,9 +4,9 @@
 #@spec_version 1
 #@case G04-1
 #@parent baseline
-alg g04_1_ref {
-  perm row_order[16] = [0, 4, 8, 12, 1, 5, 9, 13, 2, 10, 6, 14, 3, 11, 7, 15];
-  schedule access_sched(rows: 16) {
+alg main {
+  perm row_order[32] = [0, 29, 2, 13, 23, 30, 1, 9, 17, 19, 27, 28, 4, 18, 20, 26, 31, 5, 24, 21, 25, 22, 3, 6, 8, 10, 16, 7, 11, 12, 14, 15];
+  schedule visit_rows(rows: 32) {
     visit row_order;
     restore identity;
   }

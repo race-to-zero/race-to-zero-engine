@@ -362,7 +362,7 @@ def lint_race_package(
         scope_errs.append("requires_backward must be False for CPU-only v1/v2 races")
     if race_entry.get("timing_only") is not False:
         scope_errs.append("timing_only race cannot be open for formal work records")
-    if race_entry.get("checker_family") in ("ExactTilingSchedule", "MemorySchedule"):
+    if race_entry.get("checker_family") in ("ExactTilingSchedule", "MemorySchedule", "CommunicationSchedule"):
         disc = str(race_entry.get("scope_disclaimer") or "")
         if "floating-point" not in disc.lower():
             scope_errs.append(

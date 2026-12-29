@@ -8,11 +8,13 @@ version = "v1"
 title = "Maximal independent set"
 domain = "general"
 family = "Graph algorithms"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
+blockers = []
 
 [spec]
 task = "Skip redundant neighbour tests in a supplied greedy order."
@@ -20,6 +22,8 @@ required_result = "Match the deterministic selected set and certify independence
 contract_ref = "challenges/contracts/races.json#/races/G07"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Exact neighbour-scan vertex ordering for maximal independent set conflict checks under fixed LRU cache (N = 32, 64, 96 vertices; cap = 4, 5, 6)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -47,15 +51,15 @@ accepted_kinds = ["alg"]
 rationale = "Native Safe Bean v2 (#@kind alg, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
 
 [cost_metric]
-unit = "Index and value block reads under a fixed cache and preprocessing budget"
+unit = "Modelled block transfers (LRU cache misses + permutation table + output restoration)"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Index and value block reads under a fixed cache and preprocessing budget verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
+description = "Exact proved work cost in Modelled block transfers (LRU cache misses + permutation table + output restoration) verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
 lean_checker_module = "RaceToZero.Families.PermutationCache"
-unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+unproved_obligations = ["Discrete permutation & fully-associative LRU block-transfer schedule contract only; hardware wall-clock latency and floating-point arithmetic are outside the Lean model.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false

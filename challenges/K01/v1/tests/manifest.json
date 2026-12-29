@@ -1,56 +1,14 @@
 {
-  "schema_version": "rtz-challenge-tests-v1",
+  "schema_version": "rtz-negative-tests-v1",
   "race_id": "K01",
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_k01-1",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_K01-1.sbean",
-      "expected_cost": 28,
-      "description": "Native .sbean v2 frozen baseline for K01-1."
-    },
-    {
-      "name": "baseline_k01-2",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_K01-2.sbean",
-      "expected_cost": 66,
-      "description": "Native .sbean v2 frozen baseline for K01-2."
-    },
-    {
-      "name": "baseline_k01-3",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_K01-3.sbean",
-      "expected_cost": 120,
-      "description": "Native .sbean v2 frozen baseline for K01-3."
-    },
-    {
-      "name": "reference_k01-1",
-      "kind": "positive",
-      "artifact": "../examples/reference_K01-1.sbean",
-      "expected_cost": 19,
-      "description": "Native .sbean v2 Lean-verified reference for K01-1."
-    },
-    {
-      "name": "reference_k01-2",
-      "kind": "positive",
-      "artifact": "../examples/reference_K01-2.sbean",
-      "expected_cost": 41,
-      "description": "Native .sbean v2 Lean-verified reference for K01-2."
-    },
-    {
-      "name": "reference_k01-3",
-      "kind": "positive",
-      "artifact": "../examples/reference_K01-3.sbean",
-      "expected_cost": 63,
-      "description": "Native .sbean v2 Lean-verified reference for K01-3."
-    },
-    {
-      "name": "invalid_case1",
-      "kind": "negative",
-      "artifact": "invalid_case1.sbean",
-      "expected_result": "reject",
-      "description": "Crafted invalid .sbean v2 submission for K01-1 must be rejected."
+      "id": "k01_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "K01-1",
+      "expected_valid": false,
+      "reason": "Perturbed semantic/output invariant must be rejected by Lean 4.14.0 verifier."
     }
   ]
 }

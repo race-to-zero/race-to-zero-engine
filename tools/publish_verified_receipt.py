@@ -32,7 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from challenges.provenance.validator import get_cleared_clean_room_specs
-from tools.identity import IdentityError, normalize_owner_id
+from tools.identity import BIRD_NAMES, IdentityError, IdentityRegistry, normalize_owner_id
 from tools.scoring import (
     ALLOWED_REVALIDATION_AXIOMS,
     EVENT_SCHEMA_VERSION,
@@ -87,6 +87,50 @@ def _parse_assumptions(raw_list: Any) -> dict[str, str]:
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _resolve_agent_slot_for_receipt(
+    existing_events: list[dict[str, Any]],
+    *,
+    owner_id: str,
+    owner_handle: str,
+    authorship_mode: str,
+    ts: str,
+) -> tuple[str, str]:
+    """Assign/reuse deterministic slot-1 bird alias strictly for 'agent' authorship."""
+    if authorship_mode != "agent":
+        return "", ""
+    slot1_by_owner: dict[str, tuple[str, str]] = {}
+    used_bird_names: set[str] = set()
+    for ev in existing_events:
+        if not isinstance(ev, Mapping):
+            continue
+        ev_aid = str(ev.get("agent_id") or "").strip()
+        ev_aname = str(ev.get("agent_name") or "").strip()
+        if not ev_aid:
+            continue
+        if ev_aname:
+            used_bird_names.add(ev_aname.upper())
+        ev_oid = str(ev.get("owner_id") or "").strip()
+        try:
+            ev_slot = int(ev.get("slot") or 0)
+        except (TypeError, ValueError):
+            ev_slot = 0
+        if ev_oid and ev_slot == 1:
+            slot1_by_owner[ev_oid] = (ev_aid, ev_aname or "Autonomous Agent")
+    if owner_id in slot1_by_owner:
+        return slot1_by_owner[owner_id]
+    raw_ts = ts[:-1] + "+00:00" if ts.endswith("Z") else ts
+    try:
+        dt = datetime.fromisoformat(raw_ts)
+    except ValueError:
+        dt = datetime.now(timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    available_birds = [b for b in BIRD_NAMES if b.upper() not in used_bird_names] or list(BIRD_NAMES)
+    registry = IdentityRegistry(bird_pool=available_birds)
+    _, slot1 = registry.resolve_or_assign(owner_id, owner_handle, at=dt.astimezone(timezone.utc))
+    return slot1.agent_id, slot1.agent_name
 
 
 def verify_and_append_receipt(
@@ -146,8 +190,8 @@ def verify_and_append_receipt(
     if not snapshot_path.is_file():
         raise PublishReceiptError(f"Production snapshot missing: {snapshot_path}")
     snap_bytes = snapshot_path.read_bytes()
-    if len(snap_bytes) > 1_048_576:
-        raise PublishReceiptError("Production snapshot exceeds 1 MiB cap.")
+    if len(snap_bytes) > 4_194_304:
+        raise PublishReceiptError("Production snapshot exceeds 4 MiB cap.")
     snapshot = parse_strict_json_bytes(snap_bytes)
     if not isinstance(snapshot, dict):
         raise PublishReceiptError("Production snapshot root must be a JSON object.")
@@ -454,6 +498,13 @@ def verify_and_append_receipt(
             race_ev["case_reference_costs"] = dict(sorted(case_reference_costs.items()))
         new_events.append(race_ev)
 
+    agent_id, agent_name = _resolve_agent_slot_for_receipt(
+        existing,
+        owner_id=eff_owner_id,
+        owner_handle=eff_handle,
+        authorship_mode=authorship_mode,
+        ts=ts,
+    )
     plan_digest = str(receipt.get("canonical_plan_sha256") or receipt["source_sha256"])
     plan_ev: dict[str, Any] = {
         "schema_version": EVENT_SCHEMA_VERSION,
@@ -465,8 +516,8 @@ def verify_and_append_receipt(
         "parent_id": parent_id,
         "owner_id": eff_owner_id,
         "owner_handle": eff_handle,
-        "agent_id": "",
-        "agent_name": "",
+        "agent_id": agent_id,
+        "agent_name": agent_name,
         "slot": 1,
         "authorship_mode": authorship_mode,
         "work_cost": cost,

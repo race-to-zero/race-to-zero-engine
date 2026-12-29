@@ -207,6 +207,34 @@ PROVEN_OPTIMAL_THEOREMS: dict[str, dict[str, Any]] = {
         "axioms": ["Quot.sound", "propext"],
         "method": "Exhaustive Lean 4.14.0 proof that no comparator network with <= 2 comparators merges (2, 2).",
     },
+    "H07-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.h07_1_mul_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "bilinear_flattening",
+        "method": "Full-space bilinear flattening rank lower bound via checkBilinearFlatteningLB_sound.",
+    },
+    "H07-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.h07_2_mul_lower_bound",
+        "lower_bound": 8,
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "bilinear_flattening",
+        "method": "Full-space bilinear flattening rank lower bound via checkBilinearFlatteningLB_sound.",
+    },
+    "H07-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.h07_3_mul_lower_bound",
+        "lower_bound": 12,
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "bilinear_flattening",
+        "method": "Full-space bilinear flattening rank lower bound via checkBilinearFlatteningLB_sound.",
+    },
+    "H08-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.h08_1_mul_lower_bound",
+        "lower_bound": 6,
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "bilinear_flattening",
+        "method": "Full-space bilinear flattening rank lower bound via checkBilinearFlatteningLB_sound.",
+    },
 }
 
 # Authoritative spec-vs-reality classification for all 22 competitive races (P0 #3).
@@ -245,9 +273,9 @@ RACE_SCOPE_METADATA: dict[str, dict[str, str]] = {
     "H07": {
         "contract_classification": "mathematical_subproblem",
         "executable_scope_note": (
-            "Exact integer ArithDAG bilinear DCT-butterfly subproblem (num_inputs = 6, 10, 14; "
-            "outputs = 2, 4, 6; cost = scalar multiplications under fixed add/sub and op caps), "
-            "not full floating-point 1D/2D DCT kernels."
+            "Exact integer ArithDAG coupled bilinear cosine-rotation transform (v2 successor to formally "
+            "optimal H07 v1; num_inputs = 12, 14, 16; outputs = 8, 10, 12; cost = scalar multiplications "
+            "under fixed add/sub and op caps), not full floating-point 1D/2D DCT kernels."
         ),
     },
     "H08": {
@@ -429,12 +457,20 @@ def compute_executable_shape(case_obj: dict[str, Any]) -> dict[str, int | float 
         "load_cost",
         "store_cost",
         "recompute_cost",
+        "num_ranks",
+        "num_chunks",
+        "port_limit",
+        "max_rounds",
+        "max_transfers",
+        "alpha",
     ):
         val = sd.get(key)
         if isinstance(val, (int, float, str)) and not isinstance(val, bool):
             shape[key] = val
     if isinstance(sd.get("allow_recompute"), bool):
         shape["allow_recompute"] = "true" if sd["allow_recompute"] else "false"
+    if isinstance(sd.get("edges"), list):
+        shape["num_edges"] = len(sd["edges"])
     if isinstance(sd.get("target_truth_tables"), list):
         shape["num_outputs"] = len(sd["target_truth_tables"])
     if isinstance(sd.get("target_matrix"), list):
@@ -814,7 +850,7 @@ def _find_demonstrated_witness(
         from tools.generate_milestone2_challenges import _simulate_order_schedule
         nodes = sd["nodes"]
         topo = [nd["id"] for nd in nodes if not nd["is_input"]]
-        opt_instrs, opt_c = _simulate_order_schedule(
+        opt_r, c_r = _simulate_order_schedule(
             nodes,
             int(sd["capacity"]),
             bool(sd["allow_recompute"]),
@@ -825,9 +861,30 @@ def _find_demonstrated_witness(
             eager_spill=False,
             prefer_recompute=bool(sd["allow_recompute"]),
         )
+        opt_s, c_s = _simulate_order_schedule(
+            nodes,
+            int(sd["capacity"]),
+            bool(sd["allow_recompute"]),
+            int(sd["load_cost"]),
+            int(sd["store_cost"]),
+            int(sd["recompute_cost"]),
+            topo,
+            eager_spill=False,
+            prefer_recompute=False,
+        )
+        opt_instrs, opt_c = (opt_r, c_r) if c_r <= c_s else (opt_s, c_s)
         if opt_c < ref_cost:
             plan = {"case_id": cid, "instrs": [[op, nid] for op, nid in opt_instrs]}
             method = "Belady farthest-next-use pebbling + selective rematerialisation schedule."
+
+    elif rid in (
+        "L01", "L02", "L04", "G01", "G04", "G06", "G07", "H03", "H06", "T04", "V01",
+        "Q01", "R03", "R07", "R08", "T07", "V05", "Q06", "K03", "K05", "K06", "K07",
+        "O05", "O06", "Q02", "I04", "K01",
+        "P01", "P02", "P03", "P04", "P06", "P07",
+    ):
+        from tools.generate_milestone3_challenges import get_m3_witness_plan
+        plan, method = get_m3_witness_plan(rid, cid)
 
     elif rid == "S01":
         n = int(sd["num_inputs"])
@@ -1044,7 +1101,7 @@ def build_headroom_report(
             ref_cost = int(c["reference_cost"])
             sd = c.get("spec_data") or {}
 
-            if cid in PROVEN_OPTIMAL_THEOREMS:
+            if cid in PROVEN_OPTIMAL_THEOREMS and int(PROVEN_OPTIMAL_THEOREMS[cid].get("spec_version", 1)) == spec_ver:
                 meta = PROVEN_OPTIMAL_THEOREMS[cid]
                 lb = int(meta["lower_bound"])
                 if lb != ref_cost:
@@ -1052,7 +1109,10 @@ def build_headroom_report(
                 # Independent Python double-check matching Lean proof
                 if fam == "ArithmeticCircuit" and sub == "arith":
                     rk = _poly_nonlinear_rank(sd["target_polys"])
-                    if rk != lb:
+                    if meta.get("proof_family") == "bilinear_flattening":
+                        if rk > lb:
+                            raise RuntimeError(f"{cid}: Python nonlinear rank {rk} > flattening LB {lb}")
+                    elif rk != lb:
                         raise RuntimeError(f"{cid}: Python nonlinear rank {rk} != {lb}")
                 elif fam == "ArithmeticCircuit" and sub == "linear":
                     nd = _distinct_nonunit_rows(sd["matrix_W"])
@@ -1203,6 +1263,11 @@ def build_headroom_report(
                 r_note = (
                     "O03-1 is formally proved optimal (M(2,2) = 3, excluded from search); "
                     "O03-2 and O03-3 remain open with headroom unknown."
+                )
+            elif rid == "H08":
+                r_note = (
+                    "H08-1 is formally proved optimal (mul LB = 6 via bilinear flattening, excluded from search); "
+                    "H08-2 and H08-3 remain open (LOWER_BOUND_PENDING; flattening yields 7 < 9 and 8 < 12)."
                 )
             elif race_h_status == "HEADROOM_DEMONSTRATED":
                 dem_cnt = sum(1 for s in case_statuses if s == "HEADROOM_DEMONSTRATED")

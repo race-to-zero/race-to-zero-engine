@@ -2,18 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-> **Scope:** Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.
+- **Contract classification:** `mathematical_subproblem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact degree-2 multi-class SVM support-vector bilinear scoring circuits (frozen dual weights w_{c,i} times symbolic query x and support vectors s_i; cost = scalar multiplications).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound` (pure core Lean 4.14.0, standard axioms only)
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+## Frozen Executable Cases
 
-## Frozen Cases & Verified Baselines
-
-| Case | Baseline (`Scalar multiplications under fixed addition and storage caps`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `K06-1` | `144` | `96` | `open` |
-| `K06-2` | `256` | `128` | `open` |
-| `K06-3` | `400` | `160` | `open` |
-| **Total** | **`800`** | **`384`** | |
+| Case | Executable Shape | Baseline (`Scalar multiplications`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `K06-1` | `num_inputs=8, max_ops=128, max_muls=64, max_add_subs=128, cost_metric=muls, num_outputs=3` | `18` | `14` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `K06-2` | `num_inputs=10, max_ops=128, max_muls=64, max_add_subs=128, cost_metric=muls, num_outputs=3` | `24` | `20` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `K06-3` | `num_inputs=15, max_ops=165, max_muls=64, max_add_subs=128, cost_metric=muls, num_outputs=4` | `48` | `39` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`90`** | **`73`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

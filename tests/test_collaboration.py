@@ -18,6 +18,7 @@ from tools.export_snapshot import (
     DEFAULT_DEV_LEDGER,
     EXACT_COUNT_KEYS,
     EXACT_TOP_KEYS,
+    OPTIONAL_TOP_KEYS,
     build_dev_fixtures_snapshot,
     build_production_snapshot,
     write_snapshot_bundle,
@@ -855,7 +856,8 @@ class ScoringAndSnapshotTests(unittest.TestCase):
 
     def test_snapshot_contracts_and_manifest_sha256(self) -> None:
         prod = build_production_snapshot()
-        self.assertEqual(set(prod.keys()), EXACT_TOP_KEYS)
+        self.assertTrue(EXACT_TOP_KEYS.issubset(prod.keys()))
+        self.assertEqual(set(prod.keys()) - EXACT_TOP_KEYS - OPTIONAL_TOP_KEYS, set())
         self.assertEqual(set(prod["counts"].keys()), EXACT_COUNT_KEYS)
         self.assertEqual(prod["schema_version"], "rtz-snapshot-v1")
         self.assertEqual(prod["fixture_mode"], "production")
@@ -869,27 +871,27 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         optimal_primary_count = sum(
             1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
         )
-        self.assertEqual(len(open_all_ids), 60)
-        self.assertEqual(len(open_primary_ids), 59)
-        self.assertEqual(active_primary_count, 52)
+        self.assertEqual(len(open_all_ids), 110)
+        self.assertEqual(len(open_primary_ids), 109)
+        self.assertEqual(active_primary_count, 102)
         self.assertEqual(optimal_primary_count, 7)
         self.assertEqual(prod["counts"], {
-            "open_races": 53,
+            "open_races": 103,
             "primary_families_total": 144,
-            "primary_open_families": 52,
-            "primary_draft_families": 85,
+            "primary_open_families": 102,
+            "primary_draft_families": 35,
             "classical_proposals_total": 42,
             "classical_open_families": 1,
             "classical_draft_proposals": 41,
-            "open_competitive_cases": 158,
-            "assignable_cases": 157,
-            "formally_optimal_cases": 22,
-            "solved_challenges": 7,
+            "open_competitive_cases": 307,
+            "assignable_cases": 306,
+            "formally_optimal_cases": 23,
+            "solved_challenges": 8,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
             "aliases": len(prod["family_aliases"]["aliases"]),
             "timing_only_races": 0,
-            "draft_families": 85,
+            "draft_families": 35,
             "ml_families": 100,
             "general_families": 44,
             "collections": 20,
@@ -899,17 +901,20 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
         self.assertEqual(sorted(r["id"] for r in prod["open_races"]), open_all_ids)
         optimal_primary_ids = {s["race_id"] for s in prod["solved_archive"]}
-        self.assertEqual(optimal_primary_ids, {"H05", "I05", "I06", "K04", "N06", "S02", "S03"})
+        self.assertEqual(optimal_primary_ids, {"H05", "H07", "I05", "I06", "K04", "N06", "S02", "S03"})
+        active_open_primary_ids = {
+            r["id"] for r in prod["open_races"] if r.get("lifecycle_state") == "open" and r["id"] in open_primary_ids
+        }
         for fam in prod["families"]:
-            if fam["id"] in optimal_primary_ids:
-                self.assertEqual(fam["publication"], "closed")
-                self.assertEqual(fam["status"], "retired")
-                self.assertFalse(fam["record_enabled"])
-                self.assertFalse(fam["dispatch_enabled"])
-            elif fam["id"] in open_primary_ids:
+            if fam["id"] in active_open_primary_ids:
                 self.assertEqual(fam["publication"], "open")
                 self.assertEqual(fam["status"], "open")
                 self.assertTrue(fam["record_enabled"])
+                self.assertFalse(fam["dispatch_enabled"])
+            elif fam["id"] in optimal_primary_ids:
+                self.assertEqual(fam["publication"], "closed")
+                self.assertEqual(fam["status"], "retired")
+                self.assertFalse(fam["record_enabled"])
                 self.assertFalse(fam["dispatch_enabled"])
             else:
                 self.assertEqual(fam["publication"], "draft")
@@ -927,7 +932,8 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertTrue(any("future release" in b for b in fam_by_id["E08"]["blockers"]))
 
         dev = build_dev_fixtures_snapshot()
-        self.assertEqual(set(dev.keys()), EXACT_TOP_KEYS)
+        self.assertTrue(EXACT_TOP_KEYS.issubset(dev.keys()))
+        self.assertEqual(set(dev.keys()) - EXACT_TOP_KEYS - OPTIONAL_TOP_KEYS, set())
         self.assertEqual(dev["fixture_mode"], "development_only")
         handoff_statuses = {h["id"]: h["status"] for h in dev["handoffs"]}
         self.assertEqual(handoff_statuses["fix-ho-stale"], "stale")
@@ -976,7 +982,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 157)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 306)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])
@@ -1005,8 +1011,8 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["family_count"], 144)
         self.assertEqual(cov["total_case_count"], 433)
         self.assertEqual(sum(cov["by_level"].values()), 144)
-        self.assertEqual(cov["by_level"]["4"], 21)
-        self.assertEqual(cov["by_level"]["3"], 39)
+        self.assertEqual(cov["by_level"]["4"], 20)
+        self.assertEqual(cov["by_level"]["3"], 90)
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
         self.assertEqual(m03["maturity_label"], "FORMALISED")
@@ -1025,7 +1031,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/open-algorithm-agents")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
-        self.assertEqual(ams["activated_count"], 60)
+        self.assertEqual(ams["activated_count"], 110)
         self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
         self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
         self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)

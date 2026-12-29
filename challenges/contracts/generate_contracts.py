@@ -347,14 +347,15 @@ CURATED_IO: dict[str, dict[str, Any]] = {
 # Exact-arithmetic / structural keywords for honest default numerical_contract inference
 _EXACT_INT_OR_STRUCT_PREFIXES = ("O01", "O02", "O03", "O04", "O05", "O06", "L02", "L03", "L04", "L05", "L06", "G01", "G02", "G04", "G05", "G07", "G08", "S01", "H07")
 
-# Wave A/B + Milestone 2 clean-room CPU+Lean primary catalogue races.
+# Wave A/B + Milestone 2 + Milestone 3 clean-room CPU+Lean primary catalogue races.
 _WAVE_AB_PRIMARY_CHECKER_MAP: dict[str, tuple[str, str]] = {
     **{
         fid: ("implemented", "RaceToZero.Families.PermutationCache")
         for fid in (
-            "T05", "L01", "L02", "L04",
+            "L01", "L02", "L04",
             "G01", "G03", "G04", "G06", "G07",
-            "H01", "H02", "H03", "H04", "H06",
+            "H03", "H04", "H06",
+            "T04", "V01",
         )
     },
     **{
@@ -363,35 +364,36 @@ _WAVE_AB_PRIMARY_CHECKER_MAP: dict[str, tuple[str, str]] = {
             "S01", "S02", "S03", "I01", "I02", "I05", "I06",
             "N02", "N06", "H05", "H07", "H08", "K04", "K08",
             "C03", "C06", "N05", "V03", "V04", "R04", "E04", "K02",
+            "R03", "R07", "R08", "T07", "V05", "Q01", "Q06",
+            "K03", "K05", "K06", "K07",
         )
     },
     **{
         fid: ("implemented", "RaceToZero.Families.ComparatorNetwork")
-        for fid in ("O01", "O03", "I04", "K01", "S05", "S06")
-    },
-    **{
-        fid: ("implemented", "RaceToZero.Families.GraphDP")
-        for fid in ("G05", "G08")
+        for fid in ("O01", "O03", "S05", "S06")
     },
     **{
         fid: ("tile_plan_only", "RaceToZero.Families.ExactTilingSchedule")
-        for fid in ("A03", "A04", "A06", "P05", "S04", "V07", "V08", "K03", "K05", "K06", "K07")
-    },
-    **{
-        fid: ("implemented", "RaceToZero.Families.BitwiseCodec")
-        for fid in ("O05", "O06")
+        for fid in ("A03", "A04", "A06", "P05", "S04", "V07", "V08")
     },
     **{
         fid: ("implemented", "RaceToZero.Families.BitwiseCircuit")
-        for fid in ("O04", "Q05", "L03", "B03", "Q03", "C05")
+        for fid in ("O04", "Q05", "L03", "B03", "Q03", "C05", "O05", "O06", "Q02", "I04", "K01")
     },
     **{
         fid: ("implemented", "RaceToZero.Families.TropicalCircuit")
-        for fid in ("D03", "G02", "T01", "T02", "B07", "R05", "D06")
+        for fid in ("D03", "G02", "T01", "T02", "B07", "R05", "D06", "G05", "G08", "T03", "T06", "B08")
     },
     **{
         fid: ("tile_plan_only", "RaceToZero.Families.MemorySchedule")
-        for fid in ("F01", "F02", "F03", "F04", "F05", "F06", "A05", "I03", "N01", "N04", "P08")
+        for fid in (
+            "F01", "F02", "F03", "F04", "F05", "F06", "A05", "I03", "N01", "N04", "P08",
+            "C02", "C04", "C07", "E01", "E03", "E05", "E06", "R01", "T05", "T08", "H01", "H02",
+        )
+    },
+    **{
+        fid: ("tile_plan_only", "RaceToZero.Families.CommunicationSchedule")
+        for fid in ("P01", "P02", "P03", "P04", "P06", "P07")
     },
 }
 

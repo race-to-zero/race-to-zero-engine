@@ -1,0 +1,128 @@
+{
+  "schema_version": "rtz-replenishment-report-v1",
+  "auto_activated": false,
+  "staging_dir": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors",
+  "trigger_count": 8,
+  "staged_count": 7,
+  "skipped_duplicate_count": 0,
+  "skipped_unsupported_count": 1,
+  "tier_balance_before": {
+    "tier_0": 0,
+    "tier_1": 89,
+    "tier_2": 97,
+    "tier_3": 114,
+    "tier_4": 30,
+    "tier_5": 0
+  },
+  "tier_balance_projected": {
+    "tier_0": 0,
+    "tier_1": 89,
+    "tier_2": 103,
+    "tier_3": 120,
+    "tier_4": 39,
+    "tier_5": 0
+  },
+  "staged": [
+    {
+      "race_id": "H05",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "383650c5859dc309b2c6b7d8a8f7db8c3a741feaa47b214a20759df91a1cd0b3",
+      "fingerprint": "59cb25a5d2000519e788f833ee080536eeb05717e5a77cb6453eab27d95b3e58",
+      "difficulty_tier": 4,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/H05/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "I05",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "95fcf475a4c5d46a0f1a8dfd3690c55845b19164538f8f395fda2a0dd1fb33b4",
+      "fingerprint": "408f9c8267d79d6b742756df52a54da5e3bf697d2cabf8f5348c23a6e8126cb0",
+      "difficulty_tier": 4,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/I05/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "I06",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "ed0bcc5722a69a0475bc167071dc05a39ce41cedc86c007621e30077a1600294",
+      "fingerprint": "0d742f179059d5b98866d4b59f03b49f85368827e7525fe92331fd6e86d7409a",
+      "difficulty_tier": 3,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/I06/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "K04",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "de68f23f3888f753781f0da7564cbec62f09d54b3e0d97622a2cb045470363da",
+      "fingerprint": "f0a8449cd51d5312a0d5c320cf2722939bc18abf31c01e9e55b53710f6e5366e",
+      "difficulty_tier": 2,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/K04/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "N06",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "4d2801355a7365211c1f7c0a70bc4e0137dc8a3eda2de371d86662f78daa551e",
+      "fingerprint": "76be4f6c4456bae75e8fc96328d4db4dd73a65d4436ddbc05f18004ecaa35dda",
+      "difficulty_tier": 2,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/N06/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "S02",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "LinearTransformGenerator",
+      "generator_digest": "6d1f0bc4fc4ccd4f9adeb84177b0b71cb22f2474f50b980dcdd38a64ab647aa2",
+      "fingerprint": "4384c18f0232f8e403af1ea3daa650fbe3f7972b8233401494dd4aeaee6c71e0",
+      "difficulty_tier": 4,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/S02/v2",
+      "auto_activated": false
+    },
+    {
+      "race_id": "S03",
+      "spec_version": 2,
+      "trigger_reason": "formally_closed",
+      "checker_family": "ArithmeticCircuit",
+      "generator_id": "BilinearArithGenerator",
+      "generator_digest": "43bcd5cfd5fb02b00ac4b189a35103c2e0a2684bbc5fb58f0fa2f8d80bbff2ed",
+      "fingerprint": "542d591b371e2ae717da499c12d3c5813f32ebc29e339ba55dadccf69f448b9d",
+      "difficulty_tier": 3,
+      "case_count": 3,
+      "staged_path": "/data/RaceToZero/repos/race-to-zero-engine/challenges/staged_successors/S03/v2",
+      "auto_activated": false
+    }
+  ],
+  "skipped_duplicates": [],
+  "skipped_unsupported": [
+    {
+      "race_id": "O02",
+      "spec_version": 2,
+      "trigger_reason": "verifier_limited",
+      "checker_family": "ComparatorNetwork",
+      "reason": "no_generator_registered_for_ComparatorNetwork"
+    }
+  ]
+}

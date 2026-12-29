@@ -110,6 +110,9 @@ All **11** `bean_typecheck.SUPPORTED_DTYPES`, **32** `SUPPORTED_BIN_OPS`, and **
 | Safe Bean v2 `alg` `perm`, `schedule`, `network`, `dag` (`add`/`sub`/`mul`/`min`/`max`/`xor`/`select`/`neg`) | `allowed` | Clean declarative combinatorial profile bridging `bean-lang==0.5.3` gaps |
 | Safe Bean v2 `alg` `cert` (`leaf<=8`, `merge`, `partition_merge`, `extract_max`) | `allowed` (`missing_formal_verification` for other strategies) | Valid uncertified O02 networks return `unsupported_proof_strategy`, never `mathematically_incorrect` |
 | Safe Bean v2 `#@kind bound` (`exhaustive_finite`, `inequality`, `combinatorial`, `sat_unsat`, `compositional`, `lean_theorem`) | `missing_formal_verification` | Parser ready; production fails closed with `lower_bound_verifier_disabled` until reviewed verifier exists |
+| Safe Bean v2 `alg` **`commsched`** (`CommunicationSchedule`, BSP collective rounds: `send u -> v chunk c`, `reduce u -> v chunk c`, `ranks`/`chunks`/`port_limit`/`alpha`) | `allowed` *(Milestone 3 Wave A)* | Locked `#609`/`#610` interface for `P01`–`P04`, `P06`, `P07` (`scheduling_abstraction`; `P01`/`P06` BWD-inclusive). Exact BSP cost `alpha * num_rounds + sum edge_cost(src, dst)` verified via `RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound`. Models collective schedules only — not NCCL hardware timings or bitwise FP rounding. |
+| Safe Bean v2 **`memsched`**, **`bitdag`**, **`tropdag`** | `allowed` | Pure-core Lean `4.14.0` Milestone 2/3 verifiers (`MemorySchedule`, `BitwiseCircuit`, `TropicalCircuit`) enabling deeper pebbling, Boolean/multiplicative synthesis, and tropical matrix races without GPU requirements. |
+| Explicit-constructor Lean elaboration + 16-op chunked `arith` witness checking | `resource_bound` *(resolved for `E04-3`)* | `PR #271` (`E04-3`, 16 inputs, 100 ops, cost 24) moved from `std::bad_alloc` under `8 GiB` `RLIMIT_AS` to **`6.74s` / `346 MB` RSS** (`#610`). Empirical safe `arith` authoring envelope: `n_in <= 16..20`, baseline `ops <= 120`, degree `<= 2`. |
 | Single-file `.sbean` (no cross-submission imports) | `unnecessary_restriction` (future) / `essential_security` (unhashed paths) | Future: content-addressed verified sub-DAG/lemma registry (`sha256:...`) |
 | `json` disguised as `.sbean` / `plan.json` public submission | `essential_security` + contract policy | Sole public submission format is typed declarative `candidate.sbean` |
 
@@ -157,3 +160,10 @@ Reproduce directly via:
 | **P2** | Adopt `S` / `M` / `L` Complexity Classes + positive `ScheduleIR` schema + declarative pack transforms | `race-to-zero-engine` | Active cgroup RSS/PID worker enforcement |
 | **P2** | Allow `-std=c++20` / `CXXFLAGS` in `CuBeans` `cubeans/runtime/native.py` + optional CPU-only extra | Upstream `CuBeans` | Preserves PyTorch `2.16+` C++ dispatcher |
 | **P3** | Formalized BF16/FP8/LSE error-bound theorems + deterministic PRNG primitive + content-addressed sub-DAG lemma cache | Upstream `Bean` + `race-to-zero-engine` | Separate versioned approximate races; zero silent weakening |
+
+### Remaining expressiveness gaps after Milestone 3 (`commsched` added)
+
+- **Floating-point & transcendental proofs:** BF16/FP16/FP8/FP4 rounding, softmax/exp/LSE stability, and full numeric backward (`dQ/dK/dV`, `dX/dW`) equivalence beyond discrete `tile_plan_only` and `commsched` abstractions.
+- **Hardware-level execution & collective lowering:** `commsched` models abstract BSP round latency + edge transfers (not NCCL topology quirks, PCIe/NVLink contention, or async overlap).
+- **Parameterized Level B / C proofs:** submitting a single `.sbean` artifact proves one concrete case (`Level A`); general family constructions (`Level B`) and cross-family theorems/lower bounds (`Level C`) need dedicated proof-checker extensions and `#@kind bound` verifiers.
+- **Upstream `bean-lang` / `Lean` alignment & `gm` licence hold:** `lean/` Lake workspace omitted from `bean-lang` PyPI wheel; Lean `4.14.0` vs `v4.36.0` gap; `8` `gm`-citing families (`L05`, `L06`, `M01`–`M06`) stay held pending qualified human legal review.

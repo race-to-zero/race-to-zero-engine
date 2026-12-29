@@ -44,23 +44,23 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(self.on_disk, self.report)
         self.assertEqual(self.report["schema_version"], "rtz-headroom-report-v1")
         self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
-        self.assertEqual(self.report["total_races"], 60)
-        self.assertEqual(self.report["total_cases"], 180)
-        self.assertEqual(self.report["active_open_races"], 53)
+        self.assertEqual(self.report["total_races"], 110)
+        self.assertEqual(self.report["total_cases"], 330)
+        self.assertEqual(self.report["active_open_races"], 103)
         self.assertEqual(self.report["solved_optimal_races"], 7)
-        self.assertEqual(self.report["formally_optimal_cases"], 22)
-        self.assertEqual(self.report["assignable_cases"], 157)
+        self.assertEqual(self.report["formally_optimal_cases"], 23)
+        self.assertEqual(self.report["assignable_cases"], 306)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
         self.assertEqual(set(counts.keys()), VALID_HEADROOM_STATUSES)
-        self.assertEqual(counts["PROVEN_OPTIMAL"], 22)
+        self.assertEqual(counts["PROVEN_OPTIMAL"], 23)
         self.assertEqual(counts["VERIFIER_LIMITED"], 1)
         self.assertEqual(counts["POTENTIALLY_VERIFIER_LIMITED"], 1)
-        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 156)
-        self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 120)
-        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 156)
-        self.assertEqual(sum(counts.values()), 180)
+        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 305)
+        self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 240)
+        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 305)
+        self.assertEqual(sum(counts.values()), 330)
 
         # Verify all 7 solved families are optimal, 0% gap, and bot_eligible=False
         by_rid = self.report["by_race_id"]
@@ -128,8 +128,8 @@ class TestChallengeLinter(unittest.TestCase):
             summary["ok"],
             f"Linter failures: {[r for r in summary['results'] if not r['ok']]}",
         )
-        self.assertEqual(summary["audited_races"], 60)
-        self.assertEqual(summary["passed_races"], 60)
+        self.assertEqual(summary["audited_races"], 110)
+        self.assertEqual(summary["passed_races"], 110)
         for res in summary["results"]:
             self.assertEqual(res["total_checks"], 14)
             self.assertEqual(res["passed_checks"], 14, res["race_id"])

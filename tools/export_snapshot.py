@@ -77,7 +77,7 @@ ALLOWED_PUBLIC_ARTIFACT_EXTS: frozenset[str] = frozenset({".sbean", ".json", ".m
 SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/open-algorithm-agents"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
-MAX_PUBLIC_SNAPSHOT_BYTES = 2 * 1024 * 1024
+MAX_PUBLIC_SNAPSHOT_BYTES = 4 * 1024 * 1024
 MAX_EXPANSION_CATALOGUE_BYTES = 300 * 1024
 DEFAULT_PROD_LEDGER = REPO_ROOT / "events" / "ledger.jsonl"
 DEFAULT_DEV_LEDGER = REPO_ROOT / "events" / "dev_fixtures.jsonl"
@@ -147,6 +147,14 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "submissions_repo_url",
         "activation_matrix_summary",
         "capabilities",
+    }
+)
+OPTIONAL_TOP_KEYS: frozenset[str] = frozenset(
+    {
+        "authorship_summary",
+        "saturation_summary",
+        "inventory_health",
+        "equivalence_groups",
     }
 )
 
@@ -1976,9 +1984,10 @@ def _build_activation_matrix_summary(
 
 
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
-    if set(snapshot.keys()) != EXACT_TOP_KEYS:
-        extra = sorted(set(snapshot.keys()) - EXACT_TOP_KEYS)
-        missing = sorted(EXACT_TOP_KEYS - set(snapshot.keys()))
+    keys = set(snapshot.keys())
+    extra = sorted(keys - EXACT_TOP_KEYS - OPTIONAL_TOP_KEYS)
+    missing = sorted(EXACT_TOP_KEYS - keys)
+    if extra or missing:
         raise RuntimeError(f"Snapshot key mismatch: extra={extra}, missing={missing}")
     if snapshot["schema_version"] != SCHEMA_VERSION:
         raise RuntimeError(f"Invalid schema_version: {snapshot['schema_version']!r}")
@@ -2254,6 +2263,242 @@ def _build_solved_archive_record(
     }
 
 
+def _collect_archived_prior_version_solved_records(
+    open_races: list[dict[str, Any]],
+    *,
+    existing_ids: set[str],
+    challenges_root: Path = REPO_ROOT / "challenges",
+) -> list[dict[str, Any]]:
+    """Scan challenges/<RID>/v{k}/cases.json (k < active_spec_version) for archived optimal versions.
+
+    Preserves formally optimal prior versions (e.g., H07 v1) inside snapshot.solved_archive
+    while open_races carries the active successor version (e.g., H07 v2).
+    """
+    archived: list[dict[str, Any]] = []
+    for race_obj in open_races:
+        rid = str(race_obj.get("id") or "")
+        active_ver = int(race_obj.get("spec_version") or 1)
+        if not rid or active_ver <= 1:
+            continue
+        for k in range(1, active_ver):
+            arch_id = f"{rid}-v{k}-optimal"
+            if arch_id in existing_ids:
+                continue
+            vdir = challenges_root / rid / f"v{k}"
+            cases_path = vdir / "cases.json"
+            if not cases_path.is_file():
+                continue
+            try:
+                cases_doc = json.loads(cases_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            cases_list = cases_doc.get("cases") if isinstance(cases_doc, dict) else None
+            if not isinstance(cases_list, list) or not cases_list:
+                continue
+            all_optimal = True
+            case_baselines: dict[str, int] = {}
+            case_incumbents: dict[str, dict[str, Any]] = {}
+            hr_cases: dict[str, dict[str, Any]] = {}
+            axioms_union: set[str] = set()
+            base_total = 0
+            for c in cases_list:
+                if not isinstance(c, dict):
+                    all_optimal = False
+                    break
+                cid = str(c.get("case_id") or "")
+                b_cost = c.get("baseline_cost")
+                r_cost = c.get("reference_cost")
+                lb_val = c.get("lower_bound")
+                thm = c.get("lower_bound_theorem")
+                if (
+                    not cid
+                    or c.get("headroom_status") != "PROVEN_OPTIMAL"
+                    or c.get("lifecycle_state") != "optimal"
+                    or isinstance(b_cost, bool) or not isinstance(b_cost, int)
+                    or isinstance(r_cost, bool) or not isinstance(r_cost, int)
+                    or isinstance(lb_val, bool) or not isinstance(lb_val, int)
+                    or r_cost != lb_val
+                    or not thm
+                ):
+                    all_optimal = False
+                    break
+                case_baselines[cid] = b_cost
+                base_total += b_cost
+                c_axioms = [str(a) for a in (c.get("lower_bound_axioms") or ["Classical.choice", "Quot.sound", "propext"])]
+                axioms_union.update(c_axioms)
+                case_incumbents[cid] = {
+                    "baseline_cost": b_cost,
+                    "cost": r_cost,
+                    "lower_bound_theorem": str(thm),
+                }
+                hr_cases[cid] = {
+                    "lower_bound": lb_val,
+                    "lower_bound_theorem": str(thm),
+                    "lower_bound_axioms": c_axioms,
+                }
+            if not all_optimal:
+                continue
+
+            ref_sbean = vdir / "reference.sbean"
+            base_sbean = vdir / "baseline.sbean"
+            ex_dir = vdir / "examples"
+            ex_entries = (
+                [
+                    {"name": p.name, "path": f"/challenges/{rid}/v{k}/examples/{p.name}"}
+                    for p in sorted(ex_dir.glob("reference_*.sbean"))
+                ]
+                if ex_dir.is_dir()
+                else []
+            )
+            prior_pkg_info = {
+                "reference_sbean_path": f"/challenges/{rid}/v{k}/reference.sbean" if ref_sbean.is_file() else None,
+                "reference_sbean_sha256": hashlib.sha256(ref_sbean.read_bytes()).hexdigest() if ref_sbean.is_file() else None,
+                "baseline_sbean_path": f"/challenges/{rid}/v{k}/baseline.sbean" if base_sbean.is_file() else None,
+                "baseline_sbean_sha256": hashlib.sha256(base_sbean.read_bytes()).hexdigest() if base_sbean.is_file() else None,
+                "cases_json_path": f"/challenges/{rid}/v{k}/cases.json",
+                "example_sbeans": ex_entries,
+            }
+            prior_race_obj = {
+                "id": rid,
+                "spec_version": k,
+                "title": str(cases_doc.get("title") or race_obj["title"]),
+                "work_unit": cases_doc.get("work_unit") or race_obj.get("work_unit"),
+                "baseline_cost": base_total,
+                "case_baselines": case_baselines,
+                "case_incumbents": case_incumbents,
+                "contract_classification": cases_doc.get("contract_classification") or race_obj.get("contract_classification"),
+                "executable_scope_note": cases_doc.get("executable_scope_note") or race_obj.get("executable_scope_note"),
+                "alg_block": cases_doc.get("alg_block") or race_obj.get("alg_block"),
+            }
+            prior_hr_race = {
+                "cases": hr_cases,
+                "lower_bound_axioms": sorted(axioms_union),
+                "lower_bound_replay_command": str(cases_doc.get("lower_bound_replay_command") or DEFAULT_LOWER_BOUND_REPLAY_CMD),
+            }
+            archived.append(
+                _build_solved_archive_record(
+                    prior_race_obj,
+                    prior_hr_race,
+                    prior_pkg_info,
+                    closed_at=str(cases_doc.get("closed_at") or "2026-12-29T16:15:00Z"),
+                )
+            )
+            existing_ids.add(arch_id)
+    return archived
+
+
+def _build_authorship_summary(
+    entries: list[dict[str, Any]],
+    contributors: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Compute honest disjoint authorship counts and point totals from live records."""
+    agent_entries = 0
+    ai_assisted_entries = 0
+    human_entries = 0
+    for ent in entries:
+        mode = str(ent.get("authorship_mode") or "").strip().lower()
+        if not mode:
+            mode = "agent" if ent.get("agent_id") else "human"
+        if mode == "agent":
+            agent_entries += 1
+        elif mode == "ai_assisted":
+            ai_assisted_entries += 1
+        else:
+            human_entries += 1
+    return {
+        "total_entries": agent_entries + ai_assisted_entries + human_entries,
+        "autonomous_agent_entries": agent_entries,
+        "ai_assisted_entries": ai_assisted_entries,
+        "human_entries": human_entries,
+        "agent_points": sum(int(c.get("agent_points", 0)) for c in contributors),
+        "ai_assisted_points": sum(int(c.get("ai_assisted_points", 0)) for c in contributors),
+        "direct_human_points": sum(int(c.get("direct_human_points", 0)) for c in contributors),
+    }
+
+
+def _build_discovery_telemetry(
+    *,
+    entries: list[dict[str, Any]],
+    saturation_registry_path: Path | None = None,
+    equivalence_registry_path: Path | None = None,
+) -> dict[str, Any]:
+    """Load optional compact saturation/inventory/equivalence summaries (omitted if absent)."""
+    out: dict[str, Any] = {}
+    sat_path = saturation_registry_path or (REPO_ROOT / "challenges" / "saturation_registry.json")
+    if sat_path.is_file():
+        try:
+            sat_doc = json.loads(sat_path.read_text(encoding="utf-8"))
+            if isinstance(sat_doc, dict):
+                ih = sat_doc.get("inventory_health") if isinstance(sat_doc.get("inventory_health"), dict) else {}
+                cbf = sat_doc.get("counts_by_flag") if isinstance(sat_doc.get("counts_by_flag"), dict) else {}
+                attempted_cases = {
+                    (str(e.get("race_id") or ""), str(e.get("case_id") or ""))
+                    for e in entries
+                    if e.get("race_id")
+                }
+                unattempted = 0
+                raw_cases = sat_doc.get("cases")
+                case_iter = raw_cases.values() if isinstance(raw_cases, dict) else (raw_cases or [])
+                for c_row in case_iter:
+                    if not isinstance(c_row, dict):
+                        continue
+                    flags = set(c_row.get("status_flags") or [])
+                    if "OPEN" in flags and "PROVEN_OPTIMAL" not in flags and "VERIFIER_LIMITED" not in flags:
+                        if (str(c_row.get("race_id") or ""), str(c_row.get("case_id") or "")) not in attempted_cases:
+                            unattempted += 1
+                out["saturation_summary"] = {
+                    "open_search_ready": int(ih.get("search_ready_cases", 0)),
+                    "search_plateau": int(cbf.get("SEARCH_PLATEAU", 0)),
+                    "lower_bound_pending": int(cbf.get("LOWER_BOUND_PENDING", 0)),
+                    "verifier_limited": int(ih.get("verifier_limited_cases", 0)),
+                    "formally_optimal": int(ih.get("formally_optimal_cases", 0)),
+                    "unattempted": unattempted,
+                }
+                staged_dir = REPO_ROOT / "challenges" / "staged_successors"
+                staged_count = (
+                    sum(1 for p in staged_dir.iterdir() if p.is_dir())
+                    if staged_dir.is_dir()
+                    else 0
+                )
+                raw_tiers = ih.get("tier_distribution") if isinstance(ih.get("tier_distribution"), dict) else {}
+                out["inventory_health"] = {
+                    "tier_counts": {str(k): int(v) for k, v in raw_tiers.items() if isinstance(v, int)},
+                    "active_open": int(ih.get("search_ready_cases", 0)),
+                    "staged_successors": staged_count,
+                    "status": str(ih.get("recommended_next_action") or "healthy")[:240],
+                }
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    eq_path = equivalence_registry_path or (REPO_ROOT / "challenges" / "equivalence_registry.json")
+    if eq_path.is_file():
+        try:
+            eq_doc = json.loads(eq_path.read_text(encoding="utf-8"))
+            if isinstance(eq_doc, dict):
+                groups: list[dict[str, Any]] = []
+                for g in eq_doc.get("equivalence_groups") or []:
+                    if not isinstance(g, dict) or not g.get("group_id") or not g.get("member_case_ids"):
+                        continue
+                    rids = [str(r) for r in (g.get("member_race_ids") or []) if r]
+                    cdiffs = sorted((g.get("constraint_differences") or {}).keys())
+                    note_txt = str(g.get("note") or "")[:240] or None
+                    groups.append(
+                        {
+                            "group_id": str(g["group_id"])[:64],
+                            "canonical_race_id": rids[0] if rids else None,
+                            "members": [str(m) for m in g["member_case_ids"] if m],
+                            "shared_structure": (str(g.get("checker_family") or g.get("alg_block") or "")[:120] or None),
+                            "constraint_difference": (", ".join(str(k) for k in cdiffs)[:240] or None),
+                            "note": note_txt,
+                        }
+                    )
+                if groups:
+                    out["equivalence_groups"] = groups
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            pass
+    return out
+
+
 def build_production_snapshot(
     *,
     registry: dict[str, Any] | None = None,
@@ -2467,7 +2712,14 @@ def build_production_snapshot(
                     closed_at=str(hr_race.get("closed_at") or "2026-12-29T12:27:46Z"),
                 )
             )
-    solved_archive.sort(key=lambda item: str(item["race_id"]))
+    existing_arch_ids = {str(item["id"]) for item in solved_archive}
+    solved_archive.extend(
+        _collect_archived_prior_version_solved_records(
+            open_races,
+            existing_ids=existing_arch_ids,
+        )
+    )
+    solved_archive.sort(key=lambda item: (str(item["race_id"]), int(item["spec_version"])))
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 
     assert_runtime_matches_capabilities()
@@ -2582,6 +2834,11 @@ def build_production_snapshot(
         "target_governance_mode": str(capabilities_doc["target_governance_mode"]),
         "submissions_repo_url": SUBMISSIONS_REPO_URL,
         "activation_matrix_summary": activation_matrix_summary,
+        "authorship_summary": _build_authorship_summary(
+            list(prod_replay.entries) if events else [],
+            list(prod_replay.contributors) if events else [],
+        ),
+        **_build_discovery_telemetry(entries=list(prod_replay.entries) if events else []),
         "capabilities": capabilities_doc,
     }
     _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
@@ -2813,6 +3070,8 @@ def build_dev_fixtures_snapshot(
         "target_governance_mode": str(capabilities_doc["target_governance_mode"]),
         "submissions_repo_url": SUBMISSIONS_REPO_URL,
         "activation_matrix_summary": activation_matrix_summary,
+        "authorship_summary": _build_authorship_summary(annotated_entries, replay.contributors),
+        **_build_discovery_telemetry(entries=annotated_entries),
         "capabilities": capabilities_doc,
     }
     _attach_task_index(snapshot)
@@ -2839,7 +3098,7 @@ def write_snapshot_bundle(
     out_dir: Path,
     *,
     extra_files: dict[str, bytes] | None = None,
-    max_bytes: int = MAX_SNAPSHOT_BYTES,
+    max_bytes: int = MAX_PUBLIC_SNAPSHOT_BYTES,
     clean_challenges_dir: bool = False,
 ) -> str:
     """Write deterministic compact snapshot.json and manifest.sha256, returning hex SHA-256.

@@ -4,10 +4,10 @@
 #@spec_version 1
 #@case H06-1
 #@parent baseline
-alg h06_1_invalid {
-  perm row_order[16] = [0, 8, 4, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 11, 7, 15];
-  schedule access_sched(rows: 16) {
+alg main {
+  perm row_order[32] = [0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
+  schedule visit_rows(rows: 32) {
     visit row_order;
-    restore row_order;
+    restore identity;
   }
 }

@@ -1059,6 +1059,32 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "B08",
+      "spec_version": 1,
+      "package_path": "challenges/B08/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "C02",
+      "spec_version": 1,
+      "package_path": "challenges/C02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "C03",
       "spec_version": 1,
       "package_path": "challenges/C03/v1/",
@@ -1070,6 +1096,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "C04",
+      "spec_version": 1,
+      "package_path": "challenges/C04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "C05",
@@ -1096,6 +1135,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "C07",
+      "spec_version": 1,
+      "package_path": "challenges/C07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "CL13",
@@ -1137,6 +1189,32 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "E01",
+      "spec_version": 1,
+      "package_path": "challenges/E01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "E03",
+      "spec_version": 1,
+      "package_path": "challenges/E03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "E04",
       "spec_version": 1,
       "package_path": "challenges/E04/v1/",
@@ -1148,6 +1226,32 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "E05",
+      "spec_version": 1,
+      "package_path": "challenges/E05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "E06",
+      "spec_version": 1,
+      "package_path": "challenges/E06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "F01",
@@ -1228,6 +1332,19 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "G01",
+      "spec_version": 1,
+      "package_path": "challenges/G01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "G02",
       "spec_version": 1,
       "package_path": "challenges/G02/v1/",
@@ -1239,6 +1356,110 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "G04",
+      "spec_version": 1,
+      "package_path": "challenges/G04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "G05",
+      "spec_version": 1,
+      "package_path": "challenges/G05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "G06",
+      "spec_version": 1,
+      "package_path": "challenges/G06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "G07",
+      "spec_version": 1,
+      "package_path": "challenges/G07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "G08",
+      "spec_version": 1,
+      "package_path": "challenges/G08/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "H01",
+      "spec_version": 1,
+      "package_path": "challenges/H01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "H02",
+      "spec_version": 1,
+      "package_path": "challenges/H02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "H03",
+      "spec_version": 1,
+      "package_path": "challenges/H03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "H05",
@@ -1254,9 +1475,22 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
-      "race_id": "H07",
+      "race_id": "H06",
       "spec_version": 1,
-      "package_path": "challenges/H07/v1/",
+      "package_path": "challenges/H06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "H07",
+      "spec_version": 2,
+      "package_path": "challenges/H07/v2/",
       "licence": "Apache-2.0",
       "production_clearance": "cleared_clean_room_apache2",
       "code_imported": false,
@@ -1264,7 +1498,7 @@
       "gm_reciprocity_hold": false,
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T09:30:00Z",
-      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+      "notes": "Clean-room Apache-2.0 v2 specification (supersedes formally optimal archived H07 v1) verified in RaceToZero.Families.ArithmeticCircuit (checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "H08",
@@ -1319,6 +1553,19 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "I04",
+      "spec_version": 1,
+      "package_path": "challenges/I04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "I05",
       "spec_version": 1,
       "package_path": "challenges/I05/v1/",
@@ -1345,6 +1592,19 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "K01",
+      "spec_version": 1,
+      "package_path": "challenges/K01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "K02",
       "spec_version": 1,
       "package_path": "challenges/K02/v1/",
@@ -1356,6 +1616,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "K03",
+      "spec_version": 1,
+      "package_path": "challenges/K03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "K04",
@@ -1371,6 +1644,45 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "K05",
+      "spec_version": 1,
+      "package_path": "challenges/K05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "K06",
+      "spec_version": 1,
+      "package_path": "challenges/K06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "K07",
+      "spec_version": 1,
+      "package_path": "challenges/K07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "K08",
       "spec_version": 1,
       "package_path": "challenges/K08/v1/",
@@ -1384,6 +1696,32 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "L01",
+      "spec_version": 1,
+      "package_path": "challenges/L01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "L02",
+      "spec_version": 1,
+      "package_path": "challenges/L02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "L03",
       "spec_version": 1,
       "package_path": "challenges/L03/v1/",
@@ -1395,6 +1733,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "L04",
+      "spec_version": 1,
+      "package_path": "challenges/L04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "N01",
@@ -1527,6 +1878,84 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "O05",
+      "spec_version": 1,
+      "package_path": "challenges/O05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "O06",
+      "spec_version": 1,
+      "package_path": "challenges/O06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "P01",
+      "spec_version": 1,
+      "package_path": "challenges/P01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "P02",
+      "spec_version": 1,
+      "package_path": "challenges/P02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "P03",
+      "spec_version": 1,
+      "package_path": "challenges/P03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "P04",
+      "spec_version": 1,
+      "package_path": "challenges/P04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "P05",
       "spec_version": 1,
       "package_path": "challenges/P05/v1/",
@@ -1540,6 +1969,32 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ExactTilingSchedule (RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "P06",
+      "spec_version": 1,
+      "package_path": "challenges/P06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "P07",
+      "spec_version": 1,
+      "package_path": "challenges/P07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "P08",
       "spec_version": 1,
       "package_path": "challenges/P08/v1/",
@@ -1551,6 +2006,32 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "Q01",
+      "spec_version": 1,
+      "package_path": "challenges/Q01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "Q02",
+      "spec_version": 1,
+      "package_path": "challenges/Q02/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "Q03",
@@ -1579,6 +2060,45 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "Q06",
+      "spec_version": 1,
+      "package_path": "challenges/Q06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "R01",
+      "spec_version": 1,
+      "package_path": "challenges/R01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "R03",
+      "spec_version": 1,
+      "package_path": "challenges/R03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "R04",
       "spec_version": 1,
       "package_path": "challenges/R04/v1/",
@@ -1603,6 +2123,32 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "R07",
+      "spec_version": 1,
+      "package_path": "challenges/R07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "R08",
+      "spec_version": 1,
+      "package_path": "challenges/R08/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "S01",
@@ -1709,6 +2255,97 @@
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "T03",
+      "spec_version": 1,
+      "package_path": "challenges/T03/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "T04",
+      "spec_version": 1,
+      "package_path": "challenges/T04/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "T05",
+      "spec_version": 1,
+      "package_path": "challenges/T05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "T06",
+      "spec_version": 1,
+      "package_path": "challenges/T06/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.TropicalCircuit (RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "T07",
+      "spec_version": 1,
+      "package_path": "challenges/T07/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "T08",
+      "spec_version": 1,
+      "package_path": "challenges/T08/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "V01",
+      "spec_version": 1,
+      "package_path": "challenges/V01/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.PermutationCache (RaceToZero.Families.PermutationCache.checkPermCache_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "V03",
       "spec_version": 1,
       "package_path": "challenges/V03/v1/",
@@ -1733,6 +2370,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-29T13:50:00Z",
       "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "V05",
+      "spec_version": 1,
+      "package_path": "challenges/V05/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-29T16:00:00Z",
+      "notes": "Clean-room Apache-2.0 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "V07",

@@ -746,6 +746,89 @@
         }
       }
     },
+    "authorship_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_entries",
+        "autonomous_agent_entries",
+        "ai_assisted_entries",
+        "human_entries"
+      ],
+      "properties": {
+        "total_entries": { "type": "integer", "minimum": 0 },
+        "autonomous_agent_entries": { "type": "integer", "minimum": 0 },
+        "ai_assisted_entries": { "type": "integer", "minimum": 0 },
+        "human_entries": { "type": "integer", "minimum": 0 },
+        "agent_points": { "type": "integer", "minimum": 0 },
+        "ai_assisted_points": { "type": "integer", "minimum": 0 },
+        "direct_human_points": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "saturation_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open_search_ready": { "type": "integer", "minimum": 0 },
+        "search_plateau": { "type": "integer", "minimum": 0 },
+        "lower_bound_pending": { "type": "integer", "minimum": 0 },
+        "verifier_limited": { "type": "integer", "minimum": 0 },
+        "formally_optimal": { "type": "integer", "minimum": 0 },
+        "unattempted": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "inventory_health": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "active_open": { "type": "integer", "minimum": 0 },
+        "staged_successors": { "type": "integer", "minimum": 0 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "equivalence_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group_id", "members"],
+        "properties": {
+          "group_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "canonical_race_id": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 32 },
+              { "type": "null" }
+            ]
+          },
+          "members": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          "shared_structure": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 120 },
+              { "type": "null" }
+            ]
+          },
+          "constraint_difference": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 240 },
+              { "type": "null" }
+            ]
+          },
+          "note": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 240 },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
     "capabilities": {
       "type": "object",
       "additionalProperties": false,
@@ -3064,6 +3147,14 @@
         },
         "awarded_at": {
           "$ref": "#/$defs/iso_utc"
+        },
+        "authorship_mode": {
+          "type": "string",
+          "enum": [
+            "human",
+            "ai_assisted",
+            "agent"
+          ]
         }
       }
     },
@@ -3130,6 +3221,14 @@
           }
         },
         "direct_human_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ai_assisted_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent_points": {
           "type": "integer",
           "minimum": 0
         },
