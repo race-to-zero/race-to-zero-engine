@@ -556,6 +556,31 @@ def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
     return node_ids
 
 
+def load_verified_receipt_refs(ledger_path: Path | None) -> frozenset[tuple[str, str]]:
+    """Load verified `(merge_commit_sha, canonical_sbean_sha256)` pairs from `events/ledger.jsonl`."""
+    if ledger_path is None or not ledger_path.is_file():
+        return frozenset()
+    refs: set[tuple[str, str]] = set()
+    try:
+        raw_lines = ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return frozenset()
+    for line in raw_lines:
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(ev, Mapping) or ev.get("proof_verified") is not True:
+            continue
+        m_sha = str(ev.get("merge_commit_sha") or "").strip().lower()
+        s_sha = str(ev.get("canonical_sbean_sha256") or "").strip().lower()
+        if re.fullmatch(r"[0-9a-f]{40}", m_sha) and re.fullmatch(r"[0-9a-f]{64}", s_sha):
+            refs.add((m_sha, s_sha))
+    return frozenset(refs)
+
+
 def is_canonical_research_issue(
     item: Mapping[str, Any],
     *,
@@ -616,7 +641,7 @@ def is_verified_publisher_announcement(
         m_sbean = _PUBLISHER_SBEAN_SHA_RE.search(body)
         if m_commit is None or m_sbean is None:
             return False
-        if verified_receipt_refs:
+        if verified_receipt_refs is not None:
             if (m_commit.group(1), m_sbean.group(1)) not in verified_receipt_refs:
                 return False
     return True
@@ -2409,6 +2434,7 @@ class AutoModGitHubRunner:
         overrides_path: Path | None = None,
         mode_override: str | None = None,
         canonical_issues_path: Path | None = None,
+        verified_ledger_path: Path | None = None,
         full_rescan: bool = False,
         reconcile_quarantine: bool = False,
     ) -> dict[str, Any]:
@@ -2464,6 +2490,11 @@ class AutoModGitHubRunner:
         )
         canonical_by_number, canonical_issue_node_ids, canonical_registry_sha256 = _load_canonical_issue_registry(
             eff_canonical_path, expected_repository_id=self.repository_id
+        )
+        verified_receipt_refs: frozenset[tuple[str, str]] | None = (
+            load_verified_receipt_refs(verified_ledger_path)
+            if verified_ledger_path is not None and verified_ledger_path.is_file()
+            else None
         )
         prev_policy_version = str(state.get("policy_version") or "")
         prev_registry_sha = str(state.get("canonical_registry_sha256") or "")
@@ -2556,7 +2587,11 @@ class AutoModGitHubRunner:
                 rev_prev_entry = (state.get("seen_revisions") or {}).get(nid)
                 if isinstance(rev_prev_entry, dict):
                     rev_prev_entry.pop("r06_spam", None)
-            trusted_pub = is_verified_publisher_announcement(it, eff_policy)
+            trusted_pub = is_verified_publisher_announcement(
+                it,
+                eff_policy,
+                verified_receipt_refs=verified_receipt_refs,
+            )
             canon_issue = is_canonical_research_issue(
                 it,
                 canonical_node_ids=canonical_issue_node_ids,
@@ -2717,6 +2752,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_run.add_argument("--clearance", type=Path, default=Path("automod/clearance_index.json"))
     p_run.add_argument("--log", type=Path, default=Path("automod/decision_log.jsonl"))
     p_run.add_argument("--overrides", type=Path, default=Path("automod/overrides.json"))
+    p_run.add_argument("--verified-ledger", type=Path, default=None)
     p_run.add_argument("--full-rescan", action="store_true")
     p_run.add_argument("--reconcile-quarantine", action="store_true")
 
@@ -2748,6 +2784,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         log_path=args.log,
         overrides_path=args.overrides,
         mode_override=args.mode,
+        verified_ledger_path=args.verified_ledger,
         full_rescan=bool(args.full_rescan),
         reconcile_quarantine=bool(args.reconcile_quarantine),
     )

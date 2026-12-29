@@ -141,19 +141,31 @@
             "maximum": 1
           },
           "exploration_count": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "days_since_improvement": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
           },
           "outstanding_verifications": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "missing_reproductions": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "baseline_cost": {
@@ -188,13 +200,43 @@
             "type": "boolean"
           },
           "prior_unsuccessful_attempts": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "recent_activity_count": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
+          "saturation_state": {
+            "type": "string",
+            "enum": [
+              "UNEXPLORED",
+              "ACTIVE_SEARCH",
+              "HEADROOM_DEMONSTRATED",
+              "HEADROOM_UNKNOWN",
+              "SEARCH_PLATEAU",
+              "LOWER_BOUND_PENDING",
+              "VERIFIER_LIMITED",
+              "PROVEN_OPTIMAL"
+            ]
+          },
+          "unique_verified_discoveries": { "type": "integer", "minimum": 0 },
+          "first_improvement_count": { "type": "integer", "minimum": 0 },
+          "subsequent_improvement_count": { "type": "integer", "minimum": 0 },
+          "absolute_improvement": { "type": ["integer", "null"] },
+          "relative_improvement_pct": { "type": ["number", "null"] },
+          "last_improvement_utc": { "type": ["string", "null"] },
+          "distinct_operators": { "type": "integer", "minimum": 0 },
+          "search_method_diversity": { "type": ["integer", "null"], "minimum": 0 },
+          "verified_lower_bound": { "type": ["integer", "null"] },
+          "optimality_gap_pct": { "type": ["number", "null"] },
+          "verifier_limited_evidence": { "type": "boolean" },
           "estimated_compute_units": {
             "type": "integer",
             "minimum": 1

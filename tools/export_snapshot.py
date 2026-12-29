@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import tempfile
@@ -1202,7 +1203,107 @@ def _build_dev_performance_evidence() -> dict[str, Any]:
     }
 
 
-def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
+def _parse_iso_utc_dt(raw: Any) -> datetime | None:
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    val = raw.strip()
+    if val.endswith("Z"):
+        val = val[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(val)
+    except ValueError:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
+def _classify_saturation_state(
+    *,
+    headroom_status: str,
+    lifecycle_state: str,
+    unique_verified_discoveries: int,
+    days_since_improvement: float | None,
+    outstanding_verifications: int | None,
+    distinct_operators: int,
+) -> str:
+    """Classify a case into the 8 explicit saturation states (plateau != optimal)."""
+    hr = headroom_status.upper()
+    lc = lifecycle_state.lower()
+    if hr == "PROVEN_OPTIMAL" or lc in ("optimal", "formally_optimal", "globally_optimal"):
+        return "PROVEN_OPTIMAL"
+    if hr == "VERIFIER_LIMITED" or lc == "verifier_limited":
+        return "VERIFIER_LIMITED"
+    if hr == "POTENTIALLY_VERIFIER_LIMITED" or (
+        distinct_operators >= 2 and days_since_improvement is not None and days_since_improvement >= 3.0
+    ):
+        return "LOWER_BOUND_PENDING"
+    if unique_verified_discoveries >= 2 and days_since_improvement is not None and days_since_improvement >= 3.0:
+        return "SEARCH_PLATEAU"
+    if (outstanding_verifications is not None and outstanding_verifications > 0) or (
+        days_since_improvement is not None and days_since_improvement < 1.0
+    ):
+        return "ACTIVE_SEARCH"
+    if unique_verified_discoveries == 0 and (outstanding_verifications or 0) == 0:
+        return "UNEXPLORED"
+    if hr == "HEADROOM_DEMONSTRATED":
+        return "HEADROOM_DEMONSTRATED"
+    return "HEADROOM_UNKNOWN"
+
+
+def _extract_case_pending_prs(open_prs: Any) -> dict[tuple[str, int, str], int]:
+    """Count open PRs per `(race_id, spec_version, case_id)` from GitHub PR payloads."""
+    counts: dict[tuple[str, int, str], int] = {}
+    if not isinstance(open_prs, list):
+        return counts
+    pr_case_re = re.compile(r"^\[([A-Z]{1,3}\d{1,3})\s+v(\d+)\s*\(([A-Za-z0-9_-]+)\)\]")
+    for pr in open_prs:
+        if not isinstance(pr, dict):
+            continue
+        title = str(pr.get("title") or "").strip()
+        m = pr_case_re.match(title)
+        if m:
+            key = (m.group(1), int(m.group(2)), m.group(3))
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _extract_case_issue_notes(
+    ri_snapshot: Any,
+    now_dt: datetime | None,
+) -> tuple[dict[tuple[str, int, str], int], dict[tuple[str, int, str], int]]:
+    """Extract `(recent_7d_notes_by_case, negative_result_notes_by_case)` from `research_issues_snapshot.json`."""
+    recent_7d: dict[tuple[str, int, str], int] = {}
+    neg_notes: dict[tuple[str, int, str], int] = {}
+    if not isinstance(ri_snapshot, dict):
+        return recent_7d, neg_notes
+    for iss in ri_snapshot.get("issues") or []:
+        if not isinstance(iss, dict):
+            continue
+        rid = str(iss.get("race_id") or "").strip()
+        sv = int(iss.get("spec_version") or 1)
+        cid = str(iss.get("case_id") or "").strip()
+        if not rid or not cid:
+            continue
+        key = (rid, sv, cid)
+        for note in iss.get("recent_notes") or []:
+            if not isinstance(note, dict):
+                continue
+            tag = str(note.get("tag") or "").upper()
+            if "NEGATIVE" in tag or "UNSUCCESSFUL" in tag:
+                neg_notes[key] = neg_notes.get(key, 0) + 1
+            if now_dt is not None:
+                ndt = _parse_iso_utc_dt(note.get("timestamp_utc") or note.get("updated_utc"))
+                if ndt is not None and 0.0 <= (now_dt - ndt).total_seconds() <= 7 * 86400:
+                    recent_7d[key] = recent_7d.get(key, 0) + 1
+    return recent_7d, neg_notes
+
+
+def _attach_task_index(
+    snapshot: dict[str, Any],
+    *,
+    events: list[dict[str, Any]] | None = None,
+    open_prs: list[dict[str, Any]] | None = None,
+    research_issues_snapshot: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     from worker.selector import (
         SUPPORTED_SEARCH_ADAPTERS,
         TASK_INDEX_SCHEMA_VERSION,
@@ -1218,11 +1319,49 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
         snapshot["task_index"] = task_index
         return snapshot
 
+    # Build evidence-derived telemetry strictly from verified ledger events & optional live inputs.
+    now_dt = _parse_iso_utc_dt(snapshot.get("generated_at"))
+    src_events = events if events is not None else [
+        e for e in (snapshot.get("entries") or []) if isinstance(e, dict) and not e.get("is_fixture")
+    ]
+    by_case_events: dict[tuple[str, int, str], list[dict[str, Any]]] = {}
+    for ev in src_events:
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("proof_verified") is False:
+            continue
+        rid_e = str(ev.get("race_id") or "").strip()
+        sv_e = int(ev.get("spec_version") or 1)
+        cid_e = str(ev.get("case_id") or "").strip()
+        if not rid_e or not cid_e:
+            c_costs = ev.get("case_costs")
+            if isinstance(c_costs, dict) and len(c_costs) == 1:
+                cid_e = next(iter(c_costs.keys()))
+        if rid_e and cid_e:
+            by_case_events.setdefault((rid_e, sv_e, cid_e), []).append(ev)
+
+    has_open_prs = isinstance(open_prs, list)
+    pending_by_case = _extract_case_pending_prs(open_prs) if has_open_prs else {}
+    has_ri_snap = isinstance(research_issues_snapshot, dict)
+    ri_recent_7d, ri_neg_notes = _extract_case_issue_notes(research_issues_snapshot, now_dt) if has_ri_snap else ({}, {})
+    gpu_enabled = bool(
+        ((snapshot.get("capabilities") or {}).get("capabilities") or {})
+        .get("gpu_benchmarking", {})
+        .get("enabled_in_production", False)
+    )
+
+    # Map race -> verifier_class (checker_family) from open_races.json if present.
+    verifier_class_by_race: dict[str, str] = {}
+    if DEFAULT_OPEN_RACES_PATH.is_file():
+        try:
+            or_doc = json.loads(DEFAULT_OPEN_RACES_PATH.read_text(encoding="utf-8"))
+            for or_r in or_doc.get("races") or []:
+                if isinstance(or_r, dict) and or_r.get("race_id"):
+                    verifier_class_by_race[str(or_r["race_id"])] = str(or_r.get("checker_family") or "unknown")
+        except (OSError, json.JSONDecodeError):
+            pass
+
     # Production Rule B: strictly include ONLY bot_eligible == True cases of active open races.
-    # Never include drafts, PROVEN_OPTIMAL (e.g. H05/I05/I06/K04/N06/S02/S03/O03-1),
-    # VERIFIER_LIMITED (e.g. O02-2), or closed cases/races.
-    # Prioritize HEADROOM_DEMONSTRATED > HEADROOM_UNKNOWN > POTENTIALLY_VERIFIER_LIMITED,
-    # with low-activity + family/domain diversity interleaving.
     fam_domain_by_id = {
         str(f.get("id")): str(f.get("domain") or "General computing")
         for f in snapshot.get("families", [])
@@ -1236,6 +1375,11 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
     _EXCLUDED_HEADROOM = frozenset({"PROVEN_OPTIMAL", "VERIFIER_LIMITED"})
     _EXCLUDED_SS = frozenset({"formally_optimal", "globally_optimal", "verifier_limited", "closed"})
     raw_tasks: list[tuple[int, int, str, str, str, dict[str, Any]]] = []
+    state_counts: dict[str, int] = {}
+    by_family: dict[str, dict[str, Any]] = {}
+    by_verifier: dict[str, dict[str, Any]] = {}
+    total_verified_discoveries = 0
+
     for race in snapshot.get("open_races", []):
         if not isinstance(race, dict):
             continue
@@ -1249,6 +1393,7 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
         spec_ver = int(race.get("spec_version") or 1)
         family = str(race.get("family") or "General")[:128]
         domain = fam_domain_by_id.get(rid, "General computing")[:64]
+        v_class = str(race.get("checker_family") or verifier_class_by_race.get(rid) or "unknown")
         work_unit = str(race["work_unit"])[:256] if isinstance(race.get("work_unit"), str) else None
         has_adapter = rid in SUPPORTED_SEARCH_ADAPTERS
         cincs = race.get("case_incumbents") or {}
@@ -1261,10 +1406,94 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
             ss_status = str(cinfo.get("search_space_status") or "open").lower()
             if hr_status in _EXCLUDED_HEADROOM or ss_status in _EXCLUDED_SS:
                 continue
+            ckey = (rid, spec_ver, str(cid))
+            cevts = by_case_events.get(ckey, [])
+            unique_disc = len(cevts)
+            total_verified_discoveries += unique_disc
+            first_imp = 1 if unique_disc >= 1 else 0
+            subseq_imp = max(0, unique_disc - 1)
+            owner_ids = {
+                str(ev.get("owner_id"))
+                for ev in cevts
+                if ev.get("owner_id") is not None and str(ev.get("owner_id")).strip()
+            }
+            distinct_ops = len(owner_ids)
+            methods = {
+                str(ev.get("authorship_mode") or ev.get("method") or "").strip().lower()
+                for ev in cevts
+                if str(ev.get("authorship_mode") or ev.get("method") or "").strip()
+            }
+            method_div: int | None = len(methods) if unique_disc > 0 else (0 if src_events else None)
+            ts_list = [
+                dt
+                for dt in (_parse_iso_utc_dt(ev.get("recorded_at") or ev.get("timestamp_utc")) for ev in cevts)
+                if dt is not None
+            ]
+            last_dt = max(ts_list) if ts_list else None
+            last_iso = last_dt.strftime("%Y-%m-%dT%H:%M:%SZ") if last_dt else None
+            days_since: float | None = (
+                round(max(0.0, (now_dt - last_dt).total_seconds() / 86400.0), 3)
+                if (now_dt is not None and last_dt is not None)
+                else None
+            )
+            recent_disc_7d = sum(
+                1 for dt in ts_list if now_dt is not None and 0.0 <= (now_dt - dt).total_seconds() <= 7 * 86400
+            )
+            pending_cnt: int | None = pending_by_case.get(ckey, 0) if has_open_prs else None
+            recent_act: int | None = (
+                (recent_disc_7d + ri_recent_7d.get(ckey, 0))
+                if (now_dt is not None and (has_ri_snap or unique_disc > 0))
+                else (recent_disc_7d if now_dt is not None and src_events else None)
+            )
+            prior_neg: int | None = ri_neg_notes.get(ckey, 0) if has_ri_snap else None
+            missing_repro: int | None = 0 if gpu_enabled else None
+
             b_cost = cinfo.get("baseline_cost")
             i_cost = cinfo.get("cost")
             eff_base = b_cost if isinstance(b_cost, int) and not isinstance(b_cost, bool) else None
             eff_inc = i_cost if isinstance(i_cost, int) and not isinstance(i_cost, bool) else eff_base
+            abs_imp = (eff_base - eff_inc) if (eff_base is not None and eff_inc is not None) else None
+            rel_imp = (
+                round(100.0 * abs_imp / eff_base, 3)
+                if (abs_imp is not None and eff_base is not None and eff_base > 0)
+                else None
+            )
+            lb_raw = cinfo.get("lower_bound")
+            lb_val = lb_raw if isinstance(lb_raw, int) and not isinstance(lb_raw, bool) else None
+            gap_pct = (
+                round(100.0 * (eff_inc - lb_val) / eff_inc, 3)
+                if (lb_val is not None and eff_inc is not None and eff_inc > 0 and eff_inc >= lb_val)
+                else None
+            )
+            sat_state = _classify_saturation_state(
+                headroom_status=hr_status,
+                lifecycle_state=str(cinfo.get("lifecycle_state") or "open"),
+                unique_verified_discoveries=unique_disc,
+                days_since_improvement=days_since,
+                outstanding_verifications=pending_cnt,
+                distinct_operators=distinct_ops,
+            )
+            state_counts[sat_state] = state_counts.get(sat_state, 0) + 1
+            for bucket_map, bkey in ((by_family, family), (by_verifier, v_class)):
+                b = bucket_map.setdefault(
+                    bkey,
+                    {
+                        "assignable_cases": 0,
+                        "unexplored_cases": 0,
+                        "verified_cases": 0,
+                        "unique_verified_discoveries": 0,
+                        "pending_verifications": 0 if has_open_prs else None,
+                    },
+                )
+                b["assignable_cases"] += 1
+                if unique_disc == 0:
+                    b["unexplored_cases"] += 1
+                else:
+                    b["verified_cases"] += 1
+                b["unique_verified_discoveries"] += unique_disc
+                if has_open_prs and pending_cnt is not None:
+                    b["pending_verifications"] = int(b["pending_verifications"] or 0) + pending_cnt
+
             rem = 0.5
             if eff_base and eff_inc is not None and eff_base > 0:
                 rem = max(0.0, min(1.0, eff_inc / eff_base))
@@ -1274,6 +1503,8 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
                 score = 0.45 + 0.20 * rem + (0.07 if has_adapter else 0.0)
             else:
                 score = 0.25 + 0.15 * rem + (0.04 if has_adapter else 0.0)
+            # Prefer unexplored and zero-pending-PR cases cleanly.
+            sub_tier = 0 if (unique_disc == 0 and (pending_cnt or 0) == 0) else (1 if (pending_cnt or 0) == 0 else 2)
             tier = _HEADROOM_PRIORITY_TIER.get(hr_status, 2)
             task_item: dict[str, Any] = {
                 "task_id": f"{cid}-v{spec_ver}",
@@ -1288,24 +1519,54 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
                 "dispatch_enabled": bool(race.get("dispatch_enabled", False)),
                 "bot_eligible": True,
                 "headroom_status": hr_status,
+                "saturation_state": sat_state,
                 "hardware_class": "cpu-only",
                 "has_search_adapter": has_adapter,
                 "headroom_score": round(max(0.0, min(1.0, score)), 4),
-                "exploration_count": 0,
-                "days_since_improvement": 0.0,
-                "outstanding_verifications": 0,
-                "missing_reproductions": 0,
+                "exploration_count": unique_disc,
+                "unique_verified_discoveries": unique_disc,
+                "first_improvement_count": first_imp,
+                "subsequent_improvement_count": subseq_imp,
+                "absolute_improvement": abs_imp,
+                "relative_improvement_pct": rel_imp,
+                "last_improvement_utc": last_iso,
+                "days_since_improvement": days_since,
+                "distinct_operators": distinct_ops,
+                "search_method_diversity": method_div,
+                "verified_lower_bound": lb_val,
+                "optimality_gap_pct": gap_pct,
+                "verifier_limited_evidence": bool(hr_status in ("VERIFIER_LIMITED", "POTENTIALLY_VERIFIER_LIMITED")),
+                "outstanding_verifications": pending_cnt,
+                "missing_reproductions": missing_repro,
                 "baseline_cost": eff_base,
                 "incumbent_cost": eff_inc,
                 "work_unit": work_unit,
                 "blockers": [],
                 "revoked": False,
                 "is_tutorial": False,
-                "prior_unsuccessful_attempts": 0,
-                "recent_activity_count": 0,
+                "prior_unsuccessful_attempts": prior_neg,
+                "recent_activity_count": recent_act,
                 "estimated_compute_units": 10,
             }
-            raw_tasks.append((tier, 0, domain, family, str(cid), task_item))
+            raw_tasks.append((tier, sub_tier, domain, family, str(cid), task_item))
+
+    # Merge enriched saturation telemetry into snapshot["saturation_summary"] without dropping legacy keys.
+    sat_sum = dict(snapshot.get("saturation_summary") or {})
+    sat_sum["unexplored"] = int(state_counts.get("UNEXPLORED", 0))
+    sat_sum["active_search"] = int(state_counts.get("ACTIVE_SEARCH", 0))
+    sat_sum["headroom_demonstrated"] = int(state_counts.get("HEADROOM_DEMONSTRATED", 0))
+    sat_sum["headroom_unknown"] = int(state_counts.get("HEADROOM_UNKNOWN", 0))
+    sat_sum["unique_verified_discoveries"] = int(total_verified_discoveries)
+    sat_sum["by_state"] = dict(sorted(state_counts.items()))
+    sat_sum["by_family"] = dict(sorted(by_family.items()))
+    sat_sum["by_verifier_class"] = dict(sorted(by_verifier.items()))
+    sat_sum["telemetry_sources"] = {
+        "verified_ledger": bool(src_events),
+        "open_prs_snapshot": has_open_prs,
+        "research_issues_snapshot": has_ri_snap,
+        "gpu_benchmarking_enabled": gpu_enabled,
+    }
+    snapshot["saturation_summary"] = sat_sum
 
     # Diversity interleaving within each headroom priority tier (round-robin across families).
     tasks: list[dict[str, Any]] = []
@@ -2540,6 +2801,8 @@ def build_production_snapshot(
     verifier_keyring: dict[str, Any] | None = None,
     manifest_info: dict[tuple[str, str], dict[str, str]] | None = None,
     headroom_report_path: Path = DEFAULT_HEADROOM_REPORT_PATH,
+    open_prs_json_path: Path | None = None,
+    research_issues_snapshot_path: Path | None = None,
 ) -> dict[str, Any]:
     from challenges.packages import list_challenge_packages
 
@@ -2885,7 +3148,22 @@ def build_production_snapshot(
     if ml_frontier_doc is not None:
         snapshot["ml_frontier"] = ml_frontier_doc
     _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
-    _attach_task_index(snapshot)
+    open_prs_data = (
+        json.loads(open_prs_json_path.read_text(encoding="utf-8"))
+        if (open_prs_json_path is not None and open_prs_json_path.is_file())
+        else None
+    )
+    ri_snap_data = (
+        json.loads(research_issues_snapshot_path.read_text(encoding="utf-8"))
+        if (research_issues_snapshot_path is not None and research_issues_snapshot_path.is_file())
+        else None
+    )
+    _attach_task_index(
+        snapshot,
+        events=events,
+        open_prs=open_prs_data if isinstance(open_prs_data, list) else None,
+        research_issues_snapshot=ri_snap_data if isinstance(ri_snap_data, dict) else None,
+    )
     _validate_snapshot(snapshot, expected_mode="production")
     return snapshot
 
@@ -3193,6 +3471,8 @@ def export_all(
     dev_dir: Path = DEFAULT_DEV_DIR,
     prod_generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
     dev_generated_at: str = DEFAULT_DEV_GENERATED_AT,
+    open_prs_json_path: Path | None = None,
+    research_issues_snapshot_path: Path | None = None,
 ) -> tuple[str, str]:
     from challenges.packages import list_challenge_packages
 
@@ -3235,6 +3515,8 @@ def export_all(
         generated_at=prod_generated_at,
         expansion_summary=exp_summary,
         manifest_info=manifest_info,
+        open_prs_json_path=open_prs_json_path,
+        research_issues_snapshot_path=research_issues_snapshot_path,
     )
     extra_public: dict[str, bytes] = {"expansion-catalogue.json": catalogue_bytes}
     extra_public.update(challenge_artifacts)
@@ -3268,6 +3550,8 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Stamp production last_synced_utc / generated_at with current UTC wall-clock time.",
     )
+    parser.add_argument("--open-prs-json", type=Path, default=None)
+    parser.add_argument("--research-issues-snapshot", type=Path, default=None)
     args = parser.parse_args(argv)
 
     prod_generated_at = (
@@ -3280,6 +3564,8 @@ def main(argv: list[str] | None = None) -> int:
         dev_dir=args.dev_dir,
         prod_generated_at=prod_generated_at,
         dev_generated_at=args.dev_generated_at,
+        open_prs_json_path=args.open_prs_json,
+        research_issues_snapshot_path=args.research_issues_snapshot,
     )
     print(f"[export_snapshot] public:       {args.public_dir / 'snapshot.json'}  sha256={prod_sha}")
     print(f"[export_snapshot] dev-fixtures: {args.dev_dir / 'snapshot.json'}  sha256={dev_sha}")

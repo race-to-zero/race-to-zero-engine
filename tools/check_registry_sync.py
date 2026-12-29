@@ -22,6 +22,7 @@ _AUTOMOD_REF_RE = re.compile(
     re.MULTILINE,
 )
 _VERIFY_VREF_RE = re.compile(r'^\s*vref\s*=\s*"([0-9a-fA-F]+)"', re.MULTILINE)
+_VERIFY_DEFAULT_RE = re.compile(r'verifier_ref:[\s\S]{0,240}?default:\s*"([0-9a-fA-F]+)"')
 
 
 def check_engine_registry_sync(
@@ -111,11 +112,15 @@ def check_engine_registry_sync(
 
 
 def check_workflow_engine_pins(workflows_dir: Path) -> dict[str, Any]:
-    """Verify `automod.yml` and `verify-and-publish.yml` pin the same 40-char engine SHA."""
+    """Verify `automod.yml` and `verify-and-publish.yml` (`vref` + `default`) pin the same 40-char engine SHA."""
     automod_wf = workflows_dir / "automod.yml"
     verify_wf = workflows_dir / "verify-and-publish.yml"
     errors: list[str] = []
-    pins: dict[str, str | None] = {"automod.yml": None, "verify-and-publish.yml": None}
+    pins: dict[str, str | None] = {
+        "automod.yml": None,
+        "verify-and-publish.yml": None,
+        "verify-and-publish.yml:default": None,
+    }
 
     if not automod_wf.is_file():
         errors.append(f"missing:{automod_wf}")
@@ -132,7 +137,8 @@ def check_workflow_engine_pins(workflows_dir: Path) -> dict[str, Any]:
     if not verify_wf.is_file():
         errors.append(f"missing:{verify_wf}")
     else:
-        m = _VERIFY_VREF_RE.search(verify_wf.read_text(encoding="utf-8"))
+        vtxt = verify_wf.read_text(encoding="utf-8")
+        m = _VERIFY_VREF_RE.search(vtxt)
         if not m:
             errors.append("verify_engine_vref_missing")
         else:
@@ -140,12 +146,18 @@ def check_workflow_engine_pins(workflows_dir: Path) -> dict[str, Any]:
             pins["verify-and-publish.yml"] = sha
             if not _SHA40_RE.fullmatch(sha):
                 errors.append(f"verify_engine_vref_invalid:{sha}")
+        md = _VERIFY_DEFAULT_RE.search(vtxt)
+        if not md:
+            errors.append("verify_engine_default_missing")
+        else:
+            dsha = md.group(1)
+            pins["verify-and-publish.yml:default"] = dsha
+            if not _SHA40_RE.fullmatch(dsha):
+                errors.append(f"verify_engine_default_invalid:{dsha}")
 
-    if pins["automod.yml"] and pins["verify-and-publish.yml"]:
-        if pins["automod.yml"] != pins["verify-and-publish.yml"]:
-            errors.append(
-                f"engine_pin_mismatch:automod={pins['automod.yml']}!=verify={pins['verify-and-publish.yml']}"
-            )
+    unique_pins = {v for v in pins.values() if v}
+    if len(unique_pins) > 1:
+        errors.append(f"engine_pin_mismatch:{pins}")
 
     return {"ok": len(errors) == 0, "errors": errors, "pins": pins}
 
