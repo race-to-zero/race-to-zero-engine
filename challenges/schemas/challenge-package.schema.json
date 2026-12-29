@@ -86,6 +86,26 @@
       "minimum": 0,
       "maximum": 5
     },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "open",
+        "optimal",
+        "closed",
+        "quarantined"
+      ]
+    },
+    "headroom_status": {
+      "type": "string",
+      "enum": [
+        "PROVEN_OPTIMAL",
+        "VERIFIER_LIMITED",
+        "POTENTIALLY_VERIFIER_LIMITED",
+        "HEADROOM_DEMONSTRATED",
+        "HEADROOM_UNKNOWN"
+      ]
+    },
     "spec": {
       "type": "object",
       "additionalProperties": false,
@@ -119,6 +139,20 @@
         },
         "related_tutorial": {
           "type": "string"
+        },
+        "contract_classification": {
+          "type": "string",
+          "enum": [
+            "complete_problem",
+            "mathematical_subproblem",
+            "scheduling_abstraction",
+            "microbenchmark",
+            "tutorial"
+          ]
+        },
+        "executable_scope_note": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

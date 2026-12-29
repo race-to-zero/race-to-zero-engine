@@ -98,7 +98,22 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 9,
+        "max_ops": 30,
+        "max_muls": 14,
+        "max_add_subs": 20,
+        "cost_metric": "muls",
+        "num_outputs": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 6 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "H08-2",
@@ -225,7 +240,22 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 10,
+        "max_ops": 39,
+        "max_muls": 19,
+        "max_add_subs": 24,
+        "cost_metric": "muls",
+        "num_outputs": 3
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 9 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "H08-3",
@@ -389,7 +419,34 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 11,
+        "max_ops": 48,
+        "max_muls": 24,
+        "max_add_subs": 28,
+        "cost_metric": "muls",
+        "num_outputs": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 12 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     }
-  ]
+  ],
+  "lifecycle_state": "open",
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer ArithDAG symmetric 5-tap polyphase filter subproblem (num_inputs = 9, 10, 11; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point audio/image resampling pipelines.",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "H08-1",
+    "H08-2",
+    "H08-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
 }

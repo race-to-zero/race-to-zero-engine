@@ -9,6 +9,8 @@ title = "Discrete cosine transform"
 domain = "general"
 family = "Scientific computing and signals"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match every coefficient, final shift and tie rule without int
 contract_ref = "challenges/contracts/races.json#/races/H07"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG bilinear DCT-butterfly subproblem (num_inputs = 6, 10, 14; outputs = 2, 4, 6; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point 1D/2D DCT kernels."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

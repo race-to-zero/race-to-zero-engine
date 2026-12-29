@@ -866,15 +866,17 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(len(open_all_ids), 22)
         self.assertEqual(len(open_primary_ids), 21)
         self.assertEqual(prod["counts"], {
-            "open_races": 22,
+            "open_races": 15,
             "primary_families_total": 144,
-            "primary_open_families": 21,
+            "primary_open_families": 14,
             "primary_draft_families": 123,
             "classical_proposals_total": 42,
             "classical_open_families": 1,
             "classical_draft_proposals": 41,
-            "open_competitive_cases": 66,
-            "solved_challenges": 0,
+            "open_competitive_cases": 44,
+            "assignable_cases": 43,
+            "formally_optimal_cases": 22,
+            "solved_challenges": 7,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
             "aliases": len(prod["family_aliases"]["aliases"]),
@@ -888,8 +890,15 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         })
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
         self.assertEqual(sorted(r["id"] for r in prod["open_races"]), open_all_ids)
+        optimal_primary_ids = {s["race_id"] for s in prod["solved_archive"]}
+        self.assertEqual(optimal_primary_ids, {"H05", "I05", "I06", "K04", "N06", "S02", "S03"})
         for fam in prod["families"]:
-            if fam["id"] in open_primary_ids:
+            if fam["id"] in optimal_primary_ids:
+                self.assertEqual(fam["publication"], "closed")
+                self.assertEqual(fam["status"], "retired")
+                self.assertFalse(fam["record_enabled"])
+                self.assertFalse(fam["dispatch_enabled"])
+            elif fam["id"] in open_primary_ids:
                 self.assertEqual(fam["publication"], "open")
                 self.assertEqual(fam["status"], "open")
                 self.assertTrue(fam["record_enabled"])
@@ -959,11 +968,12 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 65)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 43)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])
-            self.assertNotEqual(task.get("case_id"), "O02-2")
+            self.assertNotIn(task.get("case_id"), {"O02-2", "O03-1"})
+            self.assertNotIn(task.get("headroom_status"), {"PROVEN_OPTIMAL", "VERIFIER_LIMITED"})
             self.assertNotIn("task", task)
             self.assertNotIn("required_result", task)
         self.assertEqual(prod["optimiser_discovery"]["fixture_mode"], "production")

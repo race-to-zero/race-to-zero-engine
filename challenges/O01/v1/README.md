@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ComparatorNetwork.checkMedian01_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact median-selecting comparator networks over all 2^N 0-1 inputs for widths N = 5 (mid=2), N = 6 (mid=2), and N = 7 (mid=3), minimizing compare-exchange count.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ComparatorNetwork.checkMedian01_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Compare-exchanges`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `O01-1` | `10` | `8` | `open` |
-| `O01-2` | `15` | `11` | `open` |
-| `O01-3` | `21` | `15` | `open` |
-| **Total** | **`46`** | **`34`** | |
+| Case | Executable Shape | Baseline (`Compare-exchanges`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `O01-1` | `width=5, mid=2, max_comparators=16` | `10` | `8` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `O01-2` | `width=6, mid=2, max_comparators=24` | `15` | `11` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `O01-3` | `width=7, mid=3, max_comparators=32` | `21` | `15` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`46`** | **`34`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

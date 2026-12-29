@@ -27,6 +27,7 @@ from comms.research_issues import (  # noqa: E402
     ResearchIssueError,
     assert_no_closing_keywords,
     build_canonical_issue_specs,
+    build_milestone1_dry_run_plan,
     format_research_thread_ref,
     lookup_canonical_issue,
     parse_optional_tag,
@@ -254,7 +255,30 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
                 )
             self.assertEqual(issues_db[num]["state"], "open")
 
-            # Valid proof closes with `optimal` label; invalidation reopens cleanly.
+            # Valid proof closes with `optimal` + `status:formally-optimal` and removes `status:open-for-search`/`open`.
+            issues_db[num]["labels"].append({"name": "status:open-for-search"})
+            # Non-standard axiom and mismatched bounds MUST fail closed.
+            with self.assertRaises(ResearchIssueError):
+                client.close_optimal_issue(
+                    issue_number=num,
+                    formally_proved_optimal=True,
+                    theorem="RaceToZero.O02_1.optimal_31",
+                    evidence_url="https://racetozero.dev/races/O02/",
+                    solution_discoverer="@alice",
+                    lower_bound_prover="@bob",
+                    axioms=["sorryAx"],
+                )
+            with self.assertRaises(ResearchIssueError):
+                client.close_optimal_issue(
+                    issue_number=num,
+                    formally_proved_optimal=True,
+                    theorem="RaceToZero.O02_1.optimal_31",
+                    evidence_url="https://racetozero.dev/races/O02/",
+                    solution_discoverer="@alice",
+                    lower_bound_prover="@bob",
+                    upper_bound=32,
+                    lower_bound=31,
+                )
             client.close_optimal_issue(
                 issue_number=num,
                 formally_proved_optimal=True,
@@ -262,9 +286,25 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
                 evidence_url="https://racetozero.dev/races/O02/",
                 solution_discoverer="@alice",
                 lower_bound_prover="@bob",
+                axioms=["propext", "Classical.choice", "Quot.sound"],
+                replay_command="cd checkers/lean && lake build && python3 check_axioms.py",
+                archive_url="https://racetozero.dev/archive/",
+                upper_bound=31,
+                lower_bound=31,
+                attribution_note="Shipped reference (0 pts) — formally verified optimal under v1 contract",
             )
             self.assertEqual(issues_db[num]["state"], "closed")
-            self.assertIn("optimal", [l["name"] for l in issues_db[num]["labels"]])
+            lbls_opt = {l["name"] for l in issues_db[num]["labels"]}
+            self.assertIn("optimal", lbls_opt)
+            self.assertIn("status:formally-optimal", lbls_opt)
+            self.assertNotIn("status:open-for-search", lbls_opt)
+            self.assertNotIn("open", lbls_opt)
+            opt_body = comments_db[num][-1]["body"]
+            self.assertIn("https://racetozero.dev/archive/", opt_body)
+            self.assertIn("lake build", opt_body)
+            self.assertIn("Classical.choice", opt_body)
+            self.assertIn("upper=`31`, lower=`31`", opt_body)
+            assert_no_closing_keywords(opt_body)
             client.reopen_invalidated_issue(
                 issue_number=num,
                 reason="Lower-bound theorem retracted after counterexample.",
@@ -365,6 +405,85 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
             self.assertNotIn("open", dem_lbls)
             self.assertIn("challenges/readiness_matrix.json", comments_db[num][-1]["body"])
             assert_no_closing_keywords(comments_db[num][-1]["body"])
+
+    def test_milestone1_brief_fields_and_dry_run_plan(self) -> None:
+        races = [
+            {
+                "race_id": "K04",
+                "spec_version": 1,
+                "title": "PCA covariance formation",
+                "contract_classification": "mathematical_subproblem",
+                "executable_scope_note": "Exact 3-input degree-2 monomial circuit (not 128x16 matrix PCA).",
+                "work_unit": "Scalar multiplications",
+                "checker_family": "ArithmeticCircuit",
+                "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+                "lean_theorem": "RaceToZero.LowerBoundCerts.k04_1_optimal",
+                "cases": [
+                    {
+                        "case_id": "K04-1",
+                        "baseline_cost": 6,
+                        "reference_cost": 3,
+                        "spec_data": {"num_inputs": 3},
+                    }
+                ],
+            },
+            {
+                "race_id": "O02",
+                "spec_version": 1,
+                "title": "Top-k network",
+                "contract_classification": "complete_problem",
+                "executable_scope_note": "Exact width-16 top-3 comparator network over all inputs.",
+                "work_unit": "Compare-exchanges",
+                "checker_family": "ComparatorNetwork",
+                "cases": [
+                    {
+                        "case_id": "O02-1",
+                        "baseline_cost": 42,
+                        "reference_cost": 35,
+                        "headroom_status": "HEADROOM_DEMONSTRATED",
+                        "spec_data": {"width": 16, "top_k": 3},
+                    }
+                ],
+            },
+        ]
+        headroom = {
+            "cases": [
+                {
+                    "case_id": "K04-1",
+                    "headroom_status": "PROVEN_OPTIMAL",
+                    "lower_bound": 3,
+                    "lower_bound_status": "proved",
+                    "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_1_optimal",
+                }
+            ]
+        }
+        registry = {
+            "schema_version": "rtz-research-issues-v1",
+            "repository_id": DEFAULT_REPOSITORY_ID,
+            "issues": [
+                {"repository_id": DEFAULT_REPOSITORY_ID, "race_id": "K04", "spec_version": 1, "case_id": "K04-1", "issue_number": 47},
+                {"repository_id": DEFAULT_REPOSITORY_ID, "race_id": "O02", "spec_version": 1, "case_id": "O02-1", "issue_number": 4},
+            ],
+        }
+        plan = build_milestone1_dry_run_plan(open_races=races, registry=registry, headroom_report=headroom)
+        self.assertTrue(plan["dry_run"])
+        self.assertEqual(plan["summary"], {"close_optimal_count": 1, "refresh_open_count": 1, "missing_count": 0})
+        close_row = plan["to_close_optimal"][0]
+        self.assertEqual(close_row["issue_number"], 47)
+        self.assertEqual(close_row["add_labels"], ["optimal", "status:formally-optimal"])
+        self.assertEqual(close_row["remove_labels"], ["status:open-for-search", "open"])
+        self.assertIn("RaceToZero.LowerBoundCerts.k04_1_optimal", close_row["comment_body"])
+        self.assertIn("https://racetozero.dev/archive/", close_row["comment_body"])
+        self.assertIn("Shipped reference (0 pts)", close_row["comment_body"])
+        open_row = plan["to_refresh_open"][0]
+        brief = open_row["managed_brief"]
+        self.assertIn("`complete_problem`", brief)
+        self.assertIn("Exact width-16 top-3 comparator network", brief)
+        self.assertIn("`HEADROOM_DEMONSTRATED`", brief)
+        self.assertIn("https://racetozero.dev/challenges/O02/v1/reference.sbean", brief)
+        self.assertIn("https://racetozero.dev/challenges/O02/v1/baseline.sbean", brief)
+        self.assertIn("https://racetozero.dev/challenges/O02/v1/cases.json", brief)
+        assert_no_closing_keywords(brief)
 
 
 if __name__ == "__main__":

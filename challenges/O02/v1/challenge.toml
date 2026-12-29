@@ -9,6 +9,8 @@ title = "Top-k network"
 domain = "general"
 family = "Ordering and compression"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "POTENTIALLY_VERIFIER_LIMITED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Return the ordered k largest (value, original_index) pairs wi
 contract_ref = "challenges/contracts/races.json#/races/O02"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact stable top-k comparator networks for (N=16, k=3), (N=32, k=5), and (N=64, k=8), minimizing compare-exchange count. O02-1 uses unrestricted Hamming-weight<=3 Lean verification; O02-2 is verifier-limited and O02-3 is certificate-scoped."
 
 [numerical_contract]
 model = "exact_total_order_with_index_tiebreak"

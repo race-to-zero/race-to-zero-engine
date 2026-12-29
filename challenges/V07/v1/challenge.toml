@@ -9,6 +9,8 @@ title = "Capacity-limited expert routing"
 domain = "ml"
 family = "Embeddings, graphs and experts"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match expert IDs, weights, dropped tokens and stable capacity
 contract_ref = "challenges/contracts/races.json#/races/V07"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete grouped tile-height packing schedule across 4, 6, and 8 expert groups (allowed_heights = [2, 4, 8, 16, 32]), minimizing padded tile-row slots; does not verify floating-point MoE routing or GEMM kernel equivalence."
 
 [numerical_contract]
 model = "exact_discrete_tile_schedule_plan"

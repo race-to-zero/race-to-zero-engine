@@ -133,7 +133,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "rows": 8,
+            "cols": 8,
+            "max_tiles": 16,
+            "mask_mode": "explicit"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (32 -> 20) verified locally (Row-strip exact mask cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "A04-2",
@@ -315,7 +328,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "rows": 12,
+            "cols": 12,
+            "max_tiles": 24,
+            "mask_mode": "explicit"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (48 -> 30) verified locally (Row-strip exact mask cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "A04-3",
@@ -617,9 +643,38 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "rows": 16,
+            "cols": 16,
+            "max_tiles": 32,
+            "mask_mode": "explicit"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (64 -> 40) verified locally (Row-strip exact mask cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8, 12x12, and 16x16 explicit document-block masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "A04-1",
+        "A04-2",
+        "A04-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "A06",
@@ -662,7 +717,21 @@
             "max_tiles": 16,
             "mask_mode": "lower_band",
             "band_width": 4
-          }
+          },
+          "shape": {
+            "rows": 8,
+            "cols": 8,
+            "band_width": 4,
+            "max_tiles": 16,
+            "mask_mode": "lower_band"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (44 -> 26) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "A06-2",
@@ -675,7 +744,21 @@
             "max_tiles": 24,
             "mask_mode": "lower_band",
             "band_width": 6
-          }
+          },
+          "shape": {
+            "rows": 12,
+            "cols": 12,
+            "band_width": 6,
+            "max_tiles": 24,
+            "mask_mode": "lower_band"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (84 -> 57) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "A06-3",
@@ -688,9 +771,39 @@
             "max_tiles": 32,
             "mask_mode": "lower_band",
             "band_width": 8
-          }
+          },
+          "shape": {
+            "rows": 16,
+            "cols": 16,
+            "band_width": 8,
+            "max_tiles": 32,
+            "mask_mode": "lower_band"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (136 -> 100) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "A06-1",
+        "A06-2",
+        "A06-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "CL13",
@@ -730,7 +843,18 @@
           "spec_data": {
             "width": 8,
             "max_comparators": 64
-          }
+          },
+          "shape": {
+            "width": 8,
+            "max_comparators": 64
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (22 -> 19) verified locally (Known 19-comparator optimal stable sorting network on 8 wires.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "CL13-2",
@@ -740,7 +864,18 @@
           "spec_data": {
             "width": 10,
             "max_comparators": 96
-          }
+          },
+          "shape": {
+            "width": 10,
+            "max_comparators": 96
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (35 -> 29) verified locally (Known 29-comparator optimal stable sorting network on 10 wires.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "CL13-3",
@@ -750,9 +885,36 @@
           "spec_data": {
             "width": 12,
             "max_comparators": 128
-          }
+          },
+          "shape": {
+            "width": 12,
+            "max_comparators": 128
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (47 -> 41) verified locally (12-comparator half-sorts composed with odd-even merge(6,6) (41 < 47).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact stable comparator-network sorting over all 2^N 0-1 inputs for widths N = 8, 10, 12 with Lean-verified multiset preservation and (key, origIdx) tie-break stability.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "CL13-1",
+        "CL13-2",
+        "CL13-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "H05",
@@ -788,7 +950,7 @@
           "case_id": "H05-1",
           "baseline_cost": 8,
           "reference_cost": 2,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 8,
             "max_ops": 26,
@@ -858,13 +1020,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 26,
+            "max_muls": 12,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 2
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 2; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 2,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_1_mul_lower_bound"
         },
         {
           "case_id": "H05-2",
           "baseline_cost": 12,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 12,
             "max_ops": 33,
@@ -964,13 +1141,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 12,
+            "max_ops": 33,
+            "max_muls": 16,
+            "max_add_subs": 21,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound"
         },
         {
           "case_id": "H05-3",
           "baseline_cost": 16,
           "reference_cost": 4,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 16,
             "max_ops": 40,
@@ -1100,9 +1292,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 16,
+            "max_ops": 40,
+            "max_muls": 20,
+            "max_add_subs": 24,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 4,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 9). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG polynomial subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full large-scale floating-point tridiagonal solves.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 9,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "H07",
@@ -1208,7 +1431,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 26,
+            "max_muls": 12,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 2
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 4 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "H07-2",
@@ -1344,7 +1582,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 40,
+            "max_muls": 20,
+            "max_add_subs": 24,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 8 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "H07-3",
@@ -1540,9 +1793,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 14,
+            "max_ops": 54,
+            "max_muls": 28,
+            "max_add_subs": 30,
+            "cost_metric": "muls",
+            "num_outputs": 6
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 12 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG bilinear DCT-butterfly subproblem (num_inputs = 6, 10, 14; outputs = 2, 4, 6; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point 1D/2D DCT kernels.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "H07-1",
+        "H07-2",
+        "H07-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "H08",
@@ -1662,7 +1946,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 9,
+            "max_ops": 30,
+            "max_muls": 14,
+            "max_add_subs": 20,
+            "cost_metric": "muls",
+            "num_outputs": 2
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 6 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "H08-2",
@@ -1789,7 +2088,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 39,
+            "max_muls": 19,
+            "max_add_subs": 24,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 9 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "H08-3",
@@ -1953,9 +2267,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 11,
+            "max_ops": 48,
+            "max_muls": 24,
+            "max_add_subs": 28,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 12 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG symmetric 5-tap polyphase filter subproblem (num_inputs = 9, 10, 11; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point audio/image resampling pipelines.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "H08-1",
+        "H08-2",
+        "H08-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "I01",
@@ -2022,7 +2367,20 @@
                 -1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 32,
+            "max_l1": 10,
+            "num_outputs": 3
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (8 -> 7) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "I01-2",
@@ -2085,7 +2443,20 @@
                 -1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 32,
+            "max_l1": 12,
+            "num_outputs": 5
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (12 -> 11) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "I01-3",
@@ -2182,9 +2553,38 @@
                 -1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 32,
+            "max_l1": 14,
+            "num_outputs": 7
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (16 -> 15) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG 1D 4-tap edge-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core linear stencil algebra rather than full 2D image memory pipelines.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "I01-1",
+        "I01-2",
+        "I01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "I02",
@@ -2251,7 +2651,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 32,
+            "max_l1": 10,
+            "num_outputs": 3
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (8 -> 7) verified locally (Sliding-window recurrence (y_i = y_{i-1} - x_{i-1} + x_{i+3}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "I02-2",
@@ -2314,7 +2727,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 32,
+            "max_l1": 12,
+            "num_outputs": 5
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (12 -> 11) verified locally (Sliding-window recurrence (y_i = y_{i-1} - x_{i-1} + x_{i+3}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "I02-3",
@@ -2411,9 +2837,38 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 32,
+            "max_l1": 14,
+            "num_outputs": 7
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (16 -> 15) verified locally (Sliding-window recurrence (y_i = y_{i-1} - x_{i-1} + x_{i+3}).).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG 1D 4-tap box-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core sliding-window linear algebra rather than full 2D image buffers.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "I02-1",
+        "I02-2",
+        "I02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "I05",
@@ -2449,7 +2904,7 @@
           "case_id": "I05-1",
           "baseline_cost": 8,
           "reference_cost": 2,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 8,
             "max_ops": 34,
@@ -2519,13 +2974,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 34,
+            "max_muls": 12,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 2
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 2; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 2,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_1_mul_lower_bound"
         },
         {
           "case_id": "I05-2",
           "baseline_cost": 12,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 12,
             "max_ops": 45,
@@ -2625,13 +3095,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 12,
+            "max_ops": 45,
+            "max_muls": 16,
+            "max_add_subs": 21,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_2_mul_lower_bound"
         },
         {
           "case_id": "I05-3",
           "baseline_cost": 16,
           "reference_cost": 4,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 16,
             "max_ops": 56,
@@ -2761,9 +3246,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 16,
+            "max_ops": 56,
+            "max_muls": 20,
+            "max_add_subs": 24,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 4,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 9). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG bilinear interpolation subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full image-resampling pipelines.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 9,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "I06",
@@ -2799,7 +3315,7 @@
           "case_id": "I06-1",
           "baseline_cost": 8,
           "reference_cost": 4,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 5,
             "max_ops": 28,
@@ -2873,13 +3389,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 5,
+            "max_ops": 28,
+            "max_muls": 12,
+            "max_add_subs": 16,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 4,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_1_mul_lower_bound"
         },
         {
           "case_id": "I06-2",
           "baseline_cost": 12,
           "reference_cost": 6,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 7,
             "max_ops": 36,
@@ -2985,13 +3516,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 7,
+            "max_ops": 36,
+            "max_muls": 16,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 6
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 6; Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 6,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_2_mul_lower_bound"
         },
         {
           "case_id": "I06-3",
           "baseline_cost": 16,
           "reference_cost": 8,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 9,
             "max_ops": 44,
@@ -3129,9 +3675,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 9,
+            "max_ops": 44,
+            "max_muls": 20,
+            "max_add_subs": 20,
+            "cost_metric": "muls",
+            "num_outputs": 8
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 8; Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 8,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 18). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG affine/vertex transform subproblem (num_inputs = 5, 7, 9; outputs = 4, 6, 8; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full 3D mesh pipelines.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 18,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "K04",
@@ -3167,7 +3744,7 @@
           "case_id": "K04-1",
           "baseline_cost": 12,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 3,
             "max_ops": 33,
@@ -3253,13 +3830,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 3,
+            "max_ops": 33,
+            "max_muls": 16,
+            "max_add_subs": 21,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_1_mul_lower_bound"
         },
         {
           "case_id": "K04-2",
           "baseline_cost": 24,
           "reference_cost": 6,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 4,
             "max_ops": 54,
@@ -3428,13 +4020,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 4,
+            "max_ops": 54,
+            "max_muls": 28,
+            "max_add_subs": 30,
+            "cost_metric": "muls",
+            "num_outputs": 6
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 6; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 6,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_2_mul_lower_bound"
         },
         {
           "case_id": "K04-3",
           "baseline_cost": 40,
           "reference_cost": 10,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 5,
             "max_ops": 82,
@@ -3716,9 +4323,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 5,
+            "max_ops": 82,
+            "max_muls": 44,
+            "max_add_subs": 42,
+            "cost_metric": "muls",
+            "num_outputs": 10
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 10; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 10,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 19). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG symmetric centred-product subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not represent full 128x16 PCA.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 19,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "K08",
@@ -3825,7 +4463,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 32,
+            "max_l1": 10,
+            "num_outputs": 8
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (9 -> 7) verified locally (Bidirectional prefix/suffix LinearDAG achieving exact distinct non-unit row count.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "K08-2",
@@ -3958,7 +4609,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 44,
+            "max_l1": 12,
+            "num_outputs": 12
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (13 -> 11) verified locally (Bidirectional prefix/suffix LinearDAG achieving exact distinct non-unit row count.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "K08-3",
@@ -4163,9 +4827,38 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 72,
+            "max_l1": 14,
+            "num_outputs": 16
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (17 -> 15) verified locally (Bidirectional prefix/suffix LinearDAG achieving exact distinct non-unit row count.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG prefix/suffix histogram-split subproblem (num_inputs = 6, 8, 10; outputs = 8, 12, 16; cost = binary additions/subtractions), capturing exact split-sum reuse rather than full decision-tree training.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "K08-1",
+        "K08-2",
+        "K08-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "N02",
@@ -4263,7 +4956,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 4,
+            "max_ops": 26,
+            "max_muls": 14,
+            "max_add_subs": 16,
+            "cost_metric": "muls",
+            "num_outputs": 2
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 6 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "N02-2",
@@ -4357,7 +5065,22 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 5,
+            "max_ops": 33,
+            "max_muls": 19,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 9 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "N02-3",
@@ -4477,9 +5200,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 40,
+            "max_muls": 24,
+            "max_add_subs": 20,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 12 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG batched degree-3 polynomial evaluation (num_inputs = 4, 5, 6; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps).",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "N02-1",
+        "N02-2",
+        "N02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "N03",
@@ -4635,7 +5389,20 @@
                 12
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_rows": 16,
+            "cache_capacity": 5,
+            "perm_table_blocks": 1,
+            "restore_rows_per_block": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 28 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "N03-2",
@@ -4873,7 +5640,20 @@
                 30
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_rows": 32,
+            "cache_capacity": 6,
+            "perm_table_blocks": 2,
+            "restore_rows_per_block": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (62 -> 60) verified locally (Deterministic swap/insertion local search + simulated annealing over exact N03 v2 LRU+reordering cost.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "N03-3",
@@ -5335,9 +6115,38 @@
                 55
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_rows": 64,
+            "cache_capacity": 7,
+            "perm_table_blocks": 4,
+            "restore_rows_per_block": 4
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (118 -> 117) verified locally (Deterministic swap/insertion local search + simulated annealing over exact N03 v2 LRU+reordering cost.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 2/3 cases.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete row-reordering and fully-associative LRU cache-miss + permutation/restoration block-transfer model over frozen clustered sparse block matrices (16, 32, 64 block rows; cache capacity 5, 6, 7). Abstracts away floating-point SpMV arithmetic.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "N03-1",
+        "N03-2",
+        "N03-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "N06",
@@ -5373,7 +6182,7 @@
           "case_id": "N06-1",
           "baseline_cost": 9,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 3,
             "max_ops": 30,
@@ -5452,13 +6261,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 3,
+            "max_ops": 30,
+            "max_muls": 13,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_1_mul_lower_bound"
         },
         {
           "case_id": "N06-2",
           "baseline_cost": 18,
           "reference_cost": 6,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 4,
             "max_ops": 48,
@@ -5606,13 +6430,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 4,
+            "max_ops": 48,
+            "max_muls": 22,
+            "max_add_subs": 24,
+            "cost_metric": "muls",
+            "num_outputs": 6
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 6; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 6,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_2_mul_lower_bound"
         },
         {
           "case_id": "N06-3",
           "baseline_cost": 30,
           "reference_cost": 10,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 5,
             "max_ops": 72,
@@ -5852,9 +6691,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 5,
+            "max_ops": 72,
+            "max_muls": 34,
+            "max_add_subs": 32,
+            "cost_metric": "muls",
+            "num_outputs": 10
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 10; Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 10,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 19). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG pairwise squared-difference subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full N x D matrices.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 19,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "O01",
@@ -5895,7 +6765,19 @@
             "width": 5,
             "mid": 2,
             "max_comparators": 16
-          }
+          },
+          "shape": {
+            "width": 5,
+            "mid": 2,
+            "max_comparators": 16
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (8 -> 7) verified locally (7-comparator median-of-5 network.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "O01-2",
@@ -5906,7 +6788,19 @@
             "width": 6,
             "mid": 2,
             "max_comparators": 24
-          }
+          },
+          "shape": {
+            "width": 6,
+            "mid": 2,
+            "max_comparators": 24
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (11 -> 10) verified locally (Pruned 10-comparator 3rd-of-6 selection network.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "O01-3",
@@ -5917,9 +6811,37 @@
             "width": 7,
             "mid": 3,
             "max_comparators": 32
-          }
+          },
+          "shape": {
+            "width": 7,
+            "mid": 3,
+            "max_comparators": 32
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (15 -> 14) verified locally (Pruned 14-comparator median-of-7 network.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact median-selecting comparator networks over all 2^N 0-1 inputs for widths N = 5 (mid=2), N = 6 (mid=2), and N = 7 (mid=3), minimizing compare-exchange count.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O01-1",
+        "O01-2",
+        "O01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "O02",
@@ -5960,7 +6882,19 @@
             "width": 16,
             "top_k": 3,
             "max_comparators": 256
-          }
+          },
+          "shape": {
+            "width": 16,
+            "top_k": 3,
+            "max_comparators": 256
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (35 -> 31) verified locally (Verified live community record in events/ledger.jsonl.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "O02-2",
@@ -5971,7 +6905,19 @@
             "width": 32,
             "top_k": 5,
             "max_comparators": 1024
-          }
+          },
+          "shape": {
+            "width": 32,
+            "top_k": 5,
+            "max_comparators": 1024
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "VERIFIER_LIMITED",
+          "headroom_note": "Shipped 102 is minimal within current TopKCert(w<=4) verifier; excluded from algorithm search until verifier supports broader proofs.",
+          "bot_eligible": false,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "O02-3",
@@ -5982,9 +6928,36 @@
             "width": 64,
             "top_k": 8,
             "max_comparators": 4096
-          }
+          },
+          "shape": {
+            "width": 64,
+            "top_k": 8,
+            "max_comparators": 4096
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "POTENTIALLY_VERIFIER_LIMITED",
+          "headroom_note": "Shipped 292 matched TopKCert(w<=4) DP; Lean leaf(w<=8) + partitionMerge remains open for improvement, though larger widths may require stronger proofs.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "POTENTIALLY_VERIFIER_LIMITED",
+      "headroom_note": "O02-1 has demonstrated headroom (live record 31 vs ref 35); O02-2 is verifier-limited (excluded from search); O02-3 is potentially verifier-limited (assignable).",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact stable top-k comparator networks for (N=16, k=3), (N=32, k=5), and (N=64, k=8), minimizing compare-exchange count. O02-1 uses unrestricted Hamming-weight<=3 Lean verification; O02-2 is verifier-limited and O02-3 is certificate-scoped.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O02-1",
+        "O02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "O03",
@@ -6020,14 +6993,28 @@
           "case_id": "O03-1",
           "baseline_cost": 5,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "n1": 2,
             "n2": 2,
             "max_comparators": 16,
             "max_depth": 4,
             "cost_metric": "comps"
-          }
+          },
+          "shape": {
+            "n1": 2,
+            "n2": 2,
+            "max_comparators": 16,
+            "max_depth": 4,
+            "cost_metric": "comps"
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exhaustive Lean 4.14.0 proof that no comparator network with <= 2 comparators merges (2, 2).). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.o03_1_lower_bound_3"
         },
         {
           "case_id": "O03-2",
@@ -6040,7 +7027,21 @@
             "max_comparators": 32,
             "max_depth": 5,
             "cost_metric": "comps"
-          }
+          },
+          "shape": {
+            "n1": 4,
+            "n2": 4,
+            "max_comparators": 32,
+            "max_depth": 5,
+            "cost_metric": "comps"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 9 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "O03-3",
@@ -6053,9 +7054,38 @@
             "max_comparators": 64,
             "max_depth": 6,
             "cost_metric": "comps"
-          }
+          },
+          "shape": {
+            "n1": 8,
+            "n2": 8,
+            "max_comparators": 64,
+            "max_depth": 6,
+            "cost_metric": "comps"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 25 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "O03-1 is formally proved optimal (M(2,2) = 3, excluded from search); O03-2 and O03-3 remain open with headroom unknown.",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact bounded-depth comparator networks merging two sorted runs of sizes (2, 2) depth<=4, (4, 4) depth<=5, and (8, 8) depth<=6. O03-1 is formally proved optimal (M(2,2)=3); O03-2 and O03-3 remain open.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O03-2",
+        "O03-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "S01",
@@ -6146,7 +7176,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 32,
+            "max_l1": 10,
+            "num_outputs": 6
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (7 -> 5) verified locally (Sequential ripple-carry prefix-sum LinearDAG achieving n-1 additions.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "S01-2",
@@ -6239,7 +7282,20 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 36,
+            "max_l1": 12,
+            "num_outputs": 8
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (10 -> 7) verified locally (Sequential ripple-carry prefix-sum LinearDAG achieving n-1 additions.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "S01-3",
@@ -6372,9 +7428,38 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 53,
+            "max_l1": 14,
+            "num_outputs": 10
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (13 -> 9) verified locally (Sequential ripple-carry prefix-sum LinearDAG achieving n-1 additions.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG inclusive prefix-sum circuit (num_inputs = 6, 8, 10; outputs = 6, 8, 10; cost = binary additions), without an explicit parallel-depth cap.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "S01-1",
+        "S01-2",
+        "S01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     },
     {
       "race_id": "S02",
@@ -6410,7 +7495,7 @@
           "case_id": "S02-1",
           "baseline_cost": 6,
           "reference_cost": 4,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 6,
             "max_ops": 32,
@@ -6465,13 +7550,26 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 32,
+            "max_l1": 10,
+            "num_outputs": 6
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 4,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_1_op_lower_bound"
         },
         {
           "case_id": "S02-2",
           "baseline_cost": 12,
           "reference_cost": 6,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 8,
             "max_ops": 32,
@@ -6558,13 +7656,26 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 32,
+            "max_l1": 12,
+            "num_outputs": 8
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 6; Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 6,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_2_op_lower_bound"
         },
         {
           "case_id": "S02-3",
           "baseline_cost": 20,
           "reference_cost": 8,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 10,
             "max_ops": 32,
@@ -6691,9 +7802,38 @@
                 1
               ]
             ]
-          }
+          },
+          "shape": {
+            "num_inputs": 10,
+            "max_ops": 32,
+            "max_l1": 14,
+            "num_outputs": 10
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 8; Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 8,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_3_op_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 18). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG segmented prefix-sum subproblem (num_inputs = 6, 8, 10; outputs = 6, 8, 10; 4, 6, 8 distinct non-unit rows; cost = binary additions). Formally proved optimal under v1 contract.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 18,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "S03",
@@ -6729,7 +7869,7 @@
           "case_id": "S03-1",
           "baseline_cost": 8,
           "reference_cost": 3,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 5,
             "max_ops": 26,
@@ -6809,13 +7949,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 5,
+            "max_ops": 26,
+            "max_muls": 12,
+            "max_add_subs": 18,
+            "cost_metric": "muls",
+            "num_outputs": 3
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 3,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_1_mul_lower_bound"
         },
         {
           "case_id": "S03-2",
           "baseline_cost": 13,
           "reference_cost": 4,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 6,
             "max_ops": 35,
@@ -6937,13 +8092,28 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 35,
+            "max_muls": 17,
+            "max_add_subs": 22,
+            "cost_metric": "muls",
+            "num_outputs": 4
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 4,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_2_mul_lower_bound"
         },
         {
           "case_id": "S03-3",
           "baseline_cost": 19,
           "reference_cost": 5,
-          "search_space_status": "open",
+          "search_space_status": "formally_optimal",
           "spec_data": {
             "num_inputs": 7,
             "max_ops": 46,
@@ -7118,9 +8288,40 @@
               ]
             ],
             "cost_metric": "muls"
-          }
+          },
+          "shape": {
+            "num_inputs": 7,
+            "max_ops": 46,
+            "max_muls": 23,
+            "max_add_subs": 27,
+            "cost_metric": "muls",
+            "num_outputs": 5
+          },
+          "lifecycle_state": "optimal",
+          "headroom_status": "PROVEN_OPTIMAL",
+          "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 5; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+          "bot_eligible": false,
+          "lower_bound": 5,
+          "lower_bound_status": "proved",
+          "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_3_mul_lower_bound"
         }
-      ]
+      ],
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 12). Shipped reference earns 0 pts; archived and excluded from bot search.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG affine-recurrence subproblem (num_inputs = 5, 6, 7; outputs = 3, 4, 5; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 12,
+      "lower_bound_status": "proved",
+      "optimality_gap_pct": 0.0,
+      "lower_bound_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     },
     {
       "race_id": "V07",
@@ -7171,7 +8372,19 @@
               18,
               26
             ]
-          }
+          },
+          "shape": {
+            "num_groups": 4,
+            "total_items": 84,
+            "allowed_heights": "2,4,8,16,32"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (96 -> 84) verified locally (Fine-grained grouped packing at minimum allowed tile_height=2.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "V07-2",
@@ -7194,7 +8407,19 @@
               8,
               28
             ]
-          }
+          },
+          "shape": {
+            "num_groups": 6,
+            "total_items": 85,
+            "allowed_heights": "2,4,8,16,32"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (104 -> 86) verified locally (Fine-grained grouped packing at minimum allowed tile_height=2.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         },
         {
           "case_id": "V07-3",
@@ -7219,9 +8444,41 @@
               6,
               18
             ]
-          }
+          },
+          "shape": {
+            "num_groups": 8,
+            "total_items": 56,
+            "allowed_heights": "2,4,8,16,32"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "headroom_note": "Strict improvement over shipped reference (80 -> 58) verified locally (Fine-grained grouped packing at minimum allowed tile_height=2.).",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
         }
-      ]
+      ],
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete grouped tile-height packing schedule across 4, 6, and 8 expert groups (allowed_heights = [2, 4, 8, 16, 32]), minimizing padded tile-row slots; does not verify floating-point MoE routing or GEMM kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "V07-1",
+        "V07-2",
+        "V07-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
     }
-  ]
+  ],
+  "active_open_race_count": 15,
+  "solved_optimal_race_count": 7,
+  "formally_optimal_case_count": 22,
+  "assignable_case_count": 43
 }

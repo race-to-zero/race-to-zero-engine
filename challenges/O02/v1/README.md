@@ -1,28 +1,25 @@
-# O02 (v1) — Competitive Top-k Comparator Networks
+# O02 (v1) — Top-k network
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 combinational comparator-network competition with universal Lean 4.14.0 verification via **Knuth's 0-1 Principle** + **Compositional `TopKCert` Soundness** (`RaceToZero.O02TopK`, zero `sorry`, zero `native_decide`, zero custom axioms). Public submissions use **native Safe Bean v2 (`#@kind alg`)** (`network` + compositional `cert`).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `POTENTIALLY_VERIFIER_LIMITED`
+- **Executable scope:** Exact stable top-k comparator networks for (N=16, k=3), (N=32, k=5), and (N=64, k=8), minimizing compare-exchange count. O02-1 uses unrestricted Hamming-weight<=3 Lean verification; O02-2 is verifier-limited and O02-3 is certificate-scoped.
+- **Headroom note:** O02-1 has demonstrated headroom (live record 31 vs ref 35); O02-2 is verifier-limited (excluded from search); O02-3 is potentially verifier-limited (assignable).
+- **Verifier theorem:** `RaceToZero.O02TopK.checkO02Case_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Results
+## Frozen Executable Cases
 
-| Case | `(N, k)` | Bubble-Select Baseline | Pruned Split-Merge Verified | Reduction |
-|---|---|---:|---:|---:|
-| `O02-1` | `(16, 3)` | `42` | `35` | `-16.7%` |
-| `O02-2` | `(32, 5)` | `145` | `102` | `-29.7%` |
-| `O02-3` | `(64, 8)` | `476` | `292` | `-38.7%` |
-| **Total** | | **`663`** | **`429`** | **`-35.3%`** |
+| Case | Executable Shape | Baseline (`Compare-exchanges`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `O02-1` | `width=16, top_k=3, max_comparators=256` | `42` | `35` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `O02-2` | `width=32, top_k=5, max_comparators=1024` | `145` | `102` | `Unproved` | `VERIFIER_LIMITED` | `no` |
+| `O02-3` | `width=64, top_k=8, max_comparators=4096` | `476` | `292` | `Unproved` | `POTENTIALLY_VERIFIER_LIMITED` | `yes` |
+| **Total** | | **`663`** | **`429`** | **`Unproved`** | **`POTENTIALLY_VERIFIER_LIMITED`** | **`yes`** |
 
-## Native Safe Bean v2 Artifacts
-
-- `reference.sbean`, `baseline.sbean`, `baselines/baseline_O02-{1,2,3}.sbean`
-- `examples/improved_O02-{1,2,3}.sbean`
-- Internal verification tables (`baseline.json`, `examples/improved_candidate.json`) are kept strictly for cross-check regression against `.sbean` lowering.
-
-## Local Search & Replay
+## Local Check & Replay
 
 ```bash
-python3 challenges/O02/v1/search_o02_v1.py --emit-sbean out/
-python3 -m checkers.bean.sbean check out/candidate_O02-1.sbean
-python3 -m checkers.replay --input out/candidate_O02-1.sbean
+python3 -m checkers.bean.sbean check challenges/O02/v1/reference.sbean
+python3 -m checkers.replay --input challenges/O02/v1/reference.sbean
 ```

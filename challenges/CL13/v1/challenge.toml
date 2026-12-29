@@ -9,6 +9,8 @@ title = "Stable integer sorting"
 domain = "general"
 family = "Ordering, selection and indexing"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Return a valid comparator network (0 <= i < j < N) proved via
 contract_ref = "challenges/open_races.json#/races/CL13"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact stable comparator-network sorting over all 2^N 0-1 inputs for widths N = 8, 10, 12 with Lean-verified multiset preservation and (key, origIdx) tie-break stability."
 
 [numerical_contract]
 model = "exact_total_order_with_index_tiebreak"

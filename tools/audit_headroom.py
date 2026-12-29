@@ -1,0 +1,1299 @@
+#!/usr/bin/env python3
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Mathematical headroom audit and spec-vs-reality alignment for all open races.
+
+Classifies every case across the 22 competitive races (66 cases) strictly as:
+- ``PROVEN_OPTIMAL``: upper bound == Lean 4.14.0 proved universal lower bound
+  (``bot_eligible = False``, ``lifecycle_state = "optimal"``).
+- ``VERIFIER_LIMITED``: current verifier certificate family exhausted while
+  unrestricted solutions may exist (``bot_eligible = False``).
+- ``POTENTIALLY_VERIFIER_LIMITED``: certificate-scoped verifier with known
+  remaining headroom inside or beyond current certificates (``bot_eligible = True``).
+- ``HEADROOM_DEMONSTRATED``: concrete valid candidate strictly beating the
+  shipped reference cost has been verified (``bot_eligible = True``).
+- ``HEADROOM_UNKNOWN``: neither a lower bound matching the shipped reference nor
+  a strictly better witness has been established yet (``bot_eligible = True``).
+
+Usage:
+    python3 -m tools.audit_headroom --write
+    python3 -m tools.audit_headroom --sync-metadata
+    python3 -m tools.audit_headroom --check
+"""
+
+from __future__ import annotations
+
+import argparse
+from fractions import Fraction
+import json
+from pathlib import Path
+import random
+import re
+import sys
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from checkers import replay
+
+OPEN_RACES_PATH = REPO_ROOT / "challenges" / "open_races.json"
+READINESS_MATRIX_PATH = REPO_ROOT / "challenges" / "readiness_matrix.json"
+HEADROOM_REPORT_PATH = REPO_ROOT / "challenges" / "headroom_report.json"
+LEDGER_PATH = REPO_ROOT / "events" / "ledger.jsonl"
+LOWER_BOUND_CERTS_LEAN = (
+    REPO_ROOT / "checkers" / "lean" / "RaceToZero" / "LowerBoundCerts.lean"
+)
+AXIOM_CHECK_LEAN = REPO_ROOT / "checkers" / "lean" / "RaceToZero" / "AxiomCheck.lean"
+
+HEADROOM_SCHEMA_VERSION = "rtz-headroom-report-v1"
+LOWER_BOUND_REPLAY_CMD = (
+    "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
+)
+STANDARD_AXIOMS: tuple[str, ...] = ("Classical.choice", "Quot.sound", "propext")
+
+VALID_HEADROOM_STATUSES: frozenset[str] = frozenset(
+    {
+        "PROVEN_OPTIMAL",
+        "VERIFIER_LIMITED",
+        "POTENTIALLY_VERIFIER_LIMITED",
+        "HEADROOM_DEMONSTRATED",
+        "HEADROOM_UNKNOWN",
+    }
+)
+
+VALID_CONTRACT_CLASSIFICATIONS: frozenset[str] = frozenset(
+    {
+        "complete_problem",
+        "mathematical_subproblem",
+        "scheduling_abstraction",
+        "microbenchmark",
+        "tutorial",
+    }
+)
+
+# Verified Lean 4.14.0 lower-bound theorems in RaceToZero.LowerBoundCerts (#547).
+PROVEN_OPTIMAL_THEOREMS: dict[str, dict[str, Any]] = {
+    "H05-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.h05_1_mul_lower_bound",
+        "lower_bound": 2,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "H05-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound",
+        "lower_bound": 3,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "H05-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.h05_3_mul_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "I05-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.i05_1_mul_lower_bound",
+        "lower_bound": 2,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "I05-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.i05_2_mul_lower_bound",
+        "lower_bound": 3,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "I05-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.i05_3_mul_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "I06-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.i06_1_mul_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.",
+    },
+    "I06-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.i06_2_mul_lower_bound",
+        "lower_bound": 6,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.",
+    },
+    "I06-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.i06_3_mul_lower_bound",
+        "lower_bound": 8,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=5) via checkArithRankLowerBound_sound.",
+    },
+    "K04-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.k04_1_mul_lower_bound",
+        "lower_bound": 3,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "K04-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.k04_2_mul_lower_bound",
+        "lower_bound": 6,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "K04-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.k04_3_mul_lower_bound",
+        "lower_bound": 10,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "N06-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.n06_1_mul_lower_bound",
+        "lower_bound": 3,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "N06-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.n06_2_mul_lower_bound",
+        "lower_bound": 6,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "N06-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.n06_3_mul_lower_bound",
+        "lower_bound": 10,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=2) via checkArithRankLowerBound_sound.",
+    },
+    "S02-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.s02_1_op_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.",
+    },
+    "S02-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.s02_2_op_lower_bound",
+        "lower_bound": 6,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.",
+    },
+    "S02-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.s02_3_op_lower_bound",
+        "lower_bound": 8,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact pairwise-distinct non-unit output row count via checkLinearDistinctLowerBound_sound.",
+    },
+    "S03-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.s03_1_mul_lower_bound",
+        "lower_bound": 3,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "S03-2": {
+        "theorem": "RaceToZero.LowerBoundCerts.s03_2_mul_lower_bound",
+        "lower_bound": 4,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "S03-3": {
+        "theorem": "RaceToZero.LowerBoundCerts.s03_3_mul_lower_bound",
+        "lower_bound": 5,
+        "axioms": list(STANDARD_AXIOMS),
+        "method": "Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.",
+    },
+    "O03-1": {
+        "theorem": "RaceToZero.LowerBoundCerts.o03_1_lower_bound_3",
+        "lower_bound": 3,
+        "axioms": ["Quot.sound", "propext"],
+        "method": "Exhaustive Lean 4.14.0 proof that no comparator network with <= 2 comparators merges (2, 2).",
+    },
+}
+
+# Authoritative spec-vs-reality classification for all 22 competitive races (P0 #3).
+RACE_SCOPE_METADATA: dict[str, dict[str, str]] = {
+    "A04": {
+        "contract_classification": "scheduling_abstraction",
+        "executable_scope_note": (
+            "Discrete 2D exact mask-cover tiling schedule over frozen 8x8, 12x12, and 16x16 "
+            "explicit document-block masks (max_tiles = 16, 24, 32). Minimizes total tile slots; "
+            "does not verify floating-point attention kernel equivalence."
+        ),
+    },
+    "A06": {
+        "contract_classification": "scheduling_abstraction",
+        "executable_scope_note": (
+            "Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), "
+            "and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; "
+            "does not verify floating-point attention kernel equivalence."
+        ),
+    },
+    "CL13": {
+        "contract_classification": "complete_problem",
+        "executable_scope_note": (
+            "Exact stable comparator-network sorting over all 2^N 0-1 inputs for widths N = 8, 10, 12 "
+            "with Lean-verified multiset preservation and (key, origIdx) tie-break stability."
+        ),
+    },
+    "H05": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG polynomial subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; "
+            "cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear "
+            "monomial rank; does not cover full large-scale floating-point tridiagonal solves."
+        ),
+    },
+    "H07": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG bilinear DCT-butterfly subproblem (num_inputs = 6, 10, 14; "
+            "outputs = 2, 4, 6; cost = scalar multiplications under fixed add/sub and op caps), "
+            "not full floating-point 1D/2D DCT kernels."
+        ),
+    },
+    "H08": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG symmetric 5-tap polyphase filter subproblem (num_inputs = 9, 10, 11; "
+            "outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps), "
+            "not full floating-point audio/image resampling pipelines."
+        ),
+    },
+    "I01": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer LinearDAG 1D 4-tap edge-filter bank (num_inputs = 6, 8, 10; "
+            "outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core "
+            "linear stencil algebra rather than full 2D image memory pipelines."
+        ),
+    },
+    "I02": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer LinearDAG 1D 4-tap box-filter bank (num_inputs = 6, 8, 10; "
+            "outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core "
+            "sliding-window linear algebra rather than full 2D image buffers."
+        ),
+    },
+    "I05": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG bilinear interpolation subproblem (num_inputs = 8, 12, 16; "
+            "outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 "
+            "contract via nonlinear monomial rank; does not cover full image-resampling pipelines."
+        ),
+    },
+    "I06": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG affine/vertex transform subproblem (num_inputs = 5, 7, 9; "
+            "outputs = 4, 6, 8; cost = scalar multiplications). Formally proved optimal under v1 "
+            "contract via nonlinear monomial rank; does not cover full 3D mesh pipelines."
+        ),
+    },
+    "K04": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG symmetric centred-product subproblem (num_inputs = 3, 4, 5; "
+            "outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved "
+            "optimal under v1 contract via nonlinear monomial rank; does not represent full 128x16 PCA."
+        ),
+    },
+    "K08": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer LinearDAG prefix/suffix histogram-split subproblem (num_inputs = 6, 8, 10; "
+            "outputs = 8, 12, 16; cost = binary additions/subtractions), capturing exact split-sum "
+            "reuse rather than full decision-tree training."
+        ),
+    },
+    "N02": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG batched degree-3 polynomial evaluation (num_inputs = 4, 5, 6; "
+            "outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps)."
+        ),
+    },
+    "N03": {
+        "contract_classification": "scheduling_abstraction",
+        "executable_scope_note": (
+            "Discrete row-reordering and fully-associative LRU cache-miss + permutation/restoration "
+            "block-transfer model over frozen clustered sparse block matrices (16, 32, 64 block rows; "
+            "cache capacity 5, 6, 7). Abstracts away floating-point SpMV arithmetic."
+        ),
+    },
+    "N06": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG pairwise squared-difference subproblem (num_inputs = 3, 4, 5; "
+            "outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved "
+            "optimal under v1 contract via nonlinear monomial rank; does not cover full N x D matrices."
+        ),
+    },
+    "O01": {
+        "contract_classification": "complete_problem",
+        "executable_scope_note": (
+            "Exact median-selecting comparator networks over all 2^N 0-1 inputs for widths "
+            "N = 5 (mid=2), N = 6 (mid=2), and N = 7 (mid=3), minimizing compare-exchange count."
+        ),
+    },
+    "O02": {
+        "contract_classification": "complete_problem",
+        "executable_scope_note": (
+            "Exact stable top-k comparator networks for (N=16, k=3), (N=32, k=5), and (N=64, k=8), "
+            "minimizing compare-exchange count. O02-1 uses unrestricted Hamming-weight<=3 Lean "
+            "verification; O02-2 is verifier-limited and O02-3 is certificate-scoped."
+        ),
+    },
+    "O03": {
+        "contract_classification": "complete_problem",
+        "executable_scope_note": (
+            "Exact bounded-depth comparator networks merging two sorted runs of sizes (2, 2) depth<=4, "
+            "(4, 4) depth<=5, and (8, 8) depth<=6. O03-1 is formally proved optimal (M(2,2)=3); "
+            "O03-2 and O03-3 remain open."
+        ),
+    },
+    "S01": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer LinearDAG inclusive prefix-sum circuit (num_inputs = 6, 8, 10; "
+            "outputs = 6, 8, 10; cost = binary additions), without an explicit parallel-depth cap."
+        ),
+    },
+    "S02": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer LinearDAG segmented prefix-sum subproblem (num_inputs = 6, 8, 10; "
+            "outputs = 6, 8, 10; 4, 6, 8 distinct non-unit rows; cost = binary additions). Formally "
+            "proved optimal under v1 contract."
+        ),
+    },
+    "S03": {
+        "contract_classification": "mathematical_subproblem",
+        "executable_scope_note": (
+            "Exact integer ArithDAG affine-recurrence subproblem (num_inputs = 5, 6, 7; "
+            "outputs = 3, 4, 5; cost = scalar multiplications). Formally proved optimal under v1 "
+            "contract via nonlinear monomial rank."
+        ),
+    },
+    "V07": {
+        "contract_classification": "scheduling_abstraction",
+        "executable_scope_note": (
+            "Discrete grouped tile-height packing schedule across 4, 6, and 8 expert groups "
+            "(allowed_heights = [2, 4, 8, 16, 32]), minimizing padded tile-row slots; does not "
+            "verify floating-point MoE routing or GEMM kernel equivalence."
+        ),
+    },
+}
+
+
+def compute_executable_shape(case_obj: dict[str, Any]) -> dict[str, int | float | str]:
+    """Derive truthful compact executable shape strictly from case ``spec_data``."""
+    sd = case_obj.get("spec_data")
+    if not isinstance(sd, dict):
+        raw_shape = case_obj.get("shape")
+        if isinstance(raw_shape, dict) and raw_shape:
+            return {
+                str(k): (v if isinstance(v, (int, float, str)) and not isinstance(v, bool) else str(v))
+                for k, v in raw_shape.items()
+            }
+        return {"case": str(case_obj.get("case_id", ""))}
+
+    shape: dict[str, int | float | str] = {}
+    for key in (
+        "rows",
+        "cols",
+        "band_width",
+        "max_tiles",
+        "mask_mode",
+        "num_rows",
+        "cache_capacity",
+        "perm_table_blocks",
+        "restore_rows_per_block",
+        "width",
+        "top_k",
+        "mid",
+        "n1",
+        "n2",
+        "max_comparators",
+        "max_depth",
+        "num_inputs",
+        "max_ops",
+        "max_muls",
+        "max_add_subs",
+        "max_l1",
+        "cost_metric",
+    ):
+        val = sd.get(key)
+        if isinstance(val, (int, float, str)) and not isinstance(val, bool):
+            shape[key] = val
+
+    if isinstance(sd.get("target_polys"), list):
+        shape["num_outputs"] = len(sd["target_polys"])
+    if isinstance(sd.get("matrix_W"), list):
+        shape["num_outputs"] = len(sd["matrix_W"])
+    if isinstance(sd.get("expected_counts"), list):
+        shape["num_groups"] = len(sd["expected_counts"])
+        shape["total_items"] = int(sum(int(x) for x in sd["expected_counts"]))
+    if isinstance(sd.get("allowed_heights"), list):
+        shape["allowed_heights"] = ",".join(str(int(h)) for h in sd["allowed_heights"])
+    return shape
+
+
+def _poly_nonlinear_rank(target_polys: list[Any]) -> int:
+    nl_monos: set[tuple[int, ...]] = set()
+    rows: list[dict[tuple[int, ...], int]] = []
+    for poly in target_polys:
+        acc: dict[tuple[int, ...], int] = {}
+        for term in poly:
+            if isinstance(term, dict):
+                mono = tuple(sorted(int(v) for v in term["monomial"]))
+                coeff = int(term["coeff"])
+            else:
+                mono = tuple(sorted(int(v) for v in term[0]))
+                coeff = int(term[1])
+            if len(mono) >= 2:
+                acc[mono] = acc.get(mono, 0) + coeff
+        acc = {k: v for k, v in acc.items() if v != 0}
+        nl_monos.update(acc.keys())
+        rows.append(acc)
+    cols = sorted(nl_monos)
+    if not cols or not rows:
+        return 0
+    mat = [[Fraction(r.get(c, 0)) for c in cols] for r in rows]
+    rank = 0
+    nr, nc = len(mat), len(cols)
+    for col in range(nc):
+        piv = next((r for r in range(rank, nr) if mat[r][col] != 0), None)
+        if piv is None:
+            continue
+        mat[rank], mat[piv] = mat[piv], mat[rank]
+        pv = mat[rank][col]
+        mat[rank] = [x / pv for x in mat[rank]]
+        for r in range(nr):
+            if r != rank and mat[r][col] != 0:
+                fac = mat[r][col]
+                mat[r] = [mat[r][j] - fac * mat[rank][j] for j in range(nc)]
+        rank += 1
+    return rank
+
+
+def _distinct_nonunit_rows(matrix_w: list[list[int]]) -> int:
+    return len({tuple(int(x) for x in row) for row in matrix_w if sum(abs(int(x)) for x in row) != 1})
+
+
+def _o03_1_exhaustive_min_check() -> bool:
+    pairs = [(i, j) for i in range(4) for j in range(i + 1, 4)]
+    for c1 in pairs:
+        for c2 in pairs:
+            ok = True
+            for i in range(3):
+                for j in range(3):
+                    arr = [0] * i + [1] * (2 - i) + [0] * j + [1] * (2 - j)
+                    for u, v in (c1, c2):
+                        if arr[u] > arr[v]:
+                            arr[u], arr[v] = arr[v], arr[u]
+                    if arr != sorted(arr):
+                        ok = False
+                        break
+                if not ok:
+                    break
+            if ok:
+                return False
+    return True
+
+
+def _lru_n03_cost(sd: dict[str, Any], order: list[int]) -> int:
+    rows = sd["rows"]
+    cap = int(sd["cache_capacity"])
+    pb = int(sd["perm_table_blocks"])
+    rpb = int(sd["restore_rows_per_block"])
+    cache: list[int] = []
+    misses = 0
+    for r in order:
+        for blk in rows[r]:
+            if blk in cache:
+                cache.remove(blk)
+                cache.insert(0, blk)
+            else:
+                misses += 1
+                cache.insert(0, blk)
+                if len(cache) > cap:
+                    cache.pop()
+    if all(order[i] == i for i in range(len(order))):
+        return misses
+    displaced = sum(1 for i, v in enumerate(order) if v != i)
+    restore = (displaced + rpb - 1) // rpb if displaced else 0
+    return misses + pb + restore
+
+
+def _load_live_ledger_best_by_case(ledger_path: Path = LEDGER_PATH) -> dict[str, int]:
+    best: dict[str, int] = {}
+    if not ledger_path.is_file():
+        return best
+    for raw_line in ledger_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        ev = json.loads(line)
+        if ev.get("type") != "plan_evaluated" or not ev.get("proof_verified"):
+            continue
+        cid = ev.get("case_id")
+        cost = ev.get("work_cost")
+        if isinstance(cid, str) and type(cost) is int:
+            if cid not in best or cost < best[cid]:
+                best[cid] = cost
+    return best
+
+
+def _prune_median(n: int, mid: int, wires: list[tuple[int, int]]) -> list[list[int]]:
+    cur = list(wires)
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(cur) - 1, -1, -1):
+            cand = cur[:i] + cur[i + 1 :]
+            ok = True
+            for bits in range(1 << n):
+                arr = [(bits >> k) & 1 for k in range(n)]
+                exp = sorted(arr)[mid]
+                for u, v in cand:
+                    if arr[u] > arr[v]:
+                        arr[u], arr[v] = arr[v], arr[u]
+                if arr[mid] != exp:
+                    ok = False
+                    break
+            if ok:
+                cur = cand
+                changed = True
+                break
+    return [[u, v] for u, v in cur]
+
+
+def _find_demonstrated_witness(
+    race_entry: dict[str, Any],
+    case_obj: dict[str, Any],
+    *,
+    live_best_by_case: dict[str, int],
+) -> tuple[int | None, str | None]:
+    """Construct and independently verify a concrete candidate strictly beating ``reference_cost``."""
+    rid = str(race_entry["race_id"])
+    cid = str(case_obj["case_id"])
+    ref_cost = int(case_obj["reference_cost"])
+    sd = case_obj.get("spec_data") or {}
+
+    # 0. Live verified community record in events/ledger.jsonl already beats shipped reference!
+    if cid in live_best_by_case and live_best_by_case[cid] < ref_cost:
+        return live_best_by_case[cid], "Verified live community record in events/ledger.jsonl."
+
+    plan: dict[str, Any] | None = None
+    method: str | None = None
+
+    if rid == "A04":
+        tiles = [
+            [r_idx, r_idx + 1, min(ones), max(ones) + 1]
+            for r_idx, row in enumerate(sd["mask"])
+            if (ones := [j for j, v in enumerate(row) if v])
+        ]
+        plan = {"case_id": cid, "tiles": tiles}
+        method = "Row-strip exact mask cover achieving exact nnz tile-slot lower bound."
+
+    elif rid == "A06":
+        rows, cols, bw = int(sd["rows"]), int(sd["cols"]), int(sd["band_width"])
+        tiles = [
+            [r_idx, r_idx + 1, max(0, r_idx - bw + 1), min(cols, r_idx + 1)]
+            for r_idx in range(rows)
+        ]
+        plan = {"case_id": cid, "tiles": tiles}
+        method = "Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound."
+
+    elif rid == "V07":
+        h = min(int(x) for x in sd["allowed_heights"])
+        groups = [
+            {
+                "group_id": g_idx,
+                "actual_rows": int(cnt),
+                "tile_height": h,
+                "tile_count": (int(cnt) + h - 1) // h,
+            }
+            for g_idx, cnt in enumerate(sd["expected_counts"])
+        ]
+        plan = {"case_id": cid, "groups": groups}
+        method = f"Fine-grained grouped packing at minimum allowed tile_height={h}."
+
+    elif rid == "S01":
+        n = int(sd["num_inputs"])
+        ops: list[list[Any]] = []
+        outs = [0]
+        prev = 0
+        for i in range(1, n):
+            ops.append(["add", prev, i])
+            prev = n + len(ops) - 1
+            outs.append(prev)
+        plan = {"case_id": cid, "ops": ops, "out": outs}
+        method = "Sequential ripple-carry prefix-sum LinearDAG achieving n-1 additions."
+
+    elif rid == "I01":
+        n = int(sd["num_inputs"])
+        k = len(sd["matrix_W"])
+        ops, d_idx, outs = [], [], []
+        for i in range(k + 1):
+            ops.append(["sub", i, i + 2])
+            d_idx.append(n + len(ops) - 1)
+        for i in range(k):
+            ops.append(["add", d_idx[i], d_idx[i + 1]])
+            outs.append(n + len(ops) - 1)
+        plan = {"case_id": cid, "ops": ops, "out": outs}
+        method = "Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1})."
+
+    elif rid == "I02":
+        n = int(sd["num_inputs"])
+        k = len(sd["matrix_W"])
+        ops = [["add", 0, 1], ["add", 2, 3], ["add", n, n + 1]]
+        outs, prev = [n + 2], n + 2
+        for i in range(1, k):
+            ops.append(["sub", prev, i - 1])
+            t = n + len(ops) - 1
+            ops.append(["add", t, i + 3])
+            prev = n + len(ops) - 1
+            outs.append(prev)
+        plan = {"case_id": cid, "ops": ops, "out": outs}
+        method = "Sliding-window recurrence (y_i = y_{i-1} - x_{i-1} + x_{i+3})."
+
+    elif rid == "K08":
+        n = int(sd["num_inputs"])
+        W = sd["matrix_W"]
+        vec_to_idx = {tuple(1 if j == i else 0 for j in range(n)): i for i in range(n)}
+        ops = []
+        cur, cur_v = 0, [1] + [0] * (n - 1)
+        for j in range(1, n - 1):
+            ops.append(["add", cur, j])
+            cur = n + len(ops) - 1
+            cur_v = [cur_v[t] + (1 if t == j else 0) for t in range(n)]
+            vec_to_idx[tuple(cur_v)] = cur
+        cur, cur_v = n - 1, [0] * (n - 1) + [1]
+        for j in range(n - 2, 1, -1):
+            ops.append(["add", cur, j])
+            cur = n + len(ops) - 1
+            cur_v = [cur_v[t] + (1 if t == j else 0) for t in range(n)]
+            vec_to_idx[tuple(cur_v)] = cur
+        outs = [vec_to_idx[tuple(int(x) for x in row)] for row in W]
+        plan = {"case_id": cid, "ops": ops, "out": outs}
+        method = "Bidirectional prefix/suffix LinearDAG achieving exact distinct non-unit row count."
+
+    elif rid == "CL13":
+        if cid == "CL13-1":
+            wires = [
+                [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7],
+                [0, 1], [2, 3], [4, 5], [6, 7], [2, 4], [3, 5], [1, 4], [3, 6],
+                [1, 2], [3, 4], [5, 6],
+            ]
+            method = "Known 19-comparator optimal stable sorting network on 8 wires."
+        elif cid == "CL13-2":
+            wires = [
+                [0, 5], [1, 6], [2, 7], [3, 8], [4, 9], [0, 3], [1, 4], [5, 8],
+                [6, 9], [0, 2], [3, 6], [7, 9], [0, 1], [2, 4], [5, 7], [8, 9],
+                [1, 2], [3, 5], [4, 6], [7, 8], [1, 3], [4, 7], [2, 5], [6, 8],
+                [2, 3], [4, 5], [6, 7], [3, 4], [5, 6],
+            ]
+            method = "Known 29-comparator optimal stable sorting network on 10 wires."
+        else:
+            ref3 = (REPO_ROOT / "challenges" / "CL13" / "v1" / "examples" / "reference_CL13-3.sbean").read_text(encoding="utf-8")
+            ref3_wires = [[int(a), int(b)] for a, b in re.findall(r"cmp\((\d+),\s*(\d+)\)", ref3)]
+            opt6 = [[0, 1], [2, 3], [4, 5], [0, 2], [1, 3], [0, 4], [2, 4], [1, 5], [3, 5], [1, 2], [3, 4], [2, 3]]
+            wires = opt6 + [[u + 6, v + 6] for u, v in opt6] + ref3_wires[30:]
+            method = "12-comparator half-sorts composed with odd-even merge(6,6) (41 < 47)."
+        plan = {"case_id": cid, "wires": wires}
+
+    elif rid == "O01":
+        if cid == "O01-1":
+            wires = [[0, 1], [2, 3], [0, 2], [1, 3], [1, 4], [1, 2], [2, 4]]
+            method = "7-comparator median-of-5 network."
+        elif cid == "O01-2":
+            sort6 = [(0, 1), (2, 3), (4, 5), (0, 2), (1, 3), (0, 4), (3, 5), (1, 4), (2, 5), (1, 2), (3, 4), (2, 3)]
+            wires = _prune_median(6, 2, sort6)
+            method = "Pruned 10-comparator 3rd-of-6 selection network."
+        else:
+            sort7 = [(0, 6), (2, 3), (4, 5), (0, 2), (1, 4), (3, 6), (0, 1), (2, 5), (3, 4), (1, 2), (4, 6), (2, 3), (4, 5), (1, 2), (3, 4), (5, 6)]
+            wires = _prune_median(7, 3, sort7)
+            method = "Pruned 14-comparator median-of-7 network."
+        plan = {"case_id": cid, "wires": wires}
+
+    elif rid == "N03":
+        ref_doc = json.loads(
+            (REPO_ROOT / "challenges" / "N03" / "v2" / "examples" / "improved_candidate.json").read_text(encoding="utf-8")
+        )
+        ref_perm = list(ref_doc["cases"][cid]["order"])
+        best_cost = _lru_n03_cost(sd, ref_perm)
+        best_perm = list(ref_perm)
+        rng = random.Random(7)
+        n = len(best_perm)
+        # Local search around shipped reference
+        for _ in range(4000):
+            i, j = rng.sample(range(n), 2)
+            cand = list(best_perm)
+            if rng.random() < 0.5:
+                cand[i], cand[j] = cand[j], cand[i]
+            else:
+                x = cand.pop(i)
+                cand.insert(j, x)
+            sc = _lru_n03_cost(sd, cand)
+            if sc < best_cost:
+                best_cost = sc
+                best_perm = cand
+        # Also try deterministic SA from seeds 0..7 for N03-2
+        if best_cost >= ref_cost and cid == "N03-2":
+            import math
+            for seed in range(8):
+                r2 = random.Random(seed)
+                cur = list(range(n))
+                r2.shuffle(cur)
+                cur_c = _lru_n03_cost(sd, cur)
+                for step in range(4000):
+                    temp = max(0.05, 3.0 * (1.0 - step / 4000))
+                    i, j = r2.sample(range(n), 2)
+                    cand = list(cur)
+                    if r2.random() < 0.5:
+                        cand[i], cand[j] = cand[j], cand[i]
+                    else:
+                        x = cand.pop(i)
+                        cand.insert(j, x)
+                    cc = _lru_n03_cost(sd, cand)
+                    if cc <= cur_c or r2.random() < math.exp((cur_c - cc) / temp):
+                        cur, cur_c = cand, cc
+                        if cur_c < best_cost:
+                            best_cost, best_perm = cur_c, list(cur)
+        if best_cost < ref_cost:
+            return best_cost, "Deterministic swap/insertion local search + simulated annealing over exact N03 v2 LRU+reordering cost."
+        return None, None
+
+    if plan is not None:
+        ok, cost, err, _, _, _ = replay._build_open_race_snippet(race_entry, plan)
+        if ok and isinstance(cost, int) and cost < ref_cost:
+            return cost, method
+        raise RuntimeError(f"Expected headroom witness for {cid} failed verification: ok={ok}, cost={cost}, err={err}")
+    return None, None
+
+
+def _verify_lean_theorem_registered(theorem_fqn: str) -> None:
+    short = theorem_fqn.rsplit(".", 1)[-1]
+    if not LOWER_BOUND_CERTS_LEAN.is_file():
+        raise FileNotFoundError(f"Missing Lean lower-bound certificates: {LOWER_BOUND_CERTS_LEAN}")
+    certs_text = LOWER_BOUND_CERTS_LEAN.read_text(encoding="utf-8")
+    if f"theorem {short}" not in certs_text:
+        raise RuntimeError(f"Lean theorem {short!r} not found in {LOWER_BOUND_CERTS_LEAN}")
+    if AXIOM_CHECK_LEAN.is_file():
+        ax_text = AXIOM_CHECK_LEAN.read_text(encoding="utf-8")
+        if theorem_fqn not in ax_text:
+            raise RuntimeError(f"Lean theorem {theorem_fqn!r} not registered in {AXIOM_CHECK_LEAN}")
+
+
+def _aggregate_race_headroom_status(case_statuses: list[str]) -> str:
+    if all(s == "PROVEN_OPTIMAL" for s in case_statuses):
+        return "PROVEN_OPTIMAL"
+    if all(s == "VERIFIER_LIMITED" for s in case_statuses):
+        return "VERIFIER_LIMITED"
+    if "VERIFIER_LIMITED" in case_statuses or "POTENTIALLY_VERIFIER_LIMITED" in case_statuses:
+        return "POTENTIALLY_VERIFIER_LIMITED"
+    if "HEADROOM_DEMONSTRATED" in case_statuses:
+        return "HEADROOM_DEMONSTRATED"
+    return "HEADROOM_UNKNOWN"
+
+
+def build_headroom_report(
+    *,
+    open_races_path: Path = OPEN_RACES_PATH,
+    ledger_path: Path = LEDGER_PATH,
+) -> dict[str, Any]:
+    open_doc = json.loads(open_races_path.read_text(encoding="utf-8"))
+    live_best_by_case = _load_live_ledger_best_by_case(ledger_path)
+
+    counts_by_status: dict[str, int] = {k: 0 for k in sorted(VALID_HEADROOM_STATUSES)}
+    by_race_id: dict[str, dict[str, Any]] = {}
+    active_open_races = 0
+    solved_optimal_races = 0
+    formally_optimal_cases = 0
+    assignable_cases = 0
+
+    for race in open_doc["races"]:
+        rid = str(race["race_id"])
+        spec_ver = int(race["spec_version"])
+        scope = RACE_SCOPE_METADATA[rid]
+        fam = str(race["checker_family"])
+        sub = race.get("alg_submode")
+
+        case_reports: dict[str, dict[str, Any]] = {}
+        case_statuses: list[str] = []
+        assignable_ids: list[str] = []
+        all_lbs: list[int | None] = []
+
+        for c in race["cases"]:
+            cid = str(c["case_id"])
+            base_cost = int(c["baseline_cost"])
+            ref_cost = int(c["reference_cost"])
+            sd = c.get("spec_data") or {}
+
+            if cid in PROVEN_OPTIMAL_THEOREMS:
+                meta = PROVEN_OPTIMAL_THEOREMS[cid]
+                lb = int(meta["lower_bound"])
+                if lb != ref_cost:
+                    raise RuntimeError(f"{cid}: lower_bound {lb} != reference_cost {ref_cost}")
+                # Independent Python double-check matching Lean proof
+                if fam == "ArithmeticCircuit" and sub == "arith":
+                    rk = _poly_nonlinear_rank(sd["target_polys"])
+                    if rk != lb:
+                        raise RuntimeError(f"{cid}: Python nonlinear rank {rk} != {lb}")
+                elif fam == "ArithmeticCircuit" and sub == "linear":
+                    nd = _distinct_nonunit_rows(sd["matrix_W"])
+                    if nd != lb:
+                        raise RuntimeError(f"{cid}: Python distinct non-unit rows {nd} != {lb}")
+                elif cid == "O03-1":
+                    if not _o03_1_exhaustive_min_check():
+                        raise RuntimeError("O03-1 exhaustive <=2 check failed")
+                _verify_lean_theorem_registered(meta["theorem"])
+
+                h_status = "PROVEN_OPTIMAL"
+                h_note = (
+                    f"Formally proved optimal in pure core Lean 4.14.0 "
+                    f"(upper = lower = {lb}; {meta['method']}). Shipped reference earns 0 pts."
+                )
+                c_life = "optimal"
+                bot_elig = False
+                lb_status = "proved"
+                lb_thm = meta["theorem"]
+                lb_axioms = list(meta["axioms"])
+                lb_replay = LOWER_BOUND_REPLAY_CMD
+                w_cost = None
+                w_method = None
+                formally_optimal_cases += 1
+
+            elif rid == "O02" and cid == "O02-2":
+                h_status = "VERIFIER_LIMITED"
+                h_note = (
+                    "Shipped 102 is minimal within current TopKCert(w<=4) verifier; "
+                    "excluded from algorithm search until verifier supports broader proofs."
+                )
+                c_life = "open"
+                bot_elig = False
+                lb = None
+                lb_status = "unknown"
+                lb_thm = None
+                lb_axioms = []
+                lb_replay = None
+                w_cost = None
+                w_method = None
+
+            elif rid == "O02" and cid == "O02-3":
+                h_status = "POTENTIALLY_VERIFIER_LIMITED"
+                h_note = (
+                    "Shipped 292 matched TopKCert(w<=4) DP; Lean leaf(w<=8) + partitionMerge "
+                    "remains open for improvement, though larger widths may require stronger proofs."
+                )
+                c_life = "open"
+                bot_elig = True
+                lb = None
+                lb_status = "unknown"
+                lb_thm = None
+                lb_axioms = []
+                lb_replay = None
+                w_cost = None
+                w_method = None
+
+            else:
+                w_cost, w_method = _find_demonstrated_witness(
+                    race, c, live_best_by_case=live_best_by_case
+                )
+                if w_cost is not None and w_cost < ref_cost:
+                    h_status = "HEADROOM_DEMONSTRATED"
+                    h_note = (
+                        f"Strict improvement over shipped reference ({ref_cost} -> {w_cost}) "
+                        f"verified locally ({w_method})."
+                    )
+                else:
+                    h_status = "HEADROOM_UNKNOWN"
+                    h_note = (
+                        f"Neither a universal Lean lower bound matching {ref_cost} nor a strictly "
+                        f"better valid candidate has been established yet; open for discovery."
+                    )
+                c_life = "open"
+                bot_elig = True
+                lb = None
+                lb_status = "unknown"
+                lb_thm = None
+                lb_axioms = []
+                lb_replay = None
+
+            counts_by_status[h_status] += 1
+            case_statuses.append(h_status)
+            if bot_elig:
+                assignable_ids.append(cid)
+                assignable_cases += 1
+            all_lbs.append(lb)
+
+            case_reports[cid] = {
+                "case_id": cid,
+                "baseline_cost": base_cost,
+                "reference_cost": ref_cost,
+                "lifecycle_state": c_life,
+                "headroom_status": h_status,
+                "headroom_note": h_note,
+                "bot_eligible": bot_elig,
+                "lower_bound": lb,
+                "lower_bound_status": lb_status,
+                "lower_bound_theorem": lb_thm,
+                "lower_bound_axioms": lb_axioms,
+                "lower_bound_replay_command": lb_replay,
+                "witness_cost": w_cost,
+                "witness_method": w_method,
+            }
+
+        race_h_status = _aggregate_race_headroom_status(case_statuses)
+        all_optimal = all(s == "PROVEN_OPTIMAL" for s in case_statuses)
+        if all_optimal:
+            solved_optimal_races += 1
+            r_life = "optimal"
+            r_lb = sum(int(x) for x in all_lbs if x is not None)
+            r_lb_status = "proved"
+            r_gap = 0.0
+            r_axioms = list(STANDARD_AXIOMS)
+            r_replay = LOWER_BOUND_REPLAY_CMD
+            r_note = (
+                f"All {len(case_statuses)} cases formally proved optimal in pure core Lean 4.14.0 "
+                f"(upper = lower = {r_lb}). Shipped reference earns 0 pts; archived and excluded from bot search."
+            )
+        else:
+            active_open_races += 1
+            r_life = "open"
+            r_lb = None
+            r_lb_status = "unknown"
+            r_gap = None
+            r_axioms = []
+            r_replay = None
+            if rid == "O02":
+                r_note = (
+                    "O02-1 has demonstrated headroom (live record 31 vs ref 35); "
+                    "O02-2 is verifier-limited (excluded from search); "
+                    "O02-3 is potentially verifier-limited (assignable)."
+                )
+            elif rid == "O03":
+                r_note = (
+                    "O03-1 is formally proved optimal (M(2,2) = 3, excluded from search); "
+                    "O03-2 and O03-3 remain open with headroom unknown."
+                )
+            elif race_h_status == "HEADROOM_DEMONSTRATED":
+                dem_cnt = sum(1 for s in case_statuses if s == "HEADROOM_DEMONSTRATED")
+                r_note = (
+                    f"Concrete valid improvements strictly beating the shipped reference verified "
+                    f"on {dem_cnt}/{len(case_statuses)} cases."
+                )
+            else:
+                r_note = (
+                    "Open for algorithmic discovery; neither a tight Lean lower bound nor a "
+                    "strictly better valid candidate has been established yet."
+                )
+
+        by_race_id[rid] = {
+            "race_id": rid,
+            "spec_version": spec_ver,
+            "lifecycle_state": r_life,
+            "headroom_status": race_h_status,
+            "headroom_note": r_note,
+            "contract_classification": scope["contract_classification"],
+            "executable_scope_note": scope["executable_scope_note"],
+            "bot_eligible": len(assignable_ids) > 0,
+            "assignable_case_ids": sorted(assignable_ids),
+            "baseline_total_cost": int(race["baseline_total_cost"]),
+            "reference_total_cost": int(race["reference_total_cost"]),
+            "lower_bound": r_lb,
+            "lower_bound_status": r_lb_status,
+            "optimality_gap_pct": r_gap,
+            "lower_bound_axioms": r_axioms,
+            "lower_bound_replay_command": r_replay,
+            "cases": case_reports,
+        }
+
+    return {
+        "schema_version": HEADROOM_SCHEMA_VERSION,
+        "generated_by": "tools/audit_headroom.py",
+        "total_races": len(by_race_id),
+        "total_cases": sum(len(r["cases"]) for r in by_race_id.values()),
+        "active_open_races": active_open_races,
+        "solved_optimal_races": solved_optimal_races,
+        "formally_optimal_cases": formally_optimal_cases,
+        "assignable_cases": assignable_cases,
+        "counts_by_status": counts_by_status,
+        "by_race_id": dict(sorted(by_race_id.items())),
+    }
+
+
+def _escape_toml(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _update_challenge_toml(
+    toml_path: Path,
+    race_hr: dict[str, Any],
+) -> None:
+    text = toml_path.read_text(encoding="utf-8")
+    life = race_hr["lifecycle_state"]
+    h_status = race_hr["headroom_status"]
+    cls_val = race_hr["contract_classification"]
+    scope_note = _escape_toml(race_hr["executable_scope_note"])
+
+    def _upsert_top(src: str, key: str, val_literal: str, after_key: str) -> str:
+        pat = re.compile(rf"^{re.escape(key)}\s*=.*$", re.MULTILINE)
+        line = f'{key} = {val_literal}'
+        if pat.search(src):
+            return pat.sub(line, src, count=1)
+        anchor = re.compile(rf"^({re.escape(after_key)}\s*=.*)$", re.MULTILINE)
+        return anchor.sub(rf"\1\n{line}", src, count=1)
+
+    text = _upsert_top(text, "lifecycle_state", f'"{life}"', "activation_status")
+    text = _upsert_top(text, "headroom_status", f'"{h_status}"', "lifecycle_state")
+
+    # Upsert contract_classification & executable_scope_note inside [spec] section
+    spec_pat = re.compile(r"(\[spec\][\s\S]*?)(\n\[|\Z)")
+    m = spec_pat.search(text)
+    if not m:
+        raise RuntimeError(f"Missing [spec] table in {toml_path}")
+    spec_body = m.group(1)
+    for k, v in (
+        ("contract_classification", f'"{cls_val}"'),
+        ("executable_scope_note", f'"{scope_note}"'),
+    ):
+        kp = re.compile(rf"^{re.escape(k)}\s*=.*$", re.MULTILINE)
+        if kp.search(spec_body):
+            spec_body = kp.sub(f"{k} = {v}", spec_body, count=1)
+        else:
+            spec_body = spec_body.rstrip("\n") + f"\n{k} = {v}\n"
+    text = text[: m.start(1)] + spec_body + text[m.end(1) :]
+    toml_path.write_text(text, encoding="utf-8")
+
+
+def _update_readme_md(
+    readme_path: Path,
+    race_entry: dict[str, Any],
+    race_hr: dict[str, Any],
+) -> None:
+    rid = str(race_entry["race_id"])
+    ver = str(race_entry["version"])
+    title = str(race_entry["title"])
+    unit = str(race_entry["work_unit"])
+    thm = str(race_entry["lean_theorem"])
+    cls_val = race_hr["contract_classification"]
+    scope_note = race_hr["executable_scope_note"]
+    life = race_hr["lifecycle_state"]
+    h_status = race_hr["headroom_status"]
+    h_note = race_hr["headroom_note"]
+
+    lines = [
+        f"# {rid} ({ver}) — {title}",
+        "",
+        "> **Discover however you want. Submit in Safe Bean. Everyone can verify.**",
+        "",
+        f"- **Contract classification:** `{cls_val}`",
+        f"- **Lifecycle / Headroom status:** `{life}` / `{h_status}`",
+        f"- **Executable scope:** {scope_note}",
+        f"- **Headroom note:** {h_note}",
+        f"- **Verifier theorem:** `{thm}` (pure core Lean 4.14.0, standard axioms only)",
+    ]
+    if race_entry.get("scope_disclaimer"):
+        lines.append(f"- **Scope disclaimer:** {race_entry['scope_disclaimer']}")
+    if life == "optimal":
+        lines.append(
+            f"- **Lower-bound replay:** `{race_hr['lower_bound_replay_command']}` "
+            "(shipped reference earns `0` pts; archived and excluded from bot search)"
+        )
+    lines.extend(
+        [
+            "",
+            "## Frozen Executable Cases",
+            "",
+            f"| Case | Executable Shape | Baseline (`{unit}`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |",
+            "|---|---|---:|---:|---:|---|---|",
+        ]
+    )
+    for c in race_entry["cases"]:
+        cid = str(c["case_id"])
+        ch = race_hr["cases"][cid]
+        sh = ", ".join(f"{k}={v}" for k, v in (c.get("shape") or {}).items())
+        lb_str = str(ch["lower_bound"]) if ch["lower_bound"] is not None else "Unproved"
+        elig_str = "yes" if ch["bot_eligible"] else "no"
+        lines.append(
+            f"| `{cid}` | `{sh}` | `{ch['baseline_cost']}` | `{ch['reference_cost']}` | `{lb_str}` | `{ch['headroom_status']}` | `{elig_str}` |"
+        )
+    tot_lb = str(race_hr["lower_bound"]) if race_hr["lower_bound"] is not None else "Unproved"
+    lines.append(
+        f"| **Total** | | **`{race_hr['baseline_total_cost']}`** | **`{race_hr['reference_total_cost']}`** | **`{tot_lb}`** | **`{h_status}`** | **`{'yes' if race_hr['bot_eligible'] else 'no'}`** |"
+    )
+    if any(ch["lower_bound_theorem"] for ch in race_hr["cases"].values()):
+        lines.extend(["", "## Formally Verified Lower-Bound Theorems", ""])
+        for cid, ch in sorted(race_hr["cases"].items()):
+            if ch["lower_bound_theorem"]:
+                lines.append(
+                    f"- `{cid}` (`>= {ch['lower_bound']}`): `{ch['lower_bound_theorem']}`"
+                )
+    lines.extend(
+        [
+            "",
+            "## Local Check & Replay",
+            "",
+            "```bash",
+            f"python3 -m checkers.bean.sbean check challenges/{rid}/{ver}/reference.sbean",
+            f"python3 -m checkers.replay --input challenges/{rid}/{ver}/reference.sbean",
+            "```",
+            "",
+        ]
+    )
+    readme_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def sync_all_metadata(
+    report: dict[str, Any],
+    *,
+    open_races_path: Path = OPEN_RACES_PATH,
+    readiness_matrix_path: Path = READINESS_MATRIX_PATH,
+) -> None:
+    """Synchronize open_races.json, readiness_matrix.json, and 22 race packages with headroom report."""
+    open_doc = json.loads(open_races_path.read_text(encoding="utf-8"))
+    by_rid = report["by_race_id"]
+
+    open_doc["active_open_race_count"] = int(report["active_open_races"])
+    open_doc["solved_optimal_race_count"] = int(report["solved_optimal_races"])
+    open_doc["formally_optimal_case_count"] = int(report["formally_optimal_cases"])
+    open_doc["assignable_case_count"] = int(report["assignable_cases"])
+
+    for race in open_doc["races"]:
+        rid = str(race["race_id"])
+        hr = by_rid[rid]
+        race["lifecycle_state"] = hr["lifecycle_state"]
+        race["headroom_status"] = hr["headroom_status"]
+        race["headroom_note"] = hr["headroom_note"]
+        race["contract_classification"] = hr["contract_classification"]
+        race["executable_scope_note"] = hr["executable_scope_note"]
+        race["bot_eligible"] = hr["bot_eligible"]
+        race["assignable_case_ids"] = list(hr["assignable_case_ids"])
+        race["lower_bound"] = hr["lower_bound"]
+        race["lower_bound_status"] = hr["lower_bound_status"]
+        race["optimality_gap_pct"] = hr["optimality_gap_pct"]
+        race["lower_bound_axioms"] = list(hr["lower_bound_axioms"])
+        race["lower_bound_replay_command"] = hr["lower_bound_replay_command"]
+
+        for c in race["cases"]:
+            cid = str(c["case_id"])
+            ch = hr["cases"][cid]
+            c["shape"] = compute_executable_shape(c)
+            c["lifecycle_state"] = ch["lifecycle_state"]
+            c["headroom_status"] = ch["headroom_status"]
+            c["headroom_note"] = ch["headroom_note"]
+            c["bot_eligible"] = ch["bot_eligible"]
+            c["lower_bound"] = ch["lower_bound"]
+            c["lower_bound_status"] = ch["lower_bound_status"]
+            c["lower_bound_theorem"] = ch["lower_bound_theorem"]
+            if ch["headroom_status"] == "PROVEN_OPTIMAL":
+                c["search_space_status"] = "formally_optimal"
+            elif ch["headroom_status"] == "VERIFIER_LIMITED":
+                c["search_space_status"] = "verifier_limited"
+            elif ch["headroom_status"] == "POTENTIALLY_VERIFIER_LIMITED":
+                c["search_space_status"] = "potentially_verifier_limited"
+            else:
+                c["search_space_status"] = "open"
+
+        pkg_dir = REPO_ROOT / str(race["package_path"])
+        _update_challenge_toml(pkg_dir / "challenge.toml", hr)
+        _update_readme_md(pkg_dir / "README.md", race, hr)
+
+        # Keep O02/v1/cases.json (pinned by PR #74 contract_sha256) and N03/v2/cases.json untouched!
+        if rid not in ("O02", "N03"):
+            cases_path = pkg_dir / "cases.json"
+            cdoc = json.loads(cases_path.read_text(encoding="utf-8"))
+            cdoc["lifecycle_state"] = hr["lifecycle_state"]
+            cdoc["headroom_status"] = hr["headroom_status"]
+            cdoc["contract_classification"] = hr["contract_classification"]
+            cdoc["executable_scope_note"] = hr["executable_scope_note"]
+            cdoc["bot_eligible"] = hr["bot_eligible"]
+            cdoc["assignable_case_ids"] = list(hr["assignable_case_ids"])
+            cdoc["lower_bound"] = hr["lower_bound"]
+            cdoc["lower_bound_status"] = hr["lower_bound_status"]
+            for c_item in cdoc.get("cases", []):
+                cid = str(c_item["case_id"])
+                if cid in hr["cases"]:
+                    ch = hr["cases"][cid]
+                    c_item["shape"] = compute_executable_shape(c_item)
+                    c_item["lifecycle_state"] = ch["lifecycle_state"]
+                    c_item["headroom_status"] = ch["headroom_status"]
+                    c_item["headroom_note"] = ch["headroom_note"]
+                    c_item["bot_eligible"] = ch["bot_eligible"]
+                    c_item["lower_bound"] = ch["lower_bound"]
+                    c_item["lower_bound_status"] = ch["lower_bound_status"]
+                    c_item["lower_bound_theorem"] = ch["lower_bound_theorem"]
+                    if ch["headroom_status"] == "PROVEN_OPTIMAL":
+                        c_item["search_space_status"] = "formally_optimal"
+            cases_path.write_text(json.dumps(cdoc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    open_races_path.write_text(json.dumps(open_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    if readiness_matrix_path.is_file():
+        rm = json.loads(readiness_matrix_path.read_text(encoding="utf-8"))
+        rm["active_open_race_count"] = int(report["active_open_races"])
+        rm["solved_optimal_race_count"] = int(report["solved_optimal_races"])
+        rm["formally_optimal_case_count"] = int(report["formally_optimal_cases"])
+        rm["assignable_case_count"] = int(report["assignable_cases"])
+        for row in rm.get("races", []):
+            rid = str(row.get("race_id", ""))
+            if rid in by_rid:
+                hr = by_rid[rid]
+                row["lifecycle_state"] = hr["lifecycle_state"]
+                row["headroom_status"] = hr["headroom_status"]
+                row["contract_classification"] = hr["contract_classification"]
+                row["executable_scope_note"] = hr["executable_scope_note"]
+                row["bot_eligible"] = hr["bot_eligible"]
+                row["assignable_case_ids"] = list(hr["assignable_case_ids"])
+                row["lower_bound"] = hr["lower_bound"]
+                row["lower_bound_status"] = hr["lower_bound_status"]
+        readiness_matrix_path.write_text(json.dumps(rm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Audit mathematical headroom across all open competitive races.")
+    parser.add_argument("--write", action="store_true", help="Write challenges/headroom_report.json.")
+    parser.add_argument("--sync-metadata", action="store_true", help="Sync open_races.json, readiness_matrix.json, and package metadata.")
+    parser.add_argument("--check", action="store_true", help="Verify on-disk headroom_report.json matches fresh audit.")
+    args = parser.parse_args(argv)
+
+    report = build_headroom_report()
+    encoded = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+
+    if args.check:
+        if not HEADROOM_REPORT_PATH.is_file():
+            print(f"ERROR: missing {HEADROOM_REPORT_PATH}", file=sys.stderr)
+            return 1
+        on_disk = HEADROOM_REPORT_PATH.read_text(encoding="utf-8")
+        if on_disk != encoded:
+            print("ERROR: challenges/headroom_report.json is out of sync; run --write", file=sys.stderr)
+            return 1
+        print(
+            f"HEADROOM CHECK PASS: races={report['total_races']} "
+            f"(active={report['active_open_races']}, optimal={report['solved_optimal_races']}), "
+            f"cases={report['total_cases']} (assignable={report['assignable_cases']}), "
+            f"breakdown={report['counts_by_status']}"
+        )
+        return 0
+
+    if args.write or args.sync_metadata:
+        HEADROOM_REPORT_PATH.write_text(encoded, encoding="utf-8")
+        print(f"Wrote {HEADROOM_REPORT_PATH}")
+    if args.sync_metadata:
+        sync_all_metadata(report)
+        print("Synced open_races.json, readiness_matrix.json, and all 22 challenge packages.")
+
+    print(
+        f"HEADROOM AUDIT OK: races={report['total_races']} "
+        f"(active={report['active_open_races']}, optimal={report['solved_optimal_races']}), "
+        f"cases={report['total_cases']} (optimal_cases={report['formally_optimal_cases']}, "
+        f"assignable={report['assignable_cases']}), breakdown={report['counts_by_status']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

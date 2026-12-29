@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: publish-competition-data
+  group: reconcile-submissions
   cancel-in-progress: false
 
 jobs:
@@ -134,13 +134,15 @@ jobs:
           python3 -m transparency.cli continuity verify
           python3 - <<'PY'
           import subprocess
-          allowed = {
+          from pathlib import Path
+          allowed_exact = {
               "events/ledger.jsonl",
               "snapshots/public/snapshot.json",
               "snapshots/public/manifest.sha256",
               "snapshots/public/expansion-catalogue.json",
               "transparency/continuity_manifest.json",
           }
+          allowed_chal_exts = {".sbean", ".json", ".md"}
           proc = subprocess.run(
               ["git", "status", "--porcelain", "-uall"],
               capture_output=True, text=True, check=True,
@@ -149,8 +151,20 @@ jobs:
               if not line.strip():
                   continue
               path = line[3:].strip()
-              if " -> " in path or path not in allowed:
-                  raise SystemExit(f"Unexpected non-data-lane file modified: {line}")
+              if " -> " in path:
+                  raise SystemExit(f"Rename not allowed in data lane: {line}")
+              if path in allowed_exact:
+                  continue
+              if path.startswith("snapshots/public/challenges/"):
+                  p = Path(path)
+                  if ".." in p.parts or any(part.startswith(".") for part in p.parts):
+                      raise SystemExit(f"Disallowed challenge path segment: {path}")
+                  if p.suffix not in allowed_chal_exts:
+                      raise SystemExit(f"Disallowed challenge artifact extension: {path}")
+                  if p.exists() and (p.is_symlink() or not p.is_file()):
+                      raise SystemExit(f"Non-regular file or symlink in challenges dir: {path}")
+                  continue
+              raise SystemExit(f"Unexpected non-data-lane file modified: {line}")
           PY
           if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"

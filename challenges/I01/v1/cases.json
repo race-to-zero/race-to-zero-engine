@@ -45,7 +45,20 @@
             -1
           ]
         ]
-      }
+      },
+      "shape": {
+        "num_inputs": 6,
+        "max_ops": 32,
+        "max_l1": 10,
+        "num_outputs": 3
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (8 -> 7) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "I01-2",
@@ -108,7 +121,20 @@
             -1
           ]
         ]
-      }
+      },
+      "shape": {
+        "num_inputs": 8,
+        "max_ops": 32,
+        "max_l1": 12,
+        "num_outputs": 5
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (12 -> 11) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "I01-3",
@@ -205,7 +231,32 @@
             -1
           ]
         ]
-      }
+      },
+      "shape": {
+        "num_inputs": 10,
+        "max_ops": 32,
+        "max_l1": 14,
+        "num_outputs": 7
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (16 -> 15) verified locally (Shared stride-2 difference factoring (d_i = x_i - x_{i+2}, y_i = d_i + d_{i+1}).).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     }
-  ]
+  ],
+  "lifecycle_state": "open",
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer LinearDAG 1D 4-tap edge-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core linear stencil algebra rather than full 2D image memory pipelines.",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "I01-1",
+    "I01-2",
+    "I01-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
 }

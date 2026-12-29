@@ -10,6 +10,7 @@ import RaceToZero.ExpansionPilots
 import RaceToZero.Families.PermutationCache
 import RaceToZero.Families.ComparatorNetwork
 import RaceToZero.Families.ArithmeticCircuit
+import RaceToZero.Families.ArithmeticLowerBound
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.Families.BitwiseCodec
@@ -17,4 +18,5 @@ import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
 import RaceToZero.O02RestrictedBound
+import RaceToZero.LowerBoundCerts
 import RaceToZero.AxiomCheck

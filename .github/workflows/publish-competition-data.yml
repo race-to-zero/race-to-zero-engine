@@ -46,7 +46,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: publish-competition-data
+  group: publish-competition-data-${{ inputs.pr_number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -119,19 +119,8 @@ jobs:
           /opt/rtz-openssl/bin/openssl version
           /opt/rtz-openssl/bin/openssl list -signature-algorithms | grep -iE 'ML-DSA-65|MLDSA65'
 
-      - name: Overlay latest events/ledger.jsonl from competition-data branch if present
-        run: |
-          set -euo pipefail
-          if git ls-remote --exit-code --heads origin competition-data >/dev/null 2>&1; then
-            git fetch origin competition-data
-            REMOTE_SHA="$(git rev-parse origin/competition-data)"
-            echo "COMP_DATA_REMOTE_SHA=${REMOTE_SHA}" >> "$GITHUB_ENV"
-            git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
-          else
-            echo "COMP_DATA_REMOTE_SHA=" >> "$GITHUB_ENV"
-          fi
-
-      - name: Verify hybrid PQ receipt, resolve PR author ID, and append to ledger
+      - name: Overlay ledger, verify PQ receipt, rebuild snapshot, and push to competition-data (bounded retry)
+        id: push-data
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
@@ -143,7 +132,25 @@ jobs:
           INPUT_RECEIPT_B64: ${{ inputs.receipt_json_b64 }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          BASE_COMMIT="$(git rev-parse HEAD)"
+          MAX_ATTEMPTS=5
+          DELAYS=(2 4 6 8)
+          PUSHED=false
+
+          for ATTEMPT in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "=== Data-lane publish attempt ${ATTEMPT}/${MAX_ATTEMPTS} ==="
+            git reset --hard "$BASE_COMMIT"
+            git clean -fd -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
+
+            if git ls-remote --exit-code --heads origin competition-data >/dev/null 2>&1; then
+              git fetch origin competition-data
+              REMOTE_SHA="$(git rev-parse origin/competition-data)"
+              git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+            else
+              REMOTE_SHA=""
+            fi
+
+            python3 - <<'PY'
           import json, os, re, urllib.request
           from tools.publish_verified_receipt import verify_and_append_receipt
 
@@ -165,7 +172,6 @@ jobs:
           if gh_tok:
               gh_headers["Authorization"] = f"Bearer {gh_tok}"
 
-          # Verify flagship submissions repository immutable ID before trusting PR metadata.
           repo_meta_req = urllib.request.Request(
               "https://api.github.com/repos/race-to-zero/open-algorithm-agents",
               headers=gh_headers,
@@ -177,7 +183,6 @@ jobs:
                   f"Unexpected submissions repo identity: id={repo_meta.get('id')!r}, full_name={repo_meta.get('full_name')!r}"
               )
 
-          # Resolve authenticated numeric GitHub owner ID and require confirmed merge on main.
           url = f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}"
           req = urllib.request.Request(url, headers=gh_headers)
           with urllib.request.urlopen(req, timeout=15) as resp:
@@ -212,12 +217,9 @@ jobs:
           print(json.dumps(res, indent=2, sort_keys=True))
           PY
 
-      - name: Rebuild snapshot, refresh continuity manifest digest, and verify invariants
-        run: |
-          set -euo pipefail
-          python3 -m tools.export_snapshot --sync-now
-          git checkout -- snapshots/dev-fixtures/
-          python3 - <<'PY'
+            python3 -m tools.export_snapshot --sync-now
+            git checkout -- snapshots/dev-fixtures/
+            python3 - <<'PY'
           import datetime, hashlib, json
           from pathlib import Path
           cm_path = Path("transparency/continuity_manifest.json")
@@ -228,16 +230,18 @@ jobs:
           ).hexdigest()
           cm_path.write_text(json.dumps(cm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           PY
-          python3 -m transparency.cli continuity verify
-          python3 - <<'PY'
-          import subprocess, sys
-          allowed = {
+            python3 -m transparency.cli continuity verify
+            python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          allowed_exact = {
               "events/ledger.jsonl",
               "snapshots/public/snapshot.json",
               "snapshots/public/manifest.sha256",
               "snapshots/public/expansion-catalogue.json",
               "transparency/continuity_manifest.json",
           }
+          allowed_chal_exts = {".sbean", ".json", ".md"}
           proc = subprocess.run(
               ["git", "status", "--porcelain", "-uall"],
               capture_output=True,
@@ -251,55 +255,81 @@ jobs:
               path = line[3:].strip()
               if " -> " in path:
                   raise SystemExit(f"Rename not allowed in data lane: {line}")
-              if path not in allowed:
-                  raise SystemExit(f"Unexpected non-data-lane file modified: {path}")
-              changed.append(path)
-          print("Verified data-lane-only changes:", sorted(changed))
+              if path in allowed_exact:
+                  changed.append(path)
+                  continue
+              if path.startswith("snapshots/public/challenges/"):
+                  p = Path(path)
+                  if ".." in p.parts or any(part.startswith(".") for part in p.parts):
+                      raise SystemExit(f"Disallowed challenge path segment: {path}")
+                  if p.suffix not in allowed_chal_exts:
+                      raise SystemExit(f"Disallowed challenge artifact extension: {path}")
+                  if p.exists():
+                      if p.is_symlink() or not p.is_file():
+                          raise SystemExit(f"Non-regular file or symlink in challenges dir: {path}")
+                  changed.append(path)
+                  continue
+              raise SystemExit(f"Unexpected non-data-lane file modified: {path}")
+          print("Verified data-lane-only changes:", len(changed), "file(s)")
           PY
 
-      - name: Commit and push data-lane update to competition-data branch
-        id: push-data
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
-          INPUT_RACE_ID: ${{ inputs.race_id }}
-        run: |
-          set -euo pipefail
-          if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
-            echo "No data-lane file changes to commit; reconciling website dispatch from existing competition-data state."
-            if [ -n "${COMP_DATA_REMOTE_SHA:-}" ]; then
-              DATA_COMMIT_SHA="${COMP_DATA_REMOTE_SHA}"
-              SNAPSHOT_SHA256="$(git show "${COMP_DATA_REMOTE_SHA}:snapshots/public/manifest.sha256" | awk '$2=="snapshot.json"{print $1}')"
+            if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
+              echo "No data-lane file changes to commit; reconciling website dispatch from existing competition-data state."
+              if [ -n "${REMOTE_SHA:-}" ]; then
+                DATA_COMMIT_SHA="${REMOTE_SHA}"
+                SNAPSHOT_SHA256="$(git show "${REMOTE_SHA}:snapshots/public/manifest.sha256" | awk '$2=="snapshot.json"{print $1}')"
+              else
+                DATA_COMMIT_SHA="$(git rev-parse HEAD)"
+                SNAPSHOT_SHA256="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+              fi
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
+              PUSHED=true
+              break
+            fi
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
+            git commit -m "data: publish verified competition snapshot update"
+            if [ -n "${REMOTE_SHA:-}" ]; then
+              if git push --force-with-lease="refs/heads/competition-data:${REMOTE_SHA}" origin HEAD:refs/heads/competition-data; then
+                PUSHED=true
+              fi
             else
+              if git push origin HEAD:refs/heads/competition-data; then
+                PUSHED=true
+              fi
+            fi
+
+            if [ "$PUSHED" = "true" ]; then
               DATA_COMMIT_SHA="$(git rev-parse HEAD)"
               SNAPSHOT_SHA256="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
+              gh pr create \
+                --repo "${GITHUB_REPOSITORY}" \
+                --base main \
+                --head competition-data \
+                --title "data: verified competition snapshot update" \
+                --body "Automated data-lane update containing only events/ledger.jsonl, snapshots/public/*, and transparency/continuity_manifest.json." \
+                || true
+              break
             fi
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
-            echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
-            exit 0
+
+            if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]; then
+              SLEEP_S="${DELAYS[$((ATTEMPT - 1))]}"
+              echo "Push raced with concurrent data-lane update; sleeping ${SLEEP_S}s before re-overlay retry."
+              sleep "$SLEEP_S"
+            fi
+          done
+
+          if [ "$PUSHED" != "true" ]; then
+            echo "ERROR: failed to push competition-data after ${MAX_ATTEMPTS} attempts." >&2
+            exit 1
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
-          git commit -m "data: publish verified competition snapshot update"
-          if [ -n "${COMP_DATA_REMOTE_SHA:-}" ]; then
-            git push --force-with-lease="refs/heads/competition-data:${COMP_DATA_REMOTE_SHA}" origin HEAD:refs/heads/competition-data
-          else
-            git push origin HEAD:refs/heads/competition-data
-          fi
-          DATA_COMMIT_SHA="$(git rev-parse HEAD)"
-          SNAPSHOT_SHA256="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
-          gh pr create \
-            --repo "${GITHUB_REPOSITORY}" \
-            --base main \
-            --head competition-data \
-            --title "data: verified competition snapshot update" \
-            --body "Automated data-lane update containing only events/ledger.jsonl, snapshots/public/*, and transparency/continuity_manifest.json." \
-            || true
 
       - name: Check website dispatch credential availability
         id: dispatch-auth-check

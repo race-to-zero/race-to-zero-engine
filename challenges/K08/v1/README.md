@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `mathematical_subproblem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact integer LinearDAG prefix/suffix histogram-split subproblem (num_inputs = 6, 8, 10; outputs = 8, 12, 16; cost = binary additions/subtractions), capturing exact split-sum reuse rather than full decision-tree training.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Binary additions and subtractions under fixed depth and storage limits`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `K08-1` | `16` | `9` | `open` |
-| `K08-2` | `36` | `13` | `open` |
-| `K08-3` | `64` | `17` | `open` |
-| **Total** | **`116`** | **`39`** | |
+| Case | Executable Shape | Baseline (`Binary additions and subtractions under fixed depth and storage limits`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `K08-1` | `num_inputs=6, max_ops=32, max_l1=10, num_outputs=8` | `16` | `9` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `K08-2` | `num_inputs=8, max_ops=44, max_l1=12, num_outputs=12` | `36` | `13` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `K08-3` | `num_inputs=10, max_ops=72, max_l1=14, num_outputs=16` | `64` | `17` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`116`** | **`39`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

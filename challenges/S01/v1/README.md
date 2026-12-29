@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `mathematical_subproblem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact integer LinearDAG inclusive prefix-sum circuit (num_inputs = 6, 8, 10; outputs = 6, 8, 10; cost = binary additions), without an explicit parallel-depth cap.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Additions`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `S01-1` | `15` | `7` | `open` |
-| `S01-2` | `28` | `10` | `open` |
-| `S01-3` | `45` | `13` | `open` |
-| **Total** | **`88`** | **`30`** | |
+| Case | Executable Shape | Baseline (`Additions`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `S01-1` | `num_inputs=6, max_ops=32, max_l1=10, num_outputs=6` | `15` | `7` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `S01-2` | `num_inputs=8, max_ops=36, max_l1=12, num_outputs=8` | `28` | `10` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `S01-3` | `num_inputs=10, max_ops=53, max_l1=14, num_outputs=10` | `45` | `13` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`88`** | **`30`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

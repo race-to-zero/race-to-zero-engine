@@ -9,6 +9,8 @@ title = "Histogram tree split"
 domain = "ml"
 family = "Classical machine learning"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match gain, chosen feature, threshold and missing direction w
 contract_ref = "challenges/contracts/races.json#/races/K08"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer LinearDAG prefix/suffix histogram-split subproblem (num_inputs = 6, 8, 10; outputs = 8, 12, 16; cost = binary additions/subtractions), capturing exact split-sum reuse rather than full decision-tree training."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

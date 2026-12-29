@@ -8,6 +8,7 @@ import RaceToZero.A01Training
 import RaceToZero.Families.PermutationCache
 import RaceToZero.Families.ComparatorNetwork
 import RaceToZero.Families.ArithmeticCircuit
+import RaceToZero.Families.ArithmeticLowerBound
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.Families.BitwiseCodec
@@ -15,6 +16,7 @@ import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
 import RaceToZero.O02RestrictedBound
+import RaceToZero.LowerBoundCerts
 
 -- Print axioms for every exported soundness and concrete theorem.
 -- `check_axioms.py` fails closed if any axiom outside
@@ -167,3 +169,34 @@ import RaceToZero.O02RestrictedBound
 #print axioms RaceToZero.O02RestrictedBound.merge_lb_1_1_2
 #print axioms RaceToZero.O02RestrictedBound.merge_lb_2_2_3
 #print axioms RaceToZero.O02RestrictedBound.topKCert_dp_lower_bound
+
+-- ArithmeticLowerBound (reusable fraction-free rank & linear distinct-row bounds)
+#print axioms RaceToZero.Families.ArithmeticLowerBound.int_matrix_rank_le
+#print axioms RaceToZero.Families.ArithmeticLowerBound.symEvalArithOps_nonlinear_span
+#print axioms RaceToZero.Families.ArithmeticLowerBound.arithRankLowerBound_of_symEval
+#print axioms RaceToZero.Families.ArithmeticLowerBound.checkArithRankLowerBound_sound
+#print axioms RaceToZero.Families.ArithmeticLowerBound.checkLinearDistinctLowerBound_sound
+
+-- LowerBoundCerts (21 concrete solved-family optimality theorems + O03-1)
+#print axioms RaceToZero.LowerBoundCerts.h05_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.h05_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i05_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i05_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i05_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i06_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i06_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.i06_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.k04_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.k04_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.k04_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.n06_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.n06_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.n06_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s02_1_op_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s02_2_op_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s02_3_op_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s03_1_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s03_2_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.s03_3_mul_lower_bound
+#print axioms RaceToZero.LowerBoundCerts.o03_1_lower_bound_3

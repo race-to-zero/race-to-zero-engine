@@ -9,6 +9,8 @@ title = "Box filter bank"
 domain = "general"
 family = "Imaging and rendering"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Return both unnormalised integer sums per output, with valid 
 contract_ref = "challenges/contracts/races.json#/races/I02"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer LinearDAG 1D 4-tap box-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core sliding-window linear algebra rather than full 2D image buffers."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

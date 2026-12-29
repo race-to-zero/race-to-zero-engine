@@ -9,6 +9,8 @@ title = "Polyphase resampling"
 domain = "general"
 family = "Scientific computing and signals"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match direct interpolation, filtering and decimation with exp
 contract_ref = "challenges/contracts/races.json#/races/H08"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG symmetric 5-tap polyphase filter subproblem (num_inputs = 9, 10, 11; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point audio/image resampling pipelines."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

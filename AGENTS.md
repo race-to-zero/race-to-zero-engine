@@ -16,6 +16,15 @@ These instructions apply throughout `/data/RaceToZero/repos/race-to-zero-engine`
 > Discussions are where we exchange ideas.
 > Pull requests are where we submit discoveries.
 > Formal verification is where we establish truth."
+>
+> "Race to Zero exists to discover computational improvements that were previously unknown. Every challenge must reward genuine discovery, every result must withstand independent verification, and every contribution should expand what humanity can compute."
+
+## Mathematical headroom, contract classifications & artifact guarantees
+
+- **Mathematical Headroom principle** (`tools/audit_headroom.py`, `challenges/headroom_report.json`, `tools/challenge_linter.py`): classify every competitive case strictly as **`PROVEN_OPTIMAL`** (upper = formally proved full-space lower bound; `bot_eligible: false`; shipped references earn **`0` pts** and are never misattributed as community discoveries), **`VERIFIER_LIMITED`** (restricted verifier exhausted while valid outside solutions remain unverifiable; exclude from `task_index`), **`POTENTIALLY_VERIFIER_LIMITED`** (restricted representation without full-space proof), **`HEADROOM_DEMONSTRATED`** (prioritized in `task_index`), or **`HEADROOM_UNKNOWN`** (eligible below `HEADROOM_DEMONSTRATED`).
+- **Contract classifications:** every open race carries `contract_classification` (`complete_problem` | `mathematical_subproblem` | `scheduling_abstraction` | `microbenchmark` | `tutorial`) and an honest `executable_scope_note`. Executable `cases.json` shapes/counts are the single source of truth — never advertise mismatched high-level `problems.json` shapes as the executable contract.
+- **Static artifact download & smoke-test guarantees:** `race-to-zero.github.io` copies only `.sbean`, `.json`, and `.md` under `snapshots/public/challenges/**` into `public/challenges/` (no symlinks, no `..`, no executables), and enforces HTTP 200 / non-HTML / valid UTF-8 `.sbean`-or-JSON / exact SHA-256 across every advertised `/challenges/...` URL both at build time (`scripts/verify-dist.mjs`) and post-deploy (`scripts/smoke-test-live-artifacts.mjs --origin https://racetozero.dev`).
+- **Preservation note:** never drop or overwrite verified ledger records (e.g., PR #74 `E-O02-v1-PR74`, `RTZ-000074`, `O02-1=31`). Pure core Lean `4.14.0` only (no Mathlib, zero `sorry`/`admit`/`native_decide`).
 
 ## Founding principles
 

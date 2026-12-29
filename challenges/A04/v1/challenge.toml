@@ -9,6 +9,8 @@ title = "Packed document attention"
 domain = "ml"
 family = "Attention and context"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Block cross-document access, preserve positions and restore o
 contract_ref = "challenges/contracts/races.json#/races/A04"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete 2D exact mask-cover tiling schedule over frozen 8x8, 12x12, and 16x16 explicit document-block masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence."
 
 [numerical_contract]
 model = "exact_discrete_tile_schedule_plan"

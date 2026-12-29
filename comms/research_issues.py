@@ -181,6 +181,8 @@ LIVE_ALLOWED_LABELS: frozenset[str] = frozenset(
     {
         "research-problem",
         "open",
+        "status:open-for-search",
+        "status:formally-optimal",
         "potentially-verifier-limited",
         "verifier-limited",
         "optimal",
@@ -192,8 +194,18 @@ LIVE_ALLOWED_LABELS: frozenset[str] = frozenset(
     }
 )
 
+_STANDARD_LEAN_AXIOMS: frozenset[str] = frozenset({"propext", "Classical.choice", "Quot.sound"})
+
 _MANAGED_EXACT_LABELS: frozenset[str] = frozenset(
-    {"research-problem", "open", "potentially-verifier-limited", "verifier-limited", "superseded"}
+    {
+        "research-problem",
+        "open",
+        "status:open-for-search",
+        "status:formally-optimal",
+        "potentially-verifier-limited",
+        "verifier-limited",
+        "superseded",
+    }
 )
 _MANAGED_LABEL_PREFIXES: tuple[str, ...] = ("domain:", "family:")
 
@@ -412,9 +424,21 @@ def render_managed_issue_brief(
         best = meta.get("verified_best_cost", meta.get("reference_total_cost", meta.get("aggregate_incumbent_cost")))
 
     work_unit = str(meta.get("work_unit") or meta.get("proposed_work_unit") or "frozen work metric")
-    lb = meta.get("lower_bound")
-    lb_status = meta.get("lower_bound_status", "unknown")
-    gap = meta.get("optimality_gap_pct")
+    lb = (case_obj.get("lower_bound") if case_obj is not None else None)
+    if lb is None:
+        lb = meta.get("lower_bound")
+    lb_status = (
+        (case_obj.get("lower_bound_status") if case_obj is not None else None)
+        or meta.get("lower_bound_status", "unknown")
+    )
+    gap = case_obj.get("optimality_gap_pct") if case_obj is not None and case_obj.get("optimality_gap_pct") is not None else meta.get("optimality_gap_pct")
+    headroom_status = str(
+        (case_obj.get("headroom_status") if case_obj is not None else None)
+        or meta.get("headroom_status")
+        or ""
+    ).strip()
+    contract_classification = str(meta.get("contract_classification") or "").strip()
+    executable_scope_note = str(meta.get("executable_scope_note") or "").strip()
     lean_mod = (case_obj.get("lean_module") if case_obj is not None else None) or meta.get("lean_module")
     lean_thm = (case_obj.get("lean_theorem") if case_obj is not None else None) or meta.get("lean_theorem")
     if lean_mod and lean_thm:
@@ -440,7 +464,14 @@ def render_managed_issue_brief(
         ver_limit_parts.append(str(race_note))
     ver_limits = " — ".join(ver_limit_parts)
 
-    ref_sbean = str(meta.get("reference_sbean") or f"challenges/{rid}/v{sv}/reference.sbean")
+    ref_sbean_raw = str(meta.get("reference_sbean") or f"challenges/{rid}/v{sv}/reference.sbean").strip()
+    ref_sbean_url = (
+        ref_sbean_raw
+        if ref_sbean_raw.startswith("https://")
+        else f"{origin}/{ref_sbean_raw.lstrip('/')}"
+    )
+    base_sbean_url = f"{origin}/challenges/{rid}/v{sv}/baseline.sbean"
+    cases_json_url = f"{origin}/challenges/{rid}/v{sv}/cases.json"
     thread_line = format_research_thread_ref(issue_number) if issue_number else "Research thread: #<ISSUE_NUMBER>"
 
     header_label = f"{cid} v{sv}" if cid else f"{rid} v{sv}"
@@ -452,15 +483,40 @@ def render_managed_issue_brief(
         f"## Research Notebook: `{header_label}` — {title}",
         "",
     ]
-    if sss in ("verifier_limited", "formally_optimal", "closed") or lifecycle_state in ("formally_optimal", "closed"):
+    if (
+        sss in ("verifier_limited", "formally_optimal", "closed")
+        or headroom_status in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
+        or lifecycle_state in ("formally_optimal", "optimal", "closed")
+    ):
         lines.extend(
             [
                 "> **DO NOT TARGET WITH ALGORITHM SEARCH:** "
-                f"This case is `{sss}` (lifecycle: `{lifecycle_state}`). "
+                f"This case is `{sss}` (headroom: `{headroom_status or 'n/a'}`, lifecycle: `{lifecycle_state}`). "
                 "Do not spend search compute here; only verifier/engine improvements or formal lower-bound work apply.",
                 "",
             ]
         )
+    table_rows = [
+        f"| Frozen spec | `{rid}` v{sv}" + (f" (case `{cid}`)" if cid else " (race-level)") + " |",
+        f"| Dimensions / constraints | `{dims}` |",
+    ]
+    if contract_classification:
+        table_rows.append(f"| Contract classification | `{contract_classification}` |")
+    if executable_scope_note:
+        table_rows.append(f"| Executable scope note | {executable_scope_note} |")
+    if headroom_status:
+        table_rows.append(f"| Headroom status | `{headroom_status}` |")
+    table_rows.extend(
+        [
+            f"| Cost metric | `{work_unit}` |",
+            f"| Baseline | `{baseline if baseline is not None else 'see race page'}` |",
+            f"| Reference / verified floor | `{best if best is not None else 'none yet'}` |",
+            f"| Lower bound | `{lb if lb is not None else 'unknown'}` (`{lb_status}`) |",
+            f"| Optimality gap | `{f'{gap:.2f}%' if isinstance(gap, (int, float)) else 'unknown'}` |",
+            f"| Verification capabilities | {ver_caps} |",
+            f"| Verification limitations | {ver_limits} |",
+        ]
+    )
     lines.extend(
         [
             f"**Problem:** {problem}",
@@ -469,19 +525,13 @@ def render_managed_issue_brief(
             "",
             "| Field | Value |",
             "|---|---|",
-            f"| Frozen spec | `{rid}` v{sv}" + (f" (case `{cid}`)" if cid else " (race-level)") + " |",
-            f"| Dimensions / constraints | `{dims}` |",
-            f"| Cost metric | `{work_unit}` |",
-            f"| Baseline | `{baseline if baseline is not None else 'see race page'}` |",
-            f"| Reference / verified floor | `{best if best is not None else 'none yet'}` |",
-            f"| Lower bound | `{lb if lb is not None else 'unknown'}` (`{lb_status}`) |",
-            f"| Optimality gap | `{f'{gap:.2f}%' if isinstance(gap, (int, float)) else 'unknown'}` |",
-            f"| Verification capabilities | {ver_caps} |",
-            f"| Verification limitations | {ver_limits} |",
+            *table_rows,
             "",
             f"- Race page: {origin}/races/{rid}/",
             f"- Agent instructions: {origin}/races/{rid}/agent.txt",
-            f"- Reference `.sbean`: `{ref_sbean}`",
+            f"- Reference `.sbean`: {ref_sbean_url}",
+            f"- Baseline `.sbean`: {base_sbean_url}",
+            f"- Cases JSON: {cases_json_url}",
             "",
             "### Submitting a discovery",
             f"Open a pull request in `{DEFAULT_REPOSITORY}` containing `candidate.sbean` and include `{thread_line}` (never `Closes`, `Fixes`, or `Resolves`).",
@@ -963,9 +1013,17 @@ class GitHubResearchIssuesClient:
         evidence_url: str,
         solution_discoverer: str,
         lower_bound_prover: str,
+        axioms: Sequence[str] | None = None,
+        replay_command: str | None = None,
+        archive_url: str | None = None,
+        upper_bound: int | None = None,
+        lower_bound: int | None = None,
+        attribution_note: str | None = None,
+        dry_run: bool = False,
     ) -> dict[str, Any]:
-        """Close an issue ONLY when global optimality is formally proved."""
-        self.permissions.require("post")
+        """Close an issue ONLY when global optimality is formally proved (upper == lower)."""
+        if not dry_run:
+            self.permissions.require("post")
         if formally_proved_optimal is not True:
             raise ResearchIssueError(
                 "Refusing to close research issue: formally_proved_optimal must be strictly True."
@@ -974,16 +1032,59 @@ class GitHubResearchIssuesClient:
             raise ResearchIssueError(
                 "Closing an optimal issue requires theorem, evidence_url, solution_discoverer, and lower_bound_prover."
             )
-        body = "\n".join(
+        if upper_bound is not None or lower_bound is not None:
+            if upper_bound is None or lower_bound is None or upper_bound != lower_bound:
+                raise ResearchIssueError(
+                    f"Closing an optimal issue requires matching upper_bound == lower_bound "
+                    f"(got upper={upper_bound!r}, lower={lower_bound!r})."
+                )
+        eff_axioms: list[str] | None = None
+        if axioms is not None:
+            eff_axioms = sorted({str(a).strip() for a in axioms if str(a).strip()})
+            disallowed = sorted(set(eff_axioms) - _STANDARD_LEAN_AXIOMS)
+            if disallowed:
+                raise ResearchIssueError(
+                    f"Refusing to close optimal issue with non-standard Lean axioms: {disallowed}"
+                )
+        eff_archive = (archive_url or f"{DEFAULT_SITE_ORIGIN.rstrip('/')}/archive/").strip()
+        lines = [
+            "[LOWER BOUND] Formally proved optimal — closing research notebook.",
+            "",
+            f"- Theorem: `{theorem}`",
+        ]
+        if upper_bound is not None and lower_bound is not None:
+            lines.append(f"- Verified bounds: upper=`{upper_bound}`, lower=`{lower_bound}` (gap: `0.0%`)")
+        if eff_axioms is not None:
+            lines.append(f"- Axioms: `{', '.join(eff_axioms)}`")
+        if replay_command:
+            lines.append(f"- Replay command: `{sanitize_text(replay_command).text.strip()}`")
+        lines.extend(
             [
-                "[LOWER BOUND] Formally proved optimal — closing research notebook.",
-                "",
-                f"- Theorem: `{theorem}`",
-                f"- Solution discoverer: {solution_discoverer}",
-                f"- Lower-bound prover: {lower_bound_prover}",
-                f"- Evidence: {evidence_url}",
+                f"- Solution discoverer: {sanitize_text(solution_discoverer).text.strip()}",
+                f"- Lower-bound prover: {sanitize_text(lower_bound_prover).text.strip()}",
             ]
         )
+        if attribution_note:
+            lines.append(f"- Attribution: {sanitize_text(attribution_note).text.strip()}")
+        lines.extend(
+            [
+                f"- Evidence: {evidence_url}",
+                f"- Archive: {eff_archive}",
+            ]
+        )
+        body = "\n".join(lines)
+        assert_no_closing_keywords(body)
+        add_labels = ["optimal", "status:formally-optimal"]
+        remove_labels = ["status:open-for-search", "open"]
+        if dry_run:
+            return {
+                "closed": False,
+                "dry_run": True,
+                "issue_number": issue_number,
+                "comment_body": body,
+                "add_labels": add_labels,
+                "remove_labels": remove_labels,
+            }
         self._request(
             "POST",
             f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
@@ -992,14 +1093,26 @@ class GitHubResearchIssuesClient:
         self._request(
             "POST",
             f"/repos/{self.repository}/issues/{int(issue_number)}/labels",
-            {"labels": ["optimal"]},
+            {"labels": add_labels},
         )
+        for rm_label in remove_labels:
+            self._request(
+                "DELETE",
+                f"/repos/{self.repository}/issues/{int(issue_number)}/labels/{rm_label}",
+                allow_404=True,
+            )
         _, _, res = self._request(
             "PATCH",
             f"/repos/{self.repository}/issues/{int(issue_number)}",
             {"state": "closed", "state_reason": "completed"},
         )
-        return {"closed": True, "issue_number": issue_number, "issue": res}
+        return {
+            "closed": True,
+            "issue_number": issue_number,
+            "add_labels": add_labels,
+            "remove_labels": remove_labels,
+            "issue": res,
+        }
 
     def close_demoted_issue(
         self,
@@ -1208,3 +1321,210 @@ class GitHubResearchIssuesClient:
         sp.parent.mkdir(parents=True, exist_ok=True)
         sp.write_text(json.dumps(snap, indent=2) + "\n", encoding="utf-8")
         return snap
+
+
+def build_milestone1_dry_run_plan(
+    *,
+    open_races: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+    registry: Mapping[str, Any],
+    headroom_report: Mapping[str, Any] | None = None,
+    site_origin: str = DEFAULT_SITE_ORIGIN,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
+) -> dict[str, Any]:
+    """Build a zero-mutation dry-run plan for closing PROVEN_OPTIMAL & refreshing open issues."""
+    origin = site_origin.rstrip("/")
+    hr_by_case: dict[str, Mapping[str, Any]] = {}
+    hr_by_race: dict[str, Mapping[str, Any]] = {}
+    if isinstance(headroom_report, Mapping):
+        if isinstance(headroom_report.get("by_race_id"), Mapping):
+            for rid_k, rrow in headroom_report["by_race_id"].items():
+                if not isinstance(rrow, Mapping):
+                    continue
+                hr_by_race[str(rid_k).strip().upper()] = rrow
+                rcases = rrow.get("cases")
+                if isinstance(rcases, Mapping):
+                    for cid_k, crow in rcases.items():
+                        if isinstance(crow, Mapping):
+                            hr_by_case[str(cid_k).strip().upper()] = crow
+                elif isinstance(rcases, list):
+                    for crow in rcases:
+                        if isinstance(crow, Mapping) and crow.get("case_id"):
+                            hr_by_case[str(crow["case_id"]).strip().upper()] = crow
+        for row in headroom_report.get("cases") or []:
+            if isinstance(row, Mapping) and row.get("case_id"):
+                hr_by_case[str(row["case_id"]).strip().upper()] = row
+        for race_row in headroom_report.get("races") or []:
+            if not isinstance(race_row, Mapping):
+                continue
+            for crow in race_row.get("cases") or []:
+                if isinstance(crow, Mapping) and crow.get("case_id"):
+                    hr_by_case[str(crow["case_id"]).strip().upper()] = crow
+
+    # Enrich copies with headroom_status without mutating caller inputs.
+    race_list = (
+        list(open_races.get("races") or open_races.get("open_races") or [])
+        if isinstance(open_races, Mapping)
+        else list(open_races)
+    )
+    enriched_races: list[dict[str, Any]] = []
+    for race in race_list:
+        rc = dict(race)
+        rkey = str(rc.get("race_id") or rc.get("id") or "").strip().upper()
+        hr_r = hr_by_race.get(rkey)
+        if hr_r is not None:
+            for rfld in (
+                "contract_classification",
+                "executable_scope_note",
+                "headroom_status",
+                "headroom_note",
+                "lifecycle_state",
+                "lower_bound_axioms",
+                "lower_bound_replay_command",
+            ):
+                if hr_r.get(rfld) is not None and rc.get(rfld) is None:
+                    rc[rfld] = hr_r[rfld]
+        new_cases = []
+        for c in race.get("cases") or []:
+            if isinstance(c, Mapping):
+                cc = dict(c)
+                cid = str(cc.get("case_id") or cc.get("id") or "").strip().upper()
+                hr = hr_by_case.get(cid)
+                if hr is not None:
+                    for fld in (
+                        "lifecycle_state",
+                        "headroom_status",
+                        "headroom_note",
+                        "lower_bound",
+                        "lower_bound_status",
+                        "lower_bound_theorem",
+                        "lower_bound_axioms",
+                        "lower_bound_replay_command",
+                        "axioms",
+                        "replay_command",
+                    ):
+                        if hr.get(fld) is not None and cc.get(fld) is None:
+                            cc[fld] = hr[fld]
+                new_cases.append(cc)
+            else:
+                new_cases.append(c)
+        rc["cases"] = new_cases
+        enriched_races.append(rc)
+
+    specs = build_canonical_issue_specs(enriched_races, repository_id=repository_id)
+    to_close_optimal: list[dict[str, Any]] = []
+    to_refresh_open: list[dict[str, Any]] = []
+    missing_from_registry: list[dict[str, Any]] = []
+
+    preview_client = GitHubResearchIssuesClient(
+        repository=DEFAULT_REPOSITORY,
+        repository_id=repository_id,
+        permissions=ChatPermissions(),
+        cache_path=None,
+    )
+
+    for spec in specs:
+        entry = lookup_canonical_issue(
+            registry,
+            race_id=spec.race_id,
+            spec_version=spec.spec_version,
+            case_id=spec.case_id,
+            repository_id=repository_id,
+        )
+        meta = spec.race_meta
+        case_obj = meta.get("case") if isinstance(meta.get("case"), Mapping) else {}
+        hs = str(case_obj.get("headroom_status") or meta.get("headroom_status") or "").strip()
+        lc = str(case_obj.get("lifecycle_state") or meta.get("lifecycle_state") or "open").strip().lower()
+        is_optimal = hs == "PROVEN_OPTIMAL" or lc in ("optimal", "formally_optimal")
+
+        if entry is None or not entry.get("issue_number"):
+            missing_from_registry.append(
+                {"race_id": spec.race_id, "spec_version": spec.spec_version, "case_id": spec.case_id, "headroom_status": hs or None}
+            )
+            continue
+        num = int(entry["issue_number"])
+        if is_optimal:
+            ub = case_obj.get("verified_best_cost", case_obj.get("reference_cost"))
+            lb = case_obj.get("lower_bound")
+            if lb is None:
+                lb = ub if case_obj else meta.get("lower_bound", ub)
+            thm = str(
+                case_obj.get("lower_bound_theorem")
+                or meta.get("lower_bound_theorem")
+                or case_obj.get("lean_theorem")
+                or meta.get("lean_theorem")
+                or ""
+            ).strip()
+            axioms = (
+                case_obj.get("lower_bound_axioms")
+                or case_obj.get("axioms")
+                or meta.get("lower_bound_axioms")
+                or meta.get("axioms")
+                or sorted(_STANDARD_LEAN_AXIOMS)
+            )
+            replay_cmd = str(
+                case_obj.get("lower_bound_replay_command")
+                or case_obj.get("replay_command")
+                or meta.get("lower_bound_replay_command")
+                or meta.get("replay_command")
+                or "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
+            )
+            plan = preview_client.close_optimal_issue(
+                issue_number=num,
+                formally_proved_optimal=True,
+                theorem=thm,
+                evidence_url=f"{origin}/races/{spec.race_id}/",
+                solution_discoverer="Shipped reference (0 pts)",
+                lower_bound_prover="Race to Zero Lean 4.14.0 formal lower-bound proof",
+                axioms=axioms,
+                replay_command=replay_cmd,
+                archive_url=f"{origin}/archive/",
+                upper_bound=int(ub) if isinstance(ub, int) and not isinstance(ub, bool) else None,
+                lower_bound=int(lb) if isinstance(lb, int) and not isinstance(lb, bool) else None,
+                attribution_note=f"Shipped reference (0 pts) — formally verified optimal under v{spec.spec_version} contract",
+                dry_run=True,
+            )
+            to_close_optimal.append(
+                {
+                    "issue_number": num,
+                    "race_id": spec.race_id,
+                    "spec_version": spec.spec_version,
+                    "case_id": spec.case_id,
+                    "title": spec.title,
+                    "theorem": thm,
+                    "upper_bound": ub,
+                    "lower_bound": lb,
+                    "add_labels": plan["add_labels"],
+                    "remove_labels": plan["remove_labels"],
+                    "comment_body": plan["comment_body"],
+                }
+            )
+        else:
+            brief = render_managed_issue_brief(spec, site_origin=origin, issue_number=num)
+            assert_no_closing_keywords(brief)
+            to_refresh_open.append(
+                {
+                    "issue_number": num,
+                    "race_id": spec.race_id,
+                    "spec_version": spec.spec_version,
+                    "case_id": spec.case_id,
+                    "title": spec.title,
+                    "contract_classification": meta.get("contract_classification"),
+                    "executable_scope_note": meta.get("executable_scope_note"),
+                    "headroom_status": hs or None,
+                    "reference_sbean_url": f"{origin}/challenges/{spec.race_id}/v{spec.spec_version}/reference.sbean",
+                    "managed_brief": brief,
+                }
+            )
+
+    return {
+        "schema_version": "rtz-milestone1-issues-dry-run-v1",
+        "dry_run": True,
+        "summary": {
+            "close_optimal_count": len(to_close_optimal),
+            "refresh_open_count": len(to_refresh_open),
+            "missing_count": len(missing_from_registry),
+        },
+        "to_close_optimal": to_close_optimal,
+        "to_refresh_open": to_refresh_open,
+        "missing_from_registry": missing_from_registry,
+    }

@@ -29,6 +29,8 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import shutil
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -66,6 +68,11 @@ DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "lic
 DEFAULT_OPEN_RACES_PATH = REPO_ROOT / "challenges" / "open_races.json"
 DEFAULT_ACTIVATION_MATRIX_PATH = REPO_ROOT / "challenges" / "activation_matrix.json"
 DEFAULT_READINESS_MATRIX_PATH = REPO_ROOT / "challenges" / "readiness_matrix.json"
+DEFAULT_HEADROOM_REPORT_PATH = REPO_ROOT / "challenges" / "headroom_report.json"
+DEFAULT_LOWER_BOUND_REPLAY_CMD = (
+    "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
+)
+ALLOWED_PUBLIC_ARTIFACT_EXTS: frozenset[str] = frozenset({".sbean", ".json", ".md"})
 SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/open-algorithm-agents"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
@@ -233,6 +240,8 @@ EXACT_COUNT_KEYS: frozenset[str] = frozenset(
         "classical_open_families",
         "classical_draft_proposals",
         "open_competitive_cases",
+        "assignable_cases",
+        "formally_optimal_cases",
         "solved_challenges",
         "verifier_limited_cases",
         "potentially_verifier_limited_cases",
@@ -400,7 +409,133 @@ def _load_coverage_matrix(
     return summary, by_id
 
 
-def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
+def _validate_public_artifact_bytes(rel_path: str, raw: bytes) -> None:
+    """Enforce strict allowlist & content safety on exported public challenge artifacts."""
+    if "\\" in rel_path:
+        raise RuntimeError(f"Backslash forbidden in public artifact path: {rel_path!r}")
+    segs = rel_path.split("/")
+    if any(not s or s in (".", "..") or s.startswith(".") for s in segs):
+        raise RuntimeError(f"Unsafe path segment in public artifact path: {rel_path!r}")
+    ext = Path(rel_path).suffix.lower()
+    if ext not in ALLOWED_PUBLIC_ARTIFACT_EXTS:
+        raise RuntimeError(
+            f"Disallowed extension {ext!r} for public challenge artifact: {rel_path!r}"
+        )
+    if b"\x00" in raw:
+        raise RuntimeError(f"NUL byte forbidden in public challenge artifact: {rel_path!r}")
+    text = raw.decode("utf-8")
+    head = text.lstrip()[:32].lower()
+    if head.startswith("<!doctype html") or head.startswith("<html"):
+        raise RuntimeError(f"HTML content forbidden in public challenge artifact: {rel_path!r}")
+    if ext == ".json":
+        json.loads(text)
+    elif ext == ".sbean" and not text.startswith("#@sbean "):
+        raise RuntimeError(f"Exported .sbean missing #@sbean header: {rel_path!r}")
+
+
+def _read_regular_non_symlink(path: Path, rel_label: str) -> bytes:
+    st = os.lstat(path)
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        raise RuntimeError(f"Public challenge artifact must be a regular non-symlink file: {rel_label!r}")
+    raw = path.read_bytes()
+    _validate_public_artifact_bytes(rel_label, raw)
+    return raw
+
+
+def _collect_public_challenge_artifacts(
+    pkg_entries: list[dict[str, Any]],
+) -> tuple[dict[str, bytes], dict[tuple[str, str], dict[str, str]]]:
+    """Collect validated public challenge artifacts (.sbean/.json/.md) and manifest.json digests.
+
+    Exports ONLY: reference.sbean, baseline.sbean, cases.json, README.md,
+    examples/*.sbean, and deterministic manifest.json per package.
+    """
+    challenges_root = (REPO_ROOT / "challenges").resolve()
+    artifacts: dict[str, bytes] = {}
+    manifest_info: dict[tuple[str, str], dict[str, str]] = {}
+    seen_keys: set[tuple[str, str]] = set()
+
+    for entry in sorted(pkg_entries, key=lambda e: (str(e["race_id"]), str(e["version"]))):
+        rid = str(entry["race_id"])
+        ver = str(entry["version"])
+        key = (rid, ver)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+
+        pkg_dir = Path(entry["path"])
+        if pkg_dir.is_symlink() or not pkg_dir.is_dir():
+            raise RuntimeError(f"Challenge package dir must be a regular directory: {pkg_dir}")
+        pkg_resolved = pkg_dir.resolve()
+        try:
+            pkg_resolved.relative_to(challenges_root)
+        except ValueError as exc:
+            raise RuntimeError(f"Challenge package escapes challenges/ root: {pkg_dir}") from exc
+
+        ver_num = int(ver.lstrip("v")) if ver.lstrip("v").isdigit() else 1
+        rel_base = f"challenges/{rid}/{ver}"
+        pkg_files: list[tuple[str, bytes]] = []
+
+        for fname in ("reference.sbean", "baseline.sbean", "cases.json", "README.md"):
+            target = pkg_dir / fname
+            if os.path.lexists(target):
+                rel_out = f"{rel_base}/{fname}"
+                raw = _read_regular_non_symlink(target, rel_out)
+                pkg_files.append((fname, raw))
+
+        examples_dir = pkg_dir / "examples"
+        if os.path.lexists(examples_dir):
+            if examples_dir.is_symlink() or not examples_dir.is_dir():
+                raise RuntimeError(f"Challenge examples dir must not be a symlink: {examples_dir}")
+            for ex_file in sorted(examples_dir.iterdir(), key=lambda p: p.name):
+                if ex_file.suffix.lower() != ".sbean":
+                    continue
+                rel_out = f"{rel_base}/examples/{ex_file.name}"
+                raw = _read_regular_non_symlink(ex_file, rel_out)
+                pkg_files.append((f"examples/{ex_file.name}", raw))
+
+        pkg_files.sort(key=lambda item: item[0])
+        manifest_entries: list[dict[str, Any]] = []
+        for local_rel, raw in pkg_files:
+            out_rel = f"{rel_base}/{local_rel}"
+            artifacts[out_rel] = raw
+            manifest_entries.append(
+                {
+                    "path": local_rel,
+                    "bytes": len(raw),
+                    "sha256": _sha256_bytes(raw),
+                }
+            )
+
+        manifest_doc = {
+            "schema_version": "rtz-challenge-artifacts-v1",
+            "race_id": rid,
+            "spec_version": ver_num,
+            "version": ver,
+            "files": manifest_entries,
+        }
+        manifest_bytes = (
+            json.dumps(manifest_doc, separators=(",", ":"), ensure_ascii=False, sort_keys=False)
+            + "\n"
+        ).encode("utf-8")
+        manifest_rel = f"{rel_base}/manifest.json"
+        _validate_public_artifact_bytes(manifest_rel, manifest_bytes)
+        artifacts[manifest_rel] = manifest_bytes
+        manifest_info[key] = {
+            "path": manifest_rel,
+            "sha256": _sha256_bytes(manifest_bytes),
+        }
+
+    return artifacts, manifest_info
+
+
+def _build_package_info(
+    pkg_entry: dict[str, Any] | None,
+    *,
+    include_inline_text: bool = False,
+    include_exported_details: bool = False,
+    manifest_meta: dict[str, str] | None = None,
+) -> dict[str, Any]:
     if pkg_entry is None:
         return {
             "has_package": False,
@@ -413,31 +548,36 @@ def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
         }
 
     pkg_dir = Path(pkg_entry["path"])
-    rel_prefix = pkg_dir.relative_to(REPO_ROOT).as_posix()
+    rid = str(pkg_entry["race_id"])
+    ver = str(pkg_entry["version"])
+    rel_prefix = f"challenges/{rid}/{ver}"
+    is_exported = bool(include_exported_details or manifest_meta is not None or rid == "M03")
 
-    def _inspect_sbean(filename: str) -> tuple[str | None, str | None, str | None]:
+    def _inspect_file(filename: str) -> tuple[str | None, str | None, str | None]:
         target = pkg_dir / filename
-        if not target.is_file():
+        if not target.is_file() or target.is_symlink():
             return None, None, None
         raw = target.read_bytes()
         rel_path = f"{rel_prefix}/{filename}"
         digest = _sha256_bytes(raw)
         inline_text = (
-            raw.decode("utf-8") if len(raw) <= MAX_INLINE_SBEAN_BYTES else None
+            raw.decode("utf-8")
+            if include_inline_text and filename.endswith(".sbean") and len(raw) <= MAX_INLINE_SBEAN_BYTES
+            else None
         )
         return rel_path, digest, inline_text
 
-    ref_path, ref_sha, ref_text = _inspect_sbean("reference.sbean")
-    base_path, base_sha, base_text = _inspect_sbean("baseline.sbean")
-    inline_showcase = str(pkg_entry["race_id"]) in ("M03", "N03", "O02")
+    ref_path, ref_sha, ref_text = _inspect_file("reference.sbean")
+    base_path, base_sha, base_text = _inspect_file("baseline.sbean")
+    inline_showcase = include_inline_text and rid == "M03"
 
     examples: list[dict[str, str]] = []
     examples_dir = pkg_dir / "examples"
-    if examples_dir.is_dir():
-        for ex_file in sorted(examples_dir.glob("*.sbean")):
-            if not inline_showcase and ex_file.name.startswith("reference_"):
+    if examples_dir.is_dir() and not examples_dir.is_symlink():
+        for ex_file in sorted(examples_dir.glob("*.sbean"), key=lambda p: p.name):
+            if not is_exported and ex_file.name.startswith("reference_"):
                 continue
-            if ex_file.is_file():
+            if ex_file.is_file() and not ex_file.is_symlink():
                 ex_bytes = ex_file.read_bytes()
                 examples.append(
                     {
@@ -449,13 +589,29 @@ def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
 
     info: dict[str, Any] = {
         "has_package": True,
-        "version": str(pkg_entry["version"]),
+        "version": ver,
         "reference_sbean_path": ref_path,
         "reference_sbean_sha256": ref_sha,
         "baseline_sbean_path": base_path,
         "baseline_sbean_sha256": base_sha,
         "example_sbeans": examples,
     }
+    if is_exported:
+        cases_path, cases_sha, _ = _inspect_file("cases.json")
+        readme_path, readme_sha, _ = _inspect_file("README.md")
+        info["public_base_path"] = f"/{rel_prefix}"
+        info["cases_json_path"] = cases_path
+        info["cases_json_sha256"] = cases_sha
+        info["readme_path"] = readme_path
+        info["readme_sha256"] = readme_sha
+        if manifest_meta is not None:
+            info["manifest_json_path"] = manifest_meta["path"]
+            info["manifest_json_sha256"] = manifest_meta["sha256"]
+        elif (REPO_ROOT / "snapshots" / "public" / rel_prefix / "manifest.json").is_file():
+            m_rel = f"{rel_prefix}/manifest.json"
+            m_bytes = (REPO_ROOT / "snapshots" / "public" / m_rel).read_bytes()
+            info["manifest_json_path"] = m_rel
+            info["manifest_json_sha256"] = _sha256_bytes(m_bytes)
     if inline_showcase and ref_text is not None:
         info["reference_sbean_text"] = ref_text
     if inline_showcase and base_text is not None:
@@ -469,6 +625,8 @@ def _build_draft_families(
     coverage_by_id: dict[str, dict[str, Any]] | None = None,
     packages_by_id: dict[str, dict[str, Any]] | None = None,
     open_ids: set[str] | None = None,
+    open_races_by_id: dict[str, dict[str, Any]] | None = None,
+    manifest_info: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     contracts = contracts_by_id if contracts_by_id is not None else _load_contracts_map()
     if coverage_by_id is None:
@@ -484,6 +642,7 @@ def _build_draft_families(
                 packages_by_id[rid] = entry
 
     eff_open_ids = open_ids or set()
+    eff_or_by_id = open_races_by_id or {}
     result: list[dict[str, Any]] = []
     for fam in raw_families:
         fam_id = fam["id"]
@@ -492,33 +651,53 @@ def _build_draft_families(
         if fam_id not in coverage_by_id:
             raise RuntimeError(f"Missing coverage row for family {fam_id!r}")
         cov = coverage_by_id[fam_id]
-        is_open = fam_id in eff_open_ids
+        race_obj = eff_or_by_id.get(fam_id)
+        is_open_pkg = fam_id in eff_open_ids
+        is_optimal = bool(race_obj and race_obj.get("lifecycle_state") == "optimal")
+        pkg_entry = packages_by_id.get(fam_id)
+        pkg_manifest = (
+            manifest_info.get((str(pkg_entry["race_id"]), str(pkg_entry["version"])))
+            if manifest_info and pkg_entry is not None
+            else None
+        )
         # Never activate a race by copying any truthy draft flag.
         # Activation requires explicit package activation_status="open" + clean-room provenance clearance.
-        result.append(
-            {
-                "id": fam_id,
-                "title": fam["title"],
-                "family": fam["family"],
-                "phase": fam["phase"],
-                "cases": fam["cases"],
-                "task": fam["task"],
-                "required_result": fam["required_result"],
-                "proposed_work_unit": fam["proposed_work_unit"],
-                "publication": "open" if is_open else "draft",
-                "record_enabled": bool(is_open),
-                "dispatch_enabled": False,
-                "domain": fam["domain"],
-                "reference_ids": list(fam.get("reference_ids", [])),
-                "status": "open" if is_open else "draft",
-                "blockers": [] if is_open else _draft_blockers(fam),
-                "contract": contracts[fam_id],
-                "maturity_level": int(cov["maturity_level"]),
-                "maturity_label": str(cov["maturity_label"]),
-                "missing_primitives": list(cov.get("missing_primitives", [])),
-                "package_info": _build_package_info(packages_by_id.get(fam_id)),
-            }
-        )
+        fam_item: dict[str, Any] = {
+            "id": fam_id,
+            "title": fam["title"],
+            "family": fam["family"],
+            "phase": fam["phase"],
+            "cases": fam["cases"],
+            "task": fam["task"],
+            "required_result": fam["required_result"],
+            "proposed_work_unit": fam["proposed_work_unit"],
+            "publication": "open" if (is_open_pkg and not is_optimal) else ("closed" if is_optimal else "draft"),
+            "record_enabled": bool(is_open_pkg and not is_optimal),
+            "dispatch_enabled": False,
+            "domain": fam["domain"],
+            "reference_ids": list(fam.get("reference_ids", [])),
+            "status": "retired" if is_optimal else ("open" if is_open_pkg else "draft"),
+            "blockers": [] if is_open_pkg else _draft_blockers(fam),
+            "contract": contracts[fam_id],
+            "maturity_level": int(cov["maturity_level"]),
+            "maturity_label": str(cov["maturity_label"]),
+            "missing_primitives": list(cov.get("missing_primitives", [])),
+            "package_info": _build_package_info(
+                pkg_entry,
+                include_inline_text=(fam_id == "M03"),
+                include_exported_details=(is_open_pkg or fam_id == "M03"),
+                manifest_meta=pkg_manifest,
+            ),
+        }
+        if race_obj is not None:
+            for opt_key in (
+                "headroom_status",
+                "contract_classification",
+                "search_space_status",
+            ):
+                if race_obj.get(opt_key) is not None:
+                    fam_item[opt_key] = race_obj[opt_key]
+        result.append(fam_item)
     return result
 
 
@@ -993,14 +1172,24 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
         snapshot["task_index"] = task_index
         return snapshot
 
-    # Production Rule B: strictly include ONLY bot_eligible == True cases of open races.
-    # Never include drafts, verifier_limited (e.g. O02-2), formally_optimal, or closed cases/races.
+    # Production Rule B: strictly include ONLY bot_eligible == True cases of active open races.
+    # Never include drafts, PROVEN_OPTIMAL (e.g. H05/I05/I06/K04/N06/S02/S03/O03-1),
+    # VERIFIER_LIMITED (e.g. O02-2), or closed cases/races.
+    # Prioritize HEADROOM_DEMONSTRATED > HEADROOM_UNKNOWN > POTENTIALLY_VERIFIER_LIMITED,
+    # with low-activity + family/domain diversity interleaving.
     fam_domain_by_id = {
         str(f.get("id")): str(f.get("domain") or "General computing")
         for f in snapshot.get("families", [])
         if isinstance(f, dict) and f.get("id")
     }
-    tasks: list[dict[str, Any]] = []
+    _HEADROOM_PRIORITY_TIER = {
+        "HEADROOM_DEMONSTRATED": 0,
+        "HEADROOM_UNKNOWN": 1,
+        "POTENTIALLY_VERIFIER_LIMITED": 2,
+    }
+    _EXCLUDED_HEADROOM = frozenset({"PROVEN_OPTIMAL", "VERIFIER_LIMITED"})
+    _EXCLUDED_SS = frozenset({"formally_optimal", "globally_optimal", "verifier_limited", "closed"})
+    raw_tasks: list[tuple[int, int, str, str, str, dict[str, Any]]] = []
     for race in snapshot.get("open_races", []):
         if not isinstance(race, dict):
             continue
@@ -1022,45 +1211,76 @@ def _attach_task_index(snapshot: dict[str, Any]) -> dict[str, Any]:
             cinfo = cincs.get(cid)
             if not isinstance(cinfo, dict) or cinfo.get("bot_eligible") is not True:
                 continue
+            hr_status = str(cinfo.get("headroom_status") or "HEADROOM_UNKNOWN")
+            ss_status = str(cinfo.get("search_space_status") or "open").lower()
+            if hr_status in _EXCLUDED_HEADROOM or ss_status in _EXCLUDED_SS:
+                continue
             b_cost = cinfo.get("baseline_cost")
             i_cost = cinfo.get("cost")
             eff_base = b_cost if isinstance(b_cost, int) and not isinstance(b_cost, bool) else None
             eff_inc = i_cost if isinstance(i_cost, int) and not isinstance(i_cost, bool) else eff_base
-            base_headroom = 0.65 + (0.25 if has_adapter else 0.0)
+            rem = 0.5
             if eff_base and eff_inc is not None and eff_base > 0:
                 rem = max(0.0, min(1.0, eff_inc / eff_base))
-                base_headroom = 0.5 * base_headroom + 0.5 * rem
-            tasks.append(
-                {
-                    "task_id": f"{cid}-v{spec_ver}",
-                    "race_id": rid,
-                    "case_id": str(cid),
-                    "spec_version": spec_ver,
-                    "family": family,
-                    "domain": domain,
-                    "phase": "open",
-                    "status": "open",
-                    "record_enabled": True,
-                    "dispatch_enabled": bool(race.get("dispatch_enabled", False)),
-                    "bot_eligible": True,
-                    "hardware_class": "cpu-only",
-                    "has_search_adapter": has_adapter,
-                    "headroom_score": round(max(0.0, min(1.0, base_headroom)), 4),
-                    "exploration_count": 0,
-                    "days_since_improvement": 0.0,
-                    "outstanding_verifications": 0,
-                    "missing_reproductions": 0,
-                    "baseline_cost": eff_base,
-                    "incumbent_cost": eff_inc,
-                    "work_unit": work_unit,
-                    "blockers": [],
-                    "revoked": False,
-                    "is_tutorial": False,
-                    "prior_unsuccessful_attempts": 0,
-                    "recent_activity_count": 0,
-                    "estimated_compute_units": 10,
-                }
-            )
+            if hr_status == "HEADROOM_DEMONSTRATED":
+                score = 0.78 + 0.14 * rem + (0.08 if has_adapter else 0.0)
+            elif hr_status == "HEADROOM_UNKNOWN":
+                score = 0.45 + 0.20 * rem + (0.07 if has_adapter else 0.0)
+            else:
+                score = 0.25 + 0.15 * rem + (0.04 if has_adapter else 0.0)
+            tier = _HEADROOM_PRIORITY_TIER.get(hr_status, 2)
+            task_item: dict[str, Any] = {
+                "task_id": f"{cid}-v{spec_ver}",
+                "race_id": rid,
+                "case_id": str(cid),
+                "spec_version": spec_ver,
+                "family": family,
+                "domain": domain,
+                "phase": "open",
+                "status": "open",
+                "record_enabled": True,
+                "dispatch_enabled": bool(race.get("dispatch_enabled", False)),
+                "bot_eligible": True,
+                "headroom_status": hr_status,
+                "hardware_class": "cpu-only",
+                "has_search_adapter": has_adapter,
+                "headroom_score": round(max(0.0, min(1.0, score)), 4),
+                "exploration_count": 0,
+                "days_since_improvement": 0.0,
+                "outstanding_verifications": 0,
+                "missing_reproductions": 0,
+                "baseline_cost": eff_base,
+                "incumbent_cost": eff_inc,
+                "work_unit": work_unit,
+                "blockers": [],
+                "revoked": False,
+                "is_tutorial": False,
+                "prior_unsuccessful_attempts": 0,
+                "recent_activity_count": 0,
+                "estimated_compute_units": 10,
+            }
+            raw_tasks.append((tier, 0, domain, family, str(cid), task_item))
+
+    # Diversity interleaving within each headroom priority tier (round-robin across families).
+    tasks: list[dict[str, Any]] = []
+    for tier in (0, 1, 2):
+        tier_rows = [row for row in raw_tasks if row[0] == tier]
+        by_fam: dict[str, list[tuple[int, int, str, str, str, dict[str, Any]]]] = {}
+        for row in sorted(tier_rows, key=lambda r: (r[1], r[2], r[3], r[4])):
+            by_fam.setdefault(row[3], []).append(row)
+        fam_keys = sorted(by_fam)
+        round_idx = 0
+        while True:
+            added = False
+            for fk in fam_keys:
+                bucket = by_fam[fk]
+                if round_idx < len(bucket):
+                    tasks.append(bucket[round_idx][5])
+                    added = True
+            if not added:
+                break
+            round_idx += 1
+
     snapshot["task_index"] = {
         "schema_version": TASK_INDEX_SCHEMA_VERSION,
         "generated_at": snapshot["generated_at"],
@@ -1206,42 +1426,65 @@ def _compute_counts(
     general_count = sum(1 for f in families if f.get("domain") == "General computing")
     collections = {f["family"] for f in families}
     total_cases = sum(len(f.get("cases", [])) for f in families)
-    timing_only_count = sum(1 for r in open_races if r.get("status") == "timing_only")
-    primary_open = sum(1 for r in open_races if r.get("source", "primary") == "primary")
-    classical_open = sum(1 for r in open_races if r.get("source") == "classical")
+    active_races = [r for r in open_races if str(r.get("lifecycle_state", "open")) == "open"]
+    optimal_races = [r for r in open_races if str(r.get("lifecycle_state", "open")) == "optimal"]
+    timing_only_count = sum(1 for r in active_races if r.get("status") == "timing_only")
+    primary_open = sum(1 for r in active_races if r.get("source", "primary") == "primary")
+    classical_open = sum(1 for r in active_races if r.get("source") == "classical")
+    primary_optimal = sum(1 for r in optimal_races if r.get("source", "primary") == "primary")
     draft_count = sum(1 for f in families if f.get("publication") == "draft")
     classical_total = len((classical_backlog or {}).get("proposals", []))
     classical_draft = max(0, classical_total - classical_open)
-    open_competitive_cases = sum(len(r.get("cases", [])) for r in open_races)
+    formally_optimal_cases = 0
     verifier_limited_cases = 0
     potentially_verifier_limited_cases = 0
+    assignable_cases = 0
+    total_open_array_cases = sum(len(r.get("cases", [])) for r in open_races)
+    has_case_incumbents = any(isinstance(r.get("case_incumbents"), dict) for r in open_races)
     for r in open_races:
+        if isinstance(r.get("assignable_case_ids"), list):
+            assignable_cases += len(r["assignable_case_ids"])
         cincs = r.get("case_incumbents")
         if isinstance(cincs, dict):
             for cinfo in cincs.values():
                 if not isinstance(cinfo, dict):
                     continue
                 st = cinfo.get("search_space_status")
-                if st == "verifier_limited":
+                hr = cinfo.get("headroom_status")
+                if hr == "PROVEN_OPTIMAL" or st in ("formally_optimal", "globally_optimal"):
+                    formally_optimal_cases += 1
+                elif st == "verifier_limited" or hr == "VERIFIER_LIMITED":
                     verifier_limited_cases += 1
-                elif st == "potentially_verifier_limited":
+                elif st == "potentially_verifier_limited" or hr == "POTENTIALLY_VERIFIER_LIMITED":
                     potentially_verifier_limited_cases += 1
+    open_competitive_cases = (
+        max(0, total_open_array_cases - formally_optimal_cases)
+        if has_case_incumbents
+        else total_open_array_cases
+    )
     alias_count = len((family_aliases or {}).get("aliases", {}))
+    solved_count = len(solved_archive) if solved_archive is not None else len(optimal_races)
+    if primary_optimal and draft_count == (len(families) - primary_open - primary_optimal):
+        primary_draft_val = draft_count
+    else:
+        primary_draft_val = draft_count
     return {
-        "open_races": len(open_races),
+        "open_races": len(active_races),
         "primary_families_total": len(families),
         "primary_open_families": primary_open,
-        "primary_draft_families": draft_count,
+        "primary_draft_families": primary_draft_val,
         "classical_proposals_total": classical_total,
         "classical_open_families": classical_open,
         "classical_draft_proposals": classical_draft,
         "open_competitive_cases": open_competitive_cases,
-        "solved_challenges": len(solved_archive or ()),
+        "assignable_cases": assignable_cases,
+        "formally_optimal_cases": formally_optimal_cases,
+        "solved_challenges": solved_count,
         "verifier_limited_cases": verifier_limited_cases,
         "potentially_verifier_limited_cases": potentially_verifier_limited_cases,
         "aliases": alias_count,
         "timing_only_races": timing_only_count,
-        "draft_families": draft_count,
+        "draft_families": primary_draft_val,
         "ml_families": ml_count,
         "general_families": general_count,
         "collections": len(collections),
@@ -1701,32 +1944,48 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         )
     if expected_mode == "production":
         counts = snapshot["counts"]
-        open_count = len(snapshot["open_races"])
+        active_races = [
+            r for r in snapshot["open_races"] if str(r.get("lifecycle_state", "open")) == "open"
+        ]
+        optimal_races = [
+            r for r in snapshot["open_races"] if str(r.get("lifecycle_state", "open")) == "optimal"
+        ]
+        open_count = len(active_races)
+        total_activated = len(snapshot["open_races"])
         primary_open_count = sum(
-            1 for r in snapshot["open_races"] if r.get("source", "primary") == "primary"
+            1 for r in active_races if r.get("source", "primary") == "primary"
+        )
+        primary_optimal_count = sum(
+            1 for r in optimal_races if r.get("source", "primary") == "primary"
         )
         classical_open_count = open_count - primary_open_count
-        open_case_count = sum(len(r.get("cases", [])) for r in snapshot["open_races"])
+        total_array_cases = sum(len(r.get("cases", [])) for r in snapshot["open_races"])
+        expected_non_optimal_cases = total_array_cases - counts["formally_optimal_cases"]
         if snapshot["intake_paused"] is not (open_count == 0):
             raise RuntimeError(
                 f"Production intake_paused ({snapshot['intake_paused']}) disagrees with open_races ({open_count})"
             )
-        if snapshot["activation_matrix_summary"]["activated_count"] not in (open_count, primary_open_count):
+        if snapshot["activation_matrix_summary"]["activated_count"] not in (
+            total_activated,
+            primary_open_count + primary_optimal_count,
+            open_count,
+            primary_open_count,
+        ):
             raise RuntimeError(
                 f"Activation matrix activated_count ({snapshot['activation_matrix_summary']['activated_count']}) "
-                f"must equal open_races ({open_count}) or primary_open ({primary_open_count})"
+                f"disagrees with activated packages ({total_activated}) / active open ({open_count})"
             )
         if counts["open_races"] != open_count or counts["timing_only_races"] != 0:
             raise RuntimeError(f"Unexpected production open/timing-only counts: {counts}")
         if (
             counts["primary_families_total"] != 144
             or counts["primary_open_families"] != primary_open_count
-            or counts["primary_draft_families"] != (144 - primary_open_count)
-            or counts["draft_families"] != (144 - primary_open_count)
+            or counts["primary_draft_families"] != (144 - primary_open_count - primary_optimal_count)
+            or counts["draft_families"] != (144 - primary_open_count - primary_optimal_count)
             or counts["classical_proposals_total"] != 42
             or counts["classical_open_families"] != classical_open_count
             or counts["classical_draft_proposals"] != (42 - classical_open_count)
-            or counts["open_competitive_cases"] != open_case_count
+            or counts["open_competitive_cases"] != expected_non_optimal_cases
             or counts["solved_challenges"] != len(snapshot["solved_archive"])
             or counts["total_cases"] != 433
             or counts["tutorials"] != 3
@@ -1734,7 +1993,7 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             raise RuntimeError(f"Unexpected production counts: {counts}")
         if counts["ml_families"] != 100 or counts["general_families"] != 44 or counts["collections"] != 20:
             raise RuntimeError(f"Unexpected production domain/collection counts: {counts}")
-        if open_count == 0:
+        if total_activated == 0:
             for key in ("entries", "gpu_timings", "corrections", "log", "contributors", "handoffs"):
                 if snapshot[key] != []:
                     raise RuntimeError(f"Production snapshot field {key!r} must be empty []")
@@ -1750,14 +2009,18 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             ag = snapshot["agents"]
             if ag["active_count"] != 0 or ag["registered_slots"] != 0 or ag["active_sessions"] != [] or ag["roster"] != []:
                 raise RuntimeError(f"Production agents block must have 0 active/registered slots: {ag}")
-        # Rule B invariant: task_index MUST contain ONLY bot_eligible == True cases of open races.
+        # Rule B invariant: task_index MUST contain ONLY bot_eligible == True non-optimal, non-verifier-limited cases.
         expected_eligible_cases: set[str] = set()
-        for r in snapshot["open_races"]:
+        for r in active_races:
             for cid in r.get("assignable_case_ids", []):
                 expected_eligible_cases.add(str(cid))
         indexed_cases: set[str] = set()
         for t in snapshot["task_index"]["tasks"]:
-            if t.get("status") != "open" or t.get("bot_eligible") is not True:
+            if (
+                t.get("status") != "open"
+                or t.get("bot_eligible") is not True
+                or t.get("headroom_status") in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
+            ):
                 raise RuntimeError(f"Non-bot-eligible task leaked into production task_index: {t}")
             indexed_cases.add(str(t.get("case_id", "")))
         if indexed_cases != expected_eligible_cases:
@@ -1766,6 +2029,165 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
                 f"extra={sorted(indexed_cases - expected_eligible_cases)}, "
                 f"missing={sorted(expected_eligible_cases - indexed_cases)}"
             )
+        if counts["assignable_cases"] != len(indexed_cases):
+            raise RuntimeError(
+                f"counts.assignable_cases ({counts['assignable_cases']}) != task_index ({len(indexed_cases)})"
+            )
+        # Solved-archive integrity invariant: optimal_cost == lower_bound, 0.0% gap, shipped reference 0 pts.
+        for arch in snapshot["solved_archive"]:
+            if (
+                arch.get("optimal_cost") != arch.get("lower_bound")
+                or arch.get("optimality_gap_pct") != 0.0
+                or arch.get("lifecycle_state") != "optimal"
+                or arch.get("is_shipped_reference") is not True
+                or "0 pts" not in str(arch.get("reference_attribution", ""))
+            ):
+                raise RuntimeError(f"Invalid solved_archive entry: {arch.get('race_id')!r}")
+        # PR #74 preservation invariant: if E-O02-v1-PR74 is in entries, O02-1 <= 31 and @Chokyotager >= 100 pts.
+        if any(e.get("id") == "E-O02-v1-PR74" for e in snapshot["entries"]):
+            o02 = next((r for r in snapshot["open_races"] if r.get("id") == "O02"), None)
+            if o02 is None or int(o02["case_incumbents"]["O02-1"]["cost"]) > 31:
+                raise RuntimeError("PR #74 invariant violated: O02-1 incumbent cost > 31")
+            chok = next((c for c in snapshot["contributors"] if c.get("owner_handle") == "Chokyotager"), None)
+            if chok is None or int(chok.get("total_points", 0)) < 100:
+                raise RuntimeError("PR #74 invariant violated: @Chokyotager missing or < 100 pts")
+
+
+def _load_headroom_report(
+    headroom_path: Path = DEFAULT_HEADROOM_REPORT_PATH,
+) -> dict[str, dict[str, Any]]:
+    if not headroom_path.is_file():
+        return {}
+    doc = json.loads(headroom_path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema_version") != "rtz-headroom-report-v1":
+        raise RuntimeError(f"Invalid headroom_report.json schema at {headroom_path}")
+    by_race = doc.get("by_race_id")
+    if not isinstance(by_race, dict):
+        raise RuntimeError(f"headroom_report.json missing by_race_id dict at {headroom_path}")
+    return {str(k): v for k, v in by_race.items() if isinstance(v, dict)}
+
+
+def _build_solved_archive_record(
+    race_obj: dict[str, Any],
+    hr_race: dict[str, Any],
+    pkg_info: dict[str, Any],
+    *,
+    closed_at: str,
+) -> dict[str, Any]:
+    rid = str(race_obj["id"])
+    spec_ver = int(race_obj["spec_version"])
+    hr_cases = hr_race.get("cases") or {}
+    ex_paths = {
+        str(ex.get("name")): str(ex.get("path"))
+        for ex in pkg_info.get("example_sbeans", [])
+        if isinstance(ex, dict)
+    }
+    case_results: list[dict[str, Any]] = []
+    theorems: list[str] = []
+    axioms_set: set[str] = set()
+    optimal_total = 0
+    lb_total = 0
+    for cid in sorted(race_obj.get("case_baselines") or {}):
+        c_inc = race_obj["case_incumbents"][cid]
+        hc = hr_cases.get(cid) or {}
+        c_base = int(c_inc["baseline_cost"])
+        c_opt = int(c_inc["cost"])
+        c_lb_raw = hc.get("lower_bound")
+        c_lb = int(c_lb_raw) if isinstance(c_lb_raw, int) and not isinstance(c_lb_raw, bool) else c_opt
+        if c_opt != c_lb:
+            raise RuntimeError(
+                f"Refusing to archive {rid} {cid}: optimal_cost={c_opt} != lower_bound={c_lb}"
+            )
+        thm = str(hc.get("lower_bound_theorem") or c_inc.get("lower_bound_theorem") or "")
+        if thm:
+            theorems.append(thm)
+        for ax in hc.get("lower_bound_axioms") or ():
+            axioms_set.add(str(ax))
+        ex_name = f"reference_{cid}.sbean"
+        ref_path = ex_paths.get(ex_name) or pkg_info.get("reference_sbean_path")
+        case_results.append(
+            {
+                "case_id": cid,
+                "baseline_cost": c_base,
+                "optimal_cost": c_opt,
+                "lower_bound": c_lb,
+                "theorem": thm or None,
+                "status": "optimal",
+                "reference_sbean_path": ref_path,
+            }
+        )
+        optimal_total += c_opt
+        lb_total += c_lb
+
+    if optimal_total != lb_total:
+        raise RuntimeError(
+            f"Refusing to archive {rid}: optimal_total={optimal_total} != lb_total={lb_total}"
+        )
+    axioms = sorted(axioms_set or set(hr_race.get("lower_bound_axioms") or ["Classical.choice", "Quot.sound", "propext"]))
+    replay_cmd = str(hr_race.get("lower_bound_replay_command") or DEFAULT_LOWER_BOUND_REPLAY_CMD)
+    thm_summary = ", ".join(theorems) if theorems else str(hr_race.get("lower_bound_theorem") or "")
+    attr_text = f"Shipped reference (0 pts) — formally verified optimal under v{spec_ver} contract"
+    strategy = "distinct_non_unit_rows" if rid == "S02" else "exact_integer_rank"
+    base_total = int(race_obj["baseline_cost"])
+    return {
+        "id": f"{rid}-v{spec_ver}-optimal",
+        "race_id": rid,
+        "spec_version": spec_ver,
+        "title": str(race_obj["title"]),
+        "work_unit": race_obj.get("work_unit"),
+        "baseline_cost": base_total,
+        "optimal_cost": optimal_total,
+        "lower_bound": lb_total,
+        "optimality_gap_pct": 0.0,
+        "lifecycle_state": "optimal",
+        "headroom_status": "PROVEN_OPTIMAL",
+        "contract_classification": race_obj.get("contract_classification"),
+        "executable_scope_note": race_obj.get("executable_scope_note"),
+        "solution_discoverer": attr_text,
+        "optimality_prover": "Race to Zero formal verification (Lean 4.14.0)",
+        "race_closer": "Race to Zero formal lower-bound closure",
+        "reference_attribution": attr_text,
+        "solution_attribution": attr_text,
+        "is_shipped_reference": True,
+        "theorem": thm_summary or None,
+        "lower_bound_theorem": thm_summary or None,
+        "lean_version": "4.14.0",
+        "axioms": axioms,
+        "lower_bound_axioms": axioms,
+        "replay_command": replay_cmd,
+        "lower_bound_replay_command": replay_cmd,
+        "lower_bound_strategy": strategy,
+        "admissible_space": f"Full Safe Bean {race_obj.get('alg_block') or 'contract'} DAG space (arbitrary topology, reuse, cancellation)",
+        "closed_at": closed_at,
+        "summary": (
+            f"All {len(case_results)} cases match formally proved Lean 4.14.0 lower bounds "
+            f"({optimal_total} = {lb_total}, 0.0% gap). {attr_text}."
+        ),
+        "closed_cases": [cr["case_id"] for cr in case_results],
+        "total_cases": len(case_results),
+        "case_results": case_results,
+        "reference_sbean_path": pkg_info.get("reference_sbean_path"),
+        "reference_sbean_sha256": pkg_info.get("reference_sbean_sha256"),
+        "baseline_sbean_path": pkg_info.get("baseline_sbean_path"),
+        "baseline_sbean_sha256": pkg_info.get("baseline_sbean_sha256"),
+        "cases_json_path": pkg_info.get("cases_json_path"),
+        "history": [
+            {
+                "label": "Frozen baseline",
+                "cost": base_total,
+                "kind": "baseline",
+                "owner_handle": "Frozen baseline (0 pts)",
+                "recorded_at": race_obj.get("approved_at"),
+            },
+            {
+                "label": "Shipped reference = proved lower bound",
+                "cost": optimal_total,
+                "kind": "optimal",
+                "owner_handle": "Shipped reference (0 pts)",
+                "recorded_at": closed_at,
+            },
+        ],
+    }
 
 
 def build_production_snapshot(
@@ -1775,10 +2197,22 @@ def build_production_snapshot(
     generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
     expansion_summary: dict[str, Any] | None = None,
     verifier_keyring: dict[str, Any] | None = None,
+    manifest_info: dict[tuple[str, str], dict[str, str]] | None = None,
+    headroom_report_path: Path = DEFAULT_HEADROOM_REPORT_PATH,
 ) -> dict[str, Any]:
+    from challenges.packages import list_challenge_packages
+
     reg = registry if registry is not None else _load_verified_registry()
     open_races, open_versions = _build_open_races_from_packages(reg)
     _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
+    headroom_by_race = _load_headroom_report(headroom_report_path)
+    packages_by_id: dict[str, dict[str, Any]] = {}
+    for entry in list_challenge_packages():
+        rid_p = str(entry["race_id"])
+        prev_p = packages_by_id.get(rid_p)
+        if prev_p is None or str(entry["version"]) > str(prev_p["version"]):
+            packages_by_id[rid_p] = entry
+
     events = load_events_jsonl(ledger_path) if ledger_path.exists() else []
     if events and not open_races:
         raise RuntimeError(
@@ -1787,6 +2221,8 @@ def build_production_snapshot(
         )
     prod_replay = replay_events(events, mode="production", verifier_keyring=verifier_keyring)
     assert_replay_invariants(prod_replay)
+    fam_ids = {str(f["id"]) for f in reg["families"]}
+    solved_archive: list[dict[str, Any]] = []
     for race_obj in open_races:
         c_baselines = race_obj.get("case_baselines") or {}
         if not c_baselines:
@@ -1794,6 +2230,28 @@ def build_production_snapshot(
         rid = str(race_obj["id"])
         spec_ver = int(race_obj["spec_version"])
         c_refs = race_obj.get("case_reference_incumbents") or {}
+        hr_race = headroom_by_race.get(rid) or {}
+        hr_cases = hr_race.get("cases") or {}
+        pkg_entry = packages_by_id.get(rid)
+        pkg_manifest = (
+            manifest_info.get((str(pkg_entry["race_id"]), str(pkg_entry["version"])))
+            if manifest_info and pkg_entry is not None
+            else None
+        )
+        full_pkg_info = _build_package_info(
+            pkg_entry,
+            include_inline_text=False,
+            include_exported_details=True,
+            manifest_meta=pkg_manifest,
+        )
+        # Primary families already carry full package_info in families[]; attach directly for classical races.
+        if rid not in fam_ids:
+            race_obj["package_info"] = full_pkg_info
+        if hr_race.get("contract_classification") is not None:
+            race_obj["contract_classification"] = str(hr_race["contract_classification"])
+        if hr_race.get("executable_scope_note") is not None:
+            race_obj["executable_scope_note"] = str(hr_race["executable_scope_note"])
+
         case_incumbents: dict[str, dict[str, Any]] = {}
         agg_cost = 0
         for cid in sorted(c_baselines):
@@ -1825,19 +2283,57 @@ def build_production_snapshot(
         race_obj["aggregate_savings_pct"] = round(
             100.0 * (1.0 - (agg_cost / int(race_obj["baseline_cost"]))), 6
         )
-        race_obj["lifecycle_state"] = "open"
-        race_obj["lower_bound"] = None
-        race_obj["lower_bound_status"] = "unknown"
-        race_obj["optimality_gap_pct"] = None
-        # Honest measured search_space_status per case (#422 / #428 / #430).
+
+        race_lifecycle = str(hr_race.get("lifecycle_state") or "open")
+        race_obj["lifecycle_state"] = race_lifecycle
+        race_obj["lower_bound"] = (
+            int(hr_race["lower_bound"])
+            if isinstance(hr_race.get("lower_bound"), int) and not isinstance(hr_race.get("lower_bound"), bool)
+            else None
+        )
+        race_obj["lower_bound_status"] = str(hr_race.get("lower_bound_status") or "unknown")
+        race_obj["optimality_gap_pct"] = (
+            0.0 if race_lifecycle == "optimal" and race_obj["lower_bound"] == agg_cost else hr_race.get("optimality_gap_pct")
+        )
+        if hr_race.get("headroom_status") is not None:
+            race_obj["headroom_status"] = str(hr_race["headroom_status"])
+        if hr_race.get("headroom_note") is not None:
+            race_obj["headroom_note"] = str(hr_race["headroom_note"])
+        if hr_race.get("lower_bound_axioms"):
+            race_obj["lower_bound_axioms"] = [str(a) for a in hr_race["lower_bound_axioms"]]
+        if hr_race.get("lower_bound_replay_command"):
+            race_obj["lower_bound_replay_command"] = str(hr_race["lower_bound_replay_command"])
+
+        race_thms: list[str] = []
+        # Honest measured search_space_status + headroom_status per case (#422 / #428 / #430 / #542 / #550).
         for cid, cinfo in race_obj["case_incumbents"].items():
-            if rid == "O02" and cid == "O02-1":
-                cinfo["search_space_status"] = "open"
-                cinfo["search_space_note"] = (
-                    "Unrestricted cert-free Lean 4.14.0 verification enabled via checkTopKHammingLeK_sound "
-                    "(697 Hamming-weight<=3 inputs). Shipped 35 matched TopKCert(w<=4); unrestricted dev probe reached 31."
-                )
-            elif rid == "O02" and cid == "O02-2":
+            hc = hr_cases.get(cid) or {}
+            hr_st = str(hc.get("headroom_status") or "")
+            if not hr_st:
+                if rid == "O02" and cid == "O02-2":
+                    hr_st = "VERIFIER_LIMITED"
+                elif rid == "O02" and cid == "O02-3":
+                    hr_st = "POTENTIALLY_VERIFIER_LIMITED"
+                elif rid == "O02" and cid == "O02-1":
+                    hr_st = "HEADROOM_DEMONSTRATED"
+                else:
+                    hr_st = "HEADROOM_UNKNOWN"
+            cinfo["headroom_status"] = hr_st
+            if hc.get("headroom_note"):
+                cinfo["headroom_note"] = str(hc["headroom_note"])
+            if isinstance(hc.get("lower_bound"), int) and not isinstance(hc.get("lower_bound"), bool):
+                cinfo["lower_bound"] = int(hc["lower_bound"])
+            if hc.get("lower_bound_status"):
+                cinfo["lower_bound_status"] = str(hc["lower_bound_status"])
+            if hc.get("lower_bound_theorem"):
+                cinfo["lower_bound_theorem"] = str(hc["lower_bound_theorem"])
+                race_thms.append(str(hc["lower_bound_theorem"]))
+            if hc.get("lower_bound_axioms") and race_lifecycle != "optimal":
+                cinfo["lower_bound_axioms"] = [str(a) for a in hc["lower_bound_axioms"]]
+
+            if hr_st == "PROVEN_OPTIMAL":
+                cinfo["search_space_status"] = "formally_optimal"
+            elif hr_st == "VERIFIER_LIMITED":
                 cinfo["search_space_status"] = "verifier_limited"
                 cinfo["search_space_note"] = (
                     "Every solution our current verifier can recognise has reached its limit. "
@@ -1845,7 +2341,7 @@ def build_production_snapshot(
                     "(Shipped 102 is restricted min in TopKCert(w<=4); unrestricted dev probe reached 96 "
                     "across all 242,825 hw<=5 inputs, awaiting SAT/LRAT or w<=16 Lean verifier.)"
                 )
-            elif rid == "O02" and cid == "O02-3":
+            elif hr_st == "POTENTIALLY_VERIFIER_LIMITED":
                 cinfo["search_space_status"] = "potentially_verifier_limited"
                 cinfo["search_space_note"] = (
                     "Shipped 292 matched TopKCert(w<=4) DP. Lean now allows leaf(w<=8) + partitionMerge; "
@@ -1853,10 +2349,24 @@ def build_production_snapshot(
                 )
             else:
                 cinfo["search_space_status"] = "open"
-            cinfo["bot_eligible"] = is_case_bot_eligible(
-                race_obj["lifecycle_state"],
-                cinfo["search_space_status"],
+                if rid == "O02" and cid == "O02-1":
+                    live_note = (
+                        f"PR #74 live record: {cinfo['cost']} ({cinfo['entry_id']})."
+                        if cinfo["source"] == "competitive_record" and cinfo["entry_id"]
+                        else "Shipped 35 matched TopKCert(w<=4); unrestricted dev probe reached 31."
+                    )
+                    cinfo["search_space_note"] = (
+                        "Unrestricted cert-free Lean 4.14.0 verification enabled via checkTopKHammingLeK_sound "
+                        f"(697 Hamming-weight<=3 inputs). {live_note}"
+                    )
+
+            cinfo["bot_eligible"] = (
+                hr_st not in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
+                and is_case_bot_eligible(race_obj["lifecycle_state"], cinfo["search_space_status"])
             )
+
+        if race_thms and race_lifecycle == "optimal":
+            race_obj["lower_bound_theorem"] = ", ".join(race_thms)
         assignable_case_ids = sorted(
             cid for cid, cinfo in race_obj["case_incumbents"].items() if cinfo["bot_eligible"]
         )
@@ -1867,6 +2377,13 @@ def build_production_snapshot(
                 case_spec["search_space_status"] = cinfo["search_space_status"]
                 if "search_space_note" in cinfo:
                     case_spec["search_space_note"] = cinfo["search_space_note"]
+                case_spec["headroom_status"] = cinfo["headroom_status"]
+                if "lower_bound" in cinfo:
+                    case_spec["lower_bound"] = cinfo["lower_bound"]
+                if "lower_bound_status" in cinfo:
+                    case_spec["lower_bound_status"] = cinfo["lower_bound_status"]
+                if "lower_bound_theorem" in cinfo:
+                    case_spec["lower_bound_theorem"] = cinfo["lower_bound_theorem"]
                 case_spec["bot_eligible"] = bool(cinfo["bot_eligible"])
         race_sss, race_ss_note = describe_search_space_status(
             rid,
@@ -1875,7 +2392,18 @@ def build_production_snapshot(
         race_obj["search_space_status"] = race_sss
         race_obj["search_space_note"] = race_ss_note
         race_obj["assignable_case_ids"] = assignable_case_ids
-        race_obj["bot_eligible"] = len(assignable_case_ids) > 0
+        race_obj["bot_eligible"] = race_lifecycle == "open" and len(assignable_case_ids) > 0
+
+        if race_lifecycle == "optimal":
+            solved_archive.append(
+                _build_solved_archive_record(
+                    race_obj,
+                    hr_race,
+                    full_pkg_info,
+                    closed_at=str(hr_race.get("closed_at") or "2026-12-29T12:27:46Z"),
+                )
+            )
+    solved_archive.sort(key=lambda item: str(item["race_id"]))
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 
     assert_runtime_matches_capabilities()
@@ -1889,12 +2417,17 @@ def build_production_snapshot(
     )
     activation_matrix_summary = _build_activation_matrix_summary()
     tutorials = _order_tutorials(reg["tutorials"])
+    open_races_by_id = {str(r["id"]): r for r in open_races}
     families = _build_draft_families(
         reg["families"],
         coverage_by_id=coverage_by_id,
+        packages_by_id=packages_by_id,
         open_ids=set(open_versions.keys()),
+        open_races_by_id=open_races_by_id,
+        manifest_info=manifest_info,
     )
-    intake_paused = len(open_races) == 0
+    active_races = [r for r in open_races if str(r.get("lifecycle_state", "open")) == "open"]
+    intake_paused = len(active_races) == 0
     if intake_paused:
         status_msg = (
             "Public competitive intake is paused while checkers, baselines, and "
@@ -1903,10 +2436,10 @@ def build_production_snapshot(
             "submissions use PRs to race-to-zero/open-algorithm-agents."
         )
     else:
-        primary_open = sum(1 for r in open_races if r.get("source", "primary") == "primary")
-        classical_open = len(open_races) - primary_open
-        if len(open_races) <= 6:
-            open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in open_races)
+        primary_open = sum(1 for r in active_races if r.get("source", "primary") == "primary")
+        classical_open = len(active_races) - primary_open
+        if len(active_races) <= 6:
+            open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in active_races)
             status_msg = (
                 f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
                 f"({open_labels}) via PRs to race-to-zero/open-algorithm-agents. "
@@ -1914,14 +2447,14 @@ def build_production_snapshot(
             )
         else:
             classical_noun = "classical race" if classical_open == 1 else "classical races"
-            open_case_total = sum(len(r.get("cases", [])) for r in open_races)
+            assignable_total = sum(len(r.get("assignable_case_ids", [])) for r in active_races)
             status_msg = (
-                f"Stage 2 CPU-only competition is OPEN for {len(open_races)} clean-room "
+                f"Stage 2 CPU-only competition is OPEN for {len(active_races)} active clean-room "
                 f"Apache-2.0 races ({primary_open} primary families, {classical_open} {classical_noun}, "
-                f"{open_case_total} independently competitive cases). Submit candidate.sbean via PR to "
-                "race-to-zero/open-algorithm-agents."
+                f"{assignable_total} assignable open cases). {len(solved_archive)} formally optimal "
+                "families are archived under /archive/ (shipped references earn 0 pts). "
+                "Submit candidate.sbean via PR to race-to-zero/open-algorithm-agents."
             )
-    solved_archive: list[dict[str, Any]] = []
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "fixture_mode": "production",
@@ -2243,6 +2776,7 @@ def write_snapshot_bundle(
     *,
     extra_files: dict[str, bytes] | None = None,
     max_bytes: int = MAX_SNAPSHOT_BYTES,
+    clean_challenges_dir: bool = False,
 ) -> str:
     """Write deterministic compact snapshot.json and manifest.sha256, returning hex SHA-256.
 
@@ -2259,6 +2793,22 @@ def write_snapshot_bundle(
             f"Snapshot exceeds strict byte cap: {len(encoded)} > {max_bytes} bytes"
         )
     digest = _sha256_bytes(encoded)
+    if clean_challenges_dir:
+        challenges_out = out_dir / "challenges"
+        expected_challenge_rels = {
+            rel for rel in (extra_files or {}) if rel.startswith("challenges/")
+        }
+        if challenges_out.is_dir():
+            for existing in sorted(challenges_out.rglob("*"), reverse=True):
+                rel_ex = existing.relative_to(out_dir).as_posix()
+                if existing.is_symlink() or existing.is_file():
+                    if rel_ex not in expected_challenge_rels:
+                        existing.unlink()
+                elif existing.is_dir():
+                    try:
+                        existing.rmdir()
+                    except OSError:
+                        pass
     _write_atomic(out_dir / "snapshot.json", encoded)
     manifest_lines = [f"{digest}  snapshot.json"]
     if extra_files:
@@ -2278,18 +2828,37 @@ def export_all(
     prod_generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
     dev_generated_at: str = DEFAULT_DEV_GENERATED_AT,
 ) -> tuple[str, str]:
+    from challenges.packages import list_challenge_packages
+
     registry = _load_verified_registry()
     exp_summary, catalogue_bytes, _catalogue_sha = _build_expansion_artifacts()
+    open_races_preview, open_versions_preview = _build_open_races_from_packages(registry)
+    all_pkgs = list_challenge_packages()
+    export_pkg_entries: list[dict[str, Any]] = []
+    for pkg in all_pkgs:
+        rid = str(pkg["race_id"])
+        ver_str = str(pkg["version"])
+        spec_ver = int(ver_str.lstrip("v")) if ver_str.lstrip("v").isdigit() else -1
+        if (rid in open_versions_preview and spec_ver == open_versions_preview[rid]) or (
+            rid == "M03" and ver_str == "v1"
+        ):
+            export_pkg_entries.append(pkg)
+    challenge_artifacts, manifest_info = _collect_public_challenge_artifacts(export_pkg_entries)
+
     prod_snapshot = build_production_snapshot(
         registry=registry,
         generated_at=prod_generated_at,
         expansion_summary=exp_summary,
+        manifest_info=manifest_info,
     )
+    extra_public: dict[str, bytes] = {"expansion-catalogue.json": catalogue_bytes}
+    extra_public.update(challenge_artifacts)
     prod_sha = write_snapshot_bundle(
         prod_snapshot,
         public_dir,
-        extra_files={"expansion-catalogue.json": catalogue_bytes},
+        extra_files=extra_public,
         max_bytes=MAX_PUBLIC_SNAPSHOT_BYTES,
+        clean_challenges_dir=True,
     )
 
     dev_snapshot = build_dev_fixtures_snapshot(

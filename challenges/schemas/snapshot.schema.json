@@ -40,8 +40,12 @@
     },
     "last_scientific_record_utc": {
       "oneOf": [
-        { "$ref": "#/$defs/iso_utc" },
-        { "type": "null" }
+        {
+          "$ref": "#/$defs/iso_utc"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "last_synced_utc": {
@@ -338,11 +342,26 @@
               "allow_execution_triggers"
             ],
             "properties": {
-              "slug": { "type": "string", "minLength": 1 },
-              "name": { "type": "string", "minLength": 1 },
-              "description": { "type": "string", "minLength": 1 },
-              "layer": { "type": "string", "minLength": 1 },
-              "allow_execution_triggers": { "type": "boolean", "const": false }
+              "slug": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "allow_execution_triggers": {
+                "type": "boolean",
+                "const": false
+              }
             }
           }
         },
@@ -350,7 +369,10 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "moderation_capacity": {
           "type": "array",
@@ -370,24 +392,53 @@
               "moderator_scientific_authority"
             ],
             "properties": {
-              "active_contributors": { "type": "integer", "minimum": 1 },
-              "tier": { "type": "string", "minLength": 1 },
-              "estimated_posts_per_day": { "type": "number", "minimum": 0 },
-              "flagged_items_per_day": { "type": "integer", "minimum": 0 },
-              "moderator_review_hours_per_day": { "type": "number", "minimum": 0 },
-              "recommended_moderator_headcount": { "type": "integer", "minimum": 1 },
+              "active_contributors": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "tier": {
+                "type": "string",
+                "minLength": 1
+              },
+              "estimated_posts_per_day": {
+                "type": "number",
+                "minimum": 0
+              },
+              "flagged_items_per_day": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "moderator_review_hours_per_day": {
+                "type": "number",
+                "minimum": 0
+              },
+              "recommended_moderator_headcount": {
+                "type": "integer",
+                "minimum": 1
+              },
               "rate_limits": {
                 "type": "object",
-                "additionalProperties": { "type": "integer", "minimum": 1 }
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
               },
-              "auto_llm_acceptance": { "type": "boolean", "const": false },
-              "moderator_scientific_authority": { "type": "boolean", "const": false }
+              "auto_llm_acceptance": {
+                "type": "boolean",
+                "const": false
+              },
+              "moderator_scientific_authority": {
+                "type": "boolean",
+                "const": false
+              }
             }
           }
         },
         "community_handoffs": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "last_synced_utc": {
           "type": [
@@ -403,27 +454,39 @@
         },
         "race_threads": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "recent_activity": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "handoffs": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "open_questions": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "negative_results": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "reproduction_requests": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "research_issues": {
           "type": "object",
@@ -442,11 +505,15 @@
             },
             "issues": {
               "type": "array",
-              "items": { "type": "object" }
+              "items": {
+                "type": "object"
+              }
             },
             "recent_activity": {
               "type": "array",
-              "items": { "type": "object" }
+              "items": {
+                "type": "object"
+              }
             }
           }
         }
@@ -472,14 +539,40 @@
         "reconstruct_cmd"
       ],
       "properties": {
-        "canonical_project_id": { "type": "string", "minLength": 1 },
-        "canonical_origin": { "type": "string", "pattern": "^https://" },
-        "legacy_origin": { "type": "string", "pattern": "^https://" },
-        "manifest_path": { "type": "string", "minLength": 1 },
-        "signature_status": { "type": "string", "enum": ["unsigned_genesis", "signed_verified"] },
-        "provisioned_key_count": { "type": "integer", "minimum": 0 },
-        "witnessed_by_external": { "type": "boolean" },
-        "auto_trust_on_primary_outage": { "type": "boolean", "const": false },
+        "canonical_project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canonical_origin": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "legacy_origin": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "manifest_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature_status": {
+          "type": "string",
+          "enum": [
+            "unsigned_genesis",
+            "signed_verified"
+          ]
+        },
+        "provisioned_key_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "witnessed_by_external": {
+          "type": "boolean"
+        },
+        "auto_trust_on_primary_outage": {
+          "type": "boolean",
+          "const": false
+        },
         "mirrors": {
           "type": "array",
           "items": {
@@ -493,11 +586,28 @@
               "auto_trust_on_primary_outage"
             ],
             "properties": {
-              "id": { "type": "string", "minLength": 1 },
-              "role": { "type": "string", "minLength": 1 },
-              "status": { "type": "string", "minLength": 1 },
-              "url": { "type": ["string", "null"] },
-              "auto_trust_on_primary_outage": { "type": "boolean", "const": false }
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "auto_trust_on_primary_outage": {
+                "type": "boolean",
+                "const": false
+              }
             }
           }
         },
@@ -510,9 +620,18 @@
             "silent_migration_allowed"
           ],
           "properties": {
-            "active_checker_toolchain": { "type": "string", "minLength": 1 },
-            "bean_strict_v1_toolchain": { "type": "string", "minLength": 1 },
-            "silent_migration_allowed": { "type": "boolean", "const": false }
+            "active_checker_toolchain": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bean_strict_v1_toolchain": {
+              "type": "string",
+              "minLength": 1
+            },
+            "silent_migration_allowed": {
+              "type": "boolean",
+              "const": false
+            }
           }
         },
         "licence_summary": {
@@ -525,20 +644,44 @@
             "qualified_human_legal_reviews_completed"
           ],
           "properties": {
-            "total_registry_refs": { "type": "integer", "minimum": 1 },
-            "gm_citing_families": { "type": "integer", "minimum": 0 },
-            "gm_clearance": { "type": "string", "minLength": 1 },
-            "qualified_human_legal_reviews_completed": { "type": "integer", "minimum": 0 }
+            "total_registry_refs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "gm_citing_families": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gm_clearance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "qualified_human_legal_reviews_completed": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "domain_loss_policy": { "type": "string", "minLength": 1 },
-        "verify_cmd": { "type": "string", "minLength": 1 },
-        "reconstruct_cmd": { "type": "string", "minLength": 1 }
+        "domain_loss_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verify_cmd": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reconstruct_cmd": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "governance_mode": {
       "type": "string",
-      "enum": ["bootstrap_founder_governed", "established_decentralised"]
+      "enum": [
+        "bootstrap_founder_governed",
+        "established_decentralised"
+      ]
     },
     "target_governance_mode": {
       "type": "string",
@@ -561,24 +704,45 @@
         "source_digests"
       ],
       "properties": {
-        "schema_version": { "type": "string", "const": "rtz-activation-matrix-v1" },
-        "activated_count": { "type": "integer", "minimum": 0 },
-        "reusable_checker_family_count": { "type": "integer", "minimum": 0 },
+        "schema_version": {
+          "type": "string",
+          "const": "rtz-activation-matrix-v1"
+        },
+        "activated_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reusable_checker_family_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "catalogue_counts": {
           "type": "object",
-          "additionalProperties": { "type": "integer", "minimum": 0 }
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "operational_breakdown": {
           "type": "object",
-          "additionalProperties": { "type": "integer", "minimum": 0 }
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "licence_breakdown": {
           "type": "object",
-          "additionalProperties": { "type": "integer", "minimum": 0 }
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "source_digests": {
           "type": "object",
-          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       }
     },
@@ -595,16 +759,36 @@
         "capabilities"
       ],
       "properties": {
-        "schema_version": { "type": "string", "const": "rtz-capabilities-v1" },
-        "effective_utc": { "$ref": "#/$defs/iso_utc" },
-        "launch_profile": { "type": "string", "const": "cpu_first_lean" },
+        "schema_version": {
+          "type": "string",
+          "const": "rtz-capabilities-v1"
+        },
+        "effective_utc": {
+          "$ref": "#/$defs/iso_utc"
+        },
+        "launch_profile": {
+          "type": "string",
+          "const": "cpu_first_lean"
+        },
         "governance_mode": {
           "type": "string",
-          "enum": ["bootstrap_founder_governed", "established_decentralised"]
+          "enum": [
+            "bootstrap_founder_governed",
+            "established_decentralised"
+          ]
         },
-        "target_governance_mode": { "type": "string", "const": "established_decentralised" },
-        "gpu_required": { "type": "boolean", "const": false },
-        "autonomous_production_promotion_allowed": { "type": "boolean", "const": false },
+        "target_governance_mode": {
+          "type": "string",
+          "const": "established_decentralised"
+        },
+        "gpu_required": {
+          "type": "boolean",
+          "const": false
+        },
+        "autonomous_production_promotion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
         "public_notices": {
           "type": "object",
           "additionalProperties": false,
@@ -615,10 +799,26 @@
             "cpu_accessibility_tagline"
           ],
           "properties": {
-            "public_summary": { "type": "string", "minLength": 10, "maxLength": 400 },
-            "gpu_notice": { "type": "string", "minLength": 10, "maxLength": 300 },
-            "rsi_notice": { "type": "string", "minLength": 10, "maxLength": 300 },
-            "cpu_accessibility_tagline": { "type": "string", "minLength": 10, "maxLength": 200 }
+            "public_summary": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 400
+            },
+            "gpu_notice": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 300
+            },
+            "rsi_notice": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 300
+            },
+            "cpu_accessibility_tagline": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 200
+            }
           }
         },
         "capabilities": {
@@ -636,15 +836,33 @@
             "autonomous_optimiser_promotion"
           ],
           "properties": {
-            "static_website_launch": { "$ref": "#/$defs/capability_entry" },
-            "cpu_discovery": { "$ref": "#/$defs/capability_entry" },
-            "lean_verification": { "$ref": "#/$defs/capability_entry" },
-            "cpu_proof_reproduction": { "$ref": "#/$defs/capability_entry" },
-            "competitive_submission": { "$ref": "#/$defs/capability_entry" },
-            "competitive_scoring": { "$ref": "#/$defs/capability_entry" },
-            "gpu_benchmarking": { "$ref": "#/$defs/capability_entry" },
-            "optimiser_research": { "$ref": "#/$defs/capability_entry" },
-            "autonomous_optimiser_promotion": { "$ref": "#/$defs/capability_entry" }
+            "static_website_launch": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "cpu_discovery": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "lean_verification": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "cpu_proof_reproduction": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "competitive_submission": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "competitive_scoring": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "gpu_benchmarking": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "optimiser_research": {
+              "$ref": "#/$defs/capability_entry"
+            },
+            "autonomous_optimiser_promotion": {
+              "$ref": "#/$defs/capability_entry"
+            }
           }
         }
       }
@@ -674,15 +892,35 @@
             "awaiting_explicit_release_authorisation"
           ]
         },
-        "enabled_in_production": { "type": "boolean" },
-        "available_locally": { "type": "boolean" },
-        "gpu_required": { "type": "boolean" },
-        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
-        "dev_fixtures_isolated": { "type": "boolean" },
-        "future_release_note": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "enabled_in_production": {
+          "type": "boolean"
+        },
+        "available_locally": {
+          "type": "boolean"
+        },
+        "gpu_required": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "dev_fixtures_isolated": {
+          "type": "boolean"
+        },
+        "future_release_note": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
         "blockers": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
         }
       }
     },
@@ -1057,6 +1295,14 @@
         "tutorials": {
           "type": "integer",
           "minimum": 0
+        },
+        "formally_optimal_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assignable_cases": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -1269,6 +1515,51 @@
         },
         "bot_eligible": {
           "type": "boolean"
+        },
+        "headroom_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PROVEN_OPTIMAL",
+            "VERIFIER_LIMITED",
+            "POTENTIALLY_VERIFIER_LIMITED",
+            "HEADROOM_DEMONSTRATED",
+            "HEADROOM_UNKNOWN",
+            null
+          ]
+        },
+        "headroom_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lower_bound": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lower_bound_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unknown",
+            "proved",
+            "quarantined",
+            null
+          ]
+        },
+        "lower_bound_theorem": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -1393,6 +1684,82 @@
         },
         "package_info": {
           "$ref": "#/$defs/package_info"
+        },
+        "headroom_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PROVEN_OPTIMAL",
+            "VERIFIER_LIMITED",
+            "POTENTIALLY_VERIFIER_LIMITED",
+            "HEADROOM_DEMONSTRATED",
+            "HEADROOM_UNKNOWN",
+            null
+          ]
+        },
+        "headroom_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contract_classification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "complete_problem",
+            "mathematical_subproblem",
+            "scheduling_abstraction",
+            "microbenchmark",
+            "tutorial",
+            null
+          ]
+        },
+        "executable_scope_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lower_bound_theorem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lower_bound_axioms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lower_bound_replay_command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "search_space_status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "partially_verifier_limited",
+            "potentially_verifier_limited",
+            "verifier_limited",
+            "formally_optimal",
+            "globally_optimal",
+            "closed"
+          ]
+        },
+        "search_space_note": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -1554,6 +1921,63 @@
               },
               "bot_eligible": {
                 "type": "boolean"
+              },
+              "headroom_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "PROVEN_OPTIMAL",
+                  "VERIFIER_LIMITED",
+                  "POTENTIALLY_VERIFIER_LIMITED",
+                  "HEADROOM_DEMONSTRATED",
+                  "HEADROOM_UNKNOWN",
+                  null
+                ]
+              },
+              "headroom_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lower_bound": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lower_bound_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "unknown",
+                  "proved",
+                  "quarantined",
+                  null
+                ]
+              },
+              "lower_bound_theorem": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lower_bound_axioms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "lower_bound_replay_command": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -1697,6 +2121,67 @@
             "string",
             "null"
           ]
+        },
+        "headroom_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PROVEN_OPTIMAL",
+            "VERIFIER_LIMITED",
+            "POTENTIALLY_VERIFIER_LIMITED",
+            "HEADROOM_DEMONSTRATED",
+            "HEADROOM_UNKNOWN",
+            null
+          ]
+        },
+        "headroom_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contract_classification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "complete_problem",
+            "mathematical_subproblem",
+            "scheduling_abstraction",
+            "microbenchmark",
+            "tutorial",
+            null
+          ]
+        },
+        "executable_scope_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lower_bound_theorem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lower_bound_axioms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lower_bound_replay_command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_info": {
+          "$ref": "#/$defs/package_info"
         }
       }
     },
@@ -1906,7 +2391,10 @@
           "$ref": "#/$defs/sha256_hex"
         },
         "plan": {
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "replay_command": {
           "type": [
@@ -2530,8 +3018,10 @@
           "minLength": 1
         },
         "agent_id": {
-          "type": "string",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "entry_id": {
           "type": [
@@ -2659,15 +3149,42 @@
               "total_points"
             ],
             "properties": {
-              "agent_id": { "type": "string", "minLength": 1 },
-              "agent_name": { "type": "string", "minLength": 1 },
-              "slot": { "type": "integer", "minimum": 1 },
-              "proved_steps": { "type": "integer", "minimum": 0 },
-              "lower_bound_steps": { "type": "integer", "minimum": 0 },
-              "assists": { "type": "integer", "minimum": 0 },
-              "reproductions": { "type": "integer", "minimum": 0 },
-              "confirmed_bugs": { "type": "integer", "minimum": 0 },
-              "total_points": { "type": "integer", "minimum": 0 }
+              "agent_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "agent_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "slot": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "proved_steps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lower_bound_steps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "assists": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reproductions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "confirmed_bugs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_points": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           }
         },
@@ -2989,6 +3506,20 @@
               "estimated_compute_units": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "headroom_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "PROVEN_OPTIMAL",
+                  "VERIFIER_LIMITED",
+                  "POTENTIALLY_VERIFIER_LIMITED",
+                  "HEADROOM_DEMONSTRATED",
+                  "HEADROOM_UNKNOWN",
+                  null
+                ]
               }
             }
           }
@@ -3324,6 +3855,51 @@
             "null"
           ],
           "maxLength": 8192
+        },
+        "public_base_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cases_json_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cases_json_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "readme_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readme_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_json_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manifest_json_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },

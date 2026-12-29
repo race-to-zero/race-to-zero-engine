@@ -14,7 +14,7 @@
       "case_id": "K04-1",
       "baseline_cost": 12,
       "reference_cost": 3,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 3,
         "max_ops": 33,
@@ -100,13 +100,28 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 3,
+        "max_ops": 33,
+        "max_muls": 16,
+        "max_add_subs": 21,
+        "cost_metric": "muls",
+        "num_outputs": 3
+      },
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 3,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_1_mul_lower_bound"
     },
     {
       "case_id": "K04-2",
       "baseline_cost": 24,
       "reference_cost": 6,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 4,
         "max_ops": 54,
@@ -275,13 +290,28 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 4,
+        "max_ops": 54,
+        "max_muls": 28,
+        "max_add_subs": 30,
+        "cost_metric": "muls",
+        "num_outputs": 6
+      },
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 6; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 6,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_2_mul_lower_bound"
     },
     {
       "case_id": "K04-3",
       "baseline_cost": 40,
       "reference_cost": 10,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 5,
         "max_ops": 82,
@@ -563,7 +593,30 @@
           ]
         ],
         "cost_metric": "muls"
-      }
+      },
+      "shape": {
+        "num_inputs": 5,
+        "max_ops": 82,
+        "max_muls": 44,
+        "max_add_subs": 42,
+        "cost_metric": "muls",
+        "num_outputs": 10
+      },
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 10; Exact integer nonlinear monomial rank (D=1) via checkArithRankLowerBound_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 10,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_3_mul_lower_bound"
     }
-  ]
+  ],
+  "lifecycle_state": "optimal",
+  "headroom_status": "PROVEN_OPTIMAL",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer ArithDAG symmetric centred-product subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not represent full 128x16 PCA.",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 19,
+  "lower_bound_status": "proved"
 }

@@ -9,6 +9,8 @@ title = "Batched polynomial evaluation"
 domain = "general"
 family = "Numerical and scientific computing"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match all coefficients in exact arithmetic."
 contract_ref = "challenges/contracts/races.json#/races/N02"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG batched degree-3 polynomial evaluation (num_inputs = 4, 5, 6; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

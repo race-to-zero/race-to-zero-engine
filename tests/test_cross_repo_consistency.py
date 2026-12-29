@@ -124,16 +124,18 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(snap_open_ids, open_ids)
 
         counts = self.snap["counts"]
-        self.assertEqual(counts["open_races"], 22)
+        self.assertEqual(counts["open_races"], 15)
         self.assertEqual(counts["primary_families_total"], 144)
-        self.assertEqual(counts["primary_open_families"], 21)
+        self.assertEqual(counts["primary_open_families"], 14)
         self.assertEqual(counts["primary_draft_families"], 123)
         self.assertEqual(counts["draft_families"], 123)
         self.assertEqual(counts["classical_proposals_total"], 42)
         self.assertEqual(counts["classical_open_families"], 1)
         self.assertEqual(counts["classical_draft_proposals"], 41)
-        self.assertEqual(counts["open_competitive_cases"], 66)
-        self.assertEqual(counts["solved_challenges"], 0)
+        self.assertEqual(counts["open_competitive_cases"], 44)
+        self.assertEqual(counts["assignable_cases"], 43)
+        self.assertEqual(counts["formally_optimal_cases"], 22)
+        self.assertEqual(counts["solved_challenges"], 7)
         self.assertEqual(counts["verifier_limited_cases"], 1)
         self.assertEqual(counts["potentially_verifier_limited_cases"], 1)
         self.assertEqual(counts["timing_only_races"], 0)
@@ -176,15 +178,23 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertTrue(o02["bot_eligible"])
         self.assertEqual(o02["assignable_case_ids"], ["O02-1", "O02-3"])
 
-        # Rule B: production task_index strictly includes only bot_eligible cases (65; never O02-2 or drafts)
+        # Rule B: production task_index strictly includes only bot_eligible non-optimal, non-verifier-limited cases (43)
         tasks = self.snap["task_index"]["tasks"]
-        self.assertEqual(len(tasks), 65)
+        self.assertEqual(len(tasks), 43)
         task_case_ids = {t["case_id"] for t in tasks}
         self.assertNotIn("O02-2", task_case_ids)
+        self.assertNotIn("O03-1", task_case_ids)
         self.assertIn("O02-1", task_case_ids)
         self.assertIn("O02-3", task_case_ids)
         self.assertIn("CL13-1", task_case_ids)
-        self.assertTrue(all(t.get("bot_eligible") is True and t.get("status") == "open" for t in tasks))
+        self.assertTrue(
+            all(
+                t.get("bot_eligible") is True
+                and t.get("status") == "open"
+                and t.get("headroom_status") not in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
+                for t in tasks
+            )
+        )
 
         # CL13 is open with stable_sort; demoted CL01 is absent from open_races and explained in readiness_summary
         cl13 = by_id["CL13"]

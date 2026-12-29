@@ -9,6 +9,8 @@ title = "Tridiagonal batch solve"
 domain = "general"
 family = "Scientific computing and signals"
 activation_status = "open"
+lifecycle_state = "optimal"
+headroom_status = "PROVEN_OPTIMAL"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Match solutions for strictly diagonally dominant systems."
 contract_ref = "challenges/contracts/races.json#/races/H05"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG polynomial subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full large-scale floating-point tridiagonal solves."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

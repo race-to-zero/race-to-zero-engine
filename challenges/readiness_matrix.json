@@ -26,7 +26,19 @@
       "required_repair": null,
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8, 12x12, and 16x16 explicit document-block masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "A04-1",
+        "A04-2",
+        "A04-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "A05",
@@ -56,7 +68,19 @@
       "required_repair": null,
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "A06-1",
+        "A06-2",
+        "A06-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "B07",
@@ -176,7 +200,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact stable comparator-network sorting over all 2^N 0-1 inputs for widths N = 8, 10, 12 with Lean-verified multiset preservation and (key, origIdx) tie-break stability.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "CL13-1",
+        "CL13-2",
+        "CL13-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "CL19",
@@ -386,7 +422,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG polynomial subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full large-scale floating-point tridiagonal solves.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 9,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "H06",
@@ -416,7 +460,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG bilinear DCT-butterfly subproblem (num_inputs = 6, 10, 14; outputs = 2, 4, 6; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point 1D/2D DCT kernels.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "H07-1",
+        "H07-2",
+        "H07-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "H08",
@@ -431,7 +487,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG symmetric 5-tap polyphase filter subproblem (num_inputs = 9, 10, 11; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps), not full floating-point audio/image resampling pipelines.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "H08-1",
+        "H08-2",
+        "H08-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "I01",
@@ -446,7 +514,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG 1D 4-tap edge-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core linear stencil algebra rather than full 2D image memory pipelines.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "I01-1",
+        "I01-2",
+        "I01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "I02",
@@ -461,7 +541,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG 1D 4-tap box-filter bank (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions), representing the core sliding-window linear algebra rather than full 2D image buffers.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "I02-1",
+        "I02-2",
+        "I02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "I03",
@@ -506,7 +598,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG bilinear interpolation subproblem (num_inputs = 8, 12, 16; outputs = 2, 3, 4; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full image-resampling pipelines.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 9,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "I06",
@@ -521,7 +621,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG affine/vertex transform subproblem (num_inputs = 5, 7, 9; outputs = 4, 6, 8; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full 3D mesh pipelines.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 18,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "K01",
@@ -581,7 +689,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG symmetric centred-product subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not represent full 128x16 PCA.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 19,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "K05",
@@ -641,7 +757,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG prefix/suffix histogram-split subproblem (num_inputs = 6, 8, 10; outputs = 8, 12, 16; cost = binary additions/subtractions), capturing exact split-sum reuse rather than full decision-tree training.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "K08-1",
+        "K08-2",
+        "K08-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "L01",
@@ -731,7 +859,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG batched degree-3 polynomial evaluation (num_inputs = 4, 5, 6; outputs = 2, 3, 4; cost = scalar multiplications under fixed add/sub and op caps).",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "N02-1",
+        "N02-2",
+        "N02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "N03",
@@ -746,7 +886,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete row-reordering and fully-associative LRU cache-miss + permutation/restoration block-transfer model over frozen clustered sparse block matrices (16, 32, 64 block rows; cache capacity 5, 6, 7). Abstracts away floating-point SpMV arithmetic.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "N03-1",
+        "N03-2",
+        "N03-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "N04",
@@ -791,7 +943,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG pairwise squared-difference subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not cover full N x D matrices.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 19,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "O01",
@@ -806,7 +966,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact median-selecting comparator networks over all 2^N 0-1 inputs for widths N = 5 (mid=2), N = 6 (mid=2), and N = 7 (mid=3), minimizing compare-exchange count.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O01-1",
+        "O01-2",
+        "O01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "O02",
@@ -821,7 +993,18 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "POTENTIALLY_VERIFIER_LIMITED",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact stable top-k comparator networks for (N=16, k=3), (N=32, k=5), and (N=64, k=8), minimizing compare-exchange count. O02-1 uses unrestricted Hamming-weight<=3 Lean verification; O02-2 is verifier-limited and O02-3 is certificate-scoped.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O02-1",
+        "O02-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "O03",
@@ -836,7 +1019,18 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "complete_problem",
+      "executable_scope_note": "Exact bounded-depth comparator networks merging two sorted runs of sizes (2, 2) depth<=4, (4, 4) depth<=5, and (8, 8) depth<=6. O03-1 is formally proved optimal (M(2,2)=3); O03-2 and O03-3 remain open.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "O03-2",
+        "O03-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "O04",
@@ -896,7 +1090,19 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG inclusive prefix-sum circuit (num_inputs = 6, 8, 10; outputs = 6, 8, 10; cost = binary additions), without an explicit parallel-depth cap.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "S01-1",
+        "S01-2",
+        "S01-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "S02",
@@ -911,7 +1117,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer LinearDAG segmented prefix-sum subproblem (num_inputs = 6, 8, 10; outputs = 6, 8, 10; 4, 6, 8 distinct non-unit rows; cost = binary additions). Formally proved optimal under v1 contract.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 18,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "S03",
@@ -926,7 +1140,15 @@
       "required_repair": null,
       "scope_disclaimer": null,
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer ArithDAG affine-recurrence subproblem (num_inputs = 5, 6, 7; outputs = 3, 4, 5; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 12,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "S05",
@@ -1001,7 +1223,23 @@
       "required_repair": null,
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
-      "lean_verified": true
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete grouped tile-height packing schedule across 4, 6, and 8 expert groups (allowed_heights = [2, 4, 8, 16, 32]), minimizing padded tile-row slots; does not verify floating-point MoE routing or GEMM kernel equivalence.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "V07-1",
+        "V07-2",
+        "V07-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     }
-  ]
+  ],
+  "active_open_race_count": 15,
+  "solved_optimal_race_count": 7,
+  "formally_optimal_case_count": 22,
+  "assignable_case_count": 43
 }

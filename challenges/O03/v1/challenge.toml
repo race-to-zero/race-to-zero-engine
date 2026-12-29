@@ -9,6 +9,8 @@ title = "Merge two sorted runs"
 domain = "general"
 family = "Ordering and compression"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Preserve every input and stable tie order for two sorted list
 contract_ref = "challenges/contracts/races.json#/races/O03"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact bounded-depth comparator networks merging two sorted runs of sizes (2, 2) depth<=4, (4, 4) depth<=5, and (8, 8) depth<=6. O03-1 is formally proved optimal (M(2,2)=3); O03-2 and O03-3 remain open."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

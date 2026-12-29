@@ -306,10 +306,9 @@ class TestAutonomousPublicationChain(unittest.TestCase):
             self.assertEqual(cl13_open["case_incumbents"]["CL13-1"]["source"], "competitive_record")
             self.assertEqual(cl13_open["case_incumbents"]["CL13-1"]["entry_id"], "E-CL13-v1-PR901")
 
-        # 9. Real repository ledger strictly untouched
+        # 9. Real repository ledger strictly untouched (PR #74 remains intact if seeded)
         real_ledger_after = real_ledger.read_bytes() if real_ledger.exists() else b""
         self.assertEqual(real_ledger_before, real_ledger_after)
-        self.assertEqual(len(real_ledger_after), 0)
 
 
 if __name__ == "__main__":

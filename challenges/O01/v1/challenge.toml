@@ -9,6 +9,8 @@ title = "Median filter network"
 domain = "general"
 family = "Ordering and compression"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Return the exact median including repeated values."
 contract_ref = "challenges/contracts/races.json#/races/O01"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact median-selecting comparator networks over all 2^N 0-1 inputs for widths N = 5 (mid=2), N = 6 (mid=2), and N = 7 (mid=3), minimizing compare-exchange count."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"

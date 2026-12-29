@@ -9,6 +9,8 @@ title = "Sparse matrix times vector (competitive v2)"
 domain = "general"
 family = "Numerical and scientific computing"
 activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -21,6 +23,8 @@ contract_ref = "challenges/contracts/races.json#/races/N03"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
 related_tutorial = "demo-spmv"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete row-reordering and fully-associative LRU cache-miss + permutation/restoration block-transfer model over frozen clustered sparse block matrices (16, 32, 64 block rows; cache capacity 5, 6, 7). Abstracts away floating-point SpMV arithmetic."
 
 [numerical_contract]
 model = "exact_structural_permutation_lru_and_reordering_cost"

@@ -1,34 +1,25 @@
-# N03 (v2) — Competitive Sparse Matrix-Vector Row Reordering
+# N03 (v2) — Sparse matrix times vector (competitive v2)
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 competitive specification replacing the solved 8-row tutorial (`N03 v1` / `demo-spmv`, kept untouched for regression). Public submissions use **native Safe Bean v2 (`#@kind alg`)** (`perm` + `schedule` with `restore identity;`).
+- **Contract classification:** `scheduling_abstraction`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Discrete row-reordering and fully-associative LRU cache-miss + permutation/restoration block-transfer model over frozen clustered sparse block matrices (16, 32, 64 block rows; cache capacity 5, 6, 7). Abstracts away floating-point SpMV arithmetic.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 2/3 cases.
+- **Verifier theorem:** `RaceToZero.N03Competitive.checkCase_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Results
+## Frozen Executable Cases
 
-| Case | Matrix Shape | Block Grid | LRU Cap | Reordering Params | Identity Baseline | SA-Discovered Verified | Net Savings |
-|---|---|---|---:|---|---:|---:|---:|
-| `N03-1` | `64×64` | `16×16` (`4×4` blocks) | `5` | `perm=1, restore/blk=4` | `72` (`72 + 0`) | `28` (`23 + 5`) | `-61.1%` |
-| `N03-2` | `256×256` | `32×32` (`8×8` blocks) | `6` | `perm=2, restore/blk=4` | `155` (`155 + 0`) | `62` (`52 + 10`) | `-60.0%` |
-| `N03-3` | `1024×1024` | `64×64` (`16×16` blocks) | `7` | `perm=4, restore/blk=4` | `297` (`297 + 0`) | `118` (`98 + 20`) | `-60.3%` |
-| **Total** | | | | | **`524`** | **`208`** | **`-60.3%`** |
+| Case | Executable Shape | Baseline (`Block transfers including reordering`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `N03-1` | `num_rows=16, cache_capacity=5, perm_table_blocks=1, restore_rows_per_block=4` | `72` | `28` | `Unproved` | `HEADROOM_UNKNOWN` | `yes` |
+| `N03-2` | `num_rows=32, cache_capacity=6, perm_table_blocks=2, restore_rows_per_block=4` | `155` | `62` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `N03-3` | `num_rows=64, cache_capacity=7, perm_table_blocks=4, restore_rows_per_block=4` | `297` | `118` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`524`** | **`208`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
-## Native Safe Bean v2 Artifacts
-
-- `reference.sbean`, `baseline.sbean`, `baselines/baseline_N03-{1,2,3}.sbean`
-- `examples/improved_N03-{1,2,3}.sbean`
-- Internal verification tables (`baseline.json`, `examples/improved_candidate.json`) are kept strictly for cross-check regression against `.sbean` lowering.
-
-## Formal Verification (Lean 4.14.0)
-
-- Module: `RaceToZero.N03Competitive` (`checkers/lean/RaceToZero/N03Competitive.lean`)
-- Soundness theorem: `RaceToZero.N03Competitive.checkCase_sound` (proves bijection, nonzero preservation, output restoration `restoreOrder_perm_eq`, and exact total block-transfer cost).
-- Zero `sorry`, zero `admit`, zero `native_decide`, zero custom axioms.
-
-## Local Search & Replay
+## Local Check & Replay
 
 ```bash
-python3 challenges/N03/v2/search_n03_v2.py --emit-sbean out/
-python3 -m checkers.bean.sbean check out/candidate_N03-1.sbean
-python3 -m checkers.replay --input out/candidate_N03-1.sbean
+python3 -m checkers.bean.sbean check challenges/N03/v2/reference.sbean
+python3 -m checkers.replay --input challenges/N03/v2/reference.sbean
 ```

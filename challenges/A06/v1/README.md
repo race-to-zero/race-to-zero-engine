@@ -2,18 +2,21 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-> **Scope:** Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.
+- **Contract classification:** `scheduling_abstraction`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound` (pure core Lean 4.14.0, standard axioms only)
+- **Scope disclaimer:** Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+## Frozen Executable Cases
 
-## Frozen Cases & Verified Baselines
-
-| Case | Baseline (`Dense scalar products after tiling`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `A06-1` | `64` | `44` | `open` |
-| `A06-2` | `144` | `84` | `open` |
-| `A06-3` | `256` | `136` | `open` |
-| **Total** | **`464`** | **`264`** | |
+| Case | Executable Shape | Baseline (`Dense scalar products after tiling`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `A06-1` | `rows=8, cols=8, band_width=4, max_tiles=16, mask_mode=lower_band` | `64` | `44` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `A06-2` | `rows=12, cols=12, band_width=6, max_tiles=24, mask_mode=lower_band` | `144` | `84` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `A06-3` | `rows=16, cols=16, band_width=8, max_tiles=32, mask_mode=lower_band` | `256` | `136` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`464`** | **`264`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

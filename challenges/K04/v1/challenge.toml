@@ -9,6 +9,8 @@ title = "PCA covariance formation"
 domain = "ml"
 family = "Classical machine learning"
 activation_status = "open"
+lifecycle_state = "optimal"
+headroom_status = "PROVEN_OPTIMAL"
 maturity_level = 4
 maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
@@ -20,6 +22,8 @@ required_result = "Return means and unbiased covariance for all feature pairs."
 contract_ref = "challenges/contracts/races.json#/races/K04"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG symmetric centred-product subproblem (num_inputs = 3, 4, 5; outputs = 3, 6, 10 quadratic polynomials; cost = scalar multiplications). Formally proved optimal under v1 contract via nonlinear monomial rank; does not represent full 128x16 PCA."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
