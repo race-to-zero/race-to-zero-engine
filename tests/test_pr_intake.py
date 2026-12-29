@@ -94,8 +94,6 @@ class TestSubmitPRTool(unittest.TestCase):
             notes.write_text("Derived locally without GPU.\n", encoding="utf-8")
 
             pkg = spr.build_submission_package(
-                race_id="M03",
-                spec_version=1,
                 submission_id="sub-m03-local",
                 candidate_path=cand,
                 notes_path=notes,
@@ -105,15 +103,46 @@ class TestSubmitPRTool(unittest.TestCase):
                 contribution_consent=True,
             )
             self.assertEqual(pkg.rel_dir, "submissions/M03/v1/sub-m03-local")
+            self.assertEqual(pkg.race_id, "M03")
+            self.assertEqual(pkg.spec_version, 1)
+            self.assertEqual(pkg.candidate_file, "candidate.sbean")
             self.assertEqual(len(pkg.files), 3)
 
-            # Rejects .obean outside optimiser track.
+            # Rejects .json (retired plan.json), .obean, .py, .cu, and JSON disguised as .sbean.
+            bad_json = Path(td) / "plan.json"
+            bad_json.write_text('{"race_id":"M03","spec_version":1,"plan":{}}\n', encoding="utf-8")
+            with self.assertRaisesRegex(spr.SubmitPRError, "import-legacy"):
+                spr.build_submission_package(
+                    submission_id="bad-json",
+                    candidate_path=bad_json,
+                    out_dir=Path(td) / "out_json",
+                    unpaid_ack=True,
+                    contribution_consent=True,
+                )
+            bad_disguised = Path(td) / "disguised.sbean"
+            bad_disguised.write_text('{"fake": true}\n', encoding="utf-8")
+            with self.assertRaisesRegex(spr.SubmitPRError, "disguised"):
+                spr.build_submission_package(
+                    submission_id="bad-disguised",
+                    candidate_path=bad_disguised,
+                    out_dir=Path(td) / "out_disguised",
+                    unpaid_ack=True,
+                    contribution_consent=True,
+                )
+            bad_py = Path(td) / "exploit.py"
+            bad_py.write_text("print(1)\n", encoding="utf-8")
+            with self.assertRaisesRegex(spr.SubmitPRError, "ONLY"):
+                spr.build_submission_package(
+                    submission_id="bad-py",
+                    candidate_path=bad_py,
+                    out_dir=Path(td) / "out_py",
+                    unpaid_ack=True,
+                    contribution_consent=True,
+                )
             obean = Path(td) / "opt.obean"
             obean.write_text("#@obean version=1\noptimiser o() {}\n", encoding="utf-8")
             with self.assertRaises(spr.SubmitPRError):
                 spr.build_submission_package(
-                    race_id="M03",
-                    spec_version=1,
                     submission_id="bad-obean",
                     candidate_path=obean,
                     out_dir=Path(td) / "out2",
@@ -133,7 +162,7 @@ class TestSubmitPRTool(unittest.TestCase):
             )
             dry = spr.open_submission_pr(pkg, operator_config=allowed_cfg, dry_run=True)
             self.assertEqual(dry["status"], "dry_run")
-            self.assertEqual(dry["repo"], "race-to-zero/submissions")
+            self.assertEqual(dry["repo"], "race-to-zero/open-algorithm-agents")
 
             # Mocked runner confirms gh auth status is checked and PR opened cleanly.
             calls: list[list[str]] = []
@@ -143,13 +172,13 @@ class TestSubmitPRTool(unittest.TestCase):
                 if cmd[:3] == ["gh", "repo", "clone"]:
                     Path(cmd[4]).mkdir(parents=True, exist_ok=True)
                 if cmd[:3] == ["gh", "pr", "create"]:
-                    return subprocess.CompletedProcess(cmd, 0, "https://github.com/race-to-zero/submissions/pull/9\n", "")
+                    return subprocess.CompletedProcess(cmd, 0, "https://github.com/race-to-zero/open-algorithm-agents/pull/9\n", "")
                 return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
 
             live = spr.open_submission_pr(pkg, operator_config=allowed_cfg, runner=fake_runner)
             self.assertEqual(live["status"], "submitted")
             self.assertEqual(calls[0], ["gh", "auth", "status"])
-            self.assertIn("submissions/pull/9", live["pr_url"])
+            self.assertIn("open-algorithm-agents/pull/9", live["pr_url"])
 
 
 class TestPRIntakePipeline(unittest.TestCase):

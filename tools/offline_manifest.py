@@ -73,9 +73,9 @@ _SITE_ARTIFACT_SPECS: tuple[tuple[str, str], ...] = (
 )
 
 _NOTICE_SPECS: tuple[tuple[str, str, str], ...] = (
-    ("open-algorithm-agents", "LICENSE", "Apache License 2.0 (original Race to Zero code)"),
-    ("open-algorithm-agents", "NOTICE", "Optional Apache NOTICE file (not present in repo)"),
-    ("open-algorithm-agents", "THIRD_PARTY_NOTICES.md", "Third-party notices and licence inventory"),
+    ("race-to-zero-engine", "LICENSE", "Apache License 2.0 (original Race to Zero code)"),
+    ("race-to-zero-engine", "NOTICE", "Optional Apache NOTICE file (not present in repo)"),
+    ("race-to-zero-engine", "THIRD_PARTY_NOTICES.md", "Third-party notices and licence inventory"),
     ("race-to-zero.github.io", "public/fonts/OFL-SpaceGrotesk.txt", "SIL OFL 1.1 for Space Grotesk Bold"),
     ("race-to-zero.github.io", "public/fonts/roboto/OFL.txt", "SIL OFL 1.1 for Roboto Regular/Bold"),
 )
@@ -161,7 +161,7 @@ def build_offline_manifest(
 
     notice_files: list[dict[str, Any]] = []
     for repo_name, rel, scope in _NOTICE_SPECS:
-        base = repo_root if repo_name == "open-algorithm-agents" else site_root
+        base = repo_root if repo_name == "race-to-zero-engine" else site_root
         fp = base / rel
         if fp.is_file():
             digest, size = _sha256_file(fp)
@@ -342,7 +342,7 @@ def verify_offline_manifest(
     for nf in doc["licence_notice_files"]:
         if nf["repo"] == "race-to-zero.github.io" and (not include_site or not site_root.is_dir()):
             continue
-        base = repo_root if nf["repo"] == "open-algorithm-agents" else site_root
+        base = repo_root if nf["repo"] == "race-to-zero-engine" else site_root
         fp = base / nf["path"]
         if nf["present"]:
             if not fp.is_file():

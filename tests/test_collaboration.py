@@ -495,7 +495,7 @@ class HandoffTests(unittest.TestCase):
             created_at="2026-12-28T12:00:00Z",
             owner_handle="demo-alice",
             agent_name="ROBIN",
-            issue_url="https://github.com/race-to-zero/open-algorithm-agents/issues/42",
+            issue_url="https://github.com/race-to-zero/race-to-zero-engine/issues/42",
         )
 
     def test_hostile_free_text_and_unreplayed_facts_blocked(self) -> None:
@@ -981,7 +981,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         # Wave 2 governance, submissions repo, and activation matrix summary fields.
         self.assertEqual(prod["governance_mode"], "bootstrap_founder_governed")
         self.assertEqual(prod["target_governance_mode"], "established_decentralised")
-        self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/submissions")
+        self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/open-algorithm-agents")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
         self.assertEqual(ams["activated_count"], 2)

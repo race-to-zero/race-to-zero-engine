@@ -58,7 +58,7 @@ DEFAULT_CONTINUITY_MANIFEST_PATH = REPO_ROOT / "transparency" / "continuity_mani
 DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_registry.json"
 DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
 DEFAULT_ACTIVATION_MATRIX_PATH = REPO_ROOT / "challenges" / "activation_matrix.json"
-SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/submissions"
+SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/open-algorithm-agents"
 MAX_INLINE_SBEAN_BYTES = 8192
 MAX_SNAPSHOT_BYTES = 1_048_576
 MAX_PUBLIC_SNAPSHOT_BYTES = 950 * 1024
@@ -80,16 +80,16 @@ BENCHMARK_DISCLAIMER = (
 )
 CHECKPOINT_FORMAT = "c2sp-tlog-checkpoint-v1"
 CHECKPOINT_URL = (
-    "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/"
+    "https://raw.githubusercontent.com/race-to-zero/race-to-zero-engine/main/"
     "transparency/checkpoints/latest.checkpoint"
 )
 KEYRING_URL = (
-    "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/main/"
+    "https://raw.githubusercontent.com/race-to-zero/race-to-zero-engine/main/"
     "transparency/keyring.json"
 )
 ATTESTATION_VERIFY_CMD = (
     "gh attestation verify snapshots/public/snapshot.json "
-    "--repo race-to-zero/open-algorithm-agents"
+    "--repo race-to-zero/race-to-zero-engine"
 )
 RECONSTRUCT_CMD = "rtz reconstruct --ledger events/ledger.jsonl"
 
@@ -111,6 +111,7 @@ EXACT_TOP_KEYS: frozenset[str] = frozenset(
         "log",
         "contributors",
         "handoffs",
+        "solved_archive",
         "transparency",
         "agents",
         "task_index",
@@ -496,6 +497,16 @@ def _build_draft_families(
     return result
 
 
+def _extract_case_cost(case_obj: dict[str, Any], case_id: str) -> int:
+    for key in ("compare_exchanges", "total_cost", "cost"):
+        if key in case_obj:
+            val = case_obj[key]
+            if type(val) is int and val > 0:
+                return val
+            raise RuntimeError(f"Invalid {key!r} cost for case {case_id!r}: {val!r}")
+    raise RuntimeError(f"No supported cost key found for case {case_id!r}")
+
+
 def _build_open_races_from_packages(
     registry: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -523,6 +534,40 @@ def _build_open_races_from_packages(
         pkg_dir = toml_path.parent
         fam = fam_by_id[rid]
         baseline_doc = json.loads((pkg_dir / "baseline.json").read_text(encoding="utf-8"))
+        baseline_total = int(baseline_doc["total_cost"])
+        case_baselines = {
+            str(cid): _extract_case_cost(cobj, str(cid))
+            for cid, cobj in sorted(baseline_doc["cases"].items())
+        }
+        if sum(case_baselines.values()) != baseline_total:
+            raise RuntimeError(
+                f"{rid} v{spec_ver}: sum(case_baselines)={sum(case_baselines.values())} "
+                f"!= baseline total_cost={baseline_total}"
+            )
+        case_reference_incumbents: dict[str, int] = {}
+        reference_total_cost: int | None = None
+        incumbent_ref_rel = meta.get("artifacts", {}).get("incumbent_ref")
+        if isinstance(incumbent_ref_rel, str) and incumbent_ref_rel.strip():
+            ref_path = pkg_dir / incumbent_ref_rel.strip()
+            if ref_path.suffix.lower() != ".json":
+                ref_path = pkg_dir / "examples" / "improved_candidate.json"
+            if ref_path.is_file():
+                ref_doc = json.loads(ref_path.read_text(encoding="utf-8"))
+                case_reference_incumbents = {
+                    str(cid): _extract_case_cost(cobj, str(cid))
+                    for cid, cobj in sorted(ref_doc["cases"].items())
+                }
+                if set(case_reference_incumbents.keys()) != set(case_baselines.keys()):
+                    raise RuntimeError(
+                        f"{rid} v{spec_ver}: reference cases {sorted(case_reference_incumbents)} "
+                        f"!= baseline cases {sorted(case_baselines)}"
+                    )
+                reference_total_cost = sum(case_reference_incumbents.values())
+                if reference_total_cost != int(ref_doc["total_cost"]):
+                    raise RuntimeError(
+                        f"{rid} v{spec_ver}: sum(case_reference_incumbents)={reference_total_cost} "
+                        f"!= reference total_cost={ref_doc['total_cost']}"
+                    )
         cases_doc = json.loads((pkg_dir / "cases.json").read_text(encoding="utf-8"))
         snap_cases: list[dict[str, Any]] = []
         for idx, c in enumerate(cases_doc["cases"]):
@@ -542,33 +587,37 @@ def _build_open_races_from_packages(
                     "shape": shape_obj,
                 }
             )
-        open_races.append(
-            {
-                "id": rid,
-                "spec_version": spec_ver,
-                "title": str(meta["title"]),
-                "family": str(fam["family"]),
-                "status": "open",
-                "summary": str(meta["spec"]["task"]),
-                "work_unit": str(meta["cost_metric"]["unit"]),
-                "baseline_cost": int(baseline_doc["total_cost"]),
-                "baseline_plan": {"role": "frozen_baseline", "cases": baseline_doc["cases"]},
-                "cases": snap_cases,
-                "precision": str(meta["numerical_contract"]["model"]),
-                "device_target": "CPU-only formal verification (Lean 4.14.0); GPU benchmarking disabled_by_policy",
-                "exclusions": [
-                    "Wall-clock latency and GPU timings are separate from formal work records.",
-                    "No external gm/upstream code or test data imported (clean-room Apache-2.0 spec).",
-                ],
-                "allowed_choices": str(meta["submission"]["rationale"]),
-                "prompt_mode_default": "text",
-                "agent_txt_path": f"/races/{rid}/agent.txt",
-                "record_enabled": True,
-                "dispatch_enabled": False,
-                "approved_at": str(cr["founder_activated_utc"]),
-                "approved_by": [f"@Chokyotager ({cr['founder_github_user_id']})"],
-            }
-        )
+        race_obj: dict[str, Any] = {
+            "id": rid,
+            "spec_version": spec_ver,
+            "title": str(meta["title"]),
+            "family": str(fam["family"]),
+            "status": "open",
+            "summary": str(meta["spec"]["task"]),
+            "work_unit": str(meta["cost_metric"]["unit"]),
+            "baseline_cost": baseline_total,
+            "baseline_plan": {"role": "frozen_baseline", "cases": baseline_doc["cases"]},
+            "case_baselines": case_baselines,
+            "cases": snap_cases,
+            "precision": str(meta["numerical_contract"]["model"]),
+            "device_target": "CPU-only formal verification (Lean 4.14.0); GPU benchmarking disabled_by_policy",
+            "exclusions": [
+                "Wall-clock latency and GPU timings are separate from formal work records.",
+                "No external gm/upstream code or test data imported (clean-room Apache-2.0 spec).",
+            ],
+            "allowed_choices": str(meta["submission"]["rationale"]),
+            "prompt_mode_default": "text",
+            "agent_txt_path": f"/races/{rid}/agent.txt",
+            "record_enabled": True,
+            "dispatch_enabled": False,
+            "approved_at": str(cr["founder_activated_utc"]),
+            "approved_by": [f"@Chokyotager ({cr['founder_github_user_id']})"],
+        }
+        if case_reference_incumbents and reference_total_cost is not None:
+            race_obj["case_reference_incumbents"] = case_reference_incumbents
+            race_obj["reference_total_cost"] = reference_total_cost
+            race_obj["reference_points"] = 0
+        open_races.append(race_obj)
         open_versions[rid] = spec_ver
     return open_races, open_versions
 
@@ -1151,6 +1200,83 @@ def build_production_snapshot(
         )
     prod_replay = replay_events(events, mode="production", verifier_keyring=verifier_keyring)
     assert_replay_invariants(prod_replay)
+    for race_obj in open_races:
+        c_baselines = race_obj.get("case_baselines") or {}
+        if not c_baselines:
+            continue
+        rid = str(race_obj["id"])
+        spec_ver = int(race_obj["spec_version"])
+        c_refs = race_obj.get("case_reference_incumbents") or {}
+        case_incumbents: dict[str, dict[str, Any]] = {}
+        agg_cost = 0
+        for cid in sorted(c_baselines):
+            cbase = int(c_baselines[cid])
+            cref_raw = c_refs.get(cid)
+            cref = int(cref_raw) if cref_raw is not None else None
+            cinc = prod_replay.case_incumbents.get((rid, spec_ver, cid))
+            best = cbase
+            source = "frozen_baseline"
+            entry_id: str | None = None
+            if cref is not None and cref < best:
+                best = cref
+                source = "verified_reference"
+            if cinc is not None and int(cinc["work_cost"]) < best:
+                best = int(cinc["work_cost"])
+                source = "competitive_record"
+                entry_id = str(cinc["entry_id"])
+            case_incumbents[cid] = {
+                "cost": best,
+                "baseline_cost": cbase,
+                "reference_cost": cref,
+                "savings_pct": round(100.0 * (1.0 - (best / cbase)), 6),
+                "source": source,
+                "entry_id": entry_id,
+            }
+            agg_cost += best
+        race_obj["case_incumbents"] = case_incumbents
+        race_obj["aggregate_incumbent_cost"] = agg_cost
+        race_obj["aggregate_savings_pct"] = round(
+            100.0 * (1.0 - (agg_cost / int(race_obj["baseline_cost"]))), 6
+        )
+        race_obj["lifecycle_state"] = "open"
+        race_obj["lower_bound"] = None
+        race_obj["lower_bound_status"] = "unknown"
+        race_obj["optimality_gap_pct"] = None
+        # Honest measured search_space_status per case (#422 / #428 / #430).
+        for cid, cinfo in race_obj["case_incumbents"].items():
+            if rid == "O02" and cid == "O02-1":
+                cinfo["search_space_status"] = "open"
+                cinfo["search_space_note"] = (
+                    "Unrestricted cert-free Lean 4.14.0 verification enabled via checkTopKHammingLeK_sound "
+                    "(697 Hamming-weight<=3 inputs). Shipped 35 matched TopKCert(w<=4); unrestricted dev probe reached 31."
+                )
+            elif rid == "O02" and cid == "O02-2":
+                cinfo["search_space_status"] = "verifier_limited"
+                cinfo["search_space_note"] = (
+                    "Every solution our current verifier can recognise has reached its limit. "
+                    "Help us discover a new way to prove better solutions. "
+                    "(Shipped 102 is restricted min in TopKCert(w<=4); unrestricted dev probe reached 96 "
+                    "across all 242,825 hw<=5 inputs, awaiting SAT/LRAT or w<=16 Lean verifier.)"
+                )
+            elif rid == "O02" and cid == "O02-3":
+                cinfo["search_space_status"] = "potentially_verifier_limited"
+                cinfo["search_space_note"] = (
+                    "Shipped 292 matched TopKCert(w<=4) DP. Lean now allows leaf(w<=8) + partitionMerge; "
+                    "unrestricted dev probe reached 276 (awaiting w<=16 cert or SAT/LRAT Lean verifier)."
+                )
+            else:
+                cinfo["search_space_status"] = "open"
+                cinfo["search_space_note"] = None
+        race_obj["search_space_status"] = (
+            "potentially_verifier_limited" if rid == "O02" else "open"
+        )
+        race_obj["search_space_note"] = (
+            "O02-1 is open with unrestricted Hamming-weight<=3 Lean 4.14.0 verification; "
+            "O02-2 and O02-3 allow leaf(w<=8) + partitionMerge and are potentially_verifier_limited "
+            "beyond current certificate bounds."
+            if rid == "O02"
+            else None
+        )
     from security.capabilities import assert_runtime_matches_capabilities, load_capabilities
 
     assert_runtime_matches_capabilities()
@@ -1175,14 +1301,14 @@ def build_production_snapshot(
             "Public competitive intake is paused while checkers, baselines, and "
             "isolated hardware reviews are completed. Browse all 144 draft challenges "
             "and plain-text agent.txt briefs without signing in; future public "
-            "submissions use PRs to race-to-zero/submissions."
+            "submissions use PRs to race-to-zero/open-algorithm-agents."
         )
     else:
         open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in open_races)
         status_msg = (
             f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
             f"({open_labels}) under bootstrap_founder_governed via PRs to "
-            "race-to-zero/submissions with hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 "
+            "race-to-zero/open-algorithm-agents with hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 "
             "receipt verification. M03 remains closed pending gm legal review; "
             "official GPU benchmarking and autonomous optimiser promotion remain disabled by policy."
         )
@@ -1203,6 +1329,7 @@ def build_production_snapshot(
         "log": list(prod_replay.log) if events else [],
         "contributors": list(prod_replay.contributors) if events else [],
         "handoffs": [],
+        "solved_archive": [],
         "transparency": {
             "algorithm": "sha256",
             "merkle_scheme": "rfc6962",
@@ -1443,6 +1570,7 @@ def build_dev_fixtures_snapshot(
         "log": replay.log,
         "contributors": replay.contributors,
         "handoffs": handoffs,
+        "solved_archive": [],
         "transparency": transparency_block,
         "agents": agents_block,
         "optimiser_discovery": _build_dev_optimiser_discovery(),

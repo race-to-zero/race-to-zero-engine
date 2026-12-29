@@ -135,14 +135,10 @@ class TestO02TopKV1(unittest.TestCase):
 
     def test_lean_kernel_replay_positive_and_negative(self) -> None:
         for cid, exp_cost in (("O02-1", 35), ("O02-2", 102), ("O02-3", 292)):
-            entry = self.improved_doc["cases"][cid]
+            sbean_text = (O02_V1_DIR / "examples" / f"improved_{cid}.sbean").read_text(encoding="utf-8")
             sem = semantic.verify_race_semantics(
                 "o02-topk-v1",
-                {
-                    "case_id": cid,
-                    "wires": entry["wires"],
-                    "cert_nodes": entry["cert_nodes"],
-                },
+                sbean_text,
                 replay_lean=True,
             )
             self.assertEqual(sem.status, "proved", sem.detail)
@@ -151,10 +147,17 @@ class TestO02TopKV1(unittest.TestCase):
             self.assertEqual(sem.theorem, "RaceToZero.O02TopK.checkO02Case_sound")
             self.assertTrue(set(sem.axioms).issubset(ALLOWED_AXIOMS), sem.axioms)
 
-        bad = json.loads((O02_V1_DIR / "tests" / "missing_wire.json").read_text(encoding="utf-8"))
-        sem_bad = semantic.verify_race_semantics("o02-topk-v1", bad, replay_lean=True)
+        # Negative .sbean v2 fixture (dropped merge wire) rejected by Lean
+        bad_sbean = (O02_V1_DIR / "tests" / "missing_wire.sbean").read_text(encoding="utf-8")
+        sem_bad = semantic.verify_race_semantics("o02-topk-v1", bad_sbean, replay_lean=True)
         self.assertEqual(sem_bad.status, "failed")
         self.assertFalse(sem_bad.math_ok)
+
+        # Legacy raw JSON dict rejected by default under Safe Bean v2 cutover
+        bad_json = json.loads((O02_V1_DIR / "tests" / "missing_wire.json").read_text(encoding="utf-8"))
+        sem_legacy = semantic.verify_race_semantics("o02-topk-v1", bad_json, replay_lean=False)
+        self.assertEqual(sem_legacy.status, "failed")
+        self.assertFalse(sem_legacy.math_ok)
 
     def test_executable_local_search_beats_baseline(self) -> None:
         proc = subprocess.run(

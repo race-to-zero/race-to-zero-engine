@@ -24,7 +24,7 @@ A01 causal SDPA training tile-plan contract.
 
 ## Build and Replay Commands
 
-From `/data/RaceToZero/repos/open-algorithm-agents`:
+From `/data/RaceToZero/repos/race-to-zero-engine`:
 
 ```bash
 # 1. Build all Lean checkers

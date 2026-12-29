@@ -284,8 +284,8 @@ CURATED_IO: dict[str, dict[str, Any]] = {
         "required_outputs": [
             "y: SpMV output restored to original row order preserving every nonzero contribution",
         ],
-        "accepted_kinds": ["json_plan", "bean", "cbean"],
-        "accepted_kinds_rationale": "N03-1 tutorial accepts bounded JSON row permutations (RaceToZero.N03); competitive checker must generalize block sizes and reordering writes.",
+        "accepted_kinds": ["alg"],
+        "accepted_kinds_rationale": "Open competitive N03 v2 accepts native Safe Bean v2 (#@kind alg: perm + schedule with restore identity;), independently verified in pure core Lean 4.14.0 (RaceToZero.N03Competitive). Unranked tutorial demo-spmv (N03 v1) remains local.",
         "numerical_contract": {
             "model": "exact_structural_permutation_and_cache_replay",
             "exact_arithmetic": True,
@@ -333,8 +333,8 @@ CURATED_IO: dict[str, dict[str, Any]] = {
         "required_outputs": [
             "top_k: ordered k largest (value, original_index) pairs with ascending original index tie-break",
         ],
-        "accepted_kinds": ["json_plan", "bean", "cbean"],
-        "accepted_kinds_rationale": "Pure combinational comparator-network family verified via bounded JSON wire list + compositional TopKCert DAG in RaceToZero.O02TopK.",
+        "accepted_kinds": ["alg"],
+        "accepted_kinds_rationale": "Open competitive O02 v1 accepts native Safe Bean v2 (#@kind alg: network + compositional cert), independently verified in pure core Lean 4.14.0 (RaceToZero.O02TopK).",
         "numerical_contract": {
             "model": "exact_total_order_with_index_tiebreak",
             "exact_arithmetic": True,
@@ -469,6 +469,11 @@ def _build_resource_limits(fid: str) -> dict[str, int]:
         limits["max_expanded_ops"] = 8192
         limits["max_tensor_elements"] = 8192
         limits["max_loop_trip_count"] = 1024
+    elif fid == "O02":
+        # Safe Bean v2 comparator-network + compositional cert ceilings for N<=64
+        limits["max_sbean_bytes"] = 65536
+        limits["max_sbean_lines"] = 1200
+        limits["max_ast_nodes"] = 8192
     return limits
 
 

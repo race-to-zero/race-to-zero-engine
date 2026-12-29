@@ -1,0 +1,14 @@
+#@sbean version=2
+#@kind alg
+#@race O02
+#@spec_version 1
+#@case O02-1
+#@parent baseline
+alg o02_o02_1_unrestricted_31 {
+  network topk_net(width: 16, top_k: 3) {
+    cmp(4, 8); cmp(0, 12); cmp(2, 10); cmp(5, 7); cmp(3, 9); cmp(1, 15); cmp(2, 4); cmp(4, 12);
+    cmp(3, 5); cmp(8, 15); cmp(9, 10); cmp(11, 14); cmp(6, 13); cmp(1, 6); cmp(4, 14); cmp(4, 5);
+    cmp(0, 11); cmp(4, 6); cmp(0, 3); cmp(1, 2); cmp(0, 1); cmp(1, 4); cmp(11, 13); cmp(2, 3);
+    cmp(4, 11); cmp(4, 8); cmp(1, 2); cmp(7, 9); cmp(4, 7); cmp(2, 4); cmp(1, 2);
+  }
+}

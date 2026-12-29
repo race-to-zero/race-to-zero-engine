@@ -52,7 +52,8 @@ TEST_EVIDENCE_SCHEMA_VERSION = "rtz-test-evidence-v1"
 DIST_MANIFEST_SCHEMA_VERSION = "rtz-dist-manifest-v1"
 ARTIFACT_EVIDENCE_SCHEMA_VERSION = "rtz-artifact-evidence-v1"
 REVIEWER_REGISTRY_SCHEMA_VERSION = "rtz-reviewer-registry-v1"
-TRUSTED_ENG_REPO = "race-to-zero/open-algorithm-agents"
+TRUSTED_ENG_REPO = "race-to-zero/race-to-zero-engine"
+TRUSTED_ENG_REPO_ID = 1515109377
 TRUSTED_CANDIDATE_WORKFLOW = ".github/workflows/release-candidate.yml"
 ALLOWED_REGISTRY_SOURCES: frozenset[str] = frozenset({"trusted_eng_repo", "governed_registry"})
 POLICY_MODES: tuple[str, ...] = (
@@ -1300,6 +1301,15 @@ def validate_reviewer_registry(registry: Mapping[str, Any]) -> list[str]:
     """Validate governed reviewer registry against ``reviewer-registry.schema.json``."""
     blockers: list[str] = []
     _validate_doc_against_schema(registry, "reviewer-registry.schema.json", "reviewer_registry", blockers)
+    if isinstance(registry, Mapping):
+        if registry.get("governance_source_repo") != TRUSTED_ENG_REPO:
+            blockers.append(
+                f"untrusted_governance_source_repo:{registry.get('governance_source_repo')!r}"
+            )
+        if "governance_source_repo_id" in registry:
+            gid = registry.get("governance_source_repo_id")
+            if not _is_strict_int(gid) or gid != TRUSTED_ENG_REPO_ID:
+                blockers.append(f"untrusted_governance_source_repo_id:{gid!r}")
     return blockers
 
 
@@ -1350,7 +1360,7 @@ def _check_current_governance_registry(
     now_dt: datetime,
     blockers: list[str],
 ) -> None:
-    """Reject reviewers revoked or expired in live trusted ``open-algorithm-agents`` main."""
+    """Reject reviewers revoked or expired in live trusted ``race-to-zero-engine`` main."""
     reg_errors = validate_reviewer_registry(current_governance_registry)
     if reg_errors:
         blockers.extend(f"current_governance_{e}" for e in reg_errors)
@@ -1646,6 +1656,14 @@ def evaluate_release_readiness(
             if cross_repo.get("eng_repo") != TRUSTED_ENG_REPO:
                 ae_ok = False
                 binding_blockers.append(f"cross_repo_provenance_eng_repo_mismatch:{cross_repo.get('eng_repo')!r}")
+            if "eng_repo_id" in cross_repo and (
+                not _is_strict_int(cross_repo.get("eng_repo_id"))
+                or cross_repo.get("eng_repo_id") != TRUSTED_ENG_REPO_ID
+            ):
+                ae_ok = False
+                binding_blockers.append(
+                    f"cross_repo_provenance_eng_repo_id_mismatch:{cross_repo.get('eng_repo_id')!r}"
+                )
             if cross_repo.get("eng_repo_commit_sha") != eng_sha:
                 ae_ok = False
                 binding_blockers.append("cross_repo_provenance_eng_sha_mismatch")
@@ -1797,6 +1815,14 @@ def evaluate_release_readiness(
                 binding_blockers.append("stage_2_snapshot_open_races_must_be_non_empty")
             if snap_obj.get("fixture_mode") != "production":
                 binding_blockers.append("stage_2_snapshot_fixture_mode_must_be_production")
+            if isinstance(snap_obj.get("open_races"), list) and snap_obj.get("open_races"):
+                from tools.saturation_audit import check_no_unmarked_saturated_cases
+
+                sat_rep = check_no_unmarked_saturated_cases(snap_obj["open_races"])
+                if not sat_rep["ok"]:
+                    binding_blockers.extend(
+                        f"saturation_gate:{e}" for e in sat_rep["errors"]
+                    )
     if isinstance(decision, Mapping) and decision.get("policy_mode") == "bootstrap_founder_only":
         is_s2_bootstrap_open = (
             stage == "stage_2_competitive_race"

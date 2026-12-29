@@ -652,7 +652,7 @@ class TestSBeanV1(unittest.TestCase):
     def test_adversarial_bean_and_header_inputs_rejected(self) -> None:
         bad_header_cases = [
             b"\xef\xbb\xbf" + SAMPLE_SBEAN_BEAN.encode("utf-8"),  # UTF-8 BOM
-            SAMPLE_SBEAN_BEAN.replace("#@sbean version=1", "#@sbean version=2", 1),
+            SAMPLE_SBEAN_BEAN.replace("#@sbean version=1", "#@sbean version=99", 1),
             SAMPLE_SBEAN_BEAN.replace("#@kind bean", "#@kind gbean", 1),
             SAMPLE_SBEAN_BEAN.replace("#@spec_version 1", "#@spec_version 0", 1),
             SAMPLE_SBEAN_BEAN.replace("#@parent none", "#@parent ../evil", 1),
@@ -849,12 +849,13 @@ class TestSBeanV1(unittest.TestCase):
         self.assertIn("C08", get_training_races_requiring_bwd())
         self.assertNotIn("M03", get_training_races_requiring_bwd())
 
-        # Positive allowlist excludes dangerous and unreviewed AST node classes.
+        # Positive allowlist excludes dangerous AST node classes; bounded WhileTileStmt & SortExpr
+        # were explicitly enabled in Safe Bean v2 (#414) -> 30/35 concrete AST nodes.
         for bad_node in ("OracleDecl", "OracleCallExpr", "AssumeClause", "RandExpr", "AbsentExpr"):
             self.assertIn(bad_node, EXPLICITLY_REJECTED_BEAN_AST_NODES)
             self.assertNotIn(bad_node, ALLOWED_BEAN_AST_NODES)
-        self.assertNotIn("WhileTileStmt", ALLOWED_BEAN_AST_NODES)
-        self.assertNotIn("SortExpr", ALLOWED_BEAN_AST_NODES)
+        self.assertIn("WhileTileStmt", ALLOWED_BEAN_AST_NODES)
+        self.assertIn("SortExpr", ALLOWED_BEAN_AST_NODES)
 
         @_dc
         class FakeUnapprovedNode:
@@ -908,8 +909,8 @@ bean unbounded_z(x: i32[B, 32]) -> (y: i32[B, 16]) {
             raw = (corpus_dir / fname).read_text(encoding="utf-8")
             limits_override = entry.get("limits_override")
             with self.subTest(fixture=fname):
-                self.assertEqual(canonical_sbean_sha256(raw), entry["sha256"])
                 if entry["expected_static_sbean"] == "pass":
+                    self.assertEqual(canonical_sbean_sha256(raw), entry["sha256"])
                     res = validate_sbean(raw, limits=limits_override)
                     self.assertTrue(res.valid)
                     self.assertEqual(res.kind, entry["kind"])

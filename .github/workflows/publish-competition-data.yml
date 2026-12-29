@@ -3,9 +3,10 @@
 #
 # Automated Stage 2 competition data-lane publisher (append-only events + snapshots ONLY).
 # Verifies mandatory post-quantum hybrid (Ed25519 + NIST FIPS 204 ML-DSA-65) receipt
-# against transparency/keyring.json using OpenSSL >= 3.5, appends the verified event
-# idempotently to events/ledger.jsonl, and rebuilds snapshots/public/.
-# Never modifies trusted code, workflows, checkers, policies, or signing keys.
+# against transparency/keyring.json using SHA-256 verified OpenSSL 3.5.10, appends the
+# verified event idempotently to events/ledger.jsonl, rebuilds snapshots/public/, and
+# pushes ONLY data-lane changes to the bot-staged `competition-data` branch (keeping
+# `main` strictly protected).
 
 name: Publish competition data
 
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "Verified pull request number in race-to-zero/submissions"
+        description: "Verified pull request number in race-to-zero/open-algorithm-agents"
         required: true
         type: string
       pr_head_sha:
@@ -48,13 +49,25 @@ jobs:
   verify-and-publish-data:
     name: Verify hybrid PQ receipt and publish competition data
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: write
+      pull-requests: write
     steps:
-      - name: Checkout open-algorithm-agents
+      - name: Assert immutable engineering repository ID (fail-closed)
+        env:
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          if [ "$REPO_ID" != "1515109377" ]; then
+            echo "ERROR: unexpected github.repository_id=$REPO_ID (expected 1515109377)." >&2
+            exit 1
+          fi
+
+      - name: Checkout race-to-zero-engine
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0
           persist-credentials: true
 
       - name: Set up Python 3.12
@@ -62,22 +75,57 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Ensure OpenSSL >= 3.5 (with NIST FIPS 204 ML-DSA-65)
+      - name: Cache OpenSSL 3.5.10 (with NIST FIPS 204 ML-DSA-65)
+        id: cache-openssl
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /opt/rtz-openssl
+          key: openssl-3.5.10-809c73022dfb-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Ensure OpenSSL 3.5.10 (SHA-256 verified, with NIST FIPS 204 ML-DSA-65)
         run: |
           set -euo pipefail
+          if [ -x /opt/rtz-openssl/bin/openssl ] && /opt/rtz-openssl/bin/openssl list -signature-algorithms 2>/dev/null | grep -qiE '\bML-DSA-65\b|\bMLDSA65\b'; then
+            echo "/opt/rtz-openssl/bin" >> "$GITHUB_PATH"
+            /opt/rtz-openssl/bin/openssl version
+            /opt/rtz-openssl/bin/openssl list -signature-algorithms | grep -iE 'ML-DSA-65|MLDSA65'
+            exit 0
+          fi
           if openssl list -signature-algorithms 2>/dev/null | grep -qiE '\bML-DSA-65\b|\bMLDSA65\b'; then
             openssl version
             exit 0
           fi
-          CONDA_EXE="${CONDA:-/usr/share/miniconda}/bin/conda"
-          if [ ! -x "$CONDA_EXE" ]; then
-            echo "ERROR: OpenSSL lacks ML-DSA-65 and runner Conda unavailable." >&2
-            exit 1
-          fi
-          "$CONDA_EXE" create -y -p /opt/rtz-openssl -c conda-forge "openssl>=3.5"
+          OPENSSL_VER="3.5.10"
+          OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+          OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VER}/openssl-${OPENSSL_VER}.tar.gz"
+          TMPDIR_BUILD="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR_BUILD"' EXIT
+          sudo mkdir -p /opt/rtz-openssl
+          sudo chown "$(id -u):$(id -g)" /opt/rtz-openssl
+          curl -fsSL "$OPENSSL_URL" -o "$TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz"
+          echo "${OPENSSL_SHA256}  $TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz" | sha256sum -c -
+          tar -xzf "$TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz" -C "$TMPDIR_BUILD"
+          (
+            cd "$TMPDIR_BUILD/openssl-${OPENSSL_VER}"
+            ./config --prefix=/opt/rtz-openssl --libdir=lib no-docs no-tests -Wl,-rpath,/opt/rtz-openssl/lib
+            make -j"$(nproc)"
+            make install_sw
+          )
           echo "/opt/rtz-openssl/bin" >> "$GITHUB_PATH"
           /opt/rtz-openssl/bin/openssl version
           /opt/rtz-openssl/bin/openssl list -signature-algorithms | grep -iE 'ML-DSA-65|MLDSA65'
+
+      - name: Overlay latest events/ledger.jsonl from competition-data branch if present
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin competition-data >/dev/null 2>&1; then
+            git fetch origin competition-data
+            REMOTE_SHA="$(git rev-parse origin/competition-data)"
+            echo "COMP_DATA_REMOTE_SHA=${REMOTE_SHA}" >> "$GITHUB_ENV"
+            git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+          else
+            echo "COMP_DATA_REMOTE_SHA=" >> "$GITHUB_ENV"
+          fi
 
       - name: Verify hybrid PQ receipt, resolve PR author ID, and append to ledger
         env:
@@ -91,7 +139,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json, os, re, urllib.request
-          from pathlib import Path
           from tools.publish_verified_receipt import verify_and_append_receipt
 
           pr_raw = os.environ["INPUT_PR_NUMBER"].strip()
@@ -101,8 +148,23 @@ jobs:
           if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
               raise SystemExit(f"Invalid pr_head_sha: {head_sha!r}")
 
-          # Resolve authenticated numeric GitHub owner ID from public submissions PR API.
-          url = f"https://api.github.com/repos/race-to-zero/submissions/pulls/{pr_raw}"
+          # Verify flagship submissions repository immutable ID before trusting PR metadata.
+          repo_meta_req = urllib.request.Request(
+              "https://api.github.com/repos/race-to-zero/open-algorithm-agents",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "rtz-data-lane-publisher/1.0",
+              },
+          )
+          with urllib.request.urlopen(repo_meta_req, timeout=15) as resp:
+              repo_meta = json.loads(resp.read().decode("utf-8"))
+          if repo_meta.get("id") != 1515721584 or repo_meta.get("full_name") != "race-to-zero/open-algorithm-agents":
+              raise SystemExit(
+                  f"Unexpected submissions repo identity: id={repo_meta.get('id')!r}, full_name={repo_meta.get('full_name')!r}"
+              )
+
+          # Resolve authenticated numeric GitHub owner ID from public flagship PR API.
+          url = f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}"
           req = urllib.request.Request(
               url,
               headers={
@@ -137,6 +199,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m tools.export_snapshot
+          git checkout -- snapshots/dev-fixtures/
           python3 - <<'PY'
           import datetime, hashlib, json
           from pathlib import Path
@@ -149,17 +212,107 @@ jobs:
           cm_path.write_text(json.dumps(cm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           PY
           python3 -m transparency.cli continuity verify
-          git diff --stat -- events/ snapshots/ transparency/continuity_manifest.json
+          python3 - <<'PY'
+          import subprocess, sys
+          allowed = {
+              "events/ledger.jsonl",
+              "snapshots/public/snapshot.json",
+              "snapshots/public/manifest.sha256",
+              "snapshots/public/expansion-catalogue.json",
+              "transparency/continuity_manifest.json",
+          }
+          proc = subprocess.run(
+              ["git", "status", "--porcelain", "-uall"],
+              capture_output=True,
+              text=True,
+              check=True,
+          )
+          changed = []
+          for line in proc.stdout.splitlines():
+              if not line.strip():
+                  continue
+              path = line[3:].strip()
+              if " -> " in path:
+                  raise SystemExit(f"Rename not allowed in data lane: {line}")
+              if path not in allowed:
+                  raise SystemExit(f"Unexpected non-data-lane file modified: {path}")
+              changed.append(path)
+          print("Verified data-lane-only changes:", sorted(changed))
+          PY
 
-      - name: Commit data-lane updates only if changed
+      - name: Commit and push data-lane update to competition-data branch
+        id: push-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_RACE_ID: ${{ inputs.race_id }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- events/ snapshots/ transparency/continuity_manifest.json; then
+          if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
             echo "No data-lane file changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- events/ snapshots/ transparency/continuity_manifest.json
+          git add -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
           git commit -m "data: publish verified competition snapshot update"
-          git push origin HEAD:main
+          if [ -n "${COMP_DATA_REMOTE_SHA:-}" ]; then
+            git push --force-with-lease="refs/heads/competition-data:${COMP_DATA_REMOTE_SHA}" origin HEAD:refs/heads/competition-data
+          else
+            git push origin HEAD:refs/heads/competition-data
+          fi
+          DATA_COMMIT_SHA="$(git rev-parse HEAD)"
+          SNAPSHOT_SHA256="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "data_commit_sha=${DATA_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_sha256=${SNAPSHOT_SHA256}" >> "$GITHUB_OUTPUT"
+          gh pr create \
+            --repo "${GITHUB_REPOSITORY}" \
+            --base main \
+            --head competition-data \
+            --title "data: verified competition snapshot update" \
+            --body "Automated data-lane update containing only events/ledger.jsonl, snapshots/public/*, and transparency/continuity_manifest.json." \
+            || true
+
+      - name: Dispatch website snapshot publish workflow if configured
+        if: steps.push-data.outputs.changed == 'true'
+        env:
+          RTZ_SITE_DATA_DISPATCH_TOKEN: ${{ secrets.RTZ_SITE_DATA_DISPATCH_TOKEN }}
+          DATA_COMMIT_SHA: ${{ steps.push-data.outputs.data_commit_sha }}
+          SNAPSHOT_SHA256: ${{ steps.push-data.outputs.snapshot_sha256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RTZ_SITE_DATA_DISPATCH_TOKEN:-}" ]; then
+            echo "RTZ_SITE_DATA_DISPATCH_TOKEN not set; skipping website dispatch."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          sha = os.environ["DATA_COMMIT_SHA"].strip().lower()
+          snap = os.environ["SNAPSHOT_SHA256"].strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{40}", sha):
+              raise SystemExit(f"Invalid data_commit_sha: {sha!r}")
+          if not re.fullmatch(r"[0-9a-f]{64}", snap):
+              raise SystemExit(f"Invalid snapshot_sha256: {snap!r}")
+          body = json.dumps({
+              "ref": "main",
+              "inputs": {
+                  "eng_data_commit_sha": sha,
+                  "snapshot_sha256": snap,
+              },
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              "https://api.github.com/repos/race-to-zero/race-to-zero.github.io/actions/workflows/publish-competition-snapshot.yml/dispatches",
+              data=body,
+              method="POST",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['RTZ_SITE_DATA_DISPATCH_TOKEN']}",
+                  "Content-Type": "application/json",
+                  "User-Agent": "rtz-data-lane-publisher/1.0",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print(f"Dispatched website snapshot workflow: HTTP {resp.status}")
+          PY

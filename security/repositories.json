@@ -1,0 +1,55 @@
+{
+  "schema_version": "rtz-repositories-v1",
+  "organization": {
+    "login": "race-to-zero",
+    "id": 374677752
+  },
+  "updated_utc": "2026-12-29T00:13:00Z",
+  "repositories": [
+    {
+      "repo_id": 1515109377,
+      "node_id": "R_kgDOWk68AQ",
+      "full_name": "race-to-zero/race-to-zero-engine",
+      "name": "race-to-zero-engine",
+      "role": "engineering_and_verification",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine",
+      "trusted_for_verification": true,
+      "accepts_public_submission_prs": false,
+      "historical_aliases": [
+        {
+          "full_name": "race-to-zero/open-algorithm-agents",
+          "valid_until_utc": "2026-12-29T00:12:00Z",
+          "grants_active_engineering_trust": false
+        }
+      ]
+    },
+    {
+      "repo_id": 1515721584,
+      "node_id": "R_kgDOWlgTcA",
+      "full_name": "race-to-zero/open-algorithm-agents",
+      "name": "open-algorithm-agents",
+      "role": "community_flagship_and_submissions",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents",
+      "trusted_for_verification": false,
+      "accepts_public_submission_prs": true,
+      "historical_aliases": [
+        {
+          "full_name": "race-to-zero/submissions",
+          "valid_until_utc": "2026-12-29T00:12:00Z",
+          "grants_active_engineering_trust": false
+        }
+      ]
+    },
+    {
+      "repo_id": 1515121923,
+      "node_id": "R_kgDOWk7tAw",
+      "full_name": "race-to-zero/race-to-zero.github.io",
+      "name": "race-to-zero.github.io",
+      "role": "public_static_website",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io",
+      "trusted_for_verification": false,
+      "accepts_public_submission_prs": false,
+      "historical_aliases": []
+    }
+  ]
+}

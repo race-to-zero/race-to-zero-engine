@@ -108,6 +108,12 @@ class SemanticResult:
     extracted_program: dict[str, Any] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     isolation_receipt: dict[str, Any] | None = None
+    canonical_sbean_sha256: str | None = None
+    lowered_ir_sha256: str | None = None
+    case_id: str | None = None
+    rejection_category: str | None = None
+    canonical_network_sha256: str | None = None
+    proof_strategy: str | None = None
 
 
 def _exact_int_from_num(val: Any, label: str) -> int:
@@ -901,25 +907,21 @@ def verify_a01_semantics(
     )
 
 
-def verify_n03_competitive_semantics(
+def _is_sbean_text(submission: Any) -> bool:
+    if isinstance(submission, bytes):
+        return submission.lstrip().startswith(b"#@sbean")
+    if isinstance(submission, str):
+        return submission.lstrip().startswith("#@sbean")
+    return False
+
+
+def _verify_n03_competitive_legacy_internal(
     submission: str | bytes | dict[str, Any],
     *,
     replay_lean: bool = True,
     isolation_policy: Any | None = None,
 ) -> SemanticResult:
-    """Verify competitive N03 v2 (`N03-1`, `N03-2`, `N03-3`) via Lean 4.14.0."""
-    if type(replay_lean) is not bool:
-        return SemanticResult(
-            race_id="n03-competitive-v2",
-            spec_version=2,
-            status="failed",
-            math_ok=False,
-            cost_metric="block_transfers_including_reordering",
-            derived_cost=None,
-            theorem="RaceToZero.N03Competitive.checkCase_sound",
-            lean_version=None,
-            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
-        )
+    """Internal historical-only JSON/dict verifier for N03 v2 (NEVER public intake)."""
     try:
         if isinstance(submission, (str, bytes)):
             raw_bytes = submission.encode("utf-8") if isinstance(submission, str) else submission
@@ -927,7 +929,7 @@ def verify_n03_competitive_semantics(
         elif isinstance(submission, dict):
             payload = submission
         else:
-            raise lean_replay.ValidationError("Expected dict or JSON bytes/string for N03 v2.")
+            raise lean_replay.ValidationError("Expected dict or JSON bytes/string for legacy N03 v2.")
         if "race_id" not in payload:
             payload = {"race_id": "n03-competitive-v2", "spec_version": 2, "parent_id": None, "plan": payload}
         raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -941,9 +943,13 @@ def verify_n03_competitive_semantics(
             derived_cost=None,
             theorem="RaceToZero.N03Competitive.checkCase_sound",
             lean_version=None,
-            detail=f"Invalid N03 v2 submission: {exc}",
+            parser_mode="legacy_json_internal",
+            rejection_category="invalid_syntax",
+            detail=f"Invalid legacy N03 v2 submission: {exc}",
         )
 
+    plan = payload.get("plan", payload)
+    cid = plan.get("case_id") if isinstance(plan, dict) else None
     if replay_lean:
         receipt = lean_replay.verify_payload_bytes(raw, isolation_policy=isolation_policy)
         accepted = receipt.get("accepted") is True
@@ -957,17 +963,18 @@ def verify_n03_competitive_semantics(
             theorem=receipt.get("theorem"),
             lean_version=receipt.get("lean_version"),
             axioms=tuple(receipt.get("axioms") or ()),
-            parser_mode="json_plan",
+            parser_mode="legacy_json_internal",
             numerical_status="exact",
             numerical_detail="Exact bijection, output restoration, and LRU+reordering transfer count.",
             replay_receipt=receipt,
             detail="" if accepted else str(receipt.get("error") or "N03 v2 Lean replay rejected."),
             isolation_receipt=receipt.get("isolation_receipt"),
+            lowered_ir_sha256=receipt.get("canonical_plan_sha256"),
+            case_id=cid if isinstance(cid, str) else None,
+            rejection_category=None if accepted else receipt.get("rejection_category", "mathematically_incorrect"),
         )
 
     from checkers.families.permutation_cache import PermutationCacheCase, PermutationCacheChecker
-    plan = payload.get("plan", payload)
-    cid = plan.get("case_id") if isinstance(plan, dict) else None
     if cid not in lean_replay._N03_V2_SPECS:
         return SemanticResult(
             race_id="n03-competitive-v2",
@@ -978,6 +985,8 @@ def verify_n03_competitive_semantics(
             derived_cost=None,
             theorem="RaceToZero.N03Competitive.checkCase_sound",
             lean_version=None,
+            parser_mode="legacy_json_internal",
+            rejection_category="invalid_syntax",
             detail=f"Unknown N03 v2 case_id: {cid!r}.",
         )
     spec = lean_replay._N03_V2_SPECS[cid]
@@ -1002,31 +1011,187 @@ def verify_n03_competitive_semantics(
         derived_cost=res.cost if res.valid else None,
         theorem="RaceToZero.N03Competitive.checkCase_sound",
         lean_version=None,
-        parser_mode="json_plan",
+        parser_mode="legacy_json_internal",
         numerical_status="exact",
         detail="" if res.valid else str(res.error),
+        case_id=cid,
+        rejection_category=None if res.valid else "mathematically_incorrect",
     )
 
 
-def verify_o02_topk_semantics(
+def verify_n03_competitive_semantics(
+    submission: str | bytes | dict[str, Any],
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    allow_legacy_json: bool = False,
+    contracts_path: Any | None = None,
+) -> SemanticResult:
+    """Verify competitive N03 v2 (`N03-1`, `N03-2`, `N03-3`) via native Safe Bean v2 + Lean 4.14.0."""
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="n03-competitive-v2",
+            spec_version=2,
+            status="failed",
+            math_ok=False,
+            cost_metric="block_transfers_including_reordering",
+            derived_cost=None,
+            theorem="RaceToZero.N03Competitive.checkCase_sound",
+            lean_version=None,
+            rejection_category="invalid_syntax",
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
+    if type(allow_legacy_json) is not bool:
+        return SemanticResult(
+            race_id="n03-competitive-v2",
+            spec_version=2,
+            status="failed",
+            math_ok=False,
+            cost_metric="block_transfers_including_reordering",
+            derived_cost=None,
+            theorem="RaceToZero.N03Competitive.checkCase_sound",
+            lean_version=None,
+            rejection_category="invalid_syntax",
+            detail=f"allow_legacy_json must be a strict bool (got {type(allow_legacy_json).__name__}).",
+        )
+
+    if not _is_sbean_text(submission):
+        if allow_legacy_json:
+            return _verify_n03_competitive_legacy_internal(
+                submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+            )
+        return SemanticResult(
+            race_id="n03-competitive-v2",
+            spec_version=2,
+            status="failed",
+            math_ok=False,
+            cost_metric="block_transfers_including_reordering",
+            derived_cost=None,
+            theorem="RaceToZero.N03Competitive.checkCase_sound",
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            rejection_category="invalid_syntax",
+            detail=(
+                "Legacy JSON/dict submission rejected; N03 v2 requires native Safe Bean "
+                "(.sbean v2 #@kind alg). Pass allow_legacy_json=True strictly for historical internal replay."
+            ),
+        )
+
+    raw_bytes = submission.encode("utf-8") if isinstance(submission, str) else bytes(submission)
+    doc = None
+    canon_sha: str | None = None
+    try:
+        doc = sbean.parse_sbean(raw_bytes)
+        if doc.header.race != "N03" or doc.header.spec_version != 2:
+            raise sbean.SBeanError(
+                f"Expected #@race N03 and #@spec_version 2, got race={doc.header.race!r} spec_version={doc.header.spec_version}",
+                line=3,
+                col=1,
+            )
+        val = sbean.validate_sbean(raw_bytes, contracts_path=contracts_path)
+        canon_sha = val.canonical_sbean_sha256 or val.sha256
+        lowered = sbean.lower_sbean_to_race_ir(doc)
+        canon_sha = lowered.canonical_sbean_sha256
+    except sbean.SBeanError as exc:
+        if doc is not None and canon_sha is None:
+            try:
+                _, canon_sha = sbean.canonicalize_sbean(doc)
+            except Exception:
+                canon_sha = doc.sha256
+        return SemanticResult(
+            race_id="n03-competitive-v2",
+            spec_version=2,
+            status="failed",
+            math_ok=False,
+            cost_metric="block_transfers_including_reordering",
+            derived_cost=None,
+            theorem="RaceToZero.N03Competitive.checkCase_sound",
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            numerical_status="failed",
+            detail=str(exc),
+            canonical_sbean_sha256=canon_sha,
+            case_id=doc.header.case if doc is not None else None,
+            rejection_category=exc.rejection_category,
+        )
+
+    if replay_lean:
+        receipt = lean_replay.verify_sbean_bytes(
+            raw_bytes,
+            isolation_policy=isolation_policy,
+            contracts_path=contracts_path,
+        )
+        accepted = receipt.get("accepted") is True
+        axioms = tuple(receipt.get("axioms") or ())
+        bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+        if bad_axioms:
+            accepted = False
+        return SemanticResult(
+            race_id="n03-competitive-v2",
+            spec_version=2,
+            status="proved" if accepted else "failed",
+            math_ok=accepted,
+            cost_metric="block_transfers_including_reordering",
+            derived_cost=receipt.get("cost") if accepted else None,
+            theorem=receipt.get("theorem"),
+            lean_version=receipt.get("lean_version"),
+            axioms=axioms,
+            parser_mode="sbean_v2_alg",
+            numerical_status="exact",
+            numerical_detail="Exact bijection, output restoration, and LRU+reordering transfer count via Safe Bean v2.",
+            replay_receipt=receipt,
+            detail="" if accepted else str(receipt.get("error") or "N03 v2 Lean replay rejected."),
+            isolation_receipt=receipt.get("isolation_receipt"),
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category=None if accepted else (receipt.get("rejection_category") or "mathematically_incorrect"),
+            canonical_network_sha256=lowered.canonical_network_sha256,
+            proof_strategy=lowered.proof_strategy,
+        )
+
+    from checkers.families.permutation_cache import PermutationCacheCase, PermutationCacheChecker
+    plan = lowered.ir_dict["plan"]
+    cid = plan["case_id"]
+    spec = lean_replay._N03_V2_SPECS[cid]
+    res = PermutationCacheChecker().verify_case(
+        PermutationCacheCase(
+            race_id="N03",
+            case_id=cid,
+            num_rows=spec["num_rows"],
+            cache_capacity=spec["cache_capacity"],
+            perm_table_blocks=spec["perm_table_blocks"],
+            restore_rows_per_block=spec["restore_rows_per_block"],
+            rows=spec["rows"],
+        ),
+        plan["order"],
+    )
+    return SemanticResult(
+        race_id="n03-competitive-v2",
+        spec_version=2,
+        status="passed" if res.valid else "failed",
+        math_ok=res.valid,
+        cost_metric="block_transfers_including_reordering",
+        derived_cost=res.cost if res.valid else None,
+        theorem="RaceToZero.N03Competitive.checkCase_sound",
+        lean_version=None,
+        parser_mode="sbean_v2_alg",
+        numerical_status="exact",
+        detail="" if res.valid else str(res.error),
+        canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+        lowered_ir_sha256=lowered.lowered_ir_sha256,
+        case_id=cid,
+        rejection_category=None if res.valid else "mathematically_incorrect",
+    )
+
+
+def _verify_o02_topk_legacy_internal(
     submission: str | bytes | dict[str, Any],
     *,
     replay_lean: bool = True,
     isolation_policy: Any | None = None,
 ) -> SemanticResult:
-    """Verify competitive O02 v1 (`O02-1`, `O02-2`, `O02-3`) via Lean 4.14.0."""
-    if type(replay_lean) is not bool:
-        return SemanticResult(
-            race_id="o02-topk-v1",
-            spec_version=1,
-            status="failed",
-            math_ok=False,
-            cost_metric="compare_exchanges",
-            derived_cost=None,
-            theorem="RaceToZero.O02TopK.checkO02Case_sound",
-            lean_version=None,
-            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
-        )
+    """Internal historical-only JSON/dict verifier for O02 v1 (NEVER public intake)."""
     try:
         if isinstance(submission, (str, bytes)):
             raw_bytes = submission.encode("utf-8") if isinstance(submission, str) else submission
@@ -1034,7 +1199,7 @@ def verify_o02_topk_semantics(
         elif isinstance(submission, dict):
             payload = submission
         else:
-            raise lean_replay.ValidationError("Expected dict or JSON bytes/string for O02 v1.")
+            raise lean_replay.ValidationError("Expected dict or JSON bytes/string for legacy O02 v1.")
         if "race_id" not in payload:
             payload = {"race_id": "o02-topk-v1", "spec_version": 1, "parent_id": None, "plan": payload}
         raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -1048,9 +1213,13 @@ def verify_o02_topk_semantics(
             derived_cost=None,
             theorem="RaceToZero.O02TopK.checkO02Case_sound",
             lean_version=None,
-            detail=f"Invalid O02 v1 submission: {exc}",
+            parser_mode="legacy_json_internal",
+            rejection_category="invalid_syntax",
+            detail=f"Invalid legacy O02 v1 submission: {exc}",
         )
 
+    plan = payload.get("plan", payload)
+    cid = plan.get("case_id") if isinstance(plan, dict) else None
     if replay_lean:
         receipt = lean_replay.verify_payload_bytes(raw, isolation_policy=isolation_policy)
         accepted = receipt.get("accepted") is True
@@ -1064,17 +1233,20 @@ def verify_o02_topk_semantics(
             theorem=receipt.get("theorem"),
             lean_version=receipt.get("lean_version"),
             axioms=tuple(receipt.get("axioms") or ()),
-            parser_mode="json_plan",
+            parser_mode="legacy_json_internal",
             numerical_status="exact",
             numerical_detail="Universal 0-1 + stable original-index tie-breaking top-k soundness.",
             replay_receipt=receipt,
             detail="" if accepted else str(receipt.get("error") or "O02 v1 Lean replay rejected."),
             isolation_receipt=receipt.get("isolation_receipt"),
+            lowered_ir_sha256=receipt.get("canonical_plan_sha256"),
+            case_id=cid if isinstance(cid, str) else None,
+            rejection_category=None if accepted else receipt.get("rejection_category", "mathematically_incorrect"),
         )
 
     try:
         _, ok, cost, err, _, _ = lean_replay._validate_and_build_snippet(
-            "o02-topk-v1", 1, payload.get("plan", payload)
+            "o02-topk-v1", 1, plan
         )
     except Exception as exc:
         return SemanticResult(
@@ -1086,6 +1258,8 @@ def verify_o02_topk_semantics(
             derived_cost=None,
             theorem="RaceToZero.O02TopK.checkO02Case_sound",
             lean_version=None,
+            parser_mode="legacy_json_internal",
+            rejection_category="invalid_syntax",
             detail=str(exc),
         )
     return SemanticResult(
@@ -1097,9 +1271,184 @@ def verify_o02_topk_semantics(
         derived_cost=cost if ok else None,
         theorem="RaceToZero.O02TopK.checkO02Case_sound",
         lean_version=None,
-        parser_mode="json_plan",
+        parser_mode="legacy_json_internal",
         numerical_status="exact",
         detail="" if ok else str(err),
+        case_id=cid if isinstance(cid, str) else None,
+        rejection_category=None if ok else "mathematically_incorrect",
+    )
+
+
+def verify_o02_topk_semantics(
+    submission: str | bytes | dict[str, Any],
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    allow_legacy_json: bool = False,
+    contracts_path: Any | None = None,
+) -> SemanticResult:
+    """Verify competitive O02 v1 (`O02-1`, `O02-2`, `O02-3`) via native Safe Bean v2 + Lean 4.14.0."""
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="compare_exchanges",
+            derived_cost=None,
+            theorem="RaceToZero.O02TopK.checkO02Case_sound",
+            lean_version=None,
+            rejection_category="invalid_syntax",
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
+    if type(allow_legacy_json) is not bool:
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="compare_exchanges",
+            derived_cost=None,
+            theorem="RaceToZero.O02TopK.checkO02Case_sound",
+            lean_version=None,
+            rejection_category="invalid_syntax",
+            detail=f"allow_legacy_json must be a strict bool (got {type(allow_legacy_json).__name__}).",
+        )
+
+    if not _is_sbean_text(submission):
+        if allow_legacy_json:
+            return _verify_o02_topk_legacy_internal(
+                submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+            )
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="compare_exchanges",
+            derived_cost=None,
+            theorem="RaceToZero.O02TopK.checkO02Case_sound",
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            rejection_category="invalid_syntax",
+            detail=(
+                "Legacy JSON/dict submission rejected; O02 v1 requires native Safe Bean "
+                "(.sbean v2 #@kind alg). Pass allow_legacy_json=True strictly for historical internal replay."
+            ),
+        )
+
+    raw_bytes = submission.encode("utf-8") if isinstance(submission, str) else bytes(submission)
+    doc = None
+    canon_sha: str | None = None
+    try:
+        doc = sbean.parse_sbean(raw_bytes)
+        if doc.header.race != "O02" or doc.header.spec_version != 1:
+            raise sbean.SBeanError(
+                f"Expected #@race O02 and #@spec_version 1, got race={doc.header.race!r} spec_version={doc.header.spec_version}",
+                line=3,
+                col=1,
+            )
+        val = sbean.validate_sbean(raw_bytes, contracts_path=contracts_path)
+        canon_sha = val.canonical_sbean_sha256 or val.sha256
+        lowered = sbean.lower_sbean_to_race_ir(doc)
+        canon_sha = lowered.canonical_sbean_sha256
+    except sbean.SBeanError as exc:
+        if doc is not None and canon_sha is None:
+            try:
+                _, canon_sha = sbean.canonicalize_sbean(doc)
+            except Exception:
+                canon_sha = doc.sha256
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="compare_exchanges",
+            derived_cost=None,
+            theorem="RaceToZero.O02TopK.checkO02Case_sound",
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            numerical_status="failed",
+            detail=str(exc),
+            canonical_sbean_sha256=canon_sha,
+            case_id=doc.header.case if doc is not None else None,
+            rejection_category=exc.rejection_category,
+        )
+
+    if replay_lean:
+        receipt = lean_replay.verify_sbean_bytes(
+            raw_bytes,
+            isolation_policy=isolation_policy,
+            contracts_path=contracts_path,
+        )
+        accepted = receipt.get("accepted") is True
+        axioms = tuple(receipt.get("axioms") or ())
+        bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+        if bad_axioms:
+            accepted = False
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="proved" if accepted else "failed",
+            math_ok=accepted,
+            cost_metric="compare_exchanges",
+            derived_cost=receipt.get("cost") if accepted else None,
+            theorem=receipt.get("theorem"),
+            lean_version=receipt.get("lean_version"),
+            axioms=axioms,
+            parser_mode="sbean_v2_alg",
+            numerical_status="exact",
+            numerical_detail="Universal 0-1 + stable original-index tie-breaking top-k soundness via Safe Bean v2.",
+            replay_receipt=receipt,
+            detail="" if accepted else str(receipt.get("error") or "O02 v1 Lean replay rejected."),
+            isolation_receipt=receipt.get("isolation_receipt"),
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category=None if accepted else (receipt.get("rejection_category") or "mathematically_incorrect"),
+            canonical_network_sha256=lowered.canonical_network_sha256,
+            proof_strategy=lowered.proof_strategy,
+        )
+
+    try:
+        _, ok, cost, err, _, _ = lean_replay._validate_and_build_snippet(
+            "o02-topk-v1", 1, lowered.ir_dict["plan"]
+        )
+    except Exception as exc:
+        return SemanticResult(
+            race_id="o02-topk-v1",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric="compare_exchanges",
+            derived_cost=None,
+            theorem="RaceToZero.O02TopK.checkO02Case_sound",
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            detail=str(exc),
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category="invalid_syntax",
+        )
+    return SemanticResult(
+        race_id="o02-topk-v1",
+        spec_version=1,
+        status="passed" if ok else "failed",
+        math_ok=ok,
+        cost_metric="compare_exchanges",
+        derived_cost=cost if ok else None,
+        theorem="RaceToZero.O02TopK.checkO02Case_sound",
+        lean_version=None,
+        parser_mode="sbean_v2_alg",
+        numerical_status="exact",
+        detail="" if ok else str(err),
+        canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+        lowered_ir_sha256=lowered.lowered_ir_sha256,
+        case_id=lowered.case_id,
+        rejection_category=None if ok else "mathematically_incorrect",
+        canonical_network_sha256=lowered.canonical_network_sha256,
+        proof_strategy=lowered.proof_strategy,
     )
 
 
@@ -1110,9 +1459,42 @@ def verify_race_semantics(
     replay_lean: bool = True,
     tile_plan: dict[str, Any] | None = None,
     isolation_policy: Any | None = None,
+    allow_legacy_json: bool = False,
+    contracts_path: Any | None = None,
 ) -> SemanticResult:
     """Dispatch to race-specific semantic verifier; fail closed for all other families."""
     norm = str(race_id).strip()
+    if _is_sbean_text(sbean_or_submission):
+        try:
+            doc_peek = sbean.parse_sbean(sbean_or_submission)  # type: ignore[arg-type]
+            if doc_peek.header.kind == "bound":
+                gate = sbean.evaluate_bound_gate(doc_peek)
+                return SemanticResult(
+                    race_id=doc_peek.header.race,
+                    spec_version=doc_peek.header.spec_version,
+                    status="failed",
+                    math_ok=False,
+                    cost_metric=None,
+                    derived_cost=None,
+                    theorem=None,
+                    lean_version=None,
+                    parser_mode="sbean_v2_bound",
+                    detail=gate["reason"],
+                    canonical_sbean_sha256=gate["canonical_sbean_sha256"],
+                    case_id=doc_peek.header.case,
+                    rejection_category=gate["rejection_category"],
+                )
+            if norm == "N03" and doc_peek.header.spec_version == 2 and doc_peek.header.kind == "alg":
+                return verify_n03_competitive_semantics(
+                    sbean_or_submission,  # type: ignore[arg-type]
+                    replay_lean=replay_lean,
+                    isolation_policy=isolation_policy,
+                    allow_legacy_json=allow_legacy_json,
+                    contracts_path=contracts_path,
+                )
+        except sbean.SBeanError:
+            pass
+
     if norm == "n03-competitive-v2":
         if isinstance(sbean_or_submission, list):
             return SemanticResult(
@@ -1124,10 +1506,15 @@ def verify_race_semantics(
                 derived_cost=None,
                 theorem="RaceToZero.N03Competitive.checkCase_sound",
                 lean_version=None,
-                detail="n03-competitive-v2 requires a JSON plan dict with 'case_id' and 'order'.",
+                rejection_category="invalid_syntax",
+                detail="n03-competitive-v2 requires a native Safe Bean (.sbean v2 #@kind alg) submission.",
             )
         return verify_n03_competitive_semantics(
-            sbean_or_submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+            sbean_or_submission,
+            replay_lean=replay_lean,
+            isolation_policy=isolation_policy,
+            allow_legacy_json=allow_legacy_json,
+            contracts_path=contracts_path,
         )
 
     if norm in ("O02", "o02-topk-v1"):
@@ -1141,10 +1528,15 @@ def verify_race_semantics(
                 derived_cost=None,
                 theorem="RaceToZero.O02TopK.checkO02Case_sound",
                 lean_version=None,
-                detail="o02-topk-v1 requires a JSON plan dict with 'case_id', 'wires', and 'cert_nodes'.",
+                rejection_category="invalid_syntax",
+                detail="o02-topk-v1 requires a native Safe Bean (.sbean v2 #@kind alg) submission.",
             )
         return verify_o02_topk_semantics(
-            sbean_or_submission, replay_lean=replay_lean, isolation_policy=isolation_policy
+            sbean_or_submission,
+            replay_lean=replay_lean,
+            isolation_policy=isolation_policy,
+            allow_legacy_json=allow_legacy_json,
+            contracts_path=contracts_path,
         )
 
     if norm in ("M03", "demo-ternary"):

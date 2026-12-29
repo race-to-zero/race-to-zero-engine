@@ -1,0 +1,22 @@
+#@sbean version=2
+#@kind alg
+#@race O02
+#@spec_version 1
+#@case O02-2
+#@parent baseline
+alg o02_o02_2_unrestricted_96 {
+  network topk_net(width: 32, top_k: 5) {
+    cmp(5, 15); cmp(6, 13); cmp(2, 3); cmp(4, 9); cmp(10, 11); cmp(1, 8); cmp(13, 15); cmp(8, 13);
+    cmp(12, 14); cmp(0, 7); cmp(3, 14); cmp(2, 12); cmp(4, 10); cmp(0, 6); cmp(9, 14); cmp(1, 5);
+    cmp(3, 10); cmp(3, 7); cmp(9, 12); cmp(5, 6); cmp(2, 4); cmp(0, 1); cmp(0, 2); cmp(4, 5);
+    cmp(12, 15); cmp(1, 11); cmp(3, 8); cmp(1, 9); cmp(9, 10); cmp(5, 13); cmp(1, 3); cmp(2, 4);
+    cmp(5, 7); cmp(5, 11); cmp(3, 4); cmp(1, 2); cmp(5, 12); cmp(4, 9); cmp(4, 5); cmp(4, 6);
+    cmp(4, 8); cmp(2, 3); cmp(3, 4); cmp(21, 31); cmp(22, 29); cmp(18, 19); cmp(20, 25); cmp(26, 27);
+    cmp(17, 24); cmp(29, 31); cmp(24, 29); cmp(28, 30); cmp(16, 23); cmp(19, 30); cmp(18, 28); cmp(20, 26);
+    cmp(16, 22); cmp(25, 30); cmp(17, 21); cmp(19, 26); cmp(19, 23); cmp(25, 28); cmp(21, 22); cmp(18, 20);
+    cmp(16, 17); cmp(16, 18); cmp(20, 21); cmp(28, 31); cmp(17, 27); cmp(19, 24); cmp(17, 25); cmp(25, 26);
+    cmp(21, 29); cmp(17, 19); cmp(18, 20); cmp(21, 23); cmp(21, 27); cmp(19, 20); cmp(17, 18); cmp(21, 28);
+    cmp(20, 25); cmp(20, 21); cmp(20, 22); cmp(20, 24); cmp(18, 19); cmp(19, 20); cmp(0, 16); cmp(4, 20);
+    cmp(4, 16); cmp(2, 18); cmp(2, 4); cmp(1, 17); cmp(3, 19); cmp(3, 17); cmp(1, 2); cmp(3, 4);
+  }
+}

@@ -86,8 +86,8 @@
     },
     {
       "path": "checkers/bean/sbean.py",
-      "sha256": "a0f953770087af046353d50eac64dbcf5da494f13d8bf3c7a82828e4be9a6f60",
-      "bytes": 92392,
+      "sha256": "028104cde20dcc14b8787f206445a60ecae8b0a40009ad19f1152a0cb15a2c20",
+      "bytes": 188327,
       "role": "Positive AST allowlist & resource analyzer for .sbean",
       "required": true
     },
@@ -100,15 +100,15 @@
     },
     {
       "path": "tools/sbom.py",
-      "sha256": "f008f3900e9f1d43285870a227a89e5979b0b8e91c853e8b6ee2920e1a6ba310",
-      "bytes": 18661,
+      "sha256": "55ba1829a1298318d6545927c9df6479121f7d238e8ea8ca6dee9c2ae872a5a0",
+      "bytes": 18767,
       "role": "Offline CycloneDX SBOM & 40-char workflow pin checker",
       "required": true
     },
     {
       "path": "pyproject.toml",
-      "sha256": "93213e201c0cce869a0063e6aae7ea3b07653ff2f851f75a3fe8836f7eb02c01",
-      "bytes": 2014,
+      "sha256": "cb86ae6c55cd8b2381dc8f01803fc938ec8b4ebf8bc7ae5b3d49f366fad1edaf",
+      "bytes": 2043,
       "role": "Python package metadata (zero mandatory runtime dependencies)",
       "required": true
     }
@@ -166,7 +166,7 @@
   ],
   "licence_notice_files": [
     {
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "path": "LICENSE",
       "present": true,
       "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
@@ -174,7 +174,7 @@
       "licence_scope": "Apache License 2.0 (original Race to Zero code)"
     },
     {
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "path": "NOTICE",
       "present": false,
       "sha256": null,
@@ -182,11 +182,11 @@
       "licence_scope": "Optional Apache NOTICE file (not present in repo)"
     },
     {
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "path": "THIRD_PARTY_NOTICES.md",
       "present": true,
-      "sha256": "16041efa4b0a44147b0c32b3e2592fd00e54da944180a1bacdf8e8e51fdaf7cb",
-      "bytes": 5066,
+      "sha256": "743a8dd823c4f8409efaa637525f3cf0c15230a4554cdb3ad70568db97dfe75c",
+      "bytes": 5087,
       "licence_scope": "Third-party notices and licence inventory"
     },
     {

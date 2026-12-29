@@ -46,7 +46,7 @@
       "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Stage 2 CPU-only PR submission intake is open for clean-room Apache-2.0 races N03 v2 and O02 v1 via race-to-zero/submissions (hybrid-ed25519-ml-dsa-65 receipt verification). M03 remains closed pending gm legal review."
+      "summary": "Stage 2 CPU-only PR submission intake is open for clean-room Apache-2.0 races N03 v2 and O02 v1 via race-to-zero/open-algorithm-agents (hybrid-ed25519-ml-dsa-65 receipt verification). M03 remains closed pending gm legal review."
     },
     "competitive_scoring": {
       "status": "available_for_public_contribution",

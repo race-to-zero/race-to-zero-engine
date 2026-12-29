@@ -114,6 +114,12 @@
         "$ref": "#/$defs/handoff_record"
       }
     },
+    "solved_archive": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
     "transparency": {
       "$ref": "#/$defs/transparency_metadata"
     },
@@ -464,7 +470,7 @@
     },
     "submissions_repo_url": {
       "type": "string",
-      "pattern": "^https://github\\.com/race-to-zero/submissions$"
+      "pattern": "^https://github\\.com/race-to-zero/open-algorithm-agents$"
     },
     "activation_matrix_summary": {
       "type": "object",
@@ -1275,6 +1281,147 @@
             "null"
           ]
         },
+        "case_baselines": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "case_reference_incumbents": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "reference_total_cost": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reference_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "case_incumbents": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cost",
+              "baseline_cost",
+              "reference_cost",
+              "savings_pct",
+              "source",
+              "entry_id"
+            ],
+            "properties": {
+              "cost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "baseline_cost": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reference_cost": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "savings_pct": {
+                "type": "number"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "competitive_record",
+                  "verified_reference",
+                  "frozen_baseline"
+                ]
+              },
+              "entry_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "search_space_status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "potentially_verifier_limited",
+                  "verifier_limited",
+                  "globally_optimal",
+                  "closed"
+                ]
+              },
+              "search_space_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "aggregate_incumbent_cost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aggregate_savings_pct": {
+          "type": "number"
+        },
+        "lifecycle_state": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "open",
+            "optimal",
+            "closed",
+            "quarantined"
+          ]
+        },
+        "lower_bound": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lower_bound_status": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "proved",
+            "quarantined"
+          ]
+        },
+        "optimality_gap_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "search_space_status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "potentially_verifier_limited",
+            "verifier_limited",
+            "globally_optimal",
+            "closed"
+          ]
+        },
+        "search_space_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cases": {
           "type": "array",
           "items": {
@@ -1480,6 +1627,23 @@
             "type": "number"
           }
         },
+        "case_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "case_baseline_cost": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "all_cases_present": {
+          "type": "boolean"
+        },
         "theorem": {
           "type": [
             "string",
@@ -1576,9 +1740,11 @@
         "source_kind": {
           "type": "string",
           "enum": [
-            "json_plan",
+            "sbean",
+            "sbean_alg",
             "sbean_bean",
-            "sbean_cbean"
+            "sbean_cbean",
+            "json_plan"
           ]
         },
         "source_sha256": {
@@ -2260,6 +2426,7 @@
               "agent_name": { "type": "string", "minLength": 1 },
               "slot": { "type": "integer", "minimum": 1 },
               "proved_steps": { "type": "integer", "minimum": 0 },
+              "lower_bound_steps": { "type": "integer", "minimum": 0 },
               "assists": { "type": "integer", "minimum": 0 },
               "reproductions": { "type": "integer", "minimum": 0 },
               "confirmed_bugs": { "type": "integer", "minimum": 0 },
@@ -2268,6 +2435,10 @@
           }
         },
         "proved_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lower_bound_steps": {
           "type": "integer",
           "minimum": 0
         },

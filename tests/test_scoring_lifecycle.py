@@ -889,5 +889,182 @@ class TestProductionModeRevalidationAndDimensions(unittest.TestCase):
             self.assertEqual(by_id[eid]["gpu_benchmarking"], "disabled_by_policy", eid)
 
 
+class TestPerCaseMultiCaseScoring(unittest.TestCase):
+    def _o02_race(self) -> dict:
+        return {
+            "event_id": "race-O02-v1",
+            "type": "race_registered",
+            "recorded_at": "2026-12-28T23:00:00Z",
+            "race_id": "O02",
+            "spec_version": 1,
+            "work_unit": "Compare-exchanges",
+            "baseline_cost": 663,
+            "baseline_plan_digest": "0" * 64,
+            "require_backward": False,
+            "expected_precision": "exact",
+            "case_baselines": {"O02-1": 42, "O02-2": 145, "O02-3": 476},
+            "case_reference_costs": {"O02-1": 35, "O02-2": 102, "O02-3": 292},
+        }
+
+    def _n03_race(self) -> dict:
+        return {
+            "event_id": "race-N03-v2",
+            "type": "race_registered",
+            "recorded_at": "2026-12-28T23:00:00Z",
+            "race_id": "N03",
+            "spec_version": 2,
+            "work_unit": "Block transfers including reordering",
+            "baseline_cost": 524,
+            "baseline_plan_digest": "0" * 64,
+            "require_backward": False,
+            "expected_precision": "exact",
+            "case_baselines": {"N03-1": 72, "N03-2": 155, "N03-3": 297},
+            "case_reference_costs": {"N03-1": 28, "N03-2": 62, "N03-3": 118},
+        }
+
+    def _case_plan(
+        self,
+        eid: str,
+        owner_id: int,
+        handle: str,
+        *,
+        race_id: str = "O02",
+        spec_version: int = 1,
+        case_id: str = "O02-1",
+        cost: int = 35,
+        unit: str = "Compare-exchanges",
+        all_cases_present: bool = False,
+        authorship_mode: str = "ai_assisted",
+        ts: str = "2026-12-29T00:01:00Z",
+    ) -> dict:
+        return {
+            "event_id": f"evt-{eid}",
+            "type": "plan_evaluated",
+            "entry_id": eid,
+            "race_id": race_id,
+            "spec_version": spec_version,
+            "parent_id": None,
+            "owner_id": owner_id,
+            "owner_handle": handle,
+            "agent_id": "",
+            "agent_name": "",
+            "slot": 1,
+            "authorship_mode": authorship_mode,
+            "case_id": case_id,
+            "work_cost": cost,
+            "metric_unit": unit,
+            "plan_digest": f"{eid:0<64}"[:64].replace("-", "a"),
+            "proof_verified": True,
+            "backward_verified": False,
+            "precision_matched": True,
+            "all_cases_present": all_cases_present,
+            "zero_threshold_valid": True,
+            "recorded_at": ts,
+        }
+
+    def test_pr1_pr2_ties_earn_zero_and_strict_improvements_update_aggregate(self) -> None:
+        events = [
+            self._o02_race(),
+            self._n03_race(),
+            # Real PR #1 and PR #2 tying reference floors -> equal work, 0 pts.
+            self._case_plan("PR1", 101, "contrib1", case_id="O02-1", cost=35, ts="2026-12-29T00:01:00Z"),
+            self._case_plan("PR2", 102, "contrib2", case_id="O02-2", cost=102, ts="2026-12-29T00:02:00Z"),
+            # Strictly improving independent per-case submissions.
+            self._case_plan("O1-34", 103, "alice", case_id="O02-1", cost=34, ts="2026-12-29T00:03:00Z"),
+            self._case_plan("O2-101", 104, "bob", case_id="O02-2", cost=101, ts="2026-12-29T00:04:00Z"),
+            self._case_plan(
+                "N1-27", 105, "carol", race_id="N03", spec_version=2,
+                case_id="N03-1", cost=27, unit="Block transfers including reordering",
+                ts="2026-12-29T00:05:00Z",
+            ),
+        ]
+        res = replay_events(events)
+        assert_replay_invariants(res)
+        by_id = {e["id"]: e for e in res.entries}
+        pts = {c["owner_handle"]: c["total_points"] for c in res.contributors}
+
+        self.assertEqual(by_id["PR1"]["decision"], "accepted_equal_work")
+        self.assertEqual(by_id["PR2"]["decision"], "accepted_equal_work")
+        self.assertEqual(by_id["PR1"]["savings_pct"], round(100.0 * (1.0 - 35 / 42), 6))
+        self.assertEqual(by_id["PR2"]["savings_pct"], round(100.0 * (1.0 - 102 / 145), 6))
+        self.assertEqual(pts["contrib1"], 0)
+        self.assertEqual(pts["contrib2"], 0)
+
+        self.assertEqual(by_id["O1-34"]["decision"], "accepted_record")
+        self.assertEqual(by_id["O2-101"]["decision"], "accepted_record")
+        self.assertEqual(by_id["N1-27"]["decision"], "accepted_record")
+        self.assertEqual(by_id["O1-34"]["case_baseline_cost"], 42)
+        self.assertEqual(by_id["O2-101"]["case_baseline_cost"], 145)
+        self.assertEqual(by_id["N1-27"]["case_baseline_cost"], 72)
+        self.assertFalse(by_id["O1-34"]["all_cases_present"])
+        self.assertEqual(by_id["O1-34"]["authorship_mode"], "ai_assisted")
+        self.assertEqual(by_id["O1-34"]["case_costs"], {"O02-1": 34})
+        self.assertEqual(pts["alice"], 100)
+        self.assertEqual(pts["bob"], 100)
+        self.assertEqual(pts["carol"], 100)
+
+        # Aggregate incumbents must derive exact sums without touching full-race incumbents!
+        self.assertEqual(res.incumbents, {})
+        self.assertEqual(res.aggregate_incumbents[("O02", 1)]["aggregate_cost"], 427)
+        self.assertEqual(res.aggregate_incumbents[("N03", 2)]["aggregate_cost"], 207)
+
+        # Withdrawal rolls case_incumbents & aggregate_incumbents cleanly back to reference floor.
+        withdrawn = events + [
+            {
+                "event_id": "w-o1",
+                "type": "entry_withdrawn",
+                "recorded_at": "2026-12-29T00:06:00Z",
+                "correction_id": "WO1",
+                "race_id": "O02",
+                "spec_version": 1,
+                "entry_id": "O1-34",
+                "summary": "withdrawn",
+                "changed_assumption": "test rollback",
+            }
+        ]
+        res_w = replay_events(withdrawn)
+        assert_replay_invariants(res_w)
+        self.assertNotIn(("O02", 1, "O02-1"), res_w.case_incumbents)
+        self.assertEqual(res_w.aggregate_incumbents[("O02", 1)]["aggregate_cost"], 428)
+        self.assertEqual({c["owner_handle"]: c["total_points"] for c in res_w.contributors}["alice"], 0)
+
+    def test_case_id_validation_rejections_and_bool_guards(self) -> None:
+        # Bool in case_baselines rejected
+        bad_race = self._o02_race()
+        bad_race["case_baselines"] = {"O02-1": True, "O02-2": 145, "O02-3": 476}
+        with self.assertRaises(ScoringError):
+            replay_events([bad_race])
+
+        # Sum mismatch rejected
+        bad_sum = self._o02_race()
+        bad_sum["baseline_cost"] = 999
+        with self.assertRaises(ScoringError):
+            replay_events([bad_sum])
+
+        # all_cases_present=True rejected on single-case multi-case entry; unknown case rejected
+        res = replay_events([
+            self._o02_race(),
+            self._case_plan("BAD-ALL", 1, "a", all_cases_present=True, cost=30, ts="2026-12-29T00:01:00Z"),
+            self._case_plan("BAD-CID", 2, "b", case_id="O02-99", cost=30, ts="2026-12-29T00:02:00Z"),
+        ])
+        assert_replay_invariants(res)
+        by_id = {e["id"]: e for e in res.entries}
+        self.assertEqual(by_id["BAD-ALL"]["decision"], "rejected")
+        self.assertIn("all_cases_present=true", by_id["BAD-ALL"]["change_note"])
+        self.assertEqual(by_id["BAD-CID"]["decision"], "rejected")
+        self.assertIn("Unknown case_id", by_id["BAD-CID"]["change_note"])
+
+        # Missing case_baselines on a race MUST fail closed when case_id is supplied (never fall back to aggregate).
+        no_cb_race = self._o02_race()
+        no_cb_race.pop("case_baselines")
+        no_cb_race.pop("case_reference_costs")
+        res_ncb = replay_events([
+            no_cb_race,
+            self._case_plan("NO-CB", 1, "a", cost=30, ts="2026-12-29T00:01:00Z"),
+        ])
+        self.assertEqual(res_ncb.entries[0]["decision"], "rejected")
+        self.assertIn("Missing case_baseline", res_ncb.entries[0]["change_note"])
+
+
 if __name__ == "__main__":
     unittest.main()

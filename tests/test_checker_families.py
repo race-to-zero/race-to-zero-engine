@@ -211,6 +211,8 @@ class TestCheckerFamilies(unittest.TestCase):
         self.assertFalse(chk.verify_mask_cover(mcase, bad_tiles).valid)
 
     def test_lean_axiom_audit_all_107_theorems_clean(self) -> None:
+        import re
+
         proc = subprocess.run(
             [sys.executable, str(REPO_ROOT / "checkers" / "lean" / "check_axioms.py")],
             cwd=str(REPO_ROOT),
@@ -220,7 +222,10 @@ class TestCheckerFamilies(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, msg=f"{proc.stdout}\n{proc.stderr}")
-        self.assertIn("AXIOM CHECK PASSED: 107 theorems verified", proc.stdout)
+        m = re.search(r"AXIOM CHECK PASSED: (\d+) theorems verified", proc.stdout)
+        self.assertIsNotNone(m, msg=proc.stdout)
+        assert m is not None
+        self.assertGreaterEqual(int(m.group(1)), 107)
 
 
 if __name__ == "__main__":

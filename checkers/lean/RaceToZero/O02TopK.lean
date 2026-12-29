@@ -303,4 +303,17 @@ theorem o02_v1_rejects_unsorted_boundary :
     checkTopK01Exhaustive 4 3 [(0, 1), (2, 3), (0, 2), (1, 3)] = false := by
   decide
 
+-- Non-contiguous strided even/odd partitionMerge example on 8 wires (top-3):
+-- Left wires [0, 2, 4, 6] and right wires [1, 3, 5, 7] use `leaf4_3Cert`,
+-- yielding interleaved survivors [0, 1, 2, 3, 4, 5] merged in 5 comparators!
+def mergeStrided33to3 : List (Nat × Nat) :=
+  [(0, 1), (2, 3), (4, 5), (1, 4), (1, 2)]
+
+def strided8_3Cert : TopKCert :=
+  .partitionMerge [0, 2, 4, 6] [1, 3, 5, 7] leaf4_3Cert leaf4_3Cert 3 mergeStrided33to3
+
+theorem o02_v1_strided_partition_merge_sound :
+    checkTopKCert 8 3 32 strided8_3Cert.flatten strided8_3Cert 15 = true := by
+  decide
+
 end RaceToZero.O02TopK

@@ -1,4 +1,4 @@
-# Race to Zero · Core Engineering (`open-algorithm-agents`)
+# Race to Zero · Core Engineering (`race-to-zero-engine`)
 
 > **Speed up every computer on the planet.** · **Don't trust us. Verify every discovery yourself.**
 
@@ -35,7 +35,7 @@ Race to Zero uses two repositories under the [`race-to-zero`](https://github.com
 
 | Repository | Purpose |
 |---|---|
-| **[`open-algorithm-agents`](https://github.com/race-to-zero/open-algorithm-agents)** *(this repo)* | Authoritative engineering: draft registry, JSON schemas, Lean 4 checkers, Bean/CuBeans adapter boundary, optional search helpers, benchmark gates/manifest protocol, append-only event ledger, scoring, and `rtz-snapshot-v1` export. |
+| **[`race-to-zero-engine`](https://github.com/race-to-zero/race-to-zero-engine)** *(this repo, `repo_id: 1515109377`)* | Authoritative engineering: draft registry, JSON schemas, Lean 4 checkers, Bean/CuBeans adapter boundary, optional search helpers, benchmark gates/manifest protocol, append-only event ledger, scoring, and `rtz-snapshot-v1` export. Formerly `race-to-zero/open-algorithm-agents`. |
 | **[`race-to-zero.github.io`](https://github.com/race-to-zero/race-to-zero.github.io)** *(sibling repo)* | Static Astro + TypeScript GitHub Pages website consuming verified `rtz-snapshot-v1` snapshots. No backend, secrets, checker execution, or GPU access. |
 
 ## Repository layout
@@ -82,7 +82,7 @@ python3 -m tools.export_snapshot
 # rtz verify RTZ-000001 --replay-lean
 # rtz log verify
 # rtz reconstruct
-# gh attestation verify snapshots/public/snapshot.json --repo race-to-zero/open-algorithm-agents
+# gh attestation verify snapshots/public/snapshot.json --repo race-to-zero/race-to-zero-engine
 ```
 
 Tutorial baselines verified in this repo:

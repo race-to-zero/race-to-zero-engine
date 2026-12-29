@@ -17,6 +17,7 @@ from tools.scoring import (
     ELIGIBILITY_MATRIX,
     POINTS_ASSIST,
     POINTS_CONFIRMED_BUG,
+    POINTS_LOWER_BOUND_STEP,
     POINTS_PROVED_STEP,
     POINTS_REPRODUCTION,
     ScoringError,
@@ -135,9 +136,10 @@ class TestScoringEligibilityMatrix(unittest.TestCase):
     def test_declarative_matrix_contains_all_four_kinds(self) -> None:
         self.assertEqual(
             set(ELIGIBILITY_MATRIX.keys()),
-            {"proved_step", "assist", "reproduction", "confirmed_bug"},
+            {"proved_step", "lower_bound_step", "assist", "reproduction", "confirmed_bug"},
         )
         self.assertEqual(ELIGIBILITY_MATRIX["proved_step"].points, POINTS_PROVED_STEP)
+        self.assertEqual(ELIGIBILITY_MATRIX["lower_bound_step"].points, POINTS_LOWER_BOUND_STEP)
         self.assertEqual(ELIGIBILITY_MATRIX["assist"].points, POINTS_ASSIST)
         self.assertEqual(ELIGIBILITY_MATRIX["reproduction"].points, POINTS_REPRODUCTION)
         self.assertEqual(ELIGIBILITY_MATRIX["confirmed_bug"].points, POINTS_CONFIRMED_BUG)

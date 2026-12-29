@@ -53,6 +53,8 @@ from .adapter import (
 )
 
 SBEAN_VERSION = 1
+SBEAN_V2_VERSION = 2
+SUPPORTED_SBEAN_VERSIONS: frozenset[int] = frozenset({1, 2})
 PINNED_BEAN_COMMIT = "5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7"
 PINNED_BEAN_PYPI_VERSION = "0.5.3"
 PINNED_BEAN_LEAN_TOOLCHAIN = "leanprover/lean4:v4.36.0"
@@ -66,11 +68,47 @@ ALLOWED_STRICT_AXIOMS: frozenset[str] = frozenset(
 # Conservative structural ceilings (overridden by challenges.contracts limits).
 MAX_SBEAN_BYTES = 32_768
 MAX_SBEAN_LINES = 400
+MAX_SBEAN_V2_BYTES = 65_536
+MAX_SBEAN_V2_LINES = 1_200
 MAX_SBEAN_DEPTH = 16
 MAX_SBEAN_CAPSULE_STAGES = 16
 MAX_SBEAN_ARRAY_LEN = 256
 DEFAULT_MAX_LOOP_NESTING_DEPTH = 4
 DEFAULT_SYMBOLIC_DIM_BOUNDS: dict[str, int] = {"B": 16}
+
+# Safe Bean v2 (#@kind alg / #@kind bound) structural ceilings.
+MAX_ALG_PERM_LEN = 4_096
+MAX_ALG_NET_WIDTH = 256
+MAX_ALG_WIRES = 4_096
+MAX_ALG_DAG_IO = 1_024
+MAX_ALG_DAG_NODES = 4_096
+MAX_ALG_CERT_NODES = 64
+MAX_ALG_LEAF_WIDTH = 8
+MAX_ALG_LEAF_WIRES = 64
+MAX_ALG_MERGE_WIRES = 128
+ALLOWED_DAG_OPS: dict[str, int] = {
+    "neg": 1,
+    "add": 2,
+    "sub": 2,
+    "mul": 2,
+    "min": 2,
+    "max": 2,
+    "xor": 2,
+    "select": 3,
+}
+ALLOWED_SORT_OPS: frozenset[str] = frozenset(
+    {"sort_asc", "sort_desc", "argsort_asc", "argsort_desc"}
+)
+ALLOWED_BOUND_STRATEGIES: frozenset[str] = frozenset(
+    {
+        "exhaustive_finite",
+        "inequality",
+        "combinatorial",
+        "sat_unsat",
+        "compositional",
+        "lean_theorem",
+    }
+)
 
 # For cbean io_sig tensor shape bounds only (NOT loop trip bounds), derive
 # exact case max dimensions from the authoritative registry problems.json.
@@ -124,18 +162,27 @@ REQUIRED_HEADER_KEYS: tuple[str, ...] = (
     "spec_version",
     "parent",
 )
+V2_HEADER_KEYS_ORDER: tuple[str, ...] = (
+    "sbean",
+    "kind",
+    "race",
+    "spec_version",
+    "case",
+    "parent",
+)
 ALLOWED_KINDS: frozenset[str] = frozenset({"bean", "cbean"})
+ALLOWED_V2_KINDS: frozenset[str] = frozenset({"alg", "bound", "bean", "cbean"})
 
-# Explicit positive AST allowlist verified against bean-lang==0.5.3 bean_ast.
-# Keeps arithmetic simplification, CSE, algebraic reformulation, sparsity/masking,
-# fusion/tiling, and recurrence parallelisation allowed while rejecting any
-# unreviewed or unsafe AST node class (including WhileTileStmt and SortExpr).
+# Explicit positive AST allowlist verified against bean-lang==0.5.3 bean_ast (30/35 classes).
+# Includes bounded WhileTileStmt (strict constant max_iters) and bounded SortExpr
+# (charged N*ceil(log2(max(2, N)))), while keeping Oracle/Assume/Rand/Absent strictly rejected.
 ALLOWED_BEAN_AST_NODES: frozenset[str] = frozenset(
     {
         "BeanProgram",
         "Param",
         "ParStmt",
         "ForStmt",
+        "WhileTileStmt",
         "IfStmt",
         "LetStmt",
         "LetExpr",
@@ -160,6 +207,7 @@ ALLOWED_BEAN_AST_NODES: frozenset[str] = frozenset(
         "BitOpExpr",
         "PopOpExpr",
         "ScanFoldExpr",
+        "SortExpr",
     }
 )
 
@@ -246,7 +294,8 @@ _CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 _HEADER_LINE_RE = re.compile(r"^#@([a-z_]+)\s+(.+?)\s*$")
-_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,5}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _RANGE_RE = re.compile(r"\b(?:0|[1-9][0-9]*)\.\.[A-Za-z0-9_]+\b")
@@ -254,6 +303,11 @@ _BEAN_DECL_RE = re.compile(r"^\s*bean\s+[A-Za-z_][A-Za-z0-9_]*\s*\(", re.MULTILI
 _LOOP_HEADER_RE = re.compile(
     r"\b(?:for|par|tile_fold|scan_fold)\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+(0|[1-9][0-9]*)\.\.([A-Za-z0-9_]+)\b"
 )
+_WHILE_TILE_INDEXED_RE = re.compile(
+    r"\bwhile_tile\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+0\.\.([A-Za-z0-9_]+)\b"
+)
+_WHILE_TILE_MAX_ITERS_RE = re.compile(r"\bmax_iters\s+([A-Za-z0-9_-]+)\b")
+_SORT_CALL_RE = re.compile(r"\b(sort_asc|sort_desc|argsort_asc|argsort_desc)\s*\(")
 _PARAM_DECL_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([a-z0-9]+)\[([^\]]+)\]")
 _INT_LITERAL_RE = re.compile(r"^[0-9]+$")
 _FORBIDDEN_EXTERN_RE = re.compile(r"\bextern\b", re.IGNORECASE)
@@ -456,44 +510,265 @@ EOF
 """
 
 
+SAMPLE_SBEAN_N03_V2: str = """\
+#@sbean version=2
+#@kind alg
+#@race N03
+#@spec_version 2
+#@case N03-1
+#@parent baseline
+alg n03_case1_example {
+  perm row_order[16] = [13, 1, 5, 9, 6, 10, 2, 14, 7, 3, 11, 15, 0, 12, 4, 8];
+  schedule spmv_sched(rows: 16) {
+    visit row_order;
+    restore identity;
+  }
+}
+"""
+
+SAMPLE_SBEAN_O02_V1: str = """\
+#@sbean version=2
+#@kind alg
+#@race O02
+#@spec_version 1
+#@case O02-1
+#@parent baseline
+alg o02_case1_example {
+  network topk_net(width: 16, top_k: 3) {
+    cmp(0, 1); cmp(2, 3); cmp(0, 2); cmp(1, 3); cmp(1, 2);
+    cmp(4, 5); cmp(6, 7); cmp(4, 6); cmp(5, 7); cmp(5, 6);
+    cmp(0, 4); cmp(2, 6); cmp(2, 4); cmp(1, 5); cmp(1, 2);
+    cmp(8, 9); cmp(10, 11); cmp(8, 10); cmp(9, 11); cmp(9, 10);
+    cmp(12, 13); cmp(14, 15); cmp(12, 14); cmp(13, 15); cmp(13, 14);
+    cmp(8, 12); cmp(10, 14); cmp(10, 12); cmp(9, 13); cmp(9, 10);
+    cmp(0, 8); cmp(2, 10); cmp(2, 8); cmp(1, 9); cmp(1, 2);
+  }
+  cert topk_cert {
+    leaf n0(width: 4, top_k: 3) {
+      cmp(0, 1); cmp(2, 3); cmp(0, 2); cmp(1, 3); cmp(1, 2);
+    };
+    merge n1(left: n0, right: n0, top_k: 3) {
+      cmp(0, 3); cmp(2, 5); cmp(2, 3); cmp(1, 4); cmp(1, 2);
+    };
+    merge n2(left: n1, right: n1, top_k: 3) {
+      cmp(0, 3); cmp(2, 5); cmp(2, 3); cmp(1, 4); cmp(1, 2);
+    };
+    root n2;
+  }
+}
+"""
+
+
 class SBeanError(AdapterRejectionError):
-    """Raised when a `.sbean` v1 document fails format, safety, allowlist, or DAG checks."""
+    """Raised when a `.sbean` v1/v2 document fails format, safety, allowlist, or DAG checks."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        line: int | None = None,
+        col: int | None = None,
+        rejection_category: str = "invalid_syntax",
+    ) -> None:
+        self.line = line
+        self.col = col
+        self.rejection_category = rejection_category
+        if line is not None and col is not None and not message.startswith(f"line {line}:{col}:"):
+            full = f"line {line}:{col}: {message}"
+        elif line is not None and not message.startswith(f"line {line}:"):
+            full = f"line {line}: {message}"
+        else:
+            full = message
+        super().__init__(full)
 
 
 @dataclass(frozen=True)
 class SBeanHeader:
-    """Validated `#@sbean` v1 header block."""
+    """Validated `#@sbean` v1 or v2 header block."""
 
     version: int
-    kind: str  # "bean" | "cbean"
+    kind: str  # "alg" | "bound" | "bean" | "cbean"
     race: str
     spec_version: int
     parent: str | None
+    case: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "version": self.version,
             "kind": self.kind,
             "race": self.race,
             "spec_version": self.spec_version,
             "parent": self.parent,
         }
+        if self.version >= 2 or self.case is not None:
+            out["case"] = self.case
+        return out
 
 
 @dataclass(frozen=True)
 class SBeanDocument:
-    """Parsed `.sbean` v1 document split into header and normalized body."""
+    """Parsed `.sbean` v1/v2 document split into header and normalized body."""
 
     header: SBeanHeader
     body: str
     raw_bytes_len: int
     line_count: int
     sha256: str
+    body_start_line: int = 6
+
+
+@dataclass(frozen=True)
+class AlgPermDecl:
+    name: str
+    length: int
+    values: tuple[int, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgScheduleDecl:
+    name: str
+    rows: int
+    visit_perm: str
+    restore_mode: str  # "identity" or perm ident
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgNetworkDecl:
+    name: str
+    width: int
+    top_k: int
+    wires: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgDagRef:
+    kind: str  # "in" | "node"
+    value: int | str
+
+
+@dataclass(frozen=True)
+class AlgDagNode:
+    name: str
+    op: str
+    args: tuple[AlgDagRef, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgDagDecl:
+    name: str
+    inputs: int
+    outputs: int
+    nodes: tuple[AlgDagNode, ...]
+    out_refs: tuple[AlgDagRef, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCertLeaf:
+    name: str
+    width: int
+    top_k: int
+    wires: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCertMerge:
+    name: str
+    left: str
+    right: str
+    top_k: int
+    merge_wires: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCertPartitionMerge:
+    name: str
+    left: str
+    right: str
+    left_wires: tuple[int, ...]
+    right_wires: tuple[int, ...]
+    top_k: int
+    merge_wires: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCertExtractMax:
+    name: str
+    width: int
+    top_k: int
+    line: int
+    col: int
+
+
+AlgCertNode = AlgCertLeaf | AlgCertMerge | AlgCertPartitionMerge | AlgCertExtractMax
+
+
+@dataclass(frozen=True)
+class AlgCertDecl:
+    name: str
+    nodes: tuple[AlgCertNode, ...]
+    root: str
+    line: int
+    col: int
+
+
+AlgDecl = AlgPermDecl | AlgScheduleDecl | AlgNetworkDecl | AlgDagDecl | AlgCertDecl
+
+
+@dataclass(frozen=True)
+class AlgModule:
+    name: str
+    decls: tuple[AlgDecl, ...]
+    ast_node_count: int
+    max_depth: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class BoundDecl:
+    name: str
+    strategy: str
+    admissible_space: str
+    lower_bound: int
+    witness: str | None
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class LoweredRaceIR:
+    race_id: str
+    header_race: str
+    spec_version: int
+    case_id: str | None
+    parent_id: str | None
+    canonical_sbean_sha256: str
+    ir_dict: dict[str, Any]
+    lowered_ir_sha256: str
+    canonical_network_sha256: str | None = None
+    proof_strategy: str | None = None
 
 
 @dataclass(frozen=True)
 class SBeanValidationResult:
-    """Result of validating a `.sbean` v1 document (never implies formal proof)."""
+    """Result of validating a `.sbean` v1/v2 document (never implies formal proof)."""
 
     valid: bool
     kind: str
@@ -511,15 +786,21 @@ class SBeanValidationResult:
     reason: str
     header: dict[str, Any]
     resource_analysis: dict[str, Any] | None = None
+    version: int = 1
+    case: str | None = None
+    canonical_sbean_sha256: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out = {
             "valid": self.valid,
+            "version": self.version,
             "kind": self.kind,
             "race": self.race,
             "spec_version": self.spec_version,
+            "case": self.case,
             "parent": self.parent,
             "sha256": self.sha256,
+            "canonical_sbean_sha256": self.canonical_sbean_sha256 or self.sha256,
             "bean_lang_checked": self.bean_lang_checked,
             "ast_node_count": self.ast_node_count,
             "max_depth": self.max_depth,
@@ -531,6 +812,7 @@ class SBeanValidationResult:
             "header": self.header,
             "resource_analysis": self.resource_analysis,
         }
+        return out
 
 
 def _load_contracts_module() -> Any:
@@ -548,10 +830,10 @@ def get_training_races_requiring_bwd() -> frozenset[str]:
     return frozenset(_load_contracts_module().training_races_requiring_backward())
 
 
-def _get_contract_for_race(race_id: str) -> dict[str, Any]:
+def _get_contract_for_race(race_id: str, *, contracts_path: Path | None = None) -> dict[str, Any]:
     contracts = _load_contracts_module()
     try:
-        return dict(contracts.get_race_contract(race_id))
+        return dict(contracts.get_race_contract(race_id, path=contracts_path))
     except KeyError as exc:
         raise SBeanError(f"Unknown race/tutorial contract ID: {race_id!r}") from exc
 
@@ -576,6 +858,8 @@ def _require_optional_nonneg_int(val: Any, name: str) -> int | None:
 
 _STRICT_INT_LIMIT_KEYS: frozenset[str] = frozenset(
     {
+        "max_sbean_bytes",
+        "max_sbean_lines",
         "max_nesting_depth",
         "max_loop_nesting_depth",
         "max_loop_trip_count",
@@ -590,11 +874,15 @@ _STRICT_INT_LIMIT_KEYS: frozenset[str] = frozenset(
 
 
 def _resolve_limits(
-    race_id: str, overrides: Mapping[str, Any] | None = None, *, include_contract_case_dims: bool = False
+    race_id: str,
+    overrides: Mapping[str, Any] | None = None,
+    *,
+    include_contract_case_dims: bool = False,
+    contracts_path: Path | None = None,
 ) -> dict[str, Any]:
     contracts = _load_contracts_module()
     merged: dict[str, Any] = dict(contracts.DEFAULT_RESOURCE_LIMITS)
-    contract = _get_contract_for_race(race_id)
+    contract = _get_contract_for_race(race_id, contracts_path=contracts_path)
     merged.update(contract.get("resource_limits", {}))
     merged.setdefault("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH)
     base_dims = dict(DEFAULT_SYMBOLIC_DIM_BOUNDS)
@@ -626,30 +914,40 @@ def _resolve_limits(
 def _decode_sbean_text(
     raw: str | bytes,
     *,
-    max_bytes: int = MAX_SBEAN_BYTES,
-    max_lines: int = MAX_SBEAN_LINES,
+    max_bytes: int = MAX_SBEAN_V2_BYTES,
+    max_lines: int = MAX_SBEAN_V2_LINES,
 ) -> tuple[str, int]:
     if isinstance(raw, (bytes, bytearray)):
         raw_bytes = bytes(raw)
         if raw_bytes.startswith(_UTF8_BOM):
-            raise SBeanError("UTF-8 BOM is forbidden in .sbean files")
+            raise SBeanError("UTF-8 BOM is forbidden in .sbean files", line=1, col=1)
         if b"\x00" in raw_bytes:
-            raise SBeanError("NUL byte is forbidden in .sbean files")
+            raise SBeanError("NUL byte is forbidden in .sbean files", line=1, col=1)
         if len(raw_bytes) > max_bytes:
-            raise SBeanError(f".sbean size {len(raw_bytes)} bytes exceeds limit {max_bytes}")
+            raise SBeanError(
+                f".sbean size {len(raw_bytes)} bytes exceeds limit {max_bytes}",
+                line=1,
+                col=1,
+                rejection_category="resource_limit_exceeded",
+            )
         try:
             text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError as exc:
-            raise SBeanError(f"Invalid UTF-8 in .sbean file: {exc}") from exc
+            raise SBeanError(f"Invalid UTF-8 in .sbean file: {exc}", line=1, col=1) from exc
         byte_len = len(raw_bytes)
     elif isinstance(raw, str):
         if raw.startswith("\ufeff"):
-            raise SBeanError("UTF-8 BOM is forbidden in .sbean files")
+            raise SBeanError("UTF-8 BOM is forbidden in .sbean files", line=1, col=1)
         if "\x00" in raw:
-            raise SBeanError("NUL byte is forbidden in .sbean files")
+            raise SBeanError("NUL byte is forbidden in .sbean files", line=1, col=1)
         byte_len = len(raw.encode("utf-8"))
         if byte_len > max_bytes:
-            raise SBeanError(f".sbean size {byte_len} bytes exceeds limit {max_bytes}")
+            raise SBeanError(
+                f".sbean size {byte_len} bytes exceeds limit {max_bytes}",
+                line=1,
+                col=1,
+                rejection_category="resource_limit_exceeded",
+            )
         text = raw
     else:
         raise SBeanError(f"Expected str or bytes for .sbean input, got {type(raw).__name__}")
@@ -659,47 +957,242 @@ def _decode_sbean_text(
     if lines and lines[-1] == "":
         lines = lines[:-1]
     if len(lines) > max_lines:
-        raise SBeanError(f".sbean line count {len(lines)} exceeds limit {max_lines}")
+        raise SBeanError(
+            f".sbean line count {len(lines)} exceeds limit {max_lines}",
+            line=max_lines + 1,
+            col=1,
+            rejection_category="resource_limit_exceeded",
+        )
     return normalized, byte_len
 
 
+def _format_header(header: SBeanHeader) -> str:
+    lines = [
+        f"#@sbean version={header.version}",
+        f"#@kind {header.kind}",
+        f"#@race {header.race}",
+        f"#@spec_version {header.spec_version}",
+    ]
+    if header.version >= 2 and header.case is not None:
+        lines.append(f"#@case {header.case}")
+    lines.append(f"#@parent {header.parent if header.parent is not None else 'none'}")
+    return "\n".join(lines) + "\n"
+
+
 def _compute_canonical_digest(header: SBeanHeader, body: str) -> str:
-    canonical = (
-        f"#@sbean version={header.version}\n"
-        f"#@kind {header.kind}\n"
-        f"#@race {header.race}\n"
-        f"#@spec_version {header.spec_version}\n"
-        f"#@parent {header.parent if header.parent is not None else 'none'}\n"
-        f"{body}"
-    )
+    canonical = _format_header(header) + body
     if not canonical.endswith("\n"):
         canonical += "\n"
     return sha256_hex(canonical.encode("utf-8"))
 
 
 def parse_sbean(raw: str | bytes) -> SBeanDocument:
-    """Parse and validate the mandatory `#@sbean` v1 header block."""
-    normalized, byte_len = _decode_sbean_text(raw)
+    """Parse and validate the mandatory `#@sbean` v1 or v2 header block."""
+    normalized, byte_len = _decode_sbean_text(
+        raw, max_bytes=MAX_SBEAN_V2_BYTES, max_lines=MAX_SBEAN_V2_LINES
+    )
     all_lines = normalized.split("\n")
     if all_lines and all_lines[-1] == "":
         all_lines = all_lines[:-1]
+    if not all_lines:
+        raise SBeanError("Empty .sbean file", line=1, col=1)
+    first_stripped = all_lines[0].lstrip()
+    if first_stripped.startswith("{") or first_stripped.startswith("["):
+        raise SBeanError(
+            "Raw JSON is forbidden in .sbean; missing '#@sbean' header",
+            line=1,
+            col=1,
+        )
     if len(all_lines) < len(REQUIRED_HEADER_KEYS) + 1:
-        raise SBeanError(".sbean file must include all 5 #@ header lines plus a body")
+        raise SBeanError(
+            ".sbean file must include all required #@ header lines plus a body",
+            line=len(all_lines),
+            col=1,
+        )
 
-    seen: dict[str, str] = {}
+    first_match = _HEADER_LINE_RE.match(all_lines[0])
+    if not first_match:
+        raise SBeanError(
+            f"Header line 1 must be a valid #@ directive, got {all_lines[0]!r}",
+            line=1,
+            col=1,
+        )
+    if first_match.group(1) == "sbean" and first_match.group(2) == f"version={SBEAN_V2_VERSION}":
+        # Strict ordered Safe Bean v2 header:
+        # sbean, kind, race, spec_version, [case], parent
+        seen: dict[str, str] = {"sbean": first_match.group(2)}
+        expected_seq = ("kind", "race", "spec_version")
+        for idx, exp_key in enumerate(expected_seq, start=2):
+            line = all_lines[idx - 1]
+            m = _HEADER_LINE_RE.match(line)
+            if not m:
+                raise SBeanError(
+                    f"Header line {idx} must be '#@{exp_key} ...', got {line!r}",
+                    line=idx,
+                    col=1,
+                )
+            k, v = m.group(1), m.group(2)
+            if k in seen:
+                raise SBeanError(f"Duplicate #@ header directive: {k!r}", line=idx, col=1)
+            if k != exp_key:
+                raise SBeanError(
+                    f"Expected '#@{exp_key}' on header line {idx}, got '#@{k}'",
+                    line=idx,
+                    col=1,
+                )
+            seen[k] = v
+
+        cursor = 4  # 0-based index of line 5
+        m5 = _HEADER_LINE_RE.match(all_lines[cursor])
+        if not m5:
+            raise SBeanError(
+                f"Header line 5 must be '#@case ...' or '#@parent ...', got {all_lines[cursor]!r}",
+                line=5,
+                col=1,
+            )
+        k5, v5 = m5.group(1), m5.group(2)
+        if k5 in seen:
+            raise SBeanError(f"Duplicate #@ header directive: {k5!r}", line=5, col=1)
+        case_val: str | None = None
+        if k5 == "case":
+            if ".." in v5 or not _CASE_ID_RE.match(v5):
+                raise SBeanError(f"Invalid #@case ID {v5!r}", line=5, col=1)
+            case_val = v5
+            seen["case"] = v5
+            cursor = 5  # line 6 must be #@parent
+            if len(all_lines) < 7:
+                raise SBeanError(
+                    ".sbean v2 with #@case must include #@parent and a body",
+                    line=6,
+                    col=1,
+                )
+            m6 = _HEADER_LINE_RE.match(all_lines[cursor])
+            if not m6:
+                raise SBeanError(
+                    f"Header line 6 must be '#@parent ...', got {all_lines[cursor]!r}",
+                    line=6,
+                    col=1,
+                )
+            k6, v6 = m6.group(1), m6.group(2)
+            if k6 in seen:
+                raise SBeanError(f"Duplicate #@ header directive: {k6!r}", line=6, col=1)
+            if k6 != "parent":
+                raise SBeanError(
+                    f"Expected '#@parent' on header line 6, got '#@{k6}'",
+                    line=6,
+                    col=1,
+                )
+            seen["parent"] = v6
+            header_count = 6
+        elif k5 == "parent":
+            seen["parent"] = v5
+            header_count = 5
+        else:
+            raise SBeanError(
+                f"Expected '#@case' or '#@parent' on header line 5, got '#@{k5}'",
+                line=5,
+                col=1,
+            )
+
+        for idx, line in enumerate(all_lines[header_count:], start=header_count + 1):
+            if line.lstrip().startswith("#@"):
+                m = _HEADER_LINE_RE.match(line.lstrip())
+                if m and m.group(1) in V2_HEADER_KEYS_ORDER:
+                    raise SBeanError(
+                        f"Duplicate #@ header directive {m.group(1)!r} at line {idx}",
+                        line=idx,
+                        col=1,
+                    )
+                raise SBeanError(
+                    f"Unexpected #@ directive at line {idx}: {line!r}",
+                    line=idx,
+                    col=1,
+                )
+
+        kind = seen["kind"]
+        if kind not in ALLOWED_V2_KINDS:
+            raise SBeanError(
+                f"Invalid #@kind {kind!r}; expected one of {sorted(ALLOWED_V2_KINDS)}",
+                line=2,
+                col=1,
+            )
+        race = seen["race"]
+        if not _RACE_ID_RE.match(race):
+            raise SBeanError(f"Invalid #@race ID {race!r}", line=3, col=1)
+        spec_raw = seen["spec_version"]
+        if not _POSITIVE_INT_RE.match(spec_raw):
+            raise SBeanError(
+                f"Invalid #@spec_version {spec_raw!r}; expected integer >= 1",
+                line=4,
+                col=1,
+            )
+        spec_version = int(spec_raw)
+        parent_line = header_count
+        parent_raw = seen["parent"]
+        if parent_raw == "none":
+            parent: str | None = None
+        else:
+            if ".." in parent_raw or not _ENTRY_ID_RE.match(parent_raw):
+                raise SBeanError(
+                    f"Invalid #@parent entry ID {parent_raw!r}",
+                    line=parent_line,
+                    col=1,
+                )
+            parent = parent_raw
+
+        body = "\n".join(all_lines[header_count:])
+        if not body.strip():
+            raise SBeanError(".sbean body must not be empty", line=header_count + 1, col=1)
+        body_out = body + "\n"
+        header = SBeanHeader(
+            version=SBEAN_V2_VERSION,
+            kind=kind,
+            race=race,
+            spec_version=spec_version,
+            parent=parent,
+            case=case_val,
+        )
+        return SBeanDocument(
+            header=header,
+            body=body_out,
+            raw_bytes_len=byte_len,
+            line_count=len(all_lines),
+            sha256=_compute_canonical_digest(header, body_out),
+            body_start_line=header_count + 1,
+        )
+
+    # Safe Bean v1 header (100% backward compatible)
+    if byte_len > MAX_SBEAN_BYTES:
+        raise SBeanError(
+            f".sbean size {byte_len} bytes exceeds limit {MAX_SBEAN_BYTES}",
+            line=1,
+            col=1,
+            rejection_category="resource_limit_exceeded",
+        )
+    if len(all_lines) > MAX_SBEAN_LINES:
+        raise SBeanError(
+            f".sbean line count {len(all_lines)} exceeds limit {MAX_SBEAN_LINES}",
+            line=MAX_SBEAN_LINES + 1,
+            col=1,
+            rejection_category="resource_limit_exceeded",
+        )
+
+    seen_v1: dict[str, str] = {}
     for idx in range(len(REQUIRED_HEADER_KEYS)):
         line = all_lines[idx]
         match = _HEADER_LINE_RE.match(line)
         if not match:
             raise SBeanError(
-                f"Header line {idx + 1} must be a valid #@ directive, got {line!r}"
+                f"Header line {idx + 1} must be a valid #@ directive, got {line!r}",
+                line=idx + 1,
+                col=1,
             )
         key, val = match.group(1), match.group(2)
         if key not in REQUIRED_HEADER_KEYS:
-            raise SBeanError(f"Unknown #@ header directive: {key!r}")
-        if key in seen:
-            raise SBeanError(f"Duplicate #@ header directive: {key!r}")
-        seen[key] = val
+            raise SBeanError(f"Unknown #@ header directive: {key!r}", line=idx + 1, col=1)
+        if key in seen_v1:
+            raise SBeanError(f"Duplicate #@ header directive: {key!r}", line=idx + 1, col=1)
+        seen_v1[key] = val
 
     for idx, line in enumerate(
         all_lines[len(REQUIRED_HEADER_KEYS) :], start=len(REQUIRED_HEADER_KEYS) + 1
@@ -708,38 +1201,50 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
             match = _HEADER_LINE_RE.match(line.lstrip())
             if match and match.group(1) in REQUIRED_HEADER_KEYS:
                 raise SBeanError(
-                    f"Duplicate #@ header directive {match.group(1)!r} at line {idx}"
+                    f"Duplicate #@ header directive {match.group(1)!r} at line {idx}",
+                    line=idx,
+                    col=1,
                 )
-            raise SBeanError(f"Unexpected #@ directive at line {idx}: {line!r}")
+            raise SBeanError(f"Unexpected #@ directive at line {idx}: {line!r}", line=idx, col=1)
 
-    if seen["sbean"] != f"version={SBEAN_VERSION}":
+    if seen_v1["sbean"] != f"version={SBEAN_VERSION}":
         raise SBeanError(
-            f"Unsupported #@sbean directive {seen['sbean']!r}; expected 'version={SBEAN_VERSION}'"
+            f"Unsupported #@sbean directive {seen_v1['sbean']!r}; expected 'version={SBEAN_VERSION}' or 'version={SBEAN_V2_VERSION}'",
+            line=1,
+            col=1,
         )
-    kind = seen["kind"]
+    kind = seen_v1["kind"]
     if kind not in ALLOWED_KINDS:
-        raise SBeanError(f"Invalid #@kind {kind!r}; expected one of {sorted(ALLOWED_KINDS)}")
+        raise SBeanError(
+            f"Invalid #@kind {kind!r}; expected one of {sorted(ALLOWED_KINDS)}",
+            line=2,
+            col=1,
+        )
 
-    race = seen["race"]
+    race = seen_v1["race"]
     if not _RACE_ID_RE.match(race):
-        raise SBeanError(f"Invalid #@race ID {race!r}")
+        raise SBeanError(f"Invalid #@race ID {race!r}", line=3, col=1)
 
-    spec_raw = seen["spec_version"]
+    spec_raw = seen_v1["spec_version"]
     if not _POSITIVE_INT_RE.match(spec_raw):
-        raise SBeanError(f"Invalid #@spec_version {spec_raw!r}; expected integer >= 1")
+        raise SBeanError(
+            f"Invalid #@spec_version {spec_raw!r}; expected integer >= 1",
+            line=4,
+            col=1,
+        )
     spec_version = int(spec_raw)
 
-    parent_raw = seen["parent"]
+    parent_raw = seen_v1["parent"]
     if parent_raw == "none":
-        parent: str | None = None
+        parent = None
     else:
         if ".." in parent_raw or not _ENTRY_ID_RE.match(parent_raw):
-            raise SBeanError(f"Invalid #@parent entry ID {parent_raw!r}")
+            raise SBeanError(f"Invalid #@parent entry ID {parent_raw!r}", line=5, col=1)
         parent = parent_raw
 
     body = "\n".join(all_lines[len(REQUIRED_HEADER_KEYS) :])
     if not body.strip():
-        raise SBeanError(".sbean body must not be empty")
+        raise SBeanError(".sbean body must not be empty", line=6, col=1)
     body_out = body + "\n"
     header = SBeanHeader(
         version=SBEAN_VERSION,
@@ -747,6 +1252,7 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
         race=race,
         spec_version=spec_version,
         parent=parent,
+        case=None,
     )
     return SBeanDocument(
         header=header,
@@ -754,20 +1260,52 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
         raw_bytes_len=byte_len,
         line_count=len(all_lines),
         sha256=_compute_canonical_digest(header, body_out),
+        body_start_line=6,
     )
 
 
+def _offset_to_line_col(text: str, offset: int, start_line: int = 1) -> tuple[int, int]:
+    prefix = text[:offset]
+    ln = start_line + prefix.count("\n")
+    last_nl = prefix.rfind("\n")
+    col = offset + 1 if last_nl < 0 else offset - last_nl
+    return ln, col
+
+
 def _scan_forbidden_text(
-    text: str, *, allow_range_dotdot: bool, allow_extern_word: bool
+    text: str,
+    *,
+    allow_range_dotdot: bool,
+    allow_extern_word: bool,
+    start_line: int = 1,
 ) -> None:
     check_text = _RANGE_RE.sub("RANGE_EXPR", text) if allow_range_dotdot else text
-    if ".." in check_text:
-        raise SBeanError("Path traversal sequence '..' is forbidden in .sbean files")
+    dd_idx = check_text.find("..")
+    if dd_idx >= 0:
+        ln, col = _offset_to_line_col(check_text, dd_idx, start_line=start_line)
+        raise SBeanError(
+            "Path traversal sequence '..' is forbidden in .sbean files",
+            line=ln,
+            col=col,
+        )
     for label, pattern in _FORBIDDEN_PATTERNS:
-        if pattern.search(text):
-            raise SBeanError(f"Forbidden construct rejected by static safety gate: {label}")
-    if not allow_extern_word and _FORBIDDEN_EXTERN_RE.search(text):
-        raise SBeanError("Forbidden construct rejected by static safety gate: extern")
+        m = pattern.search(text)
+        if m:
+            ln, col = _offset_to_line_col(text, m.start(), start_line=start_line)
+            raise SBeanError(
+                f"Forbidden construct rejected by static safety gate: {label}",
+                line=ln,
+                col=col,
+            )
+    if not allow_extern_word:
+        m_ext = _FORBIDDEN_EXTERN_RE.search(text)
+        if m_ext:
+            ln, col = _offset_to_line_col(text, m_ext.start(), start_line=start_line)
+            raise SBeanError(
+                "Forbidden construct rejected by static safety gate: extern",
+                line=ln,
+                col=col,
+            )
 
 
 def _bracket_depth(text: str) -> int:
@@ -1135,7 +1673,7 @@ def _check_dag_acyclic(dag: Mapping[str, Any], *, dag_name: str) -> int:
 
 
 def _walk_bean_ast(
-    root: Any, *, max_depth: int, max_ast_nodes: int
+    root: Any, *, max_depth: int, max_ast_nodes: int, max_loop_trip: int = 65_536
 ) -> tuple[int, int]:
     """Audit a bean_ast.BeanProgram against the explicit positive AST allowlist."""
     count = 0
@@ -1146,7 +1684,10 @@ def _walk_bean_ast(
         if node is None or isinstance(node, (str, int, float, bool, bytes)):
             return
         if depth > max_depth:
-            raise SBeanError(f"Bean AST depth {depth} exceeds limit {max_depth}")
+            raise SBeanError(
+                f"Bean AST depth {depth} exceeds limit {max_depth}",
+                rejection_category="resource_limit_exceeded",
+            )
         if depth > max_seen:
             max_seen = depth
 
@@ -1159,10 +1700,28 @@ def _walk_bean_ast(
                 raise SBeanError(
                     f"AST node {cls_name!r} is not in ALLOWED_BEAN_AST_NODES allowlist"
                 )
+            if cls_name == "WhileTileStmt":
+                mi = getattr(node, "max_iters", None)
+                if type(mi) is not int or mi < 1:
+                    raise SBeanError(
+                        f"WhileTileStmt requires a strict constant positive integer max_iters >= 1 (got {mi!r})"
+                    )
+                if mi > max_loop_trip:
+                    raise SBeanError(
+                        f"WhileTileStmt max_iters={mi} exceeds max_loop_trip_count={max_loop_trip}",
+                        rejection_category="resource_limit_exceeded",
+                    )
+            elif cls_name == "SortExpr":
+                sop = getattr(node, "op", None)
+                if type(sop) is not str or sop not in ALLOWED_SORT_OPS:
+                    raise SBeanError(
+                        f"SortExpr op {sop!r} not in allowed {sorted(ALLOWED_SORT_OPS)}"
+                    )
             count += 1
             if count > max_ast_nodes:
                 raise SBeanError(
-                    f"Bean AST node count {count} exceeds limit {max_ast_nodes}"
+                    f"Bean AST node count {count} exceeds limit {max_ast_nodes}",
+                    rejection_category="resource_limit_exceeded",
                 )
             for f in fields(node):
                 _visit(getattr(node, f.name), depth + 1)
@@ -1179,6 +1738,1629 @@ def _walk_bean_ast(
 
     _visit(root, 0)
     return count, max_seen
+
+
+# ============================================================================
+# Safe Bean v2 (#@kind alg and #@kind bound) Lexer, Parser, Canonicalizer, Lowerer
+# ============================================================================
+
+@dataclass(frozen=True)
+class _Tok:
+    kind: str  # IDENT | INT | STRING | PUNCT | EOF
+    text: str
+    line: int
+    col: int
+
+
+class _AlgLexer:
+    """Line:col-accurate pure-stdlib lexer for Safe Bean v2 `alg` and `bound`."""
+
+    _PUNCTS = frozenset("{}()[];,:=")
+
+    def __init__(self, text: str, *, start_line: int = 1) -> None:
+        self._text = text
+        self._n = len(text)
+        self._pos = 0
+        self._line = start_line
+        self._col = 1
+
+    def tokenize(self) -> list[_Tok]:
+        tokens: list[_Tok] = []
+        t = self._text
+        n = self._n
+        while self._pos < n:
+            ch = t[self._pos]
+            if ch in " \t\r":
+                self._pos += 1
+                self._col += 1
+                continue
+            if ch == "\n":
+                self._pos += 1
+                self._line += 1
+                self._col = 1
+                continue
+            if ch == "/" and self._pos + 1 < n and t[self._pos + 1] == "/":
+                while self._pos < n and t[self._pos] != "\n":
+                    self._pos += 1
+                    self._col += 1
+                continue
+            if ch == '"':
+                start_l, start_c = self._line, self._col
+                self._pos += 1
+                self._col += 1
+                buf: list[str] = []
+                closed = False
+                while self._pos < n:
+                    c = t[self._pos]
+                    if c == "\n":
+                        raise SBeanError(
+                            "Unterminated string literal", line=start_l, col=start_c
+                        )
+                    if c == "\\":
+                        if self._pos + 1 >= n:
+                            raise SBeanError(
+                                "Unterminated string escape", line=self._line, col=self._col
+                            )
+                        nxt = t[self._pos + 1]
+                        if nxt in ('"', "\\"):
+                            buf.append(nxt)
+                            self._pos += 2
+                            self._col += 2
+                            continue
+                        raise SBeanError(
+                            f"Unsupported escape sequence '\\{nxt}' in string literal",
+                            line=self._line,
+                            col=self._col,
+                        )
+                    if c == '"':
+                        self._pos += 1
+                        self._col += 1
+                        closed = True
+                        break
+                    if ord(c) < 32 or ord(c) > 126:
+                        raise SBeanError(
+                            "Non-printable ASCII character in string literal",
+                            line=self._line,
+                            col=self._col,
+                        )
+                    buf.append(c)
+                    self._pos += 1
+                    self._col += 1
+                if not closed:
+                    raise SBeanError("Unterminated string literal", line=start_l, col=start_c)
+                tokens.append(_Tok("STRING", "".join(buf), start_l, start_c))
+                continue
+            if ch in self._PUNCTS:
+                tokens.append(_Tok("PUNCT", ch, self._line, self._col))
+                self._pos += 1
+                self._col += 1
+                continue
+            if ch.isalpha() or ch == "_":
+                start_l, start_c = self._line, self._col
+                start_p = self._pos
+                while self._pos < n and (t[self._pos].isalnum() or t[self._pos] == "_"):
+                    self._pos += 1
+                    self._col += 1
+                tokens.append(_Tok("IDENT", t[start_p : self._pos], start_l, start_c))
+                continue
+            if ch.isdigit():
+                start_l, start_c = self._line, self._col
+                start_p = self._pos
+                while self._pos < n and t[self._pos].isdigit():
+                    self._pos += 1
+                    self._col += 1
+                if self._pos < n and t[self._pos] == ".":
+                    raise SBeanError(
+                        "Floating-point literal is forbidden in Safe Bean v2",
+                        line=start_l,
+                        col=start_c,
+                    )
+                if self._pos < n and (t[self._pos].isalpha() or t[self._pos] == "_"):
+                    raise SBeanError(
+                        "Malformed integer literal", line=start_l, col=start_c
+                    )
+                tokens.append(_Tok("INT", t[start_p : self._pos], start_l, start_c))
+                continue
+            raise SBeanError(
+                f"Unexpected character {ch!r} in Safe Bean v2 body",
+                line=self._line,
+                col=self._col,
+            )
+        tokens.append(_Tok("EOF", "", self._line, self._col))
+        return tokens
+
+
+class _TokenCursor:
+    def __init__(self, tokens: list[_Tok]) -> None:
+        self._tokens = tokens
+        self._i = 0
+
+    def peek(self, offset: int = 0) -> _Tok:
+        idx = self._i + offset
+        if idx >= len(self._tokens):
+            return self._tokens[-1]
+        return self._tokens[idx]
+
+    def advance(self) -> _Tok:
+        tok = self.peek()
+        if self._i < len(self._tokens) - 1:
+            self._i += 1
+        return tok
+
+    def expect_kw(self, kw: str) -> _Tok:
+        tok = self.peek()
+        if tok.kind != "IDENT" or tok.text != kw:
+            raise SBeanError(
+                f"Expected keyword {kw!r}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        return self.advance()
+
+    def expect_punct(self, p: str) -> _Tok:
+        tok = self.peek()
+        if tok.kind != "PUNCT" or tok.text != p:
+            raise SBeanError(
+                f"Expected {p!r}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        return self.advance()
+
+    def expect_ident(self, label: str = "identifier") -> _Tok:
+        tok = self.peek()
+        if tok.kind != "IDENT":
+            raise SBeanError(
+                f"Expected {label}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        return self.advance()
+
+    def expect_nat(self, label: str = "integer", *, max_val: int | None = None) -> tuple[int, _Tok]:
+        tok = self.peek()
+        if tok.kind != "INT":
+            raise SBeanError(
+                f"Expected non-negative integer for {label}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        val = int(tok.text)
+        if max_val is not None and val > max_val:
+            raise SBeanError(
+                f"{label}={val} exceeds maximum {max_val}",
+                line=tok.line,
+                col=tok.col,
+            )
+        self.advance()
+        return val, tok
+
+    def expect_string(self, label: str = "string") -> tuple[str, _Tok]:
+        tok = self.peek()
+        if tok.kind != "STRING":
+            raise SBeanError(
+                f"Expected quoted string for {label}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        self.advance()
+        return tok.text, tok
+
+
+def _parse_int_list(cur: _TokenCursor, label: str, *, max_len: int) -> tuple[int, ...]:
+    open_tok = cur.expect_punct("[")
+    vals: list[int] = []
+    if cur.peek().text != "]":
+        while True:
+            v, vtok = cur.expect_nat(label)
+            vals.append(v)
+            if len(vals) > max_len:
+                raise SBeanError(
+                    f"{label} length exceeds maximum {max_len}",
+                    line=vtok.line,
+                    col=vtok.col,
+                    rejection_category="resource_limit_exceeded",
+                )
+            if cur.peek().text == ",":
+                cur.advance()
+                continue
+            break
+    cur.expect_punct("]")
+    if not vals:
+        raise SBeanError(f"{label} must not be empty", line=open_tok.line, col=open_tok.col)
+    return tuple(vals)
+
+
+def _parse_cmp_block(
+    cur: _TokenCursor, *, width: int, max_wires: int, context: str
+) -> tuple[tuple[int, int], ...]:
+    cur.expect_punct("{")
+    wires: list[tuple[int, int]] = []
+    while cur.peek().text != "}":
+        if cur.peek().kind == "EOF":
+            tok = cur.peek()
+            raise SBeanError(f"Unterminated {context} block (missing '}}')", line=tok.line, col=tok.col)
+        ctok = cur.expect_kw("cmp")
+        cur.expect_punct("(")
+        a, atok = cur.expect_nat(f"{context}.cmp[0]")
+        cur.expect_punct(",")
+        b, btok = cur.expect_nat(f"{context}.cmp[1]")
+        cur.expect_punct(")")
+        cur.expect_punct(";")
+        if not (0 <= a < b < width):
+            raise SBeanError(
+                f"Invalid comparator wire cmp({a}, {b}) in {context}: must satisfy 0 <= i < j < {width}",
+                line=ctok.line,
+                col=ctok.col,
+            )
+        wires.append((a, b))
+        if len(wires) > max_wires:
+            raise SBeanError(
+                f"Comparator count in {context} exceeds limit {max_wires}",
+                line=ctok.line,
+                col=ctok.col,
+                rejection_category="resource_limit_exceeded",
+            )
+    cur.expect_punct("}")
+    return tuple(wires)
+
+
+def _check_strictly_increasing_partition(
+    left_wires: Sequence[int],
+    right_wires: Sequence[int],
+    n: int,
+    *,
+    line: int,
+    col: int,
+    ctx: str,
+) -> None:
+    def _check_inc(ws: Sequence[int], label: str) -> None:
+        prev = -1
+        for w in ws:
+            if w < 0 or w >= n:
+                raise SBeanError(
+                    f"{ctx}.{label} contains out-of-bounds wire {w} for width {n}",
+                    line=line,
+                    col=col,
+                )
+            if w <= prev:
+                raise SBeanError(
+                    f"{ctx}.{label} must be strictly increasing (got {prev} then {w})",
+                    line=line,
+                    col=col,
+                )
+            prev = w
+
+    _check_inc(left_wires, "left_wires")
+    _check_inc(right_wires, "right_wires")
+    s_l = set(left_wires)
+    s_r = set(right_wires)
+    if s_l & s_r:
+        raise SBeanError(
+            f"{ctx} left_wires and right_wires overlap on {sorted(s_l & s_r)}",
+            line=line,
+            col=col,
+        )
+    if len(left_wires) + len(right_wires) != n or (s_l | s_r) != set(range(n)):
+        raise SBeanError(
+            f"{ctx} left_wires and right_wires must partition 0..{n - 1}",
+            line=line,
+            col=col,
+        )
+
+
+def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
+    """Parse and statically type/bounds/acyclicity-check a Safe Bean v2 `#@kind alg` body."""
+    doc = doc_or_raw if isinstance(doc_or_raw, SBeanDocument) else parse_sbean(doc_or_raw)
+    if doc.header.kind != "alg":
+        raise SBeanError(
+            f"Expected #@kind alg, got {doc.header.kind!r}",
+            line=2,
+            col=1,
+        )
+    _scan_forbidden_text(
+        doc.body,
+        allow_range_dotdot=False,
+        allow_extern_word=False,
+        start_line=doc.body_start_line,
+    )
+    delim_depth = _bracket_depth(doc.body)
+    tokens = _AlgLexer(doc.body, start_line=doc.body_start_line).tokenize()
+    cur = _TokenCursor(tokens)
+
+    first = cur.peek()
+    if first.text in ("{", "["):
+        raise SBeanError(
+            "Raw JSON is forbidden in .sbean; expected 'alg <ident> { ... }'",
+            line=first.line,
+            col=first.col,
+        )
+
+    alg_tok = cur.expect_kw("alg")
+    mod_name_tok = cur.expect_ident("module name")
+    cur.expect_punct("{")
+
+    decls: list[AlgDecl] = []
+    seen_decl_names: set[str] = set()
+    perms_by_name: dict[str, AlgPermDecl] = {}
+    ast_nodes = 1  # AlgModule
+
+    while cur.peek().text != "}":
+        tok = cur.peek()
+        if tok.kind == "EOF":
+            raise SBeanError("Unterminated 'alg' module (missing '}')", line=tok.line, col=tok.col)
+        if tok.kind != "IDENT":
+            raise SBeanError(
+                f"Expected declaration keyword ('perm', 'schedule', 'network', 'dag', 'cert'), got {tok.text!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+
+        kw = tok.text
+        if kw == "perm":
+            cur.advance()
+            ntok = cur.expect_ident("perm name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("[")
+            plen, ptok = cur.expect_nat("perm length", max_val=MAX_ALG_PERM_LEN)
+            if plen < 1:
+                raise SBeanError("perm length must be >= 1", line=ptok.line, col=ptok.col)
+            cur.expect_punct("]")
+            cur.expect_punct("=")
+            vals = _parse_int_list(cur, f"perm {ntok.text}", max_len=MAX_ALG_PERM_LEN)
+            if cur.peek().text == ";":
+                cur.advance()
+            if len(vals) != plen:
+                raise SBeanError(
+                    f"perm {ntok.text}[{plen}] has {len(vals)} elements (expected {plen})",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            for idx, v in enumerate(vals):
+                if v < 0 or v >= plen:
+                    raise SBeanError(
+                        f"perm {ntok.text}[{idx}]={v} out of bounds [0, {plen - 1}]",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+            if len(set(vals)) != plen:
+                raise SBeanError(
+                    f"perm {ntok.text}[{plen}] contains duplicate entries (not a bijection of 0..{plen - 1})",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            pdecl = AlgPermDecl(ntok.text, plen, vals, tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            perms_by_name[ntok.text] = pdecl
+            decls.append(pdecl)
+            ast_nodes += 1
+
+        elif kw == "schedule":
+            cur.advance()
+            ntok = cur.expect_ident("schedule name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("rows")
+            cur.expect_punct(":")
+            nrows, rtok = cur.expect_nat("schedule rows", max_val=MAX_ALG_PERM_LEN)
+            if nrows < 1:
+                raise SBeanError("schedule rows must be >= 1", line=rtok.line, col=rtok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            cur.expect_kw("visit")
+            vtok = cur.expect_ident("visit perm")
+            cur.expect_punct(";")
+            cur.expect_kw("restore")
+            rest_tok = cur.expect_ident("restore mode")
+            cur.expect_punct(";")
+            cur.expect_punct("}")
+            if vtok.text not in perms_by_name:
+                raise SBeanError(
+                    f"schedule {ntok.text} references undefined perm {vtok.text!r}",
+                    line=vtok.line,
+                    col=vtok.col,
+                )
+            if perms_by_name[vtok.text].length != nrows:
+                raise SBeanError(
+                    f"schedule {ntok.text}(rows: {nrows}) visit perm {vtok.text!r} has length {perms_by_name[vtok.text].length}",
+                    line=vtok.line,
+                    col=vtok.col,
+                )
+            if rest_tok.text != "identity":
+                if rest_tok.text not in perms_by_name:
+                    raise SBeanError(
+                        f"schedule {ntok.text} restore references undefined perm {rest_tok.text!r}",
+                        line=rest_tok.line,
+                        col=rest_tok.col,
+                    )
+                if perms_by_name[rest_tok.text].length != nrows:
+                    raise SBeanError(
+                        f"schedule {ntok.text} restore perm {rest_tok.text!r} has length {perms_by_name[rest_tok.text].length} != {nrows}",
+                        line=rest_tok.line,
+                        col=rest_tok.col,
+                    )
+            sdecl = AlgScheduleDecl(ntok.text, nrows, vtok.text, rest_tok.text, tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(sdecl)
+            ast_nodes += 1
+
+        elif kw == "network":
+            cur.advance()
+            ntok = cur.expect_ident("network name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("width")
+            cur.expect_punct(":")
+            w, wtok = cur.expect_nat("network width", max_val=MAX_ALG_NET_WIDTH)
+            if w < 1:
+                raise SBeanError("network width must be >= 1", line=wtok.line, col=wtok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("top_k")
+            cur.expect_punct(":")
+            tk, tktok = cur.expect_nat("network top_k", max_val=w)
+            if tk < 1:
+                raise SBeanError("network top_k must be >= 1", line=tktok.line, col=tktok.col)
+            cur.expect_punct(")")
+            wires = _parse_cmp_block(cur, width=w, max_wires=MAX_ALG_WIRES, context=f"network {ntok.text}")
+            ndecl = AlgNetworkDecl(ntok.text, w, tk, wires, tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(ndecl)
+            ast_nodes += 1 + len(wires)
+
+        elif kw == "dag":
+            cur.advance()
+            ntok = cur.expect_ident("dag name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("inputs")
+            cur.expect_punct(":")
+            n_in, itok = cur.expect_nat("dag inputs", max_val=MAX_ALG_DAG_IO)
+            if n_in < 1:
+                raise SBeanError("dag inputs must be >= 1", line=itok.line, col=itok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("outputs")
+            cur.expect_punct(":")
+            n_out, otok = cur.expect_nat("dag outputs", max_val=MAX_ALG_DAG_IO)
+            if n_out < 1:
+                raise SBeanError("dag outputs must be >= 1", line=otok.line, col=otok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            dnodes: list[AlgDagNode] = []
+            seen_dag_nodes: set[str] = set()
+            out_refs: tuple[AlgDagRef, ...] | None = None
+
+            def _parse_dag_ref() -> AlgDagRef:
+                rt = cur.peek()
+                if rt.kind == "IDENT" and rt.text == "in" and cur.peek(1).text == "[":
+                    cur.advance()
+                    cur.expect_punct("[")
+                    idx, idx_tok = cur.expect_nat("input index")
+                    cur.expect_punct("]")
+                    if idx >= n_in:
+                        raise SBeanError(
+                            f"dag {ntok.text} input reference in[{idx}] out of bounds [0, {n_in - 1}]",
+                            line=idx_tok.line,
+                            col=idx_tok.col,
+                        )
+                    return AlgDagRef("in", idx)
+                id_tok = cur.expect_ident("dag node reference")
+                if id_tok.text not in seen_dag_nodes:
+                    raise SBeanError(
+                        f"dag {ntok.text} references undefined or cyclic/forward node {id_tok.text!r}",
+                        line=id_tok.line,
+                        col=id_tok.col,
+                    )
+                return AlgDagRef("node", id_tok.text)
+
+            while cur.peek().text != "}":
+                dt = cur.peek()
+                if dt.kind == "EOF":
+                    raise SBeanError(f"Unterminated dag {ntok.text}", line=dt.line, col=dt.col)
+                if dt.kind == "IDENT" and dt.text == "node":
+                    if out_refs is not None:
+                        raise SBeanError(
+                            "dag node declaration cannot appear after 'out [...]'",
+                            line=dt.line,
+                            col=dt.col,
+                        )
+                    cur.advance()
+                    dn_tok = cur.expect_ident("dag node id")
+                    if dn_tok.text in seen_dag_nodes:
+                        raise SBeanError(
+                            f"Duplicate dag node id {dn_tok.text!r} in dag {ntok.text}",
+                            line=dn_tok.line,
+                            col=dn_tok.col,
+                        )
+                    cur.expect_punct("=")
+                    op_tok = cur.expect_ident("dag op")
+                    if op_tok.text not in ALLOWED_DAG_OPS:
+                        raise SBeanError(
+                            f"Unsupported dag op {op_tok.text!r}; allowed: {sorted(ALLOWED_DAG_OPS)}",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    cur.expect_punct("(")
+                    args: list[AlgDagRef] = []
+                    if cur.peek().text != ")":
+                        while True:
+                            args.append(_parse_dag_ref())
+                            if cur.peek().text == ",":
+                                cur.advance()
+                                continue
+                            break
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    exp_arity = ALLOWED_DAG_OPS[op_tok.text]
+                    if len(args) != exp_arity:
+                        raise SBeanError(
+                            f"dag op {op_tok.text!r} expects {exp_arity} arg(s), got {len(args)}",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    dnodes.append(AlgDagNode(dn_tok.text, op_tok.text, tuple(args), dt.line, dt.col))
+                    seen_dag_nodes.add(dn_tok.text)
+                    if len(dnodes) > MAX_ALG_DAG_NODES:
+                        raise SBeanError(
+                            f"dag {ntok.text} node count exceeds limit {MAX_ALG_DAG_NODES}",
+                            line=dt.line,
+                            col=dt.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                elif dt.kind == "IDENT" and dt.text == "out":
+                    if out_refs is not None:
+                        raise SBeanError(
+                            f"Duplicate 'out' statement in dag {ntok.text}",
+                            line=dt.line,
+                            col=dt.col,
+                        )
+                    cur.advance()
+                    cur.expect_punct("[")
+                    olist: list[AlgDagRef] = []
+                    if cur.peek().text != "]":
+                        while True:
+                            olist.append(_parse_dag_ref())
+                            if cur.peek().text == ",":
+                                cur.advance()
+                                continue
+                            break
+                    cur.expect_punct("]")
+                    cur.expect_punct(";")
+                    if len(olist) != n_out:
+                        raise SBeanError(
+                            f"dag {ntok.text} out list length {len(olist)} != declared outputs {n_out}",
+                            line=dt.line,
+                            col=dt.col,
+                        )
+                    out_refs = tuple(olist)
+                else:
+                    raise SBeanError(
+                        f"Expected 'node' or 'out' in dag {ntok.text}, got {dt.text!r}",
+                        line=dt.line,
+                        col=dt.col,
+                    )
+            cur.expect_punct("}")
+            if out_refs is None:
+                raise SBeanError(
+                    f"dag {ntok.text} missing required 'out [...];' declaration",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            ddecl = AlgDagDecl(ntok.text, n_in, n_out, tuple(dnodes), out_refs, tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(ddecl)
+            ast_nodes += 1 + len(dnodes)
+
+        elif kw == "cert":
+            cur.advance()
+            ctok = cur.expect_ident("cert name")
+            if ctok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ctok.text!r}", line=ctok.line, col=ctok.col)
+            cur.expect_punct("{")
+
+            cnodes: list[AlgCertNode] = []
+            cert_widths: dict[str, int] = {}
+            cert_out_ks: dict[str, int] = {}
+            root_name: str | None = None
+
+            while cur.peek().text != "}":
+                nt = cur.peek()
+                if nt.kind == "EOF":
+                    raise SBeanError(f"Unterminated cert {ctok.text}", line=nt.line, col=nt.col)
+                if nt.kind != "IDENT":
+                    raise SBeanError(
+                        f"Expected cert node ('leaf', 'merge', 'partition_merge', 'extract_max', 'root'), got {nt.text!r}",
+                        line=nt.line,
+                        col=nt.col,
+                    )
+                nkw = nt.text
+                if nkw == "root":
+                    if root_name is not None:
+                        raise SBeanError(
+                            f"Duplicate 'root' statement in cert {ctok.text}",
+                            line=nt.line,
+                            col=nt.col,
+                        )
+                    cur.advance()
+                    rtok = cur.expect_ident("root node id")
+                    cur.expect_punct(";")
+                    if rtok.text not in cert_widths:
+                        raise SBeanError(
+                            f"cert {ctok.text} root references undefined node {rtok.text!r}",
+                            line=rtok.line,
+                            col=rtok.col,
+                        )
+                    root_name = rtok.text
+                    continue
+
+                if root_name is not None:
+                    raise SBeanError(
+                        "cert node declarations cannot appear after 'root'",
+                        line=nt.line,
+                        col=nt.col,
+                    )
+
+                if nkw == "leaf":
+                    cur.advance()
+                    id_tok = cur.expect_ident("leaf node id")
+                    if id_tok.text in cert_widths:
+                        raise SBeanError(
+                            f"Duplicate cert node id {id_tok.text!r}", line=id_tok.line, col=id_tok.col
+                        )
+                    cur.expect_punct("(")
+                    cur.expect_kw("width")
+                    cur.expect_punct(":")
+                    w, wtok = cur.expect_nat("leaf width", max_val=MAX_ALG_LEAF_WIDTH)
+                    if w < 1:
+                        raise SBeanError("leaf width must be >= 1", line=wtok.line, col=wtok.col)
+                    cur.expect_punct(",")
+                    cur.expect_kw("top_k")
+                    cur.expect_punct(":")
+                    tk, tktok = cur.expect_nat("leaf top_k", max_val=w)
+                    if tk < 1:
+                        raise SBeanError("leaf top_k must be >= 1", line=tktok.line, col=tktok.col)
+                    cur.expect_punct(")")
+                    lwires = _parse_cmp_block(
+                        cur, width=w, max_wires=MAX_ALG_LEAF_WIRES, context=f"cert leaf {id_tok.text}"
+                    )
+                    if cur.peek().text == ";":
+                        cur.advance()
+                    cnodes.append(AlgCertLeaf(id_tok.text, w, tk, lwires, nt.line, nt.col))
+                    cert_widths[id_tok.text] = w
+                    cert_out_ks[id_tok.text] = min(tk, w)
+                    ast_nodes += 1 + len(lwires)
+
+                elif nkw == "extract_max":
+                    cur.advance()
+                    id_tok = cur.expect_ident("extract_max node id")
+                    if id_tok.text in cert_widths:
+                        raise SBeanError(
+                            f"Duplicate cert node id {id_tok.text!r}", line=id_tok.line, col=id_tok.col
+                        )
+                    cur.expect_punct("(")
+                    cur.expect_kw("width")
+                    cur.expect_punct(":")
+                    w, wtok = cur.expect_nat("extract_max width", max_val=64)
+                    if w < 1:
+                        raise SBeanError("extract_max width must be >= 1", line=wtok.line, col=wtok.col)
+                    cur.expect_punct(",")
+                    cur.expect_kw("top_k")
+                    cur.expect_punct(":")
+                    tk, tktok = cur.expect_nat("extract_max top_k", max_val=w)
+                    if tk < 1:
+                        raise SBeanError("extract_max top_k must be >= 1", line=tktok.line, col=tktok.col)
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    cnodes.append(AlgCertExtractMax(id_tok.text, w, tk, nt.line, nt.col))
+                    cert_widths[id_tok.text] = w
+                    cert_out_ks[id_tok.text] = min(tk, w)
+                    ast_nodes += 1
+
+                elif nkw == "merge":
+                    cur.advance()
+                    id_tok = cur.expect_ident("merge node id")
+                    if id_tok.text in cert_widths:
+                        raise SBeanError(
+                            f"Duplicate cert node id {id_tok.text!r}", line=id_tok.line, col=id_tok.col
+                        )
+                    cur.expect_punct("(")
+                    cur.expect_kw("left")
+                    cur.expect_punct(":")
+                    ltok = cur.expect_ident("left child")
+                    cur.expect_punct(",")
+                    cur.expect_kw("right")
+                    cur.expect_punct(":")
+                    rtok = cur.expect_ident("right child")
+                    cur.expect_punct(",")
+                    cur.expect_kw("top_k")
+                    cur.expect_punct(":")
+                    tk, tktok = cur.expect_nat("merge top_k", max_val=MAX_ALG_NET_WIDTH)
+                    cur.expect_punct(")")
+                    if ltok.text == id_tok.text or ltok.text not in cert_widths:
+                        raise SBeanError(
+                            f"Cyclic or undefined cert merge left reference {ltok.text!r} in node {id_tok.text!r}",
+                            line=ltok.line,
+                            col=ltok.col,
+                        )
+                    if rtok.text == id_tok.text or rtok.text not in cert_widths:
+                        raise SBeanError(
+                            f"Cyclic or undefined cert merge right reference {rtok.text!r} in node {id_tok.text!r}",
+                            line=rtok.line,
+                            col=rtok.col,
+                        )
+                    w1, w2 = cert_widths[ltok.text], cert_widths[rtok.text]
+                    k1, k2 = cert_out_ks[ltok.text], cert_out_ks[rtok.text]
+                    w_tot = w1 + w2
+                    if w_tot > MAX_ALG_NET_WIDTH:
+                        raise SBeanError(
+                            f"cert merge {id_tok.text} total width {w_tot} exceeds {MAX_ALG_NET_WIDTH}",
+                            line=nt.line,
+                            col=nt.col,
+                        )
+                    if tk < 1 or tk > w_tot:
+                        raise SBeanError(
+                            f"cert merge {id_tok.text} top_k={tk} out of bounds [1, {w_tot}]",
+                            line=tktok.line,
+                            col=tktok.col,
+                        )
+                    if k1 != min(tk, w1) or k2 != min(tk, w2):
+                        raise SBeanError(
+                            f"cert merge {id_tok.text} child out_k mismatch: ({k1}, {k2}) != ({min(tk, w1)}, {min(tk, w2)})",
+                            line=nt.line,
+                            col=nt.col,
+                        )
+                    mwires = _parse_cmp_block(
+                        cur,
+                        width=k1 + k2,
+                        max_wires=MAX_ALG_MERGE_WIRES,
+                        context=f"cert merge {id_tok.text}",
+                    )
+                    if cur.peek().text == ";":
+                        cur.advance()
+                    cnodes.append(AlgCertMerge(id_tok.text, ltok.text, rtok.text, tk, mwires, nt.line, nt.col))
+                    cert_widths[id_tok.text] = w_tot
+                    cert_out_ks[id_tok.text] = min(tk, w_tot)
+                    ast_nodes += 1 + len(mwires)
+
+                elif nkw == "partition_merge":
+                    cur.advance()
+                    id_tok = cur.expect_ident("partition_merge node id")
+                    if id_tok.text in cert_widths:
+                        raise SBeanError(
+                            f"Duplicate cert node id {id_tok.text!r}", line=id_tok.line, col=id_tok.col
+                        )
+                    cur.expect_punct("(")
+                    cur.expect_kw("left")
+                    cur.expect_punct(":")
+                    ltok = cur.expect_ident("left child")
+                    cur.expect_punct(",")
+                    cur.expect_kw("right")
+                    cur.expect_punct(":")
+                    rtok = cur.expect_ident("right child")
+                    cur.expect_punct(",")
+                    cur.expect_kw("left_wires")
+                    cur.expect_punct(":")
+                    l_wires = _parse_int_list(cur, f"{id_tok.text}.left_wires", max_len=MAX_ALG_NET_WIDTH)
+                    cur.expect_punct(",")
+                    cur.expect_kw("right_wires")
+                    cur.expect_punct(":")
+                    r_wires = _parse_int_list(cur, f"{id_tok.text}.right_wires", max_len=MAX_ALG_NET_WIDTH)
+                    cur.expect_punct(",")
+                    cur.expect_kw("top_k")
+                    cur.expect_punct(":")
+                    tk, tktok = cur.expect_nat("partition_merge top_k", max_val=MAX_ALG_NET_WIDTH)
+                    cur.expect_punct(")")
+                    if ltok.text == id_tok.text or ltok.text not in cert_widths:
+                        raise SBeanError(
+                            f"Cyclic or undefined cert partition_merge left reference {ltok.text!r} in node {id_tok.text!r}",
+                            line=ltok.line,
+                            col=ltok.col,
+                        )
+                    if rtok.text == id_tok.text or rtok.text not in cert_widths:
+                        raise SBeanError(
+                            f"Cyclic or undefined cert partition_merge right reference {rtok.text!r} in node {id_tok.text!r}",
+                            line=rtok.line,
+                            col=rtok.col,
+                        )
+                    w1, w2 = cert_widths[ltok.text], cert_widths[rtok.text]
+                    k1, k2 = cert_out_ks[ltok.text], cert_out_ks[rtok.text]
+                    w_tot = w1 + w2
+                    if len(l_wires) != w1 or len(r_wires) != w2:
+                        raise SBeanError(
+                            f"partition_merge {id_tok.text} wire-list lengths ({len(l_wires)}, {len(r_wires)}) != child widths ({w1}, {w2})",
+                            line=nt.line,
+                            col=nt.col,
+                        )
+                    _check_strictly_increasing_partition(
+                        l_wires, r_wires, w_tot, line=nt.line, col=nt.col, ctx=f"partition_merge {id_tok.text}"
+                    )
+                    if tk < 1 or tk > w_tot:
+                        raise SBeanError(
+                            f"cert partition_merge {id_tok.text} top_k={tk} out of bounds [1, {w_tot}]",
+                            line=tktok.line,
+                            col=tktok.col,
+                        )
+                    if k1 != min(tk, w1) or k2 != min(tk, w2):
+                        raise SBeanError(
+                            f"cert partition_merge {id_tok.text} child out_k mismatch: ({k1}, {k2}) != ({min(tk, w1)}, {min(tk, w2)})",
+                            line=nt.line,
+                            col=nt.col,
+                        )
+                    mwires = _parse_cmp_block(
+                        cur,
+                        width=k1 + k2,
+                        max_wires=MAX_ALG_MERGE_WIRES,
+                        context=f"cert partition_merge {id_tok.text}",
+                    )
+                    if cur.peek().text == ";":
+                        cur.advance()
+                    cnodes.append(
+                        AlgCertPartitionMerge(
+                            id_tok.text,
+                            ltok.text,
+                            rtok.text,
+                            l_wires,
+                            r_wires,
+                            tk,
+                            mwires,
+                            nt.line,
+                            nt.col,
+                        )
+                    )
+                    cert_widths[id_tok.text] = w_tot
+                    cert_out_ks[id_tok.text] = min(tk, w_tot)
+                    ast_nodes += 1 + len(mwires)
+
+                else:
+                    raise SBeanError(
+                        f"Unsupported cert construct {nkw!r}", line=nt.line, col=nt.col
+                    )
+
+                if len(cnodes) > MAX_ALG_CERT_NODES:
+                    raise SBeanError(
+                        f"cert {ctok.text} node count exceeds limit {MAX_ALG_CERT_NODES}",
+                        line=nt.line,
+                        col=nt.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+
+            cur.expect_punct("}")
+            if not cnodes:
+                raise SBeanError(f"cert {ctok.text} must declare at least 1 node", line=ctok.line, col=ctok.col)
+            if root_name is None:
+                raise SBeanError(f"cert {ctok.text} missing required 'root <nid>;' declaration", line=ctok.line, col=ctok.col)
+            cdecl = AlgCertDecl(ctok.text, tuple(cnodes), root_name, tok.line, tok.col)
+            seen_decl_names.add(ctok.text)
+            decls.append(cdecl)
+            ast_nodes += 1
+
+        else:
+            raise SBeanError(
+                f"Unsupported Safe Bean v2 alg construct {kw!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+
+    cur.expect_punct("}")
+    if cur.peek().kind != "EOF":
+        extra = cur.peek()
+        raise SBeanError(
+            f"Unexpected trailing token {extra.text!r} after alg module",
+            line=extra.line,
+            col=extra.col,
+        )
+    if not decls:
+        raise SBeanError(
+            f"alg {mod_name_tok.text} must contain at least one declaration",
+            line=alg_tok.line,
+            col=alg_tok.col,
+        )
+    return AlgModule(
+        name=mod_name_tok.text,
+        decls=tuple(decls),
+        ast_node_count=ast_nodes,
+        max_depth=delim_depth,
+        line=alg_tok.line,
+        col=alg_tok.col,
+    )
+
+
+def parse_sbean_bound(doc_or_raw: SBeanDocument | str | bytes) -> BoundDecl:
+    """Parse and statically validate a Safe Bean v2 `#@kind bound` lower-bound certificate."""
+    doc = doc_or_raw if isinstance(doc_or_raw, SBeanDocument) else parse_sbean(doc_or_raw)
+    if doc.header.kind != "bound":
+        raise SBeanError(f"Expected #@kind bound, got {doc.header.kind!r}", line=2, col=1)
+    _scan_forbidden_text(
+        doc.body,
+        allow_range_dotdot=False,
+        allow_extern_word=False,
+        start_line=doc.body_start_line,
+    )
+    _bracket_depth(doc.body)
+    tokens = _AlgLexer(doc.body, start_line=doc.body_start_line).tokenize()
+    cur = _TokenCursor(tokens)
+    btok = cur.expect_kw("bound")
+    ntok = cur.expect_ident("bound name")
+    cur.expect_punct("{")
+
+    strategy: str | None = None
+    admissible_space: str | None = None
+    lower_bound: int | None = None
+    witness: str | None = None
+
+    while cur.peek().text != "}":
+        ft = cur.peek()
+        if ft.kind == "EOF":
+            raise SBeanError(f"Unterminated bound {ntok.text}", line=ft.line, col=ft.col)
+        if ft.kind != "IDENT":
+            raise SBeanError(
+                f"Expected bound field ('strategy', 'admissible_space', 'lower_bound', 'witness'), got {ft.text!r}",
+                line=ft.line,
+                col=ft.col,
+            )
+        field_name = ft.text
+        cur.advance()
+        if field_name == "strategy":
+            if strategy is not None:
+                raise SBeanError("Duplicate 'strategy' field in bound", line=ft.line, col=ft.col)
+            st = cur.expect_ident("bound strategy")
+            if st.text not in ALLOWED_BOUND_STRATEGIES:
+                raise SBeanError(
+                    f"Unsupported bound strategy {st.text!r}; allowed: {sorted(ALLOWED_BOUND_STRATEGIES)}",
+                    line=st.line,
+                    col=st.col,
+                )
+            cur.expect_punct(";")
+            strategy = st.text
+        elif field_name == "admissible_space":
+            if admissible_space is not None:
+                raise SBeanError("Duplicate 'admissible_space' field in bound", line=ft.line, col=ft.col)
+            val, vtok = cur.expect_string("admissible_space")
+            if not val.strip():
+                raise SBeanError("admissible_space must be a non-empty contract binding", line=vtok.line, col=vtok.col)
+            cur.expect_punct(";")
+            admissible_space = val
+        elif field_name == "lower_bound":
+            if lower_bound is not None:
+                raise SBeanError("Duplicate 'lower_bound' field in bound", line=ft.line, col=ft.col)
+            val_int, _ = cur.expect_nat("lower_bound", max_val=10**12)
+            cur.expect_punct(";")
+            lower_bound = val_int
+        elif field_name == "witness":
+            if witness is not None:
+                raise SBeanError("Duplicate 'witness' field in bound", line=ft.line, col=ft.col)
+            val, _ = cur.expect_string("witness")
+            cur.expect_punct(";")
+            witness = val
+        else:
+            raise SBeanError(f"Unknown field {field_name!r} in bound declaration", line=ft.line, col=ft.col)
+
+    cur.expect_punct("}")
+    if cur.peek().kind != "EOF":
+        extra = cur.peek()
+        raise SBeanError(f"Unexpected trailing token {extra.text!r} after bound", line=extra.line, col=extra.col)
+    if strategy is None:
+        raise SBeanError("bound declaration missing required 'strategy'", line=btok.line, col=btok.col)
+    if admissible_space is None:
+        raise SBeanError("bound declaration missing required 'admissible_space'", line=btok.line, col=btok.col)
+    if lower_bound is None:
+        raise SBeanError("bound declaration missing required 'lower_bound'", line=btok.line, col=btok.col)
+    return BoundDecl(
+        name=ntok.text,
+        strategy=strategy,
+        admissible_space=admissible_space,
+        lower_bound=lower_bound,
+        witness=witness,
+        line=btok.line,
+        col=btok.col,
+    )
+
+
+def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, Any]:
+    """Fail-closed production gate for `#@kind bound` lower-bound submissions.
+
+    Any race/strategy lacking an independently reviewed lower-bound verifier
+    returns `status='disabled_pending_reviewed_verifier'` and `accepted=False`.
+    """
+    doc = doc_or_raw if isinstance(doc_or_raw, SBeanDocument) else parse_sbean(doc_or_raw)
+    decl = parse_sbean_bound(doc)
+    _, canon_sha = canonicalize_sbean(doc)
+    return {
+        "accepted": False,
+        "status": "disabled_pending_reviewed_verifier",
+        "rejection_category": "lower_bound_verifier_disabled",
+        "race": doc.header.race,
+        "spec_version": doc.header.spec_version,
+        "case": doc.header.case,
+        "strategy": decl.strategy,
+        "admissible_space": decl.admissible_space,
+        "lower_bound": decl.lower_bound,
+        "canonical_sbean_sha256": canon_sha,
+        "reason": (
+            f"Lower-bound verifier for race {doc.header.race!r} strategy {decl.strategy!r} "
+            "is disabled pending an independently reviewed formal verifier "
+            "(disabled_pending_reviewed_verifier)."
+        ),
+    }
+
+
+def _format_cmp_lines(wires: Sequence[tuple[int, int]], indent: str) -> list[str]:
+    lines: list[str] = []
+    chunk = 8
+    for i in range(0, len(wires), chunk):
+        parts = [f"cmp({a}, {b});" for a, b in wires[i : i + chunk]]
+        lines.append(indent + " ".join(parts))
+    return lines
+
+
+def _format_alg_module(mod: AlgModule) -> str:
+    lines: list[str] = [f"alg {mod.name} {{"]
+    for d in mod.decls:
+        if isinstance(d, AlgPermDecl):
+            vals_s = ", ".join(str(v) for v in d.values)
+            lines.append(f"  perm {d.name}[{d.length}] = [{vals_s}];")
+        elif isinstance(d, AlgScheduleDecl):
+            lines.append(f"  schedule {d.name}(rows: {d.rows}) {{")
+            lines.append(f"    visit {d.visit_perm};")
+            lines.append(f"    restore {d.restore_mode};")
+            lines.append("  }")
+        elif isinstance(d, AlgNetworkDecl):
+            lines.append(f"  network {d.name}(width: {d.width}, top_k: {d.top_k}) {{")
+            lines.extend(_format_cmp_lines(d.wires, "    "))
+            lines.append("  }")
+        elif isinstance(d, AlgDagDecl):
+            lines.append(f"  dag {d.name}(inputs: {d.inputs}, outputs: {d.outputs}) {{")
+            for nd in d.nodes:
+                arg_s = ", ".join(
+                    f"in[{a.value}]" if a.kind == "in" else str(a.value) for a in nd.args
+                )
+                lines.append(f"    node {nd.name} = {nd.op}({arg_s});")
+            out_s = ", ".join(
+                f"in[{a.value}]" if a.kind == "in" else str(a.value) for a in d.out_refs
+            )
+            lines.append(f"    out [{out_s}];")
+            lines.append("  }")
+        elif isinstance(d, AlgCertDecl):
+            lines.append(f"  cert {d.name} {{")
+            for cn in d.nodes:
+                if isinstance(cn, AlgCertLeaf):
+                    lines.append(f"    leaf {cn.name}(width: {cn.width}, top_k: {cn.top_k}) {{")
+                    lines.extend(_format_cmp_lines(cn.wires, "      "))
+                    lines.append("    };")
+                elif isinstance(cn, AlgCertExtractMax):
+                    lines.append(f"    extract_max {cn.name}(width: {cn.width}, top_k: {cn.top_k});")
+                elif isinstance(cn, AlgCertMerge):
+                    lines.append(
+                        f"    merge {cn.name}(left: {cn.left}, right: {cn.right}, top_k: {cn.top_k}) {{"
+                    )
+                    lines.extend(_format_cmp_lines(cn.merge_wires, "      "))
+                    lines.append("    };")
+                elif isinstance(cn, AlgCertPartitionMerge):
+                    lw_s = ", ".join(str(x) for x in cn.left_wires)
+                    rw_s = ", ".join(str(x) for x in cn.right_wires)
+                    lines.append(
+                        f"    partition_merge {cn.name}(left: {cn.left}, right: {cn.right}, "
+                        f"left_wires: [{lw_s}], right_wires: [{rw_s}], top_k: {cn.top_k}) {{"
+                    )
+                    lines.extend(_format_cmp_lines(cn.merge_wires, "      "))
+                    lines.append("    };")
+            lines.append(f"    root {d.root};")
+            lines.append("  }")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def _format_bound_decl(decl: BoundDecl) -> str:
+    esc_space = decl.admissible_space.replace("\\", "\\\\").replace('"', '\\"')
+    lines = [
+        f"bound {decl.name} {{",
+        f"  strategy {decl.strategy};",
+        f'  admissible_space "{esc_space}";',
+        f"  lower_bound {decl.lower_bound};",
+    ]
+    if decl.witness is not None:
+        esc_w = decl.witness.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'  witness "{esc_w}";')
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def canonicalize_sbean(raw_or_doc: str | bytes | SBeanDocument) -> tuple[str, str]:
+    """Return `(canonical_text, canonical_sbean_sha256)` independent of comments/formatting for v2."""
+    doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
+    if doc.header.kind == "alg":
+        mod = parse_sbean_alg(doc)
+        canonical_text = _format_header(doc.header) + _format_alg_module(mod)
+        return canonical_text, sha256_hex(canonical_text.encode("utf-8"))
+    if doc.header.kind == "bound":
+        decl = parse_sbean_bound(doc)
+        canonical_text = _format_header(doc.header) + _format_bound_decl(decl)
+        return canonical_text, sha256_hex(canonical_text.encode("utf-8"))
+    canonical_text = _format_header(doc.header) + doc.body
+    if not canonical_text.endswith("\n"):
+        canonical_text += "\n"
+    return canonical_text, sha256_hex(canonical_text.encode("utf-8"))
+
+
+_N03_V2_CASE_ROWS: dict[str, int] = {"N03-1": 16, "N03-2": 32, "N03-3": 64}
+_O02_V1_CASE_SPECS: dict[str, tuple[int, int, int]] = {
+    "O02-1": (16, 3, 256),
+    "O02-2": (32, 5, 1024),
+    "O02-3": (64, 8, 4096),
+}
+
+
+def _extract_max_wires(width: int, k: int) -> list[tuple[int, int]]:
+    wires: list[tuple[int, int]] = []
+    for pos in range(min(k, width)):
+        for d in range(max(0, width - pos - 1)):
+            wires.append((pos, pos + 1 + d))
+    return wires
+
+
+def _merge_sorted_unique(a: Sequence[int], b: Sequence[int]) -> list[int]:
+    out: list[int] = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] < b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+
+
+def _flatten_alg_cert(cert: AlgCertDecl) -> tuple[int, int, list[tuple[int, int]], list[dict[str, Any]]]:
+    """Flatten `AlgCertDecl` from `cert.root` and emit topological `cert_nodes` IR."""
+    node_map: dict[str, AlgCertNode] = {n.name: n for n in cert.nodes}
+    reachable: set[str] = set()
+
+    def _mark(nid: str) -> None:
+        if nid in reachable:
+            return
+        reachable.add(nid)
+        nd = node_map[nid]
+        if isinstance(nd, (AlgCertMerge, AlgCertPartitionMerge)):
+            _mark(nd.left)
+            _mark(nd.right)
+
+    _mark(cert.root)
+
+    # Preserve declaration order for reachable nodes, ensuring root is last.
+    ordered = [n for n in cert.nodes if n.name in reachable and n.name != cert.root]
+    ordered.append(node_map[cert.root])
+
+    idx_by_name: dict[str, int] = {}
+    widths: dict[str, int] = {}
+    out_ks: dict[str, int] = {}
+    flats: dict[str, list[tuple[int, int]]] = {}
+    cert_nodes_ir: list[dict[str, Any]] = []
+
+    for idx, nd in enumerate(ordered):
+        idx_by_name[nd.name] = idx
+        if isinstance(nd, AlgCertLeaf):
+            widths[nd.name] = nd.width
+            out_ks[nd.name] = min(nd.top_k, nd.width)
+            flats[nd.name] = list(nd.wires)
+            cert_nodes_ir.append(
+                {
+                    "kind": "leaf",
+                    "width": nd.width,
+                    "k": nd.top_k,
+                    "wires": [[a, b] for a, b in nd.wires],
+                }
+            )
+        elif isinstance(nd, AlgCertExtractMax):
+            widths[nd.name] = nd.width
+            out_ks[nd.name] = min(nd.top_k, nd.width)
+            flats[nd.name] = _extract_max_wires(nd.width, nd.top_k)
+            cert_nodes_ir.append(
+                {
+                    "kind": "extract_max",
+                    "width": nd.width,
+                    "k": nd.top_k,
+                }
+            )
+        elif isinstance(nd, AlgCertMerge):
+            n1, n2 = widths[nd.left], widths[nd.right]
+            k1, k2 = out_ks[nd.left], out_ks[nd.right]
+            left_map = list(range(n1))
+            right_map = list(range(n1, n1 + n2))
+            surv_map = list(range(k1)) + list(range(n1, n1 + k2))
+            flat = (
+                [(left_map[a], left_map[b]) for a, b in flats[nd.left]]
+                + [(right_map[a], right_map[b]) for a, b in flats[nd.right]]
+                + [(surv_map[a], surv_map[b]) for a, b in nd.merge_wires]
+            )
+            widths[nd.name] = n1 + n2
+            out_ks[nd.name] = min(nd.top_k, n1 + n2)
+            flats[nd.name] = flat
+            cert_nodes_ir.append(
+                {
+                    "kind": "split_merge",
+                    "left": idx_by_name[nd.left],
+                    "right": idx_by_name[nd.right],
+                    "k": nd.top_k,
+                    "merge_wires": [[a, b] for a, b in nd.merge_wires],
+                }
+            )
+        elif isinstance(nd, AlgCertPartitionMerge):
+            n1, n2 = widths[nd.left], widths[nd.right]
+            k1, k2 = out_ks[nd.left], out_ks[nd.right]
+            l_map = list(nd.left_wires)
+            r_map = list(nd.right_wires)
+            surv_map = _merge_sorted_unique(l_map[:k1], r_map[:k2])
+            flat = (
+                [(l_map[a], l_map[b]) for a, b in flats[nd.left]]
+                + [(r_map[a], r_map[b]) for a, b in flats[nd.right]]
+                + [(surv_map[a], surv_map[b]) for a, b in nd.merge_wires]
+            )
+            widths[nd.name] = n1 + n2
+            out_ks[nd.name] = min(nd.top_k, n1 + n2)
+            flats[nd.name] = flat
+            cert_nodes_ir.append(
+                {
+                    "kind": "partition_merge",
+                    "left": idx_by_name[nd.left],
+                    "right": idx_by_name[nd.right],
+                    "left_wires": list(nd.left_wires),
+                    "right_wires": list(nd.right_wires),
+                    "k": nd.top_k,
+                    "merge_wires": [[a, b] for a, b in nd.merge_wires],
+                }
+            )
+
+    return widths[cert.root], out_ks[cert.root], flats[cert.root], cert_nodes_ir
+
+
+def _quick_check_o02_network_counterexample(
+    width: int, top_k: int, wires: Sequence[tuple[int, int]]
+) -> tuple[str, list[int] | None] | None:
+    """Fast deterministic counterexample probe for uncertified O02 networks.
+
+    Returns `(error_msg, counterexample_bool_vector)` if the network is provably
+    mathematically incorrect, or None if no quick counterexample was found.
+    """
+    # 1. Duplicate-key original-index tie-breaking check (all equal keys)
+    arr = [(7, i) for i in range(width)]
+    for i, j in wires:
+        ki, oi = arr[i]
+        kj, oj = arr[j]
+        if (kj > ki) or (kj == ki and oj < oi):
+            arr[i], arr[j] = arr[j], arr[i]
+    if arr[:top_k] != [(7, i) for i in range(top_k)]:
+        return "Network fails duplicate-key original-index tie-breaking.", None
+
+    def _run_bool(bs: list[int]) -> list[int]:
+        cur = list(bs)
+        for i, j in wires:
+            if cur[i] == 0 and cur[j] == 1:
+                cur[i], cur[j] = 1, 0
+        return cur
+
+    # 2. Single-one tests (every single 1 must reach index 0)
+    for idx in range(width):
+        bs = [1 if p == idx else 0 for p in range(width)]
+        if _run_bool(bs)[:top_k] != [1] + [0] * (top_k - 1):
+            return f"Network fails 0-1 check for single-one vector at position {idx}.", bs
+
+    # 3. Reverse-sorted threshold tests (0^(width-c) 1^c for c=1..top_k)
+    for c in range(1, top_k + 1):
+        bs = [0] * (width - c) + [1] * c
+        if _run_bool(bs)[:top_k] != [1] * c + [0] * (top_k - c):
+            return f"Network fails 0-1 reverse-threshold check for c={c} ones.", bs
+    return None
+
+
+def _canonical_o02_network_sha256(case_id: str, wires: Sequence[tuple[int, int]]) -> str:
+    payload = json.dumps(
+        {"case_id": case_id, "wires": [[a, b] for a, b in wires]},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return sha256_hex(payload.encode("utf-8"))
+
+
+_O02_HAMMING_DIRECT_CASES: frozenset[str] = frozenset({"O02-1"})
+
+
+def lower_sbean_to_race_ir(
+    raw_or_doc: str | bytes | SBeanDocument,
+    *,
+    require_cert_for_o02: bool = True,
+) -> LoweredRaceIR:
+    """Trusted lowerer from validated Safe Bean v2 `#@kind alg` to Lean-replayable race IR."""
+    doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
+    if doc.header.kind != "alg":
+        raise SBeanError(
+            f"lower_sbean_to_race_ir expects #@kind alg, got {doc.header.kind!r}",
+            line=2,
+            col=1,
+        )
+    mod = parse_sbean_alg(doc)
+    _, canon_sbean_sha = canonicalize_sbean(doc)
+    parent_ir = None if doc.header.parent in (None, "baseline") else doc.header.parent
+
+    if doc.header.race == "N03" and doc.header.spec_version == 2:
+        case_id = doc.header.case
+        if case_id not in _N03_V2_CASE_ROWS:
+            raise SBeanError(
+                f"N03 v2 requires #@case in {sorted(_N03_V2_CASE_ROWS)}, got {case_id!r}",
+                line=5,
+                col=1,
+            )
+        expected_rows = _N03_V2_CASE_ROWS[case_id]
+        perms = {d.name: d for d in mod.decls if isinstance(d, AlgPermDecl)}
+        scheds = [d for d in mod.decls if isinstance(d, AlgScheduleDecl)]
+        others = [d for d in mod.decls if not isinstance(d, (AlgPermDecl, AlgScheduleDecl))]
+        if others:
+            raise SBeanError(
+                f"N03 v2 only permits 'perm' and 'schedule' declarations (got {type(others[0]).__name__})",
+                line=others[0].line,
+                col=others[0].col,
+            )
+        if len(scheds) != 1:
+            raise SBeanError(
+                f"N03 v2 requires exactly 1 'schedule' declaration (found {len(scheds)})",
+                line=mod.line,
+                col=mod.col,
+            )
+        sched = scheds[0]
+        if sched.restore_mode != "identity":
+            raise SBeanError(
+                f"N03 v2 requires 'restore identity;' (got 'restore {sched.restore_mode};')",
+                line=sched.line,
+                col=sched.col,
+                rejection_category="mathematically_incorrect",
+            )
+        if sched.rows != expected_rows:
+            raise SBeanError(
+                f"N03 v2 case {case_id} requires rows: {expected_rows}, got {sched.rows}",
+                line=sched.line,
+                col=sched.col,
+                rejection_category="mathematically_incorrect",
+            )
+        perm = perms[sched.visit_perm]
+        plan = {"case_id": case_id, "order": list(perm.values)}
+        ir_dict: dict[str, Any] = {
+            "race_id": "n03-competitive-v2",
+            "spec_version": 2,
+            "parent_id": parent_ir,
+            "plan": plan,
+        }
+        canonical_ir = json.dumps(
+            {"race_id": "n03-competitive-v2", "spec_version": 2, "plan": plan},
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        )
+        return LoweredRaceIR(
+            race_id="n03-competitive-v2",
+            header_race="N03",
+            spec_version=2,
+            case_id=case_id,
+            parent_id=parent_ir,
+            canonical_sbean_sha256=canon_sbean_sha,
+            ir_dict=ir_dict,
+            lowered_ir_sha256=sha256_hex(canonical_ir.encode("utf-8")),
+        )
+
+    if doc.header.race == "O02" and doc.header.spec_version == 1:
+        case_id = doc.header.case
+        if case_id not in _O02_V1_CASE_SPECS:
+            raise SBeanError(
+                f"O02 v1 requires #@case in {sorted(_O02_V1_CASE_SPECS)}, got {case_id!r}",
+                line=5,
+                col=1,
+            )
+        exp_w, exp_k, exp_max = _O02_V1_CASE_SPECS[case_id]
+        nets = [d for d in mod.decls if isinstance(d, AlgNetworkDecl)]
+        certs = [d for d in mod.decls if isinstance(d, AlgCertDecl)]
+        others = [d for d in mod.decls if not isinstance(d, (AlgNetworkDecl, AlgCertDecl))]
+        if others:
+            raise SBeanError(
+                f"O02 v1 only permits 'network' and 'cert' declarations (got {type(others[0]).__name__})",
+                line=others[0].line,
+                col=others[0].col,
+            )
+        if len(nets) != 1:
+            raise SBeanError(
+                f"O02 v1 requires exactly 1 'network' declaration (found {len(nets)})",
+                line=mod.line,
+                col=mod.col,
+            )
+        net = nets[0]
+        if net.width != exp_w or net.top_k != exp_k:
+            raise SBeanError(
+                f"O02 v1 case {case_id} requires network(width: {exp_w}, top_k: {exp_k}), "
+                f"got (width: {net.width}, top_k: {net.top_k})",
+                line=net.line,
+                col=net.col,
+                rejection_category="mathematically_incorrect",
+            )
+        if len(net.wires) > exp_max:
+            raise SBeanError(
+                f"O02 v1 case {case_id} comparator count {len(net.wires)} exceeds max {exp_max}",
+                line=net.line,
+                col=net.col,
+                rejection_category="resource_limit_exceeded",
+            )
+        net_sha = _canonical_o02_network_sha256(case_id, net.wires)
+        if len(certs) == 0:
+            # Unrestricted O02-1 (N=16, k=3, 697 Hamming-weight <= 3 vectors) is verified directly
+            # in Lean 4.14.0 via `checkTopKHammingLeK_sound` without requiring a split-merge cert!
+            if case_id in _O02_HAMMING_DIRECT_CASES or not require_cert_for_o02:
+                plan_ham = {
+                    "case_id": case_id,
+                    "wires": [[a, b] for a, b in net.wires],
+                    "cert_nodes": [],
+                }
+                ir_ham = {
+                    "race_id": "o02-topk-v1",
+                    "spec_version": 1,
+                    "parent_id": parent_ir,
+                    "plan": plan_ham,
+                }
+                canon_ham = json.dumps(
+                    {"race_id": "o02-topk-v1", "spec_version": 1, "plan": plan_ham},
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                )
+                return LoweredRaceIR(
+                    race_id="o02-topk-v1",
+                    header_race="O02",
+                    spec_version=1,
+                    case_id=case_id,
+                    parent_id=parent_ir,
+                    canonical_sbean_sha256=canon_sbean_sha,
+                    ir_dict=ir_ham,
+                    lowered_ir_sha256=sha256_hex(canon_ham.encode("utf-8")),
+                    canonical_network_sha256=net_sha,
+                    proof_strategy="hamming_le_k",
+                )
+            cex = _quick_check_o02_network_counterexample(net.width, net.top_k, net.wires)
+            if cex is not None:
+                err_msg, _ = cex
+                raise SBeanError(
+                    f"O02 v1 network rejected: {err_msg}",
+                    line=net.line,
+                    col=net.col,
+                    rejection_category="mathematically_incorrect",
+                )
+            raise SBeanError(
+                f"O02 v1 case {case_id} network {net.name!r} passed syntax and quick sanity checks "
+                "but lacks a supported Lean compositional 'cert' (direct Hamming-weight <= k Lean replay "
+                "is enabled for O02-1; larger cases O02-2/O02-3 currently require a compositional cert or future SAT/BDD verifier).",
+                line=net.line,
+                col=net.col,
+                rejection_category="unsupported_proof_strategy",
+            )
+
+        if len(certs) > 1:
+            raise SBeanError(
+                f"O02 v1 requires at most 1 'cert' declaration (found {len(certs)})",
+                line=certs[1].line,
+                col=certs[1].col,
+            )
+        cert = certs[0]
+        cw, ck, flat_wires, cert_nodes_ir = _flatten_alg_cert(cert)
+        if cw != net.width or ck != min(net.top_k, net.width):
+            raise SBeanError(
+                f"O02 v1 cert {cert.name!r} shape (width={cw}, out_k={ck}) does not match "
+                f"network {net.name!r} (width={net.width}, top_k={net.top_k})",
+                line=cert.line,
+                col=cert.col,
+                rejection_category="certificate_mismatch",
+            )
+        if flat_wires != list(net.wires):
+            raise SBeanError(
+                f"O02 v1 cert {cert.name!r} flattens to a different comparator wire list than "
+                f"submitted network {net.name!r} (certificate mismatch rejected fail-closed)",
+                line=cert.line,
+                col=cert.col,
+                rejection_category="certificate_mismatch",
+            )
+        plan = {
+            "case_id": case_id,
+            "wires": [[a, b] for a, b in net.wires],
+            "cert_nodes": cert_nodes_ir,
+        }
+        ir_dict = {
+            "race_id": "o02-topk-v1",
+            "spec_version": 1,
+            "parent_id": parent_ir,
+            "plan": plan,
+        }
+        canonical_ir = json.dumps(
+            {"race_id": "o02-topk-v1", "spec_version": 1, "plan": plan},
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        )
+        return LoweredRaceIR(
+            race_id="o02-topk-v1",
+            header_race="O02",
+            spec_version=1,
+            case_id=case_id,
+            parent_id=parent_ir,
+            canonical_sbean_sha256=canon_sbean_sha,
+            ir_dict=ir_dict,
+            lowered_ir_sha256=sha256_hex(canonical_ir.encode("utf-8")),
+            canonical_network_sha256=net_sha,
+            proof_strategy="compositional_cert",
+        )
+
+    if doc.header.race in ("M03", "demo-ternary") and doc.header.spec_version == 1:
+        dags = [d for d in mod.decls if isinstance(d, AlgDagDecl)]
+        if len(dags) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                "M03 alg lowering requires exactly 1 'dag' declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        dag = dags[0]
+        if dag.inputs != 32 or dag.outputs != 16:
+            raise SBeanError(
+                f"M03 dag requires (inputs: 32, outputs: 16), got ({dag.inputs}, {dag.outputs})",
+                line=dag.line,
+                col=dag.col,
+            )
+        reg_by_name: dict[str, int] = {}
+        ops_ir: list[list[Any]] = []
+
+        def _ref_reg(ref: AlgDagRef) -> int:
+            if ref.kind == "in":
+                return int(ref.value)
+            return reg_by_name[str(ref.value)]
+
+        for nd in dag.nodes:
+            if nd.op not in ("add", "sub"):
+                raise SBeanError(
+                    f"M03 dag only supports 'add' and 'sub' ops (got {nd.op!r})",
+                    line=nd.line,
+                    col=nd.col,
+                )
+            ops_ir.append([nd.op, _ref_reg(nd.args[0]), _ref_reg(nd.args[1])])
+            reg_by_name[nd.name] = 32 + len(ops_ir) - 1
+        out_ir = [_ref_reg(r) for r in dag.out_refs]
+        plan = {"ops": ops_ir, "out": out_ir}
+        ir_dict = {
+            "race_id": "demo-ternary",
+            "spec_version": 1,
+            "parent_id": parent_ir,
+            "plan": plan,
+        }
+        canonical_ir = json.dumps(
+            {"race_id": "demo-ternary", "spec_version": 1, "plan": plan},
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        )
+        return LoweredRaceIR(
+            race_id="demo-ternary",
+            header_race=doc.header.race,
+            spec_version=1,
+            case_id=doc.header.case,
+            parent_id=parent_ir,
+            canonical_sbean_sha256=canon_sbean_sha,
+            ir_dict=ir_dict,
+            lowered_ir_sha256=sha256_hex(canonical_ir.encode("utf-8")),
+        )
+
+    raise SBeanError(
+        f"No trusted #@kind alg lowerer implemented for race={doc.header.race!r} spec_version={doc.header.spec_version}",
+        line=3,
+        col=1,
+    )
 
 
 def _shape_elements_and_bytes(
@@ -1226,20 +3408,38 @@ def _resolve_loop_bound(
 def analyze_sbean_resources(
     parsed_or_text: SBeanDocument | str | bytes,
     limits: Mapping[str, Any] | None = None,
+    *,
+    contracts_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Compute static worst-case resource bounds for a `.sbean` v1 document.
+    """Compute static worst-case resource bounds for a `.sbean` v1/v2 document.
 
-    Works both with `bean-lang==0.5.3` installed (exact AST walk) and pure-stdlib
-    (regex loop/shape scan). Fails closed on unbounded symbolic loop ranges or
-    any exceeded ceiling.
+    Works for all four kinds (`alg`, `bound`, `bean`, `cbean`) both with
+    `bean-lang==0.5.3` installed (exact AST walk) and pure-stdlib. Fails closed
+    on unbounded symbolic loop ranges, unbounded `while_tile`, or any exceeded ceiling.
     """
     doc = parsed_or_text if isinstance(parsed_or_text, SBeanDocument) else parse_sbean(parsed_or_text)
     eff = _resolve_limits(
         doc.header.race,
         limits,
         include_contract_case_dims=(doc.header.kind == "cbean"),
+        contracts_path=contracts_path,
     )
     dim_bounds: dict[str, int] = dict(eff.get("symbolic_dim_bounds", {}))
+    max_sbean_bytes = _require_strict_int(
+        eff.get("max_sbean_bytes", MAX_SBEAN_V2_BYTES if doc.header.version >= 2 else MAX_SBEAN_BYTES),
+        "limits.max_sbean_bytes",
+        min_val=0,
+    )
+    max_sbean_lines = _require_strict_int(
+        eff.get("max_sbean_lines", MAX_SBEAN_V2_LINES if doc.header.version >= 2 else MAX_SBEAN_LINES),
+        "limits.max_sbean_lines",
+        min_val=0,
+    )
+    max_nesting_depth = _require_strict_int(
+        eff.get("max_nesting_depth", MAX_SBEAN_DEPTH),
+        "limits.max_nesting_depth",
+        min_val=0,
+    )
     max_loop_depth = _require_strict_int(
         eff.get("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH),
         "limits.max_loop_nesting_depth",
@@ -1264,7 +3464,56 @@ def analyze_sbean_resources(
     ast_node_count: int | None = None
     capsule_stage_count: int | None = None
 
-    if doc.header.kind == "bean":
+    if doc.raw_bytes_len > max_sbean_bytes:
+        violations.append(
+            f"Source size {doc.raw_bytes_len} bytes exceeds max_sbean_bytes={max_sbean_bytes}"
+        )
+    if doc.line_count > max_sbean_lines:
+        violations.append(
+            f"Line count {doc.line_count} exceeds max_sbean_lines={max_sbean_lines}"
+        )
+
+    if doc.header.kind == "alg":
+        mod = parse_sbean_alg(doc)
+        ast_node_count = mod.ast_node_count
+        if mod.max_depth > max_nesting_depth:
+            violations.append(
+                f"Nesting depth {mod.max_depth} exceeds max_nesting_depth={max_nesting_depth}"
+            )
+        if ast_node_count > max_ast_nodes:
+            violations.append(
+                f"AST node count {ast_node_count} exceeds max_ast_nodes={max_ast_nodes}"
+            )
+        wire_count = 0
+        perm_elems = 0
+        dag_nodes = 0
+        for d in mod.decls:
+            if isinstance(d, AlgPermDecl):
+                perm_elems += d.length
+            elif isinstance(d, AlgNetworkDecl):
+                wire_count += len(d.wires)
+            elif isinstance(d, AlgDagDecl):
+                dag_nodes += len(d.nodes)
+            elif isinstance(d, AlgCertDecl):
+                for cn in d.nodes:
+                    if isinstance(cn, AlgCertLeaf):
+                        wire_count += len(cn.wires)
+                    elif isinstance(cn, (AlgCertMerge, AlgCertPartitionMerge)):
+                        wire_count += len(cn.merge_wires)
+        declared_tensor_elems = perm_elems
+        estimated_expanded_ops = wire_count + dag_nodes + perm_elems
+        estimated_inter_bytes = (wire_count + dag_nodes + perm_elems) * 8
+        estimated_code_bytes = ast_node_count * 32 + doc.raw_bytes_len
+
+    elif doc.header.kind == "bound":
+        parse_sbean_bound(doc)
+        ast_node_count = 1
+        declared_tensor_elems = 0
+        estimated_expanded_ops = 1
+        estimated_inter_bytes = 0
+        estimated_code_bytes = doc.raw_bytes_len
+
+    elif doc.header.kind == "bean":
         parsed_ast = None
         try:
             import bean_ast  # type: ignore[import-not-found]
@@ -1306,12 +3555,15 @@ def analyze_sbean_resources(
             # Tensor elements across inputs, outputs, and states.
             total_elems = 0
             tensor_ok = True
+            param_max_extent = 1
             for p in (*parsed_ast.inputs, *parsed_ast.outputs, *parsed_ast.states):
                 e, b = _shape_elements_and_bytes(p.shape, p.dtype, dim_bounds, unbounded_symbols)
                 if e is None:
                     tensor_ok = False
                 else:
                     total_elems += e
+                    if e > param_max_extent:
+                        param_max_extent = e
                     if getattr(p, "is_state", False):
                         estimated_inter_bytes += b
             declared_tensor_elems = total_elems if tensor_ok else None
@@ -1344,6 +3596,45 @@ def analyze_sbean_resources(
                         _walk_stmt_or_expr(node.result, new_depth, new_mult)
                     return
 
+                if cls_name == "WhileTileStmt":
+                    new_depth = cur_depth + 1
+                    if new_depth > best_depth:
+                        best_depth = new_depth
+                    mi = getattr(node, "max_iters", None)
+                    if type(mi) is not int or mi < 1:
+                        violations.append(
+                            f"WhileTileStmt requires a strict constant positive int max_iters >= 1 (got {mi!r})"
+                        )
+                        trip_wt: int | None = None
+                    else:
+                        trip_wt = mi
+                    new_mult = None if (trip_wt is None or cur_mult is None) else cur_mult * trip_wt
+                    if new_mult is None:
+                        best_trip = None
+                    elif best_trip is not None and new_mult > best_trip:
+                        best_trip = new_mult
+                    _walk_stmt_or_expr(getattr(node, "cond", None), new_depth, new_mult)
+                    for item in getattr(node, "body", ()):
+                        _walk_stmt_or_expr(item, new_depth, new_mult)
+                    for _, ce in getattr(node, "carry_inits", ()):
+                        _walk_stmt_or_expr(ce, cur_depth, cur_mult)
+                    for _, cu in getattr(node, "carry_updates", ()):
+                        _walk_stmt_or_expr(cu, new_depth, new_mult)
+                    return
+
+                if cls_name == "SortExpr":
+                    sop = getattr(node, "op", None)
+                    if type(sop) is not str or sop not in ALLOWED_SORT_OPS:
+                        violations.append(f"Unsupported SortExpr op {sop!r}")
+                    if cur_mult is None or not tensor_ok:
+                        ops_ok = False
+                    else:
+                        n_sort = max(1, param_max_extent)
+                        sort_cost = n_sort * math.ceil(math.log2(max(2, n_sort)))
+                        total_ops += cur_mult * sort_cost
+                    _walk_stmt_or_expr(getattr(node, "expr", None), cur_depth, cur_mult)
+                    return
+
                 if cls_name in ("BinOp", "UnaryOp", "StoreStmt", "LetStmt", "ContractExpr", "ContractSp24Expr", "OuterExpr", "MaskExpr", "ClampExpr"):
                     if cur_mult is None:
                         ops_ok = False
@@ -1368,6 +3659,7 @@ def analyze_sbean_resources(
             # Pure-stdlib fallback loop & shape scan (runs on CI without bean-lang).
             total_elems = 0
             tensor_ok = True
+            param_max_extent = 1
             for _, dtype, raw_dims in _PARAM_DECL_RE.findall(doc.body):
                 dims = [d.strip() for d in raw_dims.split(",") if d.strip()]
                 e, _ = _shape_elements_and_bytes(dims, dtype, dim_bounds, unbounded_symbols)
@@ -1375,6 +3667,8 @@ def analyze_sbean_resources(
                     tensor_ok = False
                 else:
                     total_elems += e
+                    if e > param_max_extent:
+                        param_max_extent = e
             declared_tensor_elems = total_elems if tensor_ok else None
 
             brace_depth = 0
@@ -1385,6 +3679,7 @@ def analyze_sbean_resources(
             ops_ok = True
             for ln in doc.body.splitlines():
                 lm = _LOOP_HEADER_RE.search(ln)
+                is_wt = bool(re.search(r"\bwhile_tile\b", ln))
                 if lm:
                     trip = _resolve_loop_bound(lm.group(2), dim_bounds, unbounded_symbols)
                     loop_stack.append((brace_depth + 1, trip))
@@ -1397,14 +3692,45 @@ def analyze_sbean_resources(
                         best_trip = None
                     elif best_trip is not None and prod > best_trip:
                         best_trip = prod
-                elif any(tok in ln for tok in ("let ", ":=", "+", "-", "*")):
+                elif is_wt:
+                    m_idx = _WHILE_TILE_INDEXED_RE.search(ln)
+                    m_mi = _WHILE_TILE_MAX_ITERS_RE.search(ln)
+                    raw_bound = m_idx.group(1) if m_idx else (m_mi.group(1) if m_mi else None)
+                    if raw_bound is None or not _INT_LITERAL_RE.match(raw_bound) or int(raw_bound) < 1:
+                        violations.append(
+                            f"while_tile requires a strict constant positive integer max_iters >= 1 (got {raw_bound!r})"
+                        )
+                        trip_w: int | None = None
+                    else:
+                        trip_w = int(raw_bound)
+                    loop_stack.append((brace_depth + 1, trip_w))
+                    if len(loop_stack) > best_depth:
+                        best_depth = len(loop_stack)
                     prod = 1
                     for _, tv in loop_stack:
                         prod = None if (tv is None or prod is None) else prod * tv
                     if prod is None:
-                        ops_ok = False
-                    else:
-                        total_ops += prod
+                        best_trip = None
+                    elif best_trip is not None and prod > best_trip:
+                        best_trip = prod
+                else:
+                    if _SORT_CALL_RE.search(ln):
+                        prod = 1
+                        for _, tv in loop_stack:
+                            prod = None if (tv is None or prod is None) else prod * tv
+                        if prod is None or not tensor_ok:
+                            ops_ok = False
+                        else:
+                            n_sort = max(1, param_max_extent)
+                            total_ops += prod * n_sort * math.ceil(math.log2(max(2, n_sort)))
+                    if any(tok in ln for tok in ("let ", ":=", "+", "-", "*")):
+                        prod = 1
+                        for _, tv in loop_stack:
+                            prod = None if (tv is None or prod is None) else prod * tv
+                        if prod is None:
+                            ops_ok = False
+                        else:
+                            total_ops += prod
                 brace_depth += ln.count("{") - ln.count("}")
                 while loop_stack and brace_depth < loop_stack[-1][0]:
                     loop_stack.pop()
@@ -1558,7 +3884,12 @@ def _validate_bean_kind(
         if getattr(prog, "assumptions", ()):
             raise SBeanError("Bean program declares forbidden assume clause(s)")
         ast_node_count, ast_depth = _walk_bean_ast(
-            prog, max_depth=max_depth, max_ast_nodes=max_ast_nodes
+            prog,
+            max_depth=max_depth,
+            max_ast_nodes=max_ast_nodes,
+            max_loop_trip=_require_strict_int(
+                eff_limits["max_loop_trip_count"], "limits.max_loop_trip_count", min_val=0
+            ),
         )
         observed_depth = max(observed_depth, ast_depth)
         bean_lang_checked = True
@@ -1566,7 +3897,8 @@ def _validate_bean_kind(
     res_report = analyze_sbean_resources(doc, limits=eff_limits)
     if res_report.get("within_limits") is not True:
         raise SBeanError(
-            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ()))
+            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ())),
+            rejection_category="resource_limit_exceeded",
         )
 
     return SBeanValidationResult(
@@ -1584,12 +3916,15 @@ def _validate_bean_kind(
         proof_verified=False,
         compilation_is_proof=False,
         reason=(
-            "Valid .sbean v1 (bean) — static safety, positive AST allowlist, resource bounds, and bean-lang typecheck passed (NOT a proof)"
+            f"Valid .sbean v{doc.header.version} (bean) — static safety, positive AST allowlist, resource bounds, and bean-lang typecheck passed (NOT a proof)"
             if bean_lang_checked
-            else "Valid .sbean v1 (bean) — pure-stdlib static safety and resource bounds passed; bean-lang absent (NOT a proof)"
+            else f"Valid .sbean v{doc.header.version} (bean) — pure-stdlib static safety and resource bounds passed; bean-lang absent (NOT a proof)"
         ),
         header=doc.header.to_dict(),
         resource_analysis=res_report,
+        version=doc.header.version,
+        case=doc.header.case,
+        canonical_sbean_sha256=doc.sha256,
     )
 
 
@@ -1714,39 +4049,134 @@ def _validate_cbean_kind(
     )
 
 
+def _validate_alg_kind(
+    doc: SBeanDocument,
+    eff_limits: Mapping[str, Any],
+    *,
+    contracts_path: Path | None = None,
+) -> SBeanValidationResult:
+    mod = parse_sbean_alg(doc)
+    _, canon_sha = canonicalize_sbean(doc)
+    res_report = analyze_sbean_resources(doc, limits=eff_limits, contracts_path=contracts_path)
+    if res_report.get("within_limits") is not True:
+        raise SBeanError(
+            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ())),
+            rejection_category="resource_limit_exceeded",
+        )
+    return SBeanValidationResult(
+        valid=True,
+        kind=doc.header.kind,
+        race=doc.header.race,
+        spec_version=doc.header.spec_version,
+        parent=doc.header.parent,
+        sha256=canon_sha,
+        bean_lang_checked=False,
+        ast_node_count=mod.ast_node_count,
+        max_depth=mod.max_depth,
+        stage_count=None,
+        has_bwd_dag=None,
+        proof_verified=False,
+        compilation_is_proof=False,
+        reason=(
+            "Valid .sbean v2 (alg) — static syntax, type, bounds, acyclicity, and resource gates passed "
+            "(preliminary check only; NOT a formal Lean 4 proof)"
+        ),
+        header=doc.header.to_dict(),
+        resource_analysis=res_report,
+        version=doc.header.version,
+        case=doc.header.case,
+        canonical_sbean_sha256=canon_sha,
+    )
+
+
+def _validate_bound_kind(
+    doc: SBeanDocument,
+    eff_limits: Mapping[str, Any],
+    *,
+    contracts_path: Path | None = None,
+) -> SBeanValidationResult:
+    parse_sbean_bound(doc)
+    _, canon_sha = canonicalize_sbean(doc)
+    res_report = analyze_sbean_resources(doc, limits=eff_limits, contracts_path=contracts_path)
+    if res_report.get("within_limits") is not True:
+        raise SBeanError(
+            "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ())),
+            rejection_category="resource_limit_exceeded",
+        )
+    return SBeanValidationResult(
+        valid=True,
+        kind=doc.header.kind,
+        race=doc.header.race,
+        spec_version=doc.header.spec_version,
+        parent=doc.header.parent,
+        sha256=canon_sha,
+        bean_lang_checked=False,
+        ast_node_count=1,
+        max_depth=1,
+        stage_count=None,
+        has_bwd_dag=None,
+        proof_verified=False,
+        compilation_is_proof=False,
+        reason=(
+            "Valid .sbean v2 (bound) syntax — lower-bound verifier remains disabled_pending_reviewed_verifier (NOT a proof)"
+        ),
+        header=doc.header.to_dict(),
+        resource_analysis=res_report,
+        version=doc.header.version,
+        case=doc.header.case,
+        canonical_sbean_sha256=canon_sha,
+    )
+
+
 def validate_sbean(
     raw: str | bytes,
     *,
     limits: Mapping[str, Any] | None = None,
+    contracts_path: Path | None = None,
 ) -> SBeanValidationResult:
     """Parse and run static safety, authoritative contract, positive allowlist, and resource gates."""
     doc = parse_sbean(raw)
-    contract = _get_contract_for_race(doc.header.race)
+    contract = _get_contract_for_race(doc.header.race, contracts_path=contracts_path)
     accepted_raw = contract.get("accepted_kinds")
     if not isinstance(accepted_raw, (list, tuple)) or not all(isinstance(k, str) for k in accepted_raw):
         raise SBeanError(
             f"Contract for {doc.header.race!r} has invalid accepted_kinds={accepted_raw!r}; failing closed"
         )
     accepted_kinds = list(accepted_raw)
+    if doc.header.kind == "bound" and "bound" not in accepted_kinds:
+        raise SBeanError(
+            f"Race {doc.header.race!r} lower-bound verifier is disabled_pending_reviewed_verifier "
+            f"(accepted_kinds={accepted_kinds})",
+            line=2,
+            col=1,
+            rejection_category="lower_bound_verifier_disabled",
+        )
     if doc.header.kind not in accepted_kinds:
         raise SBeanError(
             f"Race {doc.header.race!r} does not accept #@kind {doc.header.kind!r}; "
-            f"accepted_kinds={accepted_kinds}"
+            f"accepted_kinds={accepted_kinds}",
+            line=2,
+            col=1,
         )
     eff_limits = _resolve_limits(
         doc.header.race,
         limits,
         include_contract_case_dims=(doc.header.kind == "cbean"),
+        contracts_path=contracts_path,
     )
+    if doc.header.kind == "alg":
+        return _validate_alg_kind(doc, eff_limits, contracts_path=contracts_path)
+    if doc.header.kind == "bound":
+        return _validate_bound_kind(doc, eff_limits, contracts_path=contracts_path)
     if doc.header.kind == "bean":
         return _validate_bean_kind(doc, eff_limits)
     return _validate_cbean_kind(doc, contract, eff_limits)
 
 
 def canonical_sbean_sha256(raw_or_doc: str | bytes | SBeanDocument) -> str:
-    """Return canonical SHA-256 digest of a parsed or raw `.sbean` v1 document."""
-    doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
-    return doc.sha256
+    """Return canonical SHA-256 digest of a parsed or raw `.sbean` v1/v2 document."""
+    _, digest = canonicalize_sbean(raw_or_doc)
+    return digest
 
 
 def _check_elan_toolchain_installed(toolchain: str) -> bool:
@@ -2261,11 +4691,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         if args.target == "-":
-            raw = sys.stdin.buffer.read(MAX_SBEAN_BYTES + 1)
+            raw = sys.stdin.buffer.read(MAX_SBEAN_V2_BYTES + 1)
         else:
             target_path = Path(args.target)
             with target_path.open("rb") as fh:
-                raw = fh.read(MAX_SBEAN_BYTES + 1)
+                raw = fh.read(MAX_SBEAN_V2_BYTES + 1)
         result = validate_sbean(raw)
         sys.stdout.write(json.dumps(result.to_dict(), indent=2, sort_keys=True) + "\n")
         return 0
@@ -2274,6 +4704,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "valid": False,
             "proof_verified": False,
             "compilation_is_proof": False,
+            "rejection_category": getattr(exc, "rejection_category", "invalid_syntax"),
             "reason": str(exc),
         }
         sys.stdout.write(json.dumps(err, indent=2, sort_keys=True) + "\n")

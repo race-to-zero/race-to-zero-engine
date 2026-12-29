@@ -112,7 +112,7 @@ def _resolve_onboarding_files() -> dict[str, Any]:
             "agent_txt_sha256": _sha256_bytes(agent_path.read_bytes()) if agent_path is not None else None,
         }
 
-    # Standalone open-algorithm-agents checkout (e.g. CI lean-verification job):
+    # Standalone race-to-zero-engine checkout (e.g. CI lean-verification job):
     # derive canonical N03 onboarding text deterministically from repo data.
     source_path = SNAPSHOT_PUBLIC if SNAPSHOT_PUBLIC.is_file() else PROBLEMS_REGISTRY
     raw_obj = json.loads(source_path.read_text(encoding="utf-8"))

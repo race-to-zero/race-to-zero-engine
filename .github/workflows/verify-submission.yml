@@ -1,12 +1,12 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Gated PR submission verification workflow for open-algorithm-agents.
+# Gated PR submission verification workflow for race-to-zero-engine.
 # Security model:
 #   - Triggered ONLY via manual `workflow_dispatch` (never on issues/PRs/comments).
 #   - Default `GITHUB_TOKEN` permissions are strictly `contents: read`.
 #   - Gated behind explicit repository variable `RTZ_STAGE_1_2_ENABLED == 'true'`.
-#   - NEVER checks out untrusted PR code from `race-to-zero/submissions`!
+#   - NEVER checks out untrusted PR code from `race-to-zero/open-algorithm-agents`!
 #   - All GitHub Actions are pinned to immutable 40-char commit SHAs.
 
 name: Verify Submission (Gated)
@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       submissions_repo:
-        description: "Submissions repository slug (default: race-to-zero/submissions)."
+        description: "Flagship submissions repository slug (default: race-to-zero/open-algorithm-agents)."
         required: true
-        default: "race-to-zero/submissions"
+        default: "race-to-zero/open-algorithm-agents"
         type: string
       pr_number:
         description: "Positive numeric Pull Request number in the submissions repository."
@@ -44,26 +44,37 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Validate dispatch inputs (fail-closed)
+      - name: Validate dispatch inputs and immutable repo IDs (fail-closed)
         env:
+          ENGINE_REPO_ID: ${{ github.repository_id }}
           SUBMISSIONS_REPO: ${{ inputs.submissions_repo }}
           PR_NUMBER: ${{ inputs.pr_number }}
           EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
         run: |
           python3 - <<'PY'
-          import os, re
+          import json, os, re, urllib.request
+          if os.environ.get("ENGINE_REPO_ID", "") != "1515109377":
+              raise SystemExit(f"ERROR: unexpected engine repository_id {os.environ.get('ENGINE_REPO_ID')!r}")
           repo = os.environ.get("SUBMISSIONS_REPO", "").strip()
           pr = os.environ.get("PR_NUMBER", "").strip()
           head = os.environ.get("EXPECTED_HEAD_SHA", "").strip()
-          if repo != "race-to-zero/submissions":
+          if repo != "race-to-zero/open-algorithm-agents":
               raise SystemExit(f"ERROR: unexpected submissions_repo {repo!r}")
           if not re.fullmatch(r"[1-9][0-9]*", pr):
               raise SystemExit(f"ERROR: invalid pr_number {pr!r}")
           if not re.fullmatch(r"[0-9a-f]{40}", head):
               raise SystemExit(f"ERROR: invalid expected_head_sha {head!r}")
+          req = urllib.request.Request(
+              "https://api.github.com/repos/race-to-zero/open-algorithm-agents",
+              headers={"Accept": "application/vnd.github+json", "User-Agent": "rtz-engine-verify/1.0"},
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              meta = json.loads(resp.read().decode("utf-8"))
+          if meta.get("id") != 1515721584 or meta.get("full_name") != "race-to-zero/open-algorithm-agents":
+              raise SystemExit(f"ERROR: submissions repo identity mismatch: {meta.get('id')!r} {meta.get('full_name')!r}")
           PY
 
-      - name: Checkout trusted open-algorithm-agents default branch only
+      - name: Checkout trusted race-to-zero-engine default branch only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false

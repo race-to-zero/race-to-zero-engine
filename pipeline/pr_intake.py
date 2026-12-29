@@ -56,7 +56,7 @@ CANDIDATE_FILENAMES: frozenset[str] = frozenset({
 })
 FILE_BYTE_LIMITS: dict[str, int] = {
     "plan.json": 16 * 1024,
-    "candidate.sbean": 32 * 1024,
+    "candidate.sbean": 64 * 1024,
     "candidate.obean": 64 * 1024,
     "metadata.json": 8 * 1024,
     "notes.md": 16 * 1024,
@@ -71,7 +71,7 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 
 ALLOWED_METADATA_KEYS: frozenset[str] = frozenset({
-    "schema_version", "race_id", "spec_version", "submission_id", "track",
+    "schema_version", "race_id", "spec_version", "case_id", "submission_id", "track",
     "candidate_file", "candidate_sha256", "parent_id", "contract_sha256",
     "authorship_mode", "search_batch_id", "requested_slot", "request_new_slot",
     "claimed_cost", "notes_summary", "client_info", "unpaid_ack",

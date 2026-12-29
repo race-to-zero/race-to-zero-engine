@@ -221,7 +221,7 @@
         "repo": {
           "type": "string",
           "enum": [
-            "open-algorithm-agents",
+            "race-to-zero-engine",
             "race-to-zero.github.io"
           ]
         },

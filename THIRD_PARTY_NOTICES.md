@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This repository (`race-to-zero/open-algorithm-agents`) contains original Race to Zero code, specifications, proof checkers, documentation, and tooling alongside pinned references to upstream open-source projects.
+This repository (`race-to-zero/race-to-zero-engine`, `repo_id: 1515109377`) contains original Race to Zero code, specifications, proof checkers, documentation, and tooling alongside pinned references to upstream open-source projects.
 
 ## Original Race to Zero work
 

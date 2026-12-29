@@ -36,6 +36,7 @@ from tools.identity import IdentityError, normalize_owner_id
 from tools.scoring import (
     ALLOWED_REVALIDATION_AXIOMS,
     EVENT_SCHEMA_VERSION,
+    assert_replay_invariants,
     load_events_jsonl,
     replay_events,
     write_events_jsonl,
@@ -54,12 +55,15 @@ DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
 
 _PR_RE = re.compile(r"^[1-9][0-9]{0,8}$")
 _SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
+_SHA64_RE = re.compile(r"^[0-9a-f]{64}$")
+_EXPECTED_VERIFIER_REPO_ID = "1515109377"
 _SUB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
 _RACE_ID_RE = re.compile(r"^[A-Z][0-9]{2}$")
 _VER_RE = re.compile(r"^[1-9][0-9]{0,2}$")
 _HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 _MAX_B64_BYTES = 65_536
 _MAX_RECEIPT_BYTES = 32_768
+_VALID_AUTHORSHIP_MODES: frozenset[str] = frozenset({"human", "ai_assisted", "agent"})
 
 
 class PublishReceiptError(ValueError):
@@ -189,6 +193,11 @@ def verify_and_append_receipt(
         raise PublishReceiptError(f"Hybrid PQ receipt verification failed: {sig_err}")
 
     # 4. Validate top-level receipt fields (NO receipt["payload"] indirection!).
+    if receipt.get("source_kind") != "sbean":
+        raise PublishReceiptError(
+            f"Only source_kind='sbean' receipts are accepted for competitive publication "
+            f"(got {receipt.get('source_kind')!r})."
+        )
     if receipt.get("race_id") != rid or receipt.get("spec_version") != spec_ver:
         raise PublishReceiptError(
             f"Receipt race/version ({receipt.get('race_id')}, v{receipt.get('spec_version')}) "
@@ -227,6 +236,84 @@ def verify_and_append_receipt(
         )
     if assumptions.get("strict_improvement") != "True":
         raise PublishReceiptError("Receipt assumption strict_improvement must be 'True'.")
+    if assumptions.get("verifier_repo_id") != _EXPECTED_VERIFIER_REPO_ID:
+        raise PublishReceiptError(
+            f"Receipt assumption verifier_repo_id={assumptions.get('verifier_repo_id')!r} "
+            f"!= expected {_EXPECTED_VERIFIER_REPO_ID!r}."
+        )
+    verifier_commit_sha = assumptions.get("verifier_commit_sha", "").lower()
+    if not _SHA40_RE.match(verifier_commit_sha):
+        raise PublishReceiptError(
+            f"Receipt assumption verifier_commit_sha must be 40-char hex, got {verifier_commit_sha!r}."
+        )
+    canonical_sbean_sha256 = assumptions.get("canonical_sbean_sha256", "").lower()
+    if not _SHA64_RE.match(canonical_sbean_sha256):
+        raise PublishReceiptError(
+            f"Receipt assumption canonical_sbean_sha256 must be 64-char hex, got {canonical_sbean_sha256!r}."
+        )
+    lowered_ir_sha256 = assumptions.get("lowered_ir_sha256", "").lower()
+    if not _SHA64_RE.match(lowered_ir_sha256):
+        raise PublishReceiptError(
+            f"Receipt assumption lowered_ir_sha256 must be 64-char hex, got {lowered_ir_sha256!r}."
+        )
+    if "incumbent_cost" not in assumptions or not re.fullmatch(r"[0-9]+", assumptions["incumbent_cost"]):
+        raise PublishReceiptError(
+            f"Receipt assumption incumbent_cost must be a non-negative integer, got {assumptions.get('incumbent_cost')!r}."
+        )
+    if "submission_id" in assumptions and assumptions["submission_id"] != sub_id:
+        raise PublishReceiptError(
+            f"Receipt assumption submission_id={assumptions['submission_id']!r} != {sub_id!r}."
+        )
+    authorship_mode = assumptions.get("authorship_mode", "")
+    if authorship_mode not in _VALID_AUTHORSHIP_MODES:
+        raise PublishReceiptError(
+            f"Receipt assumption authorship_mode={authorship_mode!r} must be one of "
+            f"{sorted(_VALID_AUTHORSHIP_MODES)}."
+        )
+
+    raw_case_id = assumptions.get("case_id", "").strip()
+    case_id: str | None = raw_case_id or None
+    race_cases = open_race.get("cases") or []
+    valid_case_ids = {
+        str(c["case_id"]) for c in race_cases if isinstance(c, Mapping) and c.get("case_id")
+    }
+    raw_case_baselines = open_race.get("case_baselines") or {}
+    case_baselines: dict[str, int] = {
+        str(k): int(v)
+        for k, v in raw_case_baselines.items()
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0
+    }
+    raw_case_refs = open_race.get("case_reference_incumbents") or {}
+    case_reference_costs: dict[str, int] = {
+        str(k): int(v)
+        for k, v in raw_case_refs.items()
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0
+    }
+    is_multi_case = len(race_cases) > 1
+    if is_multi_case:
+        if case_id is None:
+            raise PublishReceiptError(
+                f"Multi-case race ({rid}, v{spec_ver}) requires receipt assumption case_id."
+            )
+        if case_id not in case_baselines or (valid_case_ids and case_id not in valid_case_ids):
+            raise PublishReceiptError(
+                f"Unknown case_id {case_id!r} for race ({rid}, v{spec_ver})."
+            )
+        all_cases_present = False
+        case_costs: dict[str, int] | None = {case_id: cost}
+        case_baseline_cost: int | None = case_baselines[case_id]
+    elif case_id is not None:
+        if case_baselines and case_id not in case_baselines:
+            raise PublishReceiptError(
+                f"Unknown case_id {case_id!r} for race ({rid}, v{spec_ver})."
+            )
+        all_cases_present = False
+        case_costs = {case_id: cost}
+        case_baseline_cost = case_baselines.get(case_id)
+    else:
+        all_cases_present = True
+        case_costs = None
+        case_baseline_cost = None
 
     # 5. Authenticated numeric GitHub owner ID (from explicit arg or receipt assumptions; never fabricated!).
     eff_owner_raw = owner_id if owner_id is not None else assumptions.get("author_id")
@@ -263,12 +350,33 @@ def verify_and_append_receipt(
     prior_replay = replay_events(existing, mode="production") if existing else None
     parent_id: str | None = None
     baseline_cost = int(open_race["baseline_cost"])
-    incumbent_cost = baseline_cost
-    if prior_replay is not None:
-        inc = prior_replay.incumbents.get((rid, spec_ver))
-        if inc is not None:
-            incumbent_cost = int(inc["work_cost"])
-            parent_id = str(inc["entry_id"])
+    if case_id is not None and "case_baseline_cost" in assumptions:
+        if assumptions["case_baseline_cost"] != str(case_baseline_cost):
+            raise PublishReceiptError(
+                f"Receipt assumption case_baseline_cost={assumptions['case_baseline_cost']!r} "
+                f"!= expected {case_baseline_cost!r}."
+            )
+    if case_id is not None:
+        if case_baseline_cost is None:
+            raise PublishReceiptError(
+                f"Missing case_baseline_cost for case_id {case_id!r} on ({rid}, v{spec_ver})."
+            )
+        incumbent_cost = case_baseline_cost
+        ref_cost = case_reference_costs.get(case_id)
+        if ref_cost is not None and ref_cost < incumbent_cost:
+            incumbent_cost = ref_cost
+        if prior_replay is not None:
+            cinc = prior_replay.case_incumbents.get((rid, spec_ver, case_id))
+            if cinc is not None and int(cinc["work_cost"]) < incumbent_cost:
+                incumbent_cost = int(cinc["work_cost"])
+                parent_id = str(cinc["entry_id"])
+    else:
+        incumbent_cost = baseline_cost
+        if prior_replay is not None:
+            inc = prior_replay.incumbents.get((rid, spec_ver))
+            if inc is not None:
+                incumbent_cost = int(inc["work_cost"])
+                parent_id = str(inc["entry_id"])
     if cost >= incumbent_cost:
         raise PublishReceiptError(
             f"No strict improvement: receipt cost {cost} is not < incumbent {incumbent_cost}."
@@ -284,65 +392,77 @@ def verify_and_append_receipt(
         for ev in existing
     )
     if not has_race_reg:
-        new_events.append(
-            {
-                "schema_version": EVENT_SCHEMA_VERSION,
-                "event_id": f"evt-race-{rid}-v{spec_ver}",
-                "type": "race_registered",
-                "race_id": rid,
-                "spec_version": spec_ver,
-                "work_unit": str(open_race["work_unit"]),
-                "baseline_cost": baseline_cost,
-                "baseline_plan_digest": "0" * 64,
-                "require_backward": False,
-                "recorded_at": str(open_race.get("approved_at") or ts),
-                "metadata": {
-                    "licence_hold_gm": False,
-                    "source": "clean_room_apache2",
-                },
-            }
-        )
-
-    plan_digest = str(receipt.get("canonical_plan_sha256") or receipt["source_sha256"])
-    new_events.append(
-        {
+        race_ev: dict[str, Any] = {
             "schema_version": EVENT_SCHEMA_VERSION,
-            "event_id": event_id,
-            "type": "plan_evaluated",
-            "entry_id": entry_id,
+            "event_id": f"evt-race-{rid}-v{spec_ver}",
+            "type": "race_registered",
             "race_id": rid,
             "spec_version": spec_ver,
-            "parent_id": parent_id,
-            "owner_id": eff_owner_id,
-            "owner_handle": eff_handle,
-            "agent_id": "",
-            "agent_name": "",
-            "slot": 1,
-            "authorship_mode": "human",
-            "work_cost": cost,
-            "metric_unit": str(open_race["work_unit"]),
-            "plan_digest": plan_digest,
-            "source_sha256": str(receipt["source_sha256"]),
-            "submission_id": sub_id,
-            "pr_number": pr_num,
-            "pr_head_sha": head_sha,
-            "discovery_id": expected_discovery_id,
-            "theorem": theorem,
-            "lean_version": str(receipt.get("lean_version") or "unknown"),
-            "axioms": sorted(set(axioms)),
-            "proof_verified": True,
-            "backward_verified": False,
-            "precision_matched": True,
-            "all_cases_present": True,
-            "zero_threshold_valid": True,
-            "receipt_signature_algorithm": ALG_HYBRID,
-            "is_fixture": False,
-            "recorded_at": ts,
+            "work_unit": str(open_race["work_unit"]),
+            "baseline_cost": baseline_cost,
+            "baseline_plan_digest": "0" * 64,
+            "require_backward": False,
+            "recorded_at": str(open_race.get("approved_at") or ts),
+            "metadata": {
+                "licence_hold_gm": False,
+                "source": "clean_room_apache2",
+            },
         }
-    )
+        if case_baselines:
+            race_ev["case_baselines"] = dict(sorted(case_baselines.items()))
+        if case_reference_costs:
+            race_ev["case_reference_costs"] = dict(sorted(case_reference_costs.items()))
+        new_events.append(race_ev)
 
-    # Verify full replay before persisting!
-    replay_events(new_events, mode="production")
+    plan_digest = str(receipt.get("canonical_plan_sha256") or receipt["source_sha256"])
+    plan_ev: dict[str, Any] = {
+        "schema_version": EVENT_SCHEMA_VERSION,
+        "event_id": event_id,
+        "type": "plan_evaluated",
+        "entry_id": entry_id,
+        "race_id": rid,
+        "spec_version": spec_ver,
+        "parent_id": parent_id,
+        "owner_id": eff_owner_id,
+        "owner_handle": eff_handle,
+        "agent_id": "",
+        "agent_name": "",
+        "slot": 1,
+        "authorship_mode": authorship_mode,
+        "work_cost": cost,
+        "metric_unit": str(open_race["work_unit"]),
+        "plan_digest": plan_digest,
+        "source_kind": "sbean",
+        "source_sha256": str(receipt["source_sha256"]),
+        "canonical_sbean_sha256": canonical_sbean_sha256,
+        "lowered_ir_sha256": lowered_ir_sha256,
+        "verifier_repo_id": int(_EXPECTED_VERIFIER_REPO_ID),
+        "verifier_commit_sha": verifier_commit_sha,
+        "submission_id": sub_id,
+        "pr_number": pr_num,
+        "pr_head_sha": head_sha,
+        "discovery_id": expected_discovery_id,
+        "theorem": theorem,
+        "lean_version": str(receipt.get("lean_version") or "unknown"),
+        "axioms": sorted(set(axioms)),
+        "proof_verified": True,
+        "backward_verified": False,
+        "precision_matched": True,
+        "all_cases_present": all_cases_present,
+        "zero_threshold_valid": True,
+        "receipt_signature_algorithm": ALG_HYBRID,
+        "is_fixture": False,
+        "recorded_at": ts,
+    }
+    if case_id is not None:
+        plan_ev["case_id"] = case_id
+        plan_ev["case_baseline_cost"] = case_baseline_cost
+        plan_ev["case_costs"] = case_costs
+    new_events.append(plan_ev)
+
+    # Verify full replay and scoring invariants before persisting!
+    new_replay = replay_events(new_events, mode="production")
+    assert_replay_invariants(new_replay)
     write_events_jsonl(ledger_path, new_events)
 
     return {
@@ -354,8 +474,12 @@ def verify_and_append_receipt(
         "discovery_id": expected_discovery_id,
         "race_id": rid,
         "spec_version": spec_ver,
+        "case_id": case_id,
         "cost": cost,
+        "case_baseline_cost": case_baseline_cost,
         "incumbent_before": incumbent_cost,
+        "all_cases_present": all_cases_present,
+        "authorship_mode": authorship_mode,
         "parent_id": parent_id,
         "owner_id": eff_owner_id,
         "owner_handle": eff_handle,

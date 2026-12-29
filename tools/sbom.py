@@ -182,7 +182,7 @@ def build_inventory(
 
     eng_wf = scan_workflow_action_pins(
         repo_root / ".github" / "workflows",
-        repo_label="open-algorithm-agents",
+        repo_label="race-to-zero-engine",
     )
     resolved_site = DEFAULT_SITE_ROOT if site_root is None else Path(site_root)
     if include_site and resolved_site.is_dir():
@@ -195,7 +195,9 @@ def build_inventory(
         site_wf = {"repo": "race-to-zero.github.io", "present": False, "pins": [], "violations": []}
         node_inv = {"present": False, "status": "skipped_or_not_present"}
 
-    submissions_root = repo_root.parent / "submissions"
+    submissions_root = repo_root.parent / "open-algorithm-agents"
+    if not submissions_root.is_dir():
+        submissions_root = repo_root.parent / "submissions"
     if submissions_root.is_dir():
         sub_wf = scan_workflow_action_pins(
             submissions_root / ".github" / "workflows",

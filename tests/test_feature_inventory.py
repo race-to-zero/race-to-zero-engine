@@ -17,7 +17,7 @@ ALLOWED_STATUSES = frozenset(
     {"implemented", "independently_tested", "simulated", "blocked", "unimplemented"}
 )
 ALLOWED_REVIEW_TYPES = frozenset({"ai_only", "human_verified", "none"})
-ALLOWED_REPOS = frozenset({"open-algorithm-agents", "race-to-zero.github.io", "both"})
+ALLOWED_REPOS = frozenset({"race-to-zero-engine", "race-to-zero.github.io", "both"})
 ALLOWED_NOVELTY = frozenset(
     {"supplied_example", "novel_discovery_capable", "infrastructure", "n/a"}
 )
@@ -104,7 +104,7 @@ class TestFeatureInventory(unittest.TestCase):
     def test_all_referenced_files_exist_on_disk(self) -> None:
         for item in self.doc["features"]:
             repo = item["repo"]
-            if repo == "open-algorithm-agents":
+            if repo == "race-to-zero-engine":
                 for rel in item["files"]:
                     target = REPO_ROOT / rel
                     self.assertTrue(target.exists(), f"{item['id']}: missing {target}")
@@ -119,7 +119,7 @@ class TestFeatureInventory(unittest.TestCase):
                         in_site = (SITE_ROOT / rel).exists()
                         self.assertTrue(in_eng or in_site, f"{item['id']}: missing {rel} in both repos")
                 else:
-                    # Standalone CI checks out only open-algorithm-agents; site-only paths cannot exist here.
+                    # Standalone CI checks out only race-to-zero-engine; site-only paths cannot exist here.
                     self.assertTrue(
                         any((REPO_ROOT / rel).exists() for rel in item["files"]),
                         f"{item['id']}: no referenced file exists in {REPO_ROOT}",

@@ -1,4 +1,4 @@
-# Contributing to Race to Zero (`open-algorithm-agents`)
+# Contributing to Race to Zero (`race-to-zero-engine`)
 
 > **Speed up every computer on the planet.**
 
@@ -19,7 +19,7 @@ Local validation never leaves your device and earns no public points. When a rev
 
 ## 2. Contribute as an engineer
 
-This repository (`race-to-zero/open-algorithm-agents`) owns the authoritative engineering stack:
+This repository (`race-to-zero/race-to-zero-engine`, `repo_id: 1515109377`) owns the authoritative engineering stack:
 
 - `challenges/` — Registry (`problems.json`), JSON schemas, versioned specifications, baselines, and negative tests.
 - `checkers/` — Pure core Lean `4.14.0` local checkers, axiom audits, and pinned upstream Bean/CuBeans adapter boundaries.
@@ -76,7 +76,7 @@ Original contributions to Race to Zero are licensed under the **Apache License, 
 ## 7. Code of conduct and security
 
 - Read and follow [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Finding bugs, flawed assumptions, or failing checks earns respect and credit even when a previous result falls.
-- Report security vulnerabilities, prompt-injection bypasses, or proof/isolation defects **privately** via [GitHub private vulnerability reporting](https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new). Never post exploit details in a public issue.
+- Report security vulnerabilities, prompt-injection bypasses, or proof/isolation defects **privately** via [GitHub private vulnerability reporting](https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new). Never post exploit details in a public issue.
 
 ## 8. Unpaid participation notice
 

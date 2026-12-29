@@ -32,7 +32,11 @@
     },
     "governance_source_repo": {
       "type": "string",
-      "const": "race-to-zero/open-algorithm-agents"
+      "const": "race-to-zero/race-to-zero-engine"
+    },
+    "governance_source_repo_id": {
+      "type": "integer",
+      "const": 1515109377
     },
     "governance_commit_sha": {
       "$ref": "#/$defs/sha40_hex"

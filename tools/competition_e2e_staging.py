@@ -759,7 +759,7 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
             "parent_id": None,
             "plan": {"case_id": "N03-1", "order": c1_order},
         }
-        sem_c1 = sem_checker.verify_n03_competitive_semantics(c1_envelope)
+        sem_c1 = sem_checker.verify_n03_competitive_semantics(c1_envelope, allow_legacy_json=True)
         assert sem_c1.math_ok is True and sem_c1.derived_cost == c1_cost, sem_c1
         replay_c1 = lean_replay.verify_payload_bytes(json.dumps(c1_envelope, sort_keys=True).encode("utf-8"))
         assert replay_c1["accepted"] is True and replay_c1["cost"] == c1_cost, replay_c1
@@ -776,7 +776,7 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
                 "cert_nodes": o02_c1["cert_nodes"],
             },
         }
-        sem_o02 = sem_checker.verify_o02_topk_semantics(o02_envelope)
+        sem_o02 = sem_checker.verify_o02_topk_semantics(o02_envelope, allow_legacy_json=True)
         assert sem_o02.math_ok is True and sem_o02.derived_cost == 35, sem_o02
         replay_o02 = lean_replay.verify_payload_bytes(json.dumps(o02_envelope, sort_keys=True).encode("utf-8"))
         assert replay_o02["accepted"] is True and replay_o02["cost"] == 35, replay_o02
@@ -790,9 +790,25 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
             "o02_v1_lean_accepted": replay_o02["accepted"],
         }
 
-        # ---- Step 10: Build declarative submission package via tools/submit_pr.py ----
-        cand_path = staging_root / "plan_c1.json"
-        cand_path.write_text(json.dumps(c1_envelope, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        # ---- Step 10: Build Safe Bean (.sbean v2) submission package via tools/submit_pr.py ----
+        order_csv = ", ".join(str(x) for x in c1_order)
+        c1_sbean_text = (
+            "#@sbean version=2\n"
+            "#@kind alg\n"
+            "#@race N03\n"
+            "#@spec_version 2\n"
+            "#@case N03-1\n"
+            "#@parent baseline\n"
+            "alg stg_n03_c1_001 {\n"
+            f"  perm row_order[{len(c1_order)}] = [{order_csv}];\n"
+            f"  schedule spmv_sched(rows: {len(c1_order)}) {{\n"
+            "    visit row_order;\n"
+            "    restore identity;\n"
+            "  }\n"
+            "}\n"
+        )
+        cand_path = staging_root / "candidate.sbean"
+        cand_path.write_text(c1_sbean_text, encoding="utf-8")
         notes_path = staging_root / "notes_c1.md"
         notes_path.write_text(
             "Discovered N03-1 row order via bounded local search. Reordering cost included.\n",
@@ -906,7 +922,7 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
 
         def _real_n03_verifier(sc: Any, _inc_cost: int | None) -> dict[str, Any]:
             assert sc.candidate_bytes is not None
-            rec = lean_replay.verify_payload_bytes(sc.candidate_bytes)
+            rec = lean_replay.verify_sbean_bytes(sc.candidate_bytes)
             assert set(rec["axioms"]).issubset(ALLOWED_AXIOMS)
             return {
                 "proof_verified": bool(rec["accepted"]),
@@ -1406,7 +1422,7 @@ def run_13_rejection_and_recovery_tests() -> dict[str, Any]:
             "parent_id": None,
             "plan": {"case_id": "N03-1", "order": [0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]},
         }
-        sem_bad = sem_checker.verify_n03_competitive_semantics(bad_math_env)
+        sem_bad = sem_checker.verify_n03_competitive_semantics(bad_math_env, allow_legacy_json=True)
         rep_bad = lean_replay.verify_payload_bytes(json.dumps(bad_math_env).encode("utf-8"))
         assert sem_bad.math_ok is False and rep_bad["accepted"] is False
         cases["01_invalid_mathematics"] = {

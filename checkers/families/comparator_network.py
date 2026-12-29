@@ -122,7 +122,65 @@ def check_median_01_exhaustive(width: int, net: Sequence[tuple[int, int]]) -> bo
     return True
 
 
-def verify_and_flatten_topk_cert(cert: Any, max_leaf_width: int = 6) -> tuple[int, int, list[tuple[int, int]]]:
+def _merge_sorted(a: Sequence[int], b: Sequence[int]) -> list[int]:
+    out: list[int] = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] < b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+
+
+def build_partition_input(
+    lw_surv: Sequence[int], rw_surv: Sequence[int], c1: int, c2: int
+) -> list[int]:
+    out: list[int] = []
+    i = j = 0
+    r1, r2 = c1, c2
+    while i < len(lw_surv) and j < len(rw_surv):
+        if lw_surv[i] < rw_surv[j]:
+            out.append(1 if r1 > 0 else 0)
+            r1 = max(0, r1 - 1)
+            i += 1
+        else:
+            out.append(1 if r2 > 0 else 0)
+            r2 = max(0, r2 - 1)
+            j += 1
+    while i < len(lw_surv):
+        out.append(1 if r1 > 0 else 0)
+        r1 = max(0, r1 - 1)
+        i += 1
+    while j < len(rw_surv):
+        out.append(1 if r2 > 0 else 0)
+        r2 = max(0, r2 - 1)
+        j += 1
+    return out
+
+
+def check_partition_merge_topk_01(
+    lw_surv: Sequence[int],
+    rw_surv: Sequence[int],
+    k: int,
+    net: Sequence[tuple[int, int]],
+) -> bool:
+    k1, k2 = len(lw_surv), len(rw_surv)
+    for c1 in range(k1 + 1):
+        for c2 in range(k2 + 1):
+            inp = build_partition_input(lw_surv, rw_surv, c1, c2)
+            out = apply_network_bool(net, inp)
+            ones = min(c1 + c2, k)
+            if out[:k] != [1] * ones + [0] * (k - ones):
+                return False
+    return True
+
+
+def verify_and_flatten_topk_cert(cert: Any, max_leaf_width: int = 8) -> tuple[int, int, list[tuple[int, int]]]:
     """Verify a compositional `TopKCert` dict and return `(width, out_k, flattened_wires)`."""
     if not isinstance(cert, dict) or "kind" not in cert:
         raise CheckerValidationError("Certificate must be a JSON object with a 'kind' field.")
@@ -161,6 +219,46 @@ def verify_and_flatten_topk_cert(cert: Any, max_leaf_width: int = 6) -> tuple[in
             + _remap_net(surv_map, merge_wires)
         )
         return n1 + n2, out_k, flat
+    if kind == "partition_merge":
+        n1, k1, left_net = verify_and_flatten_topk_cert(cert.get("left"), max_leaf_width=max_leaf_width)
+        n2, k2, right_net = verify_and_flatten_topk_cert(cert.get("right"), max_leaf_width=max_leaf_width)
+        n = n1 + n2
+        k = require_strict_int(cert.get("k"), "cert.k", min_value=1, max_value=n)
+        if k1 != min(k, n1) or k2 != min(k, n2):
+            raise CheckerValidationError(
+                f"partition_merge child out_k mismatch: got ({k1}, {k2}), expected ({min(k, n1)}, {min(k, n2)})."
+            )
+        raw_lw = cert.get("left_wires")
+        raw_rw = cert.get("right_wires")
+        if not isinstance(raw_lw, list) or not isinstance(raw_rw, list):
+            raise CheckerValidationError("partition_merge requires integer lists left_wires and right_wires.")
+        lw = [require_strict_int(x, f"left_wires[{i}]", min_value=0, max_value=n - 1) for i, x in enumerate(raw_lw)]
+        rw = [require_strict_int(x, f"right_wires[{i}]", min_value=0, max_value=n - 1) for i, x in enumerate(raw_rw)]
+        if len(lw) != n1 or len(rw) != n2:
+            raise CheckerValidationError(
+                f"partition_merge wire-list lengths ({len(lw)}, {len(rw)}) != child widths ({n1}, {n2})."
+            )
+        if any(lw[i] >= lw[i + 1] for i in range(len(lw) - 1)) or any(rw[i] >= rw[i + 1] for i in range(len(rw) - 1)):
+            raise CheckerValidationError("partition_merge left_wires and right_wires must be strictly increasing.")
+        if _merge_sorted(lw, rw) != list(range(n)):
+            raise CheckerValidationError(f"partition_merge left_wires and right_wires must partition 0..{n - 1}.")
+        lw_surv = lw[:k1]
+        rw_surv = rw[:k2]
+        surv_map = _merge_sorted(lw_surv, rw_surv)
+        out_k = min(k, n)
+        if surv_map[:out_k] != list(range(out_k)):
+            raise CheckerValidationError("partition_merge survivor prefix does not cover 0..out_k-1.")
+        merge_wires = validate_wire_list(cert.get("merge_wires"), k1 + k2, (k1 + k2) * (k1 + k2))
+        if not check_partition_merge_topk_01(lw_surv, rw_surv, out_k, merge_wires):
+            raise CheckerValidationError(
+                f"partition_merge gadget ({k1}, {k2}) -> {out_k} failed 0-1 interleaved merge check."
+            )
+        flat = (
+            _remap_net(lw, left_net)
+            + _remap_net(rw, right_net)
+            + _remap_net(surv_map, merge_wires)
+        )
+        return n, out_k, flat
     raise CheckerValidationError(f"Unknown TopKCert kind: {kind!r}.")
 
 

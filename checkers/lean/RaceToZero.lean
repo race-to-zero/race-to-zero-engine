@@ -14,4 +14,6 @@ import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
+import RaceToZero.OptimalityDemo
+import RaceToZero.O02RestrictedBound
 import RaceToZero.AxiomCheck

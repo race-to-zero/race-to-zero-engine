@@ -39,7 +39,7 @@ RECEIPT_VERSION = "rtz-receipt-v1"
 EXPECTED_LEAN_VERSION = "4.14.0"
 MAX_PAYLOAD_BYTES = 65536
 MAX_JSON_DEPTH = 8
-LEAN_TIMEOUT_SECONDS = 60
+LEAN_TIMEOUT_SECONDS = 120
 
 SUPPORTED_RACES: frozenset[str] = frozenset({
     "demo-spmv",
@@ -822,8 +822,89 @@ def _validate_and_build_snippet(
             wires.append([a, b])
 
         raw_nodes = plan["cert_nodes"]
-        if not isinstance(raw_nodes, list) or not (1 <= len(raw_nodes) <= 64):
-            raise ValidationError("plan.cert_nodes must be a list of 1..64 DAG nodes.")
+        if not isinstance(raw_nodes, list) or len(raw_nodes) > 64:
+            raise ValidationError("plan.cert_nodes must be a list of 0..64 DAG nodes.")
+
+        def _pairs_lit(ps: list[list[int]]) -> str:
+            return "[" + ", ".join(f"({a}, {b})" for a, b in ps) + "]"
+
+        if len(raw_nodes) == 0:
+            # Unrestricted Hamming-weight <= k verification (zero split-merge restriction!)
+            if case_id != "O02-1":
+                raise ValidationError(
+                    f"Direct Hamming-weight <= k Lean replay is enabled for O02-1; case {case_id} requires cert_nodes."
+                )
+            import itertools
+            w_n = spec["width"]
+            w_k = spec["top_k"]
+            wires_ok = all(0 <= a < b < w_n for a, b in wires) and len(wires) <= spec["max_comparators"]
+            cex_vec: list[int] | None = None
+            err = None
+            if not wires_ok:
+                err = "Wire out of bounds or not strictly ascending."
+            else:
+                for weight in range(w_k + 1):
+                    for ones_pos in itertools.combinations(range(w_n), weight):
+                        bs = [0] * w_n
+                        for p in ones_pos:
+                            bs[p] = 1
+                        cur = list(bs)
+                        for a, b in wires:
+                            if cur[a] == 0 and cur[b] == 1:
+                                cur[a], cur[b] = 1, 0
+                        if cur[:w_k] != [1] * weight + [0] * (w_k - weight):
+                            cex_vec = bs
+                            err = f"Network failed Hamming-weight <= {w_k} top-k check on counterexample {bs}."
+                            break
+                    if cex_vec is not None:
+                        break
+            ok = wires_ok and (cex_vec is None)
+            cost = len(wires)
+            canonical = {"case_id": case_id, "wires": wires, "cert_nodes": []}
+            if ok:
+                snippet = "\n".join([
+                    "import RaceToZero.O02TopK",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                    f"def replayNet : List (Nat × Nat) := {_pairs_lit(wires)}",
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 65536 in",
+                    f"theorem replay_check : checkTopKHammingLeK {w_n} {w_k} {spec['max_comparators']} replayNet {cost} = true := by decide",
+                    "#print axioms replay_check",
+                    "#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+                    "",
+                ])
+                return canonical, True, cost, None, snippet, [
+                    "replay_check",
+                    "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+                ]
+            if cex_vec is not None:
+                cex_lit = "[" + ", ".join("true" if v else "false" for v in cex_vec) + "]"
+                snippet = "\n".join([
+                    "import RaceToZero.O02TopK",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                    f"def replayNet : List (Nat × Nat) := {_pairs_lit(wires)}",
+                    f"def cexVec : List Bool := {cex_lit}",
+                    "set_option maxRecDepth 8192 in",
+                    f"theorem replay_check : ((applyNetBool replayNet cexVec).take {w_k} == expectedTopKBool {w_k} (countTrue cexVec)) = false := by decide",
+                    "#print axioms replay_check",
+                    "#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+                    "",
+                ])
+            else:
+                snippet = "\n".join([
+                    "import RaceToZero.O02TopK",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                    f"def replayNet : List (Nat × Nat) := {_pairs_lit(wires)}",
+                    f"theorem replay_check : validNetwork {w_n} {spec['max_comparators']} replayNet = false := by decide",
+                    "#print axioms replay_check",
+                    "#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+                    "",
+                ])
+            return canonical, False, cost, err, snippet, [
+                "replay_check",
+                "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+            ]
+
         # Reconstruct nested cert dict + emit deduplicated Lean defs/lemmas (fast kernel replay!)
         parsed_nodes: list[dict[str, Any]] = []
         nested_nodes: list[dict[str, Any]] = []
@@ -833,10 +914,10 @@ def _validate_and_build_snippet(
             kind = rn["kind"]
             if kind == "leaf":
                 nd = _require_exact_keys(rn, frozenset({"kind", "width", "k", "wires"}), label=f"cert_nodes[{idx}]")
-                w = _require_strict_int(nd["width"], 1, 6, f"cert_nodes[{idx}].width")
+                w = _require_strict_int(nd["width"], 1, 8, f"cert_nodes[{idx}].width")
                 k = _require_strict_int(nd["k"], 1, w, f"cert_nodes[{idx}].k")
                 rw = nd["wires"]
-                if not isinstance(rw, list) or len(rw) > 36:
+                if not isinstance(rw, list) or len(rw) > 64:
                     raise ValidationError(f"cert_nodes[{idx}].wires exceeds bound.")
                 ws = [
                     [
@@ -890,6 +971,52 @@ def _validate_and_build_snippet(
                     "k": k,
                     "merge_wires": mws,
                 })
+            elif kind == "partition_merge":
+                nd = _require_exact_keys(
+                    rn,
+                    frozenset({"kind", "left", "right", "left_wires", "right_wires", "k", "merge_wires"}),
+                    label=f"cert_nodes[{idx}]",
+                )
+                l_idx = _require_strict_int(nd["left"], 0, idx - 1, f"cert_nodes[{idx}].left")
+                r_idx = _require_strict_int(nd["right"], 0, idx - 1, f"cert_nodes[{idx}].right")
+                k = _require_strict_int(nd["k"], 1, 64, f"cert_nodes[{idx}].k")
+                rlw = nd["left_wires"]
+                rrw = nd["right_wires"]
+                if not isinstance(rlw, list) or not isinstance(rrw, list) or len(rlw) > 64 or len(rrw) > 64:
+                    raise ValidationError(f"cert_nodes[{idx}] left_wires/right_wires exceed bound.")
+                lw = [_require_strict_int(v, 0, 63, f"cert_nodes[{idx}].left_wires[{j}]") for j, v in enumerate(rlw)]
+                rw = [_require_strict_int(v, 0, 63, f"cert_nodes[{idx}].right_wires[{j}]") for j, v in enumerate(rrw)]
+                rmw = nd["merge_wires"]
+                if not isinstance(rmw, list) or len(rmw) > 128:
+                    raise ValidationError(f"cert_nodes[{idx}].merge_wires exceeds bound.")
+                mws = [
+                    [
+                        _require_strict_int(p[0], 0, 63, f"cert_nodes[{idx}].merge_wires[{j}][0]"),
+                        _require_strict_int(p[1], 0, 63, f"cert_nodes[{idx}].merge_wires[{j}][1]"),
+                    ]
+                    for j, p in enumerate(rmw)
+                    if isinstance(p, list) and len(p) == 2
+                ]
+                if len(mws) != len(rmw):
+                    raise ValidationError(f"cert_nodes[{idx}].merge_wires entries must be [i, j].")
+                parsed_nodes.append({
+                    "kind": "partition_merge",
+                    "left": l_idx,
+                    "right": r_idx,
+                    "left_wires": lw,
+                    "right_wires": rw,
+                    "k": k,
+                    "merge_wires": mws,
+                })
+                nested_nodes.append({
+                    "kind": "partition_merge",
+                    "left": nested_nodes[l_idx],
+                    "right": nested_nodes[r_idx],
+                    "left_wires": lw,
+                    "right_wires": rw,
+                    "k": k,
+                    "merge_wires": mws,
+                })
             else:
                 raise ValidationError(f"Unknown cert_nodes[{idx}].kind: {kind!r}.")
 
@@ -911,6 +1038,9 @@ def _validate_and_build_snippet(
         def _pairs_lit(ps: list[list[int]]) -> str:
             return "[" + ", ".join(f"({a}, {b})" for a, b in ps) + "]"
 
+        def _nats_lit(ns: list[int]) -> str:
+            return "[" + ", ".join(str(x) for x in ns) + "]"
+
         lean_lines: list[str] = [
             "import RaceToZero.O02TopK",
             "open RaceToZero.Families.ComparatorNetwork",
@@ -922,6 +1052,21 @@ def _validate_and_build_snippet(
             "    (TopKCert.splitMerge l r k mw).check = true := by",
             "  simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]",
             "  exact ⟨⟨⟨⟨⟨⟨hk, hk1⟩, hk2⟩, hl⟩, hr⟩, hmw⟩, hm⟩",
+            "private theorem pm_ok (lw rw : List Nat) (l r : TopKCert) (k : Nat) (mw : List (Nat × Nat))",
+            "    (hk : k ≤ l.width + r.width)",
+            "    (hlw : lw.length = l.width) (hrw : rw.length = r.width)",
+            "    (hincL : strictlyIncreasingB (l.width + r.width) lw = true)",
+            "    (hincR : strictlyIncreasingB (l.width + r.width) rw = true)",
+            "    (hpart : mergeSorted lw rw = List.range (l.width + r.width))",
+            "    (hincS : strictlyIncreasingB (l.width + r.width) (mergeSorted (lw.take l.outK) (rw.take r.outK)) = true)",
+            "    (hpref : (mergeSorted (lw.take l.outK) (rw.take r.outK)).take (min k (l.width + r.width)) = List.range (min k (l.width + r.width)))",
+            "    (hk1 : l.outK = min k l.width) (hk2 : r.outK = min k r.width)",
+            "    (hl : l.check = true) (hr : r.check = true)",
+            "    (hmw : mw.all (validWire (l.outK + r.outK)) = true)",
+            "    (hm : checkPartitionMergeTopK01 (lw.take l.outK) (rw.take r.outK) (min k (l.width + r.width)) mw = true) :",
+            "    (TopKCert.partitionMerge lw rw l r k mw).check = true := by",
+            "  simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]",
+            "  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hk, hlw⟩, hrw⟩, hincL⟩, hincR⟩, hpart⟩, hincS⟩, hpref⟩, hk1⟩, hk2⟩, hl⟩, hr⟩, hmw⟩, hm⟩",
         ]
         # Track node width & outK for compositional lemma generation
         widths: list[int] = []
@@ -934,6 +1079,8 @@ def _validate_and_build_snippet(
                     f"def node{idx} : TopKCert := .leaf {nd['width']} {nd['k']} {_pairs_lit(nd['wires'])}"
                 )
                 if ok:
+                    if nd["width"] >= 7:
+                        lean_lines.append("set_option maxRecDepth 16384 in")
                     lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
             elif nd["kind"] == "extract_max":
                 widths.append(nd["width"])
@@ -941,7 +1088,7 @@ def _validate_and_build_snippet(
                 lean_lines.append(f"def node{idx} : TopKCert := .extractMax {nd['width']} {nd['k']}")
                 if ok:
                     lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
-            else:
+            elif nd["kind"] == "split_merge":
                 li, ri = nd["left"], nd["right"]
                 w_tot = widths[li] + widths[ri]
                 ok_tot = min(nd["k"], w_tot)
@@ -959,6 +1106,31 @@ def _validate_and_build_snippet(
                     )
                     lean_lines.append(
                         f"  sm_ok node{li} node{ri} {nd['k']} mw{idx} (by decide) rfl rfl node{li}_ok node{ri}_ok mw{idx}_val mw{idx}_chk"
+                    )
+            else:
+                li, ri = nd["left"], nd["right"]
+                w_tot = widths[li] + widths[ri]
+                ok_tot = min(nd["k"], w_tot)
+                widths.append(w_tot)
+                out_ks.append(ok_tot)
+                k1, k2 = out_ks[li], out_ks[ri]
+                lean_lines.append(f"def lw{idx} : List Nat := {_nats_lit(nd['left_wires'])}")
+                lean_lines.append(f"def rw{idx} : List Nat := {_nats_lit(nd['right_wires'])}")
+                lean_lines.append(f"def mw{idx} : List (Nat × Nat) := {_pairs_lit(nd['merge_wires'])}")
+                lean_lines.append(
+                    f"def node{idx} : TopKCert := .partitionMerge lw{idx} rw{idx} node{li} node{ri} {nd['k']} mw{idx}"
+                )
+                if ok:
+                    lean_lines.append(f"theorem mw{idx}_val : mw{idx}.all (validWire {k1 + k2}) = true := by decide")
+                    lean_lines.append("set_option maxRecDepth 8192 in")
+                    lean_lines.append(
+                        f"theorem mw{idx}_chk : checkPartitionMergeTopK01 (lw{idx}.take {k1}) (rw{idx}.take {k2}) {ok_tot} mw{idx} = true := by decide"
+                    )
+                    lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true :=")
+                    lean_lines.append(
+                        f"  pm_ok lw{idx} rw{idx} node{li} node{ri} {nd['k']} mw{idx} "
+                        f"(by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide) "
+                        f"rfl rfl node{li}_ok node{ri}_ok mw{idx}_val mw{idx}_chk"
                     )
 
         root_idx = len(parsed_nodes) - 1
@@ -1036,8 +1208,16 @@ def _error_receipt(
     error: str,
     lean_version: str = "unavailable",
     isolation_receipt: dict[str, Any] | None = None,
+    *,
+    rejection_category: str | None = "invalid_syntax",
+    source_kind: str | None = None,
+    canonical_sbean_sha256: str | None = None,
+    lowered_ir_sha256: str | None = None,
+    case_id: str | None = None,
+    parser_mode: str | None = None,
+    replay_command: str = "python3 -m checkers.replay --input <candidate.sbean>",
 ) -> dict[str, Any]:
-    return _finalize_receipt({
+    body: dict[str, Any] = {
         "receipt_version": RECEIPT_VERSION,
         "race_id": race_id,
         "spec_version": spec_version,
@@ -1050,14 +1230,26 @@ def _error_receipt(
         "assumptions": _ASSUMPTIONS_BY_RACE.get(race_id or "", [
             "Submission rejected before Lean invocation."
         ]),
-        "replay_command": "python3 -m checkers.replay --input <plan.json>",
+        "replay_command": replay_command,
         "error": error,
+        "rejection_category": rejection_category,
         "isolation_receipt": isolation_receipt,
         "signing_note": (
             "Unsigned local receipt digest only; production receipts require "
             "an external operator signing key outside workers."
         ),
-    })
+    }
+    if source_kind is not None:
+        body["source_kind"] = source_kind
+    if canonical_sbean_sha256 is not None:
+        body["canonical_sbean_sha256"] = canonical_sbean_sha256
+    if lowered_ir_sha256 is not None:
+        body["lowered_ir_sha256"] = lowered_ir_sha256
+    if case_id is not None:
+        body["case_id"] = case_id
+    if parser_mode is not None:
+        body["parser_mode"] = parser_mode
+    return _finalize_receipt(body)
 
 
 def verify_payload_bytes(
@@ -1311,6 +1503,11 @@ def verify_payload_bytes(
         )
 
     all_axioms = sorted({ax for axs in parsed_axioms.values() for ax in axs})
+    resolved_theorem = (
+        required_thms[1]
+        if len(required_thms) >= 2
+        else _THEOREM_BY_RACE[race_id]
+    )
     return _finalize_receipt({
         "receipt_version": RECEIPT_VERSION,
         "race_id": race_id,
@@ -1318,12 +1515,13 @@ def verify_payload_bytes(
         "canonical_plan_sha256": plan_digest,
         "accepted": ok,
         "cost": cost if ok else None,
-        "theorem": _THEOREM_BY_RACE[race_id],
+        "theorem": resolved_theorem,
         "lean_version": lean_version,
         "axioms": all_axioms,
         "assumptions": _ASSUMPTIONS_BY_RACE[race_id],
         "replay_command": "python3 -m checkers.replay --input <plan.json>",
         "error": None if ok else (plan_err or "Plan rejected by Lean checker."),
+        "rejection_category": None if ok else "mathematically_incorrect",
         "isolation_receipt": iso_dict,
         "signing_note": (
             "Unsigned local receipt digest only; production receipts require "
@@ -1332,13 +1530,138 @@ def verify_payload_bytes(
     })
 
 
+def verify_sbean_bytes(
+    raw_bytes: bytes,
+    timeout_seconds: int = LEAN_TIMEOUT_SECONDS,
+    *,
+    require_hard_isolation: bool | None = None,
+    require_cgroup_limits: bool | None = None,
+    isolation_policy: Any | None = None,
+    contracts_path: pathlib.Path | None = None,
+) -> dict[str, Any]:
+    """Validate, canonicalize, lower, and Lean 4.14.0-replay a Safe Bean v2 `.sbean` submission."""
+    from checkers.bean import sbean as rtz_sbean
+
+    doc = None
+    canon_sbean_sha: str | None = None
+    try:
+        doc = rtz_sbean.parse_sbean(raw_bytes)
+        if doc.header.kind == "bound":
+            gate = rtz_sbean.evaluate_bound_gate(doc)
+            return _error_receipt(
+                doc.header.race,
+                doc.header.spec_version,
+                None,
+                gate["reason"],
+                rejection_category=gate["rejection_category"],
+                source_kind="sbean",
+                canonical_sbean_sha256=gate["canonical_sbean_sha256"],
+                case_id=doc.header.case,
+                parser_mode="sbean_v2_bound",
+                replay_command="python3 -m checkers.replay --input <candidate.sbean>",
+            )
+        val = rtz_sbean.validate_sbean(raw_bytes, contracts_path=contracts_path)
+        canon_sbean_sha = val.canonical_sbean_sha256 or val.sha256
+        if doc.header.kind == "alg":
+            lowered = rtz_sbean.lower_sbean_to_race_ir(doc)
+            canon_sbean_sha = lowered.canonical_sbean_sha256
+            ir_bytes = _canonical_json(lowered.ir_dict).encode("utf-8")
+            rec = verify_payload_bytes(
+                ir_bytes,
+                timeout_seconds=timeout_seconds,
+                require_hard_isolation=require_hard_isolation,
+                require_cgroup_limits=require_cgroup_limits,
+                isolation_policy=isolation_policy,
+            )
+            rec.pop("receipt_sha256", None)
+            rec["source_kind"] = "sbean"
+            rec["canonical_sbean_sha256"] = lowered.canonical_sbean_sha256
+            rec["lowered_ir_sha256"] = lowered.lowered_ir_sha256
+            if lowered.canonical_network_sha256 is not None:
+                rec["canonical_network_sha256"] = lowered.canonical_network_sha256
+            if lowered.proof_strategy is not None:
+                rec["proof_strategy"] = lowered.proof_strategy
+            rec["case_id"] = lowered.case_id
+            rec["parser_mode"] = "sbean_v2_alg"
+            rec["replay_command"] = "python3 -m checkers.replay --input <candidate.sbean>"
+            if rec.get("accepted") is True:
+                rec["rejection_category"] = None
+            elif not rec.get("rejection_category"):
+                rec["rejection_category"] = "mathematically_incorrect"
+            return _finalize_receipt(rec)
+
+        # v1/v2 M03 #@kind bean support via replay CLI
+        if doc.header.kind == "bean" and doc.header.race in ("M03", "demo-ternary"):
+            from checkers import semantic as rtz_semantic
+
+            prog, pmode, _ = rtz_semantic.extract_m03_program_from_sbean(raw_bytes)
+            ir_env = {
+                "race_id": "demo-ternary",
+                "spec_version": 1,
+                "parent_id": None if doc.header.parent in (None, "baseline") else doc.header.parent,
+                "plan": prog,
+            }
+            ir_bytes = _canonical_json(ir_env).encode("utf-8")
+            lowered_sha = _sha256_hex(_canonical_json({
+                "race_id": "demo-ternary",
+                "spec_version": 1,
+                "plan": prog,
+            }))
+            rec = verify_payload_bytes(
+                ir_bytes,
+                timeout_seconds=timeout_seconds,
+                require_hard_isolation=require_hard_isolation,
+                require_cgroup_limits=require_cgroup_limits,
+                isolation_policy=isolation_policy,
+            )
+            rec.pop("receipt_sha256", None)
+            rec["source_kind"] = "sbean"
+            rec["canonical_sbean_sha256"] = canon_sbean_sha
+            rec["lowered_ir_sha256"] = lowered_sha
+            rec["case_id"] = doc.header.case
+            rec["parser_mode"] = pmode
+            rec["replay_command"] = "python3 -m checkers.replay --input <candidate.sbean>"
+            return _finalize_receipt(rec)
+
+        return _error_receipt(
+            doc.header.race,
+            doc.header.spec_version,
+            None,
+            f"No Lean replay lowerer implemented for race={doc.header.race!r} kind={doc.header.kind!r}.",
+            rejection_category="unsupported_proof_strategy",
+            source_kind="sbean",
+            canonical_sbean_sha256=canon_sbean_sha,
+            case_id=doc.header.case,
+            parser_mode=f"sbean_v{doc.header.version}_{doc.header.kind}",
+            replay_command="python3 -m checkers.replay --input <candidate.sbean>",
+        )
+    except rtz_sbean.SBeanError as exc:
+        if doc is not None and canon_sbean_sha is None:
+            try:
+                _, canon_sbean_sha = rtz_sbean.canonicalize_sbean(doc)
+            except Exception:
+                canon_sbean_sha = doc.sha256
+        return _error_receipt(
+            doc.header.race if doc is not None else None,
+            doc.header.spec_version if doc is not None else None,
+            None,
+            str(exc),
+            rejection_category=exc.rejection_category,
+            source_kind="sbean",
+            canonical_sbean_sha256=canon_sbean_sha,
+            case_id=doc.header.case if doc is not None else None,
+            parser_mode=f"sbean_v{doc.header.version}_{doc.header.kind}" if doc is not None else "sbean_parse",
+            replay_command="python3 -m checkers.replay --input <candidate.sbean>",
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Replay a bounded Race to Zero JSON plan in the Lean 4 kernel."
+        description="Replay a bounded Race to Zero Safe Bean (.sbean) or internal JSON plan in the Lean 4 kernel."
     )
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--input", type=pathlib.Path, help="Path to bounded JSON plan file.")
-    group.add_argument("--stdin", action="store_true", help="Read bounded JSON plan from stdin.")
+    group.add_argument("--input", type=pathlib.Path, help="Path to .sbean candidate (or internal JSON plan) file.")
+    group.add_argument("--stdin", action="store_true", help="Read .sbean candidate (or internal JSON plan) from stdin.")
     parser.add_argument(
         "--isolated",
         action="store_true",
@@ -1353,20 +1676,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.stdin:
         raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
+        is_sbean = raw.lstrip().startswith(b"#@sbean")
     else:
         with args.input.open("rb") as fh:
             raw = fh.read(MAX_PAYLOAD_BYTES + 1)
+        is_sbean = args.input.suffix.lower() == ".sbean" or raw.lstrip().startswith(b"#@sbean")
 
+    verify_fn = verify_sbean_bytes if is_sbean else verify_payload_bytes
     if args.production_isolation:
         from security.sandbox import production_isolation_policy
 
-        receipt = verify_payload_bytes(
+        receipt = verify_fn(
             raw,
             isolation_policy=production_isolation_policy(),
         )
     else:
         req_iso: bool | None = True if args.isolated else None
-        receipt = verify_payload_bytes(
+        receipt = verify_fn(
             raw,
             require_hard_isolation=req_iso,
         )

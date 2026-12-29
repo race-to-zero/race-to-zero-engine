@@ -4,53 +4,130 @@
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_bubble_select",
+      "name": "sbean_baseline_o02_1",
       "kind": "positive",
-      "artifact": "../baseline.json",
-      "expected_cost": 663,
-      "description": "Frozen bubble-select baseline (42 + 145 + 476 = 663)."
+      "artifact": "../baselines/baseline_O02-1.sbean",
+      "expected_cost": 42,
+      "description": "Native .sbean v2 bubble-select baseline for O02-1 (42 compare-exchanges)."
     },
     {
-      "name": "pruned_split_merge_improved",
+      "name": "sbean_baseline_o02_2",
       "kind": "positive",
-      "artifact": "../examples/improved_candidate.json",
-      "expected_cost": 429,
-      "description": "Search-pruned split-merge candidate (35 + 102 + 292 = 429; -35.3%)."
+      "artifact": "../baselines/baseline_O02-2.sbean",
+      "expected_cost": 145,
+      "description": "Native .sbean v2 bubble-select baseline for O02-2 (145 compare-exchanges)."
     },
     {
-      "name": "missing_wire",
+      "name": "sbean_baseline_o02_3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_O02-3.sbean",
+      "expected_cost": 476,
+      "description": "Native .sbean v2 bubble-select baseline for O02-3 (476 compare-exchanges)."
+    },
+    {
+      "name": "sbean_improved_o02_1",
+      "kind": "positive",
+      "artifact": "../examples/improved_O02-1.sbean",
+      "expected_cost": 35,
+      "description": "Native .sbean v2 pruned split-merge candidate for O02-1 (35 compare-exchanges)."
+    },
+    {
+      "name": "sbean_improved_o02_2",
+      "kind": "positive",
+      "artifact": "../examples/improved_O02-2.sbean",
+      "expected_cost": 102,
+      "description": "Native .sbean v2 pruned split-merge candidate for O02-2 (102 compare-exchanges)."
+    },
+    {
+      "name": "sbean_improved_o02_3",
+      "kind": "positive",
+      "artifact": "../examples/improved_O02-3.sbean",
+      "expected_cost": 292,
+      "description": "Native .sbean v2 pruned split-merge candidate for O02-3 (292 compare-exchanges)."
+    },
+    {
+      "name": "sbean_missing_wire",
+      "kind": "negative",
+      "artifact": "missing_wire.sbean",
+      "expected_result": "reject",
+      "description": "Dropped merge comparator must fail Lean 0-1 verification."
+    },
+    {
+      "name": "sbean_swapped_wire",
+      "kind": "negative",
+      "artifact": "swapped_wire.sbean",
+      "expected_result": "reject",
+      "description": "Reversed wire cmp(3, 0) violating 0 <= i < j < N rejected statically."
+    },
+    {
+      "name": "sbean_out_of_bounds_wire",
+      "kind": "negative",
+      "artifact": "out_of_bounds_wire.sbean",
+      "expected_result": "reject",
+      "description": "Wire cmp(0, 16) out of bounds for width 16 rejected statically."
+    },
+    {
+      "name": "sbean_cyclic_cert",
+      "kind": "negative",
+      "artifact": "cyclic_cert.sbean",
+      "expected_result": "reject",
+      "description": "Self-referential cyclic cert node rejected statically."
+    },
+    {
+      "name": "sbean_mismatched_cert",
+      "kind": "negative",
+      "artifact": "mismatched_cert.sbean",
+      "expected_result": "reject",
+      "description": "Valid cert paired with a different network rejected fail-closed (certificate_mismatch)."
+    },
+    {
+      "name": "sbean_missing_cert_valid_net",
+      "kind": "negative",
+      "artifact": "missing_cert_valid_net.sbean",
+      "expected_result": "reject",
+      "description": "Valid 292-wire O02-3 network without cert rejected honestly as unsupported_proof_strategy."
+    },
+    {
+      "name": "sbean_json_disguised",
+      "kind": "negative",
+      "artifact": "json_disguised.sbean",
+      "expected_result": "reject",
+      "description": "Raw JSON payload disguised inside .sbean rejected fail-closed."
+    },
+    {
+      "name": "legacy_missing_wire",
       "kind": "negative",
       "artifact": "missing_wire.json",
       "expected_result": "reject",
-      "description": "Dropped merge comparator must fail 0-1 verification."
+      "description": "Legacy regression fixture: dropped merge comparator fails 0-1 verification."
     },
     {
-      "name": "unsorted_topk_boundary",
+      "name": "legacy_unsorted_topk_boundary",
       "kind": "negative",
       "artifact": "unsorted_topk_boundary.json",
       "expected_result": "reject",
-      "description": "Unsorted top-k boundary in leaf4 must be rejected."
+      "description": "Legacy regression fixture: unsorted top-k boundary in leaf4 rejected."
     },
     {
-      "name": "swapped_wire",
+      "name": "legacy_swapped_wire",
       "kind": "negative",
       "artifact": "swapped_wire.json",
       "expected_result": "reject",
-      "description": "Reversed wire (3, 0) violating 0 <= i < j < N must be rejected."
+      "description": "Legacy regression fixture: reversed wire (3, 0) rejected."
     },
     {
-      "name": "out_of_bounds_wire",
+      "name": "legacy_out_of_bounds_wire",
       "kind": "negative",
       "artifact": "out_of_bounds_wire.json",
       "expected_result": "reject",
-      "description": "Wire (0, 16) out of bounds for N=16 must be rejected."
+      "description": "Legacy regression fixture: wire (0, 16) out of bounds rejected."
     },
     {
-      "name": "wrong_duplicate_tiebreak",
+      "name": "legacy_wrong_duplicate_tiebreak",
       "kind": "negative",
       "artifact": "wrong_duplicate_tiebreak.json",
       "expected_result": "reject",
-      "description": "Non-stable wire direction (1, 0) violating tie-breaking must be rejected."
+      "description": "Legacy regression fixture: non-stable wire direction (1, 0) rejected."
     }
   ]
 }

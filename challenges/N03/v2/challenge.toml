@@ -44,8 +44,8 @@ max_emitted_code_bytes = 262144
 max_exec_seconds = 30
 
 [submission]
-accepted_kinds = ["json_plan"]
-rationale = "Bounded declarative JSON row permutations per registered case (N03-1, N03-2, N03-3), independently verified in pure core Lean 4.14.0 (RaceToZero.N03Competitive)."
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg: perm + schedule with restore identity;) per registered case (N03-1, N03-2, N03-3), lowered deterministically and verified in pure core Lean 4.14.0 (RaceToZero.N03Competitive)."
 
 [cost_metric]
 unit = "Block transfers including reordering"
@@ -67,9 +67,9 @@ requires_fresh_confirmation = true
 requires_independent_replication = true
 
 [artifacts]
-reference_spec = "reference.json"
-baseline_spec = "baseline.json"
-incumbent_ref = "examples/improved_candidate.json"
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "examples/improved_N03-1.sbean"
 contract_lean = "contract.lean"
 checker_lean = "checker.lean"
 tests_manifest = "tests/manifest.json"

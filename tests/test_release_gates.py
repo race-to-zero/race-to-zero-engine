@@ -84,7 +84,8 @@ def _sample_registry(
         "registry_version": 1,
         "updated_utc": "2026-12-28T15:00:00Z",
         "expires_utc": expires_utc,
-        "governance_source_repo": "race-to-zero/open-algorithm-agents",
+        "governance_source_repo": "race-to-zero/race-to-zero-engine",
+        "governance_source_repo_id": 1515109377,
         "governance_commit_sha": "1" * 40,
         "governance_policy": {
             "stage_0_policy_mode": policy_mode,
@@ -1338,7 +1339,8 @@ class TestSecurityReleaseGates(unittest.TestCase):
             "deterministic_tar": True,
             "created_utc": "2026-12-28T23:00:00Z",
             "cross_repo_provenance": {
-                "eng_repo": "race-to-zero/open-algorithm-agents",
+                "eng_repo": "race-to-zero/race-to-zero-engine",
+                "eng_repo_id": 1515109377,
                 "eng_repo_commit_sha": eng_sha,
                 "snapshot_manifest_sha256": "a" * 64,
                 "expansion_catalogue_sha256": "b" * 64,
@@ -1461,6 +1463,107 @@ class TestSecurityReleaseGates(unittest.TestCase):
         # Stage 3 MUST stay unconditionally BLOCKED under bootstrap_founder_only / sole_founder_dispatch_and_commit.
         res_s3 = _eval("stage_3_gpu_benchmarking", stage2_checks)
         self.assertEqual(res_s3["decision"], "BLOCKED", res_s3["blockers"])
+
+        # Flagship submissions repo (race-to-zero/open-algorithm-agents, repo_id 1515721584)
+        # MUST NEVER be accepted as governance_source_repo or cross_repo_provenance.eng_repo!
+        def _eval_with_overrides(*, reg_obj, ae_obj):
+            r_bytes = _canon_bytes(reg_obj)
+            a_bytes = _canon_bytes(ae_obj)
+            r_sha = hashlib.sha256(r_bytes).hexdigest()
+            a_sha = hashlib.sha256(a_bytes).hexdigest()
+            te_obj = {
+                "schema_version": "rtz-test-evidence-v1",
+                "stage": "stage_2_competitive_race",
+                "eng_repo_commit_sha": eng_sha,
+                "site_repo_commit_sha": site_a,
+                "checks": dict(stage2_checks),
+                "unresolved_high_findings": 0,
+                "unresolved_critical_findings": 0,
+                "autonomous_production_promotion_allowed": False,
+                "recorded_utc": "2026-12-28T23:20:00Z",
+            }
+            t_bytes = _canon_bytes(te_obj)
+            dec_obj = {
+                "schema_version": "rtz-release-decision-v1",
+                "detached": True,
+                "stage": "stage_2_competitive_race",
+                "eng_repo_commit_sha": eng_sha,
+                "site_repo_commit_sha": site_a,
+                "candidate_run_id": run_id,
+                "snapshot_sha256": snap_sha,
+                "artifact_tar_sha256": tar_sha,
+                "dist_manifest_sha256": dm_sha,
+                "artifact_evidence_sha256": a_sha,
+                "reviewer_registry_sha256": r_sha,
+                "policy_mode": "bootstrap_founder_only",
+                "governance_mode": "bootstrap_founder_governed",
+                "authorization_mode": "sole_founder_dispatch_and_commit",
+                "intake_status": "open",
+                "release_pr_repo": repo_name,
+                "release_pr_number": 11,
+                "authorized_human_reviewers": [
+                    {"github_login": "Chokyotager", "github_user_id": 39216971, "org_id": "race-to-zero-founder"}
+                ],
+                "test_evidence_sha256": hashlib.sha256(t_bytes).hexdigest(),
+                "created_utc": "2026-12-28T23:00:00Z",
+                "expires_utc": "2026-12-29T01:00:00Z",
+            }
+            pr_obj = {
+                "number": 11,
+                "base": {"repo": {"full_name": repo_name}},
+                "head": {"sha": pr_b},
+                "user": {"login": "Chokyotager", "id": 39216971, "type": "User"},
+            }
+            return evaluate_release_readiness(
+                "stage_2_competitive_race",
+                decision=dec_obj,
+                github_pr=pr_obj,
+                github_reviews=[],
+                test_evidence=te_obj,
+                artifact_manifest=dm,
+                artifact_evidence=ae_obj,
+                reviewer_registry=reg_obj,
+                reviewer_registry_bytes=r_bytes,
+                approval_policy=policy,
+                expected_artifact_tar_sha256=tar_sha,
+                dispatcher_login="Chokyotager",
+                dispatcher_user_id=39216971,
+                snapshot_bytes=snap_bytes,
+                artifact_tar_bytes=tar_bytes,
+                artifact_manifest_bytes=dm_bytes,
+                artifact_evidence_bytes=a_bytes,
+                test_evidence_bytes=t_bytes,
+                now_utc="2026-12-28T23:25:00Z",
+            )
+
+        bad_reg = copy.deepcopy(reg)
+        bad_reg["governance_source_repo"] = "race-to-zero/open-algorithm-agents"
+        bad_reg["governance_source_repo_id"] = 1515721584
+        res_bad_gov = _eval_with_overrides(reg_obj=bad_reg, ae_obj=ae)
+        self.assertEqual(res_bad_gov["decision"], "BLOCKED")
+        self.assertTrue(
+            any("governance_source_repo" in b for b in res_bad_gov["blockers"]),
+            res_bad_gov["blockers"],
+        )
+
+        bad_reg_id = copy.deepcopy(reg)
+        bad_reg_id["governance_source_repo_id"] = 1515721584
+        res_bad_gov_id = _eval_with_overrides(reg_obj=bad_reg_id, ae_obj=ae)
+        self.assertEqual(res_bad_gov_id["decision"], "BLOCKED")
+        self.assertTrue(
+            any("governance_source_repo_id" in b for b in res_bad_gov_id["blockers"]),
+            res_bad_gov_id["blockers"],
+        )
+
+        bad_ae = copy.deepcopy(ae)
+        bad_ae["cross_repo_provenance"]["eng_repo"] = "race-to-zero/open-algorithm-agents"
+        bad_ae["cross_repo_provenance"]["eng_repo_id"] = 1515721584
+        res_bad_eng = _eval_with_overrides(reg_obj=reg, ae_obj=bad_ae)
+        self.assertEqual(res_bad_eng["decision"], "BLOCKED")
+        self.assertTrue(
+            any("eng_repo" in b for b in res_bad_eng["blockers"]),
+            res_bad_eng["blockers"],
+        )
 
 
 if __name__ == "__main__":

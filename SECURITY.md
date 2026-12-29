@@ -1,4 +1,4 @@
-# Security Policy (`open-algorithm-agents`)
+# Security Policy (`race-to-zero-engine`)
 
 Race to Zero is an open-source algorithmic optimization and formal-verification project. Every accepted improvement must be independently verifiable, and every verification and benchmark boundary fails closed.
 
@@ -8,7 +8,7 @@ Race to Zero is an open-source algorithmic optimization and formal-verification 
 
 Report vulnerabilities privately through GitHub Private Vulnerability Reporting:
 
-- **Private Security Advisory:** https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new
+- **Private Security Advisory:** https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new
 
 Include:
 
@@ -28,7 +28,7 @@ Include:
 
 ## Supported Scope
 
-### In Scope (`race-to-zero/open-algorithm-agents`)
+### In Scope (`race-to-zero/race-to-zero-engine`)
 
 - Bounded JSON plan parsers, `.sbean` v1 (`bean` + `cbean`) static validators, registry schemas, and race validators (`challenges/`, `checkers/bean/sbean.py`)
 - Lean 4 proof checkers, soundness proofs, axiom audits, and Bean/CuBeans adapters (`checkers/`)

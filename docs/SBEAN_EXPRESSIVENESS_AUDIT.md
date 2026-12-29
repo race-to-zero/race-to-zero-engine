@@ -1,119 +1,159 @@
-# Race to Zero · `.sbean` v1 Expressiveness Audit
+# Race to Zero · Safe Bean (`.sbean` v1/v2) Expressiveness Audit
 
-> **Founding Principle — Maximum Mathematical Expressiveness through The Bitter Lesson:**
-> *Maximum freedom of mathematical expression, minimum authority over the execution environment.*
+> **Permanent Principle:**
+> *"Race to Zero must never inadvertently turn the limitations of its representation or verification machinery into assumptions about the limits of computation."*
 
-This audit compares **every** primitive and restriction of `.sbean` v1 ([`checkers/bean/sbean.py`](../checkers/bean/sbean.py)) against installed **`bean-lang==0.5.3`** (`bean_ast`, `bean_typecheck`, `bean_cbean`, `bean_verify_strict`) and pinned **`CuBeans`** (`1e50b009b4e177789c77592bb48b115f80156b9e`, `cubeans==0.1.0a1` — not installed locally; only metadata recorded in [`checkers/bean/upstream_pins.json`](../checkers/bean/upstream_pins.json) is cited).
+This audit classifies **every** concrete primitive and restriction of Safe Bean (`.sbean` v1 & v2, [`checkers/bean/sbean.py`](../checkers/bean/sbean.py)) against installed **`bean-lang==0.5.3`** (`5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`) and pinned **`CuBeans`** (`99bbba880dfc271e740c230f0dfe268a6eadc125`, `cubeans==0.1.0a1`, incl. PR #1 `4b9441b0`/`9dfd6bf2` and `dd25878a` PT-EMC replica-exchange sign fix).
 
-No restriction is excused merely because it is convenient today, and no security gate is weakened before an equal or stronger resource control exists.
-
----
-
-## 1. Expressiveness vs Authority
-
-| May EXPRESS (Mathematical Freedom) | May NEVER ACCESS (Execution Authority) |
-|---|---|
-| Pure integer, fixed-point, and declared floating-point arithmetic (`BinOp`, `UnaryOp`) | Filesystem, network, URIs (`file://`, `http://`, `https://`), path traversal (`..`) |
-| Arbitrary CSE, DAG reuse, signed-digit factoring, algebraic reformulation | Shell commands, dynamic loaders, compiler flags (`--allow-`, `--no-verify`, `-Xptxas`) |
-| Sparsity, predication, masking, clamping, safe indexing, gathers, permutations | Unverified vendor binaries / opaque externs (`MegaExternNode`, `cublaslt_gemm`, `custom_c_abi`) |
-| Loop tiling, fusion, reductions, prefix scans, outer products, block scaling | Host hooks outside the proof (`prepare_hook`, `custom_inits`, `init_kind: "custom"`) |
-| Low-precision pack/unpack, quant/dequant, bitwise ops, popcount | Inline assembly / CUDA / PTX (`__asm__`, `asm`, `__global__`, `__device__`, `ptx`) |
-| Multi-stage forward + backward DAGs (`gbean_v2` stages, acyclic) | Unchecked assumptions (`assume`, `AssumeClause`), oracles (`OracleDecl`, `OracleCallExpr`), randomness (`RandExpr`), `NaN`/`Infinity` |
-| Alternative precision / recomputation strategies under versioned contracts | Secrets, credentials, GPU controllers, worker environment variables, arbitrary Python imports |
+**Restriction bucket taxonomy (exact 5 buckets + `allowed`):**
+- `allowed` — permitted in `.sbean` (with contract/resource checks where noted).
+- `essential_security` — genuinely required to prevent code execution, unverified oracles, forged preconditions, non-determinism, parser differentials, or sandbox escape.
+- `resource_bound` — DoS/memory/time cap protecting workers; should be scaled via complexity classes as cgroup enforcement grows, never removed blindly.
+- `missing_formal_verification` — safe to represent in principle, awaiting a sound Lean theorem (e.g., termination, `ScanSort`, FP rounding bounds, `O02` cert strategy).
+- `missing_implementation` — upstream or local parser/lowerer/packaging feature gap rather than a security objection.
+- `unnecessary_restriction` — friction that can be safely removed without weakening security or soundness.
 
 ---
 
-## 2. Observed Upstream Facts (`bean-lang==0.5.3` & Lean `v4.36.0`)
+## 1. Summary of Changes Since `.sbean` v1 Audit
 
-Verified directly against installed `bean-lang==0.5.3` and pinned commit `5460ec9e0fa2b2b91e6f12a751043a94eefbe0a7`:
-
-- **`bean_ast` dataclasses (35 non-abstract/non-token classes checked)**:
-  - **28 allowed** in `ALLOWED_BEAN_AST_NODES`.
-  - **5 explicitly rejected**: `OracleDecl`, `OracleCallExpr`, `AssumeClause`, `RandExpr`, `AbsentExpr`.
-  - **2 excluded by omission from positive allowlist**: `WhileTileStmt`, `SortExpr`.
-- **`bean_typecheck.SUPPORTED_DTYPES` (11)**: `bf16`, `f16`, `f32`, `f4e2m1x2`, `f8e4m3`, `f8e5m2`, `i32`, `i4x2`, `i8`, `u32`, `u8`.
-- **`bean_typecheck.SUPPORTED_BIN_OPS` (32)**: arithmetic, comparisons, boolean, bitwise, shifts, `floordiv`, `mod`, `pow`, `min`, `max`, `quant_*`, `dequant*`, `pack_f4e2m1x2`, `pack_i4x2`, `straight_through`.
-- **`bean_typecheck.SUPPORTED_UNARY_OPS` (42)**: arithmetic, casts, math intrinsics (`exp`, `expm1`, `log`, `log1p`, `logsigmoid`, `rsqrt`, `sigmoid`, `softplus`, `sin`, `cos`, `tanh`, `erf`), `lift_lse`, `stop_grad`, `popc`, `e8m0_scale`, `unpack_f4_hi/lo`, `unpack_i4_hi/lo`, `isfinite`/`isinf`/`isnan`.
-- **`bean_cbean.VALID_CAPSULE_EXTERN_KINDS` (5)**: `cublaslt_gemm`, `cusparselt_matmul`, `custom_c_abi`, `cute_kernel`, `flash_attn_ext`.
-- **`bean_cbean.VALID_STATE_INITS` (4)**: `copy`, `custom`, `ones`, `zeros`.
-- **Observed `bean-lang==0.5.3` upstream bugs & gaps**:
-  1. **Upstream `cbean` bug (`bean_cbean.py:1474`)**: `verify_cbean_strict(..., verify_leaves_strict_v1=True)` crashes with `AttributeError: 'MegaHybridVerifyResult' object has no attribute 'tile_strict_v1_passed'`. Our `verify_sbean_strict()` keeps `verify_hybrid_plan=True` and fails closed with `status: "failed"` rather than silently skipping hybrid verification.
-  2. **Lean `strict_v1` split**: `bean_verify_strict.verify_alg_src_strict` rejects `ParStmt` (`"Unsupported Alg stmt in strict_v1: ParStmt"`), whereas `bean_verify_strict.verify_ml_strict` **passes** (`BeanCert.strict_ml_correct`, axioms `["Classical.choice", "Quot.sound", "propext"]`) on `SAMPLE_SBEAN_BEAN` and `m03_candidate_48ops.sbean` under `leanprover/lean4:v4.36.0` + built `Bean.Verified`.
-  3. **POSIX rlimit incompatibility with Lean 4**: `RLIMIT_NPROC` (per-UID on Linux), `RLIMIT_AS` (even 8 GiB), and `RLIMIT_DATA` (4 GiB) trigger spurious `EAGAIN` / `failed to create thread` due to Lean 4's multi-GB virtual arena reservations per worker thread. Only `RLIMIT_CPU` and `RLIMIT_FSIZE` plus subprocess timeout work reliably inside POSIX `preexec_fn`; production workers must enforce RSS/PID caps via cgroups/container isolation.
-  4. **PyPI wheel gap**: `bean-lang==0.5.3` omits the `lean/` Lake workspace; `BEAN_LEAN_DIR` must point to a pinned checkout built with `leanprover/lean4:v4.36.0`.
-  5. **CuBeans (`1e50b009b4e177789c77592bb48b115f80156b9e` / `cubeans==0.1.0a1`)**: Per pins/API metadata only (no local install or clone), CuBeans separates evolutionary schedule search (PT-EMC + MAP-Elites, 18 `specs/attention/` and 8 `specs/gemm/` specs) from Bean's language/`strict_v1` verifier. CuBeans is **not** evaluated in `.sbean` v1 and remains unavailable CPU-only.
+1. **Concrete `bean_ast` AST coverage raised from `28/35` to `30/35`:**
+   - **`WhileTileStmt`**: newly **allowed** with mandatory strict constant positive integer `max_iters` (`1 <= max_iters <= max_loop_trip_count`), included in loop nesting depth and worst-case expanded-ops product. Missing/non-int `max_iters` fails closed (`invalid_syntax`); exceeding `max_loop_trip_count` fails closed (`resource_limit_exceeded`).
+   - **`SortExpr`**: newly **allowed** for `op in {"sort_asc", "sort_desc", "argsort_asc", "argsort_desc"}`, charged bounded `N * ceil(log2(max(2, N)))` against `max_expanded_ops`.
+   - The **5** `essential_security` exclusions remain strictly rejected: `OracleDecl`, `OracleCallExpr`, `AssumeClause`, `RandExpr`, `AbsentExpr`.
+2. **Safe Bean v2 `#@kind alg` and `#@kind bound` profiles:**
+   - `#@kind alg` is Race to Zero's bounded declarative profile for combinatorial structures not yet in upstream `bean-lang==0.5.3` (`perm`, `schedule`, `network`, `dag`, `cert` with `leaf<=8`, `merge`, `partition_merge`, `extract_max`) — **not** a competing general-purpose language.
+   - `#@kind bound` parses bounded lower-bound proof declarations (`exhaustive_finite | inequality | combinatorial | sat_unsat | compositional | lean_theorem`) while failing closed in production (`lower_bound_verifier_disabled`) until a reviewed verifier exists for that race/strategy.
+3. **Reduced O02 verifier-induced search bias:**
+   - `TopKCert.leaf` width ceiling raised from `6` to `8` (`2^8 = 256` inputs).
+   - Added non-contiguous strided **`partition_merge`** (`left_wires`, `right_wires` forming any strictly increasing disjoint partition covering `0..N-1`).
+   - Added distinct `rejection_category` values: valid uncertified comparator networks fail closed with **`unsupported_proof_strategy`** rather than being mislabelled `mathematically_incorrect`.
+4. **Live pinned CuBeans integration (`99bbba880dfc271e740c230f0dfe268a6eadc125`):**
+   - Verified `resolve_optimizer(None)` (`PTEMCSurrogateOptimizer`) vs `make_schema_proposer(..., optimizer=None)` (`SurrogateMAPElites`) divergence; Race to Zero explicitly passes `optimizer="pt_emc"`.
+   - Documented RTX 5070 `sm_120` dev results honestly in [`docs/CUBEANS_RTX5070_RESULTS.md`](CUBEANS_RTX5070_RESULTS.md) (`private_development_evidence_non_competitive`).
 
 ---
 
-## 3. Primitive-by-Primitive Expressiveness Audit
+## 2. Complete Classification of All 35 Concrete `bean_ast` Classes (`bean-lang==0.5.3`)
 
-Origin taxonomy: **`.sbean`** | **`Bean`** | **`verification infrastructure`** | **`current implementation`** | **`genuine security requirement`** | **`convenience`**.
+*(38 dataclasses exist in `bean_ast`; 3 are abstract base/lexer classes: `Expr`, `Stmt`, `Token`. All 35 concrete AST classes are accounted for below.)*
 
-| Feature / Primitive | Status in `.sbean` v1 | Origin | Why Restricted & Necessary? | Legitimate Discoveries Potentially Blocked | Safe Enablement Path | Alternative Representation? |
-|---|---|---|---|---|---|---|
-| `BeanProgram`, `Param`, `ParStmt`, `ForStmt`, `IfStmt`, `LetStmt`, `LetExpr`, `StoreStmt`, `BinOp`, `UnaryOp`, `VarRef`, `NumLit`, `IndexExpr`, `SliceRange`, `TupleExpr` | **Allowed** | — | Core pure math, CSE, tiling, control flow | None (subject to complexity caps below) | Already enabled; add contract-scoped complexity classes | Also expressible in JSON plan templates where schema exists |
-| `MaskExpr`, `ClampExpr`, `SafeIdxExpr`, `GatherExpr`, `PermuteExpr` | **Allowed** | — | Sparsity, causal masking, safe indexing, layout permutations | None structurally; index-bounds proof needed per race | Already allowed in AST; Lean race checker must prove index safety | Bounded JSON permutation/tile schemas (N03, A01) |
-| `TileFoldExpr`, `ContractExpr`, `ContractSp24Expr`, `OuterExpr`, `BlockScaleExpr`, `BitOpExpr`, `PopOpExpr`, `ScanFoldExpr` | **Allowed** | — | Fusion, tiling, 2:4 sparsity, block scaling, parallel scans, bit tricks | None in AST; `ScanFoldExpr` requires symbolic bound in `limits` | Allow per-race symbolic dims in `challenges/contracts` | Partial JSON templates only |
-| `WhileTileStmt` (bounded `max_iters`) | **Blocked** (omitted from allowlist) | `.sbean` + `verification infrastructure` | Unbounded/dynamic termination & expanded-work analysis harder than `for` | Adaptive causal/sparse tile skipping, early-exit iterative solvers, variable-trip loops | Require constant `max_iters`, prove `max_iters * body_ops <= cap`, verify Lean termination measure | Unroll into fixed `ForStmt` + `IfStmt` mask (wastes AST nodes) |
-| `SortExpr` | **Blocked** (omitted from allowlist) | `.sbean` + `current implementation` | Not yet audited for cost model / Lean `ScanSort` bridge | Top-k, radix/bitonic sorting, sparse reordering, median/percentile ops | Audit `Bean.Verified.ScanSort`, bound input length, add explicit cost metric | Sorting networks via `Min`/`Max` `BinOp` (O02) |
-| `AbsentExpr` | **Blocked** | `.sbean` + `current implementation` | Optional/missing AST semantics not audited for silent omission | Conditional optional biases/masks, fused dropout-off variants | Explicit separate race version or `IfStmt` boolean flag | Explicit separate `bean` entrypoints per variant |
-| `RandExpr` | **Blocked** | `genuine security requirement` + `verification infrastructure` | Non-determinism breaks exact reproducible Lean proofs | Stochastic rounding, randomized sketching, dropout training | Separate deterministic PRNG-seed contract with fixed counter-based hash (`Philox`) | Pass explicit deterministic noise tensor input |
-| `AssumeClause` (`assume`) | **Blocked** | `genuine security requirement` | Unchecked assumptions let submitters smuggle false preconditions (`B = 0`, `D = 1`) | Exploiting real shape invariants (e.g., `D % 64 == 0`, aligned strides) | Never accept user `assume`; derive preconditions **only** from frozen contract | Hardcode or read verified contract dimensions |
-| `OracleDecl` / `OracleCallExpr` | **Blocked** | `genuine security requirement` | Calls opaque external oracle outside math/proof boundary | None legitimate in pure algorithm discovery | Keep permanently banned; propose new primitive via reviewed PR | Express mathematically in Bean |
-| `MegaExternNode` / `kind: "extern"` (`cublaslt_gemm`, `cusparselt_matmul`, `custom_c_abi`, `cute_kernel`, `flash_attn_ext`) | **Blocked** | `genuine security requirement` + `verification infrastructure` | External vendor kernels sit outside Lean proof and introduce unverified ABI/code | Hybrid fused pipelines mixing vendor GEMM with custom epilogues/unpackers | Separate trusted-ABI capsule tier with pinned library version, independent reference, and explicit TCB disclosure (never earn pure-proof records silently) | Express leaf kernel as pure `gbean_v2` |
-| `prepare_hook`, `custom_inits`, `init_kind: "custom"` | **Blocked** | `genuine security requirement` | Arbitrary host Python hooks execute outside the Lean TCB | Offline weight packing, precomputed LUTs, rotated/swizzled static tables | Allow declarative, side-effect-free registered transforms (e.g., fixed transpose/pack op IDs) proved equivalent | Express pack/unpack inside `fwd_dag` (charged honestly!) |
-| `schedule_ir` (non-null), `fallback_bean_spec` | **Blocked** | `current implementation` + `verification infrastructure` | Unreviewed nested schedule objects and fallback code strings widen parser attack surface | Joint algorithm + schedule co-design, SMEM swizzling, warp layout search | Add strict positive schema for `ScheduleIR` once `Bean` pins stabilize; separate schedule-only track | Separate CuBeans/schedule-search manifest |
-| `cbean` `metadata` arbitrary keys | **Blocked** (4-key allowlist) | `convenience` + `genuine security requirement` | Prevent hidden hooks/notes/prompt-injection payloads | Richer human annotations, structured provenance | Keep prose outside `.sbean` (in GitHub issue / event log); keep capsule metadata strictly typed | Issue notes field |
-| `cbean` `verify_leaves_strict_v1=True` | **Blocked at runtime** (`status="failed"`) | `Bean` (upstream `0.5.3` bug) | `bean_cbean.py:1474` accesses missing `hv.tile_strict_v1_passed` | Full machine-checked multi-stage `cbean` capsule verification | Pin patched Bean release (> `0.5.3`) once upstream fixes `MegaHybridVerifyResult` | Verify leaf `.sbean` `#@kind bean` programs individually |
-| `cbean` mandatory `bwd_dag` on training races | **Enforced** | `genuine security requirement` (scientific validity) | Prevents forward-only savings from masquerading as training improvements | None valid for training; forward-only ideas belong in separate inference versions | Never waive for training races; open separate inference race if desired | Separate inference race ID |
-| Integer literal loop bounds in `par p in 0..1` | **Blocked by parser** | `Bean` (`bean_ast` grammar) | `bean_ast` requires symbolic `IDENT` for `par` / `scan_fold` bounds | Concise constant-size straight-line DAGs without fake batch dim `B` | Upstream Bean grammar update OR dedicated straight-line syntax adapter | Add outer `par p in 0..B` with contract `B` bound (used in M03 corpus) |
-| Alternative precision / `f8*` / `f4*` / `quant_*` / `straight_through` | **Allowed in AST** (contract-gated semantically) | `verification infrastructure` | `i32`/`bf16` contracts reject mismatched dtypes to prevent unapproved approximation | Quantized GEMM, FP8 attention, MXFP4/NVFP4 kernels, STE training | Separate versioned approximate races with proved error bounds | Explicit separate approximation race version |
-| Symbolic loop bounds not in `limits["symbolic_dim_bounds"]` | **Blocked** (fail-closed) | `genuine security requirement` (DoS / resource bound) | Cannot statically bound expanded work of unknown symbol `Z` | Generic shape-polymorphic algorithms across arbitrary `N` | Inject concrete frozen case max dims from `challenges/registry/problems.json` per race | Instantiate shape-bounded versions per case |
-| Floating-point bitwise equivalence from real arithmetic | **Disallowed claim** | `verification infrastructure` + `genuine security requirement` | Real-arithmetic proofs do not imply IEEE/BF16 rounding equivalence | Reordering reductions (`a + b + c`) where FP rounding changes slightly | Require `FPRefinement` / error-bound theorems + matched hardware numerical tests | Separate exact-integer vs bounded-error FP contracts |
-| `verify_alg_src_strict` on `ParStmt` | **Rejected upstream** | `Bean` | `bean_verify_strict.verify_alg_src_strict` only accepts `ForStmt` alg IR | Using alg-only proofs on `ParStmt` kernels | Dispatch `ParStmt` to `verify_ml_strict` (implemented in `sbean.py`!) | Express pure sequential alg in `ForStmt` |
-| Inline `__asm__`, `asm`, `__global__`, `__device__`, `ptx`, `import`, `#include`, URIs, flags | **Blocked** | `genuine security requirement` | Arbitrary native code, memory corruption, sandbox escape, unverified vendor instructions | Hand-written PTX intrinsics / tensor-core MMA micro-kernels | Permanently banned in `.sbean`; new hardware intrinsics enter only as reviewed Bean AST primitives | Add typed AST intrinsic upstream in pinned Bean |
-| Non-finite literals (`NaN`, `Infinity`, `-Infinity`) | **Blocked** | `genuine security requirement` | Silent masking/poisoning breaks numerical contracts | Explicit `isnan` / `-inf` causal softmax mask sentinel (`-1e30` works) | Allow sentinel via typed `MaskExpr` / finite `-1e30` or explicit `neg_inf` AST constant | Use `MaskExpr` / finite sentinel as Bean examples do |
-| Duplicate JSON keys in `capsule_json` | **Blocked** | `genuine security requirement` | Parser-differential attacks (security scanner sees first key, `json.loads` uses last) | None | Keep permanently banned | Canonical sorted unique JSON |
-| Multi-file / cross-submission library reuse | **Blocked** (single-file `.sbean`) | `convenience` + `genuine security requirement` | Prevents hidden external imports and unhashed dependencies | Composing verified helper lemmas/sub-DAGs across discoveries | Content-addressed verified sub-DAG registry (`#@include sha256:...` — future) | Inline sub-DAG within complexity class budget |
-
----
-
-## 4. Fixed Complexity Limits vs Proposed Submission Complexity Classes
-
-Current fixed defaults in `challenges/contracts/races.json` (`32,768` bytes, `400` lines, nesting depth `16`, `2,048` AST nodes, `16` capsule stages, `8,192–1,000,000` expanded ops, `256 MiB` intermediates) work well for small tutorials (`m03_baseline_80ops`: **516** AST nodes; `m03_candidate_48ops`: **388** AST nodes), **but** can block larger real families (e.g., `M03-3` 64×128 ternary GEMV or multi-pass FlashAttention backward DAGs).
-
-Recommended replacement: **versioned, contract-scoped Complexity Classes** backed by enforceable cgroup/container resource ceilings (CPU time, RSS, disk, PIDs, wall-clock timeout):
-
-| Class | Target Use Case | Max Bytes | Max Lines | Max AST Nodes | Max Stages | Max Expanded Ops | Max Intermediates | Required Enforcement |
-|---|---|---|---|---|---|---|---|---|
-| **`S`** (pilot default) | Tutorials, M03-1 (16×32), small kernels | `32 KiB` | `400` | `2,048` | `16` | `10^6` (`8,192` for M03-1) | `256 MiB` | Pure-stdlib static gate + isolated `python3 -I` (30 s CPU) |
-| **`M`** (launch races) | M03-2 (32×64), A01/M02 fused fwd+bwd capsules | `128 KiB` | `1,600` | `8,192` | `32` | `10^7` | `1 GiB` | Isolated cgroup worker (120 s CPU, RSS + PID caps) |
-| **`L`** (frontier research) | M03-3 (64×128), full multi-layer operator graphs, large algebraic factorings | `512 KiB` | `6,400` | `32,768` | `64` | `10^8` | `4 GiB` | Dedicated reviewed disposable worker + operator approval + fair-share budget |
-
-**Rule:** Never raise a race's class limit globally or drop a static check until the corresponding cgroup/container runtime cap is tested and active.
+| # | `bean_ast` Class | Bucket | Status in `.sbean` v1/v2 | Notes / Safe Enablement Path |
+|---:|---|---|---|---|
+| 1 | `BeanProgram` | `allowed` | Allowed | Root module node |
+| 2 | `Param` | `allowed` | Allowed | Typed tensor/scalar parameter |
+| 3 | `ParStmt` | `allowed` | Allowed (dispatched to `verify_ml_strict`) | Upstream `verify_alg_src_strict` rejects `ParStmt` (`missing_implementation` upstream) |
+| 4 | `ForStmt` | `allowed` | Allowed (`resource_bound` trip cap) | Requires bounded symbolic or constant dim |
+| 5 | `WhileTileStmt` | `allowed` (bounded) / `resource_bound` + `missing_formal_verification` | **Newly allowed** with strict int `1 <= max_iters <= cap` | Lean termination bridge still needed upstream for `strict_v1` |
+| 6 | `IfStmt` | `allowed` | Allowed | Conditional execution |
+| 7 | `LetStmt` | `allowed` | Allowed | Statement binding / CSE |
+| 8 | `LetExpr` | `allowed` | Allowed | Expression-level let binding |
+| 9 | `StoreStmt` | `allowed` | Allowed | Output / accumulator store |
+| 10 | `BinOp` | `allowed` | Allowed (32 ops audited in §3) | Contract dtype rules enforced semantically |
+| 11 | `UnaryOp` | `allowed` | Allowed (42 ops audited in §3) | Contract dtype rules enforced semantically |
+| 12 | `VarRef` | `allowed` | Allowed | Variable reference |
+| 13 | `NumLit` | `allowed` | Allowed (finite only) | Non-finite `NaN`/`Infinity` remain `essential_security` |
+| 14 | `IndexExpr` | `allowed` | Allowed | Tensor indexing (bounds proved per race) |
+| 15 | `SliceRange` | `allowed` | Allowed | Bounded slice range |
+| 16 | `TupleExpr` | `allowed` | Allowed | Multi-value tuple |
+| 17 | `MaskExpr` | `allowed` | Allowed | Predication / causal masking |
+| 18 | `ClampExpr` | `allowed` | Allowed | Bounded clamping |
+| 19 | `SafeIdxExpr` | `allowed` | Allowed | Bounds-checked safe indexing |
+| 20 | `GatherExpr` | `allowed` | Allowed | Indirect gather (index bounds per race) |
+| 21 | `PermuteExpr` | `allowed` | Allowed | Layout/row permutation |
+| 22 | `TileFoldExpr` | `allowed` | Allowed | Tile reduction / fusion |
+| 23 | `ContractExpr` | `allowed` | Allowed | Tensor contraction |
+| 24 | `ContractSp24Expr` | `allowed` | Allowed | 2:4 structured sparsity contraction |
+| 25 | `OuterExpr` | `allowed` | Allowed | Outer product |
+| 26 | `BlockScaleExpr` | `allowed` | Allowed | Blockwise scaling (MX/NVFP formats) |
+| 27 | `BitOpExpr` | `allowed` | Allowed | Bitwise manipulation |
+| 28 | `PopOpExpr` | `allowed` | Allowed | Population count |
+| 29 | `ScanFoldExpr` | `allowed` | Allowed (`resource_bound` dim cap) | Parallel prefix scan |
+| 30 | `SortExpr` | `allowed` (bounded) / `resource_bound` + `missing_formal_verification` | **Newly allowed** (`sort_asc`, `sort_desc`, `argsort_asc`, `argsort_desc`) | Charged `N * ceil(log2(max(2, N)))`; upstream `Bean.Verified.ScanSort` bridge pending |
+| 31 | `OracleDecl` | `essential_security` | Rejected | Opaque external oracle outside math/proof boundary |
+| 32 | `OracleCallExpr` | `essential_security` | Rejected | Calls unverified external oracle |
+| 33 | `AssumeClause` | `essential_security` | Rejected | Lets submitters smuggle false preconditions (`B = 0`, `D = 1`) |
+| 34 | `RandExpr` | `essential_security` | Rejected | Non-determinism breaks reproducible Lean proofs (use deterministic PRNG tensor input) |
+| 35 | `AbsentExpr` | `essential_security` + `missing_implementation` | Rejected | Unaudited optional/missing AST semantics risking silent omission |
 
 ---
 
-## 5. Restriction-Removal Roadmap
+## 3. Dtypes (11), Binary Ops (32), Unary Ops (42)
 
-| Horizon | Change | Prerequisite Safety Control |
+All **11** `bean_typecheck.SUPPORTED_DTYPES`, **32** `SUPPORTED_BIN_OPS`, and **42** `SUPPORTED_UNARY_OPS` are syntactically expressible in `.sbean` (semantic/contract gating applies per race):
+
+| Set | Count | Exact Members (`bean-lang==0.5.3`) | Bucket / Gating |
+|---|---:|---|---|
+| **Dtypes** | 11 | `bf16`, `f16`, `f32`, `f4e2m1x2`, `f8e4m3`, `f8e5m2`, `i32`, `i4x2`, `i8`, `u32`, `u8` | `allowed` syntactically; approximate/low-precision dtypes gated per versioned contract (`missing_formal_verification` for BF16/FP8/FP4 rounding error bounds) |
+| **BinOps** | 32 | `!=`, `&&`, `*`, `+`, `-`, `/`, `<`, `<=`, `==`, `>`, `>=`, `bit_and`, `bit_or`, `bit_xor`, `dequant`, `dequant_mxfp4`, `dequant_nvfp4`, `floordiv`, `max`, `min`, `mod`, `pack_f4e2m1x2`, `pack_i4x2`, `pow`, `quant_f4e2m1`, `quant_f8e4m3`, `quant_f8e5m2`, `quant_i8`, `shl`, `shr`, `straight_through`, `||` | `allowed` syntactically; `quant_*`/`dequant*`/`straight_through` require versioned approx contract (`missing_formal_verification`) |
+| **UnaryOps** | 42 | `!`, `-`, `abs`, `bf16`, `bit_not`, `ceil`, `cos`, `e8m0_scale`, `erf`, `exp`, `expm1`, `f16`, `f32`, `f4e2m1`, `f8e4m3`, `f8e5m2`, `floor`, `i32`, `i8`, `isfinite`, `isinf`, `isnan`, `lift_lse`, `log`, `log1p`, `logsigmoid`, `popc`, `round`, `rsqrt`, `sigmoid`, `sin`, `softplus`, `sqrt`, `stop_grad`, `tanh`, `trunc`, `u32`, `u8`, `unpack_f4_hi`, `unpack_f4_lo`, `unpack_i4_hi`, `unpack_i4_lo` | `allowed` syntactically; transcendental/FP intrinsics require explicit error-bound contract (`missing_formal_verification`) |
+
+*(Note: `encode_bean_to_gbean_v2` in `bean-lang==0.5.3` has an upstream `missing_implementation` bug casting exact `i32` `+`/`-`/`*` through `f32`; local draft fix `ef63e77` is tracked in [`UPSTREAM_CONTRIBUTIONS.md`](UPSTREAM_CONTRIBUTIONS.md).)*
+
+---
+
+## 4. `cbean` Control, Schedule, Layout & Safe Bean v2 `alg`/`bound` Primitives
+
+| Primitive / Constraint | Bucket | Status & Reasoning |
 |---|---|---|
-| **Short-term (next sprint)** | 1. Fix `cbean` `verify_leaves_strict_v1` once upstream Bean > `0.5.3` patches `MegaHybridVerifyResult.tile_strict_v1_passed`.<br>2. Inject frozen `challenges/registry/problems.json` case dims into `bean` resource analysis (not just `cbean`).<br>3. Add strict positive schema for `ScheduleIR` so schedule search can live cleanly alongside algorithmic `.sbean`.<br>4. Adopt `S` / `M` / `L` complexity classes in `challenges/contracts/`. | Upstream commit pin + regression corpus tests + active cgroup RSS/PID worker template. |
-| **Medium-term (pilot v1 → v2)** | 1. Enable `WhileTileStmt` with mandatory constant `max_iters` and Lean termination check.<br>2. Enable `SortExpr` bridged to `Bean.Verified.ScanSort`.<br>3. Enable declarative, zero-code host data transforms (registered pack/transpose IDs charged to cost).<br>4. Add separate versioned approximate-arithmetic races (`fp8`, `fp4`, `straight_through`) with proved error bounds.<br>5. Add deterministic counter-based PRNG primitive replacing raw `RandExpr`. | Sound Lean theorem per primitive + updated positive allowlist + matched independent numerical reference. |
-| **Long-term (multi-race platform)** | 1. Content-addressed verified sub-DAG reuse (no arbitrary paths/imports).<br>2. Separate trusted-ABI hybrid extern tier with pinned vendor library hashes, isolated runners, and explicit TCB disclosure (distinct from pure-proof records).<br>3. Support constant-bound `par`/straight-line grammar upstream in Bean. | Two-reviewer governance, reproducible signed supply-chain manifests, and independent multi-operator replication. |
+| `cbean` `gbean_v2` acyclic `fwd_dag` | `allowed` | Pure staged operator composition |
+| `cbean` mandatory `bwd_dag` on 36 training races | `essential_security` | Scientific validity: prevents forward-only savings from masquerading as training records |
+| `MegaExternNode` / `extern` (`cublaslt_gemm`, `cusparselt_matmul`, `custom_c_abi`, `cute_kernel`, `flash_attn_ext`) | `essential_security` + `missing_formal_verification` | Unverified opaque vendor code outside Lean TCB |
+| `prepare_hook`, `custom_inits`, `init_kind: "custom"` | `essential_security` | Arbitrary host Python hooks execute outside TCB |
+| `cbean` `verify_leaves_strict_v1=True` runtime crash | `missing_implementation` | Upstream `bean_cbean.py:1474` `AttributeError` (`tile_strict_v1_passed`); patched locally in `e599c88` |
+| `schedule_ir` (non-null) / `fallback_bean_spec` | `missing_implementation` | Needs strict positive `ScheduleIR` schema before enabling |
+| `cbean` 4-key `metadata` allowlist | `unnecessary_restriction` (minor) / `essential_security` (anti-injection) | Keeps untrusted prose out of `.sbean`; human notes belong in PR `notes.md` / event log |
+| Duplicate JSON keys in `capsule_json`, non-finite `NaN`/`Infinity`, inline `__asm__`/`ptx`/`import`/`#include`/URIs/`..`/flags | `essential_security` | Permanently rejected (parser differentials, native code, sandbox escape) |
+| Fixed `65,536 B` / `1,200 lines` / `8,192 AST nodes` / `max_loop_trip_count` / `max_expanded_ops` | `resource_bound` | Adopt contract-scoped Complexity Classes `S`/`M`/`L` backed by cgroup RSS/PID caps |
+| Unknown symbolic loop dims not in contract | `resource_bound` | Inject concrete frozen case max dims per race |
+| Constant literal `par` / `scan_fold` bounds | `missing_implementation` | Upstream `bean_ast` requires symbolic `IDENT` |
+| Safe Bean v2 `alg` `perm`, `schedule`, `network`, `dag` (`add`/`sub`/`mul`/`min`/`max`/`xor`/`select`/`neg`) | `allowed` | Clean declarative combinatorial profile bridging `bean-lang==0.5.3` gaps |
+| Safe Bean v2 `alg` `cert` (`leaf<=8`, `merge`, `partition_merge`, `extract_max`) | `allowed` (`missing_formal_verification` for other strategies) | Valid uncertified O02 networks return `unsupported_proof_strategy`, never `mathematically_incorrect` |
+| Safe Bean v2 `#@kind bound` (`exhaustive_finite`, `inequality`, `combinatorial`, `sat_unsat`, `compositional`, `lean_theorem`) | `missing_formal_verification` | Parser ready; production fails closed with `lower_bound_verifier_disabled` until reviewed verifier exists |
+| Single-file `.sbean` (no cross-submission imports) | `unnecessary_restriction` (future) / `essential_security` (unhashed paths) | Future: content-addressed verified sub-DAG/lemma registry (`sha256:...`) |
+| `json` disguised as `.sbean` / `plan.json` public submission | `essential_security` + contract policy | Sole public submission format is typed declarative `candidate.sbean` |
 
 ---
 
-## 6. Measuring Expressiveness Empirically
+## 5. Live Measured 5-Domain Expressiveness Benchmark
 
-See [`search/expressiveness_bench.py`](../search/expressiveness_bench.py) for a reproducible, CPU-only Bitter Lesson benchmark on exact `M03-1` (`y = Wx`, 16×32 matrix from `RaceToZero.M03.m03W`) comparing:
-- **Tier A (`restricted_template`)**: row-private trees (theoretical minimum = `80` ops).
-- **Tier B (`sbean_cse_straightline`)**: arbitrary cross-row pairwise CSE + DCE.
-- **Tier C (`sbean_expressive_factoring`)**: signed-digit negation reuse + multi-term algebraic factoring + CSE + DCE.
-- **Tier D (`upstream_cubeans_probe`)**: real CuBeans availability probe (honestly reports `unavailable` CPU-only).
-
-Every tier uses the exact same proposal budget and independent symbolic matrix verifier (`M == W`). Run:
-
+Reproduce directly via:
 ```bash
-python3 -m search.expressiveness_bench --seed 42 --budget 40 --markdown
+/usr/bin/python3 -m search.expressiveness_bench --five-domain --markdown
+/usr/bin/python3 -m search.expressiveness_bench --seed 42 --budget 40 --markdown
 ```
+
+### 5-Domain Summary (`cpu_only`, `gpu_time_claimed=False`, `seed=42`, `budget=40`)
+
+| Domain | Workload | Round-Trip Rate | Key Objective | Byte Ratio (`.sbean` / JSON) | Key Rejection / Block Note |
+|---|---|---:|---|---:|---|
+| `numerical_linear_algebra` | `M03-1` (16×32 exact integer ternary GEMV) | `1.00` | `A=80 / B=64 / C=48` | `2.618×` (`2,325` / `888` B) | `m03_compute_bomb=resource_limit_exceeded`, `unsafe_oracle=invalid_syntax` |
+| `sparse_scheduling_permutations` | `N03 v2` (`N03-1/2/3`, `64/256/1024`) | `1.00` (`3/3`) | `524 -> 208` | `2.063×` (`1,054` / `511` B) | `non_identity_restore=mathematically_incorrect` |
+| `combinatorial_sorting_topk` | `O02 v1` (`N=16,k=3`; `32,5`; `64,8`) | `1.00` (`split_merge` + strided `leaf<=8` `partition_merge`) | `663 -> 429` | `2.880×` (`962` w/ cert / `334` wires-only B) | `uncert=unsupported_proof_strategy`, `mismatch=certificate_mismatch`, `json=invalid_syntax` |
+| `ml_training_adaptive_control_flow` | `A01 cbean` + `WhileTileStmt` + `SortExpr` + `ScanFoldExpr` | `1.00` | `30/35` AST nodes allowed | `3,553` B (`cbean` fixture) | `unbounded_while=invalid_syntax`, `over_cap_while=resource_limit_exceeded`, `invalid_sort=invalid_syntax`, `missing_bwd=invalid_syntax` |
+| `graph_classical_dags_and_cubeans` | Safe Bean v2 `#@kind alg dag` (8 ops) + CuBeans `99bbba88` probe | `1.00` | dev RTX 5070 (3 workloads, non-competitive) | `395` B (`dag` demo) | `self_cycle=invalid_syntax`; CuBeans `False` in stdlib `/usr/bin/python3` |
+
+### `M03-1` Equal-Budget Tier Comparison (`seed=42`, `budget=40`, `baseline=80` ops)
+
+| Tier | Status | Best Cost | Strict Gains | Valid Ratio | Unique DAGs | First Gain (prop) | Previously Inaccessible (<80) | Negative? |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `restricted_template` | `completed` | `80` | `0` | `1.00` | `40` | `—` | `0` | `True` |
+| `sbean_cse_straightline` | `completed` | `64` | `11` | `1.00` | `40` | `1` | `40` | `False` |
+| `sbean_expressive_factoring` | `completed` | `48` | `11` | `1.00` | `34` | `1` | `34` | `False` |
+| `upstream_cubeans_probe` | `unavailable` | — | — | — | — | — | — | n/a (stdlib CI; pinned `99bbba880dfc`) |
+
+*(Note: RTX 5070 `sm_120` development experiments with live CuBeans `99bbba88` — `N03-dev-64` `pt_emc` min `19.0`, `N03-dev-256` `local_search` `117.667`, `O02-dev-16-3` `local_search` `36.333`, `rmsnorm_fwd` `1.0756×` — are documented strictly as `private_development_evidence_non_competitive` in [`docs/CUBEANS_RTX5070_RESULTS.md`](CUBEANS_RTX5070_RESULTS.md).)*
+
+---
+
+## 6. Prioritised Upstream & Downstream Roadmap
+
+| Priority | Action | Owner | Prerequisite |
+|---|---|---|---|
+| **P0** | Merge upstream `Bean` `e599c88` (`tile_strict_v1_passed`) & `ef63e77` (`gbean` v2 exact `i32` bank) | Upstream PR (founder-approved) | Revalidate all affected `.cbean`/`.gbean` races before bumping pin |
+| **P1** | Ship `lean/` Lake workspace alongside `bean-lang` releases + thread-cap flag for `RLIMIT_AS` | Upstream `Bean` | SHA-256 verified offline archive |
+| **P1** | Add Lean termination bridge for bounded `WhileTileStmt` & `Bean.Verified.ScanSort` bridge for `SortExpr` | Upstream `Bean` | Keep static bounds enforced in `sbean.py` |
+| **P2** | Align `#@kind alg` (`perm`, `schedule`, `network`, `dag`, `cert`, `partition_merge`) with upstream Bean IR | `Bean` + `race-to-zero-engine` | Avoid long-term fork into competing general-purpose language |
+| **P2** | Adopt `S` / `M` / `L` Complexity Classes + positive `ScheduleIR` schema + declarative pack transforms | `race-to-zero-engine` | Active cgroup RSS/PID worker enforcement |
+| **P2** | Allow `-std=c++20` / `CXXFLAGS` in `CuBeans` `cubeans/runtime/native.py` + optional CPU-only extra | Upstream `CuBeans` | Preserves PyTorch `2.16+` C++ dispatcher |
+| **P3** | Formalized BF16/FP8/LSE error-bound theorems + deterministic PRNG primitive + content-addressed sub-DAG lemma cache | Upstream `Bean` + `race-to-zero-engine` | Separate versioned approximate races; zero silent weakening |

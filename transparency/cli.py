@@ -98,7 +98,7 @@ def _gh_attestation_command(source_ref: str | None, source_sha256: str) -> str:
     target = source_ref if source_ref else f"sha256:{source_sha256}"
     return (
         f"gh attestation verify {target} "
-        f"--repo race-to-zero/open-algorithm-agents"
+        f"--repo race-to-zero/race-to-zero-engine"
     )
 
 

@@ -74,9 +74,9 @@ class TestOfflineDependencyManifest(unittest.TestCase):
         self.assertIsNone(tc_by_name["cubeans"]["archive_or_wheel_sha256"])
 
         notice_by_path = {(n["repo"], n["path"]): n for n in doc["licence_notice_files"]}
-        self.assertTrue(notice_by_path[("open-algorithm-agents", "LICENSE")]["present"])
-        self.assertFalse(notice_by_path[("open-algorithm-agents", "NOTICE")]["present"])
-        self.assertTrue(notice_by_path[("open-algorithm-agents", "THIRD_PARTY_NOTICES.md")]["present"])
+        self.assertTrue(notice_by_path[("race-to-zero-engine", "LICENSE")]["present"])
+        self.assertFalse(notice_by_path[("race-to-zero-engine", "NOTICE")]["present"])
+        self.assertTrue(notice_by_path[("race-to-zero-engine", "THIRD_PARTY_NOTICES.md")]["present"])
 
         res = verify_offline_manifest(
             doc,

@@ -518,17 +518,68 @@ inductive TopKCert where
   | leaf (width : Nat) (k : Nat) (wires : List (Nat × Nat))
   | extractMax (width : Nat) (k : Nat)
   | splitMerge (left : TopKCert) (right : TopKCert) (k : Nat) (mergeWires : List (Nat × Nat))
+  | partitionMerge (leftWires rightWires : List Nat) (left : TopKCert) (right : TopKCert)
+      (k : Nat) (mergeWires : List (Nat × Nat))
   deriving Repr
 
 def TopKCert.width : TopKCert → Nat
   | .leaf w _ _ => w
   | .extractMax w _ => w
   | .splitMerge l r _ _ => l.width + r.width
+  | .partitionMerge _ _ l r _ _ => l.width + r.width
 
 def TopKCert.outK : TopKCert → Nat
   | .leaf w k _ => min k w
   | .extractMax w k => min k w
   | .splitMerge l r k _ => min k (l.width + r.width)
+  | .partitionMerge _ _ l r k _ => min k (l.width + r.width)
+
+def strictlyIncreasingB (n : Nat) : List Nat → Bool
+  | [] => true
+  | [x] => decide (x < n)
+  | x :: y :: rest => decide (x < y) && strictlyIncreasingB n (y :: rest)
+
+def mergeSortedFuel : Nat → List Nat → List Nat → List Nat
+  | 0, _, _ => []
+  | _ + 1, [], bs => bs
+  | _ + 1, as, [] => as
+  | fuel + 1, a :: as, b :: bs =>
+    if a < b then a :: mergeSortedFuel fuel as (b :: bs)
+    else b :: mergeSortedFuel fuel (a :: as) bs
+
+def mergeSorted (lw rw : List Nat) : List Nat :=
+  mergeSortedFuel (lw.length + rw.length) lw rw
+
+def buildPartitionInputFuel : Nat → List Nat → List Nat → Nat → Nat → List Bool
+  | 0, _, _, _, _ => []
+  | _ + 1, [], rw, _, c2 => List.replicate c2 true ++ List.replicate (rw.length - c2) false
+  | _ + 1, lw, [], c1, _ => List.replicate c1 true ++ List.replicate (lw.length - c1) false
+  | fuel + 1, a :: as, b :: bs, c1, c2 =>
+    if a < b then
+      decide (0 < c1) :: buildPartitionInputFuel fuel as (b :: bs) (c1 - 1) c2
+    else
+      decide (0 < c2) :: buildPartitionInputFuel fuel (a :: as) bs c1 (c2 - 1)
+
+def buildPartitionInput (lw rw : List Nat) (c1 c2 : Nat) : List Bool :=
+  buildPartitionInputFuel (lw.length + rw.length) lw rw c1 c2
+
+def PartitionMergeTopK01Correct (lwSurv rwSurv : List Nat) (k : Nat) (net : List (Nat × Nat)) : Prop :=
+  ∀ c1 c2 : Nat, c1 ≤ lwSurv.length → c2 ≤ rwSurv.length →
+    (applyNetBool net (buildPartitionInput lwSurv rwSurv c1 c2)).take k =
+      expectedTopKBool k (c1 + c2)
+
+def checkPartitionMergeTopK01 (lwSurv rwSurv : List Nat) (k : Nat) (net : List (Nat × Nat)) : Bool :=
+  (List.range (lwSurv.length + 1)).all (fun c1 =>
+    (List.range (rwSurv.length + 1)).all (fun c2 =>
+      (applyNetBool net (buildPartitionInput lwSurv rwSurv c1 c2)).take k ==
+        expectedTopKBool k (c1 + c2)))
+
+theorem checkPartitionMergeTopK01_sound (lwSurv rwSurv : List Nat) (k : Nat) (net : List (Nat × Nat))
+    (h : checkPartitionMergeTopK01 lwSurv rwSurv k net = true) :
+    PartitionMergeTopK01Correct lwSurv rwSurv k net := by
+  intro c1 c2 hc1 hc2
+  simp only [checkPartitionMergeTopK01, List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  exact h c1 (by omega) c2 (by omega)
 
 def extractPass (pos width : Nat) : List (Nat × Nat) :=
   (List.range (width - pos - 1)).map (fun d => (pos, pos + 1 + d))
@@ -550,10 +601,17 @@ def TopKCert.flatten : TopKCert → List (Nat × Nat)
     remapNet leftWires l.flatten ++
     remapNet rightWires r.flatten ++
     remapNet survWires mergeWires
+  | .partitionMerge leftWires rightWires l r _ mergeWires =>
+    let k1 := l.outK
+    let k2 := r.outK
+    let survWires := mergeSorted (leftWires.take k1) (rightWires.take k2)
+    remapNet leftWires l.flatten ++
+    remapNet rightWires r.flatten ++
+    remapNet survWires mergeWires
 
 def TopKCert.check : TopKCert → Bool
   | .leaf w k wires =>
-    (k <= w) && (w <= 6) &&
+    (k <= w) && (w <= 8) &&
     wires.all (validWire w) &&
     checkTopK01Exhaustive w k wires
   | .extractMax w k => k <= w
@@ -566,6 +624,26 @@ def TopKCert.check : TopKCert → Bool
     l.check && r.check &&
     mergeWires.all (validWire (k1 + k2)) &&
     checkMergeTopK01 k1 k2 (min k (l.width + r.width)) mergeWires
+  | .partitionMerge leftWires rightWires l r k mergeWires =>
+    let n := l.width + r.width
+    let k1 := l.outK
+    let k2 := r.outK
+    let lwSurv := leftWires.take k1
+    let rwSurv := rightWires.take k2
+    let survWires := mergeSorted lwSurv rwSurv
+    (k <= n) &&
+    (leftWires.length == l.width) &&
+    (rightWires.length == r.width) &&
+    strictlyIncreasingB n leftWires &&
+    strictlyIncreasingB n rightWires &&
+    (mergeSorted leftWires rightWires == List.range n) &&
+    strictlyIncreasingB n survWires &&
+    (survWires.take (min k n) == List.range (min k n)) &&
+    (k1 == min k l.width) &&
+    (k2 == min k r.width) &&
+    l.check && r.check &&
+    mergeWires.all (validWire (k1 + k2)) &&
+    checkPartitionMergeTopK01 lwSurv rwSurv (min k n) mergeWires
 
 -- Helper lemmas for `extractMax` soundness on 0-1 sequences.
 
@@ -931,9 +1009,241 @@ private theorem gather_range'_eq_slice (s len : Nat) (bs : List Bool) (hle : s +
     simp only [gather, List.getElem_map, List.getElem_range', List.getElem_take, List.getElem_drop, Nat.one_mul]
     exact (getElem_eq_getD bs (s + i) hib).symm
 
+private theorem strictlyIncreasingB_sound (n : Nat) (ws : List Nat)
+    (h : strictlyIncreasingB n ws = true) :
+    strictlyIncreasing n ws := by
+  induction ws with
+  | nil => trivial
+  | cons x xs ih =>
+    cases xs with
+    | nil =>
+      simp only [strictlyIncreasingB, decide_eq_true_eq] at h
+      exact h
+    | cons y ys =>
+      simp only [strictlyIncreasingB, Bool.and_eq_true, decide_eq_true_eq] at h
+      exact ⟨h.1, ih h.2⟩
+
+private theorem mergeSortedFuel_length (fuel : Nat) (lw rw : List Nat)
+    (hfuel : lw.length + rw.length ≤ fuel) :
+    (mergeSortedFuel fuel lw rw).length = lw.length + rw.length := by
+  induction fuel generalizing lw rw with
+  | zero =>
+    cases lw with
+    | nil =>
+      cases rw with
+      | nil => rfl
+      | cons _ _ => simp at hfuel
+    | cons _ _ => simp at hfuel
+  | succ f ih =>
+    cases lw with
+    | nil => simp [mergeSortedFuel]
+    | cons a as =>
+      cases rw with
+      | nil => simp [mergeSortedFuel]
+      | cons b bs =>
+        simp only [mergeSortedFuel]
+        split
+        · simp only [List.length_cons]
+          rw [ih as (b :: bs) (by simp only [List.length_cons] at hfuel ⊢; omega)]
+          simp only [List.length_cons]; omega
+        · simp only [List.length_cons]
+          rw [ih (a :: as) bs (by simp only [List.length_cons] at hfuel ⊢; omega)]
+          simp only [List.length_cons]; omega
+
+private theorem mergeSorted_length (lw rw : List Nat) :
+    (mergeSorted lw rw).length = lw.length + rw.length :=
+  mergeSortedFuel_length (lw.length + rw.length) lw rw (Nat.le_refl _)
+
+private theorem mergeSortedFuel_count (fuel : Nat) (lw rw : List Nat)
+    (hfuel : lw.length + rw.length ≤ fuel) (x : Nat) :
+    (mergeSortedFuel fuel lw rw).count x = lw.count x + rw.count x := by
+  induction fuel generalizing lw rw with
+  | zero =>
+    cases lw with
+    | nil =>
+      cases rw with
+      | nil => rfl
+      | cons _ _ => simp at hfuel
+    | cons _ _ => simp at hfuel
+  | succ f ih =>
+    cases lw with
+    | nil => simp [mergeSortedFuel]
+    | cons a as =>
+      cases rw with
+      | nil => simp [mergeSortedFuel]
+      | cons b bs =>
+        simp only [mergeSortedFuel]
+        split
+        · simp only [List.count_cons]
+          rw [ih as (b :: bs) (by simp only [List.length_cons] at hfuel ⊢; omega)]
+          simp only [List.count_cons]; omega
+        · simp only [List.count_cons]
+          rw [ih (a :: as) bs (by simp only [List.length_cons] at hfuel ⊢; omega)]
+          simp only [List.count_cons]; omega
+
+private theorem mergeSorted_count (lw rw : List Nat) (x : Nat) :
+    (mergeSorted lw rw).count x = lw.count x + rw.count x :=
+  mergeSortedFuel_count (lw.length + rw.length) lw rw (Nat.le_refl _) x
+
+private theorem range_count_le_one (n x : Nat) : (List.range n).count x ≤ 1 := by
+  induction n with
+  | zero => simp
+  | succ m ih =>
+    rw [List.range_succ, List.count_append, List.count_singleton]
+    by_cases hxm : x = m
+    · subst hxm
+      have hzero : (List.range x).count x = 0 := by
+        rw [List.count_eq_zero]
+        intro hmem
+        have := List.mem_range.mp hmem
+        omega
+      simp [hzero]
+    · have hne : (m == x) = false := beq_false_of_ne (Ne.symm hxm)
+      simp [hne]
+      exact ih
+
+private theorem partition_disjoint (lw rw : List Nat) (n : Nat)
+    (hpart : mergeSorted lw rw = List.range n)
+    (u v : Nat) (hu : u < lw.length) (hv : v < rw.length) :
+    lw.getD u 0 ≠ rw.getD v 0 := by
+  intro heq
+  let x := lw.getD u 0
+  have hmemL : x ∈ lw := by
+    have h1 : lw[u]'hu = x := getElem_eq_getD lw u hu
+    exact h1 ▸ List.getElem_mem hu
+  have hmemR : x ∈ rw := by
+    have h2 : rw[v]'hv = x := (getElem_eq_getD rw v hv).trans heq.symm
+    exact h2 ▸ List.getElem_mem hv
+  have hcL : 1 ≤ lw.count x := List.count_pos_iff.mpr hmemL
+  have hcR : 1 ≤ rw.count x := List.count_pos_iff.mpr hmemR
+  have hsum : (mergeSorted lw rw).count x = lw.count x + rw.count x := mergeSorted_count lw rw x
+  rw [hpart] at hsum
+  have hle := range_count_le_one n x
+  omega
+
+private theorem countTrue_gather_mergeSortedFuel (fuel : Nat) (lw rw : List Nat)
+    (hfuel : lw.length + rw.length ≤ fuel) (bs : List Bool) :
+    countTrue (gather (mergeSortedFuel fuel lw rw) bs) =
+    countTrue (gather lw bs) + countTrue (gather rw bs) := by
+  induction fuel generalizing lw rw with
+  | zero =>
+    cases lw with
+    | nil =>
+      cases rw with
+      | nil => rfl
+      | cons _ _ => simp at hfuel
+    | cons _ _ => simp at hfuel
+  | succ f ih =>
+    cases lw with
+    | nil => simp [mergeSortedFuel, gather, countTrue]
+    | cons a as =>
+      cases rw with
+      | nil => simp [mergeSortedFuel, gather, countTrue]
+      | cons b bs_r =>
+        simp only [mergeSortedFuel]
+        split
+        · simp only [gather, List.map_cons, countTrue, List.count_cons]
+          have h := ih as (b :: bs_r) (by simp only [List.length_cons] at hfuel ⊢; omega)
+          simp only [gather, List.map_cons, countTrue, List.count_cons] at h
+          omega
+        · simp only [gather, List.map_cons, countTrue, List.count_cons]
+          have h := ih (a :: as) bs_r (by simp only [List.length_cons] at hfuel ⊢; omega)
+          simp only [gather, List.map_cons, countTrue, List.count_cons] at h
+          omega
+
+private theorem countTrue_gather_mergeSorted (lw rw : List Nat) (bs : List Bool) :
+    countTrue (gather (mergeSorted lw rw) bs) =
+    countTrue (gather lw bs) + countTrue (gather rw bs) :=
+  countTrue_gather_mergeSortedFuel (lw.length + rw.length) lw rw (Nat.le_refl _) bs
+
+private theorem gather_mergeSortedFuel_eq_buildPartitionInputFuel
+    (fuel : Nat) (lw rw : List Nat) (hfuel : lw.length + rw.length ≤ fuel)
+    (s : List Bool) (c1 c2 : Nat)
+    (hl : gather lw s = List.replicate c1 true ++ List.replicate (lw.length - c1) false)
+    (hr : gather rw s = List.replicate c2 true ++ List.replicate (rw.length - c2) false)
+    (hc1 : c1 ≤ lw.length) (hc2 : c2 ≤ rw.length) :
+    gather (mergeSortedFuel fuel lw rw) s = buildPartitionInputFuel fuel lw rw c1 c2 := by
+  induction fuel generalizing lw rw c1 c2 with
+  | zero =>
+    cases lw with
+    | nil =>
+      cases rw with
+      | nil => rfl
+      | cons _ _ => simp at hfuel
+    | cons _ _ => simp at hfuel
+  | succ f ih =>
+    cases lw with
+    | nil =>
+      simp only [mergeSortedFuel, buildPartitionInputFuel]
+      exact hr
+    | cons a as =>
+      cases rw with
+      | nil =>
+        simp only [mergeSortedFuel, buildPartitionInputFuel]
+        exact hl
+      | cons b bs_r =>
+        simp only [mergeSortedFuel, buildPartitionInputFuel]
+        split
+        · simp only [gather, List.map_cons]
+          cases c1 with
+          | zero =>
+            simp only [List.length_cons, Nat.sub_zero, List.replicate_zero, List.nil_append,
+              List.replicate_succ, gather, List.map_cons, List.cons.injEq] at hl
+            have hlt0 : decide (0 < 0) = false := rfl
+            simp only [hlt0, Nat.zero_sub, List.cons.injEq]
+            exact ⟨hl.1, ih as (b :: bs_r) (by simp only [List.length_cons] at hfuel ⊢; omega) 0 c2
+              (by simpa [gather] using hl.2) hr (Nat.zero_le _) hc2⟩
+          | succ c1' =>
+            simp only [List.length_cons, Nat.succ_sub_succ_eq_sub, List.replicate_succ,
+              List.cons_append, gather, List.map_cons, List.cons.injEq] at hl
+            have hgt : decide (0 < c1' + 1) = true := decide_eq_true (Nat.zero_lt_succ c1')
+            simp only [hgt, Nat.add_sub_cancel, List.cons.injEq]
+            exact ⟨hl.1, ih as (b :: bs_r) (by simp only [List.length_cons] at hfuel ⊢; omega) c1' c2
+              (by simpa [gather] using hl.2) hr (by simp at hc1; omega) hc2⟩
+        · simp only [gather, List.map_cons]
+          cases c2 with
+          | zero =>
+            simp only [List.length_cons, Nat.sub_zero, List.replicate_zero, List.nil_append,
+              List.replicate_succ, gather, List.map_cons, List.cons.injEq] at hr
+            have hlt0 : decide (0 < 0) = false := rfl
+            simp only [hlt0, Nat.zero_sub, List.cons.injEq]
+            exact ⟨hr.1, ih (a :: as) bs_r (by simp only [List.length_cons] at hfuel ⊢; omega) c1 0
+              hl (by simpa [gather] using hr.2) hc1 (Nat.zero_le _)⟩
+          | succ c2' =>
+            simp only [List.length_cons, Nat.succ_sub_succ_eq_sub, List.replicate_succ,
+              List.cons_append, gather, List.map_cons, List.cons.injEq] at hr
+            have hgt : decide (0 < c2' + 1) = true := decide_eq_true (Nat.zero_lt_succ c2')
+            simp only [hgt, Nat.add_sub_cancel, List.cons.injEq]
+            exact ⟨hr.1, ih (a :: as) bs_r (by simp only [List.length_cons] at hfuel ⊢; omega) c1 c2'
+              hl (by simpa [gather] using hr.2) hc1 (by simp at hc2; omega)⟩
+
+private theorem gather_mergeSorted_eq_buildPartitionInput
+    (lw rw : List Nat) (s : List Bool) (c1 c2 : Nat)
+    (hl : gather lw s = List.replicate c1 true ++ List.replicate (lw.length - c1) false)
+    (hr : gather rw s = List.replicate c2 true ++ List.replicate (rw.length - c2) false)
+    (hc1 : c1 ≤ lw.length) (hc2 : c2 ≤ rw.length) :
+    gather (mergeSorted lw rw) s = buildPartitionInput lw rw c1 c2 :=
+  gather_mergeSortedFuel_eq_buildPartitionInputFuel
+    (lw.length + rw.length) lw rw (Nat.le_refl _) s c1 c2 hl hr hc1 hc2
+
+private theorem gather_take_eq_take_gather (ws : List Nat) (k : Nat) (bs : List Bool) :
+    gather (ws.take k) bs = (gather ws bs).take k := by
+  unfold gather
+  exact List.map_take _ _ _
+
 /-- Validity of `TopKCert.flatten`: every wire satisfies `0 ≤ i < j < cert.width`. -/
 theorem TopKCert.flatten_valid (c : TopKCert) (hc : c.check = true) :
     c.flatten.all (validWire c.width) = true := by
+  have hremap_valid : ∀ (wires : List Nat) (n : Nat) (net : List (Nat × Nat)),
+      strictlyIncreasing n wires → net.all (validWire wires.length) = true →
+      (remapNet wires net).all (validWire n) = true := by
+    intro wires n net hinc hnet
+    have ⟨hlt_n, hord⟩ := strictlyIncreasing_lt_of_lt n wires hinc
+    simp only [remapNet, List.all_eq_true, List.mem_map] at hnet ⊢
+    rintro w' ⟨w, hw_mem, rfl⟩
+    have hwv := hnet w hw_mem
+    simp only [validWire, Bool.and_eq_true, decide_eq_true_eq] at hwv ⊢
+    exact ⟨hord w.1 w.2 hwv.1 hwv.2, hlt_n w.2 hwv.2⟩
   induction c with
   | leaf w k wires =>
     simp only [TopKCert.check, Bool.and_eq_true] at hc
@@ -950,16 +1260,6 @@ theorem TopKCert.flatten_valid (c : TopKCert) (hc : c.check = true) :
     rcases hc with ⟨⟨⟨⟨⟨⟨hk, hk1⟩, hk2⟩, hlc⟩, hrc⟩, hmw⟩, _⟩
     have hlv := ihl hlc
     have hrv := ihr hrc
-    have hremap_valid : ∀ (wires : List Nat) (n : Nat) (net : List (Nat × Nat)),
-        strictlyIncreasing n wires → net.all (validWire wires.length) = true →
-        (remapNet wires net).all (validWire n) = true := by
-      intro wires n net hinc hnet
-      have ⟨hlt_n, hord⟩ := strictlyIncreasing_lt_of_lt n wires hinc
-      simp only [remapNet, List.all_eq_true, List.mem_map] at hnet ⊢
-      rintro w' ⟨w, hw_mem, rfl⟩
-      have hwv := hnet w hw_mem
-      simp only [validWire, Bool.and_eq_true, decide_eq_true_eq] at hwv ⊢
-      exact ⟨hord w.1 w.2 hwv.1 hwv.2, hlt_n w.2 hwv.2⟩
     simp only [TopKCert.flatten, TopKCert.width, List.all_append, Bool.and_eq_true]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · apply hremap_valid (List.range l.width) (l.width + r.width) l.flatten
@@ -971,6 +1271,29 @@ theorem TopKCert.flatten_valid (c : TopKCert) (hc : c.check = true) :
     · apply hremap_valid (List.range l.outK ++ List.range' l.width r.outK) (l.width + r.width) mergeWires
       · exact strictlyIncreasing_surv l.outK l.width r.outK r.width (by omega) (by omega)
       · simpa [List.length_append, List.length_range, List.length_range'] using hmw
+  | partitionMerge leftWires rightWires l r k mergeWires ihl ihr =>
+    simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+    rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hk, hlw_len⟩, hrw_len⟩, hincL_b⟩, hincR_b⟩, _⟩, hincS_b⟩, _⟩, hk1⟩, hk2⟩, hlc⟩, hrc⟩, hmw⟩, _⟩
+    have hlv := ihl hlc
+    have hrv := ihr hrc
+    have hincL := strictlyIncreasingB_sound (l.width + r.width) leftWires hincL_b
+    have hincR := strictlyIncreasingB_sound (l.width + r.width) rightWires hincR_b
+    have hincS := strictlyIncreasingB_sound (l.width + r.width)
+      (mergeSorted (leftWires.take l.outK) (rightWires.take r.outK)) hincS_b
+    simp only [TopKCert.flatten, TopKCert.width, List.all_append, Bool.and_eq_true]
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · apply hremap_valid leftWires (l.width + r.width) l.flatten hincL
+      simpa [hlw_len] using hlv
+    · apply hremap_valid rightWires (l.width + r.width) r.flatten hincR
+      simpa [hrw_len] using hrv
+    · apply hremap_valid (mergeSorted (leftWires.take l.outK) (rightWires.take r.outK))
+        (l.width + r.width) mergeWires hincS
+      have hlen_s : (mergeSorted (leftWires.take l.outK) (rightWires.take r.outK)).length = l.outK + r.outK := by
+        rw [mergeSorted_length, List.length_take, List.length_take, hlw_len, hrw_len]
+        have : l.outK ≤ l.width := by omega
+        have : r.outK ≤ r.width := by omega
+        omega
+      simpa [hlen_s] using hmw
 
 /-- **Master Compositional 0-1 Soundness Theorem**: any verified `TopKCert`
     flattens to a comparator network satisfying `TopK01Correct c.width c.outK`. -/
@@ -1168,6 +1491,146 @@ theorem TopKCert.check_sound (c : TopKCert) (hc : c.check = true) :
       rw [hcount_eq]
     rw [hexp_eq] at hm_res
     exact hm_res
+  | partitionMerge leftWires rightWires l r k mergeWires ihl ihr =>
+    simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+    rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hk, hlw_len⟩, hrw_len⟩, hincL_b⟩, hincR_b⟩, hpart⟩, hincS_b⟩, hsurv_pref⟩, hk1⟩, hk2⟩, hlc⟩, hrc⟩, hmw⟩, hmcheck⟩
+    have hl_sound := ihl hlc
+    have hr_sound := ihr hrc
+    have hl_valid := TopKCert.flatten_valid l hlc
+    have hr_valid := TopKCert.flatten_valid r hrc
+    let n1 := l.width
+    let n2 := r.width
+    let k1 := l.outK
+    let k2 := r.outK
+    let lwSurv := leftWires.take k1
+    let rwSurv := rightWires.take k2
+    let survW := mergeSorted lwSurv rwSurv
+    have hm_sound := checkPartitionMergeTopK01_sound lwSurv rwSurv (min k (n1 + n2)) mergeWires hmcheck
+    intro bs hlen
+    simp only [TopKCert.width] at hlen
+    have hincL := strictlyIncreasingB_sound (n1 + n2) leftWires hincL_b
+    have hincR := strictlyIncreasingB_sound (n1 + n2) rightWires hincR_b
+    have hincS := strictlyIncreasingB_sound (n1 + n2) survW hincS_b
+    have hlw_surv_len : lwSurv.length = k1 := by
+      simp [lwSurv, hlw_len]; omega
+    have hrw_surv_len : rwSurv.length = k2 := by
+      simp [rwSurv, hrw_len]; omega
+    have hsurv_len : survW.length = k1 + k2 := by
+      simp [survW, mergeSorted_length, hlw_surv_len, hrw_surv_len]
+    change (applyNetBool
+      (remapNet leftWires l.flatten ++
+       remapNet rightWires r.flatten ++
+       remapNet survW mergeWires) bs).take (min k (n1 + n2)) =
+      expectedTopKBool (min k (n1 + n2)) (countTrue bs)
+    have hsplit_apply :
+        applyNetBool (remapNet leftWires l.flatten ++ remapNet rightWires r.flatten ++ remapNet survW mergeWires) bs =
+        applyNetBool (remapNet survW mergeWires)
+          (applyNetBool (remapNet rightWires r.flatten)
+            (applyNetBool (remapNet leftWires l.flatten) bs)) := by
+      unfold applyNetBool
+      rw [applyNet_append, applyNet_append]
+    rw [hsplit_apply]
+    let s1 := applyNetBool (remapNet leftWires l.flatten) bs
+    let s2 := applyNetBool (remapNet rightWires r.flatten) s1
+    let s3 := applyNetBool (remapNet survW mergeWires) s2
+    change s3.take (min k (n1 + n2)) = expectedTopKBool (min k (n1 + n2)) (countTrue bs)
+    have hs1_len : s1.length = n1 + n2 :=
+      (applyNet_length boolGeDesc _ bs).trans hlen
+    have hs2_len : s2.length = n1 + n2 :=
+      (applyNet_length boolGeDesc _ s1).trans hs1_len
+    -- Step 1: Left subset `leftWires` is sorted top-`k1` of `gather leftWires bs`
+    have hs1_L : gather leftWires s1 = applyNetBool l.flatten (gather leftWires bs) :=
+      gather_applyNet_remap leftWires (n1 + n2) hincL l.flatten
+        (by simpa [hlw_len] using hl_valid) bs hlen
+    have hs1_L_take : gather lwSurv s1 = expectedTopKBool k1 (countTrue (gather leftWires bs)) := by
+      rw [gather_take_eq_take_gather, hs1_L]
+      exact hl_sound (gather leftWires bs) (by simp [gather, hlw_len])
+    -- Step 1b: Right subset `rightWires` is untouched by left network
+    have hs1_R : gather rightWires s1 = gather rightWires bs := by
+      apply List.ext_getElem
+      · simp [gather]
+      · intro i hi1 hi2
+        have hir : i < rightWires.length := by simpa [gather] using hi1
+        simp only [gather, List.getElem_map]
+        have hri : rightWires[i]'hir = rightWires.getD i 0 := getElem_eq_getD rightWires i hir
+        rw [hri]
+        exact untouched_applyNet_remap leftWires (n1 + n2) hincL l.flatten
+          (by simpa [hlw_len] using hl_valid) bs (rightWires.getD i 0)
+          (fun u hu => partition_disjoint leftWires rightWires (n1 + n2) hpart u i hu hir)
+    -- Step 2: Right subset is sorted top-`k2`, while left subset is untouched
+    have hs2_R : gather rightWires s2 = applyNetBool r.flatten (gather rightWires bs) := by
+      have h2 := gather_applyNet_remap rightWires (n1 + n2) hincR r.flatten
+        (by simpa [hrw_len] using hr_valid) s1 hs1_len
+      rw [hs1_R] at h2
+      exact h2
+    have hs2_R_take : gather rwSurv s2 = expectedTopKBool k2 (countTrue (gather rightWires bs)) := by
+      rw [gather_take_eq_take_gather, hs2_R]
+      exact hr_sound (gather rightWires bs) (by simp [gather, hrw_len])
+    have hs2_L_take : gather lwSurv s2 = expectedTopKBool k1 (countTrue (gather leftWires bs)) := by
+      rw [← hs1_L_take]
+      apply List.ext_getElem
+      · simp [gather]
+      · intro i hi1 hi2
+        have hil : i < lwSurv.length := by simpa [gather] using hi1
+        have hil_full : i < leftWires.length := by omega
+        simp only [gather, List.getElem_map]
+        have hli : lwSurv[i]'hil = leftWires.getD i 0 := by
+          simp only [lwSurv, List.getElem_take]
+          exact getElem_eq_getD leftWires i hil_full
+        rw [hli]
+        exact untouched_applyNet_remap rightWires (n1 + n2) hincR r.flatten
+          (by simpa [hrw_len] using hr_valid) s1 (leftWires.getD i 0)
+          (fun u hu => (partition_disjoint leftWires rightWires (n1 + n2) hpart i u hil_full hu).symm)
+    -- Step 3: Gather interleaved survivors `survW = mergeSorted lwSurv rwSurv`
+    let c1 := min (countTrue (gather leftWires bs)) k1
+    let c2 := min (countTrue (gather rightWires bs)) k2
+    have hsurv_s2 : gather survW s2 = buildPartitionInput lwSurv rwSurv c1 c2 := by
+      apply gather_mergeSorted_eq_buildPartitionInput lwSurv rwSurv s2 c1 c2
+      · rw [hs2_L_take, hlw_surv_len]; rfl
+      · rw [hs2_R_take, hrw_surv_len]; rfl
+      · rw [hlw_surv_len]; exact Nat.min_le_right _ _
+      · rw [hrw_surv_len]; exact Nat.min_le_right _ _
+    have hs3_surv : gather survW s3 = applyNetBool mergeWires (gather survW s2) :=
+      gather_applyNet_remap survW (n1 + n2) hincS mergeWires
+        (by simpa [hsurv_len] using hmw) s2 hs2_len
+    have hm_res := hm_sound c1 c2
+      (by rw [hlw_surv_len]; exact Nat.min_le_right _ _)
+      (by rw [hrw_surv_len]; exact Nat.min_le_right _ _)
+    rw [← hsurv_s2, ← hs3_surv] at hm_res
+    -- Step 4: Prefix geometry from `hsurv_pref`
+    have htake_surv : (gather survW s3).take (min k (n1 + n2)) = s3.take (min k (n1 + n2)) := by
+      unfold gather
+      rw [← List.map_take, hsurv_pref]
+      exact gather_range_eq_take (min k (n1 + n2)) s3 (by
+        have hs3_len : s3.length = n1 + n2 :=
+          (applyNet_length boolGeDesc _ s2).trans hs2_len
+        omega)
+    rw [htake_surv] at hm_res
+    -- Step 5: Exact countTrue partition identity
+    have hcount_split : countTrue (gather leftWires bs) + countTrue (gather rightWires bs) = countTrue bs := by
+      rw [← countTrue_gather_mergeSorted, hpart, ← hlen, gather_range_eq_take bs.length bs (Nat.le_refl _), List.take_length]
+    have hcount_eq : min (c1 + c2) (min k (n1 + n2)) = min (countTrue bs) (min k (n1 + n2)) := by
+      have hmink : min k (n1 + n2) = k := Nat.min_eq_left hk
+      rw [hmink]
+      have htake_le : countTrue (gather leftWires bs) ≤ n1 := by
+        unfold countTrue
+        have hle := List.count_le_length (a := true) (l := gather leftWires bs)
+        have hlen_g : (gather leftWires bs).length = n1 := by
+          unfold gather; rw [List.length_map, hlw_len]
+        omega
+      have hdrop_le : countTrue (gather rightWires bs) ≤ n2 := by
+        unfold countTrue
+        have hle := List.count_le_length (a := true) (l := gather rightWires bs)
+        have hlen_g : (gather rightWires bs).length = n2 := by
+          unfold gather; rw [List.length_map, hrw_len]
+        omega
+      omega
+    have hexp_eq : expectedTopKBool (min k (n1 + n2)) (c1 + c2) =
+        expectedTopKBool (min k (n1 + n2)) (countTrue bs) := by
+      unfold expectedTopKBool
+      rw [hcount_eq]
+    rw [hexp_eq] at hm_res
+    exact hm_res
 
 -- ============================================================================
 -- Master Checker Interface & Full 0-1 + Structural Soundness
@@ -1203,5 +1666,333 @@ theorem checkTopKCert_sound (n k maxComps : Nat) (net : List (Nat × Nat))
   · intro xs f hxlen hf
     rw [← applyNet_map_monotone f hf net xs]
     exact h01 (xs.map f) (by simp [hxlen])
+
+-- ============================================================================
+-- Universal Hamming-Weight <= k Top-K 0-1 Principle (Unrestricted Networks!)
+-- ============================================================================
+
+/-- Pointwise boolean domination: `a ≤ b` componentwise with equal length. -/
+def ListLe (a b : List Bool) : Prop :=
+  a.length = b.length ∧ ∀ i, i < a.length → a.getD i false = true → b.getD i false = true
+
+private theorem applyWire_bool_getD (xs : List Bool) (w : Nat × Nat)
+    (hlt : w.1 < w.2) (hj : w.2 < xs.length) (i : Nat) :
+    (applyWire boolGeDesc xs w).getD i false =
+      if i = w.1 then (xs.getD w.1 false || xs.getD w.2 false)
+      else if i = w.2 then (xs.getD w.1 false && xs.getD w.2 false)
+      else xs.getD i false := by
+  have hi : w.1 < xs.length := Nat.lt_trans hlt hj
+  unfold applyWire
+  have hcond : (decide (w.1 < w.2) && decide (w.2 < xs.length)) = true := by
+    simp [hlt, hj]
+  simp only [hcond, ↓reduceIte]
+  change (if boolGeDesc (xs.getD w.1 false) (xs.getD w.2 false) = true then xs
+    else (xs.set w.1 (xs.getD w.2 false)).set w.2 (xs.getD w.1 false)).getD i false = _
+  cases h1 : xs.getD w.1 false <;> cases h2 : xs.getD w.2 false
+  · simp only [boolGeDesc, Bool.not_false, Bool.or_true, ↓reduceIte, Bool.or_false, Bool.and_false]
+    split
+    · next heq => subst heq; exact h1
+    · split
+      · next heq => subst heq; exact h2
+      · rfl
+  · simp only [boolGeDesc, Bool.not_true, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+      Bool.or_true, Bool.false_and]
+    split
+    · next heq =>
+      subst heq
+      change ((xs.set w.1 true).set w.2 false).getD w.1 default = true
+      rw [getD_set_ne _ w.2 w.1 _ (by omega), getD_set_eq _ w.1 _ hi]
+    · split
+      · next heq =>
+        subst heq
+        change ((xs.set w.1 true).set w.2 false).getD w.2 default = false
+        rw [getD_set_eq _ w.2 _ (by rw [List.length_set]; exact hj)]
+      · next hne1 hne2 =>
+        change ((xs.set w.1 true).set w.2 false).getD i default = xs.getD i default
+        rw [getD_set_ne _ w.2 i _ (Ne.symm hne2), getD_set_ne _ w.1 i _ (Ne.symm hne1)]
+  · simp only [boolGeDesc, Bool.true_or, ↓reduceIte, Bool.and_false]
+    split
+    · next heq => subst heq; exact h1
+    · split
+      · next heq => subst heq; exact h2
+      · rfl
+  · simp only [boolGeDesc, Bool.true_or, ↓reduceIte, Bool.and_true]
+    split
+    · next heq => subst heq; exact h1
+    · split
+      · next heq => subst heq; exact h2
+      · rfl
+
+/-- Every boolean comparator wire is pointwise monotone. -/
+theorem applyWire_mono_bool (w : Nat × Nat) (a b : List Bool) (hle : ListLe a b) :
+    ListLe (applyWire boolGeDesc a w) (applyWire boolGeDesc b w) := by
+  rcases hle with ⟨hlen, hmono⟩
+  constructor
+  · rw [applyWire_length, applyWire_length, hlen]
+  · intro i hi hval
+    rw [applyWire_length] at hi
+    by_cases hcond : w.1 < w.2 ∧ w.2 < a.length
+    · rcases hcond with ⟨hw12, hw2⟩
+      have hw1 : w.1 < a.length := Nat.lt_trans hw12 hw2
+      have hw2b : w.2 < b.length := hlen ▸ hw2
+      rw [applyWire_bool_getD a w hw12 hw2 i] at hval
+      rw [applyWire_bool_getD b w hw12 hw2b i]
+      by_cases hi1 : i = w.1
+      · simp only [hi1, ↓reduceIte, Bool.or_eq_true] at hval ⊢
+        rcases hval with h | h
+        · left; exact hmono w.1 hw1 h
+        · right; exact hmono w.2 hw2 h
+      · simp only [hi1, ↓reduceIte] at hval ⊢
+        by_cases hi2 : i = w.2
+        · simp only [hi2, ↓reduceIte, Bool.and_eq_true] at hval ⊢
+          exact ⟨hmono w.1 hw1 hval.1, hmono w.2 hw2 hval.2⟩
+        · simp only [hi2, ↓reduceIte] at hval ⊢
+          exact hmono i hi hval
+    · have hca : (decide (w.1 < w.2) && decide (w.2 < a.length)) = false := by
+        by_cases h1 : w.1 < w.2
+        · have h2 : ¬ (w.2 < a.length) := fun h => hcond ⟨h1, h⟩
+          simp [h1, h2]
+        · simp [h1]
+      have hcb : (decide (w.1 < w.2) && decide (w.2 < b.length)) = false := by
+        rw [← hlen]; exact hca
+      unfold applyWire at hval ⊢
+      simp only [hca, hcb, Bool.false_eq_true, ↓reduceIte] at hval ⊢
+      exact hmono i hi hval
+
+/-- Every comparator network is pointwise monotone on boolean vectors. -/
+theorem applyNetBool_mono (net : List (Nat × Nat)) (a b : List Bool) (hle : ListLe a b) :
+    ListLe (applyNetBool net a) (applyNetBool net b) := by
+  unfold applyNetBool applyNet
+  induction net generalizing a b with
+  | nil => exact hle
+  | cons w ws ih =>
+    simp only [List.foldl_cons]
+    exact ih _ _ (applyWire_mono_bool w a b hle)
+
+def keepFirstTrue : Nat → List Bool → List Bool
+  | _, [] => []
+  | 0, _ :: tl => false :: keepFirstTrue 0 tl
+  | k + 1, false :: tl => false :: keepFirstTrue (k + 1) tl
+  | k + 1, true :: tl => true :: keepFirstTrue k tl
+
+private theorem keepFirstTrue_length (k : Nat) (bs : List Bool) :
+    (keepFirstTrue k bs).length = bs.length := by
+  induction bs generalizing k with
+  | nil => cases k <;> rfl
+  | cons b tl ih =>
+    cases k with
+    | zero => simp [keepFirstTrue, ih]
+    | succ k' =>
+      cases b <;> simp [keepFirstTrue, ih]
+
+private theorem keepFirstTrue_le (k : Nat) (bs : List Bool) :
+    ListLe (keepFirstTrue k bs) bs := by
+  constructor
+  · exact keepFirstTrue_length k bs
+  · intro i hi hval
+    induction bs generalizing k i with
+    | nil => simp [keepFirstTrue] at hi
+    | cons b tl ih =>
+      cases k with
+      | zero =>
+        cases i with
+        | zero => simp [keepFirstTrue] at hval
+        | succ m =>
+          simp only [keepFirstTrue, List.getD_cons_succ] at hval ⊢
+          exact ih 0 m (by simp [keepFirstTrue] at hi; omega) hval
+      | succ k' =>
+        cases b with
+        | false =>
+          cases i with
+          | zero => simp [keepFirstTrue] at hval
+          | succ m =>
+            simp only [keepFirstTrue, List.getD_cons_succ] at hval ⊢
+            exact ih (k' + 1) m (by simp [keepFirstTrue] at hi; omega) hval
+        | true =>
+          cases i with
+          | zero => rfl
+          | succ m =>
+            simp only [keepFirstTrue, List.getD_cons_succ] at hval ⊢
+            exact ih k' m (by simp [keepFirstTrue] at hi; omega) hval
+
+private theorem keepFirstTrue_countTrue (k : Nat) (bs : List Bool) :
+    countTrue (keepFirstTrue k bs) = min k (countTrue bs) := by
+  induction bs generalizing k with
+  | nil => simp [keepFirstTrue, countTrue]
+  | cons b tl ih =>
+    cases k with
+    | zero =>
+      simp only [keepFirstTrue, countTrue, List.count_cons, show (false == true) = false from rfl,
+        Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+      have h0 := ih 0
+      unfold countTrue at h0
+      omega
+    | succ k' =>
+      cases b with
+      | false =>
+        simp only [keepFirstTrue, countTrue, List.count_cons, show (false == true) = false from rfl,
+          Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+        exact ih (k' + 1)
+      | true =>
+        simp only [keepFirstTrue, countTrue, List.count_cons, beq_self_eq_true, ↓reduceIte]
+        have h := ih k'
+        unfold countTrue at h
+        omega
+
+/-- Every boolean vector with `≥ k` ones dominates a sub-vector of exact Hamming weight `k`. -/
+theorem exists_weight_k_le (k : Nat) (bs : List Bool) (hge : k ≤ countTrue bs) :
+    ∃ bs' : List Bool, bs'.length = bs.length ∧ ListLe bs' bs ∧ countTrue bs' = k := by
+  refine ⟨keepFirstTrue k bs, keepFirstTrue_length k bs, keepFirstTrue_le k bs, ?_⟩
+  rw [keepFirstTrue_countTrue, Nat.min_eq_left hge]
+
+/-- **Universal Hamming-Weight ≤ k Top-K 0-1 Principle**:
+    Checking ONLY boolean vectors of Hamming weight `≤ k` suffices to prove
+    `TopK01Correct n k net` across ALL `2^n` boolean vectors (for ANY unrestricted
+    comparator network, with zero split-merge or certificate-structure restriction!). -/
+theorem topK01Correct_of_hamming_le_k (n k : Nat) (net : List (Nat × Nat)) (hk : k ≤ n)
+    (h : ∀ bs : List Bool, bs.length = n → countTrue bs ≤ k →
+      (applyNetBool net bs).take k = expectedTopKBool k (countTrue bs)) :
+    TopK01Correct n k net := by
+  intro bs hlen
+  by_cases hwt : countTrue bs ≤ k
+  · exact h bs hlen hwt
+  · have hge : k ≤ countTrue bs := by omega
+    obtain ⟨bs', hlen', hle, hcnt'⟩ := exists_weight_k_le k bs hge
+    have hbs'_ok := h bs' (hlen'.trans hlen) (by omega)
+    have hnet_le := applyNetBool_mono net bs' bs hle
+    have hnet_len : (applyNetBool net bs).length = n :=
+      (applyNet_length boolGeDesc net bs).trans hlen
+    have hnet'_len : (applyNetBool net bs').length = n :=
+      (applyNet_length boolGeDesc net bs').trans (hlen'.trans hlen)
+    have hexp_bs : expectedTopKBool k (countTrue bs) = List.replicate k true := by
+      unfold expectedTopKBool
+      have hmin : min (countTrue bs) k = k := by omega
+      simp [hmin]
+    have hexp_bs' : expectedTopKBool k (countTrue bs') = List.replicate k true := by
+      unfold expectedTopKBool
+      rw [hcnt']
+      simp
+    rw [hexp_bs]
+    rw [hexp_bs'] at hbs'_ok
+    apply List.ext_getElem
+    · simp [hnet_len]; omega
+    · intro i hi1 hi2
+      have hik : i < k := by simpa using hi2
+      have hin : i < n := by omega
+      have hR : (List.replicate k true)[i]'hi2 = true := by simp
+      rw [hR, List.getElem_take, getElem_eq_getD (applyNetBool net bs) i (by omega)]
+      apply hnet_le.2 i (by omega)
+      have hget' : (applyNetBool net bs').getD i false = true := by
+        change (applyNetBool net bs').getD i default = true
+        rw [← getElem_eq_getD (applyNetBool net bs') i (by omega)]
+        have hi1' : i < ((applyNetBool net bs').take k).length := by simp [hnet'_len]; omega
+        have hstep : ((applyNetBool net bs').take k)[i]'hi1' = true := by
+          simp only [hbs'_ok, List.getElem_replicate]
+        simpa [List.getElem_take] using hstep
+      exact hget'
+
+/-- Enumerate all boolean vectors of length `n` with Hamming weight `≤ w`. -/
+def boolListsOfWeightLe : Nat → Nat → List (List Bool)
+  | 0, _ => [[]]
+  | m + 1, 0 => [List.replicate (m + 1) false]
+  | m + 1, w + 1 =>
+    (boolListsOfWeightLe m (w + 1)).map (fun l => false :: l) ++
+    (boolListsOfWeightLe m w).map (fun l => true :: l)
+
+private theorem mem_boolListsOfWeightLe (n w : Nat) (bs : List Bool)
+    (hlen : bs.length = n) (hwt : countTrue bs ≤ w) :
+    bs ∈ boolListsOfWeightLe n w := by
+  induction n generalizing w bs with
+  | zero =>
+    cases bs with
+    | nil => simp [boolListsOfWeightLe]
+    | cons _ _ => simp at hlen
+  | succ m ih =>
+    cases bs with
+    | nil => simp at hlen
+    | cons b tl =>
+      simp only [List.length_cons, Nat.succ.injEq] at hlen
+      cases w with
+      | zero =>
+        simp only [countTrue, List.count_cons] at hwt
+        cases b with
+        | true => simp at hwt
+        | false =>
+          have htl_zero : countTrue tl = 0 := by
+            unfold countTrue
+            simp only [show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hwt
+            omega
+          have htl_rep : tl = List.replicate m false := by
+            apply List.ext_getElem
+            · simp [hlen]
+            · intro i hi1 hi2
+              have htrue_not_mem : true ∉ tl := by
+                intro hmem
+                have hpos := List.count_pos_iff.mpr hmem
+                unfold countTrue at htl_zero
+                omega
+              cases hti : tl[i]'hi1
+              · simp
+              · exfalso; exact htrue_not_mem (hti ▸ List.getElem_mem hi1)
+          subst htl_rep
+          simp [boolListsOfWeightLe, List.replicate_succ]
+      | succ w' =>
+        simp only [boolListsOfWeightLe, List.mem_append, List.mem_map]
+        cases b with
+        | false =>
+          left
+          refine ⟨tl, ih (w' + 1) tl hlen ?_, rfl⟩
+          simp only [countTrue, List.count_cons, show (false == true) = false from rfl,
+            Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hwt
+          exact hwt
+        | true =>
+          right
+          refine ⟨tl, ih w' tl hlen ?_, rfl⟩
+          simp only [countTrue, List.count_cons, beq_self_eq_true, ↓reduceIte] at hwt
+          unfold countTrue
+          omega
+
+set_option maxRecDepth 8192 in
+/-- Exact count for `O02-1` (`N = 16, k = 3`): `C(16,0)+C(16,1)+C(16,2)+C(16,3) = 697`. -/
+theorem boolListsOfWeightLe_16_3_len :
+    (boolListsOfWeightLe 16 3).length = 697 := by
+  decide
+
+/-- Executable universal checker for ANY unrestricted comparator network using
+    the Hamming-weight `≤ k` Top-K 0-1 Principle (zero split-merge restriction!). -/
+def checkTopKHammingLeK (n k maxComps : Nat) (net : List (Nat × Nat)) (expectedCost : Nat) : Bool :=
+  validNetwork n maxComps net &&
+  (net.length == expectedCost) &&
+  (k <= n) &&
+  (boolListsOfWeightLe n k).all (fun bs =>
+    (applyNetBool net bs).take k == expectedTopKBool k (countTrue bs))
+
+/-- **Master Unrestricted Top-K Soundness Theorem (`checkTopKHammingLeK_sound`)**:
+    Acceptance proves valid wire bounds, exact compare-exchange cost, universal
+    0-1 Top-K correctness across all `2^n` boolean vectors, and universal
+    monotone threshold correctness over ALL `TaggedItem` inputs with exact
+    duplicate-key original-index tie-breaking! -/
+theorem checkTopKHammingLeK_sound (n k maxComps : Nat) (net : List (Nat × Nat)) (expectedCost : Nat)
+    (h : checkTopKHammingLeK n k maxComps net expectedCost = true) :
+    validNetwork n maxComps net = true ∧
+    net.length = expectedCost ∧
+    TopK01Correct n (min k n) net ∧
+    (∀ (xs : List TaggedItem) (f : TaggedItem → Bool),
+      xs.length = n → IsMonotone f →
+      ((applyNetDesc net xs).map f).take (min k n) =
+      expectedTopKBool (min k n) (countTrue (xs.map f))) := by
+  simp only [checkTopKHammingLeK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨hval, hcost⟩, hk⟩, hall⟩
+  have h01 : TopK01Correct n k net := by
+    apply topK01Correct_of_hamming_le_k n k net hk
+    intro bs hlen hwt
+    simp only [List.all_eq_true, beq_iff_eq] at hall
+    exact hall bs (mem_boolListsOfWeightLe n k bs hlen hwt)
+  have hmin : min k n = k := Nat.min_eq_left hk
+  rw [hmin]
+  refine ⟨hval, hcost, h01, ?_⟩
+  intro xs f hxlen hf
+  rw [← applyNet_map_monotone f hf net xs]
+  exact h01 (xs.map f) (by simp [hxlen])
 
 end RaceToZero.Families.ComparatorNetwork

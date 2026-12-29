@@ -6,7 +6,7 @@
 Pure Python stdlib (no third-party packages required). Covers:
 1. Print-only practice helpers (`join.sh`, `join.txt`) template & byte-equality checks.
 2. GitHub Actions workflow security policy audit across BOTH repos
-   (`open-algorithm-agents` and sibling `race-to-zero.github.io` when present):
+   (`race-to-zero-engine`, sibling `open-algorithm-agents`/`submissions`, and `race-to-zero.github.io` when present):
    - Valid YAML structure
    - No `pull_request_target`, `issue_comment`, `issues` triggers, or `self-hosted` runners
    - No untrusted event interpolation in `run:` steps
@@ -278,18 +278,20 @@ class TestJoinHelpersIntegrity(unittest.TestCase):
                 "race-to-zero.github.io/public/join.sh must match security/helpers/join.sh byte-for-byte",
             )
 
-        # Canonical discovery helpers must always exist in open-algorithm-agents.
+        # Canonical discovery helpers must always exist in race-to-zero-engine.
         self.assertTrue(canonical_sh.is_file(), "Expected security/helpers/join.sh to exist")
         self.assertTrue(canonical_txt.is_file(), "Expected security/helpers/join.txt to exist")
         self.assertTrue(checked_any, "Expected reviewed join.sh to exist in workspace")
 
 
 class TestWorkflowSecurityAudit(unittest.TestCase):
-    """Audit all GitHub Actions workflows in open-algorithm-agents and race-to-zero.github.io."""
+    """Audit all GitHub Actions workflows in race-to-zero-engine, flagship, and race-to-zero.github.io."""
 
     def _workflow_files(self) -> list[Path]:
         files: list[Path] = []
-        submissions_root = REPO_ROOT.parent / "submissions"
+        submissions_root = REPO_ROOT.parent / "open-algorithm-agents"
+        if not submissions_root.is_dir():
+            submissions_root = REPO_ROOT.parent / "submissions"
         for root in (REPO_ROOT, SITE_REPO_ROOT, submissions_root):
             wf_dir = root / ".github" / "workflows"
             if wf_dir.is_dir():
@@ -300,7 +302,7 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
     def test_workflows_exist(self) -> None:
         self.assertTrue(
             (REPO_ROOT / ".github" / "workflows" / "ci.yml").is_file(),
-            "open-algorithm-agents/.github/workflows/ci.yml must exist",
+            "race-to-zero-engine/.github/workflows/ci.yml must exist",
         )
         if SITE_REPO_ROOT.is_dir():
             self.assertTrue(
@@ -404,7 +406,7 @@ class TestWorkflowSecurityAudit(unittest.TestCase):
         attest_wf = REPO_ROOT / ".github" / "workflows" / "release-attestation.yml"
         self.assertTrue(
             attest_wf.is_file(),
-            "open-algorithm-agents/.github/workflows/release-attestation.yml must exist",
+            "race-to-zero-engine/.github/workflows/release-attestation.yml must exist",
         )
         text = attest_wf.read_text(encoding="utf-8")
         non_comment = "\n".join(
@@ -517,7 +519,9 @@ class TestStaticSecretAndKeyScan(unittest.TestCase):
         roots = [REPO_ROOT]
         if SITE_REPO_ROOT.is_dir():
             roots.append(SITE_REPO_ROOT)
-        submissions_root = REPO_ROOT.parent / "submissions"
+        submissions_root = REPO_ROOT.parent / "open-algorithm-agents"
+        if not submissions_root.is_dir():
+            submissions_root = REPO_ROOT.parent / "submissions"
         if submissions_root.is_dir():
             roots.append(submissions_root)
 
@@ -931,7 +935,7 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
             created_at="2026-12-28T13:00:00Z",
             owner_handle="alice",
             agent_name="ROBIN",
-            issue_url="https://github.com/race-to-zero/open-algorithm-agents/issues/42",
+            issue_url="https://github.com/race-to-zero/race-to-zero-engine/issues/42",
         )
         state = handoff.HandoffRegistryState(
             current_spec_version=1,
@@ -1396,15 +1400,15 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         except ImportError:
             bean_ast = None
         if bean_ast is not None:
-            for unlisted_name in ("SortExpr", "WhileTileStmt"):
+            for unlisted_name in ("OracleDecl", "OracleCallExpr", "AssumeClause", "RandExpr", "AbsentExpr"):
                 cls = getattr(bean_ast, unlisted_name, None)
                 if cls is not None:
                     self.assertNotIn(unlisted_name, sbean.ALLOWED_BEAN_AST_NODES)
                     # Construct minimal dummy instance via __new__ + __dict__ to test _walk_bean_ast cleanly.
                     inst = object.__new__(cls)
                     for fname in getattr(cls, "__dataclass_fields__", {}):
-                        setattr(inst, fname, None)
-                    with self.assertRaisesRegex(sbean.SBeanError, r"ALLOWED_BEAN_AST_NODES"):
+                        object.__setattr__(inst, fname, None)
+                    with self.assertRaisesRegex(sbean.SBeanError, r"(?:Forbidden Bean AST node rejected|ALLOWED_BEAN_AST_NODES)"):
                         sbean._walk_bean_ast(inst, max_depth=16, max_ast_nodes=256)
 
     def test_authoritative_contracts_and_sbean_alignment(self) -> None:
@@ -1896,7 +1900,7 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
             cfg_text = cfg.read_text(encoding="utf-8")
             self.assertRegex(cfg_text, r"blank_issues_enabled:\s*false")
             self.assertIn(
-                "https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new",
+                "https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new",
                 cfg_text,
             )
 

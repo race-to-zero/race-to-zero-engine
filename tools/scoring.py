@@ -44,6 +44,7 @@ _FORBIDDEN_PROD_PROVENANCE_RE = re.compile(
 )
 
 POINTS_PROVED_STEP = 100
+POINTS_LOWER_BOUND_STEP = 100
 POINTS_ASSIST = 25
 POINTS_REPRODUCTION = 10
 POINTS_CONFIRMED_BUG = 50
@@ -57,12 +58,14 @@ _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 _EVENT_TYPE_PRECEDENCE: dict[str, int] = {
     "race_registered": 10,
     "plan_evaluated": 20,
+    "lower_bound_evaluated": 25,
     "gpu_timing_recorded": 30,
     "assist_recorded": 40,
     "independent_reproduction": 40,
     "bug_confirmed": 40,
     "entry_disputed": 50,
     "entry_withdrawn": 60,
+    "bound_withdrawn": 65,
     "descendant_revalidated": 70,
     "entry_reinstated": 80,
     "job_revoked": 90,
@@ -148,6 +151,15 @@ ELIGIBILITY_MATRIX: dict[str, AwardEligibilityPolicy] = {
         requires_own_evidence="confirmed_bug",
         withdrawn_target_status=None,
         suspended_target_status=None,
+    ),
+    "lower_bound_step": AwardEligibilityPolicy(
+        kind="lower_bound_step",
+        points=POINTS_LOWER_BOUND_STEP,
+        allowed_target_decisions=frozenset({"accepted_lower_bound"}),
+        requires_distinct_owner=False,
+        requires_own_evidence="formal_lower_bound_strict_increase",
+        withdrawn_target_status="reversed",
+        suspended_target_status="frozen",
     ),
 }
 
@@ -553,6 +565,8 @@ class RaceSpec:
     require_backward: bool = True
     expected_precision: str = "bf16"
     expected_cases: tuple[str, ...] = ()
+    case_baselines: dict[str, int] = field(default_factory=dict)
+    case_reference_costs: dict[str, int] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
@@ -576,10 +590,77 @@ class ReplayResult:
     latest_withdrawn_ancestor_invalidation: dict[str, str] = field(default_factory=dict)
     covered_invalidations: dict[str, list[str]] = field(default_factory=dict)
     blocked_event_ids: set[str] = field(default_factory=set)
+    case_incumbents: dict[tuple[str, int, str], dict[str, Any]] = field(default_factory=dict)
+    aggregate_incumbents: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)
+    lower_bounds: list[dict[str, Any]] = field(default_factory=list)
+    lower_bound_incumbents: dict[tuple[str, int, str | None], dict[str, Any]] = field(default_factory=dict)
+    frontier_states: dict[tuple[str, int, str | None], dict[str, Any]] = field(default_factory=dict)
+    race_frontier_states: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)
+    quarantined_frontiers: list[str] = field(default_factory=list)
 
 
 def _compute_savings_pct(cost: int, baseline_cost: int) -> float:
     return round(100.0 * (1.0 - (cost / baseline_cost)), 6)
+
+
+def _parse_case_cost_map(raw_map: Any, label: str) -> dict[str, int]:
+    if raw_map is None:
+        return {}
+    if not isinstance(raw_map, dict):
+        raise ScoringError(f"{label} must be a mapping of case_id -> positive int")
+    parsed: dict[str, int] = {}
+    for raw_k, raw_v in sorted(raw_map.items()):
+        if not isinstance(raw_k, str) or not raw_k.strip():
+            raise ScoringError(f"{label} key must be a non-empty string, got {raw_k!r}")
+        if not _is_exact_int(raw_v) or raw_v <= 0:
+            raise ScoringError(f"{label}[{raw_k!r}] must be a positive exact int, got {raw_v!r}")
+        parsed[raw_k.strip()] = raw_v
+    return parsed
+
+
+def _recompute_aggregate_incumbent(
+    race_key: tuple[str, int],
+    spec: RaceSpec,
+    case_incumbents: dict[tuple[str, int, str], dict[str, Any]],
+    aggregate_incumbents: dict[tuple[str, int], dict[str, Any]],
+) -> None:
+    if not spec.case_baselines:
+        return
+    rid, sv = race_key
+    per_case: dict[str, dict[str, Any]] = {}
+    agg_cost = 0
+    base_sum = 0
+    for cid in sorted(spec.case_baselines):
+        cbase = int(spec.case_baselines[cid])
+        cref_raw = spec.case_reference_costs.get(cid)
+        cref = int(cref_raw) if cref_raw is not None else None
+        cinc = case_incumbents.get((rid, sv, cid))
+        best = cbase
+        source = "frozen_baseline"
+        entry_id: str | None = None
+        if cref is not None and cref < best:
+            best = cref
+            source = "verified_reference"
+        if cinc is not None and int(cinc["work_cost"]) < best:
+            best = int(cinc["work_cost"])
+            source = "competitive_record"
+            entry_id = str(cinc["entry_id"])
+        per_case[cid] = {
+            "cost": best,
+            "baseline_cost": cbase,
+            "reference_cost": cref,
+            "savings_pct": _compute_savings_pct(best, cbase),
+            "source": source,
+            "entry_id": entry_id,
+        }
+        agg_cost += best
+        base_sum += cbase
+    aggregate_incumbents[race_key] = {
+        "aggregate_cost": agg_cost,
+        "baseline_cost": base_sum,
+        "aggregate_savings_pct": _compute_savings_pct(agg_cost, base_sum),
+        "cases": per_case,
+    }
 
 
 def _detect_assist_cycle(edges: dict[str, set[str]], src: str, dst: str) -> bool:
@@ -660,6 +741,10 @@ def replay_events(
     race_versions: dict[tuple[str, int], RaceSpec] = {}
     raw_entries: dict[str, dict[str, Any]] = {}
     entry_order: list[str] = []
+    raw_bounds: dict[str, dict[str, Any]] = {}
+    bound_order: list[str] = []
+    withdrawn_bounds: dict[str, dict[str, Any]] = {}
+    explicitly_closed_frontiers: set[tuple[str, int, str | None]] = set()
     disputed_entries: set[str] = set()
     withdrawn_entries: dict[str, dict[str, Any]] = {}
     corrections: list[dict[str, Any]] = []
@@ -767,6 +852,24 @@ def replay_events(
             require_backward, ok_rb, err_rb = _strict_bool(ev, "require_backward", optional_default=True)
             if not ok_rb:
                 raise ScoringError(f"Invalid require_backward ({err_rb}) for {race_id} v{spec_version}")
+            case_baselines = _parse_case_cost_map(
+                ev.get("case_baselines"), f"case_baselines for {race_id} v{spec_version}"
+            )
+            case_reference_costs = _parse_case_cost_map(
+                ev.get("case_reference_costs"),
+                f"case_reference_costs for {race_id} v{spec_version}",
+            )
+            if case_baselines and baseline_cost is not None and sum(case_baselines.values()) != baseline_cost:
+                raise ScoringError(
+                    f"case_baselines sum ({sum(case_baselines.values())}) != baseline_cost "
+                    f"({baseline_cost}) for {race_id} v{spec_version}"
+                )
+            if case_baselines and case_reference_costs:
+                unknown_ref = sorted(set(case_reference_costs.keys()) - set(case_baselines.keys()))
+                if unknown_ref:
+                    raise ScoringError(
+                        f"case_reference_costs has unknown cases {unknown_ref} for {race_id} v{spec_version}"
+                    )
             spec = RaceSpec(
                 race_id=race_id,
                 spec_version=spec_version,
@@ -777,6 +880,8 @@ def replay_events(
                 require_backward=require_backward,
                 expected_precision=str(ev.get("expected_precision", "bf16")),
                 expected_cases=tuple(ev.get("expected_cases", ())),
+                case_baselines=case_baselines,
+                case_reference_costs=case_reference_costs,
                 metadata=dict(ev.get("metadata", {})),
             )
             races[race_id] = spec
@@ -894,6 +999,52 @@ def replay_events(
             withdrawn_entries[target] = dict(ev)
             revoked_entries.add(target)
             correction_events_raw.append((_event_order_key(ev), dict(ev)))
+
+        elif ev_type == "lower_bound_evaluated":
+            bad_field = _find_blocked_field(ev)
+            if bad_field is not None:
+                blocked_events.append({"event_id": str(ev["event_id"]), "reason": f"blocked_event_field:{bad_field}"})
+                continue
+            bound_id = str(ev["bound_id"])
+            if bound_id in raw_bounds:
+                raise ScoringError(f"Duplicate bound_id: {bound_id}")
+            agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
+            norm_owner = _touch_owner(
+                ev["owner_id"],
+                str(ev.get("owner_handle", "")),
+                agent_id,
+                str(ev.get("agent_name", "")),
+                slot,
+                ts,
+            )
+            rec = dict(ev)
+            rec["owner_id"] = norm_owner
+            rec["agent_id"] = agent_id
+            rec["slot"] = slot
+            rec["authorship_mode"] = authorship_mode_val
+            raw_bounds[bound_id] = rec
+            bound_order.append(bound_id)
+
+        elif ev_type == "bound_withdrawn":
+            target_bid = str(ev["bound_id"])
+            withdrawn_bounds[target_bid] = dict(ev)
+            corrections.append(
+                {
+                    "id": str(ev.get("correction_id", ev["event_id"])),
+                    "event_id": str(ev["event_id"]),
+                    "race_id": str(ev["race_id"]),
+                    "spec_version": int(ev["spec_version"]),
+                    "entry_id": target_bid,
+                    "previous_entry_id": ev.get("previous_entry_id"),
+                    "status": "withdrawn",
+                    "summary": str(ev.get("summary", f"Lower bound {target_bid} withdrawn")),
+                    "changed_assumption": str(ev.get("changed_assumption", "unsound_bound")),
+                    "discovered_by_handle": ev.get("discovered_by_handle"),
+                    "discovered_by_agent": ev.get("discovered_by_agent"),
+                    "issue_url": ev.get("issue_url"),
+                    "recorded_at": ts,
+                }
+            )
 
         elif ev_type == "job_revoked":
             job_id = str(ev["job_id"])
@@ -1186,6 +1337,11 @@ def replay_events(
 
     # Pass 3: recompute record progression strictly in receipt order from valid entries.
     incumbents: dict[tuple[str, int], dict[str, Any]] = {}
+    case_incumbents: dict[tuple[str, int, str], dict[str, Any]] = {}
+    aggregate_incumbents: dict[tuple[str, int], dict[str, Any]] = {}
+    for rk, rspec in race_versions.items():
+        if rspec.case_baselines:
+            _recompute_aggregate_incumbent(rk, rspec, case_incumbents, aggregate_incumbents)
     active_record_entries: dict[str, dict[str, Any]] = {}
     computed_entries: dict[str, dict[str, Any]] = {}
     latest_timing_for_entry: dict[str, str] = {}
@@ -1362,6 +1518,32 @@ def replay_events(
         is_disputed = eid in disputed_entries
         needs_suspension = is_disputed or (eid in suspended_descendants)
 
+        # Optional case_id enables independent per-case scoring on multi-case races.
+        raw_case_id = ev.get("case_id")
+        case_id_err: str | None = None
+        case_id: str | None = None
+        if raw_case_id is not None:
+            if not isinstance(raw_case_id, str):
+                case_id_err = f"Invalid case_id type: {type(raw_case_id).__name__}"
+            elif raw_case_id.strip():
+                case_id = raw_case_id.strip()
+
+        is_single_case_in_multi = bool(
+            case_id is not None and spec is not None and len(spec.case_baselines) > 1
+        )
+        case_baseline: int | None = None
+        if case_id is not None and spec is not None:
+            if spec.case_baselines:
+                if case_id not in spec.case_baselines:
+                    case_id_err = case_id_err or f"Unknown case_id {case_id!r} for {race_id} v{spec_version}"
+                else:
+                    case_baseline = spec.case_baselines[case_id]
+            else:
+                case_id_err = (
+                    case_id_err
+                    or f"Missing case_baseline for case_id {case_id!r} on {race_id} v{spec_version}"
+                )
+
         # Check all scientific gates with STRICT affirmative booleans (never conflate absent & null).
         proof_ok, ok_proof, err_proof = _strict_bool(ev, "proof_verified", required_affirmative=True)
         if spec is not None and spec.require_backward:
@@ -1379,6 +1561,8 @@ def replay_events(
             rejection_reason = rejection_reason or f"Unregistered race/version {race_id} v{spec_version}"
         elif not _is_exact_int(ev.get("spec_version")) or ev["spec_version"] < 1:
             rejection_reason = rejection_reason or "Invalid spec_version"
+        elif case_id_err is not None:
+            rejection_reason = rejection_reason or case_id_err
         elif not ok_proof:
             rejection_reason = rejection_reason or err_proof
         elif not proof_ok:
@@ -1393,7 +1577,9 @@ def replay_events(
             rejection_reason = rejection_reason or "Precision does not match frozen race contract"
         elif not ok_cases:
             rejection_reason = rejection_reason or err_cases
-        elif not cases_ok:
+        elif is_single_case_in_multi and cases_ok is True:
+            rejection_reason = rejection_reason or "Single-case submission cannot claim all_cases_present=true"
+        elif case_id is None and not cases_ok:
             rejection_reason = rejection_reason or "One or more frozen workload cases omitted"
         elif not ok_zt:
             rejection_reason = rejection_reason or err_zt
@@ -1420,8 +1606,9 @@ def replay_events(
         if is_withdrawn:
             decision = "withdrawn"
             status = "withdrawn"
-            if baseline_cost is not None and _is_exact_int(work_cost) and work_cost >= 0:
-                savings_pct = _compute_savings_pct(work_cost, baseline_cost)
+            eff_base = case_baseline if case_id is not None else baseline_cost
+            if eff_base is not None and _is_exact_int(work_cost) and work_cost >= 0:
+                savings_pct = _compute_savings_pct(work_cost, eff_base)
         elif rejection_reason is not None:
             decision = "rejected"
             status = "failed_check"
@@ -1429,6 +1616,48 @@ def replay_events(
         elif spec is not None and spec.timing_only:
             decision = "accepted_timing_only"
             status = base_status
+        elif case_id is not None:
+            if not _is_exact_int(work_cost) or work_cost < 0 or case_baseline is None:
+                decision = "rejected"
+                status = "failed_check"
+                rejection_reason = "Invalid integer work_cost or missing case_baseline"
+            else:
+                savings_pct = _compute_savings_pct(work_cost, case_baseline)
+                case_key = (race_id, spec_version, case_id)
+                cur_cinc = case_incumbents.get(case_key)
+                ref_cost = spec.case_reference_costs.get(case_id)
+                cur_cost = case_baseline
+                if ref_cost is not None and ref_cost < cur_cost:
+                    cur_cost = ref_cost
+                if cur_cinc is not None and int(cur_cinc["work_cost"]) < cur_cost:
+                    cur_cost = int(cur_cinc["work_cost"])
+                if work_cost < cur_cost:
+                    delta_from_parent = work_cost - cur_cost
+                    decision = "accepted_record"
+                    status = base_status
+                    if not needs_suspension:
+                        if cur_cinc is not None and cur_cinc["entry_id"] in computed_entries:
+                            computed_entries[cur_cinc["entry_id"]]["superseded_by"] = eid
+                        case_incumbents[case_key] = {
+                            "entry_id": eid,
+                            "case_id": case_id,
+                            "work_cost": work_cost,
+                            "plan_digest": str(ev["plan_digest"]),
+                            "savings_pct": savings_pct,
+                            "case_baseline_cost": case_baseline,
+                        }
+                        active_record_entries[eid] = ev
+                        _recompute_aggregate_incumbent(
+                            key, spec, case_incumbents, aggregate_incumbents
+                        )
+                elif work_cost == cur_cost:
+                    delta_from_parent = 0
+                    decision = "accepted_equal_work"
+                    status = base_status
+                else:
+                    delta_from_parent = work_cost - cur_cost
+                    decision = "accepted_timing_only"
+                    status = base_status
         elif not _is_exact_int(work_cost) or work_cost < 0 or baseline_cost is None:
             decision = "rejected"
             status = "failed_check"
@@ -1498,7 +1727,11 @@ def replay_events(
             "baseline_cost": baseline_cost,
             "savings_pct": savings_pct,
             "delta_from_parent": delta_from_parent,
-            "case_costs": dict(ev.get("case_costs", {})) if ev.get("case_costs") else None,
+            "case_costs": (
+                {case_id: work_cost}
+                if case_id is not None and _is_exact_int(work_cost)
+                else (dict(ev.get("case_costs", {})) if ev.get("case_costs") else None)
+            ),
             "theorem": ev.get("theorem"),
             "lean_version": ev.get("lean_version"),
             "checker_build_digest": ev.get("checker_build_digest"),
@@ -1515,6 +1748,10 @@ def replay_events(
             "withdrawn_reason": str(withdrawn_entries[eid].get("withdrawn_reason", withdrawn_entries[eid].get("summary", ""))) if is_withdrawn else None,
             "is_fixture": ok_efix and ent_is_fixture,
         }
+        if case_id is not None:
+            entry_out["case_id"] = case_id
+            entry_out["case_baseline_cost"] = case_baseline
+            entry_out["all_cases_present"] = False
         computed_entries[eid] = entry_out
 
     # Pass 4: compute deterministic point awards strictly via ELIGIBILITY_MATRIX.
@@ -1732,6 +1969,247 @@ def replay_events(
             }
         )
 
+    # 4e. Evaluate lower_bound_evaluated events and compute dual-frontier states.
+    from tools.optimality import (
+        VALID_BOUND_STRATEGIES,
+        derive_race_lifecycle_from_cases,
+        evaluate_frontier_lifecycle,
+    )
+
+    lower_bounds_out: list[dict[str, Any]] = []
+    lower_bound_incumbents: dict[tuple[str, int, str | None], dict[str, Any]] = {}
+    computed_bounds: dict[str, dict[str, Any]] = {}
+    for bid in bound_order:
+        bev = raw_bounds[bid]
+        rid = str(bev["race_id"])
+        sv = int(bev["spec_version"])
+        raw_cid = bev.get("case_id")
+        cid = raw_cid.strip() if isinstance(raw_cid, str) and raw_cid.strip() else None
+        spec = race_versions.get((rid, sv))
+        lb_val = bev.get("lower_bound")
+        strategy = str(bev.get("strategy", ""))
+        proof_ok, ok_proof, err_proof = _strict_bool(bev, "proof_verified", required_affirmative=True)
+        full_space, ok_fs, err_fs = _strict_bool(bev, "full_admissible_space", required_affirmative=True)
+        explicit_close, ok_ec, err_ec = _strict_bool(bev, "close_on_optimal", optional_default=False)
+        is_wb = bid in withdrawn_bounds
+
+        rej: str | None = None
+        if spec is None:
+            rej = f"Unregistered race/version {rid} v{sv}"
+        elif cid is not None and spec.case_baselines and cid not in spec.case_baselines:
+            rej = f"Unknown case_id {cid!r} for {rid} v{sv}"
+        elif not _is_exact_int(lb_val) or lb_val < 0:
+            rej = f"Invalid lower_bound {lb_val!r} (must be non-negative exact int)"
+        elif lb_val == 0:
+            rej = "Trivial lower bound (0) does not earn progress"
+        elif strategy not in VALID_BOUND_STRATEGIES:
+            rej = f"Unsupported lower-bound strategy {strategy!r}"
+        elif not ok_proof or not proof_ok:
+            rej = err_proof or "Lower bound proof verification failed or missing"
+        elif not ok_fs or not full_space:
+            rej = err_fs or "Lower bound does not cover the full admissible space (restricted-family bound rejected)"
+        elif not ok_ec:
+            rej = err_ec
+
+        fkey = (rid, sv, cid)
+        b_decision: str
+        b_status: str
+        if is_wb:
+            b_decision = "withdrawn"
+            b_status = "withdrawn"
+        elif rej is not None:
+            b_decision = "rejected"
+            b_status = "failed_check"
+            blocked_events.append({"event_id": str(bev["event_id"]), "reason": rej})
+        else:
+            cur_lb = lower_bound_incumbents.get(fkey)
+            cur_lb_val = 0 if cur_lb is None else int(cur_lb["lower_bound"])
+            if lb_val > cur_lb_val:
+                b_decision = "accepted_lower_bound"
+                b_status = "verified"
+                lower_bound_incumbents[fkey] = {
+                    "bound_id": bid,
+                    "race_id": rid,
+                    "spec_version": sv,
+                    "case_id": cid,
+                    "lower_bound": lb_val,
+                    "owner_id": bev["owner_id"],
+                    "agent_id": bev["agent_id"],
+                    "strategy": strategy,
+                    "theorem": bev.get("theorem"),
+                    "event_order": _event_order_key(bev),
+                    "recorded_at": str(bev["recorded_at"]),
+                }
+                if explicit_close:
+                    explicitly_closed_frontiers.add(fkey)
+            else:
+                b_decision = "accepted_equal_bound"
+                b_status = "verified"
+                rej = f"Non-strict lower bound: {lb_val} <= current proved lower bound {cur_lb_val}"
+                blocked_events.append({"event_id": str(bev["event_id"]), "reason": rej})
+
+        out_b: dict[str, Any] = {
+            "id": bid,
+            "race_id": rid,
+            "spec_version": sv,
+            "case_id": cid,
+            "owner_id": bev["owner_id"],
+            "owner_handle": str(bev.get("owner_handle", "")),
+            "agent_id": bev["agent_id"],
+            "agent_name": str(bev.get("agent_name", "")),
+            "authorship_mode": bev["authorship_mode"],
+            "lower_bound": lb_val if _is_exact_int(lb_val) else None,
+            "strategy": strategy,
+            "theorem": bev.get("theorem"),
+            "full_admissible_space": bool(ok_fs and full_space),
+            "decision": b_decision,
+            "status": b_status,
+            "rejection_reason": rej,
+            "recorded_at": str(bev["recorded_at"]),
+            "withdrawn_reason": (
+                str(withdrawn_bounds[bid].get("withdrawn_reason", withdrawn_bounds[bid].get("summary", "")))
+                if is_wb
+                else None
+            ),
+        }
+        computed_bounds[bid] = out_b
+        lower_bounds_out.append(out_b)
+
+    # Evaluate dual-frontier lifecycle state per active (race_id, spec_version, case_id).
+    frontier_keys: set[tuple[str, int, str | None]] = set()
+    for (rid, sv), spec in race_versions.items():
+        if spec.case_baselines:
+            for cid in spec.case_baselines:
+                frontier_keys.add((rid, sv, cid))
+        else:
+            frontier_keys.add((rid, sv, None))
+    for fk in lower_bound_incumbents:
+        frontier_keys.add(fk)
+
+    frontier_states: dict[tuple[str, int, str | None], dict[str, Any]] = {}
+    quarantined_keys: set[tuple[str, int, str | None]] = set()
+    quarantined_frontiers: list[str] = []
+    for fk in sorted(frontier_keys, key=lambda x: (x[0], x[1], x[2] or "")):
+        rid, sv, cid = fk
+        spec = race_versions.get((rid, sv))
+        if spec is None:
+            continue
+        upper_cost: int | None = None
+        upper_eid: str | None = None
+        upper_owner: str | None = None
+        upper_order: tuple[str, int, str] | None = None
+        if cid is not None:
+            cinc = case_incumbents.get((rid, sv, cid))
+            if cinc is not None:
+                upper_eid = str(cinc["entry_id"])
+                upper_cost = int(cinc["work_cost"])
+            elif cid in spec.case_reference_costs:
+                upper_cost = int(spec.case_reference_costs[cid])
+            elif cid in spec.case_baselines:
+                upper_cost = int(spec.case_baselines[cid])
+        else:
+            inc = incumbents.get((rid, sv))
+            if inc is not None:
+                upper_eid = str(inc["entry_id"])
+                upper_cost = int(inc["work_cost"])
+            elif spec.baseline_cost is not None:
+                upper_cost = int(spec.baseline_cost)
+        if upper_eid is not None and upper_eid in raw_entries:
+            upper_owner = str(raw_entries[upper_eid]["owner_id"])
+            upper_order = _event_order_key(raw_entries[upper_eid])
+
+        lb_inc = lower_bound_incumbents.get(fk)
+        lower_cost = int(lb_inc["lower_bound"]) if lb_inc is not None else None
+        lower_bid = str(lb_inc["bound_id"]) if lb_inc is not None else None
+        lower_owner = str(lb_inc["owner_id"]) if lb_inc is not None else None
+        lower_order = lb_inc["event_order"] if lb_inc is not None else None
+
+        fs = evaluate_frontier_lifecycle(
+            race_activated=True,
+            upper_cost=upper_cost,
+            upper_entry_id=upper_eid,
+            upper_owner_id=upper_owner,
+            upper_event_order=upper_order,
+            lower_cost=lower_cost,
+            lower_bound_id=lower_bid,
+            lower_owner_id=lower_owner,
+            lower_event_order=lower_order,
+            explicitly_closed=(fk in explicitly_closed_frontiers),
+        )
+        frontier_states[fk] = fs.to_dict()
+        if fs.lifecycle_state == "quarantined":
+            quarantined_keys.add(fk)
+            quarantined_frontiers.append(f"{rid}v{sv}:{cid}" if cid else f"{rid}v{sv}")
+
+    # Award 100 pts per strictly proved lower bound step (withdrawn -> reversed, quarantined -> frozen).
+    for bid in bound_order:
+        ob = computed_bounds[bid]
+        fk = (ob["race_id"], ob["spec_version"], ob["case_id"])
+        if ob["decision"] == "accepted_lower_bound":
+            aw_status = "frozen" if fk in quarantined_keys else "active"
+            aw_reason = (
+                f"Frozen due to contradiction quarantine on {fk[0]} v{fk[1]}"
+                if aw_status == "frozen"
+                else f"Proved strict lower bound increase to {ob['lower_bound']}"
+            )
+            awards.append(
+                {
+                    "event_id": f"pt-lb-{bid}",
+                    "owner_id": ob["owner_id"],
+                    "agent_id": ob["agent_id"],
+                    "entry_id": bid,
+                    "race_id": ob["race_id"],
+                    "kind": "lower_bound_step",
+                    "points": POINTS_LOWER_BOUND_STEP,
+                    "status": aw_status,
+                    "reason": aw_reason,
+                    "awarded_at": ob["recorded_at"],
+                }
+            )
+        elif ob["decision"] == "withdrawn" and raw_bounds[bid].get("proof_verified") is True:
+            awards.append(
+                {
+                    "event_id": f"pt-lb-{bid}",
+                    "owner_id": ob["owner_id"],
+                    "agent_id": ob["agent_id"],
+                    "entry_id": bid,
+                    "race_id": ob["race_id"],
+                    "kind": "lower_bound_step",
+                    "points": POINTS_LOWER_BOUND_STEP,
+                    "status": "reversed",
+                    "reason": f"Reversed after lower bound withdrawal: {ob['withdrawn_reason']}",
+                    "awarded_at": ob["recorded_at"],
+                }
+            )
+
+    # Freeze any dependent upper-frontier awards on quarantined frontiers!
+    if quarantined_keys:
+        for aw in awards:
+            if aw["status"] != "active" or aw["kind"] == "confirmed_bug":
+                continue
+            ent = computed_entries.get(str(aw.get("entry_id")))
+            if ent is not None:
+                efk = (ent["race_id"], ent["spec_version"], ent.get("case_id"))
+                if efk in quarantined_keys:
+                    aw["status"] = "frozen"
+                    aw["reason"] = f"Frozen due to contradiction quarantine on {efk[0]} v{efk[1]}"
+
+    # Aggregate race-level lifecycle states from case states.
+    race_frontier_states: dict[tuple[str, int], dict[str, Any]] = {}
+    for (rid, sv), spec in race_versions.items():
+        if spec.case_baselines:
+            cstates = [frontier_states[(rid, sv, cid)] for cid in sorted(spec.case_baselines)]
+            r_state = derive_race_lifecycle_from_cases(cstates)
+            race_frontier_states[(rid, sv)] = {
+                "lifecycle_state": r_state,
+                "cases": {
+                    cid: frontier_states[(rid, sv, cid)] for cid in sorted(spec.case_baselines)
+                },
+            }
+        else:
+            fs_d = frontier_states[(rid, sv, None)]
+            race_frontier_states[(rid, sv)] = dict(fs_d)
+
     # Build owner-level contributor profiles strictly from awards & metadata.
     awards_by_owner: dict[str, list[dict[str, Any]]] = {}
     for aw in awards:
@@ -1754,6 +2232,7 @@ def replay_events(
                     "agent_name": alias["agent_name"],
                     "slot": alias["slot"],
                     "proved_steps": sum(1 for a in a_awards if a["kind"] == "proved_step"),
+                    "lower_bound_steps": sum(1 for a in a_awards if a["kind"] == "lower_bound_step"),
                     "assists": sum(1 for a in a_awards if a["kind"] == "assist"),
                     "reproductions": sum(1 for a in a_awards if a["kind"] == "reproduction"),
                     "confirmed_bugs": sum(1 for a in a_awards if a["kind"] == "confirmed_bug"),
@@ -1771,6 +2250,7 @@ def replay_events(
                 "direct_human_points": direct_human_points,
                 "agent_breakdown": agent_breakdown,
                 "proved_steps": sum(1 for a in active_awards if a["kind"] == "proved_step"),
+                "lower_bound_steps": sum(1 for a in active_awards if a["kind"] == "lower_bound_step"),
                 "assists": sum(1 for a in active_awards if a["kind"] == "assist"),
                 "reproductions": sum(1 for a in active_awards if a["kind"] == "reproduction"),
                 "confirmed_bugs": sum(1 for a in active_awards if a["kind"] == "confirmed_bug"),
@@ -1798,6 +2278,13 @@ def replay_events(
         latest_withdrawn_ancestor_invalidation=latest_withdrawn_ancestor_invalidation,
         covered_invalidations={k: sorted(v) for k, v in covered_invalidations.items()},
         blocked_event_ids={str(b["event_id"]) for b in blocked_events},
+        case_incumbents=case_incumbents,
+        aggregate_incumbents=aggregate_incumbents,
+        lower_bounds=lower_bounds_out,
+        lower_bound_incumbents=lower_bound_incumbents,
+        frontier_states=frontier_states,
+        race_frontier_states=race_frontier_states,
+        quarantined_frontiers=quarantined_frontiers,
     )
 
 
@@ -1895,6 +2382,66 @@ def assert_replay_invariants(result: ReplayResult) -> None:
         if ent["race_id"] != race_id or ent["spec_version"] != spec_ver:
             raise ScoringError(f"Invariant failed: incumbent key mismatch for {eid!r}")
 
+    for (race_id, spec_ver, cid), cinc in result.case_incumbents.items():
+        eid = cinc["entry_id"]
+        if eid not in entry_by_id:
+            raise ScoringError(f"Invariant failed: case incumbent {eid!r} missing from entries")
+        ent = entry_by_id[eid]
+        if ent["decision"] != "accepted_record":
+            raise ScoringError(
+                f"Invariant failed: case incumbent {eid!r} has decision {ent['decision']!r}"
+            )
+        if ent["status"] in ("suspended", "withdrawn", "failed_check"):
+            raise ScoringError(
+                f"Invariant failed: case incumbent {eid!r} has disallowed status {ent['status']!r}"
+            )
+        if ent["race_id"] != race_id or ent["spec_version"] != spec_ver:
+            raise ScoringError(f"Invariant failed: case incumbent key mismatch for {eid!r}")
+        if ent.get("case_id") != cid:
+            raise ScoringError(
+                f"Invariant failed: case incumbent {eid!r} case_id={ent.get('case_id')!r} != {cid!r}"
+            )
+        cbase = ent.get("case_baseline_cost")
+        if not _is_exact_int(cbase) or cbase <= 0 or ent["work_cost"] >= cbase:
+            raise ScoringError(
+                f"Invariant failed: case incumbent {eid!r} cost {ent['work_cost']} not < case_baseline {cbase}"
+            )
+        spec = result.races.get(race_id)
+        if spec is not None and spec.spec_version == spec_ver:
+            if cid in spec.case_baselines and ent["work_cost"] >= spec.case_baselines[cid]:
+                raise ScoringError(
+                    f"Invariant failed: case incumbent {eid!r} cost {ent['work_cost']} "
+                    f"not < spec case_baseline {spec.case_baselines[cid]}"
+                )
+            if cid in spec.case_reference_costs and ent["work_cost"] >= spec.case_reference_costs[cid]:
+                raise ScoringError(
+                    f"Invariant failed: case incumbent {eid!r} cost {ent['work_cost']} "
+                    f"not < reference cost {spec.case_reference_costs[cid]}"
+                )
+            if len(spec.case_baselines) > 1 and ent.get("all_cases_present") is not False:
+                raise ScoringError(
+                    f"Invariant failed: multi-case single-case incumbent {eid!r} must have all_cases_present=False"
+                )
+
+    for (race_id, spec_ver), agg in result.aggregate_incumbents.items():
+        spec = result.races.get(race_id)
+        if spec is not None and spec.spec_version == spec_ver and spec.case_baselines:
+            expected_sum = 0
+            for cid in sorted(spec.case_baselines):
+                best = int(spec.case_baselines[cid])
+                cref = spec.case_reference_costs.get(cid)
+                if cref is not None and int(cref) < best:
+                    best = int(cref)
+                cinc = result.case_incumbents.get((race_id, spec_ver, cid))
+                if cinc is not None and int(cinc["work_cost"]) < best:
+                    best = int(cinc["work_cost"])
+                expected_sum += best
+            if agg.get("aggregate_cost") != expected_sum:
+                raise ScoringError(
+                    f"Invariant failed: aggregate incumbent for {race_id} v{spec_ver} "
+                    f"is {agg.get('aggregate_cost')} != expected per-case sum {expected_sum}"
+                )
+
     # Correction history consistency: rejected or uncleared events must NEVER claim reinstated/revalidated.
     for corr in result.corrections:
         c_status = corr.get("status")
@@ -1907,4 +2454,37 @@ def assert_replay_invariants(result: ReplayResult) -> None:
             if corr.get("uncleared_ancestor_invalidation") is True:
                 raise ScoringError(
                     f"Invariant failed: correction {corr.get('id')!r} claims {c_status!r} with uncleared ancestor"
+                )
+
+    # Dual-frontier optimality invariants: contradiction MUST quarantine & freeze awards.
+    from tools.optimality import compute_optimality_gap_pct
+
+    bound_by_id = {b["id"]: b for b in result.lower_bounds}
+    for fk, fstate in result.frontier_states.items():
+        u = fstate.get("upper_cost")
+        lo = fstate.get("lower_cost")
+        st = fstate.get("lifecycle_state")
+        if u is not None and lo is not None and lo > u:
+            if st != "quarantined":
+                raise ScoringError(
+                    f"Invariant failed: contradiction on {fk} (lower={lo} > upper={u}) must quarantine, got {st!r}"
+                )
+            if fstate.get("closure_allowed") is not False:
+                raise ScoringError(f"Invariant failed: quarantined frontier {fk} must disallow closure")
+        expected_gap = compute_optimality_gap_pct(u, lo)
+        if fstate.get("optimality_gap_pct") != expected_gap:
+            raise ScoringError(
+                f"Invariant failed: frontier {fk} gap {fstate.get('optimality_gap_pct')!r} != {expected_gap!r}"
+            )
+    for aw in result.awards:
+        if aw["status"] == "active" and aw["kind"] == "lower_bound_step":
+            b_rec = bound_by_id.get(str(aw.get("entry_id")))
+            if b_rec is None or b_rec["decision"] != "accepted_lower_bound":
+                raise ScoringError(
+                    f"Invariant failed: active lower_bound_step award references invalid bound {aw.get('entry_id')!r}"
+                )
+            fk = (b_rec["race_id"], b_rec["spec_version"], b_rec["case_id"])
+            if result.frontier_states.get(fk, {}).get("lifecycle_state") == "quarantined":
+                raise ScoringError(
+                    f"Invariant failed: active lower_bound_step award on quarantined frontier {fk}"
                 )

@@ -206,6 +206,7 @@
           "items": {
             "type": "string",
             "enum": [
+              "alg",
               "json_plan",
               "bean",
               "cbean"

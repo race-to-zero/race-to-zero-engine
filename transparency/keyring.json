@@ -9,7 +9,7 @@
     "hybrid-ed25519-ml-dsa-65"
   ],
   "algorithm_note": "Mandatory post-quantum hybrid signing: classical Ed25519 + NIST FIPS 204 ML-DSA-65 (both must verify). ML-DSA-65 requires OpenSSL >= 3.5. Note: NIST FIPS 203 ML-KEM is key encapsulation, NOT a digital signature algorithm.",
-  "note": "Public verification keys only. Corresponding secret signing material lives exclusively in race-to-zero/submissions GitHub Actions secrets (Job 2 publish-verified-result only) and was shredded locally. Zero secret signing material is ever committed.",
+  "note": "Public verification keys only. Corresponding secret signing material lives exclusively in the community/submissions repo (race-to-zero/open-algorithm-agents, repo_id 1515721584, formerly race-to-zero/submissions) GitHub Actions secrets (Job 2 publish-verified-result only) and was shredded locally. Zero secret signing material is ever committed.",
   "keys": [
     {
       "key_id": "rtz-ci-verifier-ed25519-v1",

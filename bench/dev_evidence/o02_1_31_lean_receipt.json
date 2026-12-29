@@ -1,0 +1,62 @@
+{
+  "accepted": true,
+  "assumptions": [
+    "Lean 4.14.0 kernel and Lake toolchain trusted.",
+    "Clean-room Apache-2.0 competitive O02 v1 contract covering frozen cases O02-1 (N=16,k=3), O02-2 (N=32,k=5), and O02-3 (N=64,k=8).",
+    "Universal stable top-k correctness with duplicate-key original-index tie-breaking proved via Knuth 0-1 Principle and compositional TopKCert soundness.",
+    "Hardware depth and wall-clock latency remain separate from compare-exchange work counts."
+  ],
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "canonical_network_sha256": "578740e4771118797de4de7b93e841c9684cf73696dcd97019ed3450ff2e6d79",
+  "canonical_plan_sha256": "5e0eb1aa6b81f41f284f1517a886234d4ac312eede04a458e5d8070cad5c9d33",
+  "canonical_sbean_sha256": "1df911163d2ec4b99c08d98da7cc4f834bfb71518412acdbc6af8c62aaf619c9",
+  "case_id": "O02-1",
+  "cost": 31,
+  "error": null,
+  "isolation_receipt": {
+    "available_isolation": {
+      "bwrap": true,
+      "hard_cgroup_limits": true,
+      "hard_fs_isolation": true,
+      "hard_network_isolation": true,
+      "rlimit_cpu": true,
+      "rlimit_fsize": true,
+      "systemd_run_cgroup_v2": true,
+      "unshare": true
+    },
+    "enforced_isolation": {
+      "bwrap": false,
+      "fs_isolation": false,
+      "network_namespace": false,
+      "pid_namespace": false,
+      "rlimit_cpu": false,
+      "rlimit_fsize": false,
+      "systemd_run_cgroup_v2": false
+    },
+    "note": "skipped_live_test_does_not_satisfy_production_readiness",
+    "reason": null,
+    "requested_isolation": {
+      "mode": "unspecified",
+      "require_cgroup_limits": false,
+      "require_hard_isolation": false
+    },
+    "sandbox_status": "not_requested"
+  },
+  "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)",
+  "lowered_ir_sha256": "5e0eb1aa6b81f41f284f1517a886234d4ac312eede04a458e5d8070cad5c9d33",
+  "parser_mode": "sbean_v2_alg",
+  "proof_strategy": "hamming_le_k",
+  "race_id": "o02-topk-v1",
+  "receipt_sha256": "190b5398022058aef627b97cff656d4e2ddb561340ae1cfde77ea5e96a2606a4",
+  "receipt_version": "rtz-receipt-v1",
+  "rejection_category": null,
+  "replay_command": "python3 -m checkers.replay --input <candidate.sbean>",
+  "signing_note": "Unsigned local receipt digest only; production receipts require an external operator signing key outside workers.",
+  "source_kind": "sbean",
+  "spec_version": 1,
+  "theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound"
+}

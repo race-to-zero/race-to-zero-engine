@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Executable local search (greedy + simulated annealing) for competitive N03 v2."""
+"""Executable local search (greedy + simulated annealing) for competitive N03 v2.
+
+Can emit validated canonical Safe Bean v2 (#@kind alg) candidate files via --emit-sbean.
+"""
 
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ from checkers.families.permutation_cache import (
     PermutationCacheCase,
     PermutationCacheChecker,
 )
+from tools.import_legacy_plan import import_legacy_plan_dict
 
 CASES_PATH = Path(__file__).resolve().parent / "cases.json"
 
@@ -77,11 +81,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Local search for competitive N03 v2.")
     parser.add_argument("--steps", type=int, default=4000)
     parser.add_argument("--seed", type=int, default=202603)
+    parser.add_argument("--parent", default="baseline", help="#@parent value for emitted .sbean files")
+    parser.add_argument(
+        "--emit-sbean",
+        type=Path,
+        default=None,
+        help="Optional directory to write validated canonical candidate_<CASE>.sbean v2 files",
+    )
     args = parser.parse_args()
 
     doc = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     checker = PermutationCacheChecker()
     summary = {}
+    if args.emit_sbean is not None:
+        args.emit_sbean.mkdir(parents=True, exist_ok=True)
     for c in doc["cases"]:
         rows = tuple(tuple(r) for r in c["rows"])
         pcase = PermutationCacheCase(
@@ -95,11 +108,25 @@ def main() -> int:
         )
         base_res = checker.verify_case(pcase, list(range(len(rows))))
         best_order, best_cost = search_case(c, steps=args.steps, seed=args.seed)
-        summary[c["case_id"]] = {
+        entry: dict[str, object] = {
             "baseline_cost": base_res.cost,
             "discovered_cost": best_cost,
             "order": best_order,
         }
+        if args.emit_sbean is not None:
+            imp = import_legacy_plan_dict(
+                {
+                    "race_id": "n03-competitive-v2",
+                    "spec_version": 2,
+                    "parent_id": args.parent,
+                    "plan": {"case_id": c["case_id"], "order": best_order},
+                }
+            )
+            out_path = args.emit_sbean / f"candidate_{c['case_id']}.sbean"
+            out_path.write_text(imp.sbean_text, encoding="utf-8")
+            entry["sbean_path"] = str(out_path)
+            entry["canonical_sbean_sha256"] = imp.canonical_sbean_sha256
+        summary[c["case_id"]] = entry
     print(json.dumps(summary, indent=2))
     return 0
 

@@ -75,7 +75,11 @@
       "properties": {
         "eng_repo": {
           "type": "string",
-          "const": "race-to-zero/open-algorithm-agents"
+          "const": "race-to-zero/race-to-zero-engine"
+        },
+        "eng_repo_id": {
+          "type": "integer",
+          "const": 1515109377
         },
         "eng_repo_commit_sha": {
           "$ref": "#/$defs/sha40_hex"

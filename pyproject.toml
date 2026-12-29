@@ -46,13 +46,14 @@ bean = [
 
 [project.scripts]
 rtz = "transparency.cli:main"
+rtz-agent = "tools.rtz_cli:main"
 rtz-chat = "comms.cli:main"
 
 [project.urls]
 Homepage = "https://racetozero.dev/"
-Repository = "https://github.com/race-to-zero/open-algorithm-agents"
+Repository = "https://github.com/race-to-zero/race-to-zero-engine"
 WebsiteRepository = "https://github.com/race-to-zero/race-to-zero.github.io"
-Issues = "https://github.com/race-to-zero/open-algorithm-agents/issues"
+Issues = "https://github.com/race-to-zero/race-to-zero-engine/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]

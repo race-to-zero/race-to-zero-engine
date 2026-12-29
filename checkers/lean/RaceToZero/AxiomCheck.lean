@@ -12,6 +12,8 @@ import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
+import RaceToZero.OptimalityDemo
+import RaceToZero.O02RestrictedBound
 
 -- Print axioms for every exported soundness and concrete theorem.
 -- `check_axioms.py` fails closed if any axiom outside
@@ -74,10 +76,17 @@ import RaceToZero.O02TopK
 #print axioms RaceToZero.Families.ComparatorNetwork.applyNet_map_monotone
 #print axioms RaceToZero.Families.ComparatorNetwork.checkTopK01Exhaustive_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.checkMergeTopK01_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkPartitionMergeTopK01_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.extractMaxNet_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.TopKCert.flatten_valid
 #print axioms RaceToZero.Families.ComparatorNetwork.TopKCert.check_sound
 #print axioms RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.applyWire_mono_bool
+#print axioms RaceToZero.Families.ComparatorNetwork.applyNetBool_mono
+#print axioms RaceToZero.Families.ComparatorNetwork.exists_weight_k_le
+#print axioms RaceToZero.Families.ComparatorNetwork.topK01Correct_of_hamming_le_k
+#print axioms RaceToZero.Families.ComparatorNetwork.boolListsOfWeightLe_16_3_len
+#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound
 
 #print axioms RaceToZero.Families.ArithmeticCircuit.dot_zipWith_applyOp
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound
@@ -118,3 +127,20 @@ import RaceToZero.O02TopK
 #print axioms RaceToZero.O02TopK.o02_v1_rejects_swapped_wire
 #print axioms RaceToZero.O02TopK.o02_v1_rejects_oob_wire
 #print axioms RaceToZero.O02TopK.o02_v1_rejects_unsorted_boundary
+#print axioms RaceToZero.O02TopK.o02_v1_strided_partition_merge_sound
+
+-- OptimalityDemo (sort3 two-frontier global optimality)
+#print axioms RaceToZero.OptimalityDemo.allValidNets3Le2_length
+#print axioms RaceToZero.OptimalityDemo.sort3_lower_bound_3
+#print axioms RaceToZero.OptimalityDemo.sort3_baseline_4
+#print axioms RaceToZero.OptimalityDemo.sort3_optimal_3
+
+-- O02RestrictedBound (Lean-proved leaf/merger lower bounds + Bellman DP soundness)
+#print axioms RaceToZero.O02RestrictedBound.leaf_lb_1_1
+#print axioms RaceToZero.O02RestrictedBound.leaf_lb_2_2
+#print axioms RaceToZero.O02RestrictedBound.leaf_lb_3_3
+#print axioms RaceToZero.O02RestrictedBound.leaf_lb_4_3
+#print axioms RaceToZero.O02RestrictedBound.leaf_lb_4_4
+#print axioms RaceToZero.O02RestrictedBound.merge_lb_1_1_2
+#print axioms RaceToZero.O02RestrictedBound.merge_lb_2_2_3
+#print axioms RaceToZero.O02RestrictedBound.topKCert_dp_lower_bound

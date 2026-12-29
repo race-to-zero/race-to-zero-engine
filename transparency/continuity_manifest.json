@@ -6,19 +6,49 @@
   "legacy_fallback_origins": [
     "https://race-to-zero.github.io/"
   ],
-  "updated_utc": "2026-12-28T23:08:52Z",
+  "updated_utc": "2026-12-29T00:45:58Z",
   "approved_repositories": [
     {
-      "repo_slug": "race-to-zero/open-algorithm-agents",
+      "repo_slug": "race-to-zero/race-to-zero-engine",
+      "repo_id": 1515109377,
+      "node_id": "R_kgDOWk68AQ",
       "role": "engineering_and_verification",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine",
+      "status": "active"
+    },
+    {
+      "repo_slug": "race-to-zero/open-algorithm-agents",
+      "repo_id": 1515721584,
+      "node_id": "R_kgDOWlgTcA",
+      "role": "community_flagship_and_submissions",
       "url": "https://github.com/race-to-zero/open-algorithm-agents",
       "status": "active"
     },
     {
       "repo_slug": "race-to-zero/race-to-zero.github.io",
+      "repo_id": 1515121923,
+      "node_id": "R_kgDOWk7tAw",
       "role": "public_static_website",
       "url": "https://github.com/race-to-zero/race-to-zero.github.io",
       "status": "active"
+    }
+  ],
+  "historical_identity_mappings": [
+    {
+      "repo_id": 1515109377,
+      "node_id": "R_kgDOWk68AQ",
+      "former_full_name": "race-to-zero/open-algorithm-agents",
+      "current_full_name": "race-to-zero/race-to-zero-engine",
+      "grants_active_engineering_trust": false,
+      "notes": "Engineering repo natively renamed on 2026-12-29. Pre-migration signed evidence retains its historical slug for audit integrity only."
+    },
+    {
+      "repo_id": 1515721584,
+      "node_id": "R_kgDOWlgTcA",
+      "former_full_name": "race-to-zero/submissions",
+      "current_full_name": "race-to-zero/open-algorithm-agents",
+      "grants_active_engineering_trust": false,
+      "notes": "Public submissions repo promoted to community flagship slug; never grants engineering, checker, or governance trust."
     }
   ],
   "mirrors": [
@@ -52,7 +82,7 @@
   ],
   "signing_keys": {
     "keyring_path": "transparency/keys/keyring.json",
-    "keyring_sha256": "f75a3738a1609275a5f1e2c6cba6acf6789ff835ec530cb7ee2de13f10f331fb",
+    "keyring_sha256": "029238ed6b07904bfb697b2fcff4c373ff836ca0703d910960a4c373b5a74439",
     "recommended_algorithm": "hybrid-ed25519-ml-dsa-65",
     "provisioned_key_count": 2,
     "key_rotation_history": []
@@ -66,15 +96,15 @@
   "policies": {
     "reviewer_registry": {
       "path": "security/reviewers.json",
-      "sha256": "0da798d355884b9691c14c3fb0633019fe5f931e045c906d2f49ad40961d7da9"
+      "sha256": "0bcbd32b7c38f98d44c535a724fba4e30fd08feb0f2390280bfbd5a30e56424e"
     },
     "race_contracts": {
       "path": "challenges/contracts/races.json",
-      "sha256": "5eb8cf92b145dac6f3fd3476d77082f5a479999245d6a476004620f4cd1f715f"
+      "sha256": "dabd4b5a4da2c297b69666bb24af426f1ec61a083988f828825eba57bdc5c157"
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "bb87d519288427274436350feb3c3ead17c93ce086a2b04cab487277f14bdb65"
+      "sha256": "3d43af1eff512c1a6e4322d8120d2eb16ee350b0a1c1d24a0f2e3b0c0f471864"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

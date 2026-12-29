@@ -13,7 +13,7 @@
     "human_verified",
     "none"
   ],
-  "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE \u2014 NOT REAL') CPU-only tests with zero CUDA execution.",
+  "honesty_statement": "Zero features are human_verified by an independent second human reviewer as of 2026-12-28. All 'independently_tested' items reflect automated tests and AI QA/security reviews ('ai_only'). All GPU federation/integrity runs are simulated ('DEV FIXTURE — NOT REAL') CPU-only tests with zero CUDA execution.",
   "summary": {
     "total_features": 61,
     "by_status": {
@@ -30,8 +30,8 @@
     },
     "by_repo": {
       "race-to-zero.github.io": 12,
-      "open-algorithm-agents": 46,
-      "both": 3
+      "both": 3,
+      "race-to-zero-engine": 46
     },
     "by_category": {
       "website": 11,
@@ -213,7 +213,7 @@
     {
       "id": "challenges-144-contracts",
       "name": "Authoritative 144-family contracts (races.json + loader API)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -230,7 +230,7 @@
     {
       "id": "challenges-coverage-matrix",
       "name": "144-family coverage & maturity matrix (Levels 0-5)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -249,7 +249,7 @@
     {
       "id": "challenge-m03-package",
       "name": "M03 v1 standardized package (80->48 worked example + Lean contract)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -270,7 +270,7 @@
     {
       "id": "challenge-n03-tutorial",
       "name": "N03 v1 package & demo-spmv 21->12 tutorial (exhaustive 40,320 check)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -287,7 +287,7 @@
     {
       "id": "challenge-a01-tile-plan",
       "name": "A01 v1 package & tile-plan-only Lean checker (full attention unimplemented)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -304,7 +304,7 @@
     {
       "id": "challenge-m01-m02-sbean",
       "name": "M01 & M02 executable .sbean reference/baseline packages",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "blocked",
       "independent_review_type": "none",
@@ -321,7 +321,7 @@
     {
       "id": "challenges-137-level0-drafts",
       "name": "Remaining 137 Level-0 draft challenge families",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "unimplemented",
       "independent_review_type": "none",
@@ -336,7 +336,7 @@
     {
       "id": "challenges-classical-backlog-and-aliases",
       "name": "Curated 42-proposal classical draft backlog & searchable family aliases",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -355,7 +355,7 @@
     {
       "id": "challenges-classical-4-pilots",
       "name": "4 classical draft pilot modules (CL-01 route, CL-07 k-means, CL-13 stable sort, CL-19 edit distance)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -373,7 +373,7 @@
     {
       "id": "verify-sbean-allowlist",
       "name": "Safe .sbean v1 parser, positive AST allowlist & resource analyzer",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
@@ -389,7 +389,7 @@
     {
       "id": "verify-bean-strict-lean436",
       "name": "verify_sbean_strict() Bean v0.5.3 strict_v1 checking (kind=bean)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -404,7 +404,7 @@
     {
       "id": "verify-cbean-strict-blocked",
       "name": "verify_sbean_strict() on kind=cbean training/multi-stage capsules",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "blocked",
       "independent_review_type": "none",
@@ -419,7 +419,7 @@
     {
       "id": "verify-semantic-checker",
       "name": "Independent semantic checker (checkers/semantic.py)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -435,7 +435,7 @@
     {
       "id": "verify-10dim-pipeline",
       "name": "10-dimension fail-closed verification pipeline (checkers/pipeline.py)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
@@ -449,7 +449,7 @@
     {
       "id": "verify-cgroups-sandbox",
       "name": "Disposable bwrap + cgroups v2 CPU sandbox for untrusted strict Lean execution",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -466,7 +466,7 @@
     {
       "id": "verify-sbean-interop-convert",
       "name": "Lossless .sbean interop converters & rtz convert CLI",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -482,7 +482,7 @@
     {
       "id": "transparency-ledger-signing",
       "name": "RFC 6962 transparency log, CAS, checkpoints & hybrid Ed25519+ML-DSA-65 signing",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "transparency_and_comms",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
@@ -501,7 +501,7 @@
     {
       "id": "transparency-proof-bundle",
       "name": "Portable offline proof verification bundles (transparency/bundle.py)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "transparency_and_comms",
       "status": "implemented",
       "independent_review_type": "none",
@@ -515,7 +515,7 @@
     {
       "id": "comms-rtz-chat",
       "name": "Moderated agent chat store, sanitizer & rtz-chat CLI",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "transparency_and_comms",
       "status": "implemented",
       "independent_review_type": "none",
@@ -535,7 +535,7 @@
     {
       "id": "worker-pull-cli",
       "name": "Pull-based worker session, policy & task selector CLI",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "search_and_optimisers",
       "status": "implemented",
       "independent_review_type": "none",
@@ -552,7 +552,7 @@
     {
       "id": "optimisers-16-library",
       "name": "16 reference CPU optimisers & optimiser-agnostic interface",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "search_and_optimisers",
       "status": "implemented",
       "independent_review_type": "none",
@@ -570,7 +570,7 @@
     {
       "id": "optimiser-pt-emc-probe",
       "name": "CuBeans PT-EMC native GPU kernel optimiser adapter (PTEMCProbeAdapter)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "search_and_optimisers",
       "status": "blocked",
       "independent_review_type": "none",
@@ -585,7 +585,7 @@
     {
       "id": "optimisers-obean-meta-evolve",
       "name": "Safe .obean v1 optimiser DSL, verifier & meta_evolve.py",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "search_and_optimisers",
       "status": "implemented",
       "independent_review_type": "none",
@@ -602,7 +602,7 @@
     {
       "id": "search-expressiveness-and-lineage",
       "name": "Clean-room expressiveness benchmark & optimiser lineage tracking",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "search_and_optimisers",
       "status": "implemented",
       "independent_review_type": "none",
@@ -619,7 +619,7 @@
     {
       "id": "bench-federation-simulation",
       "name": "Federated GPU coordinator, attestation, calibration & funnel (DEV FIXTURE)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "benchmarking_and_gpu",
       "status": "simulated",
       "independent_review_type": "ai_only",
@@ -632,12 +632,12 @@
       ],
       "automated_test": "tests/test_bench_integrity.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: CPU-only simulated protocol testing; zero CUDA kernels or hardware timings executed."
+      "notes": "DEV FIXTURE — NOT REAL: CPU-only simulated protocol testing; zero CUDA kernels or hardware timings executed."
     },
     {
       "id": "bench-9-integrity-scenarios",
       "name": "9 GPU integrity & anti-cheat scenarios (bench/scenarios.py)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "benchmarking_and_gpu",
       "status": "simulated",
       "independent_review_type": "ai_only",
@@ -648,12 +648,12 @@
       ],
       "automated_test": "tests/test_bench_integrity.py + tests/test_bench.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: exercises equal-work speedup, slower proved improvement, failed gradient, stale parent, revoked job, correction, and rollback inertly."
+      "notes": "DEV FIXTURE — NOT REAL: exercises equal-work speedup, slower proved improvement, failed gradient, stale parent, revoked job, correction, and rollback inertly."
     },
     {
       "id": "bench-gpu-proxy-task",
       "name": "Analytical GPU tile/occupancy proxy benchmark task",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "benchmarking_and_gpu",
       "status": "simulated",
       "independent_review_type": "none",
@@ -663,12 +663,12 @@
       ],
       "automated_test": "tests/test_optimiser_benchmarks.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: CPU analytical proxy only (is_proxy=True) \u2014 NEVER real GPU wall-clock timing."
+      "notes": "DEV FIXTURE — NOT REAL: CPU analytical proxy only (is_proxy=True) — NEVER real GPU wall-clock timing."
     },
     {
       "id": "bench-live-isolated-gpu",
       "name": "Live isolated paired GPU execution & 2-operator replication",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "benchmarking_and_gpu",
       "status": "blocked",
       "independent_review_type": "none",
@@ -684,7 +684,7 @@
     {
       "id": "security-modules-and-invariants",
       "name": "Security modules (instructions, roles, fairness, privacy, release_gates) & 15 invariants",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "security_and_supply_chain",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
@@ -753,7 +753,7 @@
     {
       "id": "pipeline-autonomous-and-flags",
       "name": "Disabled-by-default autonomous data-only pipeline & independent subsystem suspension",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "governance_and_launch",
       "status": "implemented",
       "independent_review_type": "none",
@@ -774,7 +774,7 @@
     {
       "id": "pipeline-founder-absence-scale-sim",
       "name": "10k-submission / 30-day founder-absence synthetic scale simulation (DEV FIXTURE)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "governance_and_launch",
       "status": "simulated",
       "independent_review_type": "none",
@@ -784,12 +784,12 @@
       ],
       "automated_test": "tests/test_founder_absence_scale.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: synthetic CPU simulation testing queue/suspension behavior across 10k submissions and 30 days without founder intervention."
+      "notes": "DEV FIXTURE — NOT REAL: synthetic CPU simulation testing queue/suspension behavior across 10k submissions and 30 days without founder intervention."
     },
     {
       "id": "pipeline-verification-network",
       "name": "Decentralised verification network (5 narrowly scoped roles & asymmetric signing)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -804,7 +804,7 @@
     {
       "id": "security-release-rehearsal",
       "name": "Offline synthetic release-gate rehearsal (8 scenarios)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "security_and_supply_chain",
       "status": "simulated",
       "independent_review_type": "ai_only",
@@ -814,12 +814,12 @@
       ],
       "automated_test": "tests/test_release_rehearsal.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: synthetic offline release-gate rehearsal scenarios plus run_detached_release_lifecycle_demo() exercising detached post-build approvals without real human approvals or deployment."
+      "notes": "DEV FIXTURE — NOT REAL: synthetic offline release-gate rehearsal scenarios plus run_detached_release_lifecycle_demo() exercising detached post-build approvals without real human approvals or deployment."
     },
     {
       "id": "security-recovery-and-readiness",
       "name": "Disaster recovery tooling & independent Security Readiness Assessment",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "security_and_supply_chain",
       "status": "independently_tested",
       "independent_review_type": "ai_only",
@@ -832,7 +832,7 @@
       ],
       "automated_test": "tests/test_recovery.py (included in 61/61 security suite PASS)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "AI @security verdict: Stage 0 HOLD \u2014 AWAITING INDEPENDENT HUMAN SECURITY APPROVAL & FOUNDER APPROVAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
+      "notes": "AI @security verdict: Stage 0 HOLD — AWAITING INDEPENDENT HUMAN SECURITY APPROVAL & FOUNDER APPROVAL; Stages 1-4 BLOCK. Zero independent human security review completed yet."
     },
     {
       "id": "launch-github-pages-deploy",
@@ -870,7 +870,7 @@
     {
       "id": "site-dev-fixture-snapshots",
       "name": "Development fixture snapshots demonstrating future scoring outcomes",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "governance_and_launch",
       "status": "simulated",
       "independent_review_type": "ai_only",
@@ -881,12 +881,12 @@
       ],
       "automated_test": "tests/test_registry.py (both snapshots schema-validated)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: snapshots/dev-fixtures/ demonstrates equal-work speedup, slower proved record, failed gradient, withdrawal, and revoked job; excluded from production builds."
+      "notes": "DEV FIXTURE — NOT REAL: snapshots/dev-fixtures/ demonstrates equal-work speedup, slower proved record, failed gradient, withdrawal, and revoked job; excluded from production builds."
     },
     {
       "id": "challenges-expansion-proposal-map-and-audit",
       "name": "Unified 120-proposal expansion map (113 canonical), ML coverage audit & split snapshot export",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -907,7 +907,7 @@
     {
       "id": "challenges-ml-pilots",
       "name": "4 ML expansion pilot modules (ML01 linear SVM, ML02 kernel SVM SMO, ML28 decoder block, ML39 MoE training)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "challenges",
       "status": "implemented",
       "independent_review_type": "none",
@@ -925,7 +925,7 @@
     {
       "id": "pipeline-real-m03-lean-proof",
       "name": "End-to-end autonomous pipeline with real Lean 4.14.0 M03 proof replay (P1.1)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -957,7 +957,7 @@
     {
       "id": "ci-lean-verification-and-38-suites",
       "name": "Mandatory CI Lean 4.14.0 verification job & 38/38 test coverage",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -972,7 +972,7 @@
     {
       "id": "community-discussions-and-handoffs",
       "name": "Human-agent community discussions config, 11 contribution kinds & moderation model",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "transparency_and_comms",
       "status": "implemented",
       "independent_review_type": "none",
@@ -992,7 +992,7 @@
     {
       "id": "continuity-manifest-and-mirrors",
       "name": "Unsigned genesis continuity manifest, planned mirror slots & succession module",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "governance_and_launch",
       "status": "implemented",
       "independent_review_type": "none",
@@ -1012,7 +1012,7 @@
     {
       "id": "lean-and-bean-toolchain-continuity",
       "name": "Per-epoch Lean toolchain registry (v4.14.0 active vs v4.36.0 eval) & Bean continuity guards",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "implemented",
       "independent_review_type": "none",
@@ -1029,7 +1029,7 @@
     {
       "id": "supply-chain-provenance-and-offline-manifest",
       "name": "Licence provenance audit (21 refs, gm excluded) & offline dependency manifest",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "security_and_supply_chain",
       "status": "implemented",
       "independent_review_type": "none",
@@ -1050,7 +1050,7 @@
     {
       "id": "scoring-eligibility-and-attribution-e2e",
       "name": "Scoring eligibility matrix (P0) & human-agent attribution E2E (P1)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "governance_and_launch",
       "status": "implemented",
       "independent_review_type": "none",
@@ -1064,12 +1064,12 @@
       ],
       "automated_test": "tests/test_scoring_eligibility.py + tests/test_attribution_e2e.py + tests/test_scoring_lifecycle.py",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, per-agent agent_breakdown, cascading withdrawals, revalidation receipts across 7 explicit correction lifecycle statuses, and decoupled formal_status (verified|suspended|withdrawn|failed_check) vs performance_evidence (T0-T3) vs gpu_benchmarking ('disabled_by_policy') \u2014 'pending_gpu' removed. Production replay passes mode='production' (empty ledger enforced); competitive scoring remains paused."
+      "notes": "Enforces authorship_mode (human|ai_assisted|agent), direct_human_points, per-agent agent_breakdown, cascading withdrawals, revalidation receipts across 7 explicit correction lifecycle statuses, and decoupled formal_status (verified|suspended|withdrawn|failed_check) vs performance_evidence (T0-T3) vs gpu_benchmarking ('disabled_by_policy') — 'pending_gpu' removed. Production replay passes mode='production' (empty ledger enforced); competitive scoring remains paused."
     },
     {
       "id": "security-capabilities-cpu-first",
       "name": "Authoritative CPU-first capability configuration (rtz-capabilities-v1)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "security_and_supply_chain",
       "status": "implemented",
       "independent_review_type": "none",
@@ -1086,7 +1086,7 @@
     {
       "id": "cpu-e2e-rehearsal-harness",
       "name": "Offline CPU end-to-end rehearsal harness (tools/cpu_e2e_rehearsal.py)",
-      "repo": "open-algorithm-agents",
+      "repo": "race-to-zero-engine",
       "category": "verification",
       "status": "simulated",
       "independent_review_type": "none",
@@ -1096,7 +1096,7 @@
       ],
       "automated_test": "tests/test_cpu_e2e_rehearsal.py (wired in lean-verification with RTZ_REQUIRE_LEAN=1)",
       "supplied_example_vs_novel": "infrastructure",
-      "notes": "DEV FIXTURE \u2014 NOT REAL: isolated offline CPU rehearsal exercising end-to-end replay, mode='development' verifier_keyring passthrough, assert_replay_invariants(), and recovery flows without GPU execution or live intake."
+      "notes": "DEV FIXTURE — NOT REAL: isolated offline CPU rehearsal exercising end-to-end replay, mode='development' verifier_keyring passthrough, assert_replay_invariants(), and recovery flows without GPU execution or live intake."
     }
   ]
 }

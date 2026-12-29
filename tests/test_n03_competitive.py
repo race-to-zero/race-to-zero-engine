@@ -94,10 +94,10 @@ class TestN03CompetitiveV2(unittest.TestCase):
 
     def test_lean_kernel_replay_positive_and_negative(self) -> None:
         for cid, exp_cost in (("N03-1", 28), ("N03-2", 62), ("N03-3", 118)):
-            order = self.improved_doc["cases"][cid]["order"]
+            sbean_text = (N03_V2_DIR / "examples" / f"improved_{cid}.sbean").read_text(encoding="utf-8")
             sem = semantic.verify_race_semantics(
                 "n03-competitive-v2",
-                {"case_id": cid, "order": order},
+                sbean_text,
                 replay_lean=True,
             )
             self.assertEqual(sem.status, "proved", sem.detail)
@@ -106,10 +106,17 @@ class TestN03CompetitiveV2(unittest.TestCase):
             self.assertEqual(sem.theorem, "RaceToZero.N03Competitive.checkCase_sound")
             self.assertTrue(set(sem.axioms).issubset(ALLOWED_AXIOMS), sem.axioms)
 
-        dup = json.loads((N03_V2_DIR / "tests" / "duplicate_row.json").read_text(encoding="utf-8"))
-        sem_bad = semantic.verify_race_semantics("n03-competitive-v2", dup, replay_lean=True)
+        # Negative .sbean v2 fixture rejected
+        dup_sbean = (N03_V2_DIR / "tests" / "duplicate_row.sbean").read_text(encoding="utf-8")
+        sem_bad = semantic.verify_race_semantics("n03-competitive-v2", dup_sbean, replay_lean=True)
         self.assertEqual(sem_bad.status, "failed")
         self.assertFalse(sem_bad.math_ok)
+
+        # Legacy raw JSON dict rejected by default under Safe Bean v2 cutover
+        dup_json = json.loads((N03_V2_DIR / "tests" / "duplicate_row.json").read_text(encoding="utf-8"))
+        sem_legacy = semantic.verify_race_semantics("n03-competitive-v2", dup_json, replay_lean=False)
+        self.assertEqual(sem_legacy.status, "failed")
+        self.assertFalse(sem_legacy.math_ok)
 
     def test_executable_local_search_beats_baseline(self) -> None:
         proc = subprocess.run(

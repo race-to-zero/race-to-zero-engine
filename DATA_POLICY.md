@@ -4,7 +4,7 @@
 
 This policy explains what data Race to Zero publishes, what stays on your device, and what is never published. It covers both repositories:
 
-- `race-to-zero/open-algorithm-agents` (engineering, verification, event ledger, snapshots)
+- `race-to-zero/race-to-zero-engine` (engineering, verification, event ledger, snapshots; `repo_id: 1515109377`)
 - `race-to-zero/race-to-zero.github.io` (static GitHub Pages website)
 
 ## Summary
@@ -49,7 +49,7 @@ Do not submit and maintainers will not publish:
 - Private issue drafts or unreviewed messages.
 - Development-only fixtures (`fixture_mode: "development_only"`). These stay under `snapshots/dev-fixtures/` and are blocked from production `dist/` by `scripts/verify-dist.mjs`.
 
-If sensitive data is submitted accidentally in a public issue, contact maintainers privately via [GitHub private vulnerability reporting](https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new). Note that public GitHub issues and git history may require maintainer cleanup and cannot guarantee deletion from third-party mirrors.
+If sensitive data is submitted accidentally in a public issue, contact maintainers privately via [GitHub private vulnerability reporting](https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new). Note that public GitHub issues and git history may require maintainer cleanup and cannot guarantee deletion from third-party mirrors.
 
 ## Retention and corrections
 

@@ -1,7 +1,7 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Read-only, secret-free CI verification for open-algorithm-agents.
+# Read-only, secret-free CI verification for race-to-zero-engine.
 # Runs exclusively on standard GitHub-hosted runners (ubuntu-latest).
 # Never triggered by issues, issue_comment, or pull_request_target.
 
@@ -93,6 +93,9 @@ jobs:
           tests/test_activation_matrix.py
           tests/test_pr_intake.py
           tests/test_publish_verified_receipt.py
+          tests/test_optimality_lifecycle.py
+          tests/test_expressiveness_bench.py
+          tests/test_saturation_gate.py
           tests/test_worker_reservations.py
           tests/test_operator_config.py
           -v
@@ -225,6 +228,8 @@ jobs:
           tests/test_n03_competitive.py
           tests/test_o02_topk.py
           tests/test_checker_families.py
+          tests/test_sbean_v2.py
+          tests/test_legacy_importer.py
           tests/test_competition_e2e_staging.py
           -v
 
@@ -274,10 +279,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout open-algorithm-agents
+      - name: Checkout race-to-zero-engine
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          path: open-algorithm-agents
+          path: race-to-zero-engine
           persist-credentials: false
 
       - name: Checkout pinned race-to-zero.github.io
@@ -304,7 +309,7 @@ jobs:
         run: cd race-to-zero.github.io && npm ci
 
       - name: Verify cross-repo offline dependency manifest (incl. website lockfile & fonts)
-        run: cd open-algorithm-agents && python3 -m tools.offline_manifest --check --include-site
+        run: cd race-to-zero-engine && python3 -m tools.offline_manifest --check --include-site
 
       - name: Run isolated non-empty snapshot website E2E build test
         run: cd race-to-zero.github.io && npm run build && node scripts/test-nonempty-snapshot-e2e.mjs
@@ -313,7 +318,7 @@ jobs:
         env:
           RTZ_REQUIRE_CROSS_REPO: "1"
         run: >-
-          cd open-algorithm-agents &&
+          cd race-to-zero-engine &&
           python3 -m unittest
           tests/test_cross_repo_release_integration.py
           tests/test_security.py

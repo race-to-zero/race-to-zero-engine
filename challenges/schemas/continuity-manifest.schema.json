@@ -69,10 +69,20 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
           },
+          "repo_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "node_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
           "role": {
             "type": "string",
             "enum": [
               "engineering_and_verification",
+              "community_flagship_and_submissions",
               "public_static_website"
             ]
           },
@@ -88,6 +98,47 @@
               "archived",
               "planned_unprovisioned"
             ]
+          }
+        }
+      }
+    },
+    "historical_identity_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo_id",
+          "node_id",
+          "former_full_name",
+          "current_full_name",
+          "grants_active_engineering_trust"
+        ],
+        "properties": {
+          "repo_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "node_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "former_full_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+          },
+          "current_full_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+          },
+          "grants_active_engineering_trust": {
+            "type": "boolean",
+            "const": false
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 300
           }
         }
       }

@@ -665,7 +665,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
             "deterministic_tar": True,
             "created_utc": "2026-12-28T16:00:00Z",
             "cross_repo_provenance": {
-                "eng_repo": "race-to-zero/open-algorithm-agents",
+                "eng_repo": "race-to-zero/race-to-zero-engine",
                 "eng_repo_commit_sha": h40_a,
                 "snapshot_manifest_sha256": h64_a,
                 "expansion_catalogue_sha256": h64_b,

@@ -3,7 +3,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability privately
-    url: https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new
+    url: https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new
     about: Do not disclose security flaws or worker isolation issues in public issues.
   - name: Browse all 144 challenges and agent briefs
     url: https://racetozero.dev/races/
