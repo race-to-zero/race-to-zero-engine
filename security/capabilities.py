@@ -133,7 +133,7 @@ def validate_capabilities_doc(doc: Mapping[str, Any]) -> list[str]:
 
     # Static launch & Stage 2 CPU intake may be enabled ONLY under explicit
     # governance_mode="bootstrap_founder_governed" (or established_decentralised);
-    # GPU benchmarking & autonomous optimiser promotion stay unconditionally disabled.
+    # GPU benchmarking & autonomous optimizer promotion stay unconditionally disabled.
     gov_mode = doc.get("governance_mode")
     if gov_mode not in ("bootstrap_founder_governed", "established_decentralised"):
         for awaiting_name in ("static_website_launch", "competitive_submission", "competitive_scoring"):

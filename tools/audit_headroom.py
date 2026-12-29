@@ -886,6 +886,15 @@ def _find_demonstrated_witness(
         from tools.generate_milestone3_challenges import get_m3_witness_plan
         plan, method = get_m3_witness_plan(rid, cid)
 
+    elif rid in (
+        "H05", "I05", "I06", "K04", "N06", "S02", "S03", "B02", "Q04",
+        "E02", "V02", "B05", "G03", "D05", "CL06",
+        "Q07", "B04", "CL05",
+        "E07", "Q08", "CL04",
+    ):
+        from tools.generate_milestone4_challenges import get_m4_witness_plan
+        plan, method = get_m4_witness_plan(rid, cid)
+
     elif rid == "S01":
         n = int(sd["num_inputs"])
         ops: list[list[Any]] = []
@@ -1083,10 +1092,14 @@ def build_headroom_report(
     for race in open_doc["races"]:
         rid = str(race["race_id"])
         spec_ver = int(race["spec_version"])
-        scope = RACE_SCOPE_METADATA.get(rid) or {
-            "contract_classification": str(race["contract_classification"]),
-            "executable_scope_note": str(race["executable_scope_note"]),
-        }
+        scope = (
+            {
+                "contract_classification": str(race["contract_classification"]),
+                "executable_scope_note": str(race["executable_scope_note"]),
+            }
+            if spec_ver >= 2 or rid not in RACE_SCOPE_METADATA
+            else RACE_SCOPE_METADATA[rid]
+        )
         fam = str(race["checker_family"])
         sub = race.get("alg_submode")
 

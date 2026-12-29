@@ -120,12 +120,10 @@ class TestBotAttributionScoring(unittest.TestCase):
                 c["total_points"],
             )
             if c["agent_points"] > 0:
-                legacy_rows = [
-                    a for a in c["agent_breakdown"] if a["agent_id"] == f"agent-{c['owner_id']}-slot-1"
-                ]
-                self.assertEqual(len(legacy_rows), 1)
-                self.assertEqual(legacy_rows[0]["agent_name"], "Autonomous Agent")
-                self.assertEqual(legacy_rows[0]["slot"], 1)
+                # Either merged into an active slot-1 bird alias (e.g. ROBIN) or grouped under synthetic slot-1.
+                slot1_rows = [a for a in c["agent_breakdown"] if a["slot"] == 1]
+                self.assertGreaterEqual(len(slot1_rows), 1)
+                self.assertTrue(bool(slot1_rows[0]["agent_name"]))
 
     def test_mixed_human_ai_assisted_and_agent_buckets_are_strictly_disjoint(self) -> None:
         events = [

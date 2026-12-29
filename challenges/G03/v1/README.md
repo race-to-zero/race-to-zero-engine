@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.PermutationCache.checkPermCache_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact PageRank sparse-graph vertex-sweep reordering minimizing LRU out-degree block misses + restoration (N = 64, 96, 128 vertices; cap = 5, 6, 7).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.PermutationCache.checkPermCache_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Modelled slow-memory block transfers under fixed cache and recomputation limits`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `G03-1` | `59` | `28` | `open` |
-| `G03-2` | `88` | `33` | `open` |
-| `G03-3` | `117` | `43` | `open` |
-| **Total** | **`264`** | **`104`** | |
+| Case | Executable Shape | Baseline (`Modelled block transfers (LRU cache misses + permutation table + output restoration)`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `G03-1` | `num_rows=64, cache_capacity=5, perm_table_blocks=2, restore_rows_per_block=8` | `264` | `117` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `G03-2` | `num_rows=96, cache_capacity=6, perm_table_blocks=3, restore_rows_per_block=8` | `396` | `190` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `G03-3` | `num_rows=128, cache_capacity=7, perm_table_blocks=4, restore_rows_per_block=8` | `547` | `196` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`1207`** | **`503`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

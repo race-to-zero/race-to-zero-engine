@@ -114,9 +114,9 @@
     "S05-3": "EQ-b193336b3b"
   },
   "constraint_variant_groups": 8,
-  "constraint_variant_percentage": 10.61,
-  "duplicate_percentage": 0.91,
-  "duplicate_percentage_incl_subgroups": 5.45,
+  "constraint_variant_percentage": 8.16,
+  "duplicate_percentage": 0.7,
+  "duplicate_percentage_incl_subgroups": 4.2,
   "equivalence_groups": [
     {
       "alg_block": "tiles",
@@ -1314,10 +1314,10 @@
       "relationship": "constraint_variant"
     }
   ],
-  "equivalent_or_variant_percentage": 11.52,
-  "generated_at_utc": "2026-12-29T16:17:08Z",
+  "equivalent_or_variant_percentage": 8.86,
+  "generated_at_utc": "2026-12-29T17:22:00Z",
   "generated_by": "tools/equivalence_audit.py",
-  "heuristic_similar_groups": 60,
+  "heuristic_similar_groups": 67,
   "heuristic_similar_groups_detail": [
     {
       "alg_block": "bitdag",
@@ -1339,9 +1339,10 @@
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 5,
+      "distinct_core_count": 6,
       "group_id": "SIM-06b2b6eeea",
       "member_case_ids": [
+        "I06-1",
         "K02-1",
         "K03-1",
         "K05-2",
@@ -1352,6 +1353,22 @@
       "shape_hint": {
         "num_inputs": 8,
         "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-0f081c3126",
+      "member_case_ids": [
+        "CL05-3",
+        "Q07-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
       }
     },
     {
@@ -1375,22 +1392,6 @@
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
       "distinct_core_count": 2,
-      "group_id": "SIM-16ac54ca8f",
-      "member_case_ids": [
-        "S01-2",
-        "S02-2"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 8,
-        "num_outputs": 8
-      }
-    },
-    {
-      "alg_block": "dag",
-      "alg_submode": "linear",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
       "group_id": "SIM-16eab824fd",
       "member_case_ids": [
         "C06-3",
@@ -1404,13 +1405,43 @@
       }
     },
     {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 15,
+      "group_id": "SIM-1826026793",
+      "member_case_ids": [
+        "A01-2",
+        "A02-2",
+        "B01-2",
+        "B06-2",
+        "C01-2",
+        "C08-2",
+        "CL19-2",
+        "D01-2",
+        "D04-2",
+        "D07-2",
+        "D08-2",
+        "H04-2",
+        "R02-2",
+        "R06-2",
+        "V06-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 7,
+        "num_nodes": 42
+      }
+    },
+    {
       "alg_block": "tropdag",
       "alg_submode": "max_plus",
       "checker_family": "TropicalCircuit",
-      "distinct_core_count": 3,
+      "distinct_core_count": 4,
       "group_id": "SIM-1ddd4045e8",
       "member_case_ids": [
         "B08-3",
+        "D02-1",
         "T03-3",
         "T06-3"
       ],
@@ -1424,10 +1455,11 @@
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 5,
+      "distinct_core_count": 6,
       "group_id": "SIM-1f08ca5d3c",
       "member_case_ids": [
         "H07-1",
+        "I06-2",
         "K02-3",
         "R03-2",
         "V04-1",
@@ -1481,12 +1513,11 @@
       "alg_block": "dag",
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 3,
+      "distinct_core_count": 2,
       "group_id": "SIM-284a17439b",
       "member_case_ids": [
         "Q01-1",
-        "S01-3",
-        "S02-3"
+        "S01-3"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
@@ -1517,16 +1548,34 @@
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
+      "distinct_core_count": 3,
       "group_id": "SIM-2f8ba1b99c",
       "member_case_ids": [
         "C03-2",
-        "K03-3"
+        "K03-3",
+        "N06-1"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
         "num_inputs": 12,
         "num_polys": 9
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-3da75b9c63",
+      "member_case_ids": [
+        "CL05-2",
+        "O06-3",
+        "Q07-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 7
       }
     },
     {
@@ -1549,11 +1598,12 @@
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 4,
+      "distinct_core_count": 5,
       "group_id": "SIM-4170d4d4d6",
       "member_case_ids": [
         "C03-3",
         "H07-3",
+        "I06-3",
         "R03-3",
         "V04-2"
       ],
@@ -1561,22 +1611,6 @@
       "shape_hint": {
         "num_inputs": 16,
         "num_polys": 12
-      }
-    },
-    {
-      "alg_block": "dag",
-      "alg_submode": "arith",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-462a947534",
-      "member_case_ids": [
-        "N02-3",
-        "S03-2"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 6,
-        "num_polys": 4
       }
     },
     {
@@ -1661,10 +1695,15 @@
       "alg_block": "perm_schedule",
       "alg_submode": "",
       "checker_family": "PermutationCache",
-      "distinct_core_count": 9,
+      "distinct_core_count": 15,
       "group_id": "SIM-50306df785",
       "member_case_ids": [
+        "B05-2",
+        "CL06-2",
+        "D05-2",
+        "E02-2",
         "G01-3",
+        "G03-2",
         "G04-3",
         "G06-3",
         "G07-3",
@@ -1672,7 +1711,8 @@
         "L01-3",
         "L02-3",
         "L04-3",
-        "T04-3"
+        "T04-3",
+        "V02-2"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
@@ -1716,36 +1756,71 @@
       }
     },
     {
-      "alg_block": "dag",
-      "alg_submode": "arith",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 3,
-      "group_id": "SIM-5f7e6a601f",
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-6a5c56175c",
       "member_case_ids": [
-        "H05-1",
-        "I05-1",
-        "V03-1"
+        "B04-1",
+        "K01-3"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
         "num_inputs": 8,
-        "num_polys": 2
+        "num_outputs": 6
       }
     },
     {
       "alg_block": "dag",
-      "alg_submode": "arith",
+      "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-5fad5d98a5",
+      "distinct_core_count": 5,
+      "group_id": "SIM-6d08764e08",
       "member_case_ids": [
-        "K04-2",
-        "N06-2"
+        "B02-2",
+        "Q01-3",
+        "Q04-2",
+        "S02-2",
+        "S03-2"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
-        "num_inputs": 4,
-        "num_polys": 6
+        "num_inputs": 14,
+        "num_outputs": 14
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-6ec4d20d3c",
+      "member_case_ids": [
+        "CL01-3",
+        "CL02-3",
+        "CL03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 16,
+        "num_outputs": 16
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-7cddf874ea",
+      "member_case_ids": [
+        "E07-1",
+        "Q08-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 6,
+        "num_ranks": 8
       }
     },
     {
@@ -1772,6 +1847,22 @@
       "shape_hint": {
         "capacity": 5,
         "num_nodes": 24
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-824100f8c4",
+      "member_case_ids": [
+        "CL05-1",
+        "Q07-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 6
       }
     },
     {
@@ -1835,10 +1926,15 @@
       "alg_block": "perm_schedule",
       "alg_submode": "",
       "checker_family": "PermutationCache",
-      "distinct_core_count": 9,
+      "distinct_core_count": 15,
       "group_id": "SIM-8b87d07467",
       "member_case_ids": [
+        "B05-1",
+        "CL06-1",
+        "D05-1",
+        "E02-1",
         "G01-2",
+        "G03-1",
         "G04-2",
         "G06-2",
         "G07-2",
@@ -1846,7 +1942,8 @@
         "L01-2",
         "L02-2",
         "L04-2",
-        "T04-2"
+        "T04-2",
+        "V02-1"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
@@ -1899,6 +1996,35 @@
       }
     },
     {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 15,
+      "group_id": "SIM-9a60b3f133",
+      "member_case_ids": [
+        "A01-1",
+        "A02-1",
+        "B01-1",
+        "B06-1",
+        "C01-1",
+        "C08-1",
+        "CL19-1",
+        "D01-1",
+        "D04-1",
+        "D07-1",
+        "D08-1",
+        "H04-1",
+        "R02-1",
+        "R06-1",
+        "V06-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 6,
+        "num_nodes": 34
+      }
+    },
+    {
       "alg_block": "bitdag",
       "alg_submode": "total",
       "checker_family": "BitwiseCircuit",
@@ -1915,12 +2041,35 @@
       }
     },
     {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 6,
+      "group_id": "SIM-ac69611001",
+      "member_case_ids": [
+        "B05-3",
+        "CL06-3",
+        "D05-3",
+        "E02-3",
+        "G03-3",
+        "V02-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 7,
+        "num_rows": 128
+      }
+    },
+    {
       "alg_block": "tropdag",
       "alg_submode": "min_plus",
       "checker_family": "TropicalCircuit",
-      "distinct_core_count": 2,
+      "distinct_core_count": 5,
       "group_id": "SIM-af264ce56c",
       "member_case_ids": [
+        "CL01-1",
+        "CL02-1",
+        "CL03-1",
         "G05-3",
         "G08-3"
       ],
@@ -1932,13 +2081,29 @@
     },
     {
       "alg_block": "dag",
-      "alg_submode": "arith",
+      "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
       "distinct_core_count": 4,
+      "group_id": "SIM-b077cce470",
+      "member_case_ids": [
+        "B02-3",
+        "Q04-3",
+        "S02-3",
+        "S03-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 16,
+        "num_outputs": 16
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "arith",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
       "group_id": "SIM-b261ddaa24",
       "member_case_ids": [
-        "H05-3",
-        "I05-3",
         "T07-1",
         "V03-3"
       ],
@@ -1968,11 +2133,9 @@
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 4,
+      "distinct_core_count": 2,
       "group_id": "SIM-b61f317eea",
       "member_case_ids": [
-        "H05-2",
-        "I05-2",
         "R04-2",
         "V03-2"
       ],
@@ -2019,9 +2182,10 @@
       "alg_block": "bitdag",
       "alg_submode": "total",
       "checker_family": "BitwiseCircuit",
-      "distinct_core_count": 2,
+      "distinct_core_count": 3,
       "group_id": "SIM-bfddfe42e7",
       "member_case_ids": [
+        "B04-3",
         "O05-3",
         "Q02-3"
       ],
@@ -2029,6 +2193,25 @@
       "shape_hint": {
         "num_inputs": 8,
         "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 5,
+      "group_id": "SIM-c0efa5374a",
+      "member_case_ids": [
+        "B02-1",
+        "Q01-2",
+        "Q04-1",
+        "S02-1",
+        "S03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 12,
+        "num_outputs": 12
       }
     },
     {
@@ -2196,38 +2379,6 @@
       }
     },
     {
-      "alg_block": "dag",
-      "alg_submode": "arith",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-da46644646",
-      "member_case_ids": [
-        "K04-3",
-        "N06-3"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 5,
-        "num_polys": 10
-      }
-    },
-    {
-      "alg_block": "dag",
-      "alg_submode": "linear",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-dab5e47780",
-      "member_case_ids": [
-        "S01-1",
-        "S02-1"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 6,
-        "num_outputs": 6
-      }
-    },
-    {
       "alg_block": "tiles",
       "alg_submode": "",
       "checker_family": "ExactTilingSchedule",
@@ -2264,38 +2415,6 @@
       }
     },
     {
-      "alg_block": "dag",
-      "alg_submode": "arith",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-e3880888fe",
-      "member_case_ids": [
-        "K04-1",
-        "N06-1"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 3,
-        "num_polys": 3
-      }
-    },
-    {
-      "alg_block": "dag",
-      "alg_submode": "arith",
-      "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
-      "group_id": "SIM-e4db9bcf63",
-      "member_case_ids": [
-        "N02-2",
-        "S03-1"
-      ],
-      "relationship": "heuristic_similar",
-      "shape_hint": {
-        "num_inputs": 5,
-        "num_polys": 3
-      }
-    },
-    {
       "alg_block": "groups",
       "alg_submode": "",
       "checker_family": "ExactTilingSchedule",
@@ -2311,6 +2430,39 @@
         "cols": null,
         "groups": 4,
         "rows": null
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-ea344a2c33",
+      "member_case_ids": [
+        "Q08-2",
+        "Q08-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 5,
+        "num_ranks": 12
+      }
+    },
+    {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "checker_family": "TropicalCircuit",
+      "distinct_core_count": 3,
+      "group_id": "SIM-ed3cd84449",
+      "member_case_ids": [
+        "CL01-2",
+        "CL02-2",
+        "CL03-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 12,
+        "num_outputs": 12
       }
     },
     {
@@ -2372,6 +2524,35 @@
       }
     },
     {
+      "alg_block": "memsched",
+      "alg_submode": "",
+      "checker_family": "MemorySchedule",
+      "distinct_core_count": 15,
+      "group_id": "SIM-fd3c78689f",
+      "member_case_ids": [
+        "A01-3",
+        "A02-3",
+        "B01-3",
+        "B06-3",
+        "C01-3",
+        "C08-3",
+        "CL19-3",
+        "D01-3",
+        "D04-3",
+        "D07-3",
+        "D08-3",
+        "H04-3",
+        "R02-3",
+        "R06-3",
+        "V06-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "capacity": 8,
+        "num_nodes": 50
+      }
+    },
+    {
       "alg_block": "bitdag",
       "alg_submode": "total",
       "checker_family": "BitwiseCircuit",
@@ -2393,6 +2574,6 @@
   "redundant_exact_cases_incl_subgroups": 18,
   "redundant_variant_cases": 35,
   "schema_version": "rtz-equivalence-registry-v1",
-  "total_cases_audited": 330,
-  "total_races_audited": 110
+  "total_cases_audited": 429,
+  "total_races_audited": 143
 }

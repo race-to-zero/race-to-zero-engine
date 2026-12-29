@@ -262,6 +262,7 @@ def run_replenishment_staging(
             out_rid = rid if rid.startswith("GEN_") else f"{rid}"
             extra_kwargs: dict[str, Any] = {}
             if gen_name == "BilinearArithGenerator":
+                extra_kwargs["mode"] = "matmul_tensor"
                 extra_kwargs["randomize_blocks"] = True
             pkg = gen_fn(
                 race_id=out_rid,

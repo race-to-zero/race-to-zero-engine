@@ -439,7 +439,7 @@ def lint_all_open(
     headroom_report_path: Path = HEADROOM_REPORT_PATH,
     readiness_matrix_path: Path = READINESS_MATRIX_PATH,
 ) -> dict[str, Any]:
-    open_doc = load_json_strict(open_races_path, max_bytes=2_097_152, max_depth=16)
+    open_doc = load_json_strict(open_races_path, max_bytes=8_388_608, max_depth=16)
     hr_doc = load_json_strict(headroom_report_path, max_bytes=2_097_152, max_depth=16)
     rm_doc = load_json_strict(readiness_matrix_path, max_bytes=4_194_304, max_depth=16)
     rm_by_id = {str(r["race_id"]): r for r in rm_doc.get("races", []) if isinstance(r, dict)}

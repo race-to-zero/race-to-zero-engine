@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.GraphDP.checkAPSPCert_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact (min,+) tropical all-pairs shortest-path (APSP) distance contraction circuits over Z^N (10x10, 12x12, 16x16 distance matrices; cost = tropical ops).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Edge relaxations or min-plus multiply-adds`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `CL02-1` | `28` | `28` | `potentially_verifier_limited` |
-| `CL02-2` | `75` | `75` | `potentially_verifier_limited` |
-| `CL02-3` | `114` | `114` | `potentially_verifier_limited` |
-| **Total** | **`217`** | **`217`** | |
+| Case | Executable Shape | Baseline (`Tropical (min,+) operations`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `CL02-1` | `num_inputs=10, max_ops=160, semiring=min_plus, num_outputs=10` | `74` | `67` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `CL02-2` | `num_inputs=12, max_ops=160, semiring=min_plus, num_outputs=12` | `114` | `104` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `CL02-3` | `num_inputs=16, max_ops=186, semiring=min_plus, num_outputs=16` | `154` | `141` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`342`** | **`312`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

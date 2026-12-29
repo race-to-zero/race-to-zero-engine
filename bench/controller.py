@@ -590,7 +590,7 @@ class BenchmarkController:
         stopped, reasons = self.check_stop_signals()
         if stopped:
             self.release_job_lease(lease, actual_seconds=elapsed_seconds)
-            raise EmergencyStopError(f"Job {lease.job_id!r} cancelled by stop signal: {list(reasons)}")
+            raise EmergencyStopError(f"Job {lease.job_id!r} canceled by stop signal: {list(reasons)}")
 
         if not math.isfinite(elapsed_seconds) or elapsed_seconds > lease.reserved_seconds or elapsed_seconds > self.config.max_job_timeout_seconds:
             self.quarantine_host(

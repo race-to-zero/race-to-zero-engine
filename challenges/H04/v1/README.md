@@ -2,16 +2,21 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.PermutationCache.checkPermCache_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `scheduling_abstraction`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Discrete conjugate-gradient fused sparse-product & inner-product memory transfer schedule abstraction (36/46/56 nodes, SRAM cap 6..8, no recomputation).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.MemorySchedule.checkMemSchedule_sound` (pure core Lean 4.14.0, standard axioms only)
+- **Scope disclaimer:** Discrete fast-memory / rematerialisation schedule contract only; does not verify floating-point kernel arithmetic.
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Modelled slow-memory block transfers under fixed cache and recomputation limits`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `H04-1` | `59` | `30` | `open` |
-| `H04-2` | `88` | `33` | `open` |
-| `H04-3` | `117` | `43` | `open` |
-| **Total** | **`264`** | **`106`** | |
+| Case | Executable Shape | Baseline (`Modelled fast-memory transfer & rematerialisation cost`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `H04-1` | `num_nodes=34, capacity=6, load_cost=5, store_cost=5, recompute_cost=2, allow_recompute=false` | `190` | `135` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `H04-2` | `num_nodes=42, capacity=7, load_cost=5, store_cost=5, recompute_cost=2, allow_recompute=false` | `150` | `75` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `H04-3` | `num_nodes=50, capacity=8, load_cost=5, store_cost=5, recompute_cost=2, allow_recompute=false` | `140` | `45` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`480`** | **`255`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

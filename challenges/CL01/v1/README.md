@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.GraphDP.checkShortestPathCert_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact (min,+) tropical single-source shortest-route distance contraction circuits over Z^N (10x10, 12x12, 16x16 graph distance matrices; cost = tropical ops).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Edge relaxations and priority-queue pops`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `CL01-1` | `23` | `23` | `potentially_verifier_limited` |
-| `CL01-2` | `31` | `31` | `potentially_verifier_limited` |
-| `CL01-3` | `34` | `34` | `potentially_verifier_limited` |
-| **Total** | **`88`** | **`88`** | |
+| Case | Executable Shape | Baseline (`Tropical (min,+) operations`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `CL01-1` | `num_inputs=10, max_ops=160, semiring=min_plus, num_outputs=10` | `74` | `66` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `CL01-2` | `num_inputs=12, max_ops=160, semiring=min_plus, num_outputs=12` | `114` | `104` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `CL01-3` | `num_inputs=16, max_ops=186, semiring=min_plus, num_outputs=16` | `154` | `135` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`342`** | **`305`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

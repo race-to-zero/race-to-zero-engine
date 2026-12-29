@@ -862,7 +862,7 @@ def _stop_cmd(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Optimiser & federated benchmark evidence CLI commands (lazy imports)
+# Optimizer & federated benchmark evidence CLI commands (lazy imports)
 # ---------------------------------------------------------------------------
 
 def _parse_seeds(raw: str) -> tuple[int, ...]:
@@ -879,7 +879,7 @@ def _parse_seeds(raw: str) -> tuple[int, ...]:
     return tuple(out)
 
 
-def _resolve_optimiser_factory(spec: str) -> tuple[str, Any]:
+def _resolve_optimizer_factory(spec: str) -> tuple[str, Any]:
     from optimisers import library as opt_lib
     from optimisers import obean as opt_obean
 
@@ -899,7 +899,7 @@ def _resolve_optimiser_factory(spec: str) -> tuple[str, Any]:
         return spec, lambda space, seed=0, _n=spec: opt_lib.get_optimiser(_n, space, seed=seed)
 
     raise ValueError(
-        f"Unknown optimiser engine or .obean file: {spec!r}. "
+        f"Unknown optimizer engine or .obean file: {spec!r}. "
         f"Built-in library: {sorted(opt_lib.OPTIMISER_REGISTRY.keys())}; "
         f"built-in .obean: {sorted(opt_obean.BUILTIN_OBEAN_PROGRAMS.keys())}."
     )
@@ -920,12 +920,12 @@ def _resolve_obean_source(parent_spec: str) -> tuple[str, str]:
         return candidate_path.stem, text
 
     raise ValueError(
-        f"Unknown parent optimiser or .obean file: {parent_spec!r}. "
+        f"Unknown parent optimizer or .obean file: {parent_spec!r}. "
         f"Built-in .obean parents: {sorted(opt_obean.BUILTIN_OBEAN_PROGRAMS.keys())}."
     )
 
 
-def _resolve_optimiser_task(race_or_task_id: str, seed: int) -> Any:
+def _resolve_optimizer_task(race_or_task_id: str, seed: int) -> Any:
     from optimisers import benchmarks as opt_bench
 
     if race_or_task_id == "M03":
@@ -939,23 +939,23 @@ def _resolve_optimiser_task(race_or_task_id: str, seed: int) -> Any:
     return None
 
 
-def _optimise_cmd(args: argparse.Namespace) -> int:
+def _optimize_cmd(args: argparse.Namespace) -> int:
     from optimisers import evaluator as opt_eval
 
     try:
-        task = _resolve_optimiser_task(args.race, args.seed)
+        task = _resolve_optimizer_task(args.race, args.seed)
         if task is None:
             _emit({
                 "command": "optimise",
                 "race": args.race,
                 "status": "unsupported",
                 "error": (
-                    f"No optimiser task adapter implemented for {args.race!r}. "
+                    f"No optimizer task adapter implemented for {args.race!r}. "
                     "Supported: M03, N03 (demo-spmv), or built-in benchmark task IDs."
                 ),
             }, args.json)
             return 1
-        eng_name, factory = _resolve_optimiser_factory(args.engine)
+        eng_name, factory = _resolve_optimizer_factory(args.engine)
         report = opt_eval.evaluate_optimiser(
             factory,
             [task],
@@ -981,7 +981,7 @@ def _optimise_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
-def _discover_optimiser_cmd(args: argparse.Namespace) -> int:
+def _discover_optimizer_cmd(args: argparse.Namespace) -> int:
     from optimisers import meta_evolve
     from worker.session import parse_duration
 
@@ -1015,13 +1015,13 @@ def _discover_optimiser_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
-def _benchmark_optimiser_cmd(args: argparse.Namespace) -> int:
+def _benchmark_optimizer_cmd(args: argparse.Namespace) -> int:
     from optimisers import benchmarks as opt_bench
     from optimisers import evaluator as opt_eval
 
     try:
         seeds = _parse_seeds(args.seeds)
-        eng_name, factory = _resolve_optimiser_factory(args.engine)
+        eng_name, factory = _resolve_optimizer_factory(args.engine)
         tasks = opt_bench.get_benchmark_suite(args.split, seed=seeds[0])
         report = opt_eval.evaluate_optimiser(
             factory,
@@ -1044,17 +1044,17 @@ def _benchmark_optimiser_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
-def _compare_optimisers_cmd(args: argparse.Namespace) -> int:
+def _compare_optimizers_cmd(args: argparse.Namespace) -> int:
     from optimisers import benchmarks as opt_bench
     from optimisers import evaluator as opt_eval
 
     try:
         if len(args.engines) < 2:
-            raise ValueError("Provide at least two optimiser IDs or .obean paths to compare.")
+            raise ValueError("Provide at least two optimizer IDs or .obean paths to compare.")
         seeds = _parse_seeds(args.seeds)
         factories: dict[str, Any] = {}
         for spec in args.engines:
-            name, factory = _resolve_optimiser_factory(spec)
+            name, factory = _resolve_optimizer_factory(spec)
             key = name
             suffix = 2
             while key in factories:
@@ -1104,7 +1104,7 @@ def _compare_optimisers_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
-def _evolve_optimiser_cmd(args: argparse.Namespace) -> int:
+def _evolve_optimizer_cmd(args: argparse.Namespace) -> int:
     from optimisers import meta_evolve
 
     try:
@@ -1497,7 +1497,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="rtz",
-        description="Race to Zero public cryptographic transparency verifier and decentralised worker.",
+        description="Race to Zero public cryptographic transparency verifier and decentralized worker.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1568,17 +1568,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_stop.add_argument("--json", action="store_true", help="Output JSON.")
     p_stop.set_defaults(func=_stop_cmd)
 
-    p_opt = sub.add_parser("optimise", help="Run a single optimiser on M03, N03, or a benchmark task ID.")
+    p_opt = sub.add_parser("optimise", help="Run a single optimizer on M03, N03, or a benchmark task ID.")
     p_opt.add_argument("--race", required=True, help="Race or task ID (e.g. M03, N03, sphere_dev_d4).")
-    p_opt.add_argument("--engine", default="simulated_annealing", help="Optimiser ID or path to .obean file.")
+    p_opt.add_argument("--engine", default="simulated_annealing", help="Optimizer ID or path to .obean file.")
     p_opt.add_argument("--budget", type=int, default=40, help="Evaluation budget.")
     p_opt.add_argument("--seed", type=int, default=0, help="Deterministic RNG seed.")
     p_opt.add_argument("--json", action="store_true", help="Output JSON.")
-    p_opt.set_defaults(func=_optimise_cmd)
+    p_opt.set_defaults(func=_optimize_cmd)
 
     p_dopt = sub.add_parser(
         "discover-optimiser",
-        help="Run bounded meta-evolution to propose candidate .obean optimisers (research archive only).",
+        help="Run bounded meta-evolution to propose candidate .obean optimizers (research archive only).",
     )
     p_dopt.add_argument("--time", default="30m", help="Wall-clock budget (e.g. 30m, 90s).")
     p_dopt.add_argument("--generations", type=int, default=2, help="Max generations.")
@@ -1588,27 +1588,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_dopt.add_argument("--out-dir", default="meta_evolve_state", help="Archive output directory.")
     p_dopt.add_argument("--parent", default="obean_metropolis_v1", help="Parent .obean ID or file path.")
     p_dopt.add_argument("--json", action="store_true", help="Output JSON.")
-    p_dopt.set_defaults(func=_discover_optimiser_cmd)
+    p_dopt.set_defaults(func=_discover_optimizer_cmd)
 
-    p_bopt = sub.add_parser("benchmark-optimiser", help="Evaluate one optimiser with frozen normalisation.")
-    p_bopt.add_argument("engine", help="Optimiser ID or path to .obean file.")
+    p_bopt = sub.add_parser("benchmark-optimiser", help="Evaluate one optimizer with frozen normalization.")
+    p_bopt.add_argument("engine", help="Optimizer ID or path to .obean file.")
     p_bopt.add_argument("--split", default="dev", choices=("dev", "validation", "fresh_confirmation"))
     p_bopt.add_argument("--budget", type=int, default=25, help="Eval budget per task.")
     p_bopt.add_argument("--seeds", default="1,2,3", help="Comma-separated RNG seeds.")
     p_bopt.add_argument("--json", action="store_true", help="Output JSON.")
-    p_bopt.set_defaults(func=_benchmark_optimiser_cmd)
+    p_bopt.set_defaults(func=_benchmark_optimizer_cmd)
 
-    p_copt = sub.add_parser("compare-optimisers", help="Compare two or more optimisers with paired deltas & CIs.")
-    p_copt.add_argument("engines", nargs="+", help="Two or more optimiser IDs or .obean paths.")
+    p_copt = sub.add_parser("compare-optimisers", help="Compare two or more optimizers with paired deltas & CIs.")
+    p_copt.add_argument("engines", nargs="+", help="Two or more optimizer IDs or .obean paths.")
     p_copt.add_argument("--split", default="dev", choices=("dev", "validation", "fresh_confirmation"))
     p_copt.add_argument("--budget", type=int, default=25, help="Eval budget per task.")
     p_copt.add_argument("--seeds", default="1,2,3", help="Comma-separated RNG seeds.")
     p_copt.add_argument("--json", action="store_true", help="Output JSON.")
-    p_copt.set_defaults(func=_compare_optimisers_cmd)
+    p_copt.set_defaults(func=_compare_optimizers_cmd)
 
     p_eopt = sub.add_parser(
         "evolve-optimiser",
-        help="Evolve a parent .obean optimiser (research_only: CPU research archive; production promotion disabled by policy).",
+        help="Evolve a parent .obean optimizer (research_only: CPU research archive; production promotion disabled by policy).",
     )
     p_eopt.add_argument("--parent", required=True, help="Parent .obean ID or file path.")
     p_eopt.add_argument("--generations", type=int, required=True, help="Max generations.")
@@ -1618,7 +1618,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eopt.add_argument("--out-dir", default="meta_evolve_state", help="Archive output directory.")
     p_eopt.add_argument("--stop-file", default=None, help="Optional emergency stop file path.")
     p_eopt.add_argument("--json", action="store_true", help="Output JSON.")
-    p_eopt.set_defaults(func=_evolve_optimiser_cmd)
+    p_eopt.set_defaults(func=_evolve_optimizer_cmd)
 
     p_vb = sub.add_parser(
         "verify-bench",
@@ -1879,3 +1879,13 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Backward-compatible aliases for internal CLI helpers.
+_resolve_optimiser_factory = _resolve_optimizer_factory
+_resolve_optimiser_task = _resolve_optimizer_task
+_optimise_cmd = _optimize_cmd
+_discover_optimiser_cmd = _discover_optimizer_cmd
+_benchmark_optimiser_cmd = _benchmark_optimizer_cmd
+_compare_optimisers_cmd = _compare_optimizers_cmd
+_evolve_optimiser_cmd = _evolve_optimizer_cmd

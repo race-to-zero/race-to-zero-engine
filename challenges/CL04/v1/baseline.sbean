@@ -4,9 +4,51 @@
 #@spec_version 1
 #@case CL04-1
 #@parent none
-alg cl04_1_base {
-  witness cert(kind: max_flow) {
-    flow = [5, 4, 0, 3, 4, 7, 2];
-    cut = [true, false, false, false, false];
+alg main {
+  commsched plan(ranks: 6, chunks: 8) {
+    round {
+      send 0 -> 2 chunk 0;
+    }
+    round {
+      send 0 -> 2 chunk 1;
+      send 2 -> 4 chunk 0;
+    }
+    round {
+      send 0 -> 2 chunk 2;
+      send 2 -> 4 chunk 1;
+      send 4 -> 5 chunk 0;
+    }
+    round {
+      send 0 -> 2 chunk 3;
+      send 2 -> 4 chunk 2;
+      send 4 -> 5 chunk 1;
+    }
+    round {
+      send 0 -> 2 chunk 4;
+      send 2 -> 4 chunk 3;
+      send 4 -> 5 chunk 2;
+    }
+    round {
+      send 0 -> 2 chunk 5;
+      send 2 -> 4 chunk 4;
+      send 4 -> 5 chunk 3;
+    }
+    round {
+      send 0 -> 2 chunk 6;
+      send 2 -> 4 chunk 5;
+      send 4 -> 5 chunk 4;
+    }
+    round {
+      send 0 -> 2 chunk 7;
+      send 2 -> 4 chunk 6;
+      send 4 -> 5 chunk 5;
+    }
+    round {
+      send 2 -> 4 chunk 7;
+      send 4 -> 5 chunk 6;
+    }
+    round {
+      send 4 -> 5 chunk 7;
+    }
   }
 }

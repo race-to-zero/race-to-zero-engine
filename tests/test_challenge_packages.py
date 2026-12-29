@@ -60,11 +60,11 @@ class TestCoverageMatrix(unittest.TestCase):
 
         by_id = {e["race_id"]: e for e in doc["families"]}
         self.assertEqual(len(by_id), 144)
-        open_doc = load_json_strict(DEFAULT_CHALLENGES_ROOT / "open_races.json", max_bytes=2_097_152, max_depth=16)
+        open_doc = load_json_strict(DEFAULT_CHALLENGES_ROOT / "open_races.json", max_bytes=8_388_608, max_depth=16)
         open_primary = {
             r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"
         }
-        self.assertEqual(len(open_primary), 109)
+        self.assertEqual(len(open_primary), 135)
         for e in doc["families"]:
             expected_act = "open" if e["race_id"] in open_primary else "draft"
             self.assertEqual(e["activation_status"], expected_act, e["race_id"])
@@ -101,7 +101,8 @@ class TestChallengePackages(unittest.TestCase):
             report = validate_challenge_package(pkg_dir)
             self.assertTrue(report["valid"], rid)
             self.assertEqual(report["race_id"], rid)
-            self.assertEqual(report["activation_status"], "draft")
+            expected_status = "open" if rid == "A01" else "draft"
+            self.assertEqual(report["activation_status"], expected_status, rid)
             loaded = load_challenge_package(rid, "v1")
             self.assertEqual(loaded["metadata"]["race_id"], rid)
             self.assertGreater(len(loaded["cases"]["cases"]), 0)

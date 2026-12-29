@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""CPU-only, pure-stdlib research benchmark for optimiser saturation & transfer.
+"""CPU-only, pure-stdlib research benchmark for optimizer saturation & transfer.
 
 Research-only contract:
 - ``classification``: ``"private_development_evidence_non_competitive"``
 - ``autonomous_promotion_enabled``: ``False`` (hard-locked; results NEVER
-  promote optimisers automatically or earn competitive records).
+  promote optimizers automatically or earn competitive records).
 - Pure Python stdlib, CPU-only, deterministic across seeds.
 
 Evaluates 3 baselines (`random_search`, `hill_climb`, `sa_archive` — a
-MAP-Elites-style behaviour-archived simulated annealing engine with plateau
+MAP-Elites-style behavior-archived simulated annealing engine with plateau
 escape) across 2 algorithmic problem families (`perm_cache` sparse-row LRU
 reordering + `bit_xor_cover` Boolean linear basis / XOR-synthesis proxy) at
 two scales (`small`, `scaled`), measuring all 7 required metrics:
@@ -81,7 +81,7 @@ def _eval_perm_cache(inst: dict[str, Any], perm: Sequence[int]) -> tuple[int, tu
                 if len(lru) >= cap:
                     lru.pop(0)
                 lru.append(col)
-    # Behaviour descriptor (for archive diversity):
+    # Behavior descriptor (for archive diversity):
     # (displacement quartile, adjacent-Jaccard overlap bucket)
     disp = sum(abs(p - i) for i, p in enumerate(perm))
     disp_bucket = min(3, disp * 4 // max(1, len(perm) * len(perm) // 2))
@@ -135,10 +135,10 @@ def _eval_xor_cover(inst: dict[str, Any], perm: Sequence[int]) -> tuple[int, tup
 
 
 # ---------------------------------------------------------------------------
-# Optimiser runners (budget-matched)
+# Optimizer runners (budget-matched)
 # ---------------------------------------------------------------------------
 
-def _run_optimiser(
+def _run_optimizer(
     name: str,
     inst: dict[str, Any],
     eval_fn: Callable[[dict[str, Any], Sequence[int]], tuple[int, tuple[int, int]]],
@@ -184,7 +184,7 @@ def _run_optimiser(
             else:
                 cand = _mutate_perm(cur_perm, rng)
         else:
-            raise ValueError(f"Unknown optimiser: {name!r}")
+            raise ValueError(f"Unknown optimizer: {name!r}")
 
         cost, desc = eval_fn(inst, cand)
         prev_niche = archive.get(desc)
@@ -240,8 +240,8 @@ def run_saturation_benchmark(
     budget_small: int = 120,
     budget_scaled: int = 180,
 ) -> dict[str, Any]:
-    """Run deterministic CPU-only multi-family, multi-scale optimiser comparison."""
-    optimisers = ("random_search", "hill_climb", "sa_archive")
+    """Run deterministic CPU-only multi-family, multi-scale optimizer comparison."""
+    optimizers = ("random_search", "hill_climb", "sa_archive")
     families = (
         ("perm_cache", "small", _make_perm_cache_instance(12, 16, 4, 101), _eval_perm_cache, budget_small),
         ("perm_cache", "scaled", _make_perm_cache_instance(24, 24, 5, 202), _eval_perm_cache, budget_scaled),
@@ -250,13 +250,13 @@ def run_saturation_benchmark(
     )
 
     raw_runs: list[dict[str, Any]] = []
-    # Keep best small perm_cache permutations per optimiser for cross-family warm-start transfer test.
+    # Keep best small perm_cache permutations per optimizer for cross-family warm-start transfer test.
     transfer_seeds: dict[tuple[str, int], list[int]] = {}
 
     for fam_name, scale, inst, eval_fn, budget in families:
-        for opt in optimisers:
+        for opt in optimizers:
             for sd in seeds:
-                res = _run_optimiser(opt, inst, eval_fn, budget=budget, seed=sd * 1009 + len(opt))
+                res = _run_optimizer(opt, inst, eval_fn, budget=budget, seed=sd * 1009 + len(opt))
                 raw_runs.append(
                     {
                         "family": fam_name,
@@ -272,14 +272,14 @@ def run_saturation_benchmark(
 
     # Cross-family transfer probe: seed `bit_xor_cover/small` with `perm_cache/small` best permutation.
     xor_small = families[2][2]
-    transfer_deltas: dict[str, list[float]] = {opt: [] for opt in optimisers}
-    for opt in optimisers:
+    transfer_deltas: dict[str, list[float]] = {opt: [] for opt in optimizers}
+    for opt in optimizers:
         for sd in seeds:
             cold = next(
                 r for r in raw_runs
                 if r["family"] == "bit_xor_cover" and r["scale"] == "small" and r["optimiser"] == opt and r["seed"] == sd
             )
-            warm = _run_optimiser(
+            warm = _run_optimizer(
                 opt,
                 xor_small,
                 _eval_xor_cover,
@@ -290,7 +290,7 @@ def run_saturation_benchmark(
             transfer_deltas[opt].append(round(warm["fixed_budget_gain_pct"] - cold["fixed_budget_gain_pct"], 3))
 
     summary: dict[str, Any] = {}
-    for opt in optimisers:
+    for opt in optimizers:
         opt_runs = [r for r in raw_runs if r["optimiser"] == opt]
         small_gains = [r["fixed_budget_gain_pct"] for r in opt_runs if r["scale"] == "small"]
         scaled_gains = [r["fixed_budget_gain_pct"] for r in opt_runs if r["scale"] == "scaled"]
@@ -325,7 +325,7 @@ def run_saturation_benchmark(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run CPU-only research optimiser saturation benchmark.")
+    parser = argparse.ArgumentParser(description="Run CPU-only research optimizer saturation benchmark.")
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--budget-small", type=int, default=120)
     parser.add_argument("--budget-scaled", type=int, default=180)
@@ -342,3 +342,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Backward-compatible alias for internal helper.
+_run_optimiser = _run_optimizer

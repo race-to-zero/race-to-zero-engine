@@ -19,6 +19,7 @@ Pure Python 3.12+ stdlib. Every generator:
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -444,8 +445,529 @@ def generate_linear_transform_package(
 
 
 # ---------------------------------------------------------------------------
-# 2. BilinearArithGenerator (`arith`) + dedicated `generate_h07_v2_successor`
+# 2. BilinearArithGenerator (`arith`) — coupled open-frontier tensors + legacy H07 v2
 # ---------------------------------------------------------------------------
+
+class _CSEDagBuilder:
+    """Greedy pair-CSE emitter for exact integer linear combinations (no unary neg)."""
+
+    def __init__(self, n_in: int) -> None:
+        self.n_in = n_in
+        self.ops: list[tuple[str, str, str, str]] = []
+        self.t = 0
+        self.pair_cache: dict[tuple[str, str, str], str] = {}
+
+    def _op(self, op: str, a: str, b: str) -> str:
+        if op == "add" and b < a:
+            a, b = b, a
+        key = (op, a, b)
+        if key in self.pair_cache:
+            return self.pair_cache[key]
+        name = f"t{self.t}"
+        self.t += 1
+        self.ops.append((op, a, b, name))
+        self.pair_cache[key] = name
+        return name
+
+    def add(self, a: str, b: str) -> str:
+        return self._op("add", a, b)
+
+    def sub(self, a: str, b: str) -> str:
+        return self._op("sub", a, b)
+
+    def mul(self, a: str, b: str) -> str:
+        if b < a:
+            a, b = b, a
+        return self._op("mul", a, b)
+
+    def format_ops(self) -> list[str]:
+        return [f"    node {name} = {op}({a}, {b});" for op, a, b, name in self.ops]
+
+    def build_many(self, exprs: Sequence[Mapping[str, int]]) -> list[tuple[str, int]]:
+        cur: list[dict[str, int]] = []
+        signs: list[int] = []
+        for ex in exprs:
+            norm = {k: int(v) for k, v in ex.items() if int(v) != 0}
+            if not norm:
+                raise ValueError("Empty linear expression in _CSEDagBuilder.")
+            if any(v > 0 for v in norm.values()):
+                cur.append(dict(norm))
+                signs.append(1)
+            else:
+                cur.append({k: -v for k, v in norm.items()})
+                signs.append(-1)
+        while any(len(d) > 1 or any(abs(v) > 1 for v in d.values()) for d in cur):
+            counts: Counter[tuple[str, str, str]] = Counter()
+            for d in cur:
+                if len(d) <= 1 and all(abs(v) == 1 for v in d.values()):
+                    continue
+                pos = sorted(k for k, v in d.items() for _ in range(v) if v > 0)
+                neg = sorted(k for k, v in d.items() for _ in range(-v) if v < 0)
+                for i in range(len(pos)):
+                    for j in range(i + 1, len(pos)):
+                        counts[("add", pos[i], pos[j])] += 1
+                for p in pos:
+                    for n in neg:
+                        counts[("sub", p, n)] += 1
+                for i in range(len(neg)):
+                    for j in range(i + 1, len(neg)):
+                        counts[("add", neg[i], neg[j])] += 1
+            if not counts:
+                raise RuntimeError("No reducible pair left in _CSEDagBuilder.")
+            # Deterministic tie-break: frequency, cache reuse, prefer add over sub, lex order.
+            best = min(
+                counts.items(),
+                key=lambda kv: (
+                    -kv[1],
+                    0 if kv[0] in self.pair_cache else 1,
+                    0 if kv[0][0] == "add" else 1,
+                    kv[0],
+                ),
+            )[0]
+            op, a, b = best
+            vn = self._op(op, a, b)
+            for d in cur:
+                if op == "add":
+                    while (
+                        (a != b and d.get(a, 0) > 0 and d.get(b, 0) > 0)
+                        or (a == b and d.get(a, 0) >= 2)
+                    ):
+                        d[a] -= 1
+                        d[b] -= 1
+                        if d[a] == 0:
+                            del d[a]
+                        if b in d and d[b] == 0:
+                            del d[b]
+                        d[vn] = d.get(vn, 0) + 1
+                    while (
+                        (a != b and d.get(a, 0) < 0 and d.get(b, 0) < 0)
+                        or (a == b and d.get(a, 0) <= -2)
+                    ):
+                        d[a] += 1
+                        d[b] += 1
+                        if d[a] == 0:
+                            del d[a]
+                        if b in d and d[b] == 0:
+                            del d[b]
+                        d[vn] = d.get(vn, 0) - 1
+                else:
+                    while d.get(a, 0) > 0 and d.get(b, 0) < 0:
+                        d[a] -= 1
+                        d[b] += 1
+                        if d[a] == 0:
+                            del d[a]
+                        if d[b] == 0:
+                            del d[b]
+                        d[vn] = d.get(vn, 0) + 1
+        out: list[tuple[str, int]] = []
+        for d, s in zip(cur, signs):
+            if len(d) != 1:
+                raise RuntimeError(f"Unreduced expression remained: {d}")
+            k, v = next(iter(d.items()))
+            if v != 1:
+                raise RuntimeError(f"Expected unit coefficient, got {k}: {v}")
+            out.append((k, s))
+        return out
+
+
+def _merge_lin(*dicts_with_signs: tuple[Mapping[str, int], int]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for d, s in dicts_with_signs:
+        for k, v in d.items():
+            nv = out.get(k, 0) + s * int(v)
+            if nv:
+                out[k] = nv
+            else:
+                out.pop(k, None)
+    return out
+
+
+def _emit_strassen_2x2_exprs(
+    A: Sequence[Sequence[Mapping[str, int]]],
+    B: Sequence[Sequence[Mapping[str, int]]],
+) -> tuple[list[tuple[dict[str, int], dict[str, int]]], list[list[tuple[int, int]]]]:
+    a11, a12, a21, a22 = A[0][0], A[0][1], A[1][0], A[1][1]
+    b11, b12, b21, b22 = B[0][0], B[0][1], B[1][0], B[1][1]
+    prods = [
+        (_merge_lin((a11, 1), (a22, 1)), _merge_lin((b11, 1), (b22, 1))),
+        (_merge_lin((a21, 1), (a22, 1)), dict(b11)),
+        (dict(a11), _merge_lin((b12, 1), (b22, -1))),
+        (dict(a22), _merge_lin((b21, 1), (b11, -1))),
+        (_merge_lin((a11, 1), (a12, 1)), dict(b22)),
+        (_merge_lin((a21, 1), (a11, -1)), _merge_lin((b11, 1), (b12, 1))),
+        (_merge_lin((a12, 1), (a22, -1)), _merge_lin((b21, 1), (b22, 1))),
+    ]
+    cs = [
+        [(0, 1), (3, 1), (4, -1), (6, 1)],
+        [(2, 1), (4, 1)],
+        [(1, 1), (3, 1)],
+        [(0, 1), (1, -1), (2, 1), (5, 1)],
+    ]
+    return prods, cs
+
+
+def _apply_unimodular_output_mix(
+    target_polys: list[list[list[Any]]],
+    base_db: _CSEDagBuilder,
+    base_outs: list[str],
+    ref_db: _CSEDagBuilder,
+    ref_outs: list[str],
+    *,
+    rng: random.Random,
+    num_shears: int = 2,
+) -> tuple[list[list[list[Any]]], list[str], list[str]]:
+    """Apply deterministic invertible output permutation + GL(Z) row-shears (exact rank invariant)."""
+    n_out = len(target_polys)
+    perm = list(range(n_out))
+    rng.shuffle(perm)
+    polys = [target_polys[p] for p in perm]
+    b_outs = [base_outs[p] for p in perm]
+    r_outs = [ref_outs[p] for p in perm]
+
+    def _poly_map(raw: Sequence[Sequence[Any]]) -> dict[tuple[int, ...], int]:
+        return {tuple(mon): int(coeff) for mon, coeff in raw}
+
+    def _map_poly(mp: Mapping[tuple[int, ...], int]) -> list[list[Any]]:
+        return [[list(k), int(v)] for k, v in sorted(mp.items()) if v != 0]
+
+    for _ in range(min(num_shears, max(0, n_out - 1))):
+        dst = rng.randrange(n_out)
+        src = (dst + 1 + rng.randrange(n_out - 1)) % n_out
+        sgn = rng.choice((1, -1))
+        op = "add" if sgn == 1 else "sub"
+        b_outs[dst] = base_db._op(op, b_outs[dst], b_outs[src])
+        r_outs[dst] = ref_db._op(op, r_outs[dst], r_outs[src])
+        polys[dst] = _map_poly(_poly_add(_poly_map(polys[dst]), _poly_map(polys[src]), sign=sgn))
+    return polys, b_outs, r_outs
+
+
+def _build_matmul_sbean_case(
+    *,
+    race_id: str,
+    spec_version: int,
+    case_id: str,
+    n_in: int,
+    n_out: int,
+    base_db: _CSEDagBuilder,
+    base_outs: list[str],
+    ref_db: _CSEDagBuilder,
+    ref_outs: list[str],
+    target_polys: list[list[list[Any]]],
+    base_muls: int,
+    ref_muls: int,
+    difficulty_tier: int,
+    notes: str,
+    randomize_rng: random.Random | None = None,
+) -> GeneratedCase:
+    if randomize_rng is not None:
+        target_polys, base_outs, ref_outs = _apply_unimodular_output_mix(
+            target_polys,
+            base_db,
+            base_outs,
+            ref_db,
+            ref_outs,
+            rng=randomize_rng,
+            num_shears=2,
+        )
+    base_ops = base_db.format_ops()
+    ref_ops = ref_db.format_ops()
+    max_ops = min(160, max(120, len(base_ops) + 16, len(ref_ops) + 24))
+    max_add_subs = min(140, max(64, len(ref_ops) - ref_muls + 24, len(base_ops) - base_muls + 24))
+    spec_data = {
+        "num_inputs": n_in,
+        "max_ops": max_ops,
+        "max_muls": base_muls + 8,
+        "max_add_subs": max_add_subs,
+        "max_coeff_abs": 16,
+        "target_polys": target_polys,
+        "cost_metric": "muls",
+    }
+    base_sb = "\n".join(
+        _sbean_header(race_id, spec_version, case_id, "none")
+        + [
+            f"alg {race_id.lower()}_v{spec_version}_base {{",
+            f"  dag expr(inputs: {n_in}, outputs: {n_out}) {{",
+            *base_ops,
+            f"    out [{', '.join(base_outs)}];",
+            "  }",
+            "}",
+        ]
+    ) + "\n"
+    ref_sb = "\n".join(
+        _sbean_header(race_id, spec_version, case_id, "baseline")
+        + [
+            f"alg {race_id.lower()}_v{spec_version}_ref {{",
+            f"  dag expr(inputs: {n_in}, outputs: {n_out}) {{",
+            *ref_ops,
+            f"    out [{', '.join(ref_outs)}];",
+            "  }",
+            "}",
+        ]
+    ) + "\n"
+    return GeneratedCase(
+        case_id=case_id,
+        baseline_cost=base_muls,
+        reference_cost=ref_muls,
+        spec_data=spec_data,
+        shape={
+            "num_inputs": n_in,
+            "num_outputs": n_out,
+            "max_ops": max_ops,
+            "max_muls": spec_data["max_muls"],
+            "cost_metric": "muls",
+        },
+        baseline_sbean=base_sb,
+        reference_sbean=ref_sb,
+        difficulty_tier=difficulty_tier,
+        notes=notes,
+    )
+
+
+def _build_complex_2x2_matmul_case(
+    *,
+    race_id: str,
+    spec_version: int,
+    case_id: str,
+    difficulty_tier: int,
+    randomize_rng: random.Random | None = None,
+) -> GeneratedCase:
+    """Coupled complex <2,2,2> matmul over Z[i] (naive 32 muls, Gauss x Strassen 21 muls)."""
+    Ar = [[{f"in[{r*2+c}]": 1} for c in range(2)] for r in range(2)]
+    Ai = [[{f"in[{4+r*2+c}]": 1} for c in range(2)] for r in range(2)]
+    Br = [[{f"in[{8+r*2+c}]": 1} for c in range(2)] for r in range(2)]
+    Bi = [[{f"in[{12+r*2+c}]": 1} for c in range(2)] for r in range(2)]
+
+    base_db = _CSEDagBuilder(16)
+    base_outs: list[str] = []
+    target_polys: list[list[list[Any]]] = []
+    for i in range(2):
+        for j in range(2):
+            p0 = base_db.mul(f"in[{i*2+0}]", f"in[{8+0*2+j}]")
+            p1 = base_db.mul(f"in[{i*2+1}]", f"in[{8+1*2+j}]")
+            q0 = base_db.mul(f"in[{4+i*2+0}]", f"in[{12+0*2+j}]")
+            q1 = base_db.mul(f"in[{4+i*2+1}]", f"in[{12+1*2+j}]")
+            base_outs.append(base_db.sub(base_db.add(p0, p1), base_db.add(q0, q1)))
+            target_polys.append(
+                _normalize_poly(
+                    [((i * 2 + k, 8 + k * 2 + j), 1) for k in range(2)]
+                    + [((4 + i * 2 + k, 12 + k * 2 + j), -1) for k in range(2)]
+                )
+            )
+    for i in range(2):
+        for j in range(2):
+            p0 = base_db.mul(f"in[{i*2+0}]", f"in[{12+0*2+j}]")
+            p1 = base_db.mul(f"in[{i*2+1}]", f"in[{12+1*2+j}]")
+            q0 = base_db.mul(f"in[{4+i*2+0}]", f"in[{8+0*2+j}]")
+            q1 = base_db.mul(f"in[{4+i*2+1}]", f"in[{8+1*2+j}]")
+            base_outs.append(base_db.add(base_db.add(p0, p1), base_db.add(q0, q1)))
+            target_polys.append(
+                _normalize_poly(
+                    [((i * 2 + k, 12 + k * 2 + j), 1) for k in range(2)]
+                    + [((4 + i * 2 + k, 8 + k * 2 + j), 1) for k in range(2)]
+                )
+            )
+
+    A1 = [[_merge_lin((Ar[r][c], 1), (Ai[r][c], 1)) for c in range(2)] for r in range(2)]
+    B2 = [[_merge_lin((Bi[r][c], 1), (Br[r][c], -1)) for c in range(2)] for r in range(2)]
+    B3 = [[_merge_lin((Br[r][c], 1), (Bi[r][c], 1)) for c in range(2)] for r in range(2)]
+    p1, c1 = _emit_strassen_2x2_exprs(A1, Br)
+    p2, c2 = _emit_strassen_2x2_exprs(Ar, B2)
+    p3, c3 = _emit_strassen_2x2_exprs(Ai, B3)
+    all_p = p1 + p2 + p3
+    ref_db = _CSEDagBuilder(16)
+    av = ref_db.build_many([s[0] for s in all_p])
+    bv = ref_db.build_many([s[1] for s in all_p])
+    mv = [(ref_db.mul(va, vb), sa * sb) for (va, sa), (vb, sb) in zip(av, bv)]
+
+    def _cdict(cs: list[list[tuple[int, int]]], off: int) -> list[dict[str, int]]:
+        out: list[dict[str, int]] = []
+        for spec in cs:
+            d: dict[str, int] = {}
+            for idx, sgn in spec:
+                v, ms = mv[off + idx]
+                d[v] = d.get(v, 0) + sgn * ms
+            out.append(d)
+        return out
+
+    s1, s2, s3 = _cdict(c1, 0), _cdict(c2, 7), _cdict(c3, 14)
+    re_exprs = [_merge_lin((s1[k], 1), (s3[k], -1)) for k in range(4)]
+    im_exprs = [_merge_lin((s1[k], 1), (s2[k], 1)) for k in range(4)]
+    ref_signed = ref_db.build_many(re_exprs + im_exprs)
+    if not all(s == 1 for _, s in ref_signed):
+        raise RuntimeError("Unexpected negative output sign in complex <2,2,2> matmul.")
+    ref_outs = [v for v, _ in ref_signed]
+
+    return _build_matmul_sbean_case(
+        race_id=race_id,
+        spec_version=spec_version,
+        case_id=case_id,
+        n_in=16,
+        n_out=8,
+        base_db=base_db,
+        base_outs=base_outs,
+        ref_db=ref_db,
+        ref_outs=ref_outs,
+        target_polys=target_polys,
+        base_muls=32,
+        ref_muls=21,
+        difficulty_tier=difficulty_tier,
+        notes="Coupled complex <2,2,2> matmul over Z[i] (naive 32 muls, non-commutative Gauss x Strassen 21 muls).",
+        randomize_rng=randomize_rng,
+    )
+
+
+def _build_matmul_3x3_laderman_case(
+    *,
+    race_id: str,
+    spec_version: int,
+    case_id: str,
+    difficulty_tier: int,
+    randomize_rng: random.Random | None = None,
+) -> GeneratedCase:
+    """Exact <3,3,3> matrix-multiplication tensor (naive 27 muls, Laderman 1976 23 muls)."""
+    base_db = _CSEDagBuilder(18)
+    base_outs: list[str] = []
+    target_polys: list[list[list[Any]]] = []
+    for i in range(3):
+        for j in range(3):
+            p0 = base_db.mul(f"in[{i*3+0}]", f"in[{9+0*3+j}]")
+            p1 = base_db.mul(f"in[{i*3+1}]", f"in[{9+1*3+j}]")
+            p2 = base_db.mul(f"in[{i*3+2}]", f"in[{9+2*3+j}]")
+            base_outs.append(base_db.add(base_db.add(p0, p1), p2))
+            target_polys.append(_normalize_poly([((i * 3 + k, 9 + k * 3 + j), 1) for k in range(3)]))
+
+    def _A(i: int, j: int) -> str:
+        return f"in[{(i-1)*3+(j-1)}]"
+
+    def _B(i: int, j: int) -> str:
+        return f"in[{9+(i-1)*3+(j-1)}]"
+
+    # Exact Laderman (1976) 23-multiplication <3,3,3> decomposition over Z (open optimal rank 19..23).
+    lad = [
+        ({_A(1,1):1,_A(1,2):1,_A(1,3):1,_A(2,1):-1,_A(2,2):-1,_A(3,2):-1,_A(3,3):-1}, {_B(2,2):1}),
+        ({_A(1,1):1,_A(2,1):-1}, {_B(1,2):-1,_B(2,2):1}),
+        ({_A(2,2):1}, {_B(1,1):-1,_B(1,2):1,_B(2,1):1,_B(2,2):-1,_B(2,3):-1,_B(3,1):-1,_B(3,3):1}),
+        ({_A(1,1):-1,_A(2,1):1,_A(2,2):1}, {_B(1,1):1,_B(1,2):-1,_B(2,2):1}),
+        ({_A(2,1):1,_A(2,2):1}, {_B(1,1):-1,_B(1,2):1}),
+        ({_A(1,1):1}, {_B(1,1):1}),
+        ({_A(1,1):-1,_A(3,1):1,_A(3,2):1}, {_B(1,1):1,_B(1,3):-1,_B(2,3):1}),
+        ({_A(1,1):-1,_A(3,1):1}, {_B(1,3):1,_B(2,3):-1}),
+        ({_A(3,1):1,_A(3,2):1}, {_B(1,1):-1,_B(1,3):1}),
+        ({_A(1,1):1,_A(1,2):1,_A(1,3):1,_A(2,2):-1,_A(2,3):-1,_A(3,1):-1,_A(3,2):-1}, {_B(2,3):1}),
+        ({_A(3,2):1}, {_B(1,1):-1,_B(1,3):1,_B(2,1):1,_B(2,2):-1,_B(2,3):-1,_B(3,1):-1,_B(3,2):1}),
+        ({_A(1,3):-1,_A(3,2):1,_A(3,3):1}, {_B(2,2):1,_B(3,1):1,_B(3,2):-1}),
+        ({_A(1,3):1,_A(3,3):-1}, {_B(2,2):1,_B(3,2):-1}),
+        ({_A(1,3):1}, {_B(3,1):1}),
+        ({_A(3,2):1,_A(3,3):1}, {_B(3,1):-1,_B(3,2):1}),
+        ({_A(1,3):-1,_A(2,2):1,_A(2,3):1}, {_B(2,3):1,_B(3,1):1,_B(3,3):-1}),
+        ({_A(1,3):1,_A(2,3):-1}, {_B(2,3):1,_B(3,3):-1}),
+        ({_A(2,2):1,_A(2,3):1}, {_B(3,1):-1,_B(3,3):1}),
+        ({_A(1,2):1}, {_B(2,1):1}),
+        ({_A(2,3):1}, {_B(3,2):1}),
+        ({_A(2,1):1}, {_B(1,3):1}),
+        ({_A(3,1):1}, {_B(1,2):1}),
+        ({_A(3,3):1}, {_B(3,3):1}),
+    ]
+    ref_db = _CSEDagBuilder(18)
+    av = ref_db.build_many([s[0] for s in lad])
+    bv = ref_db.build_many([s[1] for s in lad])
+    mv = {i: (ref_db.mul(va, vb), sa * sb) for i, ((va, sa), (vb, sb)) in enumerate(zip(av, bv), 1)}
+    cs = [
+        [6, 14, 19],
+        [1, 4, 5, 6, 12, 14, 15],
+        [6, 7, 9, 10, 14, 16, 18],
+        [2, 3, 4, 6, 14, 16, 17],
+        [2, 4, 5, 6, 20],
+        [14, 16, 17, 18, 21],
+        [6, 7, 8, 11, 12, 13, 14],
+        [12, 13, 14, 15, 22],
+        [6, 7, 8, 9, 23],
+    ]
+    ref_signed = ref_db.build_many([{mv[k][0]: mv[k][1] for k in idxs} for idxs in cs])
+    if not all(s == 1 for _, s in ref_signed):
+        raise RuntimeError("Unexpected negative output sign in Laderman <3,3,3>.")
+    ref_outs = [v for v, _ in ref_signed]
+
+    return _build_matmul_sbean_case(
+        race_id=race_id,
+        spec_version=spec_version,
+        case_id=case_id,
+        n_in=18,
+        n_out=9,
+        base_db=base_db,
+        base_outs=base_outs,
+        ref_db=ref_db,
+        ref_outs=ref_outs,
+        target_polys=target_polys,
+        base_muls=27,
+        ref_muls=23,
+        difficulty_tier=difficulty_tier,
+        notes="Open-frontier <3,3,3> matrix multiplication tensor over Z (naive 27 muls, Laderman 1976 23 muls, optimal rank in 19..23).",
+        randomize_rng=randomize_rng,
+    )
+
+
+def _build_matmul_2x4x4_case(
+    *,
+    race_id: str,
+    spec_version: int,
+    case_id: str,
+    difficulty_tier: int,
+    randomize_rng: random.Random | None = None,
+) -> GeneratedCase:
+    """Coupled <2,4,4> matrix-multiplication tensor (naive 32 muls, Strassen-blocked 28 muls)."""
+    base_db = _CSEDagBuilder(24)
+    base_outs: list[str] = []
+    target_polys: list[list[list[Any]]] = []
+    for i in range(2):
+        for j in range(4):
+            ps = [base_db.mul(f"in[{i*4+k}]", f"in[{8+k*4+j}]") for k in range(4)]
+            base_outs.append(base_db.add(base_db.add(ps[0], ps[1]), base_db.add(ps[2], ps[3])))
+            target_polys.append(_normalize_poly([((i * 4 + k, 8 + k * 4 + j), 1) for k in range(4)]))
+
+    all_p: list[tuple[dict[str, int], dict[str, int]]] = []
+    blk_cs: list[tuple[int, int, list[list[tuple[int, int]]]]] = []
+    for kblk in (0, 2):
+        Ablk = [[{f"in[{r*4+kblk+c}]": 1} for c in range(2)] for r in range(2)]
+        for jblk in (0, 2):
+            Bblk = [[{f"in[{8+(kblk+r)*4+jblk+c}]": 1} for c in range(2)] for r in range(2)]
+            p, c = _emit_strassen_2x2_exprs(Ablk, Bblk)
+            blk_cs.append((jblk, len(all_p), c))
+            all_p.extend(p)
+    ref_db = _CSEDagBuilder(24)
+    av = ref_db.build_many([s[0] for s in all_p])
+    bv = ref_db.build_many([s[1] for s in all_p])
+    mv = [(ref_db.mul(va, vb), sa * sb) for (va, sa), (vb, sb) in zip(av, bv)]
+    c_exprs: list[dict[str, int]] = [{} for _ in range(8)]
+    for jblk, off, c in blk_cs:
+        for rc, spec in enumerate(c):
+            r, cj = rc // 2, rc % 2
+            oi = r * 4 + jblk + cj
+            for idx, sgn in spec:
+                v, ms = mv[off + idx]
+                c_exprs[oi][v] = c_exprs[oi].get(v, 0) + sgn * ms
+    ref_signed = ref_db.build_many(c_exprs)
+    if not all(s == 1 for _, s in ref_signed):
+        raise RuntimeError("Unexpected negative output sign in <2,4,4> matmul.")
+    ref_outs = [v for v, _ in ref_signed]
+
+    return _build_matmul_sbean_case(
+        race_id=race_id,
+        spec_version=spec_version,
+        case_id=case_id,
+        n_in=24,
+        n_out=8,
+        base_db=base_db,
+        base_outs=base_outs,
+        ref_db=ref_db,
+        ref_outs=ref_outs,
+        target_polys=target_polys,
+        base_muls=32,
+        ref_muls=28,
+        difficulty_tier=difficulty_tier,
+        notes="Coupled <2,4,4> matrix multiplication tensor over Z (naive 32 muls, Strassen-blocked 28 muls).",
+        randomize_rng=randomize_rng,
+    )
 
 def _build_coupled_gauss_case(
     *,
@@ -590,12 +1112,82 @@ def generate_bilinear_arith_package(
     race_id: str,
     spec_version: int = 1,
     seed: int = 2001,
-    difficulty_tier: int = 3,
+    difficulty_tier: int = 4,
     rotation_counts: tuple[int, int, int] = (3, 4, 5),
     randomize_blocks: bool = False,
+    mode: str = "matmul_tensor",
     title: str = "Generated bilinear arithmetic contraction",
 ) -> GeneratedChallengePackage:
+    if mode not in ("matmul_tensor", "coupled_gauss"):
+        raise ValueError(f"Invalid bilinear mode: {mode!r}")
     rng = random.Random(seed)
+    if mode == "matmul_tensor":
+        mix_rng_1 = random.Random(rng.randrange(1 << 62)) if randomize_blocks else None
+        mix_rng_2 = random.Random(rng.randrange(1 << 62)) if randomize_blocks else None
+        mix_rng_3 = random.Random(rng.randrange(1 << 62)) if randomize_blocks else None
+        t_hi = min(5, difficulty_tier + 1)
+        cases = (
+            _build_complex_2x2_matmul_case(
+                race_id=race_id,
+                spec_version=spec_version,
+                case_id=f"{race_id}-1",
+                difficulty_tier=min(5, difficulty_tier),
+                randomize_rng=mix_rng_1,
+            ),
+            _build_matmul_3x3_laderman_case(
+                race_id=race_id,
+                spec_version=spec_version,
+                case_id=f"{race_id}-2",
+                difficulty_tier=min(5, max(difficulty_tier, 4)),
+                randomize_rng=mix_rng_2,
+            ),
+            _build_matmul_2x4x4_case(
+                race_id=race_id,
+                spec_version=spec_version,
+                case_id=f"{race_id}-3",
+                difficulty_tier=t_hi,
+                randomize_rng=mix_rng_3,
+            ),
+        )
+        return GeneratedChallengePackage(
+            race_id=race_id,
+            spec_version=spec_version,
+            title=title,
+            domain="general",
+            family="Matrix multiplication and bilinear tensors",
+            checker_family="ArithmeticCircuit",
+            alg_block="dag",
+            alg_submode="arith",
+            lean_module="RaceToZero.Families.ArithmeticCircuit",
+            lean_theorem="RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound",
+            generator_id="BilinearArithGenerator",
+            generator_version="2.0.0",
+            seed=seed,
+            parameters={
+                "mode": "matmul_tensor",
+                "tensors": ["complex_2x2x2", "matmul_3x3x3", "matmul_2x4x4"],
+                "unimodular_mix": bool(randomize_blocks),
+            },
+            difficulty_tier=difficulty_tier,
+            discovery_level="level_b_family",
+            contract_classification="mathematical_subproblem",
+            executable_scope_note=(
+                "Exact integer ArithDAG coupled bilinear matrix-multiplication tensors "
+                "(complex <2,2,2> 32->21, <3,3,3> 27->23 Laderman, <2,4,4> 32->28; "
+                "cost = scalar multiplications; exact over Z, zero division)."
+            ),
+            validity_constraints=["Sequential ArithDAG", "Exact multivariate polynomial match over Z", "ops <= max_ops"],
+            input_domain="All integer vectors in Z^num_inputs",
+            numerical_model="Exact unbounded integer arithmetic",
+            correctness_theorem="RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound",
+            work_metric="scalar multiplications",
+            resource_model="n_in <= 24, max_ops <= 160 (chunked pure core Lean 4.14.0 at 8 GiB)",
+            verification_strategy="Chunked symbolic multivariate polynomial equivalence in pure core Lean 4.14.0",
+            lower_bound_strategy="Bilinear tensor / flattening rank lower bounds over Z",
+            held_out_confirmation_envelope={"tensors": ["matmul_3x3x4", "matmul_3x4x3"], "note": "Held-out larger coupled tensors."},
+            cases=cases,
+        )
+
     built_cases: list[GeneratedCase] = []
     for i, k in enumerate(rotation_counts, start=1):
         sig_assign: tuple[int, ...] | None = None
@@ -657,14 +1249,28 @@ def generate_bilinear_arith_package(
 
 
 def generate_h07_v2_successor(seed: int = 20260702) -> GeneratedChallengePackage:
-    """Dedicated harder `H07 v2` bilinear successor (Tier 3–4, < 5s Lean 4.14.0 replay)."""
+    """Dedicated admitted `H07 v2` bilinear successor (digest pinned to d1f378a2...)."""
     return generate_bilinear_arith_package(
         race_id="H07",
         spec_version=2,
         seed=seed,
         difficulty_tier=3,
         rotation_counts=(4, 5, 6),
+        mode="coupled_gauss",
         title="Coupled bilinear cosine-rotation transform (v2)",
+    )
+
+
+def generate_h07_v3_successor(seed: int = 20260703) -> GeneratedChallengePackage:
+    """Dedicated open-frontier `H07 v3` coupled matmul-tensor successor (Tier 4–5)."""
+    return generate_bilinear_arith_package(
+        race_id="H07",
+        spec_version=3,
+        seed=seed,
+        difficulty_tier=4,
+        mode="matmul_tensor",
+        randomize_blocks=True,
+        title="Coupled bilinear matrix-multiplication tensors (v3)",
     )
 
 

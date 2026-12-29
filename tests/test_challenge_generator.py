@@ -213,18 +213,45 @@ class TestChallengeGenerators(unittest.TestCase):
         self.assertEqual(open_races_path.read_bytes(), before_bytes)
 
     def test_h07_v2_digest_preserved_and_randomized_bilinear_exact_unique(self) -> None:
-        from tools.challenge_generator import generate_bilinear_arith_package
+        from tools.challenge_generator import (
+            generate_bilinear_arith_package,
+            generate_h07_v3_successor,
+        )
 
         h07_v2 = generate_h07_v2_successor()
         self.assertEqual(
             h07_v2.generator_digest,
             "d1f378a26568b488ab5f0364d8bce0a0c8292926359e4957f45e7a14c808caa4",
         )
+        # Default BilinearArithGenerator now emits coupled open-frontier matmul tensors.
+        canon = generate_bilinear_arith_package(race_id="M09", spec_version=1, seed=777)
+        self.assertEqual(canon.parameters["mode"], "matmul_tensor")
+        self.assertEqual(
+            [(c.baseline_cost, c.reference_cost) for c in canon.cases],
+            [(32, 21), (27, 23), (32, 28)],
+        )
+        h07_v3 = generate_h07_v3_successor()
+        self.assertEqual(h07_v3.race_id, "H07")
+        self.assertEqual(h07_v3.spec_version, 3)
+        self.assertEqual(h07_v3.difficulty_tier, 4)
+
         p1 = generate_bilinear_arith_package(race_id="T01", spec_version=2, seed=111, randomize_blocks=True)
         p2 = generate_bilinear_arith_package(race_id="T02", spec_version=2, seed=222, randomize_blocks=True)
+        g1 = generate_bilinear_arith_package(
+            race_id="G01", spec_version=2, seed=111, mode="coupled_gauss", randomize_blocks=True
+        )
         self.assertNotEqual(_package_fingerprint(p1), _package_fingerprint(p2))
-        for pkg in (p1, p2):
+        self.assertNotEqual(_package_fingerprint(canon), _package_fingerprint(p1))
+        self.assertNotEqual(_package_fingerprint(canon), _package_fingerprint(h07_v3))
+        for pkg in (canon, h07_v3, p1, p2, g1):
             for c in pkg.cases:
+                self.assertLessEqual(c.spec_data["num_inputs"], 24)
+                base_ops = sum(1 for ln in c.baseline_sbean.splitlines() if ln.strip().startswith("node "))
+                ref_ops = sum(1 for ln in c.reference_sbean.splitlines() if ln.strip().startswith("node "))
+                self.assertLessEqual(base_ops, 160, c.case_id)
+                self.assertLessEqual(ref_ops, 160, c.case_id)
+                self.assertEqual(parse_sbean(c.baseline_sbean).header.case, c.case_id)
+                self.assertEqual(parse_sbean(c.reference_sbean).header.case, c.case_id)
                 target = [{tuple(mon): coeff for mon, coeff in poly} for poly in c.spec_data["target_polys"]]
                 bp, bm = _eval_arith_sbean_polys(c.baseline_sbean)
                 rp, rm = _eval_arith_sbean_polys(c.reference_sbean)

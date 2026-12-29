@@ -453,7 +453,7 @@ def evaluate_release_gate(stage: str, evidence: Mapping[str, Any] | None) -> dic
         founder_auth_verified = True
         multi_quorum_verified = False
     elif is_bootstrap_governed_stage12:
-        # Progressive decentralisation: Pillar C multi-org reviewers deferred (never faked!).
+        # Progressive decentralization: Pillar C multi-org reviewers deferred (never faked!).
         # Pillar A (technical security) + Pillar B (scientific verification) + founder activation
         # remain strictly mandatory.
         human_sec_approvals = 0
@@ -1938,7 +1938,7 @@ def evaluate_release_readiness(
 
 
 # ---------------------------------------------------------------------------
-# Live Behavioural Probes (ZERO .is_file() security shortcuts!)
+# Live Behavioral Probes (ZERO .is_file() security shortcuts!)
 # ---------------------------------------------------------------------------
 
 
@@ -1976,7 +1976,7 @@ def _probe_comms_safety_behaviour() -> tuple[bool, str]:
             pass
         return True, "comms sanitizer, attack scanner, nonce framing, and WorkerInputGate verified behaviourally"
     except Exception as exc:
-        return False, f"comms behavioural probe failed: {exc}"
+        return False, f"comms behavioral probe failed: {exc}"
 
 
 def _probe_privacy_sanitizer_behaviour() -> tuple[bool, str]:
@@ -2006,7 +2006,7 @@ def _probe_privacy_sanitizer_behaviour() -> tuple[bool, str]:
             return False, "privacy sanitizer corrupted safe public field"
         return True, f"privacy detector flagged {len(before)} synthetic leaks; sanitizer reduced to 0"
     except Exception as exc:
-        return False, f"privacy behavioural probe failed: {exc}"
+        return False, f"privacy behavioral probe failed: {exc}"
 
 
 def _probe_fairness_caps_behaviour() -> tuple[bool, str]:
@@ -2030,7 +2030,7 @@ def _probe_fairness_caps_behaviour() -> tuple[bool, str]:
             return False, "fairness gate failed to reject duplicate, over-cost, or over-window submission"
         return True, "fairness gate verified: accepted within-budget, rejected dup/over-cost/over-window"
     except Exception as exc:
-        return False, f"fairness behavioural probe failed: {exc}"
+        return False, f"fairness behavioral probe failed: {exc}"
 
 
 def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[bool | None, str]:
@@ -2067,7 +2067,7 @@ def _probe_contract_drift_behaviour(eng_root: Path, web_root: Path) -> tuple[boo
         lic_blockers: list[str] = []
         _check_open_races_licence_clearance(snap_data.get("open_races"), lic_blockers)
         if lic_blockers:
-            return False, f"public snapshot open_races failed licence clearance: {lic_blockers}"
+            return False, f"public snapshot open_races failed license clearance: {lic_blockers}"
 
         if web_root.is_dir():
             snap_web = web_root / "src" / "data" / "snapshot.json"
@@ -2159,7 +2159,7 @@ def audit_current_repo_gates(
     repo_root: Path | str | None = None,
     site_root: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Read-only behavioural live audit across Stages 0–4 (zero fabricated approvals/tests)."""
+    """Read-only behavioral live audit across Stages 0–4 (zero fabricated approvals/tests)."""
     eng_root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parent.parent
     web_root = Path(site_root) if site_root is not None else eng_root.parent / "race-to-zero.github.io"
     helpers_root = eng_root / "security" / "helpers"
@@ -2478,7 +2478,7 @@ def audit_current_repo_gates(
         stage_0_cls = "BLOCKED BY IMPLEMENTATION"
         stage_0_note = (
             f"Local Stage 0 prerequisite failure(s) detected: {failed_local_prereqs}. "
-            "Cannot be marked ready for founder authorisation until all local prerequisites pass."
+            "Cannot be marked ready for founder authorization until all local prerequisites pass."
         )
     elif unavailable_local_prereqs:
         stage_0_cls = "BLOCKED BY UNAVAILABLE EVIDENCE"
@@ -2490,7 +2490,7 @@ def audit_current_repo_gates(
         stage_0_cls = "READY FOR EXPLICIT FOUNDER AUTHORISATION"
         stage_0_note = (
             "Static website only (paused intake, empty open races). All local software prerequisites "
-            "passed; awaits explicit founder authorisation, candidate artifact generation, live "
+            "passed; awaits explicit founder authorization, candidate artifact generation, live "
             "provenance verification, and external configuration."
         )
     else:
@@ -2517,7 +2517,7 @@ def audit_current_repo_gates(
             "independent_security_approval_required_for_future_scopes": True,
             "notes": (
                 "CPU-based public intake (no GPU required). Under bootstrap_founder_governed, "
-                "multi-org organisational maturity prerequisites are deferred while all technical "
+                "multi-org organizational maturity prerequisites are deferred while all technical "
                 "security and scientific verification prerequisites remain strictly mandatory."
                 if governance_mode == "bootstrap_founder_governed"
                 else "CPU-based public intake. No GPU required; awaits external isolated hosts, "
@@ -2533,8 +2533,8 @@ def audit_current_repo_gates(
             "independent_security_approval_required_for_future_scopes": True,
             "notes": (
                 "CPU-based formal competition (no GPU required). Under bootstrap_founder_governed, "
-                "multi-org organisational maturity prerequisites are deferred while formal Lean "
-                "verification, licence clearance, strict cost reduction, and founder challenge "
+                "multi-org organizational maturity prerequisites are deferred while formal Lean "
+                "verification, license clearance, strict cost reduction, and founder challenge "
                 "activation remain strictly mandatory."
                 if governance_mode == "bootstrap_founder_governed"
                 else "CPU-based formal competition. No GPU required; awaits competitive scoring completion, "
@@ -2652,7 +2652,7 @@ def audit_current_repo_gates(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 -m security.release_gates",
-        description="Behavioural release gates and authenticated GitHub approval verifier (Stages 0–4).",
+        description="Behavioral release gates and authenticated GitHub approval verifier (Stages 0–4).",
     )
     parser.add_argument(
         "--mode",
@@ -2782,7 +2782,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         rb = audit["readiness_breakdown"]
         es = audit["evidence_states"]
         sa = audit["sandbox_assurance"]
-        print("Race to Zero — Mandatory Security Release Gates (Behavioural Live Audit)")
+        print("Race to Zero — Mandatory Security Release Gates (Behavioral Live Audit)")
         print(f"Snapshot: {audit['snapshot']}")
         print(f"Capabilities: {audit['capabilities']}")
         print(
@@ -2801,12 +2801,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"pending={len(es['pending'])}"
         )
         print(f"GPU default dispatch disabled: {audit['gpu_default_dispatch_disabled']}")
-        print(f"Autonomous production optimiser promotion allowed: {audit['autonomous_production_promotion_allowed']}")
+        print(f"Autonomous production optimizer promotion allowed: {audit['autonomous_production_promotion_allowed']}")
         print(f"AI security review status (non-authoritative): {audit['ai_security_review_status']}")
         print(f"Independent human security approvals: {audit['independent_human_security_approvals']}")
         print("Stage 0 readiness breakdown:")
         print(f"  - Software prerequisites satisfied: {rb['software_prerequisites_satisfied']}")
-        print(f"  - Founder authorisation pending: {rb['founder_authorisation_pending']}")
+        print(f"  - Founder authorization pending: {rb['founder_authorisation_pending']}")
         print(f"  - Candidate artifact not yet generated: {rb['candidate_artifact_not_yet_generated']}")
         print(f"  - Live provenance not yet verified: {rb['live_provenance_not_yet_verified']}")
         print(f"  - External configuration pending: {rb['external_configuration_pending']}")
@@ -2839,3 +2839,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# American-spelling aliases (keep primary names until Slice B updates tests/test_release_gates.py mocks).
+_check_open_races_license_clearance = _check_open_races_licence_clearance
+_probe_comms_safety_behavior = _probe_comms_safety_behaviour
+_probe_privacy_sanitizer_behavior = _probe_privacy_sanitizer_behaviour
+_probe_fairness_caps_behavior = _probe_fairness_caps_behaviour
+_probe_contract_drift_behavior = _probe_contract_drift_behaviour

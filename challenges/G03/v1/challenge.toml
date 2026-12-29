@@ -8,11 +8,13 @@ version = "v1"
 title = "PageRank sweep"
 domain = "general"
 family = "Graph algorithms"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
+blockers = []
 
 [spec]
 task = "Reuse out-degree scaling in a sparse ranking update."
@@ -20,6 +22,8 @@ required_result = "Match a full iteration with fixed damping, teleportation and 
 contract_ref = "challenges/contracts/races.json#/races/G03"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact PageRank sparse-graph vertex-sweep reordering minimizing LRU out-degree block misses + restoration (N = 64, 96, 128 vertices; cap = 5, 6, 7)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -44,13 +48,13 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
 
 [cost_metric]
-unit = "Modelled slow-memory block transfers under fixed cache and recomputation limits"
+unit = "Modelled block transfers (LRU cache misses + permutation table + output restoration)"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Modelled slow-memory block transfers under fixed cache and recomputation limits verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
+description = "Exact proved work cost in Modelled block transfers (LRU cache misses + permutation table + output restoration) verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
 
 [verification]
 semantic_verifier_status = "implemented"

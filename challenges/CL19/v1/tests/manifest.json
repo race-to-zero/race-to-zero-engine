@@ -1,56 +1,14 @@
 {
-  "schema_version": "rtz-challenge-tests-v1",
+  "schema_version": "rtz-negative-tests-v1",
   "race_id": "CL19",
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_cl19-1",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_CL19-1.sbean",
-      "expected_cost": 2,
-      "description": "Native .sbean v2 frozen baseline for CL19-1."
-    },
-    {
-      "name": "baseline_cl19-2",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_CL19-2.sbean",
-      "expected_cost": 3,
-      "description": "Native .sbean v2 frozen baseline for CL19-2."
-    },
-    {
-      "name": "baseline_cl19-3",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_CL19-3.sbean",
-      "expected_cost": 6,
-      "description": "Native .sbean v2 frozen baseline for CL19-3."
-    },
-    {
-      "name": "reference_cl19-1",
-      "kind": "positive",
-      "artifact": "../examples/reference_CL19-1.sbean",
-      "expected_cost": 2,
-      "description": "Native .sbean v2 Lean-verified reference for CL19-1."
-    },
-    {
-      "name": "reference_cl19-2",
-      "kind": "positive",
-      "artifact": "../examples/reference_CL19-2.sbean",
-      "expected_cost": 3,
-      "description": "Native .sbean v2 Lean-verified reference for CL19-2."
-    },
-    {
-      "name": "reference_cl19-3",
-      "kind": "positive",
-      "artifact": "../examples/reference_CL19-3.sbean",
-      "expected_cost": 6,
-      "description": "Native .sbean v2 Lean-verified reference for CL19-3."
-    },
-    {
-      "name": "invalid_case1",
-      "kind": "negative",
-      "artifact": "invalid_case1.sbean",
-      "expected_result": "reject",
-      "description": "Crafted invalid .sbean v2 submission for CL19-1 must be rejected."
+      "id": "cl19_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "CL19-1",
+      "expected_valid": false,
+      "reason": "Perturbed semantic/output invariant must be rejected by Lean 4.14.0 verifier."
     }
   ]
 }

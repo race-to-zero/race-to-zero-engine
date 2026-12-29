@@ -116,15 +116,15 @@
   "site_artifacts": [
     {
       "path": "package.json",
-      "sha256": "38c11b7039563e65a2eb54eb90347a70f8333cb0ccec542843b72091df9f0823",
-      "bytes": 892,
+      "sha256": "f84b985b8d23e926fdda5c3a1e8ef409f93571344f16ed6078388107717f517d",
+      "bytes": 966,
       "role": "Website direct dependency declarations",
       "required": true
     },
     {
       "path": "package-lock.json",
-      "sha256": "9b452f6fcdd5a6debeaaffa3c96a1a5571a6764b2813959d7519c960d75f6890",
-      "bytes": 246931,
+      "sha256": "58d840f06066442ec8d7c6d2ea5bae392f58207d597879749cd6c8929e777f6e",
+      "bytes": 193805,
       "role": "Website npm lockfile (content-addressed integrity)",
       "required": true
     },

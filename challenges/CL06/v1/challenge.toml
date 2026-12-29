@@ -8,18 +8,22 @@ version = "v1"
 title = "Strongly connected components"
 domain = "general"
 family = "Graphs and route finding"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."]
+blockers = []
 
 [spec]
-task = "Strongly connected components -- Verify topological condensation DAG order and reachability witnesses within each component."
-required_result = "Verify topological condensation DAG order and reachability witnesses within each component."
-contract_ref = "challenges/open_races.json#/races/CL06"
+task = "Optimise Strongly connected components."
+required_result = "Exact verified output for Strongly connected components."
+contract_ref = "challenges/classical/backlog.json#CL06"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact directed-graph strongly-connected-components (SCC) adjacency-block visit ordering minimizing LRU block misses + restoration (N = 64, 96, 128 vertices; cap = 5, 6, 7)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.GraphDP."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.PermutationCache."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=witness) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphDP)."
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
 
 [cost_metric]
-unit = "Directed edge scans and stack/index operations"
+unit = "Modelled block transfers (LRU cache misses + permutation table + output restoration)"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Directed edge scans and stack/index operations verified by RaceToZero.Families.GraphDP.checkSCCCert_sound."
+description = "Exact proved work cost in Modelled block transfers (LRU cache misses + permutation table + output restoration) verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.GraphDP"
+lean_checker_module = "RaceToZero.Families.PermutationCache"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]

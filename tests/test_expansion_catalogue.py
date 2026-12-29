@@ -348,7 +348,7 @@ class TestEvidenceBackedMaturity(unittest.TestCase):
         matrix = build_coverage_matrix()
         self.assertEqual(
             matrix["summary"]["by_maturity_level"],
-            {"0": 27, "1": 5, "2": 2, "3": 90, "4": 20, "5": 0},
+            {"0": 5, "1": 3, "2": 0, "3": 123, "4": 13, "5": 0},
         )
         m03_row = next(r for r in matrix["families"] if r["race_id"] == "M03")
         self.assertEqual(m03_row["maturity_level"], 3)

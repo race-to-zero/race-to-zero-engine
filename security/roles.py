@@ -5,7 +5,7 @@
 Rules:
 - Points, leaderboard rank, submission volume, and reputation NEVER grant
   privileges automatically.
-- Self-approval, same-organisation approval, and multi-agent accounts owned by
+- Self-approval, same-organization approval, and multi-agent accounts owned by
   the same operator are blocked on all review/approval/revocation actions.
 """
 
@@ -191,7 +191,7 @@ def authorize_action(
     target_author_id: int | None = None,
     target_org_id: str | None = None,
 ) -> dict[str, Any]:
-    """Fail-closed authorisation check enforcing T0–T5 roles & separation of duties."""
+    """Fail-closed authorization check enforcing T0–T5 roles & separation of duties."""
     required = ACTION_REQUIRED_ROLE.get(action)
     if required is None:
         raise RoleError(f"Unknown action: {action!r}.")
@@ -212,7 +212,7 @@ def authorize_action(
         if target_org_id and actor.org_id:
             if actor.org_id.strip().lower() == target_org_id.strip().lower():
                 raise RoleError(
-                    f"Separation-of-duties violation: same-organisation actor ({actor.org_id!r}) "
+                    f"Separation-of-duties violation: same-organization actor ({actor.org_id!r}) "
                     f"cannot perform {action!r}."
                 )
 

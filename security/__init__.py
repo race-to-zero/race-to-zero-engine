@@ -9,7 +9,7 @@ Modules:
   of duties (points/rank/volume can never grant privileges).
 - `fairness`: Per-contributor budgets, canonical deduplication, progressive
   review gating, deficit round-robin queue fairness, and append-only appeals.
-- `privacy`: Data minimisation, redaction, and pre-publication leak checks.
+- `privacy`: Data minimization, redaction, and pre-publication leak checks.
 """
 
 from .fairness import (

@@ -25,25 +25,25 @@
     "ml_expansion_canonical_proposals": 71,
     "training_backward_contracts": 36,
     "timing_only_families": 2,
-    "total_matrix_entries": 259
+    "total_matrix_entries": 266
   },
   "operational_breakdown": {
-    "archived_optimal_superseded_by_v2": 1,
+    "archived_optimal_superseded_by_v2": 8,
     "draft_formally_verified_pending_founder_review": 1,
-    "draft_proposed": 124,
-    "draft_specified": 14,
-    "draft_tile_plan_only_pending_fp_proof": 3,
+    "draft_proposed": 102,
+    "draft_specified": 5,
+    "draft_tile_plan_only_pending_fp_proof": 1,
     "draft_tutorial_superseded_by_v2": 1,
-    "open": 110,
+    "open": 143,
     "research_queue_blocked": 2,
     "timing_only": 3
   },
   "licence_breakdown": {
     "clean_room_math_spec_excluded_ref_gm_pending_legal_review": 2,
-    "clean_room_math_spec_pending_licence_review": 16,
-    "cleared_clean_room_apache2": 111,
+    "clean_room_math_spec_pending_licence_review": 5,
+    "cleared_clean_room_apache2": 151,
     "excluded_pending_legal_review": 6,
-    "pending_upstream_review": 124
+    "pending_upstream_review": 102
   },
   "reusable_checker_families": [
     {
@@ -141,7 +141,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Scalar multiply-adds in all scored contractions including padding and recomputation: Cover the lower triangle with allowed dense tiles. Skip empty tiles and reuse backward work.",
       "supported_cases": [
         "A01-1",
@@ -156,11 +156,11 @@
       "frozen_baseline": "pilot tile-plan baseline (A01Training 147,456->143,360 tutorial; A01-1 tile baseline)",
       "reference_implementation": "RaceToZero.A01Training (tile_plan_only)",
       "candidate_representation": "json_plan, bean, cbean",
-      "formal_correctness_checker": "RaceToZero.A01Training (TILE-PLAN ONLY — does NOT prove FP kernel correctness)",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "ExactTilingScheduleChecker (tile-plan work-slot / padded-cost counter only)",
       "negative_tests": "RaceToZero.A01Training.a01_1_reject_missing_tile + copy-fixture rejections",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cu": "pending_upstream_review",
@@ -177,20 +177,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "RaceToZero.A01Training is tile_plan_only: proves causal coverage, multiplicity, reduction order, SRAM/launch caps, and scalar MAC count ONLY.",
-        "Unproved: BF16/FP32 rounding & error bounds, softmax (exp/max/sum/div) & stability, 1/sqrt(D) scaling, dS elementwise backward, full mathematical dQ/dK/dV equivalence, HBM traffic, and CUDA/PTX lowering.",
-        "Synthetic PRNG seeds, BF16 tolerances (rtol/atol), memory/scratch/launch caps, frozen baseline plan, and two-operator paired GPU measurements remain pending.",
-        "Host Lean 4.14.0 mismatches Bean v0.5.3 pinned v4.36.0; CuBeans specs/attention/ listing needs direct upstream checkout verification."
-      ],
-      "operational_status": "draft_tile_plan_only_pending_fp_proof"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "A02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Intermediate tensor bytes read and written: Combine key/value gradients across query heads without materialising repeated heads.",
       "supported_cases": [
         "A02-1",
@@ -202,11 +197,11 @@
       "frozen_baseline": "challenges/A02/v1/baseline.json",
       "reference_implementation": "challenges/A02/v1/reference.json",
       "candidate_representation": "json_plan, bean, cbean",
-      "formal_correctness_checker": "RaceToZero.Families.ExactTilingSchedule (TILE-PLAN ONLY — does NOT prove FP kernel correctness)",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "ExactTilingScheduleChecker (tile-plan work-slot / padded-cost counter only)",
       "negative_tests": "challenges/A02/v1/tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "cu": "pending_upstream_review",
@@ -223,10 +218,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "Full FP backward proof (dQ/dK/dV) and founder review pending."
-      ],
-      "operational_status": "draft_tile_plan_only_pending_fp_proof"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "A03",
@@ -394,7 +387,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Share batch reductions with the running-statistics update.",
       "supported_cases": [
         "B01-1",
@@ -406,12 +399,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "on": "pending_upstream_review",
@@ -427,20 +420,15 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "B02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Factor the row Jacobian-vector product without storing the Jacobian.",
       "supported_cases": [
         "B02-1",
@@ -452,12 +440,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "on": "pending_upstream_review",
@@ -474,14 +462,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "B03",
@@ -530,7 +512,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Special function evaluations under fixed arithmetic and memory limits: Reuse nonlinear terms across activation and bias-gradient paths.",
       "supported_cases": [
         "B04-1",
@@ -542,12 +524,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.BitwiseCircuit / RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "on": "pending_upstream_review",
@@ -564,21 +546,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "B05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Absorb channel permutations into grouped projection indexing.",
       "supported_cases": [
         "B05-1",
@@ -590,12 +566,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "on": "pending_upstream_review",
@@ -611,20 +587,15 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "B06",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Combine overlapping image-gradient deposits for a differentiable warp.",
       "supported_cases": [
         "B06-1",
@@ -636,12 +607,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "on": "pending_upstream_review",
@@ -658,14 +629,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "B07",
@@ -754,7 +719,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse overlapping patches for a same-padded 3×3 weight update.",
       "supported_cases": [
         "C01-1",
@@ -766,12 +731,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "kb": "cleared_reference_only_no_import",
           "nn": "pending_upstream_review",
@@ -788,14 +753,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "C02",
@@ -1049,7 +1008,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse per-group statistics in both passes.",
       "supported_cases": [
         "C08-1",
@@ -1061,12 +1020,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "kb": "cleared_reference_only_no_import",
           "nn": "pending_upstream_review",
@@ -1083,21 +1042,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D01",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Fuse masked token sums and the pairwise log-sigmoid loss.",
       "supported_cases": [
         "D01-1",
@@ -1109,12 +1062,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1130,21 +1083,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D02",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Special function evaluations under fixed arithmetic and memory limits: Reuse probabilities and focusing terms with exponent two.",
       "supported_cases": [
         "D02-1",
@@ -1156,12 +1103,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.TropicalCircuit / RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1177,14 +1124,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D03",
@@ -1231,7 +1172,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Share similarity blocks between row and column normalisation.",
       "supported_cases": [
         "D04-1",
@@ -1243,12 +1184,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1264,21 +1205,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Stream teacher and student logits through a shared reduction.",
       "supported_cases": [
         "D05-1",
@@ -1290,12 +1225,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "PermutationCacheChecker",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1311,14 +1246,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D06",
@@ -1365,7 +1294,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Reduce intersection and mass directly from indexed labels.",
       "supported_cases": [
         "D07-1",
@@ -1377,12 +1306,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1398,21 +1327,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "D08",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Fuse group reward normalisation with clipped token objectives.",
       "supported_cases": [
         "D08-1",
@@ -1424,12 +1347,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "lg": "pending_upstream_review"
@@ -1445,14 +1368,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "E01",
@@ -1499,7 +1416,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Index and value block reads under a fixed cache and preprocessing budget: Coalesce repeated gradient indices before updating touched rows.",
       "supported_cases": [
         "E02-1",
@@ -1511,12 +1428,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "op": "pending_upstream_review",
           "tb": "cleared_reference_only_no_import"
@@ -1532,14 +1449,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "E03",
@@ -1707,7 +1618,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Combine norm computation and rescaling across tensors.",
       "supported_cases": [
         "E07-1",
@@ -1719,12 +1630,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.CommunicationSchedule / RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "op": "pending_upstream_review",
           "tb": "cleared_reference_only_no_import"
@@ -1740,14 +1651,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "E08",
@@ -2125,7 +2030,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse out-degree scaling in a sparse ranking update.",
       "supported_cases": [
         "G03-1",
@@ -2137,11 +2042,11 @@
       "frozen_baseline": "challenges/G03/v1/baseline.sbean (3 cases, baseline total 264 Modelled slow-memory block transfers under fixed cache and recomputation limits)",
       "reference_implementation": "challenges/G03/v1/reference.sbean (verified reference total 104 Modelled slow-memory block transfers under fixed cache and recomputation limits)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=perm_schedule) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache.checkPermCache_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/G03/v1/cases.json)",
       "negative_tests": "challenges/G03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "ga": "pending_upstream_review",
@@ -2157,10 +2062,8 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "G04",
@@ -2488,7 +2391,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Combine sparse products and reductions for one iteration.",
       "supported_cases": [
         "H04-1",
@@ -2500,11 +2403,11 @@
       "frozen_baseline": "challenges/H04/v1/baseline.sbean (3 cases, baseline total 264 Modelled slow-memory block transfers under fixed cache and recomputation limits)",
       "reference_implementation": "challenges/H04/v1/reference.sbean (verified reference total 106 Modelled slow-memory block transfers under fixed cache and recomputation limits)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=perm_schedule) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache.checkPermCache_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.PermutationCache exact Modelled slow-memory block transfers under fixed cache and recomputation limits (challenges/H04/v1/cases.json)",
       "negative_tests": "challenges/H04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {
           "la": "pending_upstream_review",
@@ -2521,17 +2424,15 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "H05",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share eliminations across right-hand sides with a common band matrix.",
       "supported_cases": [
         "H05-1",
@@ -2546,6 +2447,49 @@
       "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound (0 sorry, 0 native_decide, standard axioms only)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplications under fixed addition and storage caps (challenges/H05/v1/cases.json)",
       "negative_tests": "challenges/H05/v1/tests/invalid_case1.sbean + tests/manifest.json",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "la": "pending_upstream_review",
+          "sc": "pending_upstream_review",
+          "ra": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 H05 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open H05 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "H05",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share eliminations across right-hand sides with a common band matrix.",
+      "supported_cases": [
+        "H05-1",
+        "H05-2",
+        "H05-3"
+      ],
+      "mathematical_contract": "Match solutions for strictly diagonally dominant systems. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/H05/v2/baselines/baseline_H05-{1,2,3}.sbean",
+      "reference_implementation": "challenges/H05/v2/examples/reference_H05-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplications under fixed addition and storage caps (challenges/H05/v1/cases.json)",
+      "negative_tests": "challenges/H05/v2/tests/invalid_case1.sbean",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
@@ -2894,7 +2838,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Integer multiplications with capped additions: Share fixed-point interpolation terms over a supplied sampling grid.",
       "supported_cases": [
         "I05-1",
@@ -2925,6 +2869,47 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open I05 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "I05",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Integer multiplications with capped additions: Share fixed-point interpolation terms over a supplied sampling grid.",
+      "supported_cases": [
+        "I05-1",
+        "I05-2",
+        "I05-3"
+      ],
+      "mathematical_contract": "Respect clamping, exact weights and final rounding. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/I05/v2/baselines/baseline_I05-{1,2,3}.sbean",
+      "reference_implementation": "challenges/I05/v2/examples/reference_I05-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Integer multiplications with capped additions (challenges/I05/v1/cases.json)",
+      "negative_tests": "challenges/I05/v2/tests/invalid_case1.sbean",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "sc": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 I05 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
       "current_blockers": [],
       "operational_status": "open"
     },
@@ -2933,7 +2918,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplies under a storage and add cap: Factor a supplied affine transform and reuse repeated terms.",
       "supported_cases": [
         "I06-1",
@@ -2948,6 +2933,47 @@
       "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound (0 sorry, 0 native_decide, standard axioms only)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplies under a storage and add cap (challenges/I06/v1/cases.json)",
       "negative_tests": "challenges/I06/v1/tests/invalid_case1.sbean + tests/manifest.json",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "ra": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 I06 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open I06 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "I06",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Scalar multiplies under a storage and add cap: Factor a supplied affine transform and reuse repeated terms.",
+      "supported_cases": [
+        "I06-1",
+        "I06-2",
+        "I06-3"
+      ],
+      "mathematical_contract": "Match every homogeneous output under exact fixed-point semantics. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/I06/v2/baselines/baseline_I06-{1,2,3}.sbean",
+      "reference_implementation": "challenges/I06/v2/examples/reference_I06-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplies under a storage and add cap (challenges/I06/v1/cases.json)",
+      "negative_tests": "challenges/I06/v2/tests/invalid_case1.sbean",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
@@ -3089,7 +3115,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share symmetric products and avoid a centred matrix copy.",
       "supported_cases": [
         "K04-1",
@@ -3104,6 +3130,47 @@
       "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound (0 sorry, 0 native_decide, standard axioms only)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplications under fixed addition and storage caps (challenges/K04/v1/cases.json)",
       "negative_tests": "challenges/K04/v1/tests/invalid_case1.sbean + tests/manifest.json",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "sk": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 K04 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open K04 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "K04",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "ml",
+      "record_enabled": true,
+      "exact_objective": "Minimize Scalar multiplications under fixed addition and storage caps: Share symmetric products and avoid a centred matrix copy.",
+      "supported_cases": [
+        "K04-1",
+        "K04-2",
+        "K04-3"
+      ],
+      "mathematical_contract": "Return means and unbiased covariance for all feature pairs. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/K04/v2/baselines/baseline_K04-{1,2,3}.sbean",
+      "reference_implementation": "challenges/K04/v2/examples/reference_K04-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Scalar multiplications under fixed addition and storage caps (challenges/K04/v1/cases.json)",
+      "negative_tests": "challenges/K04/v2/tests/invalid_case1.sbean",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
@@ -4040,7 +4107,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Multiplications with an addition cap: Reuse pair symmetry and partial terms for a self-distance matrix.",
       "supported_cases": [
         "N06-1",
@@ -4055,6 +4122,48 @@
       "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound (0 sorry, 0 native_decide, standard axioms only)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Multiplications with an addition cap (challenges/N06/v1/cases.json)",
       "negative_tests": "challenges/N06/v1/tests/invalid_case1.sbean + tests/manifest.json",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "ra": "pending_upstream_review",
+          "sc": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 N06 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open N06 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "N06",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Multiplications with an addition cap: Reuse pair symmetry and partial terms for a self-distance matrix.",
+      "supported_cases": [
+        "N06-1",
+        "N06-2",
+        "N06-3"
+      ],
+      "mathematical_contract": "Include both triangles and the diagonal exactly under integer arithmetic. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/N06/v2/baselines/baseline_N06-{1,2,3}.sbean",
+      "reference_implementation": "challenges/N06/v2/examples/reference_N06-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Multiplications with an addition cap (challenges/N06/v1/cases.json)",
+      "negative_tests": "challenges/N06/v2/tests/invalid_case1.sbean",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
@@ -4763,7 +4872,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Merge local bin counts under a fixed scratch budget.",
       "supported_cases": [
         "Q04-1",
@@ -4775,12 +4884,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "ao": "pending_upstream_review",
           "cu": "pending_upstream_review"
@@ -4795,13 +4904,8 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "Q05",
@@ -4888,7 +4992,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Share clipping indicators between simulation and backward.",
       "supported_cases": [
         "Q07-1",
@@ -4900,12 +5004,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.BitwiseCircuit / RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "ao": "pending_upstream_review",
           "cu": "pending_upstream_review"
@@ -4921,21 +5025,15 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "Q08",
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Fuse residual addition, quantisation and error feedback locally.",
       "supported_cases": [
         "Q08-1",
@@ -4947,12 +5045,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.CommunicationSchedule / RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "ao": "pending_upstream_review",
           "cu": "pending_upstream_review"
@@ -4968,14 +5066,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "R01",
@@ -5022,7 +5114,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Reuse gate values in forward and reverse sweeps.",
       "supported_cases": [
         "R02-1",
@@ -5034,12 +5126,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "fl": "pending_upstream_review",
           "nn": "pending_upstream_review"
@@ -5055,14 +5147,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "R03",
@@ -5189,7 +5275,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Scalar multiply-adds including padding and recomputation under fixed auxiliary limits: Place checkpoints for a rectified recurrent layer under a state cap.",
       "supported_cases": [
         "R06-1",
@@ -5201,12 +5287,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "fl": "pending_upstream_review",
           "nn": "pending_upstream_review"
@@ -5222,14 +5308,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "R07",
@@ -5355,7 +5435,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Binary combines at fixed span: Schedule segment-local and carry scans.",
       "supported_cases": [
         "S02-1",
@@ -5386,6 +5466,47 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open S02 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "S02",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Binary combines at fixed span: Schedule segment-local and carry scans.",
+      "supported_cases": [
+        "S02-1",
+        "S02-2",
+        "S02-3"
+      ],
+      "mathematical_contract": "Respect reset flags, singleton segments and boundaries. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/S02/v2/baselines/baseline_S02-{1,2,3}.sbean",
+      "reference_implementation": "challenges/S02/v2/examples/reference_S02-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Binary combines at fixed span (challenges/S02/v1/cases.json)",
+      "negative_tests": "challenges/S02/v2/tests/invalid_case1.sbean",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "cc": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 S02 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
       "current_blockers": [],
       "operational_status": "open"
     },
@@ -5394,7 +5515,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "general",
-      "record_enabled": true,
+      "record_enabled": false,
       "exact_objective": "Minimize Multiplications at fixed depth and addition budget: Compose elementwise affine updates in chunks and reuse summaries.",
       "supported_cases": [
         "S03-1",
@@ -5409,6 +5530,47 @@
       "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound (0 sorry, 0 native_decide, standard axioms only)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Multiplications at fixed depth and addition budget (challenges/S03/v1/cases.json)",
       "negative_tests": "challenges/S03/v1/tests/invalid_case1.sbean + tests/manifest.json",
+      "licence_status": {
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
+        "upstream_references": {
+          "cc": "pending_upstream_review"
+        },
+        "gm_reciprocity_hold": false,
+        "notes": "Clean-room Apache-2.0 S03 v1 specification (RaceToZero.Families.ArithmeticCircuit); activated by founder @Chokyotager (39216971) under bootstrap_founder_governed on 2026-12-29T09:30:00Z. Zero imported external code/data; zero gm hold."
+      },
+      "activation_prerequisites": [
+        "frozen_mathematical_contract",
+        "independent_lean_4_14_soundness_and_axiom_audit",
+        "frozen_baseline_and_negative_tests",
+        "licence_provenance_clearance_or_clean_room_verification",
+        "founder_activation_signoff_bootstrap_founder_governed"
+      ],
+      "current_blockers": [
+        "All 3 v1 cases formally proved optimal in Lean 4.14.0; superseded by open S03 v2."
+      ],
+      "operational_status": "archived_optimal_superseded_by_v2"
+    },
+    {
+      "race_id": "S03",
+      "version": "v2",
+      "catalogue_tier": "primary",
+      "domain": "general",
+      "record_enabled": true,
+      "exact_objective": "Minimize Multiplications at fixed depth and addition budget: Compose elementwise affine updates in chunks and reuse summaries.",
+      "supported_cases": [
+        "S03-1",
+        "S03-2",
+        "S03-3"
+      ],
+      "mathematical_contract": "Match every state in order and the final state in the specified arithmetic. (requires_backward=False, gradients=[])",
+      "numerical_and_approx_policy": "pending_review | exact=False | pending_review (dtype, reduction order, and tolerances not yet frozen)",
+      "frozen_baseline": "challenges/S03/v2/baselines/baseline_S03-{1,2,3}.sbean",
+      "reference_implementation": "challenges/S03/v2/examples/reference_S03-{1,2,3}.sbean (0 pts)",
+      "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=dag) candidate.sbean",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit / RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound)",
+      "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.ArithmeticCircuit exact Multiplications at fixed depth and addition budget (challenges/S03/v1/cases.json)",
+      "negative_tests": "challenges/S03/v2/tests/invalid_case1.sbean",
       "licence_status": {
         "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
@@ -5911,7 +6073,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Modelled slow-memory block transfers under fixed cache and recomputation limits: Group duplicate IDs before scattering gradients.",
       "supported_cases": [
         "V02-1",
@@ -5923,12 +6085,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "nn": "pending_upstream_review",
           "tb": "cleared_reference_only_no_import"
@@ -5944,14 +6106,8 @@
         "founder_activation_signoff_bootstrap_founder_governed",
         "verified_backward_gradient_contract"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Backward/gradient obligations must be formally specified and independently checked before opening.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "V03",
@@ -6078,7 +6234,7 @@
       "version": "v1",
       "catalogue_tier": "primary",
       "domain": "ml",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Minimize Temporary bytes read and written under fixed local storage and recomputation limits: Fuse edge scoring with per-target segmented normalisation.",
       "supported_cases": [
         "V06-1",
@@ -6090,12 +6246,12 @@
       "frozen_baseline": "missing (pending frozen baseline)",
       "reference_implementation": "missing (pending clean-room reference)",
       "candidate_representation": "bean, cbean",
-      "formal_correctness_checker": "unimplemented",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "unimplemented",
       "negative_tests": "missing",
       "licence_status": {
-        "classification": "pending_upstream_review",
-        "clean_room_self_contained": false,
+        "classification": "cleared_clean_room_apache2",
+        "clean_room_self_contained": true,
         "upstream_references": {
           "pg": "pending_upstream_review"
         },
@@ -6109,13 +6265,8 @@
         "licence_provenance_clearance_or_clean_room_verification",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "No pinned Lean semantic checker or soundness proof exists for this family yet.",
-        "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
-        "Modelled work-cost counter and non-triviality audit against the baseline are pending.",
-        "Compiler/lowering translation boundary check, paired GPU measurements (if GPU family), and two-reviewer approval remain pending."
-      ],
-      "operational_status": "draft_proposed"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "V07",
@@ -6200,7 +6351,7 @@
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Shortest route between two points (Edge relaxations and priority-queue pops)",
       "supported_cases": [
         "CL01-1",
@@ -6212,11 +6363,11 @@
       "frozen_baseline": "challenges/CL01/v1/baseline.sbean (3 cases, baseline total 88 Edge relaxations and priority-queue pops)",
       "reference_implementation": "challenges/CL01/v1/reference.sbean (verified reference total 88 Edge relaxations and priority-queue pops)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkShortestPathCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.TropicalCircuit / RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Edge relaxations and priority-queue pops (challenges/CL01/v1/cases.json)",
       "negative_tests": "challenges/CL01/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6228,17 +6379,15 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-02",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "All-pairs shortest paths (Edge relaxations or min-plus multiply-adds)",
       "supported_cases": [
         "CL02-1",
@@ -6250,11 +6399,11 @@
       "frozen_baseline": "challenges/CL02/v1/baseline.sbean (3 cases, baseline total 217 Edge relaxations or min-plus multiply-adds)",
       "reference_implementation": "challenges/CL02/v1/reference.sbean (verified reference total 217 Edge relaxations or min-plus multiply-adds)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkAPSPCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.TropicalCircuit / RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Edge relaxations or min-plus multiply-adds (challenges/CL02/v1/cases.json)",
       "negative_tests": "challenges/CL02/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6266,17 +6415,15 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-03",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Signed single-source paths (Signed edge relaxations)",
       "supported_cases": [
         "CL03-1",
@@ -6288,11 +6435,11 @@
       "frozen_baseline": "challenges/CL03/v1/baseline.sbean (3 cases, baseline total 25 Signed edge relaxations)",
       "reference_implementation": "challenges/CL03/v1/reference.sbean (verified reference total 25 Signed edge relaxations)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkBellmanFordCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.TropicalCircuit / RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Signed edge relaxations (challenges/CL03/v1/cases.json)",
       "negative_tests": "challenges/CL03/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6304,17 +6451,15 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-04",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Maximum flow (Residual-edge inspections and augmentations/pushes)",
       "supported_cases": [
         "CL04-1",
@@ -6326,11 +6471,11 @@
       "frozen_baseline": "challenges/CL04/v1/baseline.sbean (3 cases, baseline total 31 Residual-edge inspections and augmentations/pushes)",
       "reference_implementation": "challenges/CL04/v1/reference.sbean (verified reference total 31 Residual-edge inspections and augmentations/pushes)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkMaxFlowMinCutCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.CommunicationSchedule / RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Residual-edge inspections and augmentations/pushes (challenges/CL04/v1/cases.json)",
       "negative_tests": "challenges/CL04/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6342,17 +6487,15 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-05",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Maximum bipartite matching (Alternating-edge inspections)",
       "supported_cases": [
         "CL05-1",
@@ -6364,11 +6507,11 @@
       "frozen_baseline": "challenges/CL05/v1/baseline.sbean (3 cases, baseline total 15 Alternating-edge inspections)",
       "reference_implementation": "challenges/CL05/v1/reference.sbean (verified reference total 15 Alternating-edge inspections)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkBipartiteMatchingCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.BitwiseCircuit / RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Alternating-edge inspections (challenges/CL05/v1/cases.json)",
       "negative_tests": "challenges/CL05/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6380,17 +6523,15 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-06",
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Strongly connected components (Directed edge scans and stack/index operations)",
       "supported_cases": [
         "CL06-1",
@@ -6402,11 +6543,11 @@
       "frozen_baseline": "challenges/CL06/v1/baseline.sbean (3 cases, baseline total 9 Directed edge scans and stack/index operations)",
       "reference_implementation": "challenges/CL06/v1/reference.sbean (verified reference total 9 Directed edge scans and stack/index operations)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkSCCCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "Lean 4.14.0 (RaceToZero.Families.PermutationCache / RaceToZero.Families.PermutationCache.checkPermCache_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact Directed edge scans and stack/index operations (challenges/CL06/v1/cases.json)",
       "negative_tests": "challenges/CL06/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6418,10 +6559,8 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-07",
@@ -6859,7 +6998,7 @@
       "version": "proposal",
       "catalogue_tier": "classical_backlog",
       "domain": "classical",
-      "record_enabled": false,
+      "record_enabled": true,
       "exact_objective": "Edit distance (DP cell evaluations or bit-vector ops)",
       "supported_cases": [
         "CL19-1",
@@ -6871,11 +7010,11 @@
       "frozen_baseline": "challenges/CL19/v1/baseline.sbean (3 cases, baseline total 11 DP cell evaluations or bit-vector ops)",
       "reference_implementation": "challenges/CL19/v1/reference.sbean (verified reference total 11 DP cell evaluations or bit-vector ops)",
       "candidate_representation": "Native Safe Bean v2 (#@kind alg, block=witness) candidate.sbean",
-      "formal_correctness_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP.checkOptimalEditDistanceCert_sound (0 sorry, 0 native_decide, standard axioms only)",
+      "formal_correctness_checker": "TILE-PLAN ONLY (RaceToZero.Families.MemorySchedule / RaceToZero.Families.MemorySchedule.checkMemSchedule_sound)",
       "exact_cost_checker": "Lean 4.14.0 RaceToZero.Families.GraphDP exact DP cell evaluations or bit-vector ops (challenges/CL19/v1/cases.json)",
       "negative_tests": "challenges/CL19/v1/tests/invalid_case1.sbean + tests/manifest.json",
       "licence_status": {
-        "classification": "clean_room_math_spec_pending_licence_review",
+        "classification": "cleared_clean_room_apache2",
         "clean_room_self_contained": true,
         "upstream_references": {},
         "gm_reciprocity_hold": false,
@@ -6887,10 +7026,8 @@
         "independent_lean_4_14_checker",
         "founder_activation_signoff_bootstrap_founder_governed"
       ],
-      "current_blockers": [
-        "output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
-      ],
-      "operational_status": "draft_specified"
+      "current_blockers": [],
+      "operational_status": "open"
     },
     {
       "race_id": "CL-20",

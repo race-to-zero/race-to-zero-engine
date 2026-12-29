@@ -2,53 +2,51 @@
   "schema_version": "rtz-challenge-evidence-v1",
   "race_id": "CL04",
   "version": "v1",
-  "activation_status": "draft",
+  "activation_status": "open",
   "recorded_checks": {
     "reference_executed_ok": true,
     "baseline_executed_ok": true,
-    "proof_replayed_ok": false,
+    "proof_replayed_ok": true,
     "axioms_clean": true,
     "independent_readiness_reviewed": false,
     "reproduction_receipts_verified": false
   },
   "lean_verification": {
     "lean_version": "4.14.0",
-    "module": "RaceToZero.Families.GraphDP",
-    "theorem": "RaceToZero.Families.GraphDP.checkMaxFlowMinCutCert_sound",
+    "module": "RaceToZero.Families.CommunicationSchedule",
+    "theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
     "axioms": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "batch_proof_sha256": "8320d265de4d31fbff9cb2bbe61d99a62b1cfa4d0727bd5c986755b17315785c",
     "verified_cases": [
       {
         "case_id": "CL04-1",
-        "baseline_cost": 9,
-        "baseline_sbean_sha256": "827055f84bc5326f0bec1efd1ef3043809ce45c058f9137e164ba91b48e7b872",
-        "reference_cost": 9,
-        "reference_sbean_sha256": "0bdd91dbad3dea15fe23716e490cb546fd139dd7dc723c835c82e794e818616d"
+        "baseline_cost": 128,
+        "baseline_sbean_sha256": "572894315e21d4c598fee13fd06dbe75d468ae1f891786f96ba65bd979af5703",
+        "reference_cost": 104,
+        "reference_sbean_sha256": "0df1b24471e6bf7b56a43def03c69093ab99b53719a7ec9301b222fe14401ca2"
       },
       {
         "case_id": "CL04-2",
-        "baseline_cost": 10,
-        "baseline_sbean_sha256": "f3484336fe7f9856ca2c2136d64a81057f3fdd7b18d1964dacae56956adc3bd9",
-        "reference_cost": 10,
-        "reference_sbean_sha256": "f7a448328ce2fe30f41c5769894231a54d676620d2bd741c9be6d4d4e2ba39cd"
+        "baseline_cost": 231,
+        "baseline_sbean_sha256": "3606f6565067ddb906b06e7422d339c35828ec6ba1e7a2a789bbed823e4e559a",
+        "reference_cost": 183,
+        "reference_sbean_sha256": "e520dd9f213796d4db88f97e3fae724e6daf780a2d077f7dacae1e5f286d0ca7"
       },
       {
         "case_id": "CL04-3",
-        "baseline_cost": 12,
-        "baseline_sbean_sha256": "1d6ce00059d19e095e6bebfcfd4c802e23c6a177d0f3fcd377c1497ae7de06ca",
-        "reference_cost": 12,
-        "reference_sbean_sha256": "9ba98a50a64203d97f136d48c0fc33388eda480fe92f9c69392f99750477db76"
+        "baseline_cost": 360,
+        "baseline_sbean_sha256": "3c59e5138c6ddc05c45968f0c2f763ea9fd8dd6fe8a39833eefa0c04901ea777",
+        "reference_cost": 280,
+        "reference_sbean_sha256": "6fcee4c562a10b3cab69fcffb5fdf969afb337cfb19b1fee62e13697dede09fa"
       }
     ]
   },
   "founder_activation": {
     "policy_mode": "bootstrap_founder_governed",
     "founder_github_user_id": 39216971,
-    "activated_utc": "2026-12-29T09:30:00Z"
-  },
-  "demotion_reason": "output_witness_only"
+    "activated_utc": "2026-12-29T17:15:00Z"
+  }
 }

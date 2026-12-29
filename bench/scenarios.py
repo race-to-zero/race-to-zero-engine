@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Race to Zero contributors
-"""DEV FIXTURE — NOT REAL: 9-scenario decentralised GPU integrity demonstration.
+"""DEV FIXTURE — NOT REAL: 9-scenario decentralized GPU integrity demonstration.
 
 Runs entirely offline on CPU using ephemeral OpenSSL 3.6.5
 ``hybrid-ed25519-ml-dsa-65`` keys generated inside a temporary directory

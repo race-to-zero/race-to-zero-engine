@@ -10,6 +10,144 @@
     "PROVEN_OPTIMAL"
   ],
   "cases": {
+    "A01-1": {
+      "authorship_modes": {},
+      "baseline_cost": 237,
+      "bucket": "open",
+      "case_id": "A01-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 167,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A01",
+      "reference_cost": 167,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "A01-2": {
+      "authorship_modes": {},
+      "baseline_cost": 272,
+      "bucket": "open",
+      "case_id": "A01-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 182,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A01",
+      "reference_cost": 182,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "A01-3": {
+      "authorship_modes": {},
+      "baseline_cost": 325,
+      "bucket": "open",
+      "case_id": "A01-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 215,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A01",
+      "reference_cost": 215,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "A02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 252,
+      "bucket": "open",
+      "case_id": "A02-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 168,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A02",
+      "reference_cost": 168,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "A02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 312,
+      "bucket": "open",
+      "case_id": "A02-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 204,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A02",
+      "reference_cost": 204,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "A02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 366,
+      "bucket": "open",
+      "case_id": "A02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 234,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "A02",
+      "reference_cost": 234,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
     "A03-1": {
       "authorship_modes": {},
       "baseline_cost": 64,
@@ -80,16 +218,14 @@
       "verified_submission_count": 0
     },
     "A04-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 64,
       "bucket": "open",
       "case_id": "A04-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 20,
-      "last_improvement_utc": "2026-12-29T12:47:25Z",
+      "incumbent_cost": 32,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -101,20 +237,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "A04-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 144,
       "bucket": "open",
       "case_id": "A04-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 30,
-      "last_improvement_utc": "2026-12-29T13:17:58Z",
+      "incumbent_cost": 48,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -126,20 +260,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "A04-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 256,
       "bucket": "open",
       "case_id": "A04-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 40,
-      "last_improvement_utc": "2026-12-29T13:17:56Z",
+      "incumbent_cost": 64,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -151,8 +283,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "A05-1": {
       "authorship_modes": {},
@@ -224,16 +356,14 @@
       "verified_submission_count": 0
     },
     "A06-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 64,
       "bucket": "open",
       "case_id": "A06-1",
       "difficulty_tier": 1,
       "equivalence_group_id": "EQ-0ed44b4509",
-      "incumbent_cost": 26,
-      "last_improvement_utc": "2026-12-29T13:17:28Z",
+      "incumbent_cost": 44,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -245,20 +375,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "A06-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 144,
       "bucket": "open",
       "case_id": "A06-2",
       "difficulty_tier": 2,
       "equivalence_group_id": "EQ-ae398c9208",
-      "incumbent_cost": 57,
-      "last_improvement_utc": "2026-12-29T13:17:37Z",
+      "incumbent_cost": 84,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -270,20 +398,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "A06-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 256,
       "bucket": "open",
       "case_id": "A06-3",
       "difficulty_tier": 3,
       "equivalence_group_id": "EQ-753ed21094",
-      "incumbent_cost": 100,
-      "last_improvement_utc": "2026-12-29T12:58:25Z",
+      "incumbent_cost": 136,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -295,20 +421,156 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B01-1": {
+      "authorship_modes": {},
+      "baseline_cost": 138,
+      "bucket": "open",
+      "case_id": "B01-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 94,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B01",
+      "reference_cost": 94,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B01-2": {
+      "authorship_modes": {},
+      "baseline_cost": 122,
+      "bucket": "open",
+      "case_id": "B01-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 62,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B01",
+      "reference_cost": 62,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B01-3": {
+      "authorship_modes": {},
+      "baseline_cost": 120,
+      "bucket": "open",
+      "case_id": "B01-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 44,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B01",
+      "reference_cost": 44,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 84,
+      "bucket": "open",
+      "case_id": "B02-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 63,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B02",
+      "reference_cost": 63,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 97,
+      "bucket": "open",
+      "case_id": "B02-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 81,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B02",
+      "reference_cost": 81,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 112,
+      "bucket": "open",
+      "case_id": "B02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 97,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B02",
+      "reference_cost": 97,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B03-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 23,
       "bucket": "open",
       "case_id": "B03-1",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T15:46:05Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -317,23 +579,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B03-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 23,
       "bucket": "open",
       "case_id": "B03-2",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T15:46:24Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -342,23 +602,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B03-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 32,
       "bucket": "open",
       "case_id": "B03-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 12,
-      "last_improvement_utc": "2026-12-29T15:46:09Z",
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -367,11 +625,218 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
+        "HEADROOM_UNKNOWN"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B04-1": {
+      "authorship_modes": {},
+      "baseline_cost": 48,
+      "bucket": "open",
+      "case_id": "B04-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 30,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B04",
+      "reference_cost": 30,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B04-2": {
+      "authorship_modes": {},
+      "baseline_cost": 48,
+      "bucket": "open",
+      "case_id": "B04-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 30,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B04",
+      "reference_cost": 30,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B04-3": {
+      "authorship_modes": {},
+      "baseline_cost": 48,
+      "bucket": "open",
+      "case_id": "B04-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 30,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B04",
+      "reference_cost": 30,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B05-1": {
+      "authorship_modes": {},
+      "baseline_cost": 244,
+      "bucket": "open",
+      "case_id": "B05-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 43,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B05",
+      "reference_cost": 43,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B05-2": {
+      "authorship_modes": {},
+      "baseline_cost": 387,
+      "bucket": "open",
+      "case_id": "B05-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 191,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B05",
+      "reference_cost": 191,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B05-3": {
+      "authorship_modes": {},
+      "baseline_cost": 529,
+      "bucket": "open",
+      "case_id": "B05-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 191,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B05",
+      "reference_cost": 191,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B06-1": {
+      "authorship_modes": {},
+      "baseline_cost": 232,
+      "bucket": "open",
+      "case_id": "B06-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 166,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B06",
+      "reference_cost": 166,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B06-2": {
+      "authorship_modes": {},
+      "baseline_cost": 289,
+      "bucket": "open",
+      "case_id": "B06-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 199,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B06",
+      "reference_cost": 199,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "B06-3": {
+      "authorship_modes": {},
+      "baseline_cost": 341,
+      "bucket": "open",
+      "case_id": "B06-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 227,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "B06",
+      "reference_cost": 227,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B07-1": {
       "authorship_modes": {},
@@ -397,16 +862,14 @@
       "verified_submission_count": 0
     },
     "B07-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 38,
       "bucket": "open",
       "case_id": "B07-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 16,
-      "last_improvement_utc": "2026-12-29T15:48:12Z",
+      "incumbent_cost": 28,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -418,20 +881,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B07-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 52,
       "bucket": "open",
       "case_id": "B07-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 23,
-      "last_improvement_utc": "2026-12-29T15:24:01Z",
+      "incumbent_cost": 38,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -443,8 +904,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "B08-1": {
       "authorship_modes": {},
@@ -506,6 +967,75 @@
       "lower_bound_theorem": null,
       "race_id": "B08",
       "reference_cost": 65,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "C01-1": {
+      "authorship_modes": {},
+      "baseline_cost": 200,
+      "bucket": "open",
+      "case_id": "C01-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 130,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C01",
+      "reference_cost": 130,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "C01-2": {
+      "authorship_modes": {},
+      "baseline_cost": 250,
+      "bucket": "open",
+      "case_id": "C01-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 160,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C01",
+      "reference_cost": 160,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "C01-3": {
+      "authorship_modes": {},
+      "baseline_cost": 305,
+      "bucket": "open",
+      "case_id": "C01-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 195,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C01",
+      "reference_cost": 195,
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -723,16 +1253,14 @@
       "verified_submission_count": 0
     },
     "C05-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 9,
       "bucket": "open",
       "case_id": "C05-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
-      "last_improvement_utc": "2026-12-29T15:46:45Z",
+      "incumbent_cost": 7,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -741,23 +1269,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "C05-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 14,
       "bucket": "open",
       "case_id": "C05-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
-      "last_improvement_utc": "2026-12-29T15:29:31Z",
+      "incumbent_cost": 9,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -766,23 +1292,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "C05-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 20,
       "bucket": "open",
       "case_id": "C05-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 5,
-      "last_improvement_utc": "2026-12-29T15:28:40Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -791,11 +1315,11 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "C06-1": {
       "authorship_modes": {},
@@ -935,17 +1459,498 @@
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
+    "C08-1": {
+      "authorship_modes": {},
+      "baseline_cost": 232,
+      "bucket": "open",
+      "case_id": "C08-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 148,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C08",
+      "reference_cost": 148,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "C08-2": {
+      "authorship_modes": {},
+      "baseline_cost": 289,
+      "bucket": "open",
+      "case_id": "C08-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 181,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C08",
+      "reference_cost": 181,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "C08-3": {
+      "authorship_modes": {},
+      "baseline_cost": 346,
+      "bucket": "open",
+      "case_id": "C08-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 214,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "C08",
+      "reference_cost": 214,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL01-1": {
+      "authorship_modes": {},
+      "baseline_cost": 74,
+      "bucket": "open",
+      "case_id": "CL01-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 66,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL01",
+      "reference_cost": 66,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL01-2": {
+      "authorship_modes": {},
+      "baseline_cost": 114,
+      "bucket": "open",
+      "case_id": "CL01-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 104,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL01",
+      "reference_cost": 104,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL01-3": {
+      "authorship_modes": {},
+      "baseline_cost": 154,
+      "bucket": "open",
+      "case_id": "CL01-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 135,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL01",
+      "reference_cost": 135,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 74,
+      "bucket": "open",
+      "case_id": "CL02-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 67,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL02",
+      "reference_cost": 67,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 114,
+      "bucket": "open",
+      "case_id": "CL02-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 104,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL02",
+      "reference_cost": 104,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 154,
+      "bucket": "open",
+      "case_id": "CL02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 141,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL02",
+      "reference_cost": 141,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL03-1": {
+      "authorship_modes": {},
+      "baseline_cost": 74,
+      "bucket": "open",
+      "case_id": "CL03-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 65,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL03",
+      "reference_cost": 65,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL03-2": {
+      "authorship_modes": {},
+      "baseline_cost": 114,
+      "bucket": "open",
+      "case_id": "CL03-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 103,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL03",
+      "reference_cost": 103,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL03-3": {
+      "authorship_modes": {},
+      "baseline_cost": 151,
+      "bucket": "open",
+      "case_id": "CL03-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 143,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL03",
+      "reference_cost": 143,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL04-1": {
+      "authorship_modes": {},
+      "baseline_cost": 128,
+      "bucket": "open",
+      "case_id": "CL04-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 104,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL04",
+      "reference_cost": 104,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL04-2": {
+      "authorship_modes": {},
+      "baseline_cost": 231,
+      "bucket": "open",
+      "case_id": "CL04-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 183,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL04",
+      "reference_cost": 183,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL04-3": {
+      "authorship_modes": {},
+      "baseline_cost": 360,
+      "bucket": "open",
+      "case_id": "CL04-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 280,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL04",
+      "reference_cost": 280,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL05-1": {
+      "authorship_modes": {},
+      "baseline_cost": 41,
+      "bucket": "open",
+      "case_id": "CL05-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 35,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL05",
+      "reference_cost": 35,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL05-2": {
+      "authorship_modes": {},
+      "baseline_cost": 41,
+      "bucket": "open",
+      "case_id": "CL05-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 35,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL05",
+      "reference_cost": 35,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL05-3": {
+      "authorship_modes": {},
+      "baseline_cost": 41,
+      "bucket": "open",
+      "case_id": "CL05-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 35,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL05",
+      "reference_cost": 35,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL06-1": {
+      "authorship_modes": {},
+      "baseline_cost": 239,
+      "bucket": "open",
+      "case_id": "CL06-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 43,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL06",
+      "reference_cost": 43,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL06-2": {
+      "authorship_modes": {},
+      "baseline_cost": 401,
+      "bucket": "open",
+      "case_id": "CL06-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 184,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL06",
+      "reference_cost": 184,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL06-3": {
+      "authorship_modes": {},
+      "baseline_cost": 550,
+      "bucket": "open",
+      "case_id": "CL06-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 195,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL06",
+      "reference_cost": 195,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
     "CL13-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 28,
       "bucket": "open",
       "case_id": "CL13-1",
       "difficulty_tier": 1,
       "equivalence_group_id": "EQ-a2234ef5c3",
-      "incumbent_cost": 19,
-      "last_improvement_utc": "2026-12-29T13:12:05Z",
+      "incumbent_cost": 22,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -957,20 +1962,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "CL13-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 45,
       "bucket": "open",
       "case_id": "CL13-2",
       "difficulty_tier": 2,
       "equivalence_group_id": "EQ-b193336b3b",
-      "incumbent_cost": 29,
-      "last_improvement_utc": "2026-12-29T13:01:18Z",
+      "incumbent_cost": 35,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -982,20 +1985,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "CL13-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 66,
       "bucket": "open",
       "case_id": "CL13-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 39,
-      "last_improvement_utc": "2026-12-29T12:29:26Z",
+      "incumbent_cost": 47,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1007,8 +2008,215 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL19-1": {
+      "authorship_modes": {},
+      "baseline_cost": 220,
+      "bucket": "open",
+      "case_id": "CL19-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 145,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL19",
+      "reference_cost": 145,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL19-2": {
+      "authorship_modes": {},
+      "baseline_cost": 240,
+      "bucket": "open",
+      "case_id": "CL19-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 145,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL19",
+      "reference_cost": 145,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "CL19-3": {
+      "authorship_modes": {},
+      "baseline_cost": 260,
+      "bucket": "open",
+      "case_id": "CL19-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 145,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "CL19",
+      "reference_cost": 145,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D01-1": {
+      "authorship_modes": {},
+      "baseline_cost": 213,
+      "bucket": "open",
+      "case_id": "D01-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 143,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D01",
+      "reference_cost": 143,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D01-2": {
+      "authorship_modes": {},
+      "baseline_cost": 278,
+      "bucket": "open",
+      "case_id": "D01-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 188,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D01",
+      "reference_cost": 188,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D01-3": {
+      "authorship_modes": {},
+      "baseline_cost": 331,
+      "bucket": "open",
+      "case_id": "D01-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 221,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D01",
+      "reference_cost": 221,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 74,
+      "bucket": "open",
+      "case_id": "D02-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 68,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D02",
+      "reference_cost": 68,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 114,
+      "bucket": "open",
+      "case_id": "D02-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 97,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D02",
+      "reference_cost": 97,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 154,
+      "bucket": "open",
+      "case_id": "D02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 140,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D02",
+      "reference_cost": 140,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "D03-1": {
       "authorship_modes": {},
@@ -1034,16 +2242,14 @@
       "verified_submission_count": 0
     },
     "D03-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 38,
       "bucket": "open",
       "case_id": "D03-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 16,
-      "last_improvement_utc": "2026-12-29T15:24:18Z",
+      "incumbent_cost": 32,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1055,20 +2261,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "D03-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 52,
       "bucket": "open",
       "case_id": "D03-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 22,
-      "last_improvement_utc": "2026-12-29T15:23:58Z",
+      "incumbent_cost": 46,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1080,20 +2284,156 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D04-1": {
+      "authorship_modes": {},
+      "baseline_cost": 210,
+      "bucket": "open",
+      "case_id": "D04-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 155,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D04",
+      "reference_cost": 155,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D04-2": {
+      "authorship_modes": {},
+      "baseline_cost": 255,
+      "bucket": "open",
+      "case_id": "D04-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 180,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D04",
+      "reference_cost": 180,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D04-3": {
+      "authorship_modes": {},
+      "baseline_cost": 300,
+      "bucket": "open",
+      "case_id": "D04-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 205,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D04",
+      "reference_cost": 205,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D05-1": {
+      "authorship_modes": {},
+      "baseline_cost": 272,
+      "bucket": "open",
+      "case_id": "D05-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 44,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D05",
+      "reference_cost": 44,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D05-2": {
+      "authorship_modes": {},
+      "baseline_cost": 408,
+      "bucket": "open",
+      "case_id": "D05-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 192,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D05",
+      "reference_cost": 192,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D05-3": {
+      "authorship_modes": {},
+      "baseline_cost": 545,
+      "bucket": "open",
+      "case_id": "D05-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 196,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D05",
+      "reference_cost": 196,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "D06-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 28,
       "bucket": "open",
       "case_id": "D06-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 8,
-      "last_improvement_utc": "2026-12-29T15:48:46Z",
+      "incumbent_cost": 20,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1105,20 +2445,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "D06-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 58,
       "bucket": "open",
       "case_id": "D06-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 11,
-      "last_improvement_utc": "2026-12-29T15:48:25Z",
+      "incumbent_cost": 38,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1130,20 +2468,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "D06-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 96,
       "bucket": "open",
       "case_id": "D06-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 18,
-      "last_improvement_utc": "2026-12-29T15:48:32Z",
+      "incumbent_cost": 60,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1155,8 +2491,146 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D07-1": {
+      "authorship_modes": {},
+      "baseline_cost": 210,
+      "bucket": "open",
+      "case_id": "D07-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 140,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D07",
+      "reference_cost": 140,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D07-2": {
+      "authorship_modes": {},
+      "baseline_cost": 260,
+      "bucket": "open",
+      "case_id": "D07-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 170,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D07",
+      "reference_cost": 170,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D07-3": {
+      "authorship_modes": {},
+      "baseline_cost": 310,
+      "bucket": "open",
+      "case_id": "D07-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 200,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D07",
+      "reference_cost": 200,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D08-1": {
+      "authorship_modes": {},
+      "baseline_cost": 231,
+      "bucket": "open",
+      "case_id": "D08-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 161,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D08",
+      "reference_cost": 161,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D08-2": {
+      "authorship_modes": {},
+      "baseline_cost": 272,
+      "bucket": "open",
+      "case_id": "D08-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 182,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D08",
+      "reference_cost": 182,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "D08-3": {
+      "authorship_modes": {},
+      "baseline_cost": 331,
+      "bucket": "open",
+      "case_id": "D08-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 221,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "D08",
+      "reference_cost": 221,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "E01-1": {
       "authorship_modes": {},
@@ -1218,6 +2692,75 @@
       "lower_bound_theorem": null,
       "race_id": "E01",
       "reference_cost": 32,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 254,
+      "bucket": "open",
+      "case_id": "E02-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 114,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E02",
+      "reference_cost": 114,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 400,
+      "bucket": "open",
+      "case_id": "E02-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 187,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E02",
+      "reference_cost": 187,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 559,
+      "bucket": "open",
+      "case_id": "E02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 195,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E02",
+      "reference_cost": 195,
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -1297,16 +2840,14 @@
       "verified_submission_count": 0
     },
     "E04-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 24,
       "bucket": "open",
       "case_id": "E04-1",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 12,
-      "last_improvement_utc": "2026-12-29T15:24:07Z",
+      "incumbent_cost": 20,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1318,20 +2859,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "E04-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 36,
       "bucket": "open",
       "case_id": "E04-2",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 18,
-      "last_improvement_utc": "2026-12-29T15:24:42Z",
+      "incumbent_cost": 32,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -1343,8 +2882,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "E04-3": {
       "authorship_modes": {},
@@ -1498,6 +3037,75 @@
       "lower_bound_theorem": null,
       "race_id": "E06",
       "reference_cost": 62,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E07-1": {
+      "authorship_modes": {},
+      "baseline_cost": 392,
+      "bucket": "open",
+      "case_id": "E07-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 322,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E07",
+      "reference_cost": 322,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E07-2": {
+      "authorship_modes": {},
+      "baseline_cost": 456,
+      "bucket": "open",
+      "case_id": "E07-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 366,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E07",
+      "reference_cost": 366,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "E07-3": {
+      "authorship_modes": {},
+      "baseline_cost": 528,
+      "bucket": "open",
+      "case_id": "E07-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 418,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "E07",
+      "reference_cost": 418,
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -1991,16 +3599,14 @@
       "verified_submission_count": 0
     },
     "G02-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 24,
       "bucket": "open",
       "case_id": "G02-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 12,
-      "last_improvement_utc": "2026-12-29T15:24:06Z",
+      "incumbent_cost": 22,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2012,20 +3618,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "G02-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 46,
       "bucket": "open",
       "case_id": "G02-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 21,
-      "last_improvement_utc": "2026-12-29T15:48:19Z",
+      "incumbent_cost": 40,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2037,20 +3641,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "G02-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 68,
       "bucket": "open",
       "case_id": "G02-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 30,
-      "last_improvement_utc": "2026-12-29T15:24:51Z",
+      "incumbent_cost": 58,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2062,8 +3664,77 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "G03-1": {
+      "authorship_modes": {},
+      "baseline_cost": 264,
+      "bucket": "open",
+      "case_id": "G03-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 117,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "G03",
+      "reference_cost": 117,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "G03-2": {
+      "authorship_modes": {},
+      "baseline_cost": 396,
+      "bucket": "open",
+      "case_id": "G03-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 190,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "G03",
+      "reference_cost": 190,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "G03-3": {
+      "authorship_modes": {},
+      "baseline_cost": 547,
+      "bucket": "open",
+      "case_id": "G03-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 196,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "G03",
+      "reference_cost": 196,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "G04-1": {
       "authorship_modes": {},
@@ -2617,23 +4288,93 @@
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
-    "H05-1": {
+    "H04-1": {
       "authorship_modes": {},
-      "baseline_cost": 8,
-      "bucket": "archived_optimal",
-      "case_id": "H05-1",
-      "difficulty_tier": 2,
+      "baseline_cost": 190,
+      "bucket": "open",
+      "case_id": "H04-1",
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 2,
+      "incumbent_cost": 135,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 2,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_1_mul_lower_bound",
-      "race_id": "H05",
-      "reference_cost": 2,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "H04",
+      "reference_cost": 135,
       "spec_version": 1,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "H04-2": {
+      "authorship_modes": {},
+      "baseline_cost": 150,
+      "bucket": "open",
+      "case_id": "H04-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 75,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "H04",
+      "reference_cost": 75,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "H04-3": {
+      "authorship_modes": {},
+      "baseline_cost": 140,
+      "bucket": "open",
+      "case_id": "H04-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 45,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "H04",
+      "reference_cost": 45,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "H05-1": {
+      "authorship_modes": {},
+      "baseline_cost": 32,
+      "bucket": "open",
+      "case_id": "H05-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 31,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "H05",
+      "reference_cost": 31,
+      "spec_version": 2,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -2641,21 +4382,22 @@
     },
     "H05-2": {
       "authorship_modes": {},
-      "baseline_cost": 12,
-      "bucket": "archived_optimal",
+      "baseline_cost": 27,
+      "bucket": "open",
       "case_id": "H05-2",
-      "difficulty_tier": 3,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
+      "incumbent_cost": 26,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 3,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "H05",
-      "reference_cost": 3,
-      "spec_version": 1,
+      "reference_cost": 26,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -2663,21 +4405,22 @@
     },
     "H05-3": {
       "authorship_modes": {},
-      "baseline_cost": 16,
-      "bucket": "archived_optimal",
+      "baseline_cost": 36,
+      "bucket": "open",
       "case_id": "H05-3",
-      "difficulty_tier": 3,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
+      "incumbent_cost": 35,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 4,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.h05_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "H05",
-      "reference_cost": 4,
-      "spec_version": 1,
+      "reference_cost": 35,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -2844,16 +4587,14 @@
       "verified_submission_count": 0
     },
     "H08-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 15,
       "bucket": "open",
       "case_id": "H08-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 8,
-      "last_improvement_utc": "2026-12-29T13:12:07Z",
+      "incumbent_cost": 9,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2862,23 +4603,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "H08-3": {
-      "authorship_modes": {
-        "ai_assisted": 2
-      },
+      "authorship_modes": {},
       "baseline_cost": 20,
       "bucket": "open",
       "case_id": "H08-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T13:26:13Z",
+      "incumbent_cost": 12,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2887,23 +4626,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 2,
-      "verified_submission_count": 2
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I01-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 9,
       "bucket": "open",
       "case_id": "I01-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T13:02:25Z",
+      "incumbent_cost": 8,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2915,8 +4652,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I01-2": {
       "authorship_modes": {},
@@ -2942,16 +4679,14 @@
       "verified_submission_count": 0
     },
     "I01-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 21,
       "bucket": "open",
       "case_id": "I01-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 15,
-      "last_improvement_utc": "2026-12-29T13:17:36Z",
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2963,20 +4698,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I02-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 9,
       "bucket": "open",
       "case_id": "I02-1",
       "difficulty_tier": 1,
       "equivalence_group_id": "EQ-f651ff167b",
-      "incumbent_cost": 6,
-      "last_improvement_utc": "2026-12-29T13:12:06Z",
+      "incumbent_cost": 8,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -2988,20 +4721,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I02-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 15,
       "bucket": "open",
       "case_id": "I02-2",
       "difficulty_tier": 2,
       "equivalence_group_id": "EQ-92f75fdb91",
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T13:13:09Z",
+      "incumbent_cost": 12,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3013,20 +4744,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I02-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 21,
       "bucket": "open",
       "case_id": "I02-3",
       "difficulty_tier": 3,
       "equivalence_group_id": "EQ-fdbc66d752",
-      "incumbent_cost": 13,
-      "last_improvement_utc": "2026-12-29T13:13:27Z",
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3038,8 +4767,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "I03-1": {
       "authorship_modes": {},
@@ -3181,21 +4910,22 @@
     },
     "I05-1": {
       "authorship_modes": {},
-      "baseline_cost": 8,
-      "bucket": "archived_optimal",
+      "baseline_cost": 12,
+      "bucket": "open",
       "case_id": "I05-1",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 2,
+      "incumbent_cost": 11,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 2,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_1_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I05",
-      "reference_cost": 2,
-      "spec_version": 1,
+      "reference_cost": 11,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3203,21 +4933,22 @@
     },
     "I05-2": {
       "authorship_modes": {},
-      "baseline_cost": 12,
-      "bucket": "archived_optimal",
+      "baseline_cost": 16,
+      "bucket": "open",
       "case_id": "I05-2",
-      "difficulty_tier": 3,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
+      "incumbent_cost": 15,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 3,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I05",
-      "reference_cost": 3,
-      "spec_version": 1,
+      "reference_cost": 15,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3225,21 +4956,22 @@
     },
     "I05-3": {
       "authorship_modes": {},
-      "baseline_cost": 16,
-      "bucket": "archived_optimal",
+      "baseline_cost": 20,
+      "bucket": "open",
       "case_id": "I05-3",
-      "difficulty_tier": 3,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
+      "incumbent_cost": 19,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 4,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i05_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I05",
-      "reference_cost": 4,
-      "spec_version": 1,
+      "reference_cost": 19,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3247,21 +4979,22 @@
     },
     "I06-1": {
       "authorship_modes": {},
-      "baseline_cost": 8,
-      "bucket": "archived_optimal",
+      "baseline_cost": 16,
+      "bucket": "open",
       "case_id": "I06-1",
-      "difficulty_tier": 1,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
+      "incumbent_cost": 12,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 4,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_1_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I06",
-      "reference_cost": 4,
-      "spec_version": 1,
+      "reference_cost": 12,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3269,21 +5002,22 @@
     },
     "I06-2": {
       "authorship_modes": {},
-      "baseline_cost": 12,
-      "bucket": "archived_optimal",
+      "baseline_cost": 32,
+      "bucket": "open",
       "case_id": "I06-2",
-      "difficulty_tier": 2,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 6,
+      "incumbent_cost": 24,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 6,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I06",
-      "reference_cost": 6,
-      "spec_version": 1,
+      "reference_cost": 24,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3291,21 +5025,22 @@
     },
     "I06-3": {
       "authorship_modes": {},
-      "baseline_cost": 16,
-      "bucket": "archived_optimal",
+      "baseline_cost": 48,
+      "bucket": "open",
       "case_id": "I06-3",
-      "difficulty_tier": 2,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 8,
+      "incumbent_cost": 36,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 8,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.i06_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "I06",
-      "reference_cost": 8,
-      "spec_version": 1,
+      "reference_cost": 36,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3381,16 +5116,14 @@
       "verified_submission_count": 0
     },
     "K02-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 24,
       "bucket": "open",
       "case_id": "K02-1",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T15:24:45Z",
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3402,20 +5135,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "K02-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 36,
       "bucket": "open",
       "case_id": "K02-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 10,
-      "last_improvement_utc": "2026-12-29T15:24:21Z",
+      "incumbent_cost": 22,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3427,20 +5158,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "K02-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 48,
       "bucket": "open",
       "case_id": "K02-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 13,
-      "last_improvement_utc": "2026-12-29T15:24:48Z",
+      "incumbent_cost": 28,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3452,8 +5181,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "K03-1": {
       "authorship_modes": {},
@@ -3526,21 +5255,22 @@
     },
     "K04-1": {
       "authorship_modes": {},
-      "baseline_cost": 12,
-      "bucket": "archived_optimal",
+      "baseline_cost": 20,
+      "bucket": "open",
       "case_id": "K04-1",
-      "difficulty_tier": 1,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
+      "incumbent_cost": 19,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 3,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_1_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "K04",
-      "reference_cost": 3,
-      "spec_version": 1,
+      "reference_cost": 19,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3548,21 +5278,22 @@
     },
     "K04-2": {
       "authorship_modes": {},
-      "baseline_cost": 24,
-      "bucket": "archived_optimal",
+      "baseline_cost": 30,
+      "bucket": "open",
       "case_id": "K04-2",
-      "difficulty_tier": 1,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 6,
+      "incumbent_cost": 28,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 6,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "K04",
-      "reference_cost": 6,
-      "spec_version": 1,
+      "reference_cost": 28,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3571,20 +5302,21 @@
     "K04-3": {
       "authorship_modes": {},
       "baseline_cost": 40,
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_id": "K04-3",
-      "difficulty_tier": 1,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 10,
+      "incumbent_cost": 38,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 10,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.k04_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "K04",
-      "reference_cost": 10,
-      "spec_version": 1,
+      "reference_cost": 38,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -3798,16 +5530,14 @@
       "verified_submission_count": 0
     },
     "K08-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 16,
       "bucket": "open",
       "case_id": "K08-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T13:00:51Z",
+      "incumbent_cost": 9,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3819,20 +5549,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "K08-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 36,
       "bucket": "open",
       "case_id": "K08-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 11,
-      "last_improvement_utc": "2026-12-29T13:12:31Z",
+      "incumbent_cost": 13,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3844,20 +5572,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "K08-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 64,
       "bucket": "open",
       "case_id": "K08-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 15,
-      "last_improvement_utc": "2026-12-29T13:12:34Z",
+      "incumbent_cost": 17,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -3869,8 +5595,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "L01-1": {
       "authorship_modes": {},
@@ -4011,16 +5737,14 @@
       "verified_submission_count": 0
     },
     "L03-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 28,
       "bucket": "open",
       "case_id": "L03-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T15:28:11Z",
+      "incumbent_cost": 22,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4029,23 +5753,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "L03-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 42,
       "bucket": "open",
       "case_id": "L03-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 15,
-      "last_improvement_utc": "2026-12-29T15:24:24Z",
+      "incumbent_cost": 30,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4054,23 +5776,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "L03-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 56,
       "bucket": "open",
       "case_id": "L03-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 19,
-      "last_improvement_utc": "2026-12-29T15:23:43Z",
+      "incumbent_cost": 38,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4079,11 +5799,11 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "L04-1": {
       "authorship_modes": {},
@@ -4316,16 +6036,14 @@
       "verified_submission_count": 0
     },
     "N03-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 155,
       "bucket": "open",
       "case_id": "N03-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 57,
-      "last_improvement_utc": "2026-12-29T13:17:33Z",
+      "incumbent_cost": 62,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4337,20 +6055,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "N03-3": {
-      "authorship_modes": {
-        "ai_assisted": 2
-      },
+      "authorship_modes": {},
       "baseline_cost": 297,
       "bucket": "open",
       "case_id": "N03-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 105,
-      "last_improvement_utc": "2026-12-29T13:21:03Z",
+      "incumbent_cost": 118,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4362,8 +6078,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 2,
-      "verified_submission_count": 2
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "N04-1": {
       "authorship_modes": {},
@@ -4505,21 +6221,22 @@
     },
     "N06-1": {
       "authorship_modes": {},
-      "baseline_cost": 9,
-      "bucket": "archived_optimal",
+      "baseline_cost": 18,
+      "bucket": "open",
       "case_id": "N06-1",
-      "difficulty_tier": 1,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
+      "incumbent_cost": 17,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 3,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_1_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "N06",
-      "reference_cost": 3,
-      "spec_version": 1,
+      "reference_cost": 17,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -4527,21 +6244,22 @@
     },
     "N06-2": {
       "authorship_modes": {},
-      "baseline_cost": 18,
-      "bucket": "archived_optimal",
+      "baseline_cost": 27,
+      "bucket": "open",
       "case_id": "N06-2",
-      "difficulty_tier": 1,
+      "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 6,
+      "incumbent_cost": 26,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 6,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "N06",
-      "reference_cost": 6,
-      "spec_version": 1,
+      "reference_cost": 26,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -4549,37 +6267,36 @@
     },
     "N06-3": {
       "authorship_modes": {},
-      "baseline_cost": 30,
-      "bucket": "archived_optimal",
+      "baseline_cost": 27,
+      "bucket": "open",
       "case_id": "N06-3",
-      "difficulty_tier": 1,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 10,
+      "incumbent_cost": 26,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 10,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.n06_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "N06",
-      "reference_cost": 10,
-      "spec_version": 1,
+      "reference_cost": 26,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
     "O01-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 10,
       "bucket": "open",
       "case_id": "O01-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T13:01:46Z",
+      "incumbent_cost": 8,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4591,20 +6308,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O01-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 15,
       "bucket": "open",
       "case_id": "O01-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 10,
-      "last_improvement_utc": "2026-12-29T13:12:25Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4616,20 +6331,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O01-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 21,
       "bucket": "open",
       "case_id": "O01-3",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 13,
-      "last_improvement_utc": "2026-12-29T13:12:30Z",
+      "incumbent_cost": 15,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4641,20 +6354,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O02-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 42,
       "bucket": "open",
       "case_id": "O02-1",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 31,
-      "last_improvement_utc": "2026-12-29T11:52:36Z",
+      "incumbent_cost": 35,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4663,11 +6374,11 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O02-2": {
       "authorship_modes": {},
@@ -4786,16 +6497,14 @@
       "verified_submission_count": 0
     },
     "O04-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 38,
       "bucket": "open",
       "case_id": "O04-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T15:28:32Z",
+      "incumbent_cost": 13,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4804,23 +6513,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O04-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 49,
       "bucket": "open",
       "case_id": "O04-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 11,
-      "last_improvement_utc": "2026-12-29T15:28:51Z",
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4829,23 +6536,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O04-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 60,
       "bucket": "open",
       "case_id": "O04-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 14,
-      "last_improvement_utc": "2026-12-29T15:28:26Z",
+      "incumbent_cost": 19,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -4854,11 +6559,11 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "O05-1": {
       "authorship_modes": {},
@@ -5689,16 +7394,14 @@
       "verified_submission_count": 0
     },
     "Q03-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 8,
       "bucket": "open",
       "case_id": "Q03-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
-      "last_improvement_utc": "2026-12-29T15:27:56Z",
+      "incumbent_cost": 7,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5707,23 +7410,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q03-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 20,
       "bucket": "open",
       "case_id": "Q03-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 5,
-      "last_improvement_utc": "2026-12-29T15:28:17Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5732,23 +7433,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q03-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 40,
       "bucket": "open",
       "case_id": "Q03-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 6,
-      "last_improvement_utc": "2026-12-29T15:28:42Z",
+      "incumbent_cost": 15,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5757,23 +7456,90 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
+        "HEADROOM_UNKNOWN"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q04-1": {
+      "authorship_modes": {},
+      "baseline_cost": 84,
+      "bucket": "open",
+      "case_id": "Q04-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 68,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q04",
+      "reference_cost": 68,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q04-2": {
+      "authorship_modes": {},
+      "baseline_cost": 94,
+      "bucket": "open",
+      "case_id": "Q04-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 77,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q04",
+      "reference_cost": 77,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q04-3": {
+      "authorship_modes": {},
+      "baseline_cost": 108,
+      "bucket": "open",
+      "case_id": "Q04-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 90,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q04",
+      "reference_cost": 90,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q05-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 15,
       "bucket": "open",
       "case_id": "Q05-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 2,
-      "last_improvement_utc": "2026-12-29T15:46:38Z",
+      "incumbent_cost": 6,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5782,23 +7548,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q05-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 22,
       "bucket": "open",
       "case_id": "Q05-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 2,
-      "last_improvement_utc": "2026-12-29T15:46:00Z",
+      "incumbent_cost": 10,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5807,23 +7571,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q05-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 26,
       "bucket": "open",
       "case_id": "Q05-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
-      "last_improvement_utc": "2026-12-29T15:27:48Z",
+      "incumbent_cost": 11,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -5832,11 +7594,11 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "Q06-1": {
       "authorship_modes": {},
@@ -5907,6 +7669,144 @@
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
+    "Q07-1": {
+      "authorship_modes": {},
+      "baseline_cost": 40,
+      "bucket": "open",
+      "case_id": "Q07-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q07",
+      "reference_cost": 16,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q07-2": {
+      "authorship_modes": {},
+      "baseline_cost": 40,
+      "bucket": "open",
+      "case_id": "Q07-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q07",
+      "reference_cost": 16,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q07-3": {
+      "authorship_modes": {},
+      "baseline_cost": 40,
+      "bucket": "open",
+      "case_id": "Q07-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 16,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q07",
+      "reference_cost": 16,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q08-1": {
+      "authorship_modes": {},
+      "baseline_cost": 350,
+      "bucket": "open",
+      "case_id": "Q08-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 280,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q08",
+      "reference_cost": 280,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q08-2": {
+      "authorship_modes": {},
+      "baseline_cost": 552,
+      "bucket": "open",
+      "case_id": "Q08-2",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 442,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q08",
+      "reference_cost": 442,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "Q08-3": {
+      "authorship_modes": {},
+      "baseline_cost": 552,
+      "bucket": "open",
+      "case_id": "Q08-3",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 442,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "Q08",
+      "reference_cost": 442,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
     "R01-1": {
       "authorship_modes": {},
       "baseline_cost": 220,
@@ -5967,6 +7867,75 @@
       "lower_bound_theorem": null,
       "race_id": "R01",
       "reference_cost": 75,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 252,
+      "bucket": "open",
+      "case_id": "R02-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 168,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R02",
+      "reference_cost": 168,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 306,
+      "bucket": "open",
+      "case_id": "R02-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 198,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R02",
+      "reference_cost": 198,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 360,
+      "bucket": "open",
+      "case_id": "R02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 228,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R02",
+      "reference_cost": 228,
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -6115,16 +8084,14 @@
       "verified_submission_count": 0
     },
     "R05-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 18,
       "bucket": "open",
       "case_id": "R05-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T15:46:29Z",
+      "incumbent_cost": 15,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6133,23 +8100,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "R05-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 38,
       "bucket": "open",
       "case_id": "R05-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 13,
-      "last_improvement_utc": "2026-12-29T15:46:41Z",
+      "incumbent_cost": 33,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6158,23 +8123,21 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "R05-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 66,
       "bucket": "open",
       "case_id": "R05-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 17,
-      "last_improvement_utc": "2026-12-29T15:46:54Z",
+      "incumbent_cost": 59,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6183,11 +8146,80 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
+        "HEADROOM_UNKNOWN"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R06-1": {
+      "authorship_modes": {},
+      "baseline_cost": 246,
+      "bucket": "open",
+      "case_id": "R06-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 162,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R06",
+      "reference_cost": 162,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R06-2": {
+      "authorship_modes": {},
+      "baseline_cost": 312,
+      "bucket": "open",
+      "case_id": "R06-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 204,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R06",
+      "reference_cost": 204,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "R06-3": {
+      "authorship_modes": {},
+      "baseline_cost": 372,
+      "bucket": "open",
+      "case_id": "R06-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 240,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "R06",
+      "reference_cost": 240,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "R07-1": {
       "authorship_modes": {},
@@ -6328,16 +8360,14 @@
       "verified_submission_count": 0
     },
     "S01-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 15,
       "bucket": "open",
       "case_id": "S01-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 5,
-      "last_improvement_utc": "2026-12-29T13:12:46Z",
+      "incumbent_cost": 7,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6349,20 +8379,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "S01-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 28,
       "bucket": "open",
       "case_id": "S01-2",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 7,
-      "last_improvement_utc": "2026-12-29T13:17:31Z",
+      "incumbent_cost": 10,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6374,20 +8402,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "S01-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 45,
       "bucket": "open",
       "case_id": "S01-3",
       "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T13:17:18Z",
+      "incumbent_cost": 13,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6399,26 +8425,27 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "S02-1": {
       "authorship_modes": {},
-      "baseline_cost": 6,
-      "bucket": "archived_optimal",
+      "baseline_cost": 81,
+      "bucket": "open",
       "case_id": "S02-1",
-      "difficulty_tier": 1,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
+      "incumbent_cost": 66,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 4,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_1_op_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S02",
-      "reference_cost": 4,
-      "spec_version": 1,
+      "reference_cost": 66,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6426,21 +8453,22 @@
     },
     "S02-2": {
       "authorship_modes": {},
-      "baseline_cost": 12,
-      "bucket": "archived_optimal",
+      "baseline_cost": 95,
+      "bucket": "open",
       "case_id": "S02-2",
-      "difficulty_tier": 2,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 6,
+      "incumbent_cost": 82,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 6,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_2_op_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S02",
-      "reference_cost": 6,
-      "spec_version": 1,
+      "reference_cost": 82,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6448,21 +8476,22 @@
     },
     "S02-3": {
       "authorship_modes": {},
-      "baseline_cost": 20,
-      "bucket": "archived_optimal",
+      "baseline_cost": 112,
+      "bucket": "open",
       "case_id": "S02-3",
-      "difficulty_tier": 3,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 8,
+      "incumbent_cost": 98,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 8,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s02_3_op_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S02",
-      "reference_cost": 8,
-      "spec_version": 1,
+      "reference_cost": 98,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6470,21 +8499,22 @@
     },
     "S03-1": {
       "authorship_modes": {},
-      "baseline_cost": 8,
-      "bucket": "archived_optimal",
+      "baseline_cost": 84,
+      "bucket": "open",
       "case_id": "S03-1",
-      "difficulty_tier": 1,
+      "difficulty_tier": 3,
       "equivalence_group_id": null,
-      "incumbent_cost": 3,
+      "incumbent_cost": 67,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 3,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_1_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S03",
-      "reference_cost": 3,
-      "spec_version": 1,
+      "reference_cost": 67,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6492,21 +8522,22 @@
     },
     "S03-2": {
       "authorship_modes": {},
-      "baseline_cost": 13,
-      "bucket": "archived_optimal",
+      "baseline_cost": 97,
+      "bucket": "open",
       "case_id": "S03-2",
-      "difficulty_tier": 1,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 4,
+      "incumbent_cost": 76,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 4,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_2_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S03",
-      "reference_cost": 4,
-      "spec_version": 1,
+      "reference_cost": 76,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6514,21 +8545,22 @@
     },
     "S03-3": {
       "authorship_modes": {},
-      "baseline_cost": 19,
-      "bucket": "archived_optimal",
+      "baseline_cost": 109,
+      "bucket": "open",
       "case_id": "S03-3",
-      "difficulty_tier": 2,
+      "difficulty_tier": 4,
       "equivalence_group_id": null,
-      "incumbent_cost": 5,
+      "incumbent_cost": 92,
       "last_improvement_utc": null,
-      "lifecycle_state": "optimal",
-      "lower_bound": 5,
-      "lower_bound_theorem": "RaceToZero.LowerBoundCerts.s03_3_mul_lower_bound",
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
       "race_id": "S03",
-      "reference_cost": 5,
-      "spec_version": 1,
+      "reference_cost": 92,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
       "verified_improvement_count": 0,
@@ -6742,16 +8774,14 @@
       "verified_submission_count": 0
     },
     "T01-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 24,
       "bucket": "open",
       "case_id": "T01-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 9,
-      "last_improvement_utc": "2026-12-29T15:46:16Z",
+      "incumbent_cost": 18,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6763,20 +8793,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T01-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 48,
       "bucket": "open",
       "case_id": "T01-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 14,
-      "last_improvement_utc": "2026-12-29T15:24:56Z",
+      "incumbent_cost": 33,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6788,20 +8816,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T01-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 80,
       "bucket": "open",
       "case_id": "T01-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 19,
-      "last_improvement_utc": "2026-12-29T15:24:49Z",
+      "incumbent_cost": 52,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6813,20 +8839,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T02-1": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 28,
       "bucket": "open",
       "case_id": "T02-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 10,
-      "last_improvement_utc": "2026-12-29T15:46:26Z",
+      "incumbent_cost": 22,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6838,20 +8862,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T02-2": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 42,
       "bucket": "open",
       "case_id": "T02-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 16,
-      "last_improvement_utc": "2026-12-29T15:24:46Z",
+      "incumbent_cost": 36,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6863,20 +8885,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T02-3": {
-      "authorship_modes": {
-        "agent": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 56,
       "bucket": "open",
       "case_id": "T02-3",
       "difficulty_tier": 2,
       "equivalence_group_id": null,
-      "incumbent_cost": 21,
-      "last_improvement_utc": "2026-12-29T15:25:07Z",
+      "incumbent_cost": 50,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -6888,8 +8908,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "T03-1": {
       "authorship_modes": {},
@@ -7374,6 +9394,75 @@
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
+    "V02-1": {
+      "authorship_modes": {},
+      "baseline_cost": 246,
+      "bucket": "open",
+      "case_id": "V02-1",
+      "difficulty_tier": 3,
+      "equivalence_group_id": null,
+      "incumbent_cost": 113,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V02",
+      "reference_cost": 113,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "V02-2": {
+      "authorship_modes": {},
+      "baseline_cost": 403,
+      "bucket": "open",
+      "case_id": "V02-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 185,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V02",
+      "reference_cost": 185,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "V02-3": {
+      "authorship_modes": {},
+      "baseline_cost": 554,
+      "bucket": "open",
+      "case_id": "V02-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 198,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V02",
+      "reference_cost": 198,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
     "V03-1": {
       "authorship_modes": {},
       "baseline_cost": 12,
@@ -7581,17 +9670,84 @@
       "verified_improvement_count": 0,
       "verified_submission_count": 0
     },
+    "V06-1": {
+      "authorship_modes": {},
+      "baseline_cost": 252,
+      "bucket": "open",
+      "case_id": "V06-1",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 182,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V06",
+      "reference_cost": 182,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "V06-2": {
+      "authorship_modes": {},
+      "baseline_cost": 141,
+      "bucket": "open",
+      "case_id": "V06-2",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 51,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V06",
+      "reference_cost": 51,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
+    "V06-3": {
+      "authorship_modes": {},
+      "baseline_cost": 160,
+      "bucket": "open",
+      "case_id": "V06-3",
+      "difficulty_tier": 4,
+      "equivalence_group_id": null,
+      "incumbent_cost": 65,
+      "last_improvement_utc": null,
+      "lifecycle_state": "open",
+      "lower_bound": null,
+      "lower_bound_theorem": null,
+      "race_id": "V06",
+      "reference_cost": 65,
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ],
+      "unverified_lower_bound_lead": null,
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
+    },
     "V07-1": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 128,
       "bucket": "open",
       "case_id": "V07-1",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 84,
-      "last_improvement_utc": "2026-12-29T12:57:59Z",
+      "incumbent_cost": 96,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -7603,20 +9759,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "V07-2": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 160,
       "bucket": "open",
       "case_id": "V07-2",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 86,
-      "last_improvement_utc": "2026-12-29T13:12:44Z",
+      "incumbent_cost": 104,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -7628,20 +9782,18 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "V07-3": {
-      "authorship_modes": {
-        "ai_assisted": 1
-      },
+      "authorship_modes": {},
       "baseline_cost": 224,
       "bucket": "open",
       "case_id": "V07-3",
       "difficulty_tier": 1,
       "equivalence_group_id": null,
-      "incumbent_cost": 58,
-      "last_improvement_utc": "2026-12-29T12:58:57Z",
+      "incumbent_cost": 80,
+      "last_improvement_utc": null,
       "lifecycle_state": "open",
       "lower_bound": null,
       "lower_bound_theorem": null,
@@ -7653,8 +9805,8 @@
         "HEADROOM_DEMONSTRATED"
       ],
       "unverified_lower_bound_lead": null,
-      "verified_improvement_count": 1,
-      "verified_submission_count": 1
+      "verified_improvement_count": 0,
+      "verified_submission_count": 0
     },
     "V08-1": {
       "authorship_modes": {},
@@ -7727,36 +9879,17 @@
     }
   },
   "counts_by_flag": {
-    "HEADROOM_DEMONSTRATED": 296,
-    "HEADROOM_UNKNOWN": 11,
+    "HEADROOM_DEMONSTRATED": 392,
+    "HEADROOM_UNKNOWN": 35,
     "LOWER_BOUND_PENDING": 0,
-    "OPEN": 307,
+    "OPEN": 427,
     "POTENTIALLY_VERIFIER_LIMITED": 1,
-    "PROVEN_OPTIMAL": 23,
+    "PROVEN_OPTIMAL": 2,
     "SEARCH_PLATEAU": 0,
     "VERIFIER_LIMITED": 1
   },
   "draft_family_ids": [
-    "A01",
-    "A02",
-    "B01",
-    "B02",
-    "B04",
-    "B05",
-    "B06",
-    "C01",
-    "C08",
-    "D01",
-    "D02",
-    "D04",
-    "D05",
-    "D07",
-    "D08",
-    "E02",
-    "E07",
     "E08",
-    "G03",
-    "H04",
     "L05",
     "L06",
     "M01",
@@ -7764,43 +9897,70 @@
     "M03",
     "M04",
     "M05",
-    "M06",
-    "Q04",
-    "Q07",
-    "Q08",
-    "R02",
-    "R06",
-    "V02",
-    "V06"
+    "M06"
   ],
-  "generated_at_utc": "2026-12-29T16:17:08Z",
+  "generated_at_utc": "2026-12-29T17:22:01Z",
   "generated_by": "tools/saturation_registry.py",
   "invariant_note": "Eval count, agent consensus, elapsed time, and unverified lower-bound leads may ONLY set SEARCH_PLATEAU / LOWER_BOUND_PENDING; never PROVEN_OPTIMAL.",
   "inventory_health": {
-    "constraint_variant_pct": 10.61,
-    "draft_cases_remaining": 106,
-    "draft_families_remaining": 35,
-    "equivalent_instance_pct": 0.91,
-    "estimated_inventory_days_at_current_rate": 13.3,
-    "formally_optimal_cases": 23,
-    "ledger_plan_evaluated_events": 75,
-    "lower_bound_coverage_pct": 6.97,
+    "constraint_variant_pct": 8.16,
+    "draft_cases_remaining": 25,
+    "draft_families_remaining": 9,
+    "equivalent_instance_pct": 0.7,
+    "estimated_inventory_days_at_current_rate": null,
+    "formally_optimal_cases": 2,
+    "ledger_plan_evaluated_events": 0,
+    "lower_bound_coverage_pct": 0.47,
     "recommended_next_action": "Healthy search-ready inventory; monitor plateaued cases for formal lower-bound opportunities.",
     "saturated_or_plateau_cases": 0,
-    "search_ready_cases": 306,
+    "search_ready_cases": 426,
     "tier_distribution": {
       "tier_0": 0,
-      "tier_1": 89,
-      "tier_2": 97,
-      "tier_3": 114,
-      "tier_4": 30,
+      "tier_1": 79,
+      "tier_2": 98,
+      "tier_3": 138,
+      "tier_4": 114,
       "tier_5": 0
     },
-    "total_packaged_cases": 330,
-    "total_packaged_races": 110,
+    "total_packaged_cases": 429,
+    "total_packaged_races": 143,
     "verifier_limited_cases": 1
   },
   "races": {
+    "A01": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "A01-1",
+        "A01-2",
+        "A01-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "A01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "A02": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "A02-1",
+        "A02-2",
+        "A02-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "A02",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "A03": {
       "alg_block": "tiles",
       "alg_submode": null,
@@ -7869,6 +10029,40 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "B01": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "B01-1",
+        "B01-2",
+        "B01-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "B01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "B02": {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "bucket": "open",
+      "case_ids": [
+        "B02-1",
+        "B02-2",
+        "B02-3"
+      ],
+      "checker_family": "ArithmeticCircuit",
+      "race_id": "B02",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "B03": {
       "alg_block": "bitdag",
       "alg_submode": "total",
@@ -7880,6 +10074,57 @@
       ],
       "checker_family": "BitwiseCircuit",
       "race_id": "B03",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_UNKNOWN"
+      ]
+    },
+    "B04": {
+      "alg_block": "bitdag",
+      "alg_submode": "total",
+      "bucket": "open",
+      "case_ids": [
+        "B04-1",
+        "B04-2",
+        "B04-3"
+      ],
+      "checker_family": "BitwiseCircuit",
+      "race_id": "B04",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "B05": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "B05-1",
+        "B05-2",
+        "B05-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "B05",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "B06": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "B06-1",
+        "B06-2",
+        "B06-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "B06",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -7914,6 +10159,23 @@
       ],
       "checker_family": "TropicalCircuit",
       "race_id": "B08",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "C01": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "C01-1",
+        "C01-2",
+        "C01-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "C01",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -7985,7 +10247,7 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ]
     },
     "C06": {
@@ -8022,6 +10284,125 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "C08": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "C08-1",
+        "C08-2",
+        "C08-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "C08",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL01": {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "bucket": "open",
+      "case_ids": [
+        "CL01-1",
+        "CL01-2",
+        "CL01-3"
+      ],
+      "checker_family": "TropicalCircuit",
+      "race_id": "CL01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL02": {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "bucket": "open",
+      "case_ids": [
+        "CL02-1",
+        "CL02-2",
+        "CL02-3"
+      ],
+      "checker_family": "TropicalCircuit",
+      "race_id": "CL02",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL03": {
+      "alg_block": "tropdag",
+      "alg_submode": "min_plus",
+      "bucket": "open",
+      "case_ids": [
+        "CL03-1",
+        "CL03-2",
+        "CL03-3"
+      ],
+      "checker_family": "TropicalCircuit",
+      "race_id": "CL03",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL04": {
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "CL04-1",
+        "CL04-2",
+        "CL04-3"
+      ],
+      "checker_family": "CommunicationSchedule",
+      "race_id": "CL04",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL05": {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "bucket": "open",
+      "case_ids": [
+        "CL05-1",
+        "CL05-2",
+        "CL05-3"
+      ],
+      "checker_family": "BitwiseCircuit",
+      "race_id": "CL05",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL06": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "CL06-1",
+        "CL06-2",
+        "CL06-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "CL06",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "CL13": {
       "alg_block": "network",
       "alg_submode": "stable_sort",
@@ -8033,6 +10414,57 @@
       ],
       "checker_family": "ComparatorNetwork",
       "race_id": "CL13",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "CL19": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "CL19-1",
+        "CL19-2",
+        "CL19-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "CL19",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "D01": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "D01-1",
+        "D01-2",
+        "D01-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "D01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "D02": {
+      "alg_block": "tropdag",
+      "alg_submode": "max_plus",
+      "bucket": "open",
+      "case_ids": [
+        "D02-1",
+        "D02-2",
+        "D02-3"
+      ],
+      "checker_family": "TropicalCircuit",
+      "race_id": "D02",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -8056,6 +10488,40 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "D04": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "D04-1",
+        "D04-2",
+        "D04-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "D04",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "D05": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "D05-1",
+        "D05-2",
+        "D05-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "D05",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "D06": {
       "alg_block": "tropdag",
       "alg_submode": "max_plus",
@@ -8073,6 +10539,40 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "D07": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "D07-1",
+        "D07-2",
+        "D07-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "D07",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "D08": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "D08-1",
+        "D08-2",
+        "D08-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "D08",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "E01": {
       "alg_block": "memsched",
       "alg_submode": null,
@@ -8084,6 +10584,23 @@
       ],
       "checker_family": "MemorySchedule",
       "race_id": "E01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "E02": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "E02-1",
+        "E02-2",
+        "E02-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "E02",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -8152,6 +10669,23 @@
       ],
       "checker_family": "MemorySchedule",
       "race_id": "E06",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "E07": {
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "E07-1",
+        "E07-2",
+        "E07-3"
+      ],
+      "checker_family": "CommunicationSchedule",
+      "race_id": "E07",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -8294,6 +10828,23 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "G03": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "G03-1",
+        "G03-2",
+        "G03-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "G03",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "G04": {
       "alg_block": "perm_schedule",
       "alg_submode": null,
@@ -8430,10 +10981,27 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "H04": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "H04-1",
+        "H04-2",
+        "H04-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "H04",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "H05": {
       "alg_block": "dag",
       "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "H05-1",
         "H05-2",
@@ -8441,9 +11009,10 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "H05",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "H06": {
@@ -8494,7 +11063,7 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED",
+        "HEADROOM_UNKNOWN",
         "PROVEN_OPTIMAL"
       ]
     },
@@ -8569,7 +11138,7 @@
     "I05": {
       "alg_block": "dag",
       "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "I05-1",
         "I05-2",
@@ -8577,15 +11146,16 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "I05",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "I06": {
       "alg_block": "dag",
       "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "I06-1",
         "I06-2",
@@ -8593,9 +11163,10 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "I06",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "K01": {
@@ -8652,7 +11223,7 @@
     "K04": {
       "alg_block": "dag",
       "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "K04-1",
         "K04-2",
@@ -8660,9 +11231,10 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "K04",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "K05": {
@@ -8781,7 +11353,7 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ]
     },
     "L04": {
@@ -8890,7 +11462,7 @@
     "N06": {
       "alg_block": "dag",
       "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "N06-1",
         "N06-2",
@@ -8898,9 +11470,10 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "N06",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "O01": {
@@ -8934,7 +11507,6 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED",
         "HEADROOM_UNKNOWN",
         "POTENTIALLY_VERIFIER_LIMITED",
         "VERIFIER_LIMITED"
@@ -8972,7 +11544,7 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ]
     },
     "O05": {
@@ -9193,6 +11765,23 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
+        "HEADROOM_UNKNOWN"
+      ]
+    },
+    "Q04": {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "bucket": "open",
+      "case_ids": [
+        "Q04-1",
+        "Q04-2",
+        "Q04-3"
+      ],
+      "checker_family": "ArithmeticCircuit",
+      "race_id": "Q04",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
         "HEADROOM_DEMONSTRATED"
       ]
     },
@@ -9210,7 +11799,7 @@
       "spec_version": 1,
       "status_flags": [
         "OPEN",
-        "HEADROOM_DEMONSTRATED"
+        "HEADROOM_UNKNOWN"
       ]
     },
     "Q06": {
@@ -9230,6 +11819,40 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "Q07": {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "bucket": "open",
+      "case_ids": [
+        "Q07-1",
+        "Q07-2",
+        "Q07-3"
+      ],
+      "checker_family": "BitwiseCircuit",
+      "race_id": "Q07",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "Q08": {
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "Q08-1",
+        "Q08-2",
+        "Q08-3"
+      ],
+      "checker_family": "CommunicationSchedule",
+      "race_id": "Q08",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "R01": {
       "alg_block": "memsched",
       "alg_submode": null,
@@ -9241,6 +11864,23 @@
       ],
       "checker_family": "MemorySchedule",
       "race_id": "R01",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "R02": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "R02-1",
+        "R02-2",
+        "R02-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "R02",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -9292,6 +11932,23 @@
       ],
       "checker_family": "TropicalCircuit",
       "race_id": "R05",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_UNKNOWN"
+      ]
+    },
+    "R06": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "R06-1",
+        "R06-2",
+        "R06-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "R06",
       "spec_version": 1,
       "status_flags": [
         "OPEN",
@@ -9352,7 +12009,7 @@
     "S02": {
       "alg_block": "dag",
       "alg_submode": "linear",
-      "bucket": "archived_optimal",
+      "bucket": "open",
       "case_ids": [
         "S02-1",
         "S02-2",
@@ -9360,15 +12017,16 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "S02",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "S03": {
       "alg_block": "dag",
-      "alg_submode": "arith",
-      "bucket": "archived_optimal",
+      "alg_submode": "linear",
+      "bucket": "open",
       "case_ids": [
         "S03-1",
         "S03-2",
@@ -9376,9 +12034,10 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "S03",
-      "spec_version": 1,
+      "spec_version": 2,
       "status_flags": [
-        "PROVEN_OPTIMAL"
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
       ]
     },
     "S04": {
@@ -9585,6 +12244,23 @@
         "HEADROOM_DEMONSTRATED"
       ]
     },
+    "V02": {
+      "alg_block": "perm_schedule",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "V02-1",
+        "V02-2",
+        "V02-3"
+      ],
+      "checker_family": "PermutationCache",
+      "race_id": "V02",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
     "V03": {
       "alg_block": "dag",
       "alg_submode": "arith",
@@ -9630,6 +12306,23 @@
       ],
       "checker_family": "ArithmeticCircuit",
       "race_id": "V05",
+      "spec_version": 1,
+      "status_flags": [
+        "OPEN",
+        "HEADROOM_DEMONSTRATED"
+      ]
+    },
+    "V06": {
+      "alg_block": "memsched",
+      "alg_submode": null,
+      "bucket": "open",
+      "case_ids": [
+        "V06-1",
+        "V06-2",
+        "V06-3"
+      ],
+      "checker_family": "MemorySchedule",
+      "race_id": "V06",
       "spec_version": 1,
       "status_flags": [
         "OPEN",

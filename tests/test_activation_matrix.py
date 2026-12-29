@@ -87,7 +87,7 @@ class TestActivationMatrix(unittest.TestCase):
         by_key = {(e["race_id"], e["version"]): e for e in self.matrix["entries"]}
         self.assertEqual(len(by_key), len(self.matrix["entries"]))
 
-        open_doc = load_json_strict(REPO_ROOT / "challenges" / "open_races.json", max_bytes=2_097_152, max_depth=16)
+        open_doc = load_json_strict(REPO_ROOT / "challenges" / "open_races.json", max_bytes=8_388_608, max_depth=16)
         expected_open_keys: set[tuple[str, str]] = set()
         tiling_open_ids: set[str] = set()
         for r in open_doc["races"]:
@@ -100,7 +100,7 @@ class TestActivationMatrix(unittest.TestCase):
             if r["checker_family"] == "ExactTilingSchedule":
                 tiling_open_ids.add(rid)
         self.assertEqual(len(expected_open_keys), len(open_doc["races"]))
-        self.assertEqual(len(expected_open_keys), 110)
+        self.assertEqual(len(expected_open_keys), 143)
         self.assertIn(("CL-13", "proposal"), expected_open_keys)
         self.assertEqual(tiling_open_ids, {"A03", "A04", "A06", "P05", "S04", "V07", "V08"})
 
@@ -126,10 +126,14 @@ class TestActivationMatrix(unittest.TestCase):
             "draft_formally_verified_pending_founder_review",
         )
 
-        # Draft tile-plan-only families & open ExactTilingSchedule races never advertised as FP kernel correctness
-        for fid in ("A01", "A02", "M04"):
+        # Draft tile-plan-only family (M04) & open ExactTilingSchedule races (incl. A01, A02) never advertised as FP kernel correctness
+        for fid in ("M04",):
             entry = by_key[(fid, "v1")]
             self.assertEqual(entry["operational_status"], "draft_tile_plan_only_pending_fp_proof")
+            self.assertIn("TILE-PLAN ONLY", entry["formal_correctness_checker"])
+        for fid in ("A01", "A02"):
+            entry = by_key[(fid, "v1")]
+            self.assertEqual(entry["operational_status"], "open")
             self.assertIn("TILE-PLAN ONLY", entry["formal_correctness_checker"])
         for fid in sorted(tiling_open_ids):
             entry = by_key[(fid, "v1")]

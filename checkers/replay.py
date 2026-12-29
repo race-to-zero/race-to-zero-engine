@@ -1827,21 +1827,123 @@ def _build_open_race_snippet(
                 ops_l.append((op[0], _require_strict_int(op[1], 0, 8192, "lhs"), _require_strict_int(op[2], 0, 8192, "rhs")))
             # Pure-Python symbolic eval
             regs: list[list[int]] = [[1 if j == i else 0 for j in range(n_in)] for i in range(n_in)]
-            ok = len(ops_l) <= max_ops and len(out) == len(W)
+            acyclic_l = True
             for idx, (k, l, r) in enumerate(ops_l):
                 if l >= n_in + idx or r >= n_in + idx:
-                    ok = False
+                    acyclic_l = False
                     break
                 row = [regs[l][j] + regs[r][j] if k == "add" else regs[l][j] - regs[r][j] for j in range(n_in)]
                 regs.append(row)
-            if ok:
-                ok = all(sum(abs(v) for v in row) <= max_l1 for row in regs)
-            if ok:
-                ok = all(out[i] < len(regs) and regs[out[i]] == W[i] for i in range(len(W)))
+            meta_l_ok = len(ops_l) <= max_ops and len(out) == len(W) and acyclic_l
+            bounds_l_ok = meta_l_ok and all(len(row) == n_in and sum(abs(v) for v in row) <= max_l1 for row in regs)
+            out_l_ok = meta_l_ok and all(out[i] < len(regs) and regs[out[i]] == W[i] for i in range(len(W)))
+            ok = meta_l_ok and bounds_l_ok and out_l_ok
             cost = len(ops_l)
-            ops_lit = "[" + ", ".join(f"Op.mk OpKind.{k} {l} {r}" for k, l, r in ops_l) + "]"
             w_lit = _fmt_int_matrix(W)
             out_lit = _fmt_nat_list(out)
+            if len(ops_l) > 64:
+                thm = "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound"
+                lean_ops_l = [f"Op.mk OpKind.{k} {l} {r}" for k, l, r in ops_l]
+                chunk_size = 16
+                op_chunks_l = [lean_ops_l[i : i + chunk_size] for i in range(0, len(lean_ops_l), chunk_size)]
+                lines_l: list[str] = [
+                    "import RaceToZero.Families.ArithmeticCircuit",
+                    "open RaceToZero.Families.ArithmeticCircuit",
+                    f"def replayW : List (List Int) := {w_lit}",
+                ]
+                for ci, ch in enumerate(op_chunks_l):
+                    lines_l.append(f"private def ops_{ci} : List Op := [{', '.join(ch)}]")
+                ops_expr_l = f"ops_{len(op_chunks_l) - 1}"
+                for ci in range(len(op_chunks_l) - 2, -1, -1):
+                    ops_expr_l = f"(ops_{ci} ++ {ops_expr_l})"
+                lines_l.append(f"def replayDag : LinearDAG := {{ ops := {ops_expr_l}, out := {out_lit} }}")
+                meta_l_expr = (
+                    f"((replayDag.ops.length <= {max_ops}) && "
+                    f"(replayDag.ops.length == {cost}) && "
+                    f"(replayDag.out.length == replayW.length) && "
+                    f"opsAcyclic {n_in} replayDag.ops && "
+                    f"(replayWitness.length == {n_in} + replayDag.ops.length))"
+                )
+                if ok:
+                    for wi, row in enumerate(regs):
+                        lines_l.append(f"private def r{wi} : List Int := {_fmt_int_list(row)}")
+                    rnames = ", ".join(f"r{wi}" for wi in range(len(regs)))
+                    lines_l.append(f"def replayWitness : List (List Int) := [{rnames}]")
+                    lines_l.append("set_option maxRecDepth 16384 in")
+                    lines_l.append(f"private theorem replay_meta : {meta_l_expr} = true := by decide")
+                    lines_l.append("set_option maxRecDepth 16384 in")
+                    lines_l.append(f"private theorem replay_init : (replayWitness.take {n_in} == initBasis {n_in}) = true := by decide")
+                    off = n_in
+                    for ci, ch in enumerate(op_chunks_l):
+                        lines_l.append("set_option maxHeartbeats 8000000 in")
+                        lines_l.append("set_option maxRecDepth 16384 in")
+                        lines_l.append(f"private theorem chunk_{ci} : checkLinearWitnessOps replayWitness {off} ops_{ci} = true := by decide")
+                        off += len(ch)
+                    wit_t = f"chunk_{len(op_chunks_l) - 1}"
+                    for ci in range(len(op_chunks_l) - 2, -1, -1):
+                        wit_t = f"(checkLinearWitnessOps_append _ _ ops_{ci} _ chunk_{ci} {wit_t})"
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(f"private theorem replay_wit : checkLinearWitnessOps replayWitness {n_in} replayDag.ops = true := {wit_t}")
+                    lines_l.append("set_option maxHeartbeats 8000000 in")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"private theorem replay_bounds : replayWitness.all (fun r => r.length == {n_in} && Nat.ble (rowL1 r) {max_l1}) = true := by decide"
+                    )
+                    lines_l.append("set_option maxHeartbeats 8000000 in")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        "private theorem replay_out : (replayDag.out.zip replayW).all "
+                        "(fun pair => match replayWitness[pair.1]? with | some r => r == pair.2 | none => false) = true := by decide"
+                    )
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"theorem replay_check : checkLinearDAGWitness {n_in} {max_ops} {max_l1} replayW replayDag replayWitness {cost} = true :="
+                    )
+                    lines_l.append("  checkLinearDAGWitness_intro _ _ _ _ _ _ _ replay_meta replay_init replay_wit replay_bounds replay_out")
+                elif not meta_l_ok:
+                    lines_l.append("def replayWitness : List (List Int) := []")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(f"private theorem replay_meta_false : {meta_l_expr} = false := by decide")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"theorem replay_check : checkLinearDAGWitness {n_in} {max_ops} {max_l1} replayW replayDag replayWitness {cost} = false :="
+                    )
+                    lines_l.append("  checkLinearDAGWitness_false_of_meta_false _ _ _ _ _ _ _ replay_meta_false")
+                elif not bounds_l_ok:
+                    for wi, row in enumerate(regs):
+                        lines_l.append(f"private def r{wi} : List Int := {_fmt_int_list(row)}")
+                    rnames = ", ".join(f"r{wi}" for wi in range(len(regs)))
+                    lines_l.append(f"def replayWitness : List (List Int) := [{rnames}]")
+                    lines_l.append("set_option maxHeartbeats 8000000 in")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"private theorem replay_bounds_false : replayWitness.all (fun r => r.length == {n_in} && Nat.ble (rowL1 r) {max_l1}) = false := by decide"
+                    )
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"theorem replay_check : checkLinearDAGWitness {n_in} {max_ops} {max_l1} replayW replayDag replayWitness {cost} = false :="
+                    )
+                    lines_l.append("  checkLinearDAGWitness_false_of_bounds_false _ _ _ _ _ _ _ replay_bounds_false")
+                else:
+                    for wi, row in enumerate(regs):
+                        lines_l.append(f"private def r{wi} : List Int := {_fmt_int_list(row)}")
+                    rnames = ", ".join(f"r{wi}" for wi in range(len(regs)))
+                    lines_l.append(f"def replayWitness : List (List Int) := [{rnames}]")
+                    lines_l.append("set_option maxHeartbeats 8000000 in")
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        "private theorem replay_out_false : (replayDag.out.zip replayW).all "
+                        "(fun pair => match replayWitness[pair.1]? with | some r => r == pair.2 | none => false) = false := by decide"
+                    )
+                    lines_l.append("set_option maxRecDepth 32768 in")
+                    lines_l.append(
+                        f"theorem replay_check : checkLinearDAGWitness {n_in} {max_ops} {max_l1} replayW replayDag replayWitness {cost} = false :="
+                    )
+                    lines_l.append("  checkLinearDAGWitness_false_of_out_false _ _ _ _ _ _ _ replay_out_false")
+                lines_l.extend(["#print axioms replay_check", f"#print axioms {thm}", ""])
+                return ok, cost, (None if ok else "Rejected by ArithmeticCircuit linear DAG witness checker."), "\n".join(lines_l), ["replay_check", thm], thm
+
+            ops_lit = "[" + ", ".join(f"Op.mk OpKind.{k} {l} {r}" for k, l, r in ops_l) + "]"
             thm = "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound"
             exp_b = "true" if ok else "false"
             snippet = "\n".join([
@@ -2032,15 +2134,17 @@ def _build_open_race_snippet(
                 wit_term = f"chunk_{len(op_chunks) - 1}"
                 for ci in range(len(op_chunks) - 2, -1, -1):
                     wit_term = f"(checkArithWitnessOps_append _ _ ops_{ci} _ chunk_{ci} {wit_term})"
+                lines.append("set_option maxRecDepth 32768 in")
                 lines.append(
                     f"private theorem replay_wit : checkArithWitnessOps replayWitness {n_in} replayDag.ops = true := {wit_term}"
                 )
             lines.append("set_option maxHeartbeats 8000000 in")
-            lines.append("set_option maxRecDepth 16384 in")
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 "private theorem replay_out : (replayDag.out.zip replayPolys).all "
                 "(fun pair => match replayWitness[pair.1]? with | some sp => sp == pair.2 | none => false) = true := by decide"
             )
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
                 f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = true :="
@@ -2048,8 +2152,9 @@ def _build_open_race_snippet(
             lines.append("  checkArithDAGWitness_intro _ _ _ _ _ _ _ _ _ _ replay_meta replay_init replay_wit replay_out")
         elif not meta_ok:
             lines.append("def replayWitness : List Poly := []")
-            lines.append("set_option maxRecDepth 16384 in")
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(f"private theorem replay_meta_false : {meta_expr} = false := by decide")
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
                 f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = false :="
@@ -2062,11 +2167,12 @@ def _build_open_race_snippet(
             w_names = ", ".join(f"w{wi}" for wi in range(len(wit_polys)))
             lines.append(f"def replayWitness : List Poly := [{w_names}]")
             bad_reg = out[bad_out_idx]
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 f"private theorem bad_out_fail : (match replayWitness[{bad_reg}]? with "
                 f"| some sp => sp == t{bad_out_idx} | none => false) = false := by decide"
             )
-            lines.append("set_option maxRecDepth 16384 in")
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 "private theorem replay_out_false : (replayDag.out.zip replayPolys).all "
                 "(fun pair => match replayWitness[pair.1]? with | some sp => sp == pair.2 | none => false) = false := by"
@@ -2074,6 +2180,7 @@ def _build_open_race_snippet(
             for _ in range(bad_out_idx):
                 lines.append("  refine checkArithOutputs_false_tail _ _ _ _ _ ?_")
             lines.append("  exact checkArithOutputs_false_here _ _ _ _ _ bad_out_fail")
+            lines.append("set_option maxRecDepth 32768 in")
             lines.append(
                 f"theorem replay_check : checkArithDAGWitness {n_in} {max_ops} {max_muls} {max_add_subs} "
                 f"{max_coeff_abs} replayPolys replayDag replayWitness {n_muls} {n_add_subs} = false :="
@@ -2210,6 +2317,23 @@ def _build_open_race_snippet(
                     if _run_bool(list(bits)) != [1] * cnt + [0] * (w_n - cnt):
                         ok = False
                         break
+            if w_n > 8:
+                # Compressed Binary Decision Trie (`checkStableSortNet` / `checkSortBT`)
+                # verifies N=12..16 sorting networks over all 2^N inputs in < 1.6s pure kernel `decide`.
+                thm = "RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound"
+                exp_b = "true" if ok else "false"
+                snippet = "\n".join([
+                    "import RaceToZero.Families.ComparatorNetwork",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                    f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkStableSortNet {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
+                    "#print axioms replay_check",
+                    f"#print axioms {thm}",
+                    "",
+                ])
+                return ok, cost, (None if ok else "Rejected by checkStableSortNet (BT)."), snippet, ["replay_check", thm], thm
             thm = "RaceToZero.Families.ComparatorNetwork.checkSort01_sound"
             exp_b = "true" if ok else "false"
             snippet = "\n".join([

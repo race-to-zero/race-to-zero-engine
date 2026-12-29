@@ -8,18 +8,22 @@ version = "v1"
 title = "Maximum flow"
 domain = "general"
 family = "Graphs and route finding"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."]
+blockers = []
 
 [spec]
-task = "Maximum flow -- Verify flow conservation, capacity bounds, and matching s-t min-cut certificate (max-flow min-cut duality)."
-required_result = "Verify flow conservation, capacity bounds, and matching s-t min-cut certificate (max-flow min-cut duality)."
-contract_ref = "challenges/open_races.json#/races/CL04"
+task = "Optimise Maximum flow."
+required_result = "Exact verified output for Maximum flow."
+contract_ref = "challenges/classical/backlog.json#CL04"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete capacitated multi-path s-t multi-chunk flow routing schedules on layered parallel-corridor networks (P = 8, 10, 12 nodes; C = 8, 12, 16 flow chunks; port_limit = 2; cost = alpha*rounds + edge costs). Does not verify continuous real-valued LP flow solvers."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.GraphDP."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.CommunicationSchedule."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,18 +48,18 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=witness) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphDP)."
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=commsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.CommunicationSchedule)."
 
 [cost_metric]
-unit = "Residual-edge inspections and augmentations/pushes"
+unit = "Modelled collective communication cost (alpha * rounds + directed link bytes)"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Residual-edge inspections and augmentations/pushes verified by RaceToZero.Families.GraphDP.checkMaxFlowMinCutCert_sound."
+description = "Exact proved work cost in Modelled collective communication cost (alpha * rounds + directed link bytes) verified by RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound."
 
 [verification]
-semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.GraphDP"
-unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.CommunicationSchedule"
+unproved_obligations = ["Discrete capacitated multi-path flow-routing schedule contract only; does not verify floating-point LP solvers.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false

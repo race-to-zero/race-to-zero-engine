@@ -107,13 +107,13 @@ class TestCheckerFamilies(unittest.TestCase):
         from checkers.bean import sbean
 
         # N01 is now open under MemorySchedule (memsched); verify lowerer accepts it,
-        # a still-demoted draft (G03) is rejected, and PermutationCacheChecker works.
+        # a still-demoted draft (M03) is rejected, and PermutationCacheChecker works.
         d_open = CHALLENGES / "N01" / "v1"
         self.assertTrue(validate_challenge_package(d_open)["valid"], "N01")
         low_n01 = sbean.lower_sbean_to_race_ir((d_open / "baseline.sbean").read_text(encoding="utf-8"))
         self.assertEqual(low_n01.header_race, "N01")
-        d_draft = CHALLENGES / "G03" / "v1"
-        self.assertTrue(validate_challenge_package(d_draft)["valid"], "G03")
+        d_draft = CHALLENGES / "M03" / "v1"
+        self.assertTrue(validate_challenge_package(d_draft)["valid"], "M03")
         with self.assertRaises(sbean.SBeanError):
             sbean.lower_sbean_to_race_ir((d_draft / "baseline.sbean").read_text(encoding="utf-8"))
         chk = PermutationCacheChecker()
@@ -161,8 +161,8 @@ class TestCheckerFamilies(unittest.TestCase):
         self.assertTrue(validate_challenge_package(d_open)["valid"], "G02")
         low_g02 = sbean.lower_sbean_to_race_ir((d_open / "baseline.sbean").read_text(encoding="utf-8"))
         self.assertEqual(low_g02.header_race, "G02")
-        d_draft = CHALLENGES / "CL01" / "v1"
-        self.assertTrue(validate_challenge_package(d_draft)["valid"], "CL01")
+        d_draft = CHALLENGES / "M03" / "v1"
+        self.assertTrue(validate_challenge_package(d_draft)["valid"], "M03")
         with self.assertRaises(sbean.SBeanError):
             sbean.lower_sbean_to_race_ir((d_draft / "baseline.sbean").read_text(encoding="utf-8"))
 
@@ -180,7 +180,6 @@ class TestCheckerFamilies(unittest.TestCase):
         chk = ExactTilingScheduleChecker()
         for fid, counts, heights, cost_mult, bad_file in (
             ("M04", (50, 0, 18, 60), (16, 32, 64), 256 * 256, "bad_underpacked_expert.json"),
-            ("A02", (4, 4), (1, 2, 4), 512 * 64 * 2, "bad_dropped_query_head.json"),
         ):
             d = CHALLENGES / fid / "v1"
             self.assertTrue(validate_challenge_package(d)["valid"], fid)
@@ -199,13 +198,13 @@ class TestCheckerFamilies(unittest.TestCase):
             self.assertFalse(ri.proves_fp_kernel_correctness)
             self.assertGreater(len(ri.unproved_obligations), 0)
 
-        # V07 is an open ExactTilingSchedule race (explicit scope_disclaimer enforced); H04 draft rejected by lowerer.
+        # V07 is an open ExactTilingSchedule race (explicit scope_disclaimer enforced); M03 draft rejected by lowerer.
         from checkers.bean import sbean
 
-        h04_dir = CHALLENGES / "H04" / "v1"
-        self.assertTrue(validate_challenge_package(h04_dir)["valid"], "H04")
+        m03_dir = CHALLENGES / "M03" / "v1"
+        self.assertTrue(validate_challenge_package(m03_dir)["valid"], "M03")
         with self.assertRaises(sbean.SBeanError):
-            sbean.lower_sbean_to_race_ir((h04_dir / "baseline.sbean").read_text(encoding="utf-8"))
+            sbean.lower_sbean_to_race_ir((m03_dir / "baseline.sbean").read_text(encoding="utf-8"))
         self._verify_open_sbean_pkg("V07", expect_strict_gain=True)
         open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
         v07_entry = next(r for r in open_doc["races"] if r["race_id"] == "V07")

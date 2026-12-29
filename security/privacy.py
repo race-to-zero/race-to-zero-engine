@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Data minimisation, redaction, and pre-publication privacy leak checks."""
+"""Data minimization, redaction, and pre-publication privacy leak checks."""
 
 from __future__ import annotations
 

@@ -109,6 +109,10 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_meta_false
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_out_false
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAGWitness_false_of_wit_false
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_implies_checkLinearDAG
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearWitnessOps_append
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_intro
 
 #print axioms RaceToZero.Families.GraphDP.checkShortestPathCert_sound
 #print axioms RaceToZero.Families.GraphDP.checkEditScript_sound

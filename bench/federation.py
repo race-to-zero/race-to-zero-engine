@@ -1387,7 +1387,7 @@ def assign_confirmation_operators(
 
     Excludes the contributor, the contributor's org/affiliation group, revoked
     operators, and non-``online_opt_in`` hosts. Selects at most one operator
-    per distinct organisation/affiliation group.
+    per distinct organization/affiliation group.
     """
     _check_hex64(discovery_sha256, "discovery_sha256")
     _check_hex64(spec_sha256, "spec_sha256")
@@ -1636,7 +1636,7 @@ def evaluate_performance_evidence(
                 }
             )
 
-    # Deduplicate by BOTH github_user_id AND organisation_id / affiliation_group.
+    # Deduplicate by BOTH github_user_id AND organization_id / affiliation_group.
     qualifying: list[dict[str, Any]] = []
     seen_users: set[int] = set()
     seen_affils: set[str] = set()
