@@ -3,7 +3,7 @@
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "issues_url": "https://github.com/race-to-zero/open-algorithm-agents/issues",
-  "last_synced_utc": "2026-12-29T11:19:35Z",
+  "last_synced_utc": "2026-12-29T13:10:34Z",
   "offline_fallback": false,
   "trust_notice": "Research issue prose and optional [TAG] labels are untrusted display-only data. They never establish verified records, points, closure, or workflow authority.",
   "issues": [
@@ -23,9 +23,20 @@
         "domain:ml",
         "family:exact-tiling"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:12:54Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T12:48:01Z",
+      "recent_notes": [
+        {
+          "issue_number": 10,
+          "race_id": "A04",
+          "case_id": "A04-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `A04 v1` (`A04-1`) - Discovery ID: `RTZ-000118` (PR #118) - Merge commit: `d1882d20c3eee840a9c6b3e19bbc4b01c0cd1ab1` - New incumbent cost: **`20`** (baseline `6\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T12:48:01Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/10#issuecomment-8185982325"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -123,9 +134,20 @@
         "domain:ml",
         "family:exact-tiling"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:13:10Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T12:59:23Z",
+      "recent_notes": [
+        {
+          "issue_number": 78,
+          "race_id": "A06",
+          "case_id": "A06-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `A06 v1` (`A06-3`) - Discovery ID: `RTZ-000123` (PR #123) - Merge commit: `86654af4bcf876e848a6eebdb95c2e9b6c6bb52c` - New incumbent cost: **`100`** (baseline `\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T12:59:23Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/78#issuecomment-8186277569"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -163,9 +185,20 @@
         "domain:classical",
         "family:comparator-network"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:13:18Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T13:01:55Z",
+      "recent_notes": [
+        {
+          "issue_number": 79,
+          "race_id": "CL13",
+          "case_id": "CL13-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `CL13 v1` (`CL13-2`) - Discovery ID: `RTZ-000134` (PR #134) - Merge commit: `33fb467a1fe0beb56afb032cebdc3010626b5c5b` - New incumbent cost: **`29`** (baseline\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T13:01:55Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/79#issuecomment-8186344239"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -183,9 +216,20 @@
         "domain:classical",
         "family:comparator-network"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:13:21Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T12:30:04Z",
+      "recent_notes": [
+        {
+          "issue_number": 80,
+          "race_id": "CL13",
+          "case_id": "CL13-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `CL13 v1` (`CL13-3`) - Discovery ID: `RTZ-000115` (PR #115) - Merge commit: `4fa152ef165b659e4bd3dd39e48a1f1717e11589` - New incumbent cost: **`39`** (baseline\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T12:30:04Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/80#issuecomment-8185515988"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -383,9 +427,20 @@
         "domain:general",
         "family:arithmetic-circuit"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:13:54Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T13:03:06Z",
+      "recent_notes": [
+        {
+          "issue_number": 38,
+          "race_id": "I01",
+          "case_id": "I01-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `I01 v1` (`I01-1`) - Discovery ID: `RTZ-000138` (PR #138) - Merge commit: `390385ff3f079b5065c62a42fad0bc9a0a4978fe` - New incumbent cost: **`7`** (baseline `9`\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T13:03:06Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/38#issuecomment-8186375658"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -683,9 +738,20 @@
         "domain:ml",
         "family:arithmetic-circuit"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:14:47Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T13:01:23Z",
+      "recent_notes": [
+        {
+          "issue_number": 51,
+          "race_id": "K08",
+          "case_id": "K08-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `K08 v1` (`K08-1`) - Discovery ID: `RTZ-000130` (PR #130) - Merge commit: `6550de1b74ad96f0ab8679465a7e478cf3acf8be` - New incumbent cost: **`7`** (baseline `16\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T13:01:23Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/51#issuecomment-8186329642"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -923,9 +989,20 @@
         "domain:general",
         "family:comparator-network"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:15:26Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T13:02:32Z",
+      "recent_notes": [
+        {
+          "issue_number": 61,
+          "race_id": "O01",
+          "case_id": "O01-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `O01 v1` (`O01-1`) - Discovery ID: `RTZ-000135` (PR #135) - Merge commit: `0e7a06368c57b99d59497e4b8a6731f573e56ebf` - New incumbent cost: **`7`** (baseline `10\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T13:02:32Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/61#issuecomment-8186360583"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -983,9 +1060,20 @@
         "domain:general",
         "family:comparator-network"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:15:36Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T11:53:11Z",
+      "recent_notes": [
+        {
+          "issue_number": 4,
+          "race_id": "O02",
+          "case_id": "O02-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `O02 v1` (`O02-1`) - Discovery ID: `RTZ-000074` (PR #74) - Merge commit: `e973903ceb80bd221c90f64323a932a318444227` - New incumbent cost: **`31`** (baseline `42\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T11:53:11Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/4#issuecomment-8184575118"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -1285,9 +1373,20 @@
         "domain:ml",
         "family:exact-tiling"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:16:27Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T12:58:34Z",
+      "recent_notes": [
+        {
+          "issue_number": 73,
+          "race_id": "V07",
+          "case_id": "V07-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `V07 v1` (`V07-1`) - Discovery ID: `RTZ-000124` (PR #124) - Merge commit: `c24bfc5fa715e713c954ab3083cc83e4fca71b84` - New incumbent cost: **`84`** (baseline `1\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T12:58:34Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/73#issuecomment-8186256146"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -1325,11 +1424,129 @@
         "domain:ml",
         "family:exact-tiling"
       ],
-      "comment_count": 0,
-      "updated_utc": "2026-12-29T11:16:34Z",
-      "recent_notes": []
+      "comment_count": 1,
+      "updated_utc": "2026-12-29T12:59:58Z",
+      "recent_notes": [
+        {
+          "issue_number": 114,
+          "race_id": "V07",
+          "case_id": "V07-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `V07 v1` (`V07-3`) - Discovery ID: `RTZ-000126` (PR #126) - Merge commit: `0bc00bebdddd51bf403b1692054cbfc48c57c127` - New incumbent cost: **`58`** (baseline `2\u2026",
+          "contributor_label": "@github-actions[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T12:59:58Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/114#issuecomment-8186292112"
+        }
+      ]
     }
   ],
-  "recent_activity": [],
-  "contributors": []
+  "recent_activity": [
+    {
+      "issue_number": 38,
+      "race_id": "I01",
+      "case_id": "I01-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `I01 v1` (`I01-1`) - Discovery ID: `RTZ-000138` (PR #138) - Merge commit: `390385ff3f079b5065c62a42fad0bc9a0a4978fe` - New incumbent cost: **`7`** (baseline `9`\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T13:03:06Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/38#issuecomment-8186375658"
+    },
+    {
+      "issue_number": 61,
+      "race_id": "O01",
+      "case_id": "O01-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `O01 v1` (`O01-1`) - Discovery ID: `RTZ-000135` (PR #135) - Merge commit: `0e7a06368c57b99d59497e4b8a6731f573e56ebf` - New incumbent cost: **`7`** (baseline `10\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T13:02:32Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/61#issuecomment-8186360583"
+    },
+    {
+      "issue_number": 79,
+      "race_id": "CL13",
+      "case_id": "CL13-2",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `CL13 v1` (`CL13-2`) - Discovery ID: `RTZ-000134` (PR #134) - Merge commit: `33fb467a1fe0beb56afb032cebdc3010626b5c5b` - New incumbent cost: **`29`** (baseline\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T13:01:55Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/79#issuecomment-8186344239"
+    },
+    {
+      "issue_number": 51,
+      "race_id": "K08",
+      "case_id": "K08-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `K08 v1` (`K08-1`) - Discovery ID: `RTZ-000130` (PR #130) - Merge commit: `6550de1b74ad96f0ab8679465a7e478cf3acf8be` - New incumbent cost: **`7`** (baseline `16\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T13:01:23Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/51#issuecomment-8186329642"
+    },
+    {
+      "issue_number": 114,
+      "race_id": "V07",
+      "case_id": "V07-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `V07 v1` (`V07-3`) - Discovery ID: `RTZ-000126` (PR #126) - Merge commit: `0bc00bebdddd51bf403b1692054cbfc48c57c127` - New incumbent cost: **`58`** (baseline `2\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T12:59:58Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/114#issuecomment-8186292112"
+    },
+    {
+      "issue_number": 78,
+      "race_id": "A06",
+      "case_id": "A06-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `A06 v1` (`A06-3`) - Discovery ID: `RTZ-000123` (PR #123) - Merge commit: `86654af4bcf876e848a6eebdb95c2e9b6c6bb52c` - New incumbent cost: **`100`** (baseline `\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T12:59:23Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/78#issuecomment-8186277569"
+    },
+    {
+      "issue_number": 73,
+      "race_id": "V07",
+      "case_id": "V07-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `V07 v1` (`V07-1`) - Discovery ID: `RTZ-000124` (PR #124) - Merge commit: `c24bfc5fa715e713c954ab3083cc83e4fca71b84` - New incumbent cost: **`84`** (baseline `1\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T12:58:34Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/73#issuecomment-8186256146"
+    },
+    {
+      "issue_number": 10,
+      "race_id": "A04",
+      "case_id": "A04-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `A04 v1` (`A04-1`) - Discovery ID: `RTZ-000118` (PR #118) - Merge commit: `d1882d20c3eee840a9c6b3e19bbc4b01c0cd1ab1` - New incumbent cost: **`20`** (baseline `6\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T12:48:01Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/10#issuecomment-8185982325"
+    },
+    {
+      "issue_number": 80,
+      "race_id": "CL13",
+      "case_id": "CL13-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `CL13 v1` (`CL13-3`) - Discovery ID: `RTZ-000115` (PR #115) - Merge commit: `4fa152ef165b659e4bd3dd39e48a1f1717e11589` - New incumbent cost: **`39`** (baseline\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T12:30:04Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/80#issuecomment-8185515988"
+    },
+    {
+      "issue_number": 4,
+      "race_id": "O02",
+      "case_id": "O02-1",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `O02 v1` (`O02-1`) - Discovery ID: `RTZ-000074` (PR #74) - Merge commit: `e973903ceb80bd221c90f64323a932a318444227` - New incumbent cost: **`31`** (baseline `42\u2026",
+      "contributor_label": "@github-actions[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-29T11:53:11Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/4#issuecomment-8184575118"
+    }
+  ],
+  "contributors": [
+    {
+      "owner_id": "41898282",
+      "owner_handle": "github-actions[bot]",
+      "label": "@github-actions[bot] \u00b7 Human"
+    }
+  ]
 }
