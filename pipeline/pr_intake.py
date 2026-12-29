@@ -63,7 +63,7 @@ FILE_BYTE_LIMITS: dict[str, int] = {
 }
 MAX_TOTAL_PR_BYTES = 128 * 1024
 MAX_PR_FILES = 4
-ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2})$")
+ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|ML[0-9]{3})$")
 OPTIMISER_RACE_RE = re.compile(r"^OPT-[A-Z0-9][A-Z0-9-]{0,15}$")
 VERSION_SEG_RE = re.compile(r"^v([1-9][0-9]{0,3})$")
 SUBMISSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")

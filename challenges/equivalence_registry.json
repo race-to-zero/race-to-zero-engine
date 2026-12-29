@@ -114,9 +114,9 @@
     "S05-3": "EQ-b193336b3b"
   },
   "constraint_variant_groups": 8,
-  "constraint_variant_percentage": 8.16,
-  "duplicate_percentage": 0.7,
-  "duplicate_percentage_incl_subgroups": 4.2,
+  "constraint_variant_percentage": 7.53,
+  "duplicate_percentage": 0.65,
+  "duplicate_percentage_incl_subgroups": 3.87,
   "equivalence_groups": [
     {
       "alg_block": "tiles",
@@ -1314,10 +1314,10 @@
       "relationship": "constraint_variant"
     }
   ],
-  "equivalent_or_variant_percentage": 8.86,
-  "generated_at_utc": "2026-12-29T17:22:00Z",
+  "equivalent_or_variant_percentage": 8.17,
+  "generated_at_utc": "2026-12-29T19:14:10Z",
   "generated_by": "tools/equivalence_audit.py",
-  "heuristic_similar_groups": 67,
+  "heuristic_similar_groups": 70,
   "heuristic_similar_groups_detail": [
     {
       "alg_block": "bitdag",
@@ -1523,6 +1523,41 @@
       "shape_hint": {
         "num_inputs": 10,
         "num_outputs": 10
+      }
+    },
+    {
+      "alg_block": "quant_linear",
+      "alg_submode": "",
+      "checker_family": "QuantizedLinear",
+      "distinct_core_count": 12,
+      "group_id": "SIM-2a6c85f809",
+      "member_case_ids": [
+        "ML005-1",
+        "ML005-2",
+        "ML005-3",
+        "ML006-1",
+        "ML006-2",
+        "ML006-3",
+        "ML007-1",
+        "ML007-2",
+        "ML007-3",
+        "ML034-1",
+        "ML034-2",
+        "ML034-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "alg_block",
+          "max_depth",
+          "max_l1_norm",
+          "max_ops",
+          "max_shift",
+          "n_in",
+          "n_out",
+          "target_rows",
+          "verifier_family"
+        ]
       }
     },
     {
@@ -1753,6 +1788,42 @@
         "cols": 8,
         "groups": 0,
         "rows": 8
+      }
+    },
+    {
+      "alg_block": "poly_approx",
+      "alg_submode": "",
+      "checker_family": "CertifiedPolyApprox",
+      "distinct_core_count": 6,
+      "group_id": "SIM-5c5d148635",
+      "member_case_ids": [
+        "ML061-1",
+        "ML061-2",
+        "ML061-3",
+        "ML062-1",
+        "ML062-2",
+        "ML062-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "alg_block",
+          "domain_hi",
+          "domain_lo",
+          "domain_scale",
+          "eps_den",
+          "eps_num",
+          "max_coeff_abs",
+          "max_degree",
+          "max_intervals",
+          "max_matmuls",
+          "max_steps",
+          "odd_only",
+          "target_coeffs",
+          "target_scale",
+          "verifier_family",
+          "work_scale"
+        ]
       }
     },
     {
@@ -2488,6 +2559,39 @@
       }
     },
     {
+      "alg_block": "bilin_tensor",
+      "alg_submode": "",
+      "checker_family": "BilinearTensor",
+      "distinct_core_count": 9,
+      "group_id": "SIM-f51d6f3a81",
+      "member_case_ids": [
+        "ML001-1",
+        "ML001-2",
+        "ML001-3",
+        "ML002-1",
+        "ML002-2",
+        "ML002-3",
+        "ML014-1",
+        "ML014-2",
+        "ML014-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "alg_block",
+          "entries",
+          "max_add_ops",
+          "max_coeff_abs",
+          "max_denom",
+          "max_rank",
+          "n_a",
+          "n_b",
+          "n_c",
+          "verifier_family"
+        ]
+      }
+    },
+    {
       "alg_block": "groups",
       "alg_submode": "",
       "checker_family": "ExactTilingSchedule",
@@ -2527,7 +2631,7 @@
       "alg_block": "memsched",
       "alg_submode": "",
       "checker_family": "MemorySchedule",
-      "distinct_core_count": 15,
+      "distinct_core_count": 16,
       "group_id": "SIM-fd3c78689f",
       "member_case_ids": [
         "A01-3",
@@ -2542,6 +2646,7 @@
         "D07-3",
         "D08-3",
         "H04-3",
+        "ML016-2",
         "R02-3",
         "R06-3",
         "V06-3"
@@ -2574,6 +2679,6 @@
   "redundant_exact_cases_incl_subgroups": 18,
   "redundant_variant_cases": 35,
   "schema_version": "rtz-equivalence-registry-v1",
-  "total_cases_audited": 429,
-  "total_races_audited": 143
+  "total_cases_audited": 465,
+  "total_races_audited": 155
 }

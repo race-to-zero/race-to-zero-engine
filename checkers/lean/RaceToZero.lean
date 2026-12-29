@@ -18,6 +18,10 @@ import RaceToZero.Families.BitwiseCircuit
 import RaceToZero.Families.TropicalCircuit
 import RaceToZero.Families.MemorySchedule
 import RaceToZero.Families.CommunicationSchedule
+import RaceToZero.Families.BilinearTensor
+import RaceToZero.Families.CertifiedPolyApprox
+import RaceToZero.Families.QuantizedLinear
+import RaceToZero.Families.DynamicMaskCover
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

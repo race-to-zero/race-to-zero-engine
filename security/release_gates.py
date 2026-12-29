@@ -1473,11 +1473,23 @@ def _check_open_races_license_clearance(open_races: Any, blockers: list[str]) ->
         and p.get("evaluation_track") == "exact_proved_work"
         and p.get("proposed_work_unit") is not None
     }
+    import json as _json
+    from pathlib import Path as _Path
+
+    ml_frontier_open_ids: set[str] = set()
+    _ml_rm_path = _Path(__file__).resolve().parent.parent / "challenges" / "ml_frontier" / "roadmap.json"
+    if _ml_rm_path.is_file():
+        _ml_doc = _json.loads(_ml_rm_path.read_text(encoding="utf-8"))
+        ml_frontier_open_ids = {
+            str(f["ml_id"])
+            for f in _ml_doc.get("families", ())
+            if isinstance(f, Mapping) and f.get("status") == "open"
+        }
     cleared_specs = _get_cleared(prov)
     bad_ids: set[str] = set()
     for oid in sorted(open_ids - known_fams):
         sv = open_race_versions.get(oid)
-        if oid not in classical_ids or sv is None or (oid, sv) not in cleared_specs:
+        if (oid not in classical_ids and oid not in ml_frontier_open_ids) or sv is None or (oid, sv) not in cleared_specs:
             bad_ids.add(oid)
     for fam in reg.get("families", ()):
         if isinstance(fam, Mapping) and str(fam.get("id")) in open_ids:

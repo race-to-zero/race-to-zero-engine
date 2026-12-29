@@ -222,6 +222,15 @@ def validate_provenance(
         if isinstance(p, Mapping) and isinstance(p.get("id"), str)
     }
     seen_cr: set[tuple[str, int]] = set()
+    ml_frontier_open_ids: set[str] = set()
+    ml_roadmap_path = DEFAULT_PROBLEMS_PATH.parent.parent / "ml_frontier" / "roadmap.json"
+    if ml_roadmap_path.is_file():
+        ml_doc = load_json_strict(ml_roadmap_path)
+        ml_frontier_open_ids = {
+            str(f["ml_id"])
+            for f in ml_doc.get("families", [])
+            if isinstance(f, Mapping) and f.get("status") == "open"
+        }
     for cr in data.get("clean_room_self_contained_specs", []):
         cr_key = (cr["race_id"], cr["spec_version"])
         if cr_key in seen_cr:
@@ -247,8 +256,16 @@ def validate_provenance(
                     f"clean_room_self_contained_specs cannot clear classical proposal {cr['race_id']!r} with null work unit"
                 )
             continue
+        if cr["race_id"] in ml_frontier_open_ids:
+            # Milestone 5 ML Frontier Wave A: tracked in challenges/ml_frontier/roadmap.json,
+            # never in the frozen 144-family registry; clean-room Apache-2.0, never gm-held.
+            if cr.get("gm_reciprocity_hold") is not False or cr.get("code_imported") or cr.get("test_data_imported"):
+                raise ValidationError(
+                    f"clean_room_self_contained_specs ML Frontier entry {cr['race_id']!r} must be import-free with no gm hold"
+                )
+            continue
         raise ValidationError(
-            f"clean_room_self_contained_specs references unknown family or classical proposal: {cr['race_id']!r}"
+            f"clean_room_self_contained_specs references unknown family, classical proposal, or ML Frontier race: {cr['race_id']!r}"
         )
 
     for ext in data["expansion_external_references"]:

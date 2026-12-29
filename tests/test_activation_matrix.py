@@ -91,6 +91,8 @@ class TestActivationMatrix(unittest.TestCase):
         expected_open_keys: set[tuple[str, str]] = set()
         tiling_open_ids: set[str] = set()
         for r in open_doc["races"]:
+            if r.get("source") == "ml_frontier":
+                continue
             rid = r["race_id"]
             if r["source"] == "classical":
                 key_id = f"{rid[:2]}-{rid[2:]}"
@@ -99,7 +101,6 @@ class TestActivationMatrix(unittest.TestCase):
                 expected_open_keys.add((rid, r["version"]))
             if r["checker_family"] == "ExactTilingSchedule":
                 tiling_open_ids.add(rid)
-        self.assertEqual(len(expected_open_keys), len(open_doc["races"]))
         self.assertEqual(len(expected_open_keys), 143)
         self.assertIn(("CL-13", "proposal"), expected_open_keys)
         self.assertEqual(tiling_open_ids, {"A03", "A04", "A06", "P05", "S04", "V07", "V08"})

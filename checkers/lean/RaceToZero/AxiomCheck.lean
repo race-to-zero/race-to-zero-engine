@@ -16,6 +16,10 @@ import RaceToZero.Families.BitwiseCircuit
 import RaceToZero.Families.TropicalCircuit
 import RaceToZero.Families.MemorySchedule
 import RaceToZero.Families.CommunicationSchedule
+import RaceToZero.Families.BilinearTensor
+import RaceToZero.Families.CertifiedPolyApprox
+import RaceToZero.Families.QuantizedLinear
+import RaceToZero.Families.DynamicMaskCover
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -147,6 +151,32 @@ import RaceToZero.LowerBoundCerts
 
 #print axioms RaceToZero.Families.CommunicationSchedule.maskSum_lor_of_disjoint
 #print axioms RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
+
+#print axioms RaceToZero.Families.BilinearTensor.checkBilinearTensor_intro
+#print axioms RaceToZero.Families.BilinearTensor.checkSlicesList_append
+#print axioms RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound
+
+#print axioms RaceToZero.Families.CertifiedPolyApprox.qPow_add_eq_binom
+#print axioms RaceToZero.Families.CertifiedPolyApprox.evalPolyQ_add_taylor
+#print axioms RaceToZero.Families.CertifiedPolyApprox.stepEnclosure_sound
+#print axioms RaceToZero.Families.CertifiedPolyApprox.composeEnclosures_sound
+#print axioms RaceToZero.Families.CertifiedPolyApprox.checkSubintervalsList_append
+#print axioms RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_intro
+#print axioms RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound
+
+#print axioms RaceToZero.Families.QuantizedLinear.evalSparse_sparseAdd
+#print axioms RaceToZero.Families.QuantizedLinear.evalSparse_natAbs_le_l1Norm
+#print axioms RaceToZero.Families.QuantizedLinear.checkQuantInputs_append
+#print axioms RaceToZero.Families.QuantizedLinear.checkQuantOpsChunk_append
+#print axioms RaceToZero.Families.QuantizedLinear.checkQuantOutputs_append
+#print axioms RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_intro
+#print axioms RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound
+
+-- DynamicMaskCover (XLR8 Pilot #1 AT04: dynamic attention-mask tile compiler)
+#print axioms RaceToZero.Families.DynamicMaskCover.covers_sound
+#print axioms RaceToZero.Families.DynamicMaskCover.allTilesOk_append
+#print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_intro
+#print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound

@@ -790,6 +790,33 @@
         "status": { "type": "string", "minLength": 1, "maxLength": 240 }
       }
     },
+    "ml_frontier": {
+      "type": "object",
+      "required": ["schema_version", "total_families", "wave_a_open_ids", "families"],
+      "properties": {
+        "schema_version": { "type": "string", "const": "rtz-ml-frontier-roadmap-v1" },
+        "total_families": { "type": "integer", "minimum": 1 },
+        "wave_a_open_count": { "type": "integer", "minimum": 0 },
+        "wave_a_open_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^ML[0-9]{3}$" }
+        },
+        "families": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": ["ml_id", "status", "title", "verifier_family"],
+            "properties": {
+              "ml_id": { "type": "string", "pattern": "^ML[0-9]{3}$" },
+              "status": { "type": "string", "enum": ["open", "needs_new_verifier", "research_draft"] },
+              "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "verifier_family": { "type": "string", "minLength": 1, "maxLength": 80 }
+            }
+          }
+        }
+      }
+    },
     "equivalence_groups": {
       "type": "array",
       "items": {
@@ -1324,6 +1351,14 @@
           "minimum": 0
         },
         "classical_open_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ml_frontier_open_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ml_frontier_total_families": {
           "type": "integer",
           "minimum": 0
         },
@@ -2181,7 +2216,8 @@
           "type": "string",
           "enum": [
             "primary",
-            "classical"
+            "classical",
+            "ml_frontier"
           ]
         },
         "checker_family": {

@@ -1,16 +1,31 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Eight reusable CPU-verifiable checker families backed by pure core Lean 4.14.0."""
+"""Twelve reusable CPU-verifiable checker families backed by pure core Lean 4.14.0."""
 
 from __future__ import annotations
 
 from .arithmetic_circuit import ArithmeticCircuitChecker, LinearDAGCase, PolyEvalCase
 from .base import CheckerResult, CheckerValidationError, parse_strict_json_bytes
+from .bilinear_tensor import (
+    BilinearTensorCase,
+    BilinearTensorChecker,
+    BilinTensorEntry,
+    BilinTerm,
+    check_bilinear_tensor,
+    compute_bilinear_add_ops,
+)
 from .bitwise_circuit import (
     BitwiseCircuitCase,
     BitwiseCircuitChecker,
     compute_input_truth_tables,
     evaluate_bit_dag,
+)
+from .certified_poly_approx import (
+    CertifiedPolyApproxChecker,
+    PolyApproxCase,
+    build_covering_intervals,
+    step_matmuls,
+    total_matmuls,
 )
 from .comparator_network import (
     ComparatorCase,
@@ -22,6 +37,15 @@ from .comparator_network import (
     check_topk_01_exhaustive,
     extract_max_net,
     verify_and_flatten_topk_cert,
+)
+from .dynamic_mask_cover import (
+    DynamicMaskCoverCase,
+    DynamicMaskCoverChecker,
+    MaskTileSpec,
+    active_cells,
+    check_dynamic_mask_cover,
+    compute_tile_cost,
+    mask_pred,
 )
 from .exact_tiling_schedule import (
     TILE_PLAN_UNPROVED_OBLIGATIONS,
@@ -43,6 +67,11 @@ from .permutation_cache import (
     simulate_lru_misses,
     validate_permutation,
 )
+from .quantized_linear import (
+    QuantizedLinearCase,
+    QuantizedLinearChecker,
+    simulate_quant_linear_dag,
+)
 from .tropical_circuit import (
     TropicalCircuitCase,
     TropicalCircuitChecker,
@@ -62,6 +91,10 @@ ALL_CHECKER_FAMILIES: dict[str, type] = {
     "BitwiseCircuitChecker": BitwiseCircuitChecker,
     "TropicalCircuitChecker": TropicalCircuitChecker,
     "MemoryScheduleChecker": MemoryScheduleChecker,
+    "BilinearTensorChecker": BilinearTensorChecker,
+    "CertifiedPolyApproxChecker": CertifiedPolyApproxChecker,
+    "QuantizedLinearChecker": QuantizedLinearChecker,
+    "DynamicMaskCoverChecker": DynamicMaskCoverChecker,
 }
 
 RACE_TO_CHECKER_FAMILY: dict[str, str] = {}
@@ -111,4 +144,25 @@ __all__ = [
     "MemoryScheduleCase",
     "MemoryScheduleChecker",
     "simulate_mem_schedule",
+    "BilinTensorEntry",
+    "BilinTerm",
+    "BilinearTensorCase",
+    "BilinearTensorChecker",
+    "check_bilinear_tensor",
+    "compute_bilinear_add_ops",
+    "PolyApproxCase",
+    "CertifiedPolyApproxChecker",
+    "build_covering_intervals",
+    "step_matmuls",
+    "total_matmuls",
+    "QuantizedLinearCase",
+    "QuantizedLinearChecker",
+    "simulate_quant_linear_dag",
+    "DynamicMaskCoverCase",
+    "DynamicMaskCoverChecker",
+    "MaskTileSpec",
+    "mask_pred",
+    "active_cells",
+    "compute_tile_cost",
+    "check_dynamic_mask_cover",
 ]

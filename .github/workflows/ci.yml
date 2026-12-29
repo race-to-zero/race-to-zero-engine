@@ -105,6 +105,8 @@ jobs:
           tests/test_saturation_and_equivalence.py
           tests/test_challenge_generator.py
           tests/test_live_activity_snapshot.py
+          tests/test_ml_frontier_roadmap.py
+          tests/test_xlr8_backlog.py
           -v
 
       - name: Verify public production snapshot integrity (if present)
@@ -169,7 +171,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: c2ebb937a05316fb9688ee40d05ac43710c9b649
+          ref: c34c7421457ed58282ed15a8fd22a336a6cd4a46
           path: _site
           persist-credentials: false
 
@@ -242,6 +244,8 @@ jobs:
           tests/test_sbean_v2.py
           tests/test_legacy_importer.py
           tests/test_competition_e2e_staging.py
+          tests/test_ml_frontier_verifiers.py
+          tests/test_xlr8_pilot_at04.py
           -v
 
   security-audit:
@@ -300,7 +304,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: c2ebb937a05316fb9688ee40d05ac43710c9b649
+          ref: c34c7421457ed58282ed15a8fd22a336a6cd4a46
           path: race-to-zero.github.io
           persist-credentials: false
 

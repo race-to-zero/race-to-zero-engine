@@ -1,0 +1,29 @@
+#@sbean version=2
+#@kind alg
+#@race XLR8-AT04
+#@spec_version 1
+#@case AT04-1
+#@parent baseline
+alg at04_1_reference {
+  dyn_mask_cover dmc(num_q: 16, num_k: 16) {
+    full(0, 0, 1, 1);
+    full(1, 0, 2, 2);
+    full(2, 2, 1, 1);
+    full(3, 0, 4, 4);
+    full(4, 4, 1, 1);
+    full(5, 4, 4, 2);
+    full(6, 6, 1, 1);
+    partial(7, 0, 4, 2) [(7, 0), (7, 1), (8, 0), (9, 0)];
+    full(7, 2, 2, 2);
+    full(7, 6, 2, 2);
+    full(8, 8, 1, 1);
+    partial(9, 3, 2, 4) [(9, 3), (9, 4), (9, 5), (9, 6)];
+    partial(9, 7, 2, 4) [(9, 7), (9, 8), (9, 9), (10, 10)];
+    full(11, 10, 4, 2);
+    full(12, 12, 1, 1);
+    full(13, 12, 2, 2);
+    partial(14, 14, 2, 2) [(14, 14), (15, 14), (15, 15)];
+    full(15, 10, 1, 2);
+    full(15, 12, 1, 2);
+  }
+}

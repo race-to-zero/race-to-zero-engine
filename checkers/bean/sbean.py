@@ -113,6 +113,22 @@ MAX_ALG_COMMSCHED_RANKS = 16
 MAX_ALG_COMMSCHED_CHUNKS = 32
 MAX_ALG_COMMSCHED_ROUNDS = 64
 MAX_ALG_COMMSCHED_TRANSFERS = 512
+MAX_ALG_BILIN_DIM = 64
+MAX_ALG_BILIN_RANK = 128
+MAX_ALG_BILIN_DENOM = 1_000_000
+MAX_ALG_BILIN_COEFF_ABS = 1_000_000
+MAX_ALG_POLY_SCALE = 1_000_000_000
+MAX_ALG_POLY_STEPS = 20
+MAX_ALG_POLY_DEGREE = 9
+MAX_ALG_POLY_COEFF_ABS = 10**12
+MAX_ALG_QUANT_IO = 128
+MAX_ALG_QUANT_OPS = 1024
+MAX_ALG_QUANT_SHIFT = 12
+ALLOWED_QUANT_OPS: frozenset[str] = frozenset({"add", "sub", "neg", "shl"})
+MAX_ALG_DYN_MASK_DIM = 64
+MAX_ALG_DYN_MASK_TILES = 512
+MAX_ALG_DYN_MASK_RESIDUAL = 4096
+MAX_ALG_DYN_MASK_COST = 1_000_000_000
 ALLOWED_BITDAG_COST_MODES: frozenset[str] = frozenset({"total", "nonlinear"})
 ALLOWED_BITDAG_OPS: dict[str, int] = {
     "and": 2,
@@ -365,7 +381,7 @@ _CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 _HEADER_LINE_RE = re.compile(r"^#@([a-z_]+)\s+(.+?)\s*$")
-_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|ML[0-9]{3}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,5}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -949,6 +965,86 @@ class AlgCommSchedDecl:
     col: int
 
 
+@dataclass(frozen=True)
+class AlgBilinTerm:
+    u: tuple[tuple[int, int], ...]
+    v: tuple[tuple[int, int], ...]
+    w: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgBilinTensorDecl:
+    name: str
+    n_a: int
+    n_b: int
+    n_c: int
+    denom: int
+    terms: tuple[AlgBilinTerm, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgPolyApproxStep:
+    coeffs: tuple[int, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgPolyApproxDecl:
+    name: str
+    scale: int
+    steps: tuple[AlgPolyApproxStep, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgQuantOp:
+    index: int
+    op: str  # "add" | "sub" | "neg" | "shl"
+    args: tuple[int, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgQuantLinearDecl:
+    name: str
+    inputs: int
+    outputs: int
+    ops: tuple[AlgQuantOp, ...]
+    out_refs: tuple[int, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgMaskTile:
+    kind: str  # "full" | "partial"
+    r0: int
+    c0: int
+    h: int
+    w: int
+    residual: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgDynMaskCoverDecl:
+    name: str
+    num_q: int
+    num_k: int
+    tiles: tuple[AlgMaskTile, ...]
+    claimed_cost: int | None
+    line: int
+    col: int
+
+
 AlgDecl = (
     AlgPermDecl
     | AlgScheduleDecl
@@ -963,6 +1059,10 @@ AlgDecl = (
     | AlgTropDagDecl
     | AlgMemSchedDecl
     | AlgCommSchedDecl
+    | AlgBilinTensorDecl
+    | AlgPolyApproxDecl
+    | AlgQuantLinearDecl
+    | AlgDynMaskCoverDecl
 )
 
 
@@ -1077,10 +1177,19 @@ def _get_contract_for_race(
     except KeyError as exc:
         if contracts_path is None:
             open_entry = _load_open_race_entry(race_id, open_races_path=open_races_path)
+            is_open_or_internal_pilot = open_entry is not None and (
+                open_entry.get("activation_status") == "open"
+                or (
+                    open_races_path is not None
+                    and open_entry.get("activation_status") == "research_backlog_draft"
+                    and open_entry.get("internal_only") is True
+                    and open_entry.get("source") == "xlr8_internal_pilot"
+                )
+            )
             if (
-                open_entry is not None
-                and open_entry.get("activation_status") == "open"
-                and open_entry.get("source") == "classical"
+                is_open_or_internal_pilot
+                and open_entry is not None
+                and open_entry.get("source") in ("classical", "ml_frontier", "xlr8_internal_pilot")
                 and open_entry.get("requires_backward") is False
                 and open_entry.get("production_clearance") == "cleared_clean_room_apache2"
             ):
@@ -1093,7 +1202,7 @@ def _get_contract_for_race(
                         "max_ast_nodes": 8192,
                     },
                 }
-            if re.fullmatch(r"CL[0-9]{2}", race_id):
+            if re.fullmatch(r"(?:CL[0-9]{2}|ML[0-9]{3})", race_id):
                 draft_cases = Path(__file__).resolve().parents[2] / "challenges" / race_id / "v1" / "cases.json"
                 if draft_cases.is_file():
                     return {
@@ -4181,6 +4290,459 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(cdecl)
             ast_nodes += 1 + len(rounds_list) + total_xfers
 
+        elif kw == "bilin_tensor":
+            cur.advance()
+            ntok = cur.expect_ident("bilin_tensor name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("n_a")
+            cur.expect_punct(":")
+            n_a, na_tok = cur.expect_nat("bilin_tensor n_a", max_val=MAX_ALG_BILIN_DIM)
+            if n_a < 1:
+                raise SBeanError("bilin_tensor n_a must be >= 1", line=na_tok.line, col=na_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("n_b")
+            cur.expect_punct(":")
+            n_b, nb_tok = cur.expect_nat("bilin_tensor n_b", max_val=MAX_ALG_BILIN_DIM)
+            if n_b < 1:
+                raise SBeanError("bilin_tensor n_b must be >= 1", line=nb_tok.line, col=nb_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("n_c")
+            cur.expect_punct(":")
+            n_c, nc_tok = cur.expect_nat("bilin_tensor n_c", max_val=MAX_ALG_BILIN_DIM)
+            if n_c < 1:
+                raise SBeanError("bilin_tensor n_c must be >= 1", line=nc_tok.line, col=nc_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("denom")
+            cur.expect_punct(":")
+            denom_val, dn_tok = cur.expect_nat("bilin_tensor denom", max_val=MAX_ALG_BILIN_DENOM)
+            if denom_val < 1:
+                raise SBeanError("bilin_tensor denom must be >= 1", line=dn_tok.line, col=dn_tok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            def _parse_sparse_pair_list(dim_limit: int, vec_label: str) -> tuple[tuple[int, int], ...]:
+                cur.expect_punct("[")
+                pairs: list[tuple[int, int]] = []
+                prev_idx = -1
+                if cur.peek().text == "]":
+                    bt = cur.peek()
+                    raise SBeanError(
+                        f"bilin_tensor {ntok.text} {vec_label} sparse list must be non-empty",
+                        line=bt.line,
+                        col=bt.col,
+                    )
+                while True:
+                    cur.expect_punct("(")
+                    idx_v, idx_tok = cur.expect_nat(
+                        f"bilin_tensor {vec_label} index", max_val=dim_limit - 1
+                    )
+                    if idx_v <= prev_idx:
+                        raise SBeanError(
+                            f"bilin_tensor {ntok.text} {vec_label} indices must be strictly increasing "
+                            f"(got {idx_v} after {prev_idx})",
+                            line=idx_tok.line,
+                            col=idx_tok.col,
+                        )
+                    prev_idx = idx_v
+                    cur.expect_punct(",")
+                    c_v, c_tok = cur.expect_sint(
+                        f"bilin_tensor {vec_label} coeff", max_abs=MAX_ALG_BILIN_COEFF_ABS
+                    )
+                    if c_v == 0:
+                        raise SBeanError(
+                            f"bilin_tensor {ntok.text} {vec_label} coefficient must be nonzero",
+                            line=c_tok.line,
+                            col=c_tok.col,
+                        )
+                    cur.expect_punct(")")
+                    pairs.append((idx_v, c_v))
+                    if cur.peek().text == ",":
+                        cur.advance()
+                        continue
+                    break
+                cur.expect_punct("]")
+                return tuple(pairs)
+
+            b_terms: list[AlgBilinTerm] = []
+            b_pairs_total = 0
+            while cur.peek().text != "}":
+                tt = cur.peek()
+                if tt.kind == "EOF":
+                    raise SBeanError(f"Unterminated bilin_tensor {ntok.text}", line=tt.line, col=tt.col)
+                cur.expect_kw("term")
+                cur.expect_punct("(")
+                u_vec = _parse_sparse_pair_list(n_a, "u")
+                cur.expect_punct(",")
+                v_vec = _parse_sparse_pair_list(n_b, "v")
+                cur.expect_punct(",")
+                w_vec = _parse_sparse_pair_list(n_c, "w")
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                b_terms.append(AlgBilinTerm(u_vec, v_vec, w_vec, tt.line, tt.col))
+                b_pairs_total += len(u_vec) + len(v_vec) + len(w_vec)
+                if len(b_terms) > MAX_ALG_BILIN_RANK:
+                    raise SBeanError(
+                        f"bilin_tensor {ntok.text} term count exceeds limit {MAX_ALG_BILIN_RANK}",
+                        line=tt.line,
+                        col=tt.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            if not b_terms:
+                raise SBeanError(
+                    f"bilin_tensor {ntok.text} must declare at least 1 term",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            bdecl_bt = AlgBilinTensorDecl(
+                ntok.text, n_a, n_b, n_c, denom_val, tuple(b_terms), tok.line, tok.col
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(bdecl_bt)
+            ast_nodes += 1 + len(b_terms) + b_pairs_total
+
+        elif kw == "poly_approx":
+            cur.advance()
+            ntok = cur.expect_ident("poly_approx name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("scale")
+            cur.expect_punct(":")
+            scale_v, sc_tok = cur.expect_nat("poly_approx scale", max_val=MAX_ALG_POLY_SCALE)
+            if scale_v < 1:
+                raise SBeanError("poly_approx scale must be >= 1", line=sc_tok.line, col=sc_tok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            p_steps: list[AlgPolyApproxStep] = []
+            p_coeffs_total = 0
+            while cur.peek().text != "}":
+                st = cur.peek()
+                if st.kind == "EOF":
+                    raise SBeanError(f"Unterminated poly_approx {ntok.text}", line=st.line, col=st.col)
+                cur.expect_kw("step")
+                cur.expect_punct("(")
+                step_cs: list[int] = []
+                if cur.peek().text == ")":
+                    raise SBeanError(
+                        f"poly_approx {ntok.text} step must have at least 1 coefficient",
+                        line=st.line,
+                        col=st.col,
+                    )
+                while True:
+                    cv, _ = cur.expect_sint("poly_approx coeff", max_abs=MAX_ALG_POLY_COEFF_ABS)
+                    step_cs.append(cv)
+                    if len(step_cs) > MAX_ALG_POLY_DEGREE + 1:
+                        raise SBeanError(
+                            f"poly_approx {ntok.text} step degree exceeds limit {MAX_ALG_POLY_DEGREE}",
+                            line=st.line,
+                            col=st.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                    if cur.peek().text == ",":
+                        cur.advance()
+                        continue
+                    break
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                if step_cs[-1] == 0:
+                    raise SBeanError(
+                        f"poly_approx {ntok.text} step leading coefficient must be nonzero",
+                        line=st.line,
+                        col=st.col,
+                    )
+                p_steps.append(AlgPolyApproxStep(tuple(step_cs), st.line, st.col))
+                p_coeffs_total += len(step_cs)
+                if len(p_steps) > MAX_ALG_POLY_STEPS:
+                    raise SBeanError(
+                        f"poly_approx {ntok.text} step count exceeds limit {MAX_ALG_POLY_STEPS}",
+                        line=st.line,
+                        col=st.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            if not p_steps:
+                raise SBeanError(
+                    f"poly_approx {ntok.text} must declare at least 1 step",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            pdecl = AlgPolyApproxDecl(ntok.text, scale_v, tuple(p_steps), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(pdecl)
+            ast_nodes += 1 + len(p_steps) + p_coeffs_total
+
+        elif kw == "quant_linear":
+            cur.advance()
+            ntok = cur.expect_ident("quant_linear name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("inputs")
+            cur.expect_punct(":")
+            qn_in, qitok = cur.expect_nat("quant_linear inputs", max_val=MAX_ALG_QUANT_IO)
+            if qn_in < 1:
+                raise SBeanError("quant_linear inputs must be >= 1", line=qitok.line, col=qitok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("outputs")
+            cur.expect_punct(":")
+            qn_out, qotok = cur.expect_nat("quant_linear outputs", max_val=MAX_ALG_QUANT_IO)
+            if qn_out < 1:
+                raise SBeanError("quant_linear outputs must be >= 1", line=qotok.line, col=qotok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            def _parse_quant_ref(cur_op_count: int) -> int:
+                rt = cur.expect_ident("quant_linear operand")
+                mx = _BIT_TROP_VAR_RE.match(rt.text)
+                if mx:
+                    idx_v = int(mx.group(1))
+                    if idx_v >= qn_in:
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} input {rt.text} out of range [0, {qn_in - 1}]",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return idx_v
+                mt = _BIT_TROP_TMP_RE.match(rt.text)
+                if mt:
+                    t_idx = int(mt.group(1))
+                    if t_idx >= cur_op_count:
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} references undefined/forward temp {rt.text}",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return qn_in + t_idx
+                raise SBeanError(
+                    f"quant_linear {ntok.text} invalid operand {rt.text!r}; expected x<i> or t<k>",
+                    line=rt.line,
+                    col=rt.col,
+                )
+
+            qops: list[AlgQuantOp] = []
+            qouts: dict[int, int] = {}
+            while cur.peek().text != "}":
+                st = cur.peek()
+                if st.kind == "EOF":
+                    raise SBeanError(f"Unterminated quant_linear {ntok.text}", line=st.line, col=st.col)
+                if st.kind == "IDENT" and st.text == "out":
+                    cur.advance()
+                    cur.expect_punct("[")
+                    oj, oj_tok = cur.expect_nat("quant_linear output index", max_val=qn_out - 1)
+                    cur.expect_punct("]")
+                    if oj in qouts:
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} duplicate output assignment out[{oj}]",
+                            line=oj_tok.line,
+                            col=oj_tok.col,
+                        )
+                    cur.expect_punct("=")
+                    ref_v = _parse_quant_ref(len(qops))
+                    cur.expect_punct(";")
+                    qouts[oj] = ref_v
+                else:
+                    if qouts:
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} ops cannot appear after out[...] assignments",
+                            line=st.line,
+                            col=st.col,
+                        )
+                    lhs_tok = cur.expect_ident("quant_linear temp name")
+                    mt = _BIT_TROP_TMP_RE.match(lhs_tok.text)
+                    if not mt or int(mt.group(1)) != len(qops):
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} requires strictly sequential temp t{len(qops)}, got {lhs_tok.text!r}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                        )
+                    if len(qops) >= MAX_ALG_QUANT_OPS:
+                        raise SBeanError(
+                            f"quant_linear {ntok.text} op count exceeds limit {MAX_ALG_QUANT_OPS}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                    cur.expect_punct("=")
+                    op_tok = cur.expect_ident("quant_linear op")
+                    if op_tok.text not in ALLOWED_QUANT_OPS:
+                        raise SBeanError(
+                            f"Unsupported quant_linear op {op_tok.text!r}; allowed: {sorted(ALLOWED_QUANT_OPS)}",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    cur.expect_punct("(")
+                    if op_tok.text == "neg":
+                        a0 = _parse_quant_ref(len(qops))
+                        qargs: tuple[int, ...] = (a0,)
+                    elif op_tok.text == "shl":
+                        a0 = _parse_quant_ref(len(qops))
+                        cur.expect_punct(",")
+                        sh_v, _ = cur.expect_nat("quant_linear shl shift", max_val=MAX_ALG_QUANT_SHIFT)
+                        qargs = (a0, sh_v)
+                    else:
+                        a0 = _parse_quant_ref(len(qops))
+                        cur.expect_punct(",")
+                        a1 = _parse_quant_ref(len(qops))
+                        qargs = (a0, a1)
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    qops.append(AlgQuantOp(len(qops), op_tok.text, qargs, st.line, st.col))
+            cur.expect_punct("}")
+            if len(qouts) != qn_out:
+                missing_q = [j for j in range(qn_out) if j not in qouts]
+                raise SBeanError(
+                    f"quant_linear {ntok.text} missing required output assignment(s): {missing_q}",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            qdecl = AlgQuantLinearDecl(
+                ntok.text,
+                qn_in,
+                qn_out,
+                tuple(qops),
+                tuple(qouts[j] for j in range(qn_out)),
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(qdecl)
+            ast_nodes += 1 + len(qops) + qn_out
+
+        elif kw == "dyn_mask_cover":
+            cur.advance()
+            ntok = cur.expect_ident("dyn_mask_cover name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("num_q")
+            cur.expect_punct(":")
+            dm_q, dq_tok = cur.expect_nat("dyn_mask_cover num_q", max_val=MAX_ALG_DYN_MASK_DIM)
+            if dm_q < 1:
+                raise SBeanError("dyn_mask_cover num_q must be >= 1", line=dq_tok.line, col=dq_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("num_k")
+            cur.expect_punct(":")
+            dm_k, dk_tok = cur.expect_nat("dyn_mask_cover num_k", max_val=MAX_ALG_DYN_MASK_DIM)
+            if dm_k < 1:
+                raise SBeanError("dyn_mask_cover num_k must be >= 1", line=dk_tok.line, col=dk_tok.col)
+            dm_claimed: int | None = None
+            if cur.peek().text == ",":
+                cur.advance()
+                cur.expect_kw("claimed_cost")
+                cur.expect_punct(":")
+                dm_claimed, _ = cur.expect_nat("dyn_mask_cover claimed_cost", max_val=MAX_ALG_DYN_MASK_COST)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            dm_tiles: list[AlgMaskTile] = []
+            dm_res_total = 0
+            while cur.peek().text != "}":
+                tt = cur.peek()
+                if tt.kind == "EOF":
+                    raise SBeanError(f"Unterminated dyn_mask_cover {ntok.text}", line=tt.line, col=tt.col)
+                kind_tok = cur.expect_ident("dyn_mask_cover tile kind")
+                if kind_tok.text not in ("full", "partial"):
+                    raise SBeanError(
+                        f"dyn_mask_cover {ntok.text} expected 'full' or 'partial', got {kind_tok.text!r}",
+                        line=kind_tok.line,
+                        col=kind_tok.col,
+                    )
+                if len(dm_tiles) >= MAX_ALG_DYN_MASK_TILES:
+                    raise SBeanError(
+                        f"dyn_mask_cover {ntok.text} tile count exceeds limit {MAX_ALG_DYN_MASK_TILES}",
+                        line=kind_tok.line,
+                        col=kind_tok.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+                cur.expect_punct("(")
+                r0_v, _ = cur.expect_nat("dyn_mask_cover r0", max_val=dm_q - 1)
+                cur.expect_punct(",")
+                c0_v, _ = cur.expect_nat("dyn_mask_cover c0", max_val=dm_k - 1)
+                cur.expect_punct(",")
+                h_v, h_tok = cur.expect_nat("dyn_mask_cover h", max_val=dm_q)
+                if h_v < 1 or r0_v + h_v > dm_q:
+                    raise SBeanError(
+                        f"dyn_mask_cover {ntok.text} tile row span [{r0_v}, {r0_v + h_v}) out of [0, {dm_q})",
+                        line=h_tok.line,
+                        col=h_tok.col,
+                    )
+                cur.expect_punct(",")
+                w_v, w_tok = cur.expect_nat("dyn_mask_cover w", max_val=dm_k)
+                if w_v < 1 or c0_v + w_v > dm_k:
+                    raise SBeanError(
+                        f"dyn_mask_cover {ntok.text} tile col span [{c0_v}, {c0_v + w_v}) out of [0, {dm_k})",
+                        line=w_tok.line,
+                        col=w_tok.col,
+                    )
+                cur.expect_punct(")")
+                res_cells: list[tuple[int, int]] = []
+                if kind_tok.text == "partial":
+                    cur.expect_punct("[")
+                    prev_key = -1
+                    if cur.peek().text != "]":
+                        while True:
+                            cur.expect_punct("(")
+                            rq, rq_tok = cur.expect_nat("dyn_mask_cover residual q", max_val=dm_q - 1)
+                            cur.expect_punct(",")
+                            rk, rk_tok = cur.expect_nat("dyn_mask_cover residual k", max_val=dm_k - 1)
+                            cur.expect_punct(")")
+                            if not (r0_v <= rq < r0_v + h_v and c0_v <= rk < c0_v + w_v):
+                                raise SBeanError(
+                                    f"dyn_mask_cover {ntok.text} residual cell ({rq}, {rk}) outside tile rect",
+                                    line=rq_tok.line,
+                                    col=rq_tok.col,
+                                )
+                            cell_key = rq * dm_k + rk
+                            if cell_key <= prev_key:
+                                raise SBeanError(
+                                    f"dyn_mask_cover {ntok.text} residual cells must be strictly increasing row-major",
+                                    line=rq_tok.line,
+                                    col=rq_tok.col,
+                                )
+                            prev_key = cell_key
+                            dm_res_total += 1
+                            if dm_res_total > MAX_ALG_DYN_MASK_RESIDUAL:
+                                raise SBeanError(
+                                    f"dyn_mask_cover {ntok.text} total residual cells exceed limit {MAX_ALG_DYN_MASK_RESIDUAL}",
+                                    line=rq_tok.line,
+                                    col=rq_tok.col,
+                                    rejection_category="resource_limit_exceeded",
+                                )
+                            res_cells.append((rq, rk))
+                            if cur.peek().text == ",":
+                                cur.advance()
+                                continue
+                            break
+                    cur.expect_punct("]")
+                cur.expect_punct(";")
+                dm_tiles.append(
+                    AlgMaskTile(
+                        kind=kind_tok.text,
+                        r0=r0_v,
+                        c0=c0_v,
+                        h=h_v,
+                        w=w_v,
+                        residual=tuple(res_cells),
+                        line=kind_tok.line,
+                        col=kind_tok.col,
+                    )
+                )
+            cur.expect_punct("}")
+            ddecl = AlgDynMaskCoverDecl(
+                ntok.text,
+                dm_q,
+                dm_k,
+                tuple(dm_tiles),
+                dm_claimed,
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(ddecl)
+            ast_nodes += 1 + len(dm_tiles) + dm_res_total
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -4455,6 +5017,48 @@ def _format_alg_module(mod: AlgModule) -> str:
                 for op in rnd.ops:
                     lines.append(f"      {op.kind} {op.src} -> {op.dst} chunk {op.chunk};")
                 lines.append("    }")
+            lines.append("  }")
+        elif isinstance(d, AlgBilinTensorDecl):
+            lines.append(
+                f"  bilin_tensor {d.name}(n_a: {d.n_a}, n_b: {d.n_b}, n_c: {d.n_c}, denom: {d.denom}) {{"
+            )
+            for t in d.terms:
+                us = "[" + ", ".join(f"({i}, {c})" for i, c in t.u) + "]"
+                vs = "[" + ", ".join(f"({i}, {c})" for i, c in t.v) + "]"
+                ws = "[" + ", ".join(f"({i}, {c})" for i, c in t.w) + "]"
+                lines.append(f"    term({us}, {vs}, {ws});")
+            lines.append("  }")
+        elif isinstance(d, AlgPolyApproxDecl):
+            lines.append(f"  poly_approx {d.name}(scale: {d.scale}) {{")
+            for st in d.steps:
+                cs = ", ".join(str(c) for c in st.coeffs)
+                lines.append(f"    step({cs});")
+            lines.append("  }")
+        elif isinstance(d, AlgQuantLinearDecl):
+            lines.append(f"  quant_linear {d.name}(inputs: {d.inputs}, outputs: {d.outputs}) {{")
+            def _fmt_q_ref(reg: int, n_i: int = d.inputs) -> str:
+                return f"x{reg}" if reg < n_i else f"t{reg - n_i}"
+            for op in d.ops:
+                if op.op == "neg":
+                    lines.append(f"    t{op.index} = neg({_fmt_q_ref(op.args[0])});")
+                elif op.op == "shl":
+                    lines.append(f"    t{op.index} = shl({_fmt_q_ref(op.args[0])}, {op.args[1]});")
+                else:
+                    lines.append(
+                        f"    t{op.index} = {op.op}({_fmt_q_ref(op.args[0])}, {_fmt_q_ref(op.args[1])});"
+                    )
+            for j, reg in enumerate(d.out_refs):
+                lines.append(f"    out[{j}] = {_fmt_q_ref(reg)};")
+            lines.append("  }")
+        elif isinstance(d, AlgDynMaskCoverDecl):
+            cc_suffix = f", claimed_cost: {d.claimed_cost}" if d.claimed_cost is not None else ""
+            lines.append(f"  dyn_mask_cover {d.name}(num_q: {d.num_q}, num_k: {d.num_k}{cc_suffix}) {{")
+            for t in d.tiles:
+                if t.kind == "full":
+                    lines.append(f"    full({t.r0}, {t.c0}, {t.h}, {t.w});")
+                else:
+                    rc_s = ", ".join(f"({q}, {k})" for q, k in t.residual)
+                    lines.append(f"    partial({t.r0}, {t.c0}, {t.h}, {t.w}) [{rc_s}];")
             lines.append("  }")
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
@@ -4859,6 +5463,60 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
                 for rnd in decl.rounds
             ],
         }
+    if isinstance(decl, AlgBilinTensorDecl):
+        return {
+            "decl": "bilin_tensor",
+            "name": decl.name,
+            "n_a": decl.n_a,
+            "n_b": decl.n_b,
+            "n_c": decl.n_c,
+            "denom": decl.denom,
+            "terms": [
+                {
+                    "u": [[i, c] for i, c in t.u],
+                    "v": [[i, c] for i, c in t.v],
+                    "w": [[i, c] for i, c in t.w],
+                }
+                for t in decl.terms
+            ],
+        }
+    if isinstance(decl, AlgPolyApproxDecl):
+        return {
+            "decl": "poly_approx",
+            "name": decl.name,
+            "scale": decl.scale,
+            "steps": [list(st.coeffs) for st in decl.steps],
+        }
+    if isinstance(decl, AlgQuantLinearDecl):
+        return {
+            "decl": "quant_linear",
+            "name": decl.name,
+            "inputs": decl.inputs,
+            "outputs": decl.outputs,
+            "ops": [[op.op, *op.args] for op in decl.ops],
+            "out": list(decl.out_refs),
+        }
+    if isinstance(decl, AlgDynMaskCoverDecl):
+        ir_obj: dict[str, Any] = {
+            "decl": "dyn_mask_cover",
+            "name": decl.name,
+            "num_q": decl.num_q,
+            "num_k": decl.num_k,
+            "tiles": [
+                {
+                    "kind": t.kind,
+                    "r0": t.r0,
+                    "c0": t.c0,
+                    "h": t.h,
+                    "w": t.w,
+                    "residual": [[q, k] for q, k in t.residual],
+                }
+                for t in decl.tiles
+            ],
+        }
+        if decl.claimed_cost is not None:
+            ir_obj["claimed_cost"] = decl.claimed_cost
+        return ir_obj
     return {
         "decl": "witness",
         "name": decl.name,
@@ -5109,6 +5767,54 @@ def _lower_open_race_alg(
         c_ir.pop("decl", None)
         c_ir.pop("name", None)
         plan = {"case_id": case_id, **c_ir}
+    elif alg_block == "bilin_tensor":
+        btblocks = [d for d in mod.decls if isinstance(d, AlgBilinTensorDecl)]
+        if len(btblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 bilin_tensor declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        bt_ir = lower_alg_decl_to_ir(btblocks[0])
+        bt_ir.pop("decl", None)
+        bt_ir.pop("name", None)
+        plan = {"case_id": case_id, **bt_ir}
+    elif alg_block == "poly_approx":
+        pblocks = [d for d in mod.decls if isinstance(d, AlgPolyApproxDecl)]
+        if len(pblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 poly_approx declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        pa_ir = lower_alg_decl_to_ir(pblocks[0])
+        pa_ir.pop("decl", None)
+        pa_ir.pop("name", None)
+        plan = {"case_id": case_id, **pa_ir}
+    elif alg_block == "quant_linear":
+        qblocks = [d for d in mod.decls if isinstance(d, AlgQuantLinearDecl)]
+        if len(qblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 quant_linear declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        ql_ir = lower_alg_decl_to_ir(qblocks[0])
+        ql_ir.pop("decl", None)
+        ql_ir.pop("name", None)
+        plan = {"case_id": case_id, **ql_ir}
+    elif alg_block == "dyn_mask_cover":
+        dblocks = [d for d in mod.decls if isinstance(d, AlgDynMaskCoverDecl)]
+        if len(dblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 dyn_mask_cover declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        dm_ir = lower_alg_decl_to_ir(dblocks[0])
+        dm_ir.pop("decl", None)
+        dm_ir.pop("name", None)
+        plan = {"case_id": case_id, **dm_ir}
     else:
         raise SBeanError(
             f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",
@@ -5425,7 +6131,15 @@ def lower_sbean_to_race_ir(
         )
 
     open_entry = _load_open_race_entry(doc.header.race, open_races_path=open_races_path)
-    if open_entry is not None and open_entry.get("activation_status") == "open":
+    if open_entry is not None and (
+        open_entry.get("activation_status") == "open"
+        or (
+            open_races_path is not None
+            and open_entry.get("activation_status") == "research_backlog_draft"
+            and open_entry.get("internal_only") is True
+            and open_entry.get("source") == "xlr8_internal_pilot"
+        )
+    ):
         return _lower_open_race_alg(doc, mod, canon_sbean_sha, parent_ir, open_entry)
 
     raise SBeanError(
@@ -5594,6 +6308,13 @@ def analyze_sbean_resources(
                 extra_items += len(d.instrs)
             elif isinstance(d, AlgCommSchedDecl):
                 extra_items += sum(len(r.ops) for r in d.rounds)
+            elif isinstance(d, AlgBilinTensorDecl):
+                extra_items += sum(len(t.u) + len(t.v) + len(t.w) for t in d.terms)
+            elif isinstance(d, AlgPolyApproxDecl):
+                extra_items += sum(len(s.coeffs) for s in d.steps)
+            elif isinstance(d, AlgQuantLinearDecl):
+                dag_nodes += len(d.ops)
+                extra_items += len(d.out_refs)
         declared_tensor_elems = perm_elems
         estimated_expanded_ops = wire_count + dag_nodes + perm_elems + extra_items
         estimated_inter_bytes = (wire_count + dag_nodes + perm_elems + extra_items) * 8

@@ -68,7 +68,7 @@ _ALLOWED_STOP_KEYS: frozenset[str] = frozenset({
     "stop_on_budget_exhausted",
 })
 
-_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|OPT-[A-Z0-9][A-Z0-9-]{0,15}|demo-[a-z0-9-]+)$")
+_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|ML[0-9]{3}|OPT-[A-Z0-9][A-Z0-9-]{0,15}|demo-[a-z0-9-]+)$")
 
 
 class OperatorConfigError(ValueError):

@@ -69,7 +69,7 @@ def get_race_contract(race_id: str, path: Path | None = None) -> dict[str, Any]:
                 if (
                     isinstance(entry, dict)
                     and entry.get("race_id") == race_id
-                    and entry.get("source") == "classical"
+                    and entry.get("source") in ("classical", "ml_frontier")
                     and entry.get("activation_status") == "open"
                 ):
                     return {
@@ -82,7 +82,7 @@ def get_race_contract(race_id: str, path: Path | None = None) -> dict[str, Any]:
                         "phase": "pilot",
                         "accepted_kinds": list(entry.get("accepted_kinds", ["alg"])),
                         "accepted_kinds_rationale": (
-                            f"Open clean-room classical race {race_id} accepting native Safe Bean v2 (#@kind alg)."
+                            f"Open clean-room {entry.get('source')} race {race_id} accepting native Safe Bean v2 (#@kind alg)."
                         ),
                         "requires_backward": False,
                         "backward_rationale": "Exact classical witness race; no backward gradients.",

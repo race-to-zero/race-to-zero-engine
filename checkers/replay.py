@@ -1742,7 +1742,16 @@ def _load_open_race_registry(open_races_path: pathlib.Path | None = None) -> dic
         raise ValidationError(f"Invalid open_races registry at {target}")
     out: dict[str, dict[str, Any]] = {}
     for entry in doc.get("races", []):
-        if isinstance(entry, dict) and entry.get("activation_status") == "open":
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("activation_status") == "open":
+            out[str(entry["race_id"])] = entry
+        elif (
+            open_races_path is not None
+            and entry.get("activation_status") == "research_backlog_draft"
+            and entry.get("internal_only") is True
+            and entry.get("source") == "xlr8_internal_pilot"
+        ):
             out[str(entry["race_id"])] = entry
     return out
 
@@ -3521,6 +3530,815 @@ def _build_open_race_snippet(
         ])
         snippet = "\n".join(snippet_lines)
         return ok, cost, (None if ok else (err_msg or "Rejected by CommunicationSchedule checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "BilinearTensor" and alg_block == "bilin_tensor":
+        from checkers.families.bilinear_tensor import (
+            MAX_BILIN_COEFF_ABS,
+            MAX_BILIN_DENOM,
+            MAX_BILIN_DIM,
+            MAX_BILIN_RANK,
+            BilinTensorEntry,
+            BilinTerm,
+            BilinearTensorCase,
+            BilinearTensorChecker,
+            compute_bilinear_add_ops,
+        )
+
+        n_a = _require_strict_int(spec["n_a"], 1, MAX_BILIN_DIM, "spec.n_a")
+        n_b = _require_strict_int(spec["n_b"], 1, MAX_BILIN_DIM, "spec.n_b")
+        n_c = _require_strict_int(spec["n_c"], 1, MAX_BILIN_DIM, "spec.n_c")
+        max_rank = _require_strict_int(spec["max_rank"], 1, MAX_BILIN_RANK, "spec.max_rank")
+        max_add_ops = _require_strict_int(spec["max_add_ops"], 0, 10**6, "spec.max_add_ops")
+        max_coeff_abs = _require_strict_int(
+            spec["max_coeff_abs"], 1, MAX_BILIN_COEFF_ABS, "spec.max_coeff_abs"
+        )
+        max_denom = _require_strict_int(
+            spec.get("max_denom", 1000), 1, MAX_BILIN_DENOM, "spec.max_denom"
+        )
+        raw_entries = spec["entries"]
+        if not isinstance(raw_entries, list) or not raw_entries:
+            raise ValidationError("spec.entries must be a non-empty list.")
+        entries_bt: list[BilinTensorEntry] = []
+        seen_triples: set[tuple[int, int, int]] = set()
+        for ei, raw_e in enumerate(raw_entries):
+            if not isinstance(raw_e, list) or len(raw_e) != 4:
+                raise ValidationError(f"spec.entries[{ei}] must be [a, b, c, coeff].")
+            ea = _require_strict_int(raw_e[0], 0, n_a - 1, f"spec.entries[{ei}][0]")
+            eb = _require_strict_int(raw_e[1], 0, n_b - 1, f"spec.entries[{ei}][1]")
+            ec = _require_strict_int(raw_e[2], 0, n_c - 1, f"spec.entries[{ei}][2]")
+            ev = _require_strict_int(raw_e[3], -MAX_BILIN_COEFF_ABS, MAX_BILIN_COEFF_ABS, f"spec.entries[{ei}][3]")
+            if ev == 0:
+                raise ValidationError(f"spec.entries[{ei}] coeff must be nonzero.")
+            if (ea, eb, ec) in seen_triples:
+                raise ValidationError(f"Duplicate spec tensor entry ({ea}, {eb}, {ec}).")
+            seen_triples.add((ea, eb, ec))
+            entries_bt.append(BilinTensorEntry(a=ea, b=eb, c=ec, coeff=ev))
+
+        bcase = BilinearTensorCase(
+            race_id=rid,
+            case_id=case_id,
+            n_a=n_a,
+            n_b=n_b,
+            n_c=n_c,
+            entries=tuple(entries_bt),
+            max_rank=max_rank,
+            max_add_ops=max_add_ops,
+            max_coeff_abs=max_coeff_abs,
+            max_denom=max_denom,
+        )
+        res = BilinearTensorChecker().verify_case(bcase, plan)
+        ok = res.valid
+        denom_v = _require_strict_int(plan.get("denom", 1), 1, MAX_BILIN_DENOM, "plan.denom")
+        raw_terms = plan.get("terms")
+        if not isinstance(raw_terms, list) or not raw_terms or len(raw_terms) > MAX_BILIN_RANK:
+            raise ValidationError("bilin_tensor plan.terms must be a non-empty bounded list.")
+        parsed_terms: list[BilinTerm] = []
+        for ti, rt in enumerate(raw_terms):
+            if not isinstance(rt, dict):
+                raise ValidationError(f"plan.terms[{ti}] must be a dict.")
+            def _p_sv(raw_sv: Any, dim_lim: int, lbl: str) -> tuple[tuple[int, int], ...]:
+                if not isinstance(raw_sv, list) or not raw_sv:
+                    raise ValidationError(f"{lbl} must be non-empty list.")
+                out_p: list[tuple[int, int]] = []
+                for pi, p in enumerate(raw_sv):
+                    if not isinstance(p, list) or len(p) != 2:
+                        raise ValidationError(f"{lbl}[{pi}] malformed.")
+                    out_p.append((
+                        _require_strict_int(p[0], 0, dim_lim - 1, f"{lbl}[{pi}][0]"),
+                        _require_strict_int(p[1], -MAX_BILIN_COEFF_ABS, MAX_BILIN_COEFF_ABS, f"{lbl}[{pi}][1]"),
+                    ))
+                return tuple(out_p)
+            parsed_terms.append(BilinTerm(
+                u=_p_sv(rt.get("u"), n_a, f"terms[{ti}].u"),
+                v=_p_sv(rt.get("v"), n_b, f"terms[{ti}].v"),
+                w=_p_sv(rt.get("w"), n_c, f"terms[{ti}].w"),
+            ))
+        rank_v = len(parsed_terms)
+        add_ops_v = compute_bilinear_add_ops(n_c, parsed_terms)
+        cost = rank_v if ok else 0
+
+        def _fmt_sv(sv: tuple[tuple[int, int], ...]) -> str:
+            return "[" + ", ".join(f"({i}, {_fmt_int(c)})" for i, c in sv) + "]"
+
+        entries_lit = "[" + ", ".join(
+            f"TensorEntry.mk {e.a} {e.b} {e.c} {_fmt_int(e.coeff)}" for e in entries_bt
+        ) + "]"
+        thm = "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound"
+        snippet_lines = [
+            "import RaceToZero.Families.BilinearTensor",
+            "open RaceToZero.Families.BilinearTensor",
+            "def replaySpec : BilinSpec :=",
+            f"  {{ nA := {n_a}, nB := {n_b}, nC := {n_c}, entries := {entries_lit}, "
+            f"maxRank := {max_rank}, maxAddOps := {max_add_ops}, "
+            f"maxCoeffAbs := {max_coeff_abs}, maxDenom := {max_denom} }}",
+        ]
+        for ti, tm in enumerate(parsed_terms):
+            snippet_lines.append(
+                f"private def term_{ti} : BilinTerm := BilinTerm.mk {_fmt_sv(tm.u)} {_fmt_sv(tm.v)} {_fmt_sv(tm.w)}"
+            )
+        tnames = ", ".join(f"term_{ti}" for ti in range(len(parsed_terms)))
+        snippet_lines.append(f"def replayTerms : List BilinTerm := [{tnames}]")
+        if ok:
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_meta : checkBilinMeta replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = true := rfl",
+            ])
+            chunk_sz = 4
+            slice_chunks = [list(range(i, min(n_c, i + chunk_sz))) for i in range(0, n_c, chunk_sz)]
+            for ci, sc in enumerate(slice_chunks):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_slices_{ci} : checkSlicesList replaySpec {denom_v} replayTerms {_fmt_nat_list(sc)} = true := rfl",
+                ])
+            if len(slice_chunks) == 1:
+                comb_expr = "replay_slices_0"
+            else:
+                comb_expr = "replay_slices_0"
+                for ci in range(1, len(slice_chunks)):
+                    comb_expr = f"(checkSlicesList_append replaySpec {denom_v} replayTerms _ _ {comb_expr} replay_slices_{ci})"
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_slices : checkSlicesList replaySpec {denom_v} replayTerms (List.range {n_c}) = true := by",
+                f"  have h := {comb_expr}",
+                "  exact h",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = true :=",
+                f"  checkBilinearTensor_intro replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} replay_meta replay_slices",
+            ])
+        else:
+            meta_ok = (
+                1 <= denom_v <= max_denom
+                and 1 <= rank_v <= max_rank
+                and add_ops_v <= max_add_ops
+                and all(
+                    all(abs(c) <= max_coeff_abs and c != 0 for _, c in vec)
+                    for tm in parsed_terms
+                    for vec in (tm.u, tm.v, tm.w)
+                )
+            )
+            if not meta_ok:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = false :=",
+                    f"  checkBilinearTensor_false_of_meta_false replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} (by decide)",
+                ])
+            else:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = false := by decide",
+                ])
+        snippet_lines.extend([
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        snippet = "\n".join(snippet_lines)
+        return ok, cost, (None if ok else (res.error or "Rejected by BilinearTensor checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "CertifiedPolyApprox" and alg_block == "poly_approx":
+        from checkers.families.certified_poly_approx import (
+            DEFAULT_MAX_INTERVALS,
+            DEFAULT_WORK_SCALE,
+            MAX_POLY_COEFF_ABS,
+            MAX_POLY_DEGREE,
+            MAX_POLY_INTERVALS,
+            MAX_POLY_SCALE,
+            MAX_POLY_STEPS,
+            CertifiedPolyApproxChecker,
+            PolyApproxCase,
+            total_matmuls,
+            validate_poly_steps,
+        )
+
+        dom_scale = _require_strict_int(spec["domain_scale"], 1, MAX_POLY_SCALE, "spec.domain_scale")
+        dom_lo = _require_strict_int(spec["domain_lo"], -MAX_POLY_COEFF_ABS, MAX_POLY_COEFF_ABS, "spec.domain_lo")
+        dom_hi = _require_strict_int(spec["domain_hi"], dom_lo, MAX_POLY_COEFF_ABS, "spec.domain_hi")
+        tgt_scale = _require_strict_int(spec["target_scale"], 1, MAX_POLY_SCALE, "spec.target_scale")
+        raw_tgt = spec["target_coeffs"]
+        if not isinstance(raw_tgt, list) or not raw_tgt or len(raw_tgt) > MAX_POLY_DEGREE + 1:
+            raise ValidationError("spec.target_coeffs must have 1..10 integers.")
+        tgt_coeffs = tuple(
+            _require_strict_int(c, -MAX_POLY_COEFF_ABS, MAX_POLY_COEFF_ABS, f"spec.target_coeffs[{i}]")
+            for i, c in enumerate(raw_tgt)
+        )
+        eps_num = _require_strict_int(spec["eps_num"], 0, MAX_POLY_COEFF_ABS, "spec.eps_num")
+        eps_den = _require_strict_int(spec["eps_den"], 1, MAX_POLY_SCALE, "spec.eps_den")
+        odd_only = spec.get("odd_only", True)
+        if type(odd_only) is not bool:
+            raise ValidationError("spec.odd_only must be a bool.")
+        max_steps = _require_strict_int(spec["max_steps"], 1, MAX_POLY_STEPS, "spec.max_steps")
+        max_degree = _require_strict_int(spec["max_degree"], 1, MAX_POLY_DEGREE, "spec.max_degree")
+        max_matmuls = _require_strict_int(spec["max_matmuls"], 0, 256, "spec.max_matmuls")
+        max_coeff_abs = _require_strict_int(spec["max_coeff_abs"], 1, MAX_POLY_COEFF_ABS, "spec.max_coeff_abs")
+        work_scale = _require_strict_int(
+            spec.get("work_scale", DEFAULT_WORK_SCALE), 1000, MAX_POLY_SCALE, "spec.work_scale"
+        )
+        max_intervals = _require_strict_int(
+            spec.get("max_intervals", DEFAULT_MAX_INTERVALS), 1, MAX_POLY_INTERVALS, "spec.max_intervals"
+        )
+
+        pcase = PolyApproxCase(
+            race_id=rid,
+            case_id=case_id,
+            domain_scale=dom_scale,
+            domain_lo=dom_lo,
+            domain_hi=dom_hi,
+            target_scale=tgt_scale,
+            target_coeffs=tgt_coeffs,
+            eps_num=eps_num,
+            eps_den=eps_den,
+            odd_only=odd_only,
+            max_steps=max_steps,
+            max_degree=max_degree,
+            max_matmuls=max_matmuls,
+            max_coeff_abs=max_coeff_abs,
+            work_scale=work_scale,
+            max_intervals=max_intervals,
+        )
+        res = CertifiedPolyApproxChecker().verify_case(pcase, plan)
+        ok = res.valid
+        poly_scale = _require_strict_int(plan.get("scale"), 1, MAX_POLY_SCALE, "plan.scale")
+        raw_steps = plan.get("steps")
+        if not isinstance(raw_steps, list) or not raw_steps or len(raw_steps) > MAX_POLY_STEPS:
+            raise ValidationError("poly_approx plan.steps must be a non-empty bounded list.")
+        parsed_steps: list[tuple[int, ...]] = [
+            tuple(
+                _require_strict_int(c, -MAX_POLY_COEFF_ABS, MAX_POLY_COEFF_ABS, f"plan.steps[{si}][{ci}]")
+                for ci, c in enumerate(st)
+            )
+            for si, st in enumerate(raw_steps)
+        ]
+        ok_meta, raw_cost, _ = validate_poly_steps(pcase, poly_scale, parsed_steps)
+        cost = raw_cost if ok else 0
+        expected_cost_lean = raw_cost if ok_meta else total_matmuls(odd_only, parsed_steps)
+
+        if ok:
+            raw_ivs = (res.details or {}).get("intervals", [])
+            intervals_lean = [(int(iv[0]), int(iv[1])) for iv in raw_ivs]
+        elif not ok_meta:
+            intervals_lean = []
+        else:
+            # Covering failed: outer interval [lo_init, hi_init] covers [domain_lo, domain_hi]
+            # and is guaranteed to fail checkSubinterval in O(1).
+            lo_init = (dom_lo * work_scale) // dom_scale
+            hi_init = -((-(dom_hi * work_scale)) // dom_scale)
+            intervals_lean = [(lo_init, hi_init)]
+
+        thm = "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound"
+        odd_lit = "true" if odd_only else "false"
+        steps_lit = "[" + ", ".join(_fmt_int_list(list(st)) for st in parsed_steps) + "]"
+        snippet_lines = [
+            "import RaceToZero.Families.CertifiedPolyApprox",
+            "open RaceToZero.Families.CertifiedPolyApprox",
+            "def replaySpec : PolyApproxSpec :=",
+            f"  {{ domainScale := {dom_scale}, domainLo := {_fmt_int(dom_lo)}, domainHi := {_fmt_int(dom_hi)}, "
+            f"targetScale := {tgt_scale}, targetCoeffs := {_fmt_int_list(list(tgt_coeffs))}, "
+            f"epsNum := {eps_num}, epsDen := {eps_den}, oddOnly := {odd_lit}, "
+            f"maxSteps := {max_steps}, maxDegree := {max_degree}, maxMatmuls := {max_matmuls}, "
+            f"maxCoeffAbs := {max_coeff_abs}, workScale := {work_scale}, maxIntervals := {max_intervals} }}",
+            f"def replaySteps : List (List Int) := {steps_lit}",
+        ]
+        if ok:
+            chunk_sz = 8
+            iv_chunks = [intervals_lean[i : i + chunk_sz] for i in range(0, len(intervals_lean), chunk_sz)]
+            for ci, chunk in enumerate(iv_chunks):
+                clit = "[" + ", ".join(f"({_fmt_int(lo)}, {_fmt_int(hi)})" for lo, hi in chunk) + "]"
+                snippet_lines.append(f"private def ivs_{ci} : List (Int × Int) := {clit}")
+            if len(iv_chunks) == 1:
+                snippet_lines.append("def replayIntervals : List (Int × Int) := ivs_0")
+            else:
+                iv_concat = " ++ ".join(f"ivs_{ci}" for ci in range(len(iv_chunks)))
+                snippet_lines.append(f"def replayIntervals : List (Int × Int) := {iv_concat}")
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_meta : checkPolyApproxMeta replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} = true := rfl",
+            ])
+            for ci in range(len(iv_chunks)):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_ivs_{ci} : checkSubintervalsList replaySpec {poly_scale} replaySteps ivs_{ci} = true := rfl",
+                ])
+            if len(iv_chunks) == 1:
+                comb_iv = "replay_ivs_0"
+            else:
+                # Right-associate with explicit list args so Lean never re-evaluates checkSubintervalsList during unification
+                tail_expr = f"ivs_{len(iv_chunks) - 1}"
+                comb_iv = f"replay_ivs_{len(iv_chunks) - 1}"
+                for ci in range(len(iv_chunks) - 2, -1, -1):
+                    comb_iv = f"(checkSubintervalsList_append replaySpec {poly_scale} replaySteps ivs_{ci} ({tail_expr}) replay_ivs_{ci} {comb_iv})"
+                    tail_expr = f"ivs_{ci} ++ ({tail_expr})"
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_ivs : checkSubintervalsList replaySpec {poly_scale} replaySteps replayIntervals = true :=",
+                f"  {comb_iv}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkPolyApproxSchedule replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} = true :=",
+                f"  checkPolyApproxSchedule_intro replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} replay_meta replay_ivs",
+            ])
+        else:
+            iv_lit = "[" + ", ".join(f"({_fmt_int(lo)}, {_fmt_int(hi)})" for lo, hi in intervals_lean) + "]"
+            snippet_lines.append(f"def replayIntervals : List (Int × Int) := {iv_lit}")
+            if not ok_meta:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkPolyApproxSchedule replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} = false :=",
+                    f"  checkPolyApproxSchedule_false_of_meta_false replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} (by decide)",
+                ])
+            else:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkPolyApproxSchedule replaySpec {poly_scale} replaySteps replayIntervals {expected_cost_lean} = false := by decide",
+                ])
+        snippet_lines.extend([
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        snippet = "\n".join(snippet_lines)
+        return ok, cost, (None if ok else (res.error or "Rejected by CertifiedPolyApprox checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "QuantizedLinear" and alg_block == "quant_linear":
+        from checkers.families.quantized_linear import (
+            MAX_QUANT_IO,
+            MAX_QUANT_OPS,
+            MAX_QUANT_SHIFT,
+            QuantizedLinearCase,
+            QuantizedLinearChecker,
+            simulate_quant_linear_dag,
+        )
+
+        n_in = _require_strict_int(spec["n_in"], 1, MAX_QUANT_IO, "spec.n_in")
+        n_out = _require_strict_int(spec["n_out"], 1, MAX_QUANT_IO, "spec.n_out")
+        max_ops = _require_strict_int(spec["max_ops"], 0, MAX_QUANT_OPS, "spec.max_ops")
+        max_depth = _require_strict_int(spec["max_depth"], 0, 128, "spec.max_depth")
+        max_l1_norm = _require_strict_int(spec["max_l1_norm"], 1, 10**9, "spec.max_l1_norm")
+        max_shift = _require_strict_int(spec.get("max_shift", MAX_QUANT_SHIFT), 0, MAX_QUANT_SHIFT, "spec.max_shift")
+        raw_rows = spec["target_rows"]
+        if not isinstance(raw_rows, list) or len(raw_rows) != n_out:
+            raise ValidationError(f"spec.target_rows must have length n_out={n_out}.")
+        target_rows: list[tuple[tuple[int, int], ...]] = []
+        for ri, row in enumerate(raw_rows):
+            if not isinstance(row, list):
+                raise ValidationError(f"spec.target_rows[{ri}] must be a list.")
+            parsed_r: list[tuple[int, int]] = []
+            prev_c = -1
+            for pi, pair in enumerate(row):
+                if not isinstance(pair, list) or len(pair) != 2:
+                    raise ValidationError(f"spec.target_rows[{ri}][{pi}] must be [col, coeff].")
+                col_i = _require_strict_int(pair[0], 0, n_in - 1, f"spec.target_rows[{ri}][{pi}][0]")
+                coef_v = _require_strict_int(pair[1], -10**9, 10**9, f"spec.target_rows[{ri}][{pi}][1]")
+                if coef_v == 0 or col_i <= prev_c:
+                    raise ValidationError(f"spec.target_rows[{ri}] must have strictly increasing cols and nonzero coeffs.")
+                prev_c = col_i
+                parsed_r.append((col_i, coef_v))
+            target_rows.append(tuple(parsed_r))
+
+        qcase = QuantizedLinearCase(
+            race_id=rid,
+            case_id=case_id,
+            n_in=n_in,
+            n_out=n_out,
+            target_rows=tuple(target_rows),
+            max_ops=max_ops,
+            max_depth=max_depth,
+            max_l1_norm=max_l1_norm,
+            max_shift=max_shift,
+        )
+        res = QuantizedLinearChecker().verify_case(qcase, plan)
+        ok = res.valid
+        raw_ops = plan.get("ops")
+        raw_out = plan.get("out")
+        if not isinstance(raw_ops, list) or not isinstance(raw_out, list):
+            raise ValidationError("quant_linear plan requires list 'ops' and 'out'.")
+        if len(raw_ops) > MAX_QUANT_OPS:
+            raise ValidationError(f"quant_linear op count {len(raw_ops)} exceeds ceiling {MAX_QUANT_OPS}.")
+        parsed_ops: list[tuple[str, int, int | None]] = []
+        for oi, op in enumerate(raw_ops):
+            if not isinstance(op, list) or len(op) not in (2, 3):
+                raise ValidationError(f"plan.ops[{oi}] malformed.")
+            okind = op[0]
+            if okind == "neg" and len(op) == 2:
+                parsed_ops.append(("neg", _require_strict_int(op[1], 0, n_in + len(raw_ops), f"ops[{oi}][1]"), None))
+            elif okind == "shl" and len(op) == 3:
+                parsed_ops.append((
+                    "shl",
+                    _require_strict_int(op[1], 0, n_in + len(raw_ops), f"ops[{oi}][1]"),
+                    _require_strict_int(op[2], 0, MAX_QUANT_SHIFT, f"ops[{oi}][2]"),
+                ))
+            elif okind in ("add", "sub") and len(op) == 3:
+                parsed_ops.append((
+                    okind,
+                    _require_strict_int(op[1], 0, n_in + len(raw_ops), f"ops[{oi}][1]"),
+                    _require_strict_int(op[2], 0, n_in + len(raw_ops), f"ops[{oi}][2]"),
+                ))
+            else:
+                raise ValidationError(f"Unsupported quant_linear op {op!r}.")
+        out_refs = [_require_strict_int(r, 0, n_in + len(raw_ops) + 10, f"out[{j}]") for j, r in enumerate(raw_out)]
+
+        sim_ok, sim_cost, out_depth, sim_err, wit_nodes, _ = simulate_quant_linear_dag(qcase, parsed_ops, out_refs)
+        assert sim_ok == ok
+        cost = len(parsed_ops) if ok else 0
+        exp_ops = len(parsed_ops)
+        exp_depth = min(out_depth, max_depth) if ok else min(out_depth, max_depth)
+
+        def _fmt_q_int(v: int) -> str:
+            return f"Int.ofNat {v}" if v >= 0 else f"Int.negSucc {-v - 1}"
+
+        def _fmt_q_sv(sv: tuple[tuple[int, int], ...]) -> str:
+            return "[" + ", ".join(f"({i}, {_fmt_q_int(c)})" for i, c in sv) + "]"
+
+        def _fmt_q_op(op_t: tuple[str, int, int | None]) -> str:
+            knd, a, b = op_t
+            if knd == "add":
+                return f"QuantOp.add {a} {b}"
+            if knd == "sub":
+                return f"QuantOp.sub {a} {b}"
+            if knd == "neg":
+                return f"QuantOp.neg {a}"
+            return f"QuantOp.shl {a} {b}"
+
+        total_nodes = max(1, len(wit_nodes))
+        t_depth = 1
+        cap8 = 8
+        while cap8 < total_nodes:
+            t_depth += 1
+            cap8 *= 8
+        thm = "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound"
+
+        # Emit each witness node as its own tiny private def so Lean never substitutes
+        # unrelated sparse vectors during WTree.node projection in kernel reduction!
+        def _build_wtree_expr(indices: list[int], level: int) -> str:
+            if not indices:
+                return "wEmpty"
+            if level == t_depth:
+                return f"(WTree.leaf nd_{indices[0]})"
+            shift = 3 * level
+            buckets: list[list[int]] = [[] for _ in range(8)]
+            for idx in indices:
+                buckets[(idx >> shift) & 7].append(idx)
+            children = [_build_wtree_expr(b, level + 1) for b in buckets]
+            if all(ch == "wEmpty" for ch in children):
+                return "wEmpty"
+            return "(WTree.node " + " ".join(children) + ")"
+
+        snippet_lines = [
+            "import RaceToZero.Families.QuantizedLinear",
+            "open RaceToZero.Families.QuantizedLinear",
+            "private def wEmpty : WTree (SparseVec × Nat) := WTree.leaf ([], 0)",
+        ]
+        # Chunk targetRows into defs of 16 so elaboration stays fast at 64x64
+        row_chunk_sz = 16
+        row_chunks = [target_rows[i : i + row_chunk_sz] for i in range(0, len(target_rows), row_chunk_sz)]
+        for rci, rc in enumerate(row_chunks):
+            rlit = "[" + ", ".join(_fmt_q_sv(r) for r in rc) + "]"
+            snippet_lines.append(f"private def trows_{rci} : List SparseVec := {rlit}")
+        trows_expr = " ++ ".join(f"trows_{rci}" for rci in range(len(row_chunks))) if row_chunks else "[]"
+        snippet_lines.extend([
+            "def replaySpec : QuantSpec :=",
+            f"  {{ nIn := {n_in}, nOut := {n_out}, targetRows := {trows_expr}, "
+            f"maxOps := {max_ops}, maxDepth := {max_depth}, maxL1Norm := {max_l1_norm}, maxShift := {max_shift} }}",
+        ])
+
+        op_chunk_sz = 32
+        op_chunks = [parsed_ops[i : i + op_chunk_sz] for i in range(0, len(parsed_ops), op_chunk_sz)]
+        for oci, oc in enumerate(op_chunks):
+            olit = "[" + ", ".join(_fmt_q_op(op_t) for op_t in oc) + "]"
+            snippet_lines.append(f"private def ops_{oci} : List QuantOp := {olit}")
+        ops_expr = " ++ ".join(f"ops_{oci}" for oci in range(len(op_chunks))) if op_chunks else "[]"
+        snippet_lines.append(f"def replayOps : List QuantOp := {ops_expr}")
+
+        out_chunks = [out_refs[i : i + row_chunk_sz] for i in range(0, len(out_refs), row_chunk_sz)]
+        for uci, uc in enumerate(out_chunks):
+            snippet_lines.append(f"private def outs_{uci} : List Nat := {_fmt_nat_list(uc)}")
+        outs_expr = " ++ ".join(f"outs_{uci}" for uci in range(len(out_chunks))) if out_chunks else "[]"
+        snippet_lines.append(f"def replayOuts : List Nat := {outs_expr}")
+
+        # Emit individual leaf defs nd_0 .. nd_{N-1}
+        for idx0, (sv0, dp0) in enumerate(wit_nodes):
+            snippet_lines.append(f"private def nd_{idx0} : SparseVec × Nat := ({_fmt_q_sv(sv0)}, {dp0})")
+
+        # Split top 8-way root children into separate defs for fast elaboration
+        all_node_ids = list(range(len(wit_nodes)))
+        root_buckets: list[list[int]] = [[] for _ in range(8)]
+        for idx in all_node_ids:
+            root_buckets[idx & 7].append(idx)
+        root_names: list[str] = []
+        for bi in range(8):
+            b_expr = _build_wtree_expr(root_buckets[bi], 1)
+            b_name = f"wt_b_{bi}"
+            snippet_lines.append(f"private def {b_name} : WTree (SparseVec × Nat) := {b_expr}")
+            root_names.append(b_name)
+        snippet_lines.append(
+            "def replayTree : WTree (SparseVec × Nat) := WTree.node " + " ".join(root_names)
+        )
+
+        if ok:
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_meta : checkQuantMeta replaySpec replayOps replayOuts {exp_ops} {exp_depth} = true := rfl",
+            ])
+            # Inputs in chunks of 16
+            in_chunk_sz = 16
+            in_ranges = [(i, min(in_chunk_sz, n_in - i)) for i in range(0, n_in, in_chunk_sz)]
+            for ici, (istart, icnt) in enumerate(in_ranges):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_in_{ici} : checkQuantInputs replayTree {t_depth} {istart} {icnt} = true := rfl",
+                ])
+            if len(in_ranges) == 1:
+                comb_in = "replay_in_0"
+            else:
+                comb_in = "replay_in_0"
+                cur_c = in_ranges[0][1]
+                for ici in range(1, len(in_ranges)):
+                    nxt_c = in_ranges[ici][1]
+                    comb_in = f"(checkQuantInputs_append replayTree {t_depth} 0 {cur_c} {nxt_c} {comb_in} replay_in_{ici})"
+                    cur_c += nxt_c
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_in : checkQuantInputs replayTree {t_depth} 0 {n_in} = true := {comb_in}",
+            ])
+            # Ops in chunks of 32 (right-associative `++`, explicit list args)
+            if not op_chunks:
+                snippet_lines.extend([
+                    f"private theorem replay_ops : checkQuantOpsChunk replayTree {t_depth} {n_in} {max_shift} {max_l1_norm} {max_depth} 0 replayOps = true := rfl",
+                ])
+            else:
+                offsets = []
+                acc_o = 0
+                for oc in op_chunks:
+                    offsets.append(acc_o)
+                    acc_o += len(oc)
+                for oci in range(len(op_chunks)):
+                    snippet_lines.extend([
+                        "set_option maxHeartbeats 16000000 in",
+                        "set_option maxRecDepth 32768 in",
+                        f"private theorem replay_ops_{oci} : checkQuantOpsChunk replayTree {t_depth} {n_in} {max_shift} {max_l1_norm} {max_depth} {offsets[oci]} ops_{oci} = true := rfl",
+                    ])
+                tail_ops_expr = f"ops_{len(op_chunks) - 1}"
+                comb_ops = f"replay_ops_{len(op_chunks) - 1}"
+                for oci in range(len(op_chunks) - 2, -1, -1):
+                    comb_ops = (
+                        f"(checkQuantOpsChunk_append replayTree {t_depth} {n_in} {max_shift} {max_l1_norm} {max_depth} "
+                        f"{offsets[oci]} ops_{oci} ({tail_ops_expr}) replay_ops_{oci} {comb_ops})"
+                    )
+                    tail_ops_expr = f"ops_{oci} ++ ({tail_ops_expr})"
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_ops : checkQuantOpsChunk replayTree {t_depth} {n_in} {max_shift} {max_l1_norm} {max_depth} 0 replayOps = true := {comb_ops}",
+                ])
+            # Outputs in chunks of 16 (right-associative `++`, explicit list args)
+            tot_n_lit = n_in + len(parsed_ops)
+            for uci in range(len(out_chunks)):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_out_{uci} : checkQuantOutputs replayTree {t_depth} {tot_n_lit} {exp_depth} outs_{uci} trows_{uci} = true := rfl",
+                ])
+            tail_outs_expr = f"outs_{len(out_chunks) - 1}"
+            tail_rows_expr = f"trows_{len(out_chunks) - 1}"
+            comb_out = f"replay_out_{len(out_chunks) - 1}"
+            for uci in range(len(out_chunks) - 2, -1, -1):
+                comb_out = (
+                    f"(checkQuantOutputs_append replayTree {t_depth} {tot_n_lit} {exp_depth} "
+                    f"outs_{uci} ({tail_outs_expr}) trows_{uci} ({tail_rows_expr}) replay_out_{uci} {comb_out})"
+                )
+                tail_outs_expr = f"outs_{uci} ++ ({tail_outs_expr})"
+                tail_rows_expr = f"trows_{uci} ++ ({tail_rows_expr})"
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_out : checkQuantOutputs replayTree {t_depth} ({n_in} + replayOps.length) {exp_depth} replayOuts replaySpec.targetRows = true := {comb_out}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkQuantLinearDAG replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} = true :=",
+                f"  checkQuantLinearDAG_intro replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} replay_meta replay_in replay_ops replay_out",
+            ])
+        else:
+            meta_ok = len(out_refs) == n_out and len(parsed_ops) <= max_ops and exp_depth <= max_depth
+            if not meta_ok:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkQuantLinearDAG replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} = false :=",
+                    f"  checkQuantLinearDAG_false_of_meta_false replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} (by decide)",
+                ])
+            elif len(wit_nodes) < n_in + len(parsed_ops):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkQuantLinearDAG replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} = false :=",
+                    f"  checkQuantLinearDAG_false_of_ops_false replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} (by decide)",
+                ])
+            else:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkQuantLinearDAG replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} = false :=",
+                    f"  checkQuantLinearDAG_false_of_out_false replaySpec replayOps replayOuts replayTree {t_depth} {exp_ops} {exp_depth} (by decide)",
+                ])
+        snippet_lines.extend([
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        snippet = "\n".join(snippet_lines)
+        return ok, cost, (None if ok else (res.error or sim_err or "Rejected by QuantizedLinear checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "DynamicMaskCover" and alg_block == "dyn_mask_cover":
+        from checkers.families.dynamic_mask_cover import (
+            MAX_DYN_MASK_DIM,
+            MAX_DYN_MASK_TILES,
+            DynamicMaskCoverCase,
+            DynamicMaskCoverChecker,
+            MaskTileSpec,
+            compute_tile_cost,
+        )
+
+        num_q = _require_strict_int(spec["num_q"], 1, MAX_DYN_MASK_DIM, "spec.num_q")
+        num_k = _require_strict_int(spec["num_k"], 1, MAX_DYN_MASK_DIM, "spec.num_k")
+        raw_dq = spec["doc_ids_q"]
+        raw_dk = spec["doc_ids_k"]
+        if not isinstance(raw_dq, list) or len(raw_dq) != num_q:
+            raise ValidationError(f"spec.doc_ids_q must have length num_q={num_q}.")
+        if not isinstance(raw_dk, list) or len(raw_dk) != num_k:
+            raise ValidationError(f"spec.doc_ids_k must have length num_k={num_k}.")
+        doc_ids_q = tuple(_require_strict_int(v, 0, 10_000, f"spec.doc_ids_q[{i}]") for i, v in enumerate(raw_dq))
+        doc_ids_k = tuple(_require_strict_int(v, 0, 10_000, f"spec.doc_ids_k[{i}]") for i, v in enumerate(raw_dk))
+        causal = spec["causal"]
+        if type(causal) is not bool:
+            raise ValidationError("spec.causal must be a boolean.")
+        window_radius = _require_strict_int(spec["window_radius"], 0, MAX_DYN_MASK_DIM, "spec.window_radius")
+        raw_gk = spec.get("global_k", [])
+        if not isinstance(raw_gk, list):
+            raise ValidationError("spec.global_k must be a list.")
+        global_k = tuple(_require_strict_int(v, 0, num_k - 1, f"spec.global_k[{i}]") for i, v in enumerate(raw_gk))
+        raw_allowed = spec["allowed_tiles"]
+        if not isinstance(raw_allowed, list) or not raw_allowed:
+            raise ValidationError("spec.allowed_tiles must be a non-empty list of [h, w] pairs.")
+        allowed_tiles: list[tuple[int, int]] = []
+        for ai, pair in enumerate(raw_allowed):
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise ValidationError(f"spec.allowed_tiles[{ai}] must be [h, w].")
+            allowed_tiles.append((
+                _require_strict_int(pair[0], 1, MAX_DYN_MASK_DIM, f"spec.allowed_tiles[{ai}][0]"),
+                _require_strict_int(pair[1], 1, MAX_DYN_MASK_DIM, f"spec.allowed_tiles[{ai}][1]"),
+            ))
+        build_cost = _require_strict_int(spec["build_cost_per_tile"], 0, 1_000_000, "spec.build_cost_per_tile")
+        meta_cost = _require_strict_int(spec["meta_read_cost"], 0, 1_000_000, "spec.meta_read_cost")
+        partial_ovh = _require_strict_int(spec["partial_pred_overhead"], 0, 1_000_000, "spec.partial_pred_overhead")
+        max_tiles = _require_strict_int(spec["max_tiles"], 1, MAX_DYN_MASK_TILES, "spec.max_tiles")
+        max_cost = _require_strict_int(spec["max_cost"], 0, 1_000_000_000, "spec.max_cost")
+
+        dcase = DynamicMaskCoverCase(
+            race_id=rid,
+            case_id=case_id,
+            num_q=num_q,
+            num_k=num_k,
+            doc_ids_q=doc_ids_q,
+            doc_ids_k=doc_ids_k,
+            causal=causal,
+            window_radius=window_radius,
+            global_k=global_k,
+            allowed_tiles=tuple(allowed_tiles),
+            build_cost_per_tile=build_cost,
+            meta_read_cost=meta_cost,
+            partial_pred_overhead=partial_ovh,
+            max_tiles=max_tiles,
+            max_cost=max_cost,
+        )
+        res = DynamicMaskCoverChecker().verify_case(dcase, plan)
+        ok = res.valid
+        raw_tiles = plan.get("tiles")
+        if not isinstance(raw_tiles, list) or len(raw_tiles) > MAX_DYN_MASK_TILES:
+            raise ValidationError("dyn_mask_cover plan.tiles must be a bounded list.")
+        parsed_tiles: list[MaskTileSpec] = []
+        for ti, rt in enumerate(raw_tiles):
+            if not isinstance(rt, dict):
+                raise ValidationError(f"plan.tiles[{ti}] must be an object.")
+            r0 = _require_strict_int(rt.get("r0"), 0, MAX_DYN_MASK_DIM, f"tiles[{ti}].r0")
+            c0 = _require_strict_int(rt.get("c0"), 0, MAX_DYN_MASK_DIM, f"tiles[{ti}].c0")
+            th = _require_strict_int(rt.get("h"), 1, MAX_DYN_MASK_DIM, f"tiles[{ti}].h")
+            tw = _require_strict_int(rt.get("w"), 1, MAX_DYN_MASK_DIM, f"tiles[{ti}].w")
+            is_partial = rt.get("kind") == "partial" if "kind" in rt else bool(rt.get("is_partial"))
+            raw_res = rt.get("residual", [])
+            if not isinstance(raw_res, list):
+                raise ValidationError(f"tiles[{ti}].residual must be a list.")
+            res_cells = tuple(
+                (
+                    _require_strict_int(c[0], 0, MAX_DYN_MASK_DIM, f"tiles[{ti}].residual[{ci}][0]"),
+                    _require_strict_int(c[1], 0, MAX_DYN_MASK_DIM, f"tiles[{ti}].residual[{ci}][1]"),
+                )
+                for ci, c in enumerate(raw_res)
+            )
+            parsed_tiles.append(MaskTileSpec(r0=r0, c0=c0, h=th, w=tw, is_partial=is_partial, residual=res_cells))
+
+        derived_cost = compute_tile_cost(dcase, parsed_tiles)
+        claimed_cost = plan.get("claimed_cost")
+        if claimed_cost is not None:
+            claimed_cost = _require_strict_int(claimed_cost, 0, 1_000_000_000, "plan.claimed_cost")
+        exp_cost = claimed_cost if claimed_cost is not None else derived_cost
+        cost = derived_cost if ok else 0
+
+        def _dm_nat_list(xs: tuple[int, ...] | list[int]) -> str:
+            return "[" + ", ".join(str(x) for x in xs) + "]"
+
+        def _dm_pair_list(ps: tuple[tuple[int, int], ...] | list[tuple[int, int]]) -> str:
+            return "[" + ", ".join(f"({a}, {b})" for a, b in ps) + "]"
+
+        def _dm_tile(t: MaskTileSpec) -> str:
+            pb = "true" if t.is_partial else "false"
+            return f"MaskTile.mk {t.r0} {t.c0} {t.h} {t.w} {pb} {_dm_pair_list(t.residual)}"
+
+        thm = "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound"
+        snippet_lines = [
+            "import RaceToZero.Families.DynamicMaskCover",
+            "open RaceToZero.Families.DynamicMaskCover",
+            "private def replaySpec : DynMaskSpec := DynMaskSpec.mk",
+            f"  {num_q} {num_k}",
+            f"  {_dm_nat_list(doc_ids_q)}",
+            f"  {_dm_nat_list(doc_ids_k)}",
+            f"  {'true' if causal else 'false'} {window_radius} {_dm_nat_list(global_k)}",
+            f"  {_dm_pair_list(allowed_tiles)}",
+            f"  {build_cost} {meta_cost} {partial_ovh} {max_tiles} {max_cost}",
+        ]
+        chunk_sz = 16
+        t_chunks = [parsed_tiles[i : i + chunk_sz] for i in range(0, len(parsed_tiles), chunk_sz)]
+        if not t_chunks:
+            t_chunks = [[]]
+        for ci, ch in enumerate(t_chunks):
+            snippet_lines.append(
+                f"private def tc_{ci} : List MaskTile := [" + ", ".join(_dm_tile(t) for t in ch) + "]"
+            )
+        if len(t_chunks) == 1:
+            replay_tiles_expr = "tc_0"
+        else:
+            replay_tiles_expr = "tc_0"
+            for ci in range(1, len(t_chunks)):
+                replay_tiles_expr = f"({replay_tiles_expr} ++ tc_{ci})"
+        snippet_lines.append(f"private def replayTiles : List MaskTile := {replay_tiles_expr}")
+
+        if ok:
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                f"private theorem h_meta : checkDynMeta replaySpec replayTiles {exp_cost} = true := rfl",
+            ])
+            for ci in range(len(t_chunks)):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    f"private theorem h_tc_{ci} : allTilesOk replaySpec tc_{ci} = true := rfl",
+                ])
+            if len(t_chunks) == 1:
+                snippet_lines.append("private theorem h_tiles : allTilesOk replaySpec replayTiles = true := h_tc_0")
+            else:
+                cur_expr = "tc_0"
+                cur_thm = "h_tc_0"
+                for ci in range(1, len(t_chunks)):
+                    nxt_expr = f"({cur_expr} ++ tc_{ci})"
+                    nxt_thm = f"h_ta_{ci}"
+                    snippet_lines.append(
+                        f"private theorem {nxt_thm} : allTilesOk replaySpec {nxt_expr} = true := "
+                        f"allTilesOk_append replaySpec {cur_expr} tc_{ci} {cur_thm} h_tc_{ci}"
+                    )
+                    cur_expr = nxt_expr
+                    cur_thm = nxt_thm
+                snippet_lines.append(f"private theorem h_tiles : allTilesOk replaySpec replayTiles = true := {cur_thm}")
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "private theorem h_disj : pairwiseDisjoint replayTiles = true := rfl",
+                "set_option maxHeartbeats 16000000 in",
+                "private theorem h_cnt : (totalSize replayTiles == activeCount replaySpec) = true := rfl",
+                f"theorem replay_check : checkDynamicMaskCover replaySpec replayTiles {exp_cost} = true :=",
+                f"  checkDynamicMaskCover_intro replaySpec replayTiles {exp_cost} h_meta h_tiles h_disj h_cnt",
+            ])
+        else:
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                f"theorem replay_check : checkDynamicMaskCover replaySpec replayTiles {exp_cost} = false := rfl",
+            ])
+        snippet_lines.extend([
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        snippet = "\n".join(snippet_lines)
+        return ok, cost, (None if ok else (res.error or "Rejected by DynamicMaskCover checker.")), snippet, ["replay_check", thm], thm
 
     raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
 

@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 from tools.export_snapshot import (
     DEFAULT_DEV_LEDGER,
     EXACT_COUNT_KEYS,
+    OPTIONAL_COUNT_KEYS,
     EXACT_TOP_KEYS,
     OPTIONAL_TOP_KEYS,
     build_dev_fixtures_snapshot,
@@ -858,7 +859,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         prod = build_production_snapshot()
         self.assertTrue(EXACT_TOP_KEYS.issubset(prod.keys()))
         self.assertEqual(set(prod.keys()) - EXACT_TOP_KEYS - OPTIONAL_TOP_KEYS, set())
-        self.assertEqual(set(prod["counts"].keys()), EXACT_COUNT_KEYS)
+        self.assertEqual(set(prod["counts"].keys()) - OPTIONAL_COUNT_KEYS, EXACT_COUNT_KEYS)
         self.assertEqual(prod["schema_version"], "rtz-snapshot-v1")
         self.assertEqual(prod["fixture_mode"], "production")
         self.assertFalse(prod["intake_paused"])
@@ -871,20 +872,22 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         optimal_primary_count = sum(
             1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
         )
-        self.assertEqual(len(open_all_ids), 143)
+        self.assertEqual(len(open_all_ids), 155)
         self.assertEqual(len(open_primary_ids), 135)
         self.assertEqual(active_primary_count, 135)
         self.assertEqual(optimal_primary_count, 0)
         self.assertEqual(prod["counts"], {
-            "open_races": 143,
+            "open_races": 155,
             "primary_families_total": 144,
             "primary_open_families": 135,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
             "classical_open_families": 8,
             "classical_draft_proposals": 34,
-            "open_competitive_cases": 427,
-            "assignable_cases": 426,
+            "ml_frontier_open_count": 12,
+            "ml_frontier_total_families": 100,
+            "open_competitive_cases": 463,
+            "assignable_cases": 460,
             "formally_optimal_cases": 2,
             "solved_challenges": 8,
             "verifier_limited_cases": 1,
@@ -982,11 +985,11 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 426)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 460)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])
-            self.assertNotIn(task.get("case_id"), {"O02-2", "O03-1"})
+            self.assertNotIn(task.get("case_id"), {"O02-2", "O03-1", "ML001-1", "ML002-1"})
             self.assertNotIn(task.get("headroom_status"), {"PROVEN_OPTIMAL", "VERIFIER_LIMITED"})
             self.assertNotIn("task", task)
             self.assertNotIn("required_result", task)

@@ -155,6 +155,7 @@ OPTIONAL_TOP_KEYS: frozenset[str] = frozenset(
         "saturation_summary",
         "inventory_health",
         "equivalence_groups",
+        "ml_frontier",
     }
 )
 
@@ -236,6 +237,13 @@ EXACT_TRANSPARENCY_KEYS: frozenset[str] = frozenset(
         "reconstruct_cmd",
         "benchmark_disclaimer",
         "signature_status",
+    }
+)
+
+OPTIONAL_COUNT_KEYS: frozenset[str] = frozenset(
+    {
+        "ml_frontier_open_count",
+        "ml_frontier_total_families",
     }
 )
 
@@ -1459,6 +1467,7 @@ def _compute_counts(
     classical_backlog: dict[str, Any] | None = None,
     family_aliases: dict[str, Any] | None = None,
     solved_archive: list[dict[str, Any]] | None = None,
+    ml_frontier_total_families: int | None = None,
 ) -> dict[str, int]:
     ml_count = sum(1 for f in families if f.get("domain") == "Machine learning")
     general_count = sum(1 for f in families if f.get("domain") == "General computing")
@@ -1469,6 +1478,7 @@ def _compute_counts(
     timing_only_count = sum(1 for r in active_races if r.get("status") == "timing_only")
     primary_open = sum(1 for r in active_races if r.get("source", "primary") == "primary")
     classical_open = sum(1 for r in active_races if r.get("source") == "classical")
+    ml_frontier_open = sum(1 for r in active_races if r.get("source") == "ml_frontier")
     primary_optimal = sum(1 for r in optimal_races if r.get("source", "primary") == "primary")
     draft_count = sum(1 for f in families if f.get("publication") == "draft")
     classical_total = len((classical_backlog or {}).get("proposals", []))
@@ -1506,7 +1516,7 @@ def _compute_counts(
         primary_draft_val = draft_count
     else:
         primary_draft_val = draft_count
-    return {
+    counts_out: dict[str, int] = {
         "open_races": len(active_races),
         "primary_families_total": len(families),
         "primary_open_families": primary_open,
@@ -1529,6 +1539,10 @@ def _compute_counts(
         "total_cases": total_cases,
         "tutorials": len(tutorials),
     }
+    if ml_frontier_total_families is not None:
+        counts_out["ml_frontier_open_count"] = ml_frontier_open
+        counts_out["ml_frontier_total_families"] = int(ml_frontier_total_families)
+    return counts_out
 
 
 def _load_classical_and_aliases(
@@ -1995,7 +2009,7 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         raise RuntimeError(
             f"fixture_mode mismatch: expected {expected_mode!r}, got {snapshot['fixture_mode']!r}"
         )
-    if set(snapshot["counts"].keys()) != EXACT_COUNT_KEYS:
+    if set(snapshot["counts"].keys()) - OPTIONAL_COUNT_KEYS != EXACT_COUNT_KEYS:
         raise RuntimeError(f"Snapshot counts key mismatch: {sorted(snapshot['counts'].keys())}")
     if set(snapshot["transparency"].keys()) != EXACT_TRANSPARENCY_KEYS:
         raise RuntimeError(
@@ -2031,7 +2045,13 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         primary_optimal_count = sum(
             1 for r in optimal_races if r.get("source", "primary") == "primary"
         )
-        classical_open_count = open_count - primary_open_count
+        classical_open_count = sum(1 for r in active_races if r.get("source") == "classical")
+        ml_frontier_open_count = sum(1 for r in active_races if r.get("source") == "ml_frontier")
+        if primary_open_count + classical_open_count + ml_frontier_open_count != open_count:
+            raise RuntimeError(
+                f"Unknown open race source: primary={primary_open_count}, classical={classical_open_count}, "
+                f"ml_frontier={ml_frontier_open_count}, total={open_count}"
+            )
         total_array_cases = sum(len(r.get("cases", [])) for r in snapshot["open_races"])
         expected_non_optimal_cases = total_array_cases - counts["formally_optimal_cases"]
         if snapshot["intake_paused"] is not (open_count == 0):
@@ -2043,6 +2063,7 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             primary_open_count + primary_optimal_count,
             open_count,
             primary_open_count,
+            open_count - ml_frontier_open_count,
         ):
             raise RuntimeError(
                 f"Activation matrix activated_count ({snapshot['activation_matrix_summary']['activated_count']}) "
@@ -2499,6 +2520,17 @@ def _build_discovery_telemetry(
     return out
 
 
+def _load_ml_frontier_roadmap() -> dict[str, Any] | None:
+    """Embed the Milestone 5 ML Frontier roadmap (outside the frozen 144-family registry) when present."""
+    path = REPO_ROOT / "challenges" / "ml_frontier" / "roadmap.json"
+    if not path.is_file():
+        return None
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema_version") != "rtz-ml-frontier-roadmap-v1":
+        raise RuntimeError(f"Invalid ML Frontier roadmap schema at {path}")
+    return doc
+
+
 def build_production_snapshot(
     *,
     registry: dict[str, Any] | None = None,
@@ -2671,6 +2703,7 @@ def build_production_snapshot(
 
             cinfo["bot_eligible"] = (
                 hr_st not in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
+                and hc.get("bot_eligible") is not False
                 and is_case_bot_eligible(race_obj["lifecycle_state"], cinfo["search_space_status"])
             )
 
@@ -2732,6 +2765,7 @@ def build_production_snapshot(
         else _build_expansion_artifacts()[0]
     )
     activation_matrix_summary = _build_activation_matrix_summary()
+    ml_frontier_doc = _load_ml_frontier_roadmap()
     tutorials = _order_tutorials(reg["tutorials"])
     open_races_by_id = {str(r["id"]): r for r in open_races}
     families = _build_draft_families(
@@ -2753,7 +2787,8 @@ def build_production_snapshot(
         )
     else:
         primary_open = sum(1 for r in active_races if r.get("source", "primary") == "primary")
-        classical_open = len(active_races) - primary_open
+        classical_open = sum(1 for r in active_races if r.get("source") == "classical")
+        ml_frontier_open = sum(1 for r in active_races if r.get("source") == "ml_frontier")
         if len(active_races) <= 6:
             open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in active_races)
             status_msg = (
@@ -2764,9 +2799,12 @@ def build_production_snapshot(
         else:
             classical_noun = "classical race" if classical_open == 1 else "classical races"
             assignable_total = sum(len(r.get("assignable_case_ids", [])) for r in active_races)
+            ml_clause = (
+                f", {ml_frontier_open} ML Frontier races" if ml_frontier_open else ""
+            )
             status_msg = (
                 f"Stage 2 CPU-only competition is OPEN for {len(active_races)} active clean-room "
-                f"Apache-2.0 races ({primary_open} primary families, {classical_open} {classical_noun}, "
+                f"Apache-2.0 races ({primary_open} primary families, {classical_open} {classical_noun}{ml_clause}, "
                 f"{assignable_total} assignable open cases). {len(solved_archive)} formally optimal "
                 "families are archived under /archive/ (shipped references earn 0 pts). "
                 "Submit candidate.sbean via PR to race-to-zero/open-algorithm-agents."
@@ -2786,6 +2824,9 @@ def build_production_snapshot(
             classical_backlog=classical_backlog,
             family_aliases=family_aliases,
             solved_archive=solved_archive,
+            ml_frontier_total_families=(
+                int(ml_frontier_doc["total_families"]) if ml_frontier_doc is not None else None
+            ),
         ),
         "tutorials": tutorials,
         "families": families,
@@ -2841,6 +2882,8 @@ def build_production_snapshot(
         **_build_discovery_telemetry(entries=list(prod_replay.entries) if events else []),
         "capabilities": capabilities_doc,
     }
+    if ml_frontier_doc is not None:
+        snapshot["ml_frontier"] = ml_frontier_doc
     _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
     _attach_task_index(snapshot)
     _validate_snapshot(snapshot, expected_mode="production")

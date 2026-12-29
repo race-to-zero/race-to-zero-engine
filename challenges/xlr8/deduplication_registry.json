@@ -1,0 +1,1963 @@
+{
+  "schema_version": "rtz-xlr8-dedup-registry-v1",
+  "generated_by": "challenges/xlr8 audit (Phase 1)",
+  "internal_only": true,
+  "activation_status": "research_backlog_draft",
+  "namespace_guard": "All XLR8 identifiers are strictly internal (prefix XLR8-*, stored only under challenges/xlr8/). Internal IDs ML01-ML16 NEVER collide with Milestone 5 public roadmap IDs ML001-ML100, and ZERO XLR8 proposals are published in challenges/open_races.json.",
+  "compared_registries": {
+    "open_races_count": 155,
+    "primary_problems_count": 144,
+    "archived_optimal_v1_count": 8,
+    "archived_optimal_v1_ids": [
+      "H05",
+      "H07",
+      "I05",
+      "I06",
+      "K04",
+      "N06",
+      "S02",
+      "S03"
+    ],
+    "ml_frontier_roadmap_count": 100
+  },
+  "total_candidates": 80,
+  "counts_by_section": {
+    "attention_long_context": 20,
+    "liger_post_training_gradients": 16,
+    "image_video_diffusion": 12,
+    "serving_agents_distributed": 16,
+    "beyond_language_diffusion": 16
+  },
+  "counts_by_route": {
+    "N": 57,
+    "E": 23
+  },
+  "counts_by_track": {
+    "D": 27,
+    "S": 49,
+    "B": 2,
+    "R": 2
+  },
+  "counts_by_disposition": {
+    "new_family": 55,
+    "contract_extension": 23,
+    "research_only_non_competitive": 2
+  },
+  "counts_by_checker_status": {
+    "needs_new_lean_primitive": 56,
+    "reusable_existing": 21,
+    "pilot_verified_lean": 1,
+    "outside_competitive_records": 2
+  },
+  "pilot_sequence": [
+    "XLR8-AT04",
+    "XLR8-AT06",
+    "XLR8-DV01",
+    "XLR8-SY01",
+    "XLR8-AT01",
+    "XLR8-LG01"
+  ],
+  "candidates": [
+    {
+      "xlr8_id": "XLR8-AT01",
+      "internal_id": "AT01",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "D",
+      "title": "Nonlinear sparse indexer",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "O02",
+        "ML029",
+        "ML095"
+      ],
+      "semantic_diff_note": "Computes exact stable top-k under signed multi-head weighted ReLU dot products and charges index/score/certificate work; O02 assumes precomputed scalar scores, and ML029 covers lossy KV reconstruction.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Signed multi-head ReLU coordinate-box interval certificate + exact stable top-k verifier over bounded integers.",
+      "pilot_order": 5,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT02",
+      "internal_id": "AT02",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "D",
+      "title": "Causal block exclusion",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A03",
+        "A06",
+        "O02",
+        "ML025"
+      ],
+      "semantic_diff_note": "Proves a key block cannot enter the winning top-k set across an entire query tile including tied cutoffs; A03/A06/ML025 assume static pre-known masks rather than data-dependent exclusion certificates.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Query-tile-level signed interval upper-bound exclusion certificate with tie-preserving threshold verification.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT03",
+      "internal_id": "AT03",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "S",
+      "title": "Three-branch sparse attention",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A03",
+        "A06",
+        "ML016",
+        "ML025"
+      ],
+      "semantic_diff_note": "Shares KV loads across compressed summaries, selected blocks, and a local window while preserving separate per-branch normalizers and gates; A03/A06/ML016 model single-branch attention.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT04",
+      "internal_id": "AT04",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "D",
+      "title": "Dynamic mask compiler",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A03",
+        "A04",
+        "A06",
+        "ML024",
+        "ML025",
+        "ML026"
+      ],
+      "semantic_diff_note": "Takes ONLY compact predicate/segment metadata (never a pre-expanded dense mask), emits canonical disjoint full+partial tiles with residual active cells, and charges build + metadata + partial-predicate + cell costs; A03/A04/A06 take static pre-expanded masks without build cost.",
+      "checker_status": "pilot_verified_lean",
+      "smallest_sound_lean_extension": "Verified in checkers/lean/RaceToZero/Families/DynamicMaskCover.lean (checkDynamicMaskCover_sound, 228 axioms verified; internal pilot challenges/xlr8/pilots/AT04/: AT04-1 188->170, AT04-2 500->358, AT04-3 734->491, 4/4 adversarial controls rejected).",
+      "pilot_order": 1,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT05",
+      "internal_id": "AT05",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "D",
+      "title": "Inverse sparse neighbourhood",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A06",
+        "N03",
+        "ML025"
+      ],
+      "semantic_diff_note": "Builds the exact backward transpose (key-to-query CSR/CSC) of a dynamic query-to-key tile list with deterministic traversal order; A06/N03 have no transpose construction or inverse-list cost model.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact bipartite edge-multiset transpose and deterministic ordering verifier charging scans and writes.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT06",
+      "internal_id": "AT06",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Deterministic dQ reduction",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A01",
+        "ML017",
+        "ML018"
+      ],
+      "semantic_diff_note": "Fixes a tiled attention-backward graph plus strict per-output non-associative addition order, worker count, and contending scratch buffers, minimizing makespan; A01/ML017/ML018 do not constrain floating-point reduction arrival order.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Multi-worker makespan + scratch-contention + strict per-accumulator precedence-chain verifier.",
+      "pilot_order": 2,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT07",
+      "internal_id": "AT07",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Hot-key gradient ownership",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A02",
+        "ML020",
+        "ML021"
+      ],
+      "semantic_diff_note": "Jointly groups dK/dV producers around heavily shared keys while enforcing fixed reduction semantics and charging remote partials and contention; A02/ML020 model single-stream SRAM pebbling without hot-key contention.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Owner-assignment + fixed reduction-order + remote-partial contention cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT08",
+      "internal_id": "AT08",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Asymmetric tensor-core pipeline",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A01",
+        "ML016",
+        "ML018"
+      ],
+      "semantic_diff_note": "Overlaps loads, matmuls, exponentials, and reductions under distinct unit service rates while validating queue and buffer lifetimes; ML016/A01 use a single-stream sequential memory model.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Heterogeneous multi-unit pipeline makespan + bounded queue/buffer-lifetime verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT09",
+      "internal_id": "AT09",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "D",
+      "title": "Lazy rescaling certificates",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "T08",
+        "B02",
+        "ML031"
+      ],
+      "semantic_diff_note": "Proves which online-softmax rescaling steps can be skipped via exact running-max/sum invariants while charging comparisons and deferred rescalings; T08/ML031 do not verify conditional rescaling omission.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact rational online-softmax invariant checker certifying skipped updates and charging deferred rescaling.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT10",
+      "internal_id": "AT10",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "B",
+      "title": "Certified exponential surrogate",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "B02",
+        "ML030",
+        "ML031",
+        "ML061"
+      ],
+      "semantic_diff_note": "Minimizes approximation ops under a certified softmax-output error over bounded logits including underflow, masking, and normalization; CertifiedPolyApprox (ML061) currently certifies scalar polynomials, not normalized softmax quotients.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Rational-interval softmax-quotient error-propagation verifier with masking and underflow bounds.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT11",
+      "internal_id": "AT11",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Branching tree attention",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "T03",
+        "T05",
+        "ML027",
+        "ML090"
+      ],
+      "semantic_diff_note": "Packs a speculative or RAG trie into ancestor-only tiles with zero cross-branch leakage, minimizing duplicated prefix reads and masked work; T03 is a tropical verifier and T05 models flat prefix reuse without branch-leakage proofs.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Trie ancestor-mask exactness + prefix-read deduplication schedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT12",
+      "internal_id": "AT12",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Adaptive split-KV merge trees",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "T08",
+        "A05",
+        "ML092"
+      ],
+      "semantic_diff_note": "Partitions ragged/uneven context lengths into split KV reads and ordered normalizer merge trees minimizing tail cost under bounded scratch; T08 uses fixed balanced merge graphs.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Variable-length split-KV partition + ordered merge-tree tail-cost verifier under scratch cap.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT13",
+      "internal_id": "AT13",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "D",
+      "title": "Positional-bias generator",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F04",
+        "ML052"
+      ],
+      "semantic_diff_note": "Generates exact relative-position buckets, slopes, or piecewise biases on demand minimizing integer ops and lookup bytes; F04/ML052 model RoPE memory schedules rather than exact piecewise integer index synthesis.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact piecewise-bucketed integer circuit + bounded lookup-table verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT14",
+      "internal_id": "AT14",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "S",
+      "title": "Multi-token attention convolution",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "S04",
+        "C02",
+        "ML091"
+      ],
+      "semantic_diff_note": "Fuses causal masks, 2D probability-grid convolution, and its adjoint without spilling dense score planes; distinct from S04 (1D causal conv) and ML091 (multi-token decoding).",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT15",
+      "internal_id": "AT15",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "S",
+      "title": "Attention over residual depth",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F01",
+        "ML051",
+        "ML056"
+      ],
+      "semantic_diff_note": "Streams normalized keys and weighted residual values across transformer depth minimizing retained states plus backward rereads; distinct from F01/ML051 single-layer residual addition.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT16",
+      "internal_id": "AT16",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "D",
+      "title": "Dilated multidimensional neighbourhoods",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "C04",
+        "A06",
+        "N01"
+      ],
+      "semantic_diff_note": "Computes boundary-correct 2D/3D dilated neighbour indices and exact inverse indices minimizing address arithmetic and metadata; C04/N01 are memory-schedule abstractions without index-map proofs.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact 2D/3D dilated coordinate-index and inverse-index arithmetic verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT17",
+      "internal_id": "AT17",
+      "section": "attention_long_context",
+      "route": "N",
+      "track": "S",
+      "title": "Backward through attention backward",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A01",
+        "ML017",
+        "ML018",
+        "ML058"
+      ],
+      "semantic_diff_note": "Schedules a fixed second-order Hessian-vector-product graph avoiding quadratic saved tensors under a recomputation cap; A01/ML017/ML018 cover first-order backward only.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT18",
+      "internal_id": "AT18",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Distributed document ownership",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A04",
+        "P04",
+        "ML026",
+        "ML032"
+      ],
+      "semantic_diff_note": "Assigns whole and split ragged documents to ranks with unequal lengths, bounded memory, and causal dependencies minimizing critical path including transfers; A04/P04/ML032 assume uniform partitioning.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Joint ragged-document rank-placement + causal critical-path + transfer verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT19",
+      "internal_id": "AT19",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "D",
+      "title": "Counter-consistent attention dropout",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "B03",
+        "A01",
+        "ML017"
+      ],
+      "semantic_diff_note": "Proves recomputed backward tiles map to the exact same Philox/counter PRNG mask indices as forward while minimizing metadata; B03 is a bitwise forward residual/dropout circuit without fwd/bwd counter-index consistency.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact forward-to-recomputed-backward PRNG counter-index equivalence verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-AT20",
+      "internal_id": "AT20",
+      "section": "attention_long_context",
+      "route": "E",
+      "track": "S",
+      "title": "Decode under heterogeneous KV layouts",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A05",
+        "ML028",
+        "ML089",
+        "ML092"
+      ],
+      "semantic_diff_note": "Schedules a single mixed decode batch spanning distinct page sizes, quantization formats, and irregular tails while charging repacking and partial reductions; A05/ML028 assume homogeneous pages.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Heterogeneous-layout batch schedule verifier charging format repacking and partial reductions.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG01",
+      "internal_id": "LG01",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Selected log-probs and entropy",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F03",
+        "ML047",
+        "T06",
+        "P06"
+      ],
+      "semantic_diff_note": "Fuses a temperature-scaled vocabulary projection with selected-token log-probs, full-vocabulary entropy, and BOTH gradients (rejecting dense logits buffers or missing entropy gradients/unselected denominator terms); F03/ML047 cover cross-entropy without entropy+dEntropy, and T06 is a forward-only tropical DAG.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Pinned-arithmetic-order chunked-vocab fwd+bwd MemorySchedule extension enforcing mandatory selected-logprob + entropy gradient outputs and banning dense logits materialization.",
+      "pilot_order": 6,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG02",
+      "internal_id": "LG02",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Score centring",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F03",
+        "ML047",
+        "T04",
+        "ML096"
+      ],
+      "semantic_diff_note": "Fuses sampled-token and top-k head corrections, entropy, and scatter gradients while preserving repeated selected IDs, clipping, and reduction conventions; F03/T04 lack top-k head centering and repeated-ID scatter-grad obligations.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Fused chunked-projection + repeated-ID scatter-gradient + top-k correction schedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG03",
+      "internal_id": "LG03",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Chunked Jensen-Shannon distillation",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D05",
+        "F03",
+        "ML047"
+      ],
+      "semantic_diff_note": "Streams mixture probabilities and both teacher/student normalizers under a fixed vocabulary-projection budget including zero-probability guards; D05 is a PermutationCache logit-block ordering race.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG04",
+      "internal_id": "LG04",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "D",
+      "title": "Total variation loss",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D05",
+        "F03"
+      ],
+      "semantic_diff_note": "Computes exact rational L1/total-variation distance and its stipulated subgradient minimizing passes and comparisons; no existing checker verifies exact rational absolute-difference subgradients.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact rational probability-vector L1 distance + stipulated subgradient circuit verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG05",
+      "internal_id": "LG05",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Joint CE and total variation",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F03",
+        "ML047",
+        "D05"
+      ],
+      "semantic_diff_note": "Shares one normalizer and backward intermediates across both cross-entropy and total-variation loss terms with label masking and weighting preserved; distinct from CE-only F03/ML047.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG06",
+      "internal_id": "LG06",
+      "section": "liger_post_training_gradients",
+      "route": "E",
+      "track": "S",
+      "title": "Sparse teacher, dense student",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "D05",
+        "F03",
+        "ML047"
+      ],
+      "semantic_diff_note": "Fuses sparse top-k teacher gathers with a dense student partition function and explicit tail bucket; extends D05 (which models logit-block cache ordering only) to a genuinely different sparse-teacher objective.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Sparse-gather + dense-partition + explicit tail-bucket fwd+bwd IO schedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG07",
+      "internal_id": "LG07",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Unpaired preference learning",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D01",
+        "D08"
+      ],
+      "semantic_diff_note": "Computes KTO-style unpaired desirable/undesirable losses with a fixed reference and KL statistic minimizing replay and retained states; D01 (paired DPO) and D08 (grouped GRPO) have different dependency graphs and loss terms.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG08",
+      "internal_id": "LG08",
+      "section": "liger_post_training_gradients",
+      "route": "E",
+      "track": "S",
+      "title": "Shared preference operators",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "D01",
+        "D08"
+      ],
+      "semantic_diff_note": "Implements CPO, ORPO, and SimPO as separately scored tagged objectives sharing sequence reductions while preserving distinct odds, margin, length-normalization, and masking rules; extends D01/D08.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG09",
+      "internal_id": "LG09",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Clipped PPO with auxiliary terms",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D08",
+        "P06",
+        "ML047",
+        "ML048"
+      ],
+      "semantic_diff_note": "Jointly computes clipped policy loss, entropy, optional KL, and gradient statistics while charging full vocabulary and distributed reductions; D08 covers single-device GRPO without vocab+distributed coupling.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Combined chunked-vocab MemorySchedule + distributed-reduction CommunicationSchedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG10",
+      "internal_id": "LG10",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "D",
+      "title": "Sparsemax support and adjoint",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "B02",
+        "O02",
+        "CL13"
+      ],
+      "semantic_diff_note": "Finds the exact rational simplex-projection threshold with pinned tie/boundary semantics and applies the sparsemax Jacobian to a vector; B02 models softmax backward linear algebra without threshold selection.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact rational simplex-projection threshold + support-tie + Jacobian-vector product verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG11",
+      "internal_id": "LG11",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Manifold-constrained hyper-connections",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F01",
+        "ML051"
+      ],
+      "semantic_diff_note": "Fuses coefficient generation, fixed Sinkhorn-Knopp iterations, and multi-stream residual mixing at fixed arithmetic order; distinct from single-stream residual F01/ML051.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG12",
+      "internal_id": "LG12",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "D",
+      "title": "PolyNorm moment reuse",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F01",
+        "F05",
+        "C08",
+        "ML051"
+      ],
+      "semantic_diff_note": "Shares exact sums for normalizing 1st, 2nd, and 3rd powers and their adjoints minimizing products in the rational polynomial subgraph; F01/F05/C08 are memory schedules for standard 2nd-moment norms.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG13",
+      "internal_id": "LG13",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Dynamic Tanh and ReLU^2",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "B04",
+        "F02",
+        "ML049",
+        "ML050"
+      ],
+      "semantic_diff_note": "Models Dynamic Tanh and ReLU^2 as two independent saved-state vs backward-recomputation scheduling variants; B04 is a bitwise GELU abstraction and F02/ML049/ML050 model gated SwiGLU/GeGLU.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG14",
+      "internal_id": "LG14",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "S",
+      "title": "Cosine loss with shared features",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D04",
+        "D06",
+        "N06"
+      ],
+      "semantic_diff_note": "Reuses vector norms and repeated pair endpoints across a sparse pair graph with exact gradient accumulation order; D04 is dense all-pairs contrastive and D06 is a forward tropical triplet DAG.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Pair-graph endpoint-reuse schedule + exact gradient accumulation-order verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG15",
+      "internal_id": "LG15",
+      "section": "liger_post_training_gradients",
+      "route": "N",
+      "track": "D",
+      "title": "Per-example gradient norm without materialization",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "K04",
+        "ML014",
+        "ML015"
+      ],
+      "semantic_diff_note": "Uses Gram identities for multi-token linear layers, choosing direct vs factored evaluation per shape and proving exact equality of squared per-example gradient norms including cross terms; K04/ML014 do not verify per-example norm identities.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact integer polynomial identity verifier proving direct vs Gram-factored squared per-example gradient norms.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-LG16",
+      "internal_id": "LG16",
+      "section": "liger_post_training_gradients",
+      "route": "E",
+      "track": "S",
+      "title": "Distributed contrastive denominator",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "D04",
+        "P06",
+        "ML048"
+      ],
+      "semantic_diff_note": "Streams both row and column log-sum-exp and both gradient directions across devices under bounded activation storage; extends single-device D04 and single-axis vocab-parallel P06.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Dual-axis distributed collective + bounded per-rank activation-storage schedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV01",
+      "internal_id": "DV01",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Video attention tile cover",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "C04",
+        "A06",
+        "ML025"
+      ],
+      "semantic_diff_note": "Covers a fixed 3D (T x H x W) dilated spatiotemporal neighbourhood with non-divisible dimensions, clipped boundaries, and optional global text keys requiring the exact reference edge multiset under bounded index bytes; C04 is a conv memory schedule and A06/AT04 are 2D.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "3D spatiotemporal extension of DynamicMaskCover proving exact edge-multiset coverage (no dropped boundary/global keys, no double-counted overlap) + padded score cells + index-byte cap.",
+      "pilot_order": 3,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV02",
+      "internal_id": "DV02",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Joint text and image attention",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A04",
+        "ML026",
+        "ML016"
+      ],
+      "semantic_diff_note": "Partitions modality-specific QKV projections and a shared attention normalizer into joint tiles with ragged text lengths; A04/ML026 model single-modality packed documents.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV03",
+      "internal_id": "DV03",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Static conditioning reuse",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "T05",
+        "ML027",
+        "ML094"
+      ],
+      "semantic_diff_note": "Proves which conditioning projections are dataflow-invariant across denoising steps (with a mandatory changing-text-stream negative test) and minimizes recomputation + cache traffic; T05 has no invariance check.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Multi-step dataflow-invariance + cache-reuse schedule verifier rejecting invalid reuse under changing conditioning inputs.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV04",
+      "internal_id": "DV04",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Multimodal rotary indexing",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F04",
+        "ML052"
+      ],
+      "semantic_diff_note": "Generates exact 3-axis (temporal, height, width) position maps and exact inverse maps for packed image/video/text tokens (Qwen2-VL mRoPE style); F04 models 1D RoPE memory scheduling.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact 3-axis packed-multimodal coordinate-map and inverse-bijection verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV05",
+      "internal_id": "DV05",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Adaptive modulation",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "F01",
+        "F05",
+        "C08",
+        "ML051"
+      ],
+      "semantic_diff_note": "Shares timestep-dependent scale, shift, and gate broadcasts across residual/RMSNorm/AdaLN paths including backward gradient reductions; F01/F05/ML051 lack timestep modulation broadcast and reduction.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV06",
+      "internal_id": "DV06",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Classifier-free guidance sharing",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "ML055",
+        "ML100"
+      ],
+      "semantic_diff_note": "Identifies and reuses ONLY provably identical subexpressions across conditional and unconditional branches while enforcing strict state isolation and charging both branches + combination; no existing race checks branch isolation.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Dual-branch DAG equivalence + state-isolation memory schedule verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV07",
+      "internal_id": "DV07",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Causal video VAE tiling",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "C04",
+        "P04",
+        "S04"
+      ],
+      "semantic_diff_note": "Chooses 3D space-time chunks, causal state, and boundary halos minimizing duplicate work subject to exact receptive-field equivalence and a memory cap; C04/P04 do not verify 3D causal receptive-field exactness.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "3D causal chunking + halo receptive-field equivalence verifier under memory cap.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV08",
+      "internal_id": "DV08",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Video patch redistribution",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "P04",
+        "P05",
+        "ML087"
+      ],
+      "semantic_diff_note": "Plans spatial-to-temporal attention layout exchanges on a 2D/3D device mesh minimizing slow-link bytes under per-rank memory bounds; distinct from 1D sequence-parallel ML087 and spatial halo P04.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV09",
+      "internal_id": "DV09",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "B",
+      "title": "Denoising solver coefficients",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "ML061",
+        "ML062",
+        "ML063"
+      ],
+      "semantic_diff_note": "Minimizes model evaluations on a specified bounded ODE class with a proved final discretization error and explicit stability assumptions; distinct from matrix orthogonalization ML061-ML063.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Certified rational ODE multi-step / Runge-Kutta error and stability verifier (generalizing CertifiedPolyApprox).",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV10",
+      "internal_id": "DV10",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "R",
+      "title": "Adaptive feature caching",
+      "disposition": "research_only_non_competitive",
+      "compared_existing_ids": [
+        "ML099",
+        "ML100"
+      ],
+      "semantic_diff_note": "Track R research experiment: chooses when to recompute diffusion blocks across denoising steps with empirical fidelity and temporal-consistency quality gates; strictly outside competitive records.",
+      "checker_status": "outside_competitive_records",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV11",
+      "internal_id": "DV11",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Block diffusion LM invalidation",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "A06",
+        "T05",
+        "ML094"
+      ],
+      "semantic_diff_note": "Given exact attention dependency edges, proves which states remain valid and reusable after masked tokens change (handling full bidirectional invalidation cleanly); no existing checker models dirty-dependency invalidation.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact dependency-graph invalidation / dirty-propagation + recomputation cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-DV12",
+      "internal_id": "DV12",
+      "section": "image_video_diffusion",
+      "route": "N",
+      "track": "R",
+      "title": "Parallel unmasking policies",
+      "disposition": "research_only_non_competitive",
+      "compared_existing_ids": [
+        "T03",
+        "ML090",
+        "ML091"
+      ],
+      "semantic_diff_note": "Track R research experiment: trades denoiser calls against empirical output quality and tail failures on fixed seeds and fresh prompt sets; strictly outside competitive records.",
+      "checker_status": "outside_competitive_records",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY01",
+      "internal_id": "SY01",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "Expert co-placement across layers",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "P05",
+        "V07",
+        "ML082",
+        "ML084"
+      ],
+      "semantic_diff_note": "Uses trace-derived cross-layer co-activation matrices, per-rank capacity/load caps, topology, replica budget, and migration charges (plus no-future-access causality for online variant) to minimize slow-link bytes; extends single-layer P05/V07/ML082.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Cross-layer expert placement + slow-link byte accounting + per-rank load/capacity cap + migration/replica-sync + online causality verifier.",
+      "pilot_order": 4,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY02",
+      "internal_id": "SY02",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "Hot-expert replication",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "V07",
+        "P05",
+        "ML082"
+      ],
+      "semantic_diff_note": "Allocates expert replicas under a memory cap minimizing worst-link load while charging training gradient replica synchronization and weight refresh; extends V07/P05/ML082.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Replica-allocation + worst-link congestion + mandatory gradient-sync/refresh cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY03",
+      "internal_id": "SY03",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "Multicast expert dispatch",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "P05",
+        "V08",
+        "ML081",
+        "ML082"
+      ],
+      "semantic_diff_note": "Deduplicates activations sent once per remote node group, charging fan-out, return aggregation, and reverse communication; extends pairwise P05/V08/ML081.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Multicast-deduplicated dispatch + fan-out + combine + reverse-pass BSP verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY04",
+      "internal_id": "SY04",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "S",
+      "title": "RL rollout stragglers",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D08",
+        "ML093"
+      ],
+      "semantic_diff_note": "Migrates long RL generations across engines minimizing group completion time with fixed sampling streams, weight versions, migration cost, and strict no-future-length causality; D08/ML093 have no rollout migration model.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Online causal rollout-migration makespan verifier enforcing zero access to future generation lengths.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY05",
+      "internal_id": "SY05",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "S",
+      "title": "Rollout-to-training redistribution",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "ML097"
+      ],
+      "semantic_diff_note": "Transforms sharded policy weights between training and serving layouts minimizing exposed communication under version consistency and memory caps; distinct from gradient-only P01-P03.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY06",
+      "internal_id": "SY06",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "S",
+      "title": "Disaggregated prefill handoff",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "T05",
+        "ML093",
+        "ML094"
+      ],
+      "semantic_diff_note": "Chooses remote KV transfer vs local recomputation per segment minimizing second-token delay under fixed link and compute costs; T05/ML094 do not model disaggregated transfer-vs-recompute trade-offs.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Per-segment remote-transfer vs local-recompute second-token-delay verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY07",
+      "internal_id": "SY07",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "D",
+      "title": "Lossless KV block coding",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "O04",
+        "O05",
+        "O06",
+        "ML029"
+      ],
+      "semantic_diff_note": "Proves bit-exact lossless KV block reconstruction while charging offsets, headers, alignment, and bounded random-access cost; O04-O06 are tiny scalar codecs without headers/random-access bounds, and ML029 is lossy.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Bit-exact block-codec encode/decode verifier charging metadata headers/alignment + random-access bound.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY08",
+      "internal_id": "SY08",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "Direct decompression into attention",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A05",
+        "ML028",
+        "ML016"
+      ],
+      "semantic_diff_note": "Fuses a fixed lossless KV decoder directly into attention tile reads minimizing materialized bytes under an explicit decode-work cap; extends A05/ML028/SY07.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "MemorySchedule extension adding explicit per-tile decode-work budget alongside HBM transfers.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY09",
+      "internal_id": "SY09",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "D",
+      "title": "Grammar-valid token masks",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "O04",
+        "O06"
+      ],
+      "semantic_diff_note": "Compiles a bounded DFA/CFG grammar state and subword trie into the exact legal next-token bitmask (including tokens spanning grammar boundaries) minimizing transitions and stored masks; no existing race covers formal grammar masking.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Bounded grammar-state x subword-trie exact legal-next-token-set verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY10",
+      "internal_id": "SY10",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "D",
+      "title": "Incremental grammar rollback",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "T03",
+        "ML090"
+      ],
+      "semantic_diff_note": "Restores parser states across speculative rejection and branching minimizing state copies and transitions with exact replay equivalence; extends SY09 and is distinct from tropical T03.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Speculative parser-state branch/rollback exact replay-equivalence verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY11",
+      "internal_id": "SY11",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "D",
+      "title": "Parallel BPE encoding",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "S01",
+        "S02"
+      ],
+      "semantic_diff_note": "Preserves exact sequential BPE merge priority, leftmost tie-breaking, and byte boundaries while minimizing dependency rounds at bounded total work; no existing race covers tokenization.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact sequential-BPE equivalence + parallel dependency-round + work-bound verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY12",
+      "internal_id": "SY12",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "S",
+      "title": "Mixed-rank multi-LoRA inference",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "M05",
+        "N03",
+        "ML092",
+        "ML093"
+      ],
+      "semantic_diff_note": "Schedules a batch containing distinct LoRA adapters and ranks minimizing base-weight rereads, padding, and adapter swaps under latency caps; M05 is a licence-held training draft and N03 has uniform rows.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Heterogeneous-rank multi-adapter batch-schedule verifier charging base rereads, padding, and swaps.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY13",
+      "internal_id": "SY13",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "FSDP tensor residency",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "P01",
+        "P03",
+        "P08",
+        "ML080",
+        "ML086"
+      ],
+      "semantic_diff_note": "Jointly schedules parameter all-gathers, prefetch, gradient reduce-scatters, and tensor release on a fixed training graph minimizing peak residency under a step budget; extends communication-only P01/P03 and pipeline-only P08.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Joint CommunicationSchedule + per-rank peak-tensor-residency + step-budget verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY14",
+      "internal_id": "SY14",
+      "section": "serving_agents_distributed",
+      "route": "E",
+      "track": "S",
+      "title": "Dual-orientation block quantization",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "Q02",
+        "ML036",
+        "ML038",
+        "ML039"
+      ],
+      "semantic_diff_note": "Produces both row-wise and column-wise block-quantized orientations and scales from one source minimizing traffic while preserving each pinned rounding order and partition; extends single-orientation Q02/ML036/ML039.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Dual-orientation fused block-quantization schedule + pinned rounding-order verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY15",
+      "internal_id": "SY15",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "D",
+      "title": "Exact categorical sampling",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "T01",
+        "Q05",
+        "ML095"
+      ],
+      "semantic_diff_note": "For bounded integer weights and a specified random-bit source, proves exact discrete output distribution (including rejection/fallback) minimizing expected bit draws and table work; T01/ML095 do not verify exact sampling distributions.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact rational probability-mass equivalence verifier for bounded integer-weight sampling trees/tables.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-SY16",
+      "internal_id": "SY16",
+      "section": "serving_agents_distributed",
+      "route": "N",
+      "track": "S",
+      "title": "Multi-turn tool-call suspension",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "T05",
+        "ML093",
+        "ML094"
+      ],
+      "semantic_diff_note": "Decides eviction vs retention when agent requests pause for tool results under fixed memory and strict zero-future-pause-duration causality on synthetic event traces; extends T05/ML094 to online pause-eviction.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Online causal cache eviction/retention verifier on synthetic multi-turn suspension traces.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML01",
+      "internal_id": "ML01",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Recommender table placement",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "V01",
+        "V02",
+        "P05"
+      ],
+      "semantic_diff_note": "Assigns hot and cold embedding rows across heterogeneous memory tiers/ranks minimizing max rank traffic while charging updates, capacity, and replication; V01/V02 are single-device permutation-cache races.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Heterogeneous-memory embedding-row placement + capacity + update/replication traffic verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML02",
+      "internal_id": "ML02",
+      "section": "beyond_language_diffusion",
+      "route": "E",
+      "track": "D",
+      "title": "Jagged sequence deduplication",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "V01",
+        "V02",
+        "S06"
+      ],
+      "semantic_diff_note": "Deduplicates repeated sparse lookups across ragged bags while proving exact multiplicity, weight, and scatter-result preservation minimizing gathers plus inverse-map work; extends V01/V02.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact ragged-bag deduplication + weighted inverse-scatter equivalence verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML03",
+      "internal_id": "ML03",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Neighbour sampling with exact replay",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "G01",
+        "V05",
+        "Q05"
+      ],
+      "semantic_diff_note": "Maps fixed random draws to valid graph neighbours under a declared sampling law minimizing visited edges and index probes including high-degree hubs; G01/V05 do not verify PRNG-to-neighbour replay.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact fixed-PRNG-to-neighbour-law replay + visited-edge/probe cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML04",
+      "internal_id": "ML04",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "GNN feature fetch planning",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "V05",
+        "V06",
+        "G01",
+        "N03"
+      ],
+      "semantic_diff_note": "Coalesces overlapping sampled GNN subgraphs into bounded cache windows minimizing host-to-device bytes while preserving exact node identity and ordering; distinct from single-step V05/V06.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML05",
+      "internal_id": "ML05",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Long convolution without intermediate FFT spills",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "N05",
+        "S04",
+        "I05"
+      ],
+      "semantic_diff_note": "Fuses forward FFT, pointwise frequency product, and inverse FFT minimizing HBM transfers for a pinned arithmetic graph under a scratch budget; N05 is a butterfly layout race and S04 is short causal conv.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML06",
+      "internal_id": "ML06",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Streaming overlap-save partition",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "S04",
+        "N05",
+        "H08"
+      ],
+      "semantic_diff_note": "Chooses exact block sizes for a bank of causal filters minimizing transform work under a latency cap with exact boundary accounting; distinct from fixed-size S04/H08.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact multi-filter overlap-save block-partition + boundary-coverage + latency-cap verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML07",
+      "internal_id": "ML07",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "RNN-T lattice memory",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "D03",
+        "CL19"
+      ],
+      "semantic_diff_note": "Schedules exact forward/backward RNN-T transducer recursions and joint-network recomputation minimizing peak bytes; D03 is a forward CTC tropical circuit and CL19 is 2D edit distance without joint-network backward.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML08",
+      "internal_id": "ML08",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Weighted finite-state decoding",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "CL01",
+        "G02",
+        "T02"
+      ],
+      "semantic_diff_note": "Maintains exact constrained best paths with epsilon-closure and deterministic ties on bounded acyclic WFSTs minimizing arc visits and queue storage; CL01/G02/T02 lack epsilon-closure and transducer constraints.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Bounded acyclic WFST epsilon-closure + deterministic tie-breaking best-path verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML09",
+      "internal_id": "ML09",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Gaussian splat coverage",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "I06",
+        "A06"
+      ],
+      "semantic_diff_note": "Culls 2D primitive-tile intersections for fixed finite-support splats proving zero missed covered pixels while minimizing primitive-tile pairs plus culling work; I06 is vertex arithmetic only.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact finite-support 2D primitive-tile conservative coverage + culling-cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML10",
+      "internal_id": "ML10",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Depth-order reuse",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "CL13",
+        "S05",
+        "S06"
+      ],
+      "semantic_diff_note": "Reuses stable per-tile depth orders across camera views, proving every inversion repaired (including ties) minimizing comparisons and index movement; CL13/S05 are from-scratch sorting networks.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Incremental stable-order repair verifier proving exact sorted output + tie stability from warm-start order.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML11",
+      "internal_id": "ML11",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Equivariant tensor product paths",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "V05",
+        "V06",
+        "H05"
+      ],
+      "semantic_diff_note": "Schedules nonzero Clebsch-Gordan tensor contractions with fixed coefficients minimizing intermediate volume subject to the same coupling graph and outputs; distinct from dense GEMM H05 and scalar GNN V05.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML12",
+      "internal_id": "ML12",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Ragged point-cloud neighbourhoods",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "K02",
+        "N06",
+        "G01"
+      ],
+      "semantic_diff_note": "Builds all exact radius neighbours on bounded integer 3D coordinates minimizing candidate distance checks plus index construction; K02/N06 compute dense all-pairs distances.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Exact bounded-integer radius-neighbour completeness/soundness + index-cost verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML13",
+      "internal_id": "ML13",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "S",
+      "title": "Multiscale deformable attention",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "B06",
+        "C04",
+        "A06"
+      ],
+      "semantic_diff_note": "Coalesces scattered bilinear interpolation reads across feature-pyramid levels minimizing traffic with precise boundary and adjoint rules; extends single-scale grid sampling B06 to multiscale pyramids.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML14",
+      "internal_id": "ML14",
+      "section": "beyond_language_diffusion",
+      "route": "N",
+      "track": "D",
+      "title": "Certified retrieval pruning",
+      "disposition": "new_family",
+      "compared_existing_ids": [
+        "K02",
+        "Q06",
+        "O02"
+      ],
+      "semantic_diff_note": "Uses certified lower bounds to skip whole vector clusters while preserving the exact nearest-neighbour list and stable ties, charging bound evaluation and indexing; K02/Q06 have no certified pruning.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "Cluster lower-bound certificate + exact stable k-NN completeness/soundness verifier (cousin of AT01).",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML15",
+      "internal_id": "ML15",
+      "section": "beyond_language_diffusion",
+      "route": "E",
+      "track": "S",
+      "title": "Batched vector index traversal",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "Q06",
+        "K02",
+        "N03"
+      ],
+      "semantic_diff_note": "Groups queries visiting overlapping inverted lists under a fixed candidate policy minimizing codebook and list reads while preserving reference candidate sets; extends Q06/N03.",
+      "checker_status": "reusable_existing",
+      "smallest_sound_lean_extension": null,
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    },
+    {
+      "xlr8_id": "XLR8-ML16",
+      "internal_id": "ML16",
+      "section": "beyond_language_diffusion",
+      "route": "E",
+      "track": "S",
+      "title": "Variable-resolution vision packing",
+      "disposition": "contract_extension",
+      "compared_existing_ids": [
+        "A04",
+        "C07",
+        "ML026"
+      ],
+      "semantic_diff_note": "Packs ragged image/video grids preserving merge groups and temporal boundaries while minimizing padding and cross-shard movement including restoration; extends 1D sequence packing A04/ML026 and fixed patch embed C07.",
+      "checker_status": "needs_new_lean_primitive",
+      "smallest_sound_lean_extension": "2D/3D merge-group-preserving ragged grid packing + cross-shard movement + restoration verifier.",
+      "pilot_order": null,
+      "internal_only": true,
+      "activation_status": "research_backlog_draft"
+    }
+  ],
+  "liger_b8acbbe_coverage_ledger": {
+    "upstream_repo": "https://github.com/linkedin/Liger-Kernel",
+    "pinned_commit": "b8acbbef029e0ee1de00a2b04c4c858d924387cf",
+    "status": "routing_inventory_pending_licence_and_semantic_parity_review",
+    "entries": [
+      {
+        "modules": [
+          "attn_res",
+          "multi_token_attention",
+          "fused_neighborhood_attention"
+        ],
+        "routing": [
+          "XLR8-AT15",
+          "XLR8-AT14",
+          "XLR8-AT16",
+          "XLR8-DV01"
+        ],
+        "existing_ids": [
+          "S04",
+          "C04"
+        ],
+        "disposition": "new_family",
+        "note": "Multi-token attention is distinct from multi-token prediction (ML091)."
+      },
+      {
+        "modules": [
+          "mhc",
+          "poly_norm",
+          "dyt",
+          "relu_squared"
+        ],
+        "routing": [
+          "XLR8-LG11",
+          "XLR8-LG12",
+          "XLR8-LG13"
+        ],
+        "existing_ids": [
+          "F01",
+          "F05",
+          "B04"
+        ],
+        "disposition": "new_family",
+        "note": "DyT and ReLU^2 are two separate independent variants under XLR8-LG13."
+      },
+      {
+        "modules": [
+          "fused_linear_scaled_cross_entropy",
+          "fused_linear_score_centering"
+        ],
+        "routing": [
+          "XLR8-LG01",
+          "XLR8-LG02"
+        ],
+        "existing_ids": [
+          "F03",
+          "ML047",
+          "T06"
+        ],
+        "disposition": "new_family",
+        "note": "Pilot #6 (XLR8-LG01) requires both selected-log-prob and entropy gradients."
+      },
+      {
+        "modules": [
+          "jsd",
+          "fused_linear_jsd",
+          "jsd_loss",
+          "fused_linear_distillation"
+        ],
+        "routing": [
+          "XLR8-LG03",
+          "XLR8-LG06"
+        ],
+        "existing_ids": [
+          "D05"
+        ],
+        "disposition": "new_family",
+        "note": "Cross-check against D05 (KL divergence permutation cache)."
+      },
+      {
+        "modules": [
+          "tvd",
+          "fused_ce_tvd"
+        ],
+        "routing": [
+          "XLR8-LG04",
+          "XLR8-LG05"
+        ],
+        "existing_ids": [
+          "F03",
+          "ML047"
+        ],
+        "disposition": "new_family",
+        "note": "Exact rational TV distance/subgradient (LG04) and shared-normalizer CE+TV (LG05)."
+      },
+      {
+        "modules": [
+          "fused_linear_kl_div",
+          "kl_div"
+        ],
+        "routing": [
+          "XLR8-LG06"
+        ],
+        "existing_ids": [
+          "D05"
+        ],
+        "disposition": "contract_extension",
+        "note": "Keep on D05 for standard KL; route to XLR8-LG06 only when sparse-teacher+tail-bucket objective changes."
+      },
+      {
+        "modules": [
+          "kto_loss",
+          "fused_linear_unpaired_preference"
+        ],
+        "routing": [
+          "XLR8-LG07"
+        ],
+        "existing_ids": [
+          "D01",
+          "D08"
+        ],
+        "disposition": "new_family",
+        "note": "Unpaired preference objective distinct from paired DPO (D01) and GRPO (D08)."
+      },
+      {
+        "modules": [
+          "cpo_loss",
+          "orpo_loss",
+          "simpo_loss",
+          "fused_linear_preference"
+        ],
+        "routing": [
+          "XLR8-LG08"
+        ],
+        "existing_ids": [
+          "D01",
+          "D08"
+        ],
+        "disposition": "contract_extension",
+        "note": "Tagged objectives sharing sequence reductions; score each separately."
+      },
+      {
+        "modules": [
+          "dpo_loss",
+          "grpo_loss"
+        ],
+        "routing": [],
+        "existing_ids": [
+          "D01",
+          "D08"
+        ],
+        "disposition": "skip_duplicate",
+        "note": "Already covered by D01 and D08; upgrade D01/D08 in place if full objective obligations change."
+      },
+      {
+        "modules": [
+          "fused_linear_ppo",
+          "cosine_similarity_loss",
+          "sparsemax"
+        ],
+        "routing": [
+          "XLR8-LG09",
+          "XLR8-LG14",
+          "XLR8-LG10"
+        ],
+        "existing_ids": [
+          "D08",
+          "D04",
+          "B02"
+        ],
+        "disposition": "new_family",
+        "note": "Distinct PPO auxiliary terms, shared-feature pair-graph cosine, and exact simplex-projection sparsemax."
+      },
+      {
+        "modules": [
+          "qwen2vl_mrope",
+          "llama4_rope",
+          "rope"
+        ],
+        "routing": [
+          "XLR8-DV04"
+        ],
+        "existing_ids": [
+          "F04",
+          "ML052"
+        ],
+        "disposition": "contract_extension",
+        "note": "Three-axis mRoPE indexing routes to XLR8-DV04; 1D layout variants stay on F04."
+      },
+      {
+        "modules": [
+          "modulated_rms_norm"
+        ],
+        "routing": [
+          "XLR8-DV05"
+        ],
+        "existing_ids": [
+          "F01",
+          "ML051"
+        ],
+        "disposition": "new_family",
+        "note": "Adaptive timestep modulation broadcast + gradient reduction."
+      },
+      {
+        "modules": [
+          "cross_entropy",
+          "fused_linear_cross_entropy",
+          "vocab_parallel_cross_entropy"
+        ],
+        "routing": [],
+        "existing_ids": [
+          "F03",
+          "P06",
+          "ML047",
+          "ML048"
+        ],
+        "disposition": "skip_duplicate",
+        "note": "Already covered by open F03, P06, ML047 (Cut Cross-Entropy), and roadmap ML048."
+      },
+      {
+        "modules": [
+          "fused_add_rms_norm",
+          "rms_norm",
+          "layer_norm",
+          "group_norm",
+          "softmax"
+        ],
+        "routing": [],
+        "existing_ids": [
+          "F01",
+          "F05",
+          "C08",
+          "B02",
+          "ML031",
+          "ML051"
+        ],
+        "disposition": "skip_duplicate",
+        "note": "Already covered by F01, F05, C08, B02, ML031, ML051; verify directions and gradients per contract."
+      },
+      {
+        "modules": [
+          "geglu",
+          "swiglu",
+          "mlp",
+          "tiled_mlp"
+        ],
+        "routing": [],
+        "existing_ids": [
+          "F02",
+          "ML049",
+          "ML050",
+          "ML054"
+        ],
+        "disposition": "skip_duplicate",
+        "note": "Already covered by F02 and roadmap ML049-ML054; include tiled backward as a test shape."
+      },
+      {
+        "modules": [
+          "fused_moe",
+          "fused_moe_kernels"
+        ],
+        "routing": [
+          "XLR8-SY01",
+          "XLR8-SY02",
+          "XLR8-SY03"
+        ],
+        "existing_ids": [
+          "M04",
+          "V07",
+          "V08",
+          "P05"
+        ],
+        "disposition": "contract_extension",
+        "note": "M04 stays licence-held; cross-layer co-placement, hot-expert replication, and multicast dispatch extend V07/V08/P05."
+      },
+      {
+        "modules": [
+          "backend_dispatch",
+          "layout_wrappers",
+          "integration_aliases"
+        ],
+        "routing": [],
+        "existing_ids": [
+          "V01",
+          "V02"
+        ],
+        "disposition": "skip_duplicate",
+        "note": "Backend dispatch and wrapper aliases earn no independent competitive record."
+      }
+    ]
+  }
+}

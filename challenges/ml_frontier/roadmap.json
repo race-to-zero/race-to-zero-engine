@@ -1,0 +1,4494 @@
+{
+  "schema_version": "rtz-ml-frontier-roadmap-v1",
+  "generated_by": "tools/ml_frontier_generator.py",
+  "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
+  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). Only the 12 Wave A races are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
+  "total_families": 100,
+  "wave_a_open_count": 12,
+  "wave_a_open_ids": [
+    "ML001",
+    "ML002",
+    "ML005",
+    "ML006",
+    "ML007",
+    "ML014",
+    "ML016",
+    "ML034",
+    "ML047",
+    "ML055",
+    "ML061",
+    "ML062"
+  ],
+  "counts_by_status": {
+    "open": 12,
+    "needs_new_verifier": 27,
+    "research_draft": 61
+  },
+  "counts_by_priority": {
+    "A": 68,
+    "B": 32
+  },
+  "counts_by_wave": {
+    "A": 12,
+    "B": 73,
+    "C": 15
+  },
+  "counts_by_verifier_family": {
+    "ArithmeticCircuit": 5,
+    "BilinearTensor": 10,
+    "BitwiseCircuit": 4,
+    "CertifiedPolyApprox": 15,
+    "CommunicationSchedule": 12,
+    "ComparatorNetwork": 1,
+    "ExactTilingSchedule": 4,
+    "MemorySchedule": 36,
+    "PermutationCache": 3,
+    "QuantizedLinear": 8,
+    "TropicalCircuit": 2
+  },
+  "impact_areas": [
+    {
+      "key": "faster_matrix_multiplication",
+      "label": "Faster matrix multiplication",
+      "description": "Exact bilinear tensor rank reductions and shift-add circuits for dense, rectangular, quantized, and forward+backward GEMM.",
+      "primary_family_count": 16,
+      "total_related_family_count": 27,
+      "wave_a_open_ids": [
+        "ML001",
+        "ML002",
+        "ML005",
+        "ML006",
+        "ML007",
+        "ML014",
+        "ML034",
+        "ML061",
+        "ML062"
+      ]
+    },
+    {
+      "key": "cheaper_transformer_training",
+      "label": "Cheaper transformer training",
+      "description": "Cut cross-entropy IO schedules, Muon / Newton-Schulz orthogonalization polynomials, joint fwd+bwd linear layers, and distributed training collectives.",
+      "primary_family_count": 28,
+      "total_related_family_count": 51,
+      "wave_a_open_ids": [
+        "ML001",
+        "ML002",
+        "ML014",
+        "ML016",
+        "ML047",
+        "ML055",
+        "ML061",
+        "ML062"
+      ]
+    },
+    {
+      "key": "lower_cost_llm_inference",
+      "label": "Lower-cost LLM inference",
+      "description": "Ternary, binary, and INT4 weight-matrix circuits, speculative decoding, prefix reuse, and decode-stage memory/routing schedules.",
+      "primary_family_count": 17,
+      "total_related_family_count": 36,
+      "wave_a_open_ids": [
+        "ML001",
+        "ML005",
+        "ML006",
+        "ML007",
+        "ML034"
+      ]
+    },
+    {
+      "key": "more_efficient_attention",
+      "label": "More efficient attention",
+      "description": "Exact IO-minimal tiled SDPA schedules, GQA/MLA/paged-KV abstractions, sparse tiling, and linear/state-space sequence models.",
+      "primary_family_count": 20,
+      "total_related_family_count": 27,
+      "wave_a_open_ids": [
+        "ML016"
+      ]
+    },
+    {
+      "key": "better_numerical_representations",
+      "label": "Better numerical representations",
+      "description": "Exact INT4/ternary/binary linear circuits, MXFP4/FP8 packing, stochastic rounding, and certified continuous-domain polynomial approximations.",
+      "primary_family_count": 12,
+      "total_related_family_count": 24,
+      "wave_a_open_ids": [
+        "ML005",
+        "ML006",
+        "ML007",
+        "ML034",
+        "ML061",
+        "ML062"
+      ]
+    },
+    {
+      "key": "more_efficient_gpu_memory_use",
+      "label": "More efficient GPU memory use",
+      "description": "Whole-transformer-layer forward/backward fusion, activation checkpointing, rematerialization DAG scheduling, and SRAM-resident megakernels.",
+      "primary_family_count": 7,
+      "total_related_family_count": 28,
+      "wave_a_open_ids": [
+        "ML016",
+        "ML047",
+        "ML055"
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "domain_key": "matrix_mult_linalg",
+      "label": "Matrix Multiplication & Linear Algebra",
+      "priority": "A",
+      "range": "ML001-ML015",
+      "count": 15
+    },
+    {
+      "domain_key": "attention_kv_cache",
+      "label": "Attention & KV Cache",
+      "priority": "A",
+      "range": "ML016-ML032",
+      "count": 17
+    },
+    {
+      "domain_key": "quantization_numrep",
+      "label": "Quantization & Numerical Representations",
+      "priority": "A",
+      "range": "ML033-ML046",
+      "count": 14
+    },
+    {
+      "domain_key": "training_megakernels",
+      "label": "Training & Megakernels",
+      "priority": "A",
+      "range": "ML047-ML058",
+      "count": 12
+    },
+    {
+      "domain_key": "optimizer_math",
+      "label": "Optimizer Mathematics",
+      "priority": "A",
+      "range": "ML059-ML068",
+      "count": 10
+    },
+    {
+      "domain_key": "recurrent_alt_seq",
+      "label": "Recurrent & Alternative Sequence Models",
+      "priority": "B",
+      "range": "ML069-ML078",
+      "count": 10
+    },
+    {
+      "domain_key": "distributed_moe",
+      "label": "Distributed Training & MoE",
+      "priority": "B",
+      "range": "ML079-ML088",
+      "count": 10
+    },
+    {
+      "domain_key": "high_impact_inference",
+      "label": "High-Impact LLM Inference",
+      "priority": "B",
+      "range": "ML089-ML100",
+      "count": 12
+    }
+  ],
+  "families": [
+    {
+      "ml_id": "ML001",
+      "number": 1,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training",
+        "lower_cost_llm_inference"
+      ],
+      "title": "Dense GEMM exact bilinear rank (<2,2,2>, <2,3,3>, <3,3,3>)",
+      "why_it_matters": "Every small-tile bilinear rank reduction recursively lowers asymptotic matrix-multiplication FLOPs across all neural-network training and inference layers.",
+      "status": "open",
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "H05"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Naive triple-loop GEMM (8/18/27 muls)",
+        "Strassen / Hopcroft-Kerr / Laderman (7/15/23 muls)"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications (rank R)",
+        "secondary": [
+          "Linear add/sub ops",
+          "Scale denominator D",
+          "Circuit depth"
+        ]
+      },
+      "founder_item_text": "Exact dense GEMM bilinear algorithm discovery.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML002",
+      "number": 2,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Rectangular GEMM exact bilinear rank (<2,3,2>, <2,2,4>, <2,4,4>)",
+      "why_it_matters": "Transformer projections, FFN expansions, and KV-head shapes are overwhelmingly rectangular; rectangular bilinear tensors unlock savings unavailable to square Strassen tiles.",
+      "status": "open",
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "H05",
+        "N06"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Naive rectangular GEMM (12/16/32 muls)",
+        "Block-Strassen / Hopcroft-Musinski (11/14/28 muls)"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications (rank R)",
+        "secondary": [
+          "Linear add/sub ops",
+          "Scale denominator D"
+        ]
+      },
+      "founder_item_text": "Rectangular GEMM bilinear algorithm discovery.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML003",
+      "number": 3,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Batched GEMM with shared operands",
+      "founder_item_text": "Batched GEMM with shared operands.",
+      "why_it_matters": "Batched projections that share one operand (for example several heads multiplying the same activation tile) admit joint bilinear factorizations unavailable to independent per-batch GEMMs.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Multi-tensor bilinear verification with explicit shared-operand accounting and chunked Lean replay for rank up to 48.",
+      "existing_related_races": [
+        "ML001",
+        "ML002",
+        "H05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Independent per-batch naive GEMM",
+        "Independent per-batch Strassen"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Total bilinear multiplications",
+        "secondary": [
+          "Linear add/sub ops",
+          "Shared-operand reuse"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML004",
+      "number": 4,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Multi-output GEMM with shared intermediate computations",
+      "founder_item_text": "Multi-output GEMM with shared intermediate computations.",
+      "why_it_matters": "Several outputs computed from overlapping operands (for example QKV or gate/up projections) can share intermediate bilinear products; the existing BilinearTensor checker already verifies multi-output tensors exactly.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Existing BilinearTensor checker suffices; needs frozen coupled multi-output tensors, strong baselines and an equivalence audit against ML014/H05.",
+      "existing_related_races": [
+        "ML014",
+        "H05",
+        "N06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Independent per-output GEMMs",
+        "Per-output Strassen blocks"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications (rank R)",
+        "secondary": [
+          "Linear add/sub ops",
+          "Scale denominator D"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML005",
+      "number": 5,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference",
+        "better_numerical_representations"
+      ],
+      "title": "Ternary ({-1,0,+1}) GEMV shift-add circuits (16x16, 32x32, 64x64)",
+      "why_it_matters": "1.58-bit BitNet and ternary LLMs eliminate floating-point multipliers during decode; optimal shared-subexpression add/sub circuits directly cut CPU and NPU decode energy.",
+      "status": "open",
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "Q01"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct row-wise add/sub accumulation",
+        "Pairwise common-subexpression elimination (Mailman/CSE)"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      },
+      "founder_item_text": "Ternary GEMV exact arithmetic circuit discovery.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML006",
+      "number": 6,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference",
+        "better_numerical_representations"
+      ],
+      "title": "Ternary ({-1,0,+1}) GEMM multi-column shared-CSE circuits",
+      "why_it_matters": "Prefill and batched decode multiply ternary weight matrices by multi-column activation tiles, enabling simultaneous cross-row and cross-column subexpression sharing.",
+      "status": "open",
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "Q01"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Independent per-column ternary GEMV",
+        "Column-tiled pairwise CSE ternary GEMM"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      },
+      "founder_item_text": "Ternary GEMM exact arithmetic circuit discovery.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML007",
+      "number": 7,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference",
+        "better_numerical_representations"
+      ],
+      "title": "Binary-weight ({-1,+1}) matrix multiplication circuits (16x16 dense; 32x32, 48x48 structured-support)",
+      "why_it_matters": "1-bit sign-weight linear layers maximize memory bandwidth; {-1,+1} weights admit Gray-code and Four-Russians / Mailman add-sub factoring far below naive O(N^2). Wave A cases: 16x16 dense binary plus 32x32 / 48x48 binary weights on frozen structured (pruned) supports sized to the < 8s Lean 4.14.0 replay budget.",
+      "status": "open",
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "S02",
+        "S03"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct sign-sum accumulation",
+        "Block-partitioned Four-Russians / Mailman CSE"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      },
+      "founder_item_text": "Binary-weight matrix multiplication circuits.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML008",
+      "number": 8,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference",
+        "better_numerical_representations"
+      ],
+      "title": "Low-bit integer matrix multiplication circuits",
+      "founder_item_text": "Low-bit integer matrix multiplication circuits.",
+      "why_it_matters": "INT2/INT3/INT8 weight matrices admit shared shift-add subexpressions across rows; the QuantizedLinear checker already proves exact equivalence for small-integer coefficients.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for signed low-bit weights; needs frozen instances distinct from ML034 (INT4) and ML005-ML007.",
+      "existing_related_races": [
+        "ML034",
+        "ML005",
+        "Q01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct per-weight CSD shift-add expansion",
+        "Bit-plane shared-subexpression CSE"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML009",
+      "number": 9,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Structured sparse GEMM with exact algebraic equivalence",
+      "founder_item_text": "Structured sparse GEMM with exact algebraic equivalence.",
+      "why_it_matters": "Structured sparsity patterns (block, banded, N:M) leave many products structurally zero; exact sparse bilinear circuits avoid them while preserving exact equivalence to the masked dense product.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Mask-parameterized sparse bilinear tensor verifier generated from a compact frozen support description (never a pre-expanded dense tensor).",
+      "existing_related_races": [
+        "V04",
+        "Q03",
+        "H03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Dense GEMM with post-hoc mask",
+        "Support-only sparse dot products"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications (rank R)",
+        "secondary": [
+          "Linear add/sub ops",
+          "Metadata bytes"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML010",
+      "number": 10,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Unstructured sparse GEMV with shared intermediate sums",
+      "founder_item_text": "Unstructured sparse GEMV with shared intermediate sums.",
+      "why_it_matters": "Fixed unstructured sparse weight vectors repeat column pairs across rows; shared partial sums cut additions exactly as in ternary CSE, generalized to integer coefficients.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for fixed integer sparse rows; needs frozen sparse matrices with documented provenance.",
+      "existing_related_races": [
+        "ML005",
+        "N03",
+        "H03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct row-wise accumulation",
+        "Greedy pair CSE"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML011",
+      "number": 11,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Block-sparse matrix multiplication",
+      "founder_item_text": "Block-sparse matrix multiplication.",
+      "why_it_matters": "Block-sparse weights and activations (MoE shards, pruned blocks) require exact handling of block masks together with tile-level data movement.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Block-mask bilinear verifier with an optional tile-movement cost companion (MemorySchedule) and explicit block-metadata charges.",
+      "existing_related_races": [
+        "A06",
+        "H03",
+        "V04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Dense GEMM over the full matrix",
+        "Per-block dense GEMM"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications",
+        "secondary": [
+          "Block metadata bytes",
+          "Tile transfers"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML012",
+      "number": 12,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Two-of-four sparse matrix multiplication",
+      "founder_item_text": "Two-of-four sparse matrix multiplication.",
+      "why_it_matters": "2:4 semi-structured sparsity is supported by modern tensor cores; exact circuits must account for index metadata and the gather of matching activations.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "2:4 mask-aware bilinear verifier coupled with a metadata index-pack checker (BitwiseCircuit) so index costs cannot be hidden.",
+      "existing_related_races": [
+        "Q03",
+        "V04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Dense GEMM with zeroed entries",
+        "Hardware-style 2:4 compressed GEMM"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bilinear multiplications",
+        "secondary": [
+          "Metadata bits",
+          "Gather operations"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML013",
+      "number": 13,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Low-rank matrix factorization under certified error bounds",
+      "founder_item_text": "Low-rank matrix factorization under certified error bounds.",
+      "why_it_matters": "Low-rank approximations of weight or gradient matrices trade exactness for large savings; a contract needs a pinned input domain, error metric and certified maximum error before opening.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified matrix-approximation verifier (exact rational residual bound such as Frobenius or spectral over a frozen matrix) with rank and storage costs.",
+      "existing_related_races": [
+        "Q01",
+        "E04"
+      ],
+      "related_registry_drafts": [
+        "M05"
+      ],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Truncated SVD reference",
+        "Randomized range-finder factorization"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Factor storage and multiply cost",
+        "secondary": [
+          "Certified approximation error",
+          "Rank"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML014",
+      "number": 14,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Joint forward+backward linear-layer bilinear computation (Y=XW, dX, dW)",
+      "why_it_matters": "Training a linear layer evaluates three coupled GEMMs (Y=XW, dX=dY W^T, dW=X^T dY) sharing X, W, and dY; joint bilinear factoring breaks the 3x-forward barrier.",
+      "status": "open",
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "H05",
+        "N06"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "3x independent naive GEMMs (Y, dX, dW)",
+        "3x independent Strassen / coupled reuse reference"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Total joint fwd+bwd bilinear multiplications (rank R)",
+        "secondary": [
+          "Linear add/sub ops",
+          "Scale denominator D"
+        ]
+      },
+      "founder_item_text": "Joint forward and backward linear-layer computation.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML015",
+      "number": 15,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "matrix_mult_linalg",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Simultaneous input-gradient and weight-gradient computation",
+      "founder_item_text": "Simultaneous input-gradient and weight-gradient computation.",
+      "why_it_matters": "dX = dY W^T and dW = X^T dY share dY; computing both jointly exposes bilinear sharing that independent backward GEMMs miss.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Existing BilinearTensor checker suffices (backward-only coupled tensor); must pass equivalence audit against ML014, which also includes the forward product.",
+      "existing_related_races": [
+        "ML014",
+        "C01"
+      ],
+      "related_registry_drafts": [
+        "M02"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Two independent naive backward GEMMs",
+        "Two independent Strassen backward GEMMs"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Joint backward bilinear multiplications",
+        "secondary": [
+          "Linear add/sub ops"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML016",
+      "number": 16,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use",
+        "cheaper_transformer_training"
+      ],
+      "title": "Exact SDPA forward IO minimization (tiled online-softmax schedule)",
+      "why_it_matters": "Standard attention materializes O(N^2) score and probability matrices in HBM; FlashAttention-style tiled online-softmax schedules slash HBM transfers by keeping accumulators in SRAM.",
+      "status": "open",
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "A01",
+        "A03",
+        "A04"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Materialized S=QK^T and P=softmax(S) HBM schedule",
+        "FlashAttention-style tiled online-softmax SRAM schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM load/store + rematerialization IO cost",
+        "secondary": [
+          "Peak SRAM slot utilization",
+          "Instruction count"
+        ]
+      },
+      "founder_item_text": "Exact SDPA forward IO minimization.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML017",
+      "number": 17,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training",
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Exact SDPA backward IO minimization",
+      "founder_item_text": "Exact SDPA backward IO minimization.",
+      "why_it_matters": "Attention backward dominates long-context training; tiled schedules decide what to reload versus recompute for dQ, dK and dV.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned tiled backward DAG; must stay distinct from A01 (fwd+bwd causal SDPA abstraction) and ML016.",
+      "existing_related_races": [
+        "A01",
+        "A02",
+        "ML016"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Store full probability matrix",
+        "FlashAttention-2 style KV-outer recomputation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO + rematerialization cost",
+        "secondary": [
+          "Peak SRAM slots",
+          "Instruction count"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML018",
+      "number": 18,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training",
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Joint SDPA forward/backward recomputation optimization",
+      "founder_item_text": "Joint SDPA forward/backward recomputation optimization.",
+      "why_it_matters": "Choosing which forward statistics to save for backward couples both passes; joint optimization beats tuning each pass separately.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a joint fwd+bwd DAG; overlaps A01 and must pass the equivalence audit before activation.",
+      "existing_related_races": [
+        "A01",
+        "ML016",
+        "ML055"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Save all forward activations",
+        "FlashAttention-style logsumexp-only checkpointing"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Joint fwd+bwd modeled IO cost",
+        "secondary": [
+          "Peak SRAM slots",
+          "Recompute cost"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML019",
+      "number": 19,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "GQA forward with shared KV computation",
+      "founder_item_text": "GQA forward with shared KV computation.",
+      "why_it_matters": "Grouped-query attention shares one KV head across several query heads; loading each KV tile once per group cuts HBM traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned grouped DAG; A02 already covers GQA backward and must be compared.",
+      "existing_related_races": [
+        "A02",
+        "ML016"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-query-head independent KV loads",
+        "Grouped Q-tile reuse per KV block"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO cost",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML020",
+      "number": 20,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "GQA backward with shared gradient computation",
+      "founder_item_text": "GQA backward with shared gradient computation.",
+      "why_it_matters": "GQA backward must accumulate dK and dV across all query heads of a group; scheduling these shared reductions governs memory traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race A02 (grouped-query attention backward) and must be differentiated or folded into an A02 successor.",
+      "existing_related_races": [
+        "A02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-head dK/dV then reduce",
+        "Grouped in-SRAM accumulation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO cost",
+        "secondary": [
+          "Peak SRAM slots",
+          "Partial buffers"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML021",
+      "number": 21,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Multi-query attention",
+      "founder_item_text": "Multi-query attention.",
+      "why_it_matters": "MQA (one KV head for all query heads) is the extreme case of GQA and dominates some decode-optimized models.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must be audited as a special case of ML019/A02 before any separate package.",
+      "existing_related_races": [
+        "A02",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-head KV reloads",
+        "Single shared KV tile reuse"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO cost",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML022",
+      "number": 22,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Multi-head latent attention decoding",
+      "founder_item_text": "Multi-head latent attention decoding.",
+      "why_it_matters": "MLA decodes from a compressed latent KV cache; absorbing up-projections into query and output weights avoids materializing full keys and values.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Coupled algebraic-absorption plus memory-schedule verifier proving the absorbed computation equals the materialized one.",
+      "existing_related_races": [
+        "T07",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Decompress latent KV to full K,V",
+        "Weight-absorbed latent decode"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO + projection work",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML023",
+      "number": 23,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Multi-head latent attention training",
+      "founder_item_text": "Multi-head latent attention training.",
+      "why_it_matters": "MLA training needs forward and backward through the low-rank KV compression with exact gradients for both projections.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Fwd+bwd MLA DAG verifier with explicit gradients for down- and up-projection matrices.",
+      "existing_related_races": [
+        "T07",
+        "A01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Materialized K,V training",
+        "Absorbed latent training schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd IO cost",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML024",
+      "number": 24,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Sliding-window attention",
+      "founder_item_text": "Sliding-window attention.",
+      "why_it_matters": "Local windows reduce attention to O(N W) work but require exact handling of window boundaries in tile covers.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ExactTilingSchedule",
+      "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed band masks; A03 (window plus prefix) and S04 already overlap, so audit before packaging.",
+      "existing_related_races": [
+        "A03",
+        "S04",
+        "A06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Dense causal tiling",
+        "Uniform banded tile cover"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact active work slots",
+        "secondary": [
+          "Tile count"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML025",
+      "number": 25,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Block-sparse attention with arbitrary fixed masks",
+      "founder_item_text": "Block-sparse attention with arbitrary fixed masks.",
+      "why_it_matters": "Arbitrary fixed block masks generalize window and document masks; tile covers must be exact with zero leakage.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ExactTilingSchedule",
+      "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed masks; overlaps open race A06 (attention with a fixed block mask).",
+      "existing_related_races": [
+        "A06",
+        "A03",
+        "A04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Dense tiling",
+        "Row-strip exact cover"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact active work slots",
+        "secondary": [
+          "Tile count",
+          "Padding"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML026",
+      "number": 26,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Variable-length and packed-document attention",
+      "founder_item_text": "Variable-length and packed-document attention.",
+      "why_it_matters": "Packing several documents per sequence removes padding but creates block-diagonal causal masks.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ExactTilingSchedule",
+      "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed packed masks; overlaps open race A04 (packed document attention).",
+      "existing_related_races": [
+        "A04",
+        "A06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Padded batching",
+        "Uniform tiles over packed sequence"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact active work slots",
+        "secondary": [
+          "Wasted cross-boundary slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML027",
+      "number": 27,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Attention with shared prefixes",
+      "founder_item_text": "Attention with shared prefixes.",
+      "why_it_matters": "Many requests share system prompts; reading the shared prefix KV once per batch removes redundant traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned prefix-tree DAG; overlaps T05 (shared KV prefix reuse).",
+      "existing_related_races": [
+        "T05",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-request duplicated prefix",
+        "Tree-shared prefix schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled KV HBM transfers",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML028",
+      "number": 28,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Paged KV-cache allocation and access scheduling",
+      "founder_item_text": "Paged KV-cache allocation and access scheduling.",
+      "why_it_matters": "Paged KV caches avoid fragmentation but introduce page-table indirection; ordering page accesses improves locality.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "PermutationCache",
+      "needed_verifier_semantics": "Existing PermutationCache checker suffices for frozen page-access traces; overlaps A05 (decode with a paged KV cache).",
+      "existing_related_races": [
+        "A05",
+        "T05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Logical page order",
+        "Locality-ordered gather"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled page-table + KV block misses",
+        "secondary": [
+          "Restoration cost"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML029",
+      "number": 29,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "KV-cache compression with certified reconstruction bounds",
+      "founder_item_text": "KV-cache compression with certified reconstruction bounds.",
+      "why_it_matters": "Compressing the KV cache cuts memory traffic, but any lossy scheme needs a pinned error metric and certified reconstruction bound before it can be a race.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified reconstruction-error verifier over a frozen KV tensor (exact rational per-element or norm bound) with encoded-size cost.",
+      "existing_related_races": [
+        "Q02",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Per-tensor INT8 quantization",
+        "Blockwise INT4 with scales"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Encoded bytes",
+        "secondary": [
+          "Certified reconstruction error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML030",
+      "number": 30,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "Quantized attention score computation",
+      "founder_item_text": "Quantized attention score computation.",
+      "why_it_matters": "Computing QK^T in low precision speeds attention, but the error budget on softmax outputs must be specified and certified.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified error propagation from quantized scores through softmax over a bounded logit domain.",
+      "existing_related_races": [
+        "B02",
+        "Q02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "FP16 scores",
+        "INT8 per-block scaled scores"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Score arithmetic cost",
+        "secondary": [
+          "Certified softmax output error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML031",
+      "number": 31,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "Online softmax and parallel softmax reductions",
+      "founder_item_text": "Online softmax and parallel softmax reductions.",
+      "why_it_matters": "Online softmax lets attention stream over keys; parallel split reductions merge partial (max, sum) states and must be exact for a pinned arithmetic model.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Exact online-softmax state-merge verifier (max/sum rescaling algebra over exact rationals) coupled with a reduction-schedule cost model.",
+      "existing_related_races": [
+        "B02",
+        "T08",
+        "ML016"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Two-pass softmax",
+        "Single-pass online softmax with tree merge"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Passes and reduction operations",
+        "secondary": [
+          "Partial-state buffers",
+          "Merge depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML032",
+      "number": 32,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "attention_kv_cache",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Distributed context-parallel attention",
+      "founder_item_text": "Distributed context-parallel attention.",
+      "why_it_matters": "Long-context training splits sequences across devices; ring or striped schedules must balance causal work while overlapping KV transfers.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Joint causal-load-balanced compute plus BSP ring-communication verifier.",
+      "existing_related_races": [
+        "P04",
+        "A01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Contiguous block ring attention",
+        "Striped causal ring attention"
+      ],
+      "multi_objective_metrics": {
+        "primary": "BSP collective + straggler cost",
+        "secondary": [
+          "Max per-rank load",
+          "Rounds"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML033",
+      "number": 33,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "INT8 mixed-precision accumulation",
+      "founder_item_text": "INT8 mixed-precision accumulation.",
+      "why_it_matters": "INT8 products accumulated in wider registers must avoid overflow; choosing promotion points trades register width against work.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Exact integer overflow-freedom and accumulation-schedule verifier over frozen value ranges.",
+      "existing_related_races": [
+        "Q01",
+        "Q02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Always-INT32 accumulation",
+        "Blocked INT16 partials with promotion"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Accumulator promotions and operations",
+        "secondary": [
+          "Overflow margin"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML034",
+      "number": 34,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication",
+        "lower_cost_llm_inference"
+      ],
+      "title": "INT4 shift-add linear multiplication circuits (signed [-8..7])",
+      "why_it_matters": "4-bit weight quantization (GPTQ/AWQ/NF4-int) is the workhorse of low-cost LLM serving; exact shift-add DAG synthesis factors shared bit-planes and CSD partial sums across output rows.",
+      "status": "open",
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "Q01",
+        "Q06"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct per-weight CSD shift-add expansion",
+        "Bit-plane / shared-subexpression shift-add CSE"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "secondary": [
+          "Circuit depth",
+          "Max intermediate L1 norm"
+        ]
+      },
+      "founder_item_text": "INT4 packing and matrix multiplication.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML035",
+      "number": 35,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference",
+        "faster_matrix_multiplication"
+      ],
+      "title": "INT2 packing and matrix multiplication",
+      "founder_item_text": "INT2 packing and matrix multiplication.",
+      "why_it_matters": "2-bit weights quarter memory traffic; exact shift-add circuits over {-2,-1,0,1} coefficients share bit-plane sums.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for the arithmetic; packing/unpacking needs a BitwiseCircuit companion if layout is scored.",
+      "existing_related_races": [
+        "ML034",
+        "ML005",
+        "Q02"
+      ],
+      "related_registry_drafts": [
+        "M06"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Dequantize then GEMV",
+        "Bit-plane CSE"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add operations",
+        "secondary": [
+          "Unpack operations",
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML036",
+      "number": 36,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "FP8 scaling and accumulation",
+      "founder_item_text": "FP8 scaling and accumulation.",
+      "why_it_matters": "FP8 training needs per-tile scaling and controlled accumulation; contracts must pin rounding semantics and error budgets.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned FP8 (E4M3/E5M2) rounding model with certified accumulation error.",
+      "existing_related_races": [
+        "Q02",
+        "Q05",
+        "Q07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Per-tensor scaling with FP32 accumulation",
+        "Per-block scaling with periodic promotion"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scaling and promotion operations",
+        "secondary": [
+          "Certified error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML037",
+      "number": 37,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "FP4 scaling and accumulation",
+      "founder_item_text": "FP4 scaling and accumulation.",
+      "why_it_matters": "FP4 (E2M1) halves FP8 traffic again but needs explicit scale handling and certified error budgets.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned E2M1 rounding model with certified accumulation and scaling error.",
+      "existing_related_races": [
+        "Q02"
+      ],
+      "related_registry_drafts": [
+        "M06"
+      ],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Per-tensor FP4 scaling",
+        "Per-block FP4 scaling"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scaling operations",
+        "secondary": [
+          "Certified error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML038",
+      "number": 38,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "NVFP4 block-scaled arithmetic",
+      "founder_item_text": "NVFP4 block-scaled arithmetic.",
+      "why_it_matters": "NVFP4 pairs 4-bit E2M1 values with FP8 block scales; exact encode/decode and block arithmetic must be bit-exact to a pinned specification.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Bit-exact NVFP4 encode/decode verifier for packed blocks wider than the current 8-input bitdag limit.",
+      "existing_related_races": [
+        "Q02",
+        "O04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "complete_problem",
+      "baseline_methods": [
+        "Scalar unpack per element",
+        "SWAR block unpack"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Boolean gate count",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML039",
+      "number": 39,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "MXFP4 block-scaled arithmetic",
+      "founder_item_text": "MXFP4 block-scaled arithmetic.",
+      "why_it_matters": "MXFP4 uses a shared E8M0 exponent per 32-element block; bit-exact packing and scale application must follow the OCP specification.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Bit-exact MXFP4 encode/decode verifier with shared-exponent alignment for 32-element blocks.",
+      "existing_related_races": [
+        "Q02",
+        "O04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "complete_problem",
+      "baseline_methods": [
+        "Scalar unpack",
+        "Vectorized LUT unpack"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Boolean gate count",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML040",
+      "number": 40,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Exact low-precision operand packing into wider arithmetic units",
+      "founder_item_text": "Exact low-precision operand packing into wider arithmetic units.",
+      "why_it_matters": "Packing several low-precision operands into one wide multiply (SIMD-within-a-register) multiplies throughput if carries and guard bits are handled exactly.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Exact packed-operand arithmetic verifier proving no carry interference for frozen operand ranges.",
+      "existing_related_races": [
+        "O04"
+      ],
+      "related_registry_drafts": [
+        "L05",
+        "L06"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "One operand per lane",
+        "Two-per-lane packing with guard bits"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Wide multiply/add operations",
+        "secondary": [
+          "Guard bits",
+          "Correction work"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML041",
+      "number": 41,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "Quantized GEMV with outlier decomposition",
+      "founder_item_text": "Quantized GEMV with outlier decomposition.",
+      "why_it_matters": "Rare large-magnitude channels can be split into a sparse high-precision path plus a dense low-bit path, minimizing total exact work.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "QuantizedLinear",
+      "needed_verifier_semantics": "Existing QuantizedLinear checker verifies the integer part exactly; overlaps open race Q01 (outlier-split projection) and must be audited.",
+      "existing_related_races": [
+        "Q01",
+        "ML034"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Full high-precision GEMV",
+        "Unfused dense + outlier passes"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact shift-add operations",
+        "secondary": [
+          "Outlier fraction"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML042",
+      "number": 42,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Hadamard and alternative orthogonal transform factorizations",
+      "founder_item_text": "Hadamard and alternative orthogonal transform factorizations.",
+      "why_it_matters": "Fast Walsh-Hadamard and related transforms suppress quantization outliers; minimal exact add/sub circuits speed quantized inference.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ArithmeticCircuit",
+      "needed_verifier_semantics": "Existing linear ArithmeticCircuit/QuantizedLinear checkers verify exact integer transforms; needs frozen non-power-of-two sizes and baselines.",
+      "existing_related_races": [
+        "I05",
+        "S02",
+        "H07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Direct matrix-vector product",
+        "Radix-2 butterfly"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact additions and subtractions",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML043",
+      "number": 43,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "Certified approximate matrix products",
+      "founder_item_text": "Certified approximate matrix products.",
+      "why_it_matters": "Approximate matrix products can cut work dramatically, but only with a pinned input domain, error metric and certified maximum error.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified matrix-product error verifier over a bounded input box (exact rational worst-case bound).",
+      "existing_related_races": [
+        "V04",
+        "Q06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Exact product",
+        "Sketching/low-rank approximation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Multiply count",
+        "secondary": [
+          "Certified error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML044",
+      "number": 44,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Optimal accumulation order under rounding-error bounds",
+      "founder_item_text": "Optimal accumulation order under rounding-error bounds.",
+      "why_it_matters": "The order of floating-point accumulation changes worst-case error; certified orders let low-precision accumulators stay accurate.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned floating-point rounding model with certified worst-case error for an accumulation tree.",
+      "existing_related_races": [
+        "S01",
+        "Q05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Sequential accumulation",
+        "Pairwise tree accumulation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Accumulation operations",
+        "secondary": [
+          "Certified worst-case error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML045",
+      "number": 45,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Stochastic rounding with formally established properties",
+      "founder_item_text": "Stochastic rounding with formally established properties.",
+      "why_it_matters": "Stochastic rounding must be unbiased with explicit random bits; unbiasedness, variance bounds and deterministic bounds are separate properties.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Existing BitwiseCircuit checker verifies bit-exact rounding for explicit random inputs; overlaps open race Q05 (stochastic rounding). Unbiasedness proofs need a separate probability certificate.",
+      "existing_related_races": [
+        "Q05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Carry-propagate rounding",
+        "Minimal-gate rounding circuit"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Boolean gate count",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML046",
+      "number": 46,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "quantization_numrep",
+      "impact_area": "better_numerical_representations",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Mixed-precision allocation under certified error budgets",
+      "founder_item_text": "Mixed-precision allocation under certified error budgets.",
+      "why_it_matters": "Assigning precisions per layer or tensor under a total certified error budget is a constrained optimization over error propagation.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Compositional certified error-propagation verifier over a frozen computation graph.",
+      "existing_related_races": [
+        "Q04",
+        "Q07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Uniform precision",
+        "Greedy sensitivity allocation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Total bits moved",
+        "secondary": [
+          "Certified end-to-end error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML047",
+      "number": 47,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "training_megakernels",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule)",
+      "why_it_matters": "Large-vocabulary LLMs (128k-256k tokens) blow up HBM by materializing B*T*V logits; Cut Cross-Entropy chunks the classifier projection and recomputes logits in SRAM during backward.",
+      "status": "open",
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "F03",
+        "P06"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Materialized B*T*V logits + softmax HBM schedule",
+        "Chunked Cut Cross-Entropy SRAM recomputation schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd HBM transfer & rematerialization cost",
+        "secondary": [
+          "Peak SRAM slot count",
+          "Instruction count"
+        ]
+      },
+      "founder_item_text": "Linear cross-entropy forward and backward.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML048",
+      "number": 48,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Vocabulary-parallel cross-entropy",
+      "founder_item_text": "Vocabulary-parallel cross-entropy.",
+      "why_it_matters": "Sharding the vocabulary across ranks requires exact exchange of max and sum statistics and target logits without gathering full logits.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Existing CommunicationSchedule checker covers the collective; overlaps open race P06 (vocabulary-parallel loss).",
+      "existing_related_races": [
+        "P06",
+        "F03",
+        "ML047"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "All-gather full logits",
+        "Max/sum all-reduce + target gather"
+      ],
+      "multi_objective_metrics": {
+        "primary": "BSP collective cost",
+        "secondary": [
+          "Rounds",
+          "Peak per-rank memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML049",
+      "number": 49,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Fused SwiGLU forward and backward",
+      "founder_item_text": "Fused SwiGLU forward and backward.",
+      "why_it_matters": "Gated MLPs expand hidden states; fusing gate/up projections and recomputing activations in backward halves memory traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F02 (SwiGLU projection).",
+      "existing_related_races": [
+        "F02",
+        "B04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Store gate, up and activation",
+        "Fused recompute-on-backward"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML050",
+      "number": 50,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Fused GeGLU forward and backward",
+      "founder_item_text": "Fused GeGLU forward and backward.",
+      "why_it_matters": "GeGLU replaces SiLU with GELU in the gate; the memory schedule matches SwiGLU but activation recompute costs differ.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must be differentiated from ML049/F02 by recompute costs or graph shape, or folded in as a variant.",
+      "existing_related_races": [
+        "F02",
+        "B04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Store all intermediates",
+        "Fused recompute"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML051",
+      "number": 51,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Residual plus RMSNorm forward and backward",
+      "founder_item_text": "Residual plus RMSNorm forward and backward.",
+      "why_it_matters": "Fusing residual addition with RMSNorm removes an HBM round trip at every block entry.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F01 (residual plus RMSNorm).",
+      "existing_related_races": [
+        "F01",
+        "F05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Unfused residual then norm",
+        "Single-pass fused schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML052",
+      "number": 52,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "QKV projection, rotary embeddings and attention fusion",
+      "founder_item_text": "QKV projection, rotary embeddings and attention fusion.",
+      "why_it_matters": "Applying rotary embeddings inside the QKV projection and feeding attention directly avoids separate memory-bound kernels.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned fused DAG; overlaps F04 (rotary embeddings with QKV packing).",
+      "existing_related_races": [
+        "F04",
+        "A01",
+        "ML016"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Separate QKV, RoPE and attention kernels",
+        "Fused projection + RoPE + attention"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML053",
+      "number": 53,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Attention plus output projection fusion",
+      "founder_item_text": "Attention plus output projection fusion.",
+      "why_it_matters": "Fusing the attention output directly into the output projection avoids writing the attention result to HBM.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned DAG.",
+      "existing_related_races": [
+        "A01",
+        "ML016"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Separate attention and projection",
+        "Fused attention + projection"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML054",
+      "number": 54,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Full MLP forward/backward fusion",
+      "founder_item_text": "Full MLP forward/backward fusion.",
+      "why_it_matters": "Treating the entire MLP (norm, up/gate, activation, down, residual) and its backward as one graph exposes cross-operator reuse.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must stay distinct from ML055 (whole block) and F02.",
+      "existing_related_races": [
+        "F02",
+        "F01",
+        "ML055"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Unfused eager MLP",
+        "Fused MLP with selective recompute"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd HBM IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML055",
+      "number": 55,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU)",
+      "why_it_matters": "Treating an entire transformer block (RMSNorm, QKV, attention, O-proj, residual, second RMSNorm, SwiGLU, residual, and full backward pass) as one whole-graph scheduling problem exposes cross-sublayer SRAM fusion and selective rematerialization invisible to single-op kernels.",
+      "status": "open",
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "A01",
+        "F01",
+        "F02",
+        "F03"
+      ],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Unfused eager sublayer-by-sublayer HBM checkpointing",
+        "Fused whole-block SRAM reuse + selective backward rematerialization"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled whole-block fwd+bwd HBM IO + rematerialization cost",
+        "secondary": [
+          "Peak SRAM slots",
+          "Instruction count"
+        ]
+      },
+      "founder_item_text": "Full transformer layer forward/backward fusion.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML056",
+      "number": 56,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Multi-layer transformer scheduling and fusion",
+      "founder_item_text": "Multi-layer transformer scheduling and fusion.",
+      "why_it_matters": "Scheduling several transformer layers jointly exposes cross-layer fusion and checkpoint placement beyond single-block graphs.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "MemorySchedule extension for graphs beyond the current 62-node / 8s Lean envelope (chunked or compositional replay).",
+      "existing_related_races": [
+        "ML055",
+        "P08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-layer independent schedules",
+        "Uniform per-layer checkpointing"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled multi-layer IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML057",
+      "number": 57,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Gradient accumulation and intermediate reuse",
+      "founder_item_text": "Gradient accumulation and intermediate reuse.",
+      "why_it_matters": "Accumulating gradients across micro-batches while reusing intermediates trades memory against recomputation.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned micro-batch DAG.",
+      "existing_related_races": [
+        "P08",
+        "R06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Store all micro-batch activations",
+        "Checkpointed accumulation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled IO + recompute",
+        "secondary": [
+          "Peak memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML058",
+      "number": 58,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "training_megakernels",
+      "impact_area": "more_efficient_gpu_memory_use",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Activation checkpointing and rematerialization",
+      "founder_item_text": "Activation checkpointing and rematerialization.",
+      "why_it_matters": "Optimal checkpoint placement under heterogeneous op costs beats uniform per-layer checkpointing.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps P08 (pipeline activation rematerialization) and R06.",
+      "existing_related_races": [
+        "P08",
+        "R06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Store everything",
+        "Uniform checkpointing / Revolve"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Weighted IO + recompute",
+        "secondary": [
+          "Peak memory budget"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML059",
+      "number": 59,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "AdamW state update and data movement",
+      "founder_item_text": "AdamW state update and data movement.",
+      "why_it_matters": "Optimizer steps are bandwidth bound; fusing state reads and writes across tensors cuts step time.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race F06 (AdamW update).",
+      "existing_related_races": [
+        "F06",
+        "E01",
+        "E05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Per-tensor unfused update",
+        "Multi-tensor fused update"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled state traffic",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML060",
+      "number": 60,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Low-memory AdamW under specified approximation bounds",
+      "founder_item_text": "Low-memory AdamW under specified approximation bounds.",
+      "why_it_matters": "Compressed or factored optimizer states save memory but need a pinned approximation bound on the update before opening.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified per-step update-error verifier for compressed moment states.",
+      "existing_related_races": [
+        "F06",
+        "E03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Full FP32 moments",
+        "8-bit block-quantized moments"
+      ],
+      "multi_objective_metrics": {
+        "primary": "State bytes",
+        "secondary": [
+          "Certified update error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML061",
+      "number": 61,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication",
+        "better_numerical_representations"
+      ],
+      "title": "Muon matrix orthogonalization odd polynomial schedule",
+      "why_it_matters": "The Muon optimizer accelerates LLM training by orthogonalizing 2D momentum matrices via composed odd polynomials F = p_T o ... o p_1; better schedules achieve tighter certified supremum error sup_{[sigma_min, 1]} |F(s) - 1| <= eps in fewer matrix multiplications.",
+      "status": "open",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "E04"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Classical cubic Newton-Schulz iteration (1.5 s - 0.5 s^3)",
+        "Quintic Muon polynomial schedule (a s + b s^3 + c s^5)"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact matrix-multiplication cost sum_t matmuls(p_t)",
+        "secondary": [
+          "Certified supremum error eps_max",
+          "Spectral interval [sigma_min, 1]",
+          "Lipschitz bound"
+        ]
+      },
+      "founder_item_text": "Muon matrix orthogonalization.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML062",
+      "number": 62,
+      "priority": "A",
+      "wave": "A",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication",
+        "better_numerical_representations"
+      ],
+      "title": "Newton-Schulz polynomial discovery under tight spectral intervals",
+      "why_it_matters": "Ill-conditioned gradient matrices have small singular values sigma_min << 0.1; discovering non-stationary odd polynomial schedules that rapidly lift small singular values without overshooting 1 directly cuts orthogonalization compute.",
+      "status": "open",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": null,
+      "existing_related_races": [
+        "E04",
+        "ML061"
+      ],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Stationary cubic Newton-Schulz baseline",
+        "Non-stationary quintic / mixed-degree reference schedule"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact matrix-multiplication cost sum_t matmuls(p_t)",
+        "secondary": [
+          "Certified supremum error eps_max",
+          "Lower spectral endpoint sigma_min"
+        ]
+      },
+      "founder_item_text": "Newton-Schulz polynomial discovery.",
+      "existing_verifier_sufficient": true,
+      "related_registry_drafts": []
+    },
+    {
+      "ml_id": "ML063",
+      "number": 63,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Adaptive polynomial/rational matrix orthogonalization",
+      "founder_item_text": "Adaptive polynomial/rational matrix orthogonalization.",
+      "why_it_matters": "Rational and adaptive polynomial iterations can orthogonalize faster than fixed odd polynomials if their error is certified.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Extension of CertifiedPolyApprox to rational steps (certified denominators bounded away from zero).",
+      "existing_related_races": [
+        "ML061",
+        "ML062",
+        "E04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Fixed quintic Muon schedule",
+        "Halley/QDWH-style rational iteration"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Matrix multiplications + solves",
+        "secondary": [
+          "Certified error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML064",
+      "number": 64,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Shampoo matrix preconditioning",
+      "founder_item_text": "Shampoo matrix preconditioning.",
+      "why_it_matters": "Shampoo needs matrix inverse roots of statistics; certified low-matmul iterations replace fragile eigendecompositions.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Coupled two-matrix iteration verifier for inverse p-th roots over a certified spectral interval.",
+      "existing_related_races": [
+        "E04"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Eigendecomposition",
+        "Coupled Newton iteration"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Matrix multiplications",
+        "secondary": [
+          "Certified spectral residual"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML065",
+      "number": 65,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Adafactor factored second moments",
+      "founder_item_text": "Adafactor factored second moments.",
+      "why_it_matters": "Row/column factored second moments shrink optimizer memory; the data-movement schedule is checkable today.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for the movement schedule; overlaps open race E03 (factored second moments).",
+      "existing_related_races": [
+        "E03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Dense second moment",
+        "Streaming factored update"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled state traffic",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML066",
+      "number": 66,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Lion and momentum update fusion",
+      "founder_item_text": "Lion and momentum update fusion.",
+      "why_it_matters": "Lion's sign-based update fuses with momentum maintenance to one pass over parameters.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open races E05 (Lion update) and E01 (Nesterov SGD).",
+      "existing_related_races": [
+        "E05",
+        "E01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Separate momentum and update",
+        "Fused single pass"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled state traffic",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML067",
+      "number": 67,
+      "priority": "A",
+      "wave": "B",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Gradient clipping and norm reduction",
+      "founder_item_text": "Gradient clipping and norm reduction.",
+      "why_it_matters": "Global norm clipping needs a cross-rank reduction before scaling; overlapping it with backward communication removes a barrier.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open race E07 (global gradient clipping).",
+      "existing_related_races": [
+        "E07",
+        "P01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Separate norm all-reduce then scale",
+        "Fused tree reduction"
+      ],
+      "multi_objective_metrics": {
+        "primary": "BSP collective cost",
+        "secondary": [
+          "Rounds"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML068",
+      "number": 68,
+      "priority": "A",
+      "wave": "C",
+      "domain_key": "optimizer_math",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "better_numerical_representations"
+      ],
+      "title": "Quantized optimizer-state updates",
+      "founder_item_text": "Quantized optimizer-state updates.",
+      "why_it_matters": "Updating quantized optimizer states requires certified bounds on the update error and drift.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified quantized state-update error verifier with stochastic or deterministic rounding semantics pinned.",
+      "existing_related_races": [
+        "F06",
+        "Q05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "FP32 states",
+        "8-bit blockwise states"
+      ],
+      "multi_objective_metrics": {
+        "primary": "State bytes",
+        "secondary": [
+          "Certified update error"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML069",
+      "number": 69,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Parallel affine recurrence",
+      "founder_item_text": "Parallel affine recurrence.",
+      "why_it_matters": "Affine recurrences h_t = a_t h_{t-1} + b_t admit parallel scans whose work and depth trade off.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ArithmeticCircuit",
+      "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open races S03 (affine recurrence) and S01.",
+      "existing_related_races": [
+        "S03",
+        "S01",
+        "S02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Sequential recurrence",
+        "Blelloch scan"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact operations",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML070",
+      "number": 70,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [],
+      "title": "Selective state-space scan",
+      "founder_item_text": "Selective state-space scan.",
+      "why_it_matters": "Input-dependent state-space scans power Mamba; scan formulations determine both work and memory traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "TropicalCircuit",
+      "needed_verifier_semantics": "Overlaps open race R05 (selective state-space scan); reuse its checker or define a memory-schedule successor.",
+      "existing_related_races": [
+        "R05",
+        "S03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Sequential scan",
+        "Chunked parallel scan"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact operations",
+        "secondary": [
+          "Circuit depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML071",
+      "number": 71,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Mamba-style state-space forward and backward",
+      "founder_item_text": "Mamba-style state-space forward and backward.",
+      "why_it_matters": "Training Mamba requires forward and backward through chunked scans with SRAM-resident states.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned chunked fwd+bwd DAG.",
+      "existing_related_races": [
+        "R05",
+        "R06"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Materialized expanded state",
+        "Chunked SRAM state passing"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML072",
+      "number": 72,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [],
+      "title": "Delta-rule memory updates",
+      "founder_item_text": "Delta-rule memory updates.",
+      "why_it_matters": "Delta-rule fast-weight updates are exact rank-one corrections whose arithmetic can be factored.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ArithmeticCircuit",
+      "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R03 (delta-rule memory).",
+      "existing_related_races": [
+        "R03",
+        "R08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Token-by-token update",
+        "Chunked WY representation"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scalar multiplications",
+        "secondary": [
+          "Linear ops"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML073",
+      "number": 73,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Gated DeltaNet forward and backward",
+      "founder_item_text": "Gated DeltaNet forward and backward.",
+      "why_it_matters": "Gated DeltaNet uses chunked Householder representations; scheduling factor computation and backward recompute governs traffic.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned chunked DAG.",
+      "existing_related_races": [
+        "R03",
+        "R08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Sequential delta updates",
+        "Chunked materialized factors"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled fwd+bwd IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML074",
+      "number": 74,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [],
+      "title": "Linear attention recurrence",
+      "founder_item_text": "Linear attention recurrence.",
+      "why_it_matters": "Kernelized linear attention reduces to a matrix-state recurrence whose arithmetic and chunking can be optimized.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ArithmeticCircuit",
+      "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R04 (kernelized linear attention).",
+      "existing_related_races": [
+        "R04",
+        "R08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Quadratic attention",
+        "Recurrent state form"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scalar multiplications",
+        "secondary": [
+          "State size"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML075",
+      "number": 75,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [],
+      "title": "Multi-scale retention",
+      "founder_item_text": "Multi-scale retention.",
+      "why_it_matters": "Retention with several decay rates admits shared computation across scales.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ArithmeticCircuit",
+      "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R07 (multi-scale retention).",
+      "existing_related_races": [
+        "R07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Independent per-scale recurrences",
+        "Shared chunked form"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scalar multiplications",
+        "secondary": [
+          "Linear ops"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML076",
+      "number": 76,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Chunkwise recurrent computation",
+      "founder_item_text": "Chunkwise recurrent computation.",
+      "why_it_matters": "Chunkwise dual forms mix intra-chunk matrix products with inter-chunk recurrences; chunk size trades FLOPs for state spills.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned two-level DAG.",
+      "existing_related_races": [
+        "R04",
+        "R08",
+        "R07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Pure recurrent scan",
+        "Unfused chunked form"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled IO + state spills",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML077",
+      "number": 77,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Parallel recurrent backpropagation",
+      "founder_item_text": "Parallel recurrent backpropagation.",
+      "why_it_matters": "Backpropagation through recurrences can be parallelized with reverse scans and checkpointing.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race R06 (recurrent backpropagation).",
+      "existing_related_races": [
+        "R06",
+        "R02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Sequential BPTT",
+        "Checkpointed reverse scan"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled IO + recompute",
+        "secondary": [
+          "Peak memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML078",
+      "number": 78,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "recurrent_alt_seq",
+      "impact_area": "more_efficient_attention",
+      "secondary_impact_areas": [
+        "faster_matrix_multiplication"
+      ],
+      "title": "Shared matrix-state updates across multiple heads",
+      "founder_item_text": "Shared matrix-state updates across multiple heads.",
+      "why_it_matters": "Heads sharing matrix-valued states can share update arithmetic; exact verification needs multi-head tensor equivalence.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "BilinearTensor",
+      "needed_verifier_semantics": "Multi-head shared-state bilinear verifier with per-head outputs.",
+      "existing_related_races": [
+        "R04",
+        "R08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Independent per-head state updates",
+        "Grouped shared-state updates"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scalar multiplications",
+        "secondary": [
+          "State traffic"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML079",
+      "number": 79,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "All-reduce communication schedules",
+      "founder_item_text": "All-reduce communication schedules.",
+      "why_it_matters": "Topology-aware all-reduce schedules cut slow-link traffic on hierarchical clusters.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open race P01 (gradient all-reduce).",
+      "existing_related_races": [
+        "P01",
+        "P07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Flat ring",
+        "Hierarchical two-level ring"
+      ],
+      "multi_objective_metrics": {
+        "primary": "BSP collective cost",
+        "secondary": [
+          "Slow-link bytes"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML080",
+      "number": 80,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Reduce-scatter and all-gather joint optimization",
+      "founder_item_text": "Reduce-scatter and all-gather joint optimization.",
+      "why_it_matters": "Jointly scheduling reduce-scatter and all-gather (as in sharded data parallelism) exposes overlap and reuse.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open races P03 and P02.",
+      "existing_related_races": [
+        "P03",
+        "P02"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Separate collectives",
+        "Fused pipelined collectives"
+      ],
+      "multi_objective_metrics": {
+        "primary": "BSP collective cost",
+        "secondary": [
+          "Rounds"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML081",
+      "number": 81,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Expert dispatch and combine",
+      "founder_item_text": "Expert dispatch and combine.",
+      "why_it_matters": "MoE layers dispatch tokens to experts and combine outputs; exact routing must be preserved while minimizing movement.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ExactTilingSchedule",
+      "needed_verifier_semantics": "Existing ExactTilingSchedule group checker covers capacity-limited routing; overlaps V07 and V08.",
+      "existing_related_races": [
+        "V07",
+        "V08",
+        "P05"
+      ],
+      "related_registry_drafts": [
+        "M04"
+      ],
+      "difficulty_tiers": [
+        "Tier 2",
+        "Tier 3"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Token-order dispatch",
+        "Grouped capacity-aware dispatch"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exact work slots",
+        "secondary": [
+          "Padding"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML082",
+      "number": 82,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Expert all-to-all under highly skewed routing",
+      "founder_item_text": "Expert all-to-all under highly skewed routing.",
+      "why_it_matters": "Skewed expert popularity breaks uniform all-to-all schedules and dominates MoE step time at scale.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Non-uniform demand-matrix all-to-all verifier with per-link congestion accounting.",
+      "existing_related_races": [
+        "P05",
+        "V07"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Direct pairwise all-to-all",
+        "Hierarchical node-aggregated dispatch"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Skewed collective cost",
+        "secondary": [
+          "Max link load"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML083",
+      "number": 83,
+      "priority": "B",
+      "wave": "C",
+      "domain_key": "distributed_moe",
+      "impact_area": "faster_matrix_multiplication",
+      "secondary_impact_areas": [
+        "cheaper_transformer_training"
+      ],
+      "title": "Grouped expert GEMM",
+      "founder_item_text": "Grouped expert GEMM.",
+      "why_it_matters": "Grouped GEMM over ragged expert batches determines MoE compute efficiency; the registry family M04 is licence-held, so this stays a draft.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Blocked on licence review of registry family M04; a clean-room grouped-GEMM contract needs ragged-batch tile semantics.",
+      "existing_related_races": [
+        "V07",
+        "V08"
+      ],
+      "related_registry_drafts": [
+        "M04"
+      ],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Padded batched GEMM",
+        "Grouped ragged GEMM"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled tile IO",
+        "secondary": [
+          "Padding"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML084",
+      "number": 84,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Joint MoE communication and compute scheduling",
+      "founder_item_text": "Joint MoE communication and compute scheduling.",
+      "why_it_matters": "Overlapping expert computation with dispatch/combine communication requires a joint compute-communication model.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Joint compute + communication schedule verifier with explicit overlap semantics.",
+      "existing_related_races": [
+        "P05",
+        "V07",
+        "V08"
+      ],
+      "related_registry_drafts": [
+        "M04"
+      ],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Sequential dispatch-compute-combine",
+        "Chunked overlap"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exposed communication + makespan",
+        "secondary": [
+          "Buffer memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML085",
+      "number": 85,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "lower_cost_llm_inference"
+      ],
+      "title": "Tensor-parallel transformer execution",
+      "founder_item_text": "Tensor-parallel transformer execution.",
+      "why_it_matters": "Tensor parallelism splits projections across ranks; overlapping tile-wise GEMMs with reduce-scatter hides communication.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Joint tiled-compute + collective overlap verifier.",
+      "existing_related_races": [
+        "P02",
+        "P03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Blocking GEMM then all-reduce",
+        "Coarse two-chunk overlap"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exposed communication",
+        "secondary": [
+          "Link bytes"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML086",
+      "number": 86,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Pipeline-parallel scheduling and rematerialization",
+      "founder_item_text": "Pipeline-parallel scheduling and rematerialization.",
+      "why_it_matters": "Pipeline schedules (1F1B, zero-bubble) trade bubbles against activation memory and recomputation.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Multi-stage pipeline verifier combining bubble time with per-stage activation memory.",
+      "existing_related_races": [
+        "P08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "GPipe",
+        "Interleaved 1F1B"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Bubble + activation cost",
+        "secondary": [
+          "Peak stage memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML087",
+      "number": 87,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [
+        "more_efficient_attention"
+      ],
+      "title": "Sequence and context parallelism",
+      "founder_item_text": "Sequence and context parallelism.",
+      "why_it_matters": "Ulysses all-to-all and ring attention distribute sequences; hybrid schedules balance intra- and inter-node links.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Hybrid all-to-all + ring collective verifier over multi-level meshes.",
+      "existing_related_races": [
+        "P04",
+        "P05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Pure ring",
+        "Pure all-to-all"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Hybrid collective cost",
+        "secondary": [
+          "Inter-node bytes"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML088",
+      "number": 88,
+      "priority": "B",
+      "wave": "C",
+      "domain_key": "distributed_moe",
+      "impact_area": "cheaper_transformer_training",
+      "secondary_impact_areas": [],
+      "title": "Gradient compression with certified error-feedback properties",
+      "founder_item_text": "Gradient compression with certified error-feedback properties.",
+      "why_it_matters": "Compressed gradients with error feedback cut traffic, but convergence-relevant properties must be stated and certified separately from communication cost.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Collective verifier plus a certified error-feedback residual bound; overlaps open race Q08 (gradient compression with residuals).",
+      "existing_related_races": [
+        "Q08",
+        "P01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Dense all-reduce",
+        "Top-k compression with error feedback"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Communication bytes",
+        "secondary": [
+          "Certified residual bound"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML089",
+      "number": 89,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Autoregressive transformer decode scheduling",
+      "founder_item_text": "Autoregressive transformer decode scheduling.",
+      "why_it_matters": "Single-token decode is weight-bandwidth bound; whole-step schedules decide what stays on chip.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Decode-step DAG verifier separating streamed weights from SRAM-resident activations.",
+      "existing_related_races": [
+        "A05",
+        "T05",
+        "ML055"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Eager per-op decode",
+        "Sublayer-fused decode"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled decode-step IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML090",
+      "number": 90,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Speculative decoding verification",
+      "founder_item_text": "Speculative decoding verification.",
+      "why_it_matters": "Verifying draft tokens (chains or trees) in one forward pass amortizes decode cost when scoring is exact.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "TropicalCircuit",
+      "needed_verifier_semantics": "Overlaps open race T03 (speculative decoding verifier); reuse its checker for tree variants.",
+      "existing_related_races": [
+        "T03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "mathematical_subproblem",
+      "baseline_methods": [
+        "Linear chain verification",
+        "Tree verification"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Scoring operations",
+        "secondary": [
+          "Shared-prefix reuse"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML091",
+      "number": 91,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Multi-token decoding",
+      "founder_item_text": "Multi-token decoding.",
+      "why_it_matters": "Predicting several tokens per step with auxiliary heads reuses backbone states; exact acceptance semantics must be pinned.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Shared-backbone multi-head DAG verifier with exact acceptance rule.",
+      "existing_related_races": [
+        "T03",
+        "F03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Sequential heads",
+        "Fused shared-state heads"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled IO",
+        "secondary": [
+          "Speculative horizon"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML092",
+      "number": 92,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Batched decoding with heterogeneous sequence lengths",
+      "founder_item_text": "Batched decoding with heterogeneous sequence lengths.",
+      "why_it_matters": "Batches mixing short and long contexts create tail imbalance in split-KV reductions.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Heterogeneous-length split-KV schedule verifier with ordered reductions.",
+      "existing_related_races": [
+        "T08",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Padded batch",
+        "Per-sequence split-KV"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Tail cost",
+        "secondary": [
+          "Scratch memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML093",
+      "number": 93,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Dynamic batching and request scheduling",
+      "founder_item_text": "Dynamic batching and request scheduling.",
+      "why_it_matters": "Continuous batching inserts and retires requests; schedules must be causal (no future arrivals) to be honest.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "PermutationCache",
+      "needed_verifier_semantics": "Online trace-replay verifier enforcing no access to future requests.",
+      "existing_related_races": [
+        "T05",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "FIFO batching",
+        "Greedy continuous batching"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled latency/throughput cost",
+        "secondary": [
+          "Memory cap"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML094",
+      "number": 94,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Prefix-cache allocation and eviction",
+      "founder_item_text": "Prefix-cache allocation and eviction.",
+      "why_it_matters": "Prefix caches must decide what to keep under memory pressure across turns without future knowledge.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "PermutationCache",
+      "needed_verifier_semantics": "Online cache-eviction verifier over frozen request traces (no future information).",
+      "existing_related_races": [
+        "T05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "LRU eviction",
+        "Prefix-aware eviction"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Cache misses / recompute",
+        "secondary": [
+          "Memory cap"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML095",
+      "number": 95,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Exact top-k and nucleus sampling primitives",
+      "founder_item_text": "Exact top-k and nucleus sampling primitives.",
+      "why_it_matters": "Top-k and nucleus sampling over large vocabularies should avoid full sorts while keeping exact tie semantics.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "ComparatorNetwork",
+      "needed_verifier_semantics": "Existing checkers cover parts: O02 (top-k network) and T01 (nucleus sampling); unrestricted top-k for large N is VERIFIER_LIMITED today.",
+      "existing_related_races": [
+        "O02",
+        "T01"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "contract_classification": "complete_problem",
+      "baseline_methods": [
+        "Full sort",
+        "Bitonic top-k"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Compare-exchange operations",
+        "secondary": [
+          "Depth"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML096",
+      "number": 96,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Vocabulary projection and logit processing",
+      "founder_item_text": "Vocabulary projection and logit processing.",
+      "why_it_matters": "The final vocabulary projection plus penalties and temperature dominates small-batch decode.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Existing checkers cover parts: F03 (linear cross-entropy) and T04 (history-based logits penalties).",
+      "existing_related_races": [
+        "T04",
+        "F03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Unfused projection then processing",
+        "Fused chunked processing"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled IO",
+        "secondary": [
+          "Peak SRAM slots"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML097",
+      "number": 97,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Model loading and weight-transfer scheduling",
+      "founder_item_text": "Model loading and weight-transfer scheduling.",
+      "why_it_matters": "Loading weights from storage or host memory can be overlapped with compute if transfers are scheduled ahead.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Storage/host/device transfer schedule verifier with asymmetric bandwidths.",
+      "existing_related_races": [
+        "P08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 3",
+        "Tier 4"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Load everything then run",
+        "Layer-ahead prefetch"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Exposed load time",
+        "secondary": [
+          "Peak device memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML098",
+      "number": 98,
+      "priority": "B",
+      "wave": "B",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Joint model partitioning under constrained device memory",
+      "founder_item_text": "Joint model partitioning under constrained device memory.",
+      "why_it_matters": "Splitting a model across memory-limited devices trades communication against per-device memory.",
+      "status": "needs_new_verifier",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Partition-and-communication verifier with per-device memory caps.",
+      "existing_related_races": [
+        "P02",
+        "P08"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Layer-contiguous partition",
+        "Balanced graph partition"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Communication bytes",
+        "secondary": [
+          "Per-device memory"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML099",
+      "number": 99,
+      "priority": "B",
+      "wave": "C",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [],
+      "title": "Sparse and conditional neural network execution",
+      "founder_item_text": "Sparse and conditional neural network execution.",
+      "why_it_matters": "Conditional computation (MoE, early exit, sparse activations) only counts as exact acceleration if output equivalence is formally established.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Conditional-execution equivalence verifier for frozen gating decisions.",
+      "existing_related_races": [
+        "V07",
+        "V08",
+        "Q03"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 4",
+        "Tier 5"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Dense execution",
+        "Gated sparse execution"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Executed work",
+        "secondary": [
+          "Equivalence proof"
+        ]
+      }
+    },
+    {
+      "ml_id": "ML100",
+      "number": 100,
+      "priority": "B",
+      "wave": "C",
+      "domain_key": "high_impact_inference",
+      "impact_area": "lower_cost_llm_inference",
+      "secondary_impact_areas": [
+        "more_efficient_gpu_memory_use"
+      ],
+      "title": "Whole-model inference graph optimization",
+      "founder_item_text": "Whole-model inference graph optimization.",
+      "why_it_matters": "Optimizing the entire inference graph (fusion, layout, placement) is the long-term target; it needs compositional verification beyond single blocks.",
+      "status": "research_draft",
+      "existing_verifier_sufficient": false,
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Compositional whole-graph verification beyond current Lean replay envelopes.",
+      "existing_related_races": [
+        "ML055",
+        "A05"
+      ],
+      "related_registry_drafts": [],
+      "difficulty_tiers": [
+        "Tier 5",
+        "Frontier"
+      ],
+      "discovery_levels": [
+        "A",
+        "B"
+      ],
+      "contract_classification": "scheduling_abstraction",
+      "baseline_methods": [
+        "Eager per-op execution",
+        "Block-level fusion"
+      ],
+      "multi_objective_metrics": {
+        "primary": "Modeled whole-model IO",
+        "secondary": [
+          "Peak memory"
+        ]
+      }
+    }
+  ]
+}

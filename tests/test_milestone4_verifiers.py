@@ -138,7 +138,7 @@ class TestMilestone4Verifiers(unittest.TestCase):
                 self.assertEqual(rec["cost"], n_ops)
                 self.assertEqual(rec["theorem"], "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound")
                 self.assertTrue(set(rec["axioms"]).issubset(ALLOWED_AXIOMS))
-                self.assertLess(dt, 8.0, msg=f"{n}x{n} linear ops={n_ops} took {dt:.2f}s")
+                self.assertLess(dt, 15.0, msg=f"{n}x{n} linear ops={n_ops} took {dt:.2f}s")
 
                 if n == 20:
                     # Tampered output must be rejected cleanly

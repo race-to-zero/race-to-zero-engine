@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML061"
+version = "v1"
+title = "Muon matrix orthogonalization odd polynomial schedule"
+domain = "ml"
+family = "optimizer_math"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "The Muon optimizer accelerates LLM training by orthogonalizing 2D momentum matrices via composed odd polynomials F = p_T o ... o p_1; better schedules achieve tighter certified supremum error sup_{[sigma_min, 1]} |F(s) - 1| <= eps in fewer matrix multiplications."
+required_result = "Exact Lean 4.14.0 verified CertifiedPolyApprox artifact for Muon matrix orthogonalization odd polynomial schedule."
+contract_ref = "challenges/ml_frontier/roadmap.json#ML061"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact continuous-domain odd-polynomial composition schedules F = p_T o ... o p_1 for Muon matrix orthogonalization proving forall s in [sigma_min, 1], |F(s) - 1| <= eps_max (cases: [0.25,1] eps=0.05; [0.15,1] eps=0.08; [0.08,1] eps=0.10). Minimizes exact matmul cost sum_t (deg(p_t)+1)/2; does not verify BF16/FP16 hardware rounding."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 ML Frontier Wave A specification verified in RaceToZero.Families.CertifiedPolyApprox."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=poly_approx) verified in pure core Lean 4.14.0 (RaceToZero.Families.CertifiedPolyApprox)."
+
+[cost_metric]
+unit = "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact matrix multiplications (sum_t (deg(p_t)+1)/2) verified by RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.CertifiedPolyApprox"
+unproved_obligations = ["Exact rational continuous-domain scalar singular-value polynomial bound; does not verify BF16/FP16 rounding.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

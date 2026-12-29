@@ -1,0 +1,410 @@
+{
+  "schema_version": "rtz-xlr8-pilot-cases-v1",
+  "internal_only": true,
+  "activation_status": "research_backlog_draft",
+  "race_id": "XLR8-AT04",
+  "internal_id": "AT04",
+  "slug": "xlr8-at04-v1",
+  "title": "Dynamic attention-mask tile compiler (XLR8 Pilot #1)",
+  "spec_version": 1,
+  "checker_family": "DynamicMaskCover",
+  "alg_block": "dyn_mask_cover",
+  "cost_unit": "compiled_mask_cost_units",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact discrete tile-plan cover & cost accounting verified in pure core Lean 4.14.0 from compact metadata; FP/softmax kernel lowering remains unproved.",
+  "cases": [
+    {
+      "case_id": "AT04-1",
+      "label": "16x16 packed docs (10+6) + causal + window 6 + global sinks [0,10]",
+      "split": "public",
+      "spec_data": {
+        "num_q": 16,
+        "num_k": 16,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "causal": true,
+        "window_radius": 6,
+        "global_k": [
+          0,
+          10
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "build_cost_per_tile": 3,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 2,
+        "max_tiles": 256,
+        "max_cost": 4000
+      },
+      "baseline_cost": 188,
+      "reference_cost": 170,
+      "baseline_sbean": "challenges/xlr8/pilots/AT04/baselines/AT04-1_baseline.sbean",
+      "reference_sbean": "challenges/xlr8/pilots/AT04/examples/AT04-1_reference.sbean",
+      "active_cells": 73
+    },
+    {
+      "case_id": "AT04-2",
+      "label": "32x32 packed docs (12+11+9) + causal + moving window 8 + global sinks [0,1,12,23]",
+      "split": "public",
+      "spec_data": {
+        "num_q": 32,
+        "num_k": 32,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "causal": true,
+        "window_radius": 8,
+        "global_k": [
+          0,
+          1,
+          12,
+          23
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "build_cost_per_tile": 3,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 2,
+        "max_tiles": 512,
+        "max_cost": 8000
+      },
+      "baseline_cost": 500,
+      "reference_cost": 358,
+      "baseline_sbean": "challenges/xlr8/pilots/AT04/baselines/AT04-2_baseline.sbean",
+      "reference_sbean": "challenges/xlr8/pilots/AT04/examples/AT04-2_reference.sbean",
+      "active_cells": 187
+    },
+    {
+      "case_id": "AT04-3",
+      "label": "40x40 held-out distribution shift: uneven docs (14+empty2+9+15 vs 14+11+15) + causal + window 10 + globals",
+      "split": "held_out",
+      "spec_data": {
+        "num_q": 40,
+        "num_k": 40,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          99,
+          99,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "causal": true,
+        "window_radius": 10,
+        "global_k": [
+          0,
+          14,
+          25,
+          26
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "build_cost_per_tile": 3,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 2,
+        "max_tiles": 512,
+        "max_cost": 12000
+      },
+      "baseline_cost": 734,
+      "reference_cost": 491,
+      "baseline_sbean": "challenges/xlr8/pilots/AT04/baselines/AT04-3_baseline.sbean",
+      "reference_sbean": "challenges/xlr8/pilots/AT04/examples/AT04-3_reference.sbean",
+      "active_cells": 282
+    }
+  ]
+}

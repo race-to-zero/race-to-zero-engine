@@ -463,6 +463,25 @@ def compute_executable_shape(case_obj: dict[str, Any]) -> dict[str, int | float 
         "max_rounds",
         "max_transfers",
         "alpha",
+        # Milestone 5 ML Frontier verifier families (BilinearTensor, QuantizedLinear, CertifiedPolyApprox)
+        "n_a",
+        "n_b",
+        "n_c",
+        "max_rank",
+        "max_add_ops",
+        "max_denom",
+        "n_in",
+        "n_out",
+        "max_l1_norm",
+        "max_shift",
+        "domain_scale",
+        "domain_lo",
+        "domain_hi",
+        "eps_num",
+        "eps_den",
+        "max_steps",
+        "max_degree",
+        "max_matmuls",
     ):
         val = sd.get(key)
         if isinstance(val, (int, float, str)) and not isinstance(val, bool):
@@ -485,6 +504,12 @@ def compute_executable_shape(case_obj: dict[str, Any]) -> dict[str, int | float 
         shape["total_items"] = int(sum(int(x) for x in sd["expected_counts"]))
     if isinstance(sd.get("allowed_heights"), list):
         shape["allowed_heights"] = ",".join(str(int(h)) for h in sd["allowed_heights"])
+    if sd.get("alg_block") == "bilin_tensor" and isinstance(sd.get("entries"), list):
+        shape["num_entries"] = len(sd["entries"])
+    if sd.get("alg_block") == "quant_linear" and isinstance(sd.get("target_rows"), list):
+        shape["nnz"] = int(sum(len(r) for r in sd["target_rows"] if isinstance(r, list)))
+    if sd.get("alg_block") == "poly_approx" and isinstance(sd.get("odd_only"), bool):
+        shape["odd_only"] = "true" if sd["odd_only"] else "false"
     return shape
 
 
@@ -886,6 +911,13 @@ def _find_demonstrated_witness(
         from tools.generate_milestone3_challenges import get_m3_witness_plan
         plan, method = get_m3_witness_plan(rid, cid)
 
+    elif rid.startswith("ML") and race_entry.get("checker_family") in (
+        "QuantizedLinear", "CertifiedPolyApprox", "BilinearTensor",
+    ):
+        # Milestone 5 ML Frontier Wave A deterministic headroom witnesses (BilinearTensor has none -> HEADROOM_UNKNOWN).
+        from tools.ml_frontier_generator import get_ml_frontier_witness_plan
+        plan, method = get_ml_frontier_witness_plan(rid, cid)
+
     elif rid in (
         "H05", "I05", "I06", "K04", "N06", "S02", "S03", "B02", "Q04",
         "E02", "V02", "B05", "G03", "D05", "CL06",
@@ -1212,8 +1244,21 @@ def build_headroom_report(
                         f"Neither a universal Lean lower bound matching {ref_cost} nor a strictly "
                         f"better valid candidate has been established yet; open for discovery."
                     )
+                lit_note = c.get("literature_note") if isinstance(c.get("literature_note"), dict) else None
+                excluded_calibration = bool(
+                    h_status == "HEADROOM_UNKNOWN"
+                    and lit_note is not None
+                    and lit_note.get("recommended_bot_eligible") is False
+                )
+                if excluded_calibration:
+                    src_note = str(lit_note.get("source") or "published lower bound")
+                    h_note = (
+                        f"Calibration case excluded from bot targeting (shipped reference {ref_cost} matches "
+                        f"published literature bound; no Lean lower-bound proof yet, so status stays "
+                        f"HEADROOM_UNKNOWN rather than PROVEN_OPTIMAL). {src_note}"
+                    )
                 c_life = "open"
-                bot_elig = True
+                bot_elig = not excluded_calibration
                 lb = None
                 lb_status = "unknown"
                 lb_thm = None

@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML016"
+version = "v1"
+title = "Exact SDPA forward IO minimization (tiled online-softmax schedule)"
+domain = "ml"
+family = "attention_kv_cache"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Standard attention materializes O(N^2) score and probability matrices in HBM; FlashAttention-style tiled online-softmax schedules slash HBM transfers by keeping accumulators in SRAM."
+required_result = "Exact Lean 4.14.0 verified MemorySchedule artifact for Exact SDPA forward IO minimization (tiled online-softmax schedule)."
+contract_ref = "challenges/ml_frontier/roadmap.json#ML016"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete SDPA forward tiled online-softmax HBM IO minimization schedule (39/50/61 DAG nodes modeling 3x3, 3x4, 3x5 QxKV score/online-softmax/accumulator tiles, SRAM capacity 7/8/9). Contrasts materialized S/P HBM stores against FlashAttention-style SRAM tiling; does not verify floating-point softmax arithmetic."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 ML Frontier Wave A specification verified in RaceToZero.Families.MemorySchedule."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=memsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.MemorySchedule)."
+
+[cost_metric]
+unit = "Modeled fast-memory transfer & rematerialization cost"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modeled fast-memory transfer & rematerialization cost verified by RaceToZero.Families.MemorySchedule.checkMemSchedule_sound."
+
+[verification]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.MemorySchedule"
+unproved_obligations = ["Discrete SDPA forward tiled HBM-IO schedule abstraction only; does not verify floating-point kernel arithmetic.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

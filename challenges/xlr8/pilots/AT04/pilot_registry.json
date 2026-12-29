@@ -1,0 +1,406 @@
+{
+  "schema_version": "rtz-open-races-v1",
+  "internal_only": true,
+  "note": "Internal XLR8 pilot registry ONLY. NEVER merge into challenges/open_races.json.",
+  "races": [
+    {
+      "race_id": "XLR8-AT04",
+      "slug": "xlr8-at04-v1",
+      "title": "Dynamic attention-mask tile compiler (XLR8 Pilot #1)",
+      "source": "xlr8_internal_pilot",
+      "internal_only": true,
+      "activation_status": "research_backlog_draft",
+      "production_clearance": "cleared_clean_room_apache2",
+      "requires_backward": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "spec_version": 1,
+      "checker_family": "DynamicMaskCover",
+      "alg_block": "dyn_mask_cover",
+      "submode": "compact_metadata",
+      "cost_unit": "compiled_mask_cost_units",
+      "scope_disclaimer": "Tile-plan & mask-coverage contract only; FP/softmax/GPU kernel lowering remains outside this discrete proof.",
+      "cases": [
+        {
+          "case_id": "AT04-1",
+          "baseline_cost": 188,
+          "reference_cost": 170,
+          "spec_data": {
+            "num_q": 16,
+            "num_k": 16,
+            "doc_ids_q": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "doc_ids_k": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "causal": true,
+            "window_radius": 6,
+            "global_k": [
+              0,
+              10
+            ],
+            "allowed_tiles": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                8,
+                4
+              ],
+              [
+                8,
+                8
+              ]
+            ],
+            "build_cost_per_tile": 3,
+            "meta_read_cost": 1,
+            "partial_pred_overhead": 2,
+            "max_tiles": 256,
+            "max_cost": 4000
+          }
+        },
+        {
+          "case_id": "AT04-2",
+          "baseline_cost": 500,
+          "reference_cost": 358,
+          "spec_data": {
+            "num_q": 32,
+            "num_k": 32,
+            "doc_ids_q": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "doc_ids_k": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "causal": true,
+            "window_radius": 8,
+            "global_k": [
+              0,
+              1,
+              12,
+              23
+            ],
+            "allowed_tiles": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                8,
+                4
+              ],
+              [
+                8,
+                8
+              ]
+            ],
+            "build_cost_per_tile": 3,
+            "meta_read_cost": 1,
+            "partial_pred_overhead": 2,
+            "max_tiles": 512,
+            "max_cost": 8000
+          }
+        },
+        {
+          "case_id": "AT04-3",
+          "baseline_cost": 734,
+          "reference_cost": 491,
+          "spec_data": {
+            "num_q": 40,
+            "num_k": 40,
+            "doc_ids_q": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              99,
+              99,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "doc_ids_k": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "causal": true,
+            "window_radius": 10,
+            "global_k": [
+              0,
+              14,
+              25,
+              26
+            ],
+            "allowed_tiles": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                8,
+                4
+              ],
+              [
+                8,
+                8
+              ]
+            ],
+            "build_cost_per_tile": 3,
+            "meta_read_cost": 1,
+            "partial_pred_overhead": 2,
+            "max_tiles": 512,
+            "max_cost": 12000
+          }
+        }
+      ]
+    }
+  ]
+}
