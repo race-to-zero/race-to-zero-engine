@@ -975,6 +975,19 @@ def _get_contract_for_race(
                         "max_ast_nodes": 8192,
                     },
                 }
+            if re.fullmatch(r"CL[0-9]{2}", race_id):
+                draft_cases = Path(__file__).resolve().parents[2] / "challenges" / race_id / "v1" / "cases.json"
+                if draft_cases.is_file():
+                    return {
+                        "accepted_kinds": ["alg"],
+                        "activation_status": "draft",
+                        "requires_backward": False,
+                        "resource_limits": {
+                            "max_sbean_bytes": MAX_SBEAN_V2_BYTES,
+                            "max_sbean_lines": MAX_SBEAN_V2_LINES,
+                            "max_ast_nodes": 8192,
+                        },
+                    }
         raise SBeanError(f"Unknown race/tutorial contract ID: {race_id!r}") from exc
 
 
