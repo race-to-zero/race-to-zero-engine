@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-moderation-policy-v1",
-  "policy_version": "1.2.0",
+  "policy_version": "1.2.1",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "mode": "shadow",
@@ -81,6 +81,13 @@
         "login": "race-to-zero-publisher[bot]",
         "user_type": "Bot",
         "require_verified_receipt_format": true
+      },
+      {
+        "user_id": 41898282,
+        "login": "github-actions[bot]",
+        "user_type": "Bot",
+        "require_verified_receipt_format": true,
+        "role": "historical_workflow_publisher"
       }
     ],
     "trusted_automation_bots": [

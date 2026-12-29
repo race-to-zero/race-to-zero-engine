@@ -417,6 +417,42 @@ class TestAutoModRecoveryAndScale(unittest.TestCase):
         self.assertTrue(dec_poison.exclude_from_agent_ingestion)
         self.assertTrue(set(dec_poison.rule_ids) & {"R03", "R04"})
 
+        # Historical workflow publisher github-actions[bot] (41898282, Bot) with valid receipt passes without R05.
+        hist_pub = {
+            "content_node_id": "IC_HIST_PUB",
+            "content_type": "issue_comment",
+            "body": valid_body,
+            "author_id": 41898282,
+            "author_login": "github-actions[bot]",
+            "author_type": "Bot",
+        }
+        self.assertTrue(is_verified_publisher_announcement(hist_pub, self.policy))
+        dec_hist = evaluate_content(
+            content_node_id="IC_HIST_PUB",
+            content_type="issue_comment",
+            body=valid_body,
+            author_id=41898282,
+            policy=self.policy,
+            exempt_r06=True,
+            is_trusted_publisher=True,
+        )
+        self.assertEqual(dec_hist.would_enforce_decision, "ALLOW")
+        self.assertNotIn("R05", dec_hist.rule_ids)
+
+        # 41898282 with wrong author_type ("User") is NOT trusted, and poisoned payload is STILL blocked.
+        self.assertFalse(is_verified_publisher_announcement({**hist_pub, "author_type": "User"}, self.policy))
+        dec_hist_poison = evaluate_content(
+            content_node_id="IC_HIST_POISON",
+            content_type="issue_comment",
+            body=poisoned_body,
+            author_id=41898282,
+            policy=self.policy,
+            exempt_r06=True,
+            is_trusted_publisher=True,
+        )
+        self.assertTrue(dec_hist_poison.exclude_from_agent_ingestion)
+        self.assertTrue(set(dec_hist_poison.rule_ids) & {"R03", "R04"})
+
     def test_edited_previously_cleared_comment_rejected_and_quarantined(self) -> None:
         ts1 = "2026-12-29T19:00:00Z"
         ts2 = "2026-12-29T19:05:00Z"
