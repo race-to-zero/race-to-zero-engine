@@ -823,8 +823,7 @@ class TestSnapshotSyncExportScoringAndWorkflow(unittest.TestCase):
                     m_key = re.match(r"^  ([A-Za-z0-9_-]+):", ln)
                     if m_key:
                         on_keys.add(m_key.group(1))
-        self.assertEqual(on_keys, {"schedule", "workflow_run", "workflow_dispatch"})
-        self.assertIn("Publish competition data", raw_wf)
+        self.assertEqual(on_keys, {"schedule", "workflow_dispatch"})
         for bad in ("issues", "issue_comment", "discussion", "discussion_comment", "pull_request_target"):
             self.assertNotIn(bad, on_keys)
         uses_matches = re.findall(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", "\n".join(active_lines), flags=re.MULTILINE)

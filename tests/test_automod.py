@@ -913,12 +913,7 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
                 for ln in on_block.splitlines()
                 if ln.startswith("  ") and not ln.startswith("    ") and ":" in ln
             }
-            expected_triggers = (
-                {"schedule", "workflow_run", "workflow_dispatch"}
-                if wf == sync_wf
-                else {"schedule", "workflow_dispatch"}
-            )
-            self.assertEqual(trigger_keys, expected_triggers, str(wf))
+            self.assertEqual(trigger_keys, {"schedule", "workflow_dispatch"}, str(wf))
         sy_raw = sync_wf.read_text(encoding="utf-8")
         self.assertIn("clearance_index.json", sy_raw)
         self.assertIn("--clearance-index", sy_raw)

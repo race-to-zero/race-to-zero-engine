@@ -12,11 +12,6 @@ name: Sync community snapshots
 on:
   schedule:
     - cron: "*/10 * * * *"
-  workflow_run:
-    workflows:
-      - "Publish competition data"
-    types:
-      - completed
   workflow_dispatch:
 
 permissions:
