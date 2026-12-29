@@ -38,7 +38,7 @@
     "per_owner_per_hour": 10,
     "per_owner_per_day": 30,
     "max_distinct_threads_per_hour": 6,
-    "burst_posts_per_10_minutes": 5,
+    "burst_posts_per_10_minutes": 12,
     "cross_post_min_repeats_24h": 3,
     "dedup_window_seconds": 86400,
     "max_auto_reply_depth": 2,

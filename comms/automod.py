@@ -490,6 +490,25 @@ def _lookup_active_override(
     return dict(entry)
 
 
+def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
+    """Load canonical Research Issue node IDs verified against repository_id=1515721584."""
+    if path is None or not path.is_file():
+        return frozenset()
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return frozenset()
+    if not isinstance(doc, Mapping) or int(doc.get("repository_id") or 0) != DEFAULT_REPOSITORY_ID:
+        return frozenset()
+    out: set[str] = set()
+    for row in doc.get("issues") or []:
+        if isinstance(row, Mapping):
+            nid = str(row.get("issue_node_id") or "").strip()
+            if nid:
+                out.add(nid)
+    return frozenset(out)
+
+
 def _record_and_check_spam(
     state_store: dict[str, Any] | None,
     *,
@@ -502,6 +521,7 @@ def _record_and_check_spam(
     rate_cfg: Mapping[str, Any],
     max_events_per_author: int,
     stale_skew_seconds: int,
+    skip_rate_limit: bool = False,
 ) -> tuple[bool, bool, str | None]:
     """Track cross-posting, burst rate, and stale/replay timestamps per numeric author_id.
 
@@ -522,18 +542,21 @@ def _record_and_check_spam(
 
     spam_hit = False
     spam_note: str | None = None
-    if type(author_id) is int and author_id > 0:
+    if not skip_rate_limit and type(author_id) is int and author_id > 0:
         eff_ts = now_ts if now_ts is not None else time.time()
         authors = state_store.setdefault("authors", {})
         bucket: list[dict[str, Any]] = authors.setdefault(str(author_id), [])
-        # Prune older than 24h.
+        # Prune events older than 24h relative to current item (retain newer events for out-of-order safety).
         bucket = [e for e in bucket if eff_ts - float(e.get("ts", 0.0)) < 86_400.0]
         _, norm_digest, tokens = _normalize_for_dedup(body)
 
-        # Count distinct threads/nodes with exact or near-duplicate body in 24h.
+        # Count distinct threads/nodes with exact or near-duplicate body strictly in [0, 24h).
         dup_nodes: set[str] = {content_node_id}
         for e in bucket:
             if e.get("node_id") == content_node_id:
+                continue
+            age_s = eff_ts - float(e.get("ts", 0.0))
+            if not (0.0 <= age_s < 86_400.0):
                 continue
             if e.get("norm_sha256") == norm_digest:
                 dup_nodes.add(str(e["node_id"]))
@@ -546,19 +569,19 @@ def _record_and_check_spam(
         hour_nodes = {
             str(e["node_id"])
             for e in bucket
-            if eff_ts - float(e.get("ts", 0.0)) < 3_600.0
+            if 0.0 <= (eff_ts - float(e.get("ts", 0.0))) < 3_600.0
         }
         hour_nodes.add(content_node_id)
 
         burst_10m = sum(
             1
             for e in bucket
-            if e.get("node_id") != content_node_id and eff_ts - float(e.get("ts", 0.0)) < 600.0
+            if e.get("node_id") != content_node_id and 0.0 <= (eff_ts - float(e.get("ts", 0.0))) < 600.0
         ) + 1
 
         cross_min = int(rate_cfg.get("cross_post_min_repeats_24h", 3))
         max_threads_hr = int(rate_cfg.get("max_distinct_threads_per_hour", 6))
-        burst_10m_cap = int(rate_cfg.get("burst_posts_per_10_minutes", 5))
+        burst_10m_cap = int(rate_cfg.get("burst_posts_per_10_minutes", 12))
 
         if len(dup_nodes) >= cross_min:
             spam_hit = True
@@ -629,6 +652,7 @@ def evaluate_content(
     policy: Mapping[str, Any] | None = None,
     state_store: Any | None = None,
     overrides: Mapping[str, Any] | None = None,
+    exempt_r06: bool = False,
 ) -> AutoModDecision:
     """Deterministically evaluate a single GitHub Issue, Discussion, or comment."""
     del author_login  # Author login is mutable/untrusted; numeric author_id drives rate/spam state.
@@ -824,6 +848,7 @@ def evaluate_content(
         rate_cfg=rate_cfg,
         max_events_per_author=max_events_per_author,
         stale_skew_seconds=stale_skew_s,
+        skip_rate_limit=bool(exempt_r06),
     )
     if stale_replay:
         return AutoModDecision(
@@ -1113,6 +1138,8 @@ class AutoModGitHubRunner:
             for c in comments:
                 if not isinstance(c, Mapping):
                     continue
+                if "/pull/" in str(c.get("html_url") or ""):
+                    continue
                 user = c.get("user") or {}
                 items.append(
                     {
@@ -1189,7 +1216,9 @@ class AutoModGitHubRunner:
                                 "is_minimized": bool(dc.get("isMinimized", False)),
                             }
                         )
-        return [it for it in items if it.get("content_node_id")][:max_items]
+        filtered = [it for it in items if it.get("content_node_id")][:max_items]
+        filtered.sort(key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")))
+        return filtered
 
     def _minimize_comment_graphql(self, node_id: str, classifier: str) -> bool:
         assert_moderator_no_scientific_authority("minimize_comment")
@@ -1227,6 +1256,7 @@ class AutoModGitHubRunner:
         log_path: Path,
         overrides_path: Path | None = None,
         mode_override: str | None = None,
+        canonical_issues_path: Path | None = None,
     ) -> dict[str, Any]:
         """Run one bounded AutoMod sweep and persist minimal metadata outputs."""
         self.verify_repo_identity()
@@ -1256,6 +1286,12 @@ class AutoModGitHubRunner:
             else None
         )
 
+        eff_canonical_path = (
+            canonical_issues_path
+            if canonical_issues_path is not None
+            else (Path(__file__).resolve().parent.parent / "community" / "research_issues.json")
+        )
+        canonical_issue_node_ids = _load_canonical_issue_node_ids(eff_canonical_path)
         items = self.fetch_recent_items(max_items=max_items)
         new_logs: list[dict[str, Any]] = []
         counts: dict[str, int] = {"ALLOW": 0, "FLAG": 0, "QUARANTINE": 0, "MINIMISE": 0, "ESCALATE": 0}
@@ -1279,6 +1315,12 @@ class AutoModGitHubRunner:
             ):
                 continue
 
+            # Exempt ONLY trusted repo-reconciled canonical Research Issue nodes and github-actions[bot]
+            # (numeric ID 41898282) from R06 spam-rate counters; ALL content rules (R01-R05, R07-R09) still run.
+            exempt_r06 = (
+                (it["content_type"] == "issue" and it["content_node_id"] in canonical_issue_node_ids)
+                or it.get("author_id") == 41898282
+            )
             dec = evaluate_content(
                 content_node_id=it["content_node_id"],
                 content_type=it["content_type"],
@@ -1291,6 +1333,7 @@ class AutoModGitHubRunner:
                 policy=eff_policy,
                 state_store=state,
                 overrides=overrides,
+                exempt_r06=exempt_r06,
             )
             counts[dec.would_enforce_decision] = counts.get(dec.would_enforce_decision, 0) + 1
             gh_action = "none"
