@@ -584,8 +584,8 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
         )
         self.assertIn("MINIMIZE", policy["allowed_decisions"])
         self.assertEqual(policy["scan_limits"]["per_page"], 100)
-        self.assertEqual(policy["scan_limits"]["max_pages_per_endpoint"], 12)
-        self.assertEqual(policy["scan_limits"]["max_items_per_run"], 2000)
+        self.assertEqual(policy["scan_limits"]["max_pages_per_endpoint"], 25)
+        self.assertEqual(policy["scan_limits"]["max_items_per_run"], 4000)
         self.assertEqual(policy["scan_limits"]["dedicated_issue_numbers"], [290])
         self.assertEqual(policy["scan_limits"]["max_research_issues_per_run"], 60)
 
@@ -913,7 +913,12 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
                 for ln in on_block.splitlines()
                 if ln.startswith("  ") and not ln.startswith("    ") and ":" in ln
             }
-            self.assertEqual(trigger_keys, {"schedule", "workflow_dispatch"}, str(wf))
+            expected_triggers = (
+                {"schedule", "workflow_run", "workflow_dispatch"}
+                if wf == sync_wf
+                else {"schedule", "workflow_dispatch"}
+            )
+            self.assertEqual(trigger_keys, expected_triggers, str(wf))
         sy_raw = sync_wf.read_text(encoding="utf-8")
         self.assertIn("clearance_index.json", sy_raw)
         self.assertIn("--clearance-index", sy_raw)
@@ -983,16 +988,17 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
             _, meta_inc = r_inc.fetch_recent_items(
                 canonical_issues_path=canon, full_rescan=False, state=state, clearance_index=clr,
             )
-            self.assertEqual(fetched_comment_issues, [290, 103, 104, 105])
+            self.assertNotIn(101, fetched_comment_issues)
+            self.assertTrue({290, 103, 104, 105}.issubset(set(fetched_comment_issues)))
             self.assertEqual(meta_inc["scan_stats"]["skipped_unchanged_issues"], 2)
             self.assertTrue(meta_inc["coverage_complete"])
 
-            # full_rescan=True still scans every canonical Research Issue.
+            # full_rescan=True scans every canonical Research Issue with comments > 0 or unknown count (skips 0-comment #101).
             fetched_comment_issues.clear()
             _, meta_full = r_inc.fetch_recent_items(
                 canonical_issues_path=canon, full_rescan=True, state=state, clearance_index=clr,
             )
-            self.assertEqual(fetched_comment_issues, [290, 102, 103, 104, 101, 105])
+            self.assertEqual(fetched_comment_issues, [290, 102, 103, 104, 105])
             self.assertTrue(meta_full["coverage_complete"])
 
             # Partial API failure still forces coverage_complete=False.

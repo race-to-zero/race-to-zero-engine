@@ -57,13 +57,20 @@ DEFAULT_REPOSITORY_ID = 1515721584
 DEFAULT_API_BASE = "https://api.github.com"
 
 CLEARANCE_INDEX_SCHEMA_VERSION = "rtz-automod-clearance-v1"
-DEFAULT_POLICY_VERSION = "1.1.0"
+DEFAULT_POLICY_VERSION = "1.2.0"
 DEFAULT_WARN_AFTER_SECONDS = 900
 DEFAULT_STALE_AFTER_SECONDS = 1800
 FUTURE_TIMESTAMP_SKEW_SECONDS = 300
 MAX_CLEARANCE_INDEX_BYTES = 8 * 1024 * 1024
 MAX_CLEARANCE_INDEX_DEPTH = 12
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_PUBLISHER_DISCOVERY_HEADER_RE = re.compile(
+    r"^\s*\[DISCOVERY\]\s+Verified\s+record\s+merged\s+for\s+`[A-Za-z0-9_-]+\s+v\d+`\s+\(`[A-Za-z0-9_-]+`\)\s*$",
+    re.MULTILINE,
+)
+_PUBLISHER_DISCOVERY_ID_RE = re.compile(r"^- Discovery ID: `RTZ-\d{6}` \(PR #\d+\)\s*$", re.MULTILINE)
+_PUBLISHER_MERGE_COMMIT_RE = re.compile(r"^- Merge commit: `([0-9a-f]{40})`\s*$", re.MULTILINE)
+_PUBLISHER_SBEAN_SHA_RE = re.compile(r"^- Canonical Safe Bean SHA-256: `([0-9a-f]{64})`\s*$", re.MULTILINE)
 
 VALID_DECISIONS: frozenset[str] = frozenset({"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "MINIMIZE", "ESCALATE"})
 VALID_MODES: frozenset[str] = frozenset({"shadow", "enforce"})
@@ -508,23 +515,131 @@ def _lookup_active_override(
     return out
 
 
-def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
-    """Load canonical Research Issue node IDs verified against repository_id=1515721584."""
+def _load_canonical_issue_registry(
+    path: Path | None,
+    *,
+    expected_repository_id: int = DEFAULT_REPOSITORY_ID,
+) -> tuple[dict[int, str], frozenset[str], str]:
+    """Load canonical Research Issues registry bound to `expected_repository_id`.
+
+    Returns ``(node_ids_by_number, node_ids, registry_sha256)``.
+    """
     if path is None or not path.is_file():
-        return frozenset()
+        return {}, frozenset(), ""
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return frozenset()
-    if not isinstance(doc, Mapping) or int(doc.get("repository_id") or 0) != DEFAULT_REPOSITORY_ID:
-        return frozenset()
+        raw_bytes = path.read_bytes()
+        doc = json.loads(raw_bytes.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}, frozenset(), ""
+    if not isinstance(doc, Mapping) or int(doc.get("repository_id") or 0) != int(expected_repository_id):
+        return {}, frozenset(), ""
+    by_num: dict[int, str] = {}
     out: set[str] = set()
     for row in doc.get("issues") or []:
-        if isinstance(row, Mapping):
-            nid = str(row.get("issue_node_id") or "").strip()
-            if nid:
-                out.add(nid)
-    return frozenset(out)
+        if not isinstance(row, Mapping):
+            continue
+        row_repo = row.get("repository_id")
+        if row_repo is not None and int(row_repo or 0) != int(expected_repository_id):
+            continue
+        nid = str(row.get("issue_node_id") or "").strip()
+        if nid:
+            out.add(nid)
+            inum = row.get("issue_number")
+            if type(inum) is int and inum > 0:
+                by_num[inum] = nid
+    return by_num, frozenset(out), hashlib.sha256(raw_bytes).hexdigest()
+
+
+def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
+    """Load canonical Research Issue node IDs verified against repository_id=1515721584."""
+    _, node_ids, _ = _load_canonical_issue_registry(path, expected_repository_id=DEFAULT_REPOSITORY_ID)
+    return node_ids
+
+
+def is_canonical_research_issue(
+    item: Mapping[str, Any],
+    *,
+    canonical_node_ids: frozenset[str],
+    canonical_by_number: Mapping[int, str] | None = None,
+) -> bool:
+    """Return True iff `item` matches a registry-backed canonical Research Issue node."""
+    if item.get("content_type") != "issue":
+        return False
+    nid = str(item.get("content_node_id") or "").strip()
+    if not nid or nid not in canonical_node_ids:
+        return False
+    inum = item.get("issue_number")
+    if canonical_by_number and type(inum) is int and inum > 0:
+        return canonical_by_number.get(inum) == nid
+    return True
+
+
+def is_verified_publisher_announcement(
+    item: Mapping[str, Any],
+    policy: Mapping[str, Any],
+    *,
+    verified_receipt_refs: set[tuple[str, str]] | frozenset[tuple[str, str]] | None = None,
+) -> bool:
+    """Return True iff `item` is an authenticated, receipt-backed publisher announcement.
+
+    Uses strictly immutable numeric GitHub `author_id` + `author_type`, NEVER display names.
+    Grants R06 frequency exemption ONLY; content rules R01-R05 and R07-R09 always still run.
+    """
+    if item.get("content_type") != "issue_comment":
+        return False
+    author_id = item.get("author_id")
+    if type(author_id) is not int or author_id <= 0:
+        return False
+    author_type = str(item.get("author_type") or "")
+    exempt_cfg = policy.get("r06_frequency_exemptions") or {}
+    publishers = exempt_cfg.get("trusted_publishers") if isinstance(exempt_cfg, Mapping) else None
+    if not isinstance(publishers, list):
+        return False
+    matched_pub: Mapping[str, Any] | None = None
+    for pub in publishers:
+        if not isinstance(pub, Mapping):
+            continue
+        if type(pub.get("user_id")) is int and int(pub["user_id"]) == author_id:
+            req_type = str(pub.get("user_type") or "Bot")
+            if author_type == req_type:
+                matched_pub = pub
+                break
+    if matched_pub is None:
+        return False
+    if matched_pub.get("require_verified_receipt_format", True):
+        body = str(item.get("body") or "")
+        if not _PUBLISHER_DISCOVERY_HEADER_RE.search(body):
+            return False
+        if not _PUBLISHER_DISCOVERY_ID_RE.search(body):
+            return False
+        m_commit = _PUBLISHER_MERGE_COMMIT_RE.search(body)
+        m_sbean = _PUBLISHER_SBEAN_SHA_RE.search(body)
+        if m_commit is None or m_sbean is None:
+            return False
+        if verified_receipt_refs:
+            if (m_commit.group(1), m_sbean.group(1)) not in verified_receipt_refs:
+                return False
+    return True
+
+
+def is_trusted_automation_bot(item: Mapping[str, Any], policy: Mapping[str, Any]) -> bool:
+    """Return True iff `item` matches a configured automation bot by immutable ID + type."""
+    author_id = item.get("author_id")
+    if type(author_id) is not int or author_id <= 0:
+        return False
+    author_type = str(item.get("author_type") or "")
+    exempt_cfg = policy.get("r06_frequency_exemptions") or {}
+    bots = exempt_cfg.get("trusted_automation_bots") if isinstance(exempt_cfg, Mapping) else None
+    if not isinstance(bots, list) or not bots:
+        return author_id == 41898282 and (not author_type or author_type == "Bot")
+    for bot in bots:
+        if not isinstance(bot, Mapping):
+            continue
+        if type(bot.get("user_id")) is int and int(bot["user_id"]) == author_id:
+            req_type = str(bot.get("user_type") or "Bot")
+            if author_type == req_type:
+                return True
+    return False
 
 
 def _record_and_check_spam(
@@ -554,6 +669,14 @@ def _record_and_check_spam(
         prev_ts = _parse_iso_epoch(str(prev_rev.get("updated_at") or ""))
         if now_ts is not None and prev_ts is not None and now_ts + stale_skew_seconds < prev_ts:
             return False, True, "stale_timestamp_rejected"
+        if skip_rate_limit:
+            seen_revisions[content_node_id] = {
+                **prev_rev,
+                "body_sha256": body_sha256,
+                "updated_at": updated_at,
+                "r06_spam": False,
+            }
+            return False, False, None
         # Same revision already seen — do not double-count for spam burst!
         if prev_rev.get("body_sha256") == body_sha256 and prev_rev.get("updated_at") == updated_at:
             return bool(prev_rev.get("r06_spam", False)), False, None
@@ -671,6 +794,7 @@ def evaluate_content(
     state_store: Any | None = None,
     overrides: Mapping[str, Any] | None = None,
     exempt_r06: bool = False,
+    is_trusted_publisher: bool = False,
 ) -> AutoModDecision:
     """Deterministically evaluate a single GitHub Issue, Discussion, or comment."""
     del author_login  # Author login is mutable/untrusted; numeric author_id drives rate/spam state.
@@ -783,8 +907,11 @@ def evaluate_content(
     notes: list[str] = []
     obfuscation_medium_only = False
 
-    # 5. Run R01–R05, R07–R08 on sanitized text.
+    # 5. Run R01–R05, R07–R08 on sanitized text (NEVER skipped by R06 exemptions).
     matched_rules.extend(_match_content_rules(clean_text, allow_defensive_exemption=True))
+    if not is_trusted_publisher and _PUBLISHER_DISCOVERY_HEADER_RE.search(clean_text):
+        matched_rules.append("R05")
+        notes.append("spoofed_publisher_discovery_header")
 
     # 6. Check R09: hidden Unicode tags, BiDi overrides, zero-width stuffing, ANSI escapes,
     #    bounded base64 payloads, and leetspeak-normalized text.
@@ -1323,11 +1450,20 @@ def update_quarantine_index(
     *,
     repository_id: int = DEFAULT_REPOSITORY_ID,
     updated_at: str = "",
-) -> dict[str, Any]:
-    """Upsert or clear an item in `rtz-automod-quarantine-v1` (zero raw prose stored)."""
+    recovered_policy_version: str | None = None,
+    recovery_reason: str | None = None,
+    evaluated_utc: str | None = None,
+) -> dict[str, Any] | None:
+    """Upsert or non-destructively recover an item in `rtz-automod-quarantine-v1`.
+
+    When a previously active quarantine entry evaluates cleanly on re-evaluation,
+    marks it ``active: False`` while preserving original rule IDs and decision
+    metadata, and returns a recovery metadata dict for the audit log (otherwise None).
+    """
     quarantine_index["schema_version"] = "rtz-automod-quarantine-v1"
     quarantine_index["repository_id"] = int(repository_id)
-    quarantine_index["updated_utc"] = _utc_now_iso()
+    now_iso = evaluated_utc or _utc_now_iso()
+    quarantine_index["updated_utc"] = now_iso
     entries = quarantine_index.setdefault("entries", {})
     if decision.exclude_from_agent_ingestion or decision.exclude_from_website:
         entries[decision.content_node_id] = {
@@ -1344,10 +1480,40 @@ def update_quarantine_index(
             "updated_at": str(updated_at or ""),
             "active": True,
         }
-    else:
-        # Clean edit or ALLOW override removes active quarantine for this node.
-        entries.pop(decision.content_node_id, None)
-    return quarantine_index
+        return None
+    prev = entries.get(decision.content_node_id)
+    if isinstance(prev, Mapping) and prev.get("active") is not False:
+        prev_entry = dict(prev)
+        orig_dec = prev_entry.get("original_decision") or prev_entry.get("decision")
+        orig_would = prev_entry.get("original_would_enforce_decision") or prev_entry.get("would_enforce_decision")
+        orig_rules = list(prev_entry.get("original_rule_ids") or prev_entry.get("rule_ids") or [])
+        reason = recovery_reason or "policy_reevaluation_allow"
+        entries[decision.content_node_id] = {
+            **prev_entry,
+            "active": False,
+            "exclude_from_agent_ingestion": False,
+            "exclude_from_website": False,
+            "original_decision": orig_dec,
+            "original_would_enforce_decision": orig_would,
+            "original_rule_ids": orig_rules,
+            "decision": decision.decision,
+            "would_enforce_decision": decision.would_enforce_decision,
+            "body_sha256": decision.body_sha256,
+            "updated_at": str(updated_at or ""),
+            "recovered_utc": now_iso,
+            "recovered_policy_version": recovered_policy_version,
+            "recovery_reason": reason,
+        }
+        return {
+            "event_type": "quarantine_recovery",
+            "original_decision": orig_dec,
+            "original_would_enforce_decision": orig_would,
+            "original_rule_ids": orig_rules,
+            "original_body_sha256": prev_entry.get("body_sha256"),
+            "recovered_policy_version": recovered_policy_version,
+            "recovery_reason": reason,
+        }
+    return None
 
 
 def append_decision_log(
@@ -1510,6 +1676,7 @@ class AutoModGitHubRunner:
                         "body": str(c.get("body") or ""),
                         "author_login": str(user.get("login") or ""),
                         "author_id": user.get("id"),
+                        "author_type": str(user.get("type") or ""),
                         "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
                         "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
                     }
@@ -1564,6 +1731,7 @@ class AutoModGitHubRunner:
             int(n) for n in (limits.get("dedicated_issue_numbers") or [290]) if type(n) is int and n > 0
         ]
         max_research_batch = max(1, int(limits.get("max_research_issues_per_run", 60)))
+        rotating_reconcile_batch = max(0, int(limits.get("rotating_reconcile_issues_per_run", 20)))
 
         scan_start_dt = datetime.now(timezone.utc)
         scan_start_iso = scan_start_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1595,7 +1763,6 @@ class AutoModGitHubRunner:
             if isinstance(clearance_index, Mapping) and isinstance(clearance_index.get("entries"), Mapping)
             else {}
         )
-        prev_coverage_ok = not isinstance(state, Mapping) or (state.get("coverage_complete") is not False)
 
         def _upsert(item: dict[str, Any], *, dedicated: bool = False) -> None:
             nid = str(item.get("content_node_id") or "").strip()
@@ -1630,6 +1797,7 @@ class AutoModGitHubRunner:
                             "body": str(idoc.get("body") or ""),
                             "author_login": str(user.get("login") or ""),
                             "author_id": user.get("id"),
+                            "author_type": str(user.get("type") or ""),
                             "updated_at": str(idoc.get("updated_at") or ""),
                             "is_minimized": False,
                         },
@@ -1654,6 +1822,7 @@ class AutoModGitHubRunner:
 
         # 2. Paginated open non-PR issues.
         comment_targets: list[int] = []
+        rotating_candidates: list[int] = []
         seen_targets: set[int] = set(dedicated_nums)
         known_issue_comments: dict[int, int] = {}
         for page in range(1, max_pages + 1):
@@ -1689,6 +1858,7 @@ class AutoModGitHubRunner:
                     "body": str(it.get("body") or ""),
                     "author_login": str(user.get("login") or ""),
                     "author_id": user.get("id"),
+                    "author_type": str(user.get("type") or ""),
                     "updated_at": irev,
                     "is_minimized": False,
                 }
@@ -1703,7 +1873,7 @@ class AutoModGitHubRunner:
                             if not full_rescan:
                                 scan_stats["skipped_unchanged_issues"] += 1
                             continue
-                    if not full_rescan and type(ccount) is int and prev_coverage_ok:
+                    if not full_rescan and type(ccount) is int:
                         prev_meta = seen_revs.get(inid)
                         prev_ccount = prev_meta.get("comment_count") if isinstance(prev_meta, Mapping) else None
                         rev_unchanged = (
@@ -1713,6 +1883,7 @@ class AutoModGitHubRunner:
                         )
                         if rev_unchanged and inid in clr_entries:
                             scan_stats["skipped_unchanged_issues"] += 1
+                            rotating_candidates.append(inum)
                             continue
                     seen_targets.add(inum)
                     comment_targets.append(inum)
@@ -1722,10 +1893,11 @@ class AutoModGitHubRunner:
                 backlog_remaining = True
 
         # 3. Direct per-issue comment fetches:
-        #    - Incremental runs (`full_rescan=False`): fetch only issues with `comments > 0`
-        #      whose revision/count changed or clearance entry is missing (or prior run was
-        #      incomplete), plus canonical research issues whose comment count is unknown.
-        #    - Full rescans (`full_rescan=True`): keep rotating/full batch across all canonical issues.
+        #    - New/changed `comments > 0` issues are prioritized and capped at `max_research_batch`
+        #      (setting `backlog_remaining=True` ONLY when genuine changed-issue backlog exceeds cap).
+        #    - A small rotating reconciliation slice audits unchanged `comments > 0` issues gradually
+        #      without locking `coverage_complete=False` (because `/issues/comments?since=` already
+        #      captures every new/edited comment across all issues in 1-3 API calls).
         eff_canon = (
             canonical_issues_path
             if canonical_issues_path is not None
@@ -1736,27 +1908,34 @@ class AutoModGitHubRunner:
         if len(recent_targets) > len(capped_targets):
             backlog_remaining = True
 
+        if not full_rescan and rotating_reconcile_batch > 0 and rotating_candidates:
+            rotating_candidates.sort()
+            r_off = max(0, int(cursors_updated.get("research_issue_offset", 0) or 0)) % len(rotating_candidates)
+            rot_take = min(rotating_reconcile_batch, len(rotating_candidates))
+            for i in range(rot_take):
+                rnum = rotating_candidates[(r_off + i) % len(rotating_candidates)]
+                if rnum not in seen_targets:
+                    seen_targets.add(rnum)
+                    capped_targets.append(rnum)
+            cursors_updated["research_issue_offset"] = (r_off + rot_take) % len(rotating_candidates)
+
         research_nums = self._load_research_issue_numbers(eff_canon)
         if research_nums:
-            candidate_research = (
-                research_nums
-                if full_rescan
-                else [rnum for rnum in research_nums if rnum not in known_issue_comments]
-            )
+            candidate_research = [rnum for rnum in research_nums if rnum not in known_issue_comments]
             if candidate_research:
                 remaining_slots = (
                     len(candidate_research)
                     if full_rescan
-                    else max(0, max_research_batch - len(capped_targets))
+                    else max(0, max_research_batch - len(recent_targets))
                 )
                 if remaining_slots > 0:
-                    offset = 0 if full_rescan else max(0, int(cursors_updated.get("research_issue_offset", 0) or 0))
+                    offset = 0 if full_rescan else max(0, int(cursors_updated.get("unknown_research_offset", 0) or 0))
                     offset = offset % len(candidate_research)
                     selected = [
                         candidate_research[(offset + i) % len(candidate_research)]
                         for i in range(min(remaining_slots, len(candidate_research)))
                     ]
-                    cursors_updated["research_issue_offset"] = (offset + len(selected)) % len(candidate_research)
+                    cursors_updated["unknown_research_offset"] = (offset + len(selected)) % len(candidate_research)
                     for rnum in selected:
                         if rnum not in seen_targets:
                             seen_targets.add(rnum)
@@ -1832,6 +2011,7 @@ class AutoModGitHubRunner:
                         "body": str(c.get("body") or ""),
                         "author_login": str(user.get("login") or ""),
                         "author_id": user.get("id"),
+                        "author_type": str(user.get("type") or ""),
                         "updated_at": str(c.get("updated_at") or c.get("created_at") or ""),
                         "is_minimized": bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
                     }
@@ -1858,17 +2038,17 @@ class AutoModGitHubRunner:
                   pageInfo { hasNextPage endCursor }
                   nodes {
                     id title body updatedAt
-                    author { login ... on User { databaseId } }
+                    author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                     comments(first:50) {
                       pageInfo { hasNextPage endCursor }
                       nodes {
                         id body updatedAt isMinimized
-                        author { login ... on User { databaseId } }
+                        author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                         replies(first:25) {
                           pageInfo { hasNextPage endCursor }
                           nodes {
                             id body updatedAt isMinimized
-                            author { login ... on User { databaseId } }
+                            author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                           }
                         }
                       }
@@ -1886,12 +2066,12 @@ class AutoModGitHubRunner:
                     pageInfo { hasNextPage endCursor }
                     nodes {
                       id body updatedAt isMinimized
-                      author { login ... on User { databaseId } }
+                      author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                       replies(first:25) {
                         pageInfo { hasNextPage endCursor }
                         nodes {
                           id body updatedAt isMinimized
-                          author { login ... on User { databaseId } }
+                          author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                         }
                       }
                     }
@@ -1908,7 +2088,7 @@ class AutoModGitHubRunner:
                     pageInfo { hasNextPage endCursor }
                     nodes {
                       id body updatedAt isMinimized
-                      author { login ... on User { databaseId } }
+                      author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
                     }
                   }
                 }
@@ -1929,6 +2109,7 @@ class AutoModGitHubRunner:
                             "body": str(rp.get("body") or ""),
                             "author_login": str(rau.get("login") or ""),
                             "author_id": rau.get("databaseId"),
+                            "author_type": str(rau.get("__typename") or ""),
                             "updated_at": str(rp.get("updatedAt") or ""),
                             "is_minimized": bool(rp.get("isMinimized", False)),
                         }
@@ -1950,6 +2131,7 @@ class AutoModGitHubRunner:
                             "body": str(dc.get("body") or ""),
                             "author_login": str(cau.get("login") or ""),
                             "author_id": cau.get("databaseId"),
+                            "author_type": str(cau.get("__typename") or ""),
                             "updated_at": str(dc.get("updatedAt") or ""),
                             "is_minimized": bool(dc.get("isMinimized", False)),
                         }
@@ -2024,6 +2206,7 @@ class AutoModGitHubRunner:
                             "body": str(d.get("body") or ""),
                             "author_login": str(au.get("login") or ""),
                             "author_id": au.get("databaseId"),
+                            "author_type": str(au.get("__typename") or ""),
                             "updated_at": str(d.get("updatedAt") or ""),
                             "is_minimized": False,
                         }
@@ -2122,6 +2305,100 @@ class AutoModGitHubRunner:
         )
         return 200 <= st < 300
 
+    def _fetch_nodes_by_id(
+        self,
+        node_ids: Sequence[str],
+        *,
+        batch_size: int = 50,
+        partial_failures: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Fetch exact live revisions for specific GitHub GraphQL node IDs."""
+        if not node_ids or not self._token:
+            return []
+        query = """
+        query($ids:[ID!]!) {
+          nodes(ids:$ids) {
+            __typename
+            ... on Issue {
+              id number title body updatedAt
+              author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
+            }
+            ... on IssueComment {
+              id body updatedAt isMinimized
+              issue { number }
+              author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
+            }
+            ... on Discussion {
+              id title body updatedAt
+              author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
+            }
+            ... on DiscussionComment {
+              id body updatedAt isMinimized
+              author { __typename login ... on User { databaseId } ... on Bot { databaseId } }
+            }
+          }
+        }
+        """
+        out: list[dict[str, Any]] = []
+        eff_batch = max(1, min(int(batch_size), 100))
+        for start in range(0, len(node_ids), eff_batch):
+            chunk = list(node_ids[start : start + eff_batch])
+            resp = self._safe_http(
+                "POST",
+                f"{DEFAULT_API_BASE}/graphql",
+                {"query": query, "variables": {"ids": chunk}},
+                self._headers(json_body=True),
+                source="graphql_quarantine_reconcile",
+                partial_failures=partial_failures,
+            )
+            if resp is None:
+                continue
+            _, body = resp
+            if not isinstance(body, Mapping) or body.get("errors"):
+                partial_failures.append(
+                    {"source": "graphql_quarantine_reconcile", "status": 200, "detail": "graphql_errors"}
+                )
+            nodes = (body.get("data") or {}).get("nodes") if isinstance(body, Mapping) else None
+            if not isinstance(nodes, list):
+                continue
+            for n in nodes:
+                if not isinstance(n, Mapping):
+                    continue
+                tn = str(n.get("__typename") or "")
+                nid = str(n.get("id") or "").strip()
+                if not nid:
+                    continue
+                au = n.get("author") or {}
+                base_item: dict[str, Any] = {
+                    "content_node_id": nid,
+                    "author_login": str(au.get("login") or ""),
+                    "author_id": au.get("databaseId"),
+                    "author_type": str(au.get("__typename") or ""),
+                    "updated_at": str(n.get("updatedAt") or ""),
+                    "body": str(n.get("body") or ""),
+                    "is_minimized": bool(n.get("isMinimized", False)),
+                }
+                if tn == "Issue":
+                    base_item["content_type"] = "issue"
+                    base_item["title"] = str(n.get("title") or "")
+                    base_item["issue_number"] = n.get("number")
+                elif tn == "IssueComment":
+                    base_item["content_type"] = "issue_comment"
+                    base_item["title"] = ""
+                    iss = n.get("issue") or {}
+                    if type(iss.get("number")) is int:
+                        base_item["issue_number"] = iss.get("number")
+                elif tn == "Discussion":
+                    base_item["content_type"] = "discussion"
+                    base_item["title"] = str(n.get("title") or "")
+                elif tn == "DiscussionComment":
+                    base_item["content_type"] = "discussion_comment"
+                    base_item["title"] = ""
+                else:
+                    continue
+                out.append(base_item)
+        return out
+
     def run_once(
         self,
         *,
@@ -2133,6 +2410,7 @@ class AutoModGitHubRunner:
         mode_override: str | None = None,
         canonical_issues_path: Path | None = None,
         full_rescan: bool = False,
+        reconcile_quarantine: bool = False,
     ) -> dict[str, Any]:
         """Run one bounded AutoMod sweep and persist minimal metadata outputs."""
         self.verify_repo_identity()
@@ -2184,7 +2462,17 @@ class AutoModGitHubRunner:
             if canonical_issues_path is not None
             else (Path(__file__).resolve().parent.parent / "community" / "research_issues.json")
         )
-        canonical_issue_node_ids = _load_canonical_issue_node_ids(eff_canonical_path)
+        canonical_by_number, canonical_issue_node_ids, canonical_registry_sha256 = _load_canonical_issue_registry(
+            eff_canonical_path, expected_repository_id=self.repository_id
+        )
+        prev_policy_version = str(state.get("policy_version") or "")
+        prev_registry_sha = str(state.get("canonical_registry_sha256") or "")
+        policy_changed = bool(prev_policy_version != policy_version)
+        registry_changed = bool(canonical_registry_sha256 and prev_registry_sha != canonical_registry_sha256)
+        if policy_changed:
+            # Reset stale pre-upgrade R06 burst buckets so policy fixes take effect cleanly.
+            state["authors"] = {}
+        eff_reconcile_quarantine = bool(reconcile_quarantine or full_rescan or policy_changed or registry_changed)
         items, coverage_meta = self.fetch_recent_items(
             max_items=max_items,
             cursors=state.get("cursors") if isinstance(state.get("cursors"), Mapping) else None,
@@ -2193,9 +2481,31 @@ class AutoModGitHubRunner:
             state=state,
             clearance_index=clearance,
         )
+        reconcile_failures: list[dict[str, Any]] = []
+        if eff_reconcile_quarantine:
+            present_nids = {it["content_node_id"] for it in items}
+            stale_q_nids = [
+                q_nid
+                for q_nid, q_row in (quarantine.get("entries") or {}).items()
+                if isinstance(q_row, Mapping) and q_row.get("active") is not False and q_nid not in present_nids
+            ]
+            if stale_q_nids:
+                batch_sz = int(limits.get("reconcile_quarantine_batch_size", 50))
+                fetched_q = self._fetch_nodes_by_id(
+                    stale_q_nids,
+                    batch_size=batch_sz,
+                    partial_failures=reconcile_failures,
+                )
+                items.extend(fetched_q)
+                if reconcile_failures:
+                    coverage_meta["partial_failures"].extend(reconcile_failures)
+                    coverage_meta["coverage_complete"] = False
+                items.sort(key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")))
+        coverage_meta["scan_stats"]["canonical_registry_issues"] = len(canonical_issue_node_ids)
         new_logs: list[dict[str, Any]] = []
         counts: dict[str, int] = {"ALLOW": 0, "FLAG": 0, "QUARANTINE": 0, "MINIMISE": 0, "ESCALATE": 0}
         actions_taken = 0
+        recovered_count = 0
         scan_ts_iso = _utc_now_iso()
 
         for it in items:
@@ -2227,21 +2537,33 @@ class AutoModGitHubRunner:
                 and prev.get("policy_version") == policy_version
             )
             # Re-evaluate whenever revision/hash/minimized/policy changed, override exists,
-            # full_rescan requested, or unchanged ALLOW item is missing from clearance_index.
+            # full_rescan requested, quarantine reconciliation active on a quarantined node,
+            # or unchanged ALLOW item is missing from clearance_index.
+            is_active_q = is_quarantined_in_index(nid, None, quarantine)
             if (
                 not full_rescan
                 and not has_override
+                and not (eff_reconcile_quarantine and is_active_q)
                 and unchanged_rev
                 and (valid_existing_clr or is_quarantined_in_index(nid, sha, quarantine))
             ):
                 continue
 
-            # Exempt ONLY trusted repo-reconciled canonical Research Issue nodes and github-actions[bot]
-            # (numeric ID 41898282) from R06 spam-rate counters; ALL content rules (R01-R05, R07-R09) still run.
-            exempt_r06 = (
-                (it["content_type"] == "issue" and nid in canonical_issue_node_ids)
-                or it.get("author_id") == 41898282
+            # Exempt ONLY registry-backed canonical Research Issues, verified receipt-backed
+            # publisher announcements, and configured automation bots from R06 spam-rate counters.
+            # ALL content security rules (R01-R05, R07-R09) ALWAYS run unconditionally.
+            if (eff_reconcile_quarantine and is_active_q) or policy_changed or registry_changed or full_rescan:
+                rev_prev_entry = (state.get("seen_revisions") or {}).get(nid)
+                if isinstance(rev_prev_entry, dict):
+                    rev_prev_entry.pop("r06_spam", None)
+            trusted_pub = is_verified_publisher_announcement(it, eff_policy)
+            canon_issue = is_canonical_research_issue(
+                it,
+                canonical_node_ids=canonical_issue_node_ids,
+                canonical_by_number=canonical_by_number,
             )
+            trusted_bot = is_trusted_automation_bot(it, eff_policy)
+            exempt_r06 = bool(canon_issue or trusted_pub or trusted_bot)
             dec = evaluate_content(
                 content_node_id=nid,
                 content_type=it["content_type"],
@@ -2255,6 +2577,7 @@ class AutoModGitHubRunner:
                 state_store=state,
                 overrides=overrides,
                 exempt_r06=exempt_r06,
+                is_trusted_publisher=trusted_pub,
             )
             # Persist revision metadata needed for policy/minimized change detection.
             rev_meta = state.setdefault("seen_revisions", {}).setdefault(nid, {})
@@ -2282,11 +2605,19 @@ class AutoModGitHubRunner:
                         gh_action = "label:automod-review"
                         actions_taken += 1
 
-            update_quarantine_index(
+            recovery_reason = (
+                "registry_sync_reevaluation_allow"
+                if registry_changed
+                else ("policy_reevaluation_allow" if policy_changed else "reevaluation_allow")
+            )
+            recovery_ev = update_quarantine_index(
                 quarantine,
                 dec,
                 repository_id=self.repository_id,
                 updated_at=rev,
+                recovered_policy_version=policy_version,
+                recovery_reason=recovery_reason,
+                evaluated_utc=scan_ts_iso,
             )
             update_clearance_index(
                 clearance,
@@ -2296,15 +2627,17 @@ class AutoModGitHubRunner:
                 updated_at=rev,
                 evaluated_utc=scan_ts_iso,
             )
-            new_logs.append(
-                dec.to_log_entry(
-                    repository_id=self.repository_id,
-                    author_id=it.get("author_id"),
-                    updated_at=rev,
-                    evaluated_at=scan_ts_iso,
-                    github_action_taken=gh_action,
-                )
+            log_ev = dec.to_log_entry(
+                repository_id=self.repository_id,
+                author_id=it.get("author_id"),
+                updated_at=rev,
+                evaluated_at=scan_ts_iso,
+                github_action_taken=gh_action,
             )
+            if recovery_ev is not None:
+                recovered_count += 1
+                log_ev.update(recovery_ev)
+            new_logs.append(log_ev)
 
         # Defense-in-depth: never retain a clearance entry for any actively quarantined node.
         q_entries = quarantine.get("entries") or {}
@@ -2316,6 +2649,7 @@ class AutoModGitHubRunner:
         state["updated_utc"] = scan_ts_iso
         state["last_scan_utc"] = scan_ts_iso
         state["policy_version"] = policy_version
+        state["canonical_registry_sha256"] = canonical_registry_sha256
         state["coverage_complete"] = bool(coverage_meta["coverage_complete"])
         state["backlog_remaining"] = bool(coverage_meta["backlog_remaining"])
         state["partial_failures"] = list(coverage_meta["partial_failures"])
@@ -2325,6 +2659,7 @@ class AutoModGitHubRunner:
         clearance["repository"] = self.repository
         clearance["repository_id"] = self.repository_id
         clearance["policy_version"] = policy_version
+        clearance["canonical_registry_sha256"] = canonical_registry_sha256
         clearance["mode"] = mode
         clearance["last_scan_utc"] = scan_ts_iso
         clearance["warn_after_seconds"] = warn_after_s
@@ -2358,7 +2693,12 @@ class AutoModGitHubRunner:
             "actions_taken": actions_taken,
             "would_enforce_counts": counts,
             "active_cleared": len(clearance.get("entries") or {}),
-            "active_quarantined": len(quarantine.get("entries") or {}),
+            "active_quarantined": sum(
+                1
+                for v in (quarantine.get("entries") or {}).values()
+                if isinstance(v, Mapping) and v.get("active") is not False
+            ),
+            "recovered_quarantined": recovered_count,
         }
 
 
@@ -2378,6 +2718,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_run.add_argument("--log", type=Path, default=Path("automod/decision_log.jsonl"))
     p_run.add_argument("--overrides", type=Path, default=Path("automod/overrides.json"))
     p_run.add_argument("--full-rescan", action="store_true")
+    p_run.add_argument("--reconcile-quarantine", action="store_true")
 
     p_eval = sub.add_parser("eval", help="Evaluate a single JSON payload locally (zero network).")
     p_eval.add_argument("--policy", type=Path, default=DEFAULT_MODERATION_POLICY_PATH)
@@ -2408,6 +2749,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides_path=args.overrides,
         mode_override=args.mode,
         full_rescan=bool(args.full_rescan),
+        reconcile_quarantine=bool(args.reconcile_quarantine),
     )
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0

@@ -34,6 +34,8 @@ DEFAULT_CLEARANCE_RAW_URL = (
     "automod-state/automod/clearance_index.json"
 )
 DEFAULT_AUTOMOD_WORKFLOW = "automod.yml"
+DEFAULT_SYNC_REPO = "race-to-zero/race-to-zero-engine"
+DEFAULT_SYNC_WORKFLOW = "sync-discussions.yml"
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _ALLOWED_RAW_PREFIX = "https://raw.githubusercontent.com/race-to-zero/"
 
@@ -89,6 +91,9 @@ def check_automod_health(
     repository: str = DEFAULT_REPOSITORY,
     repository_id: int = DEFAULT_REPOSITORY_ID,
     dispatch_if_stale: bool = False,
+    dispatch_sync_discussions: bool = False,
+    sync_repo: str = DEFAULT_SYNC_REPO,
+    sync_workflow: str = DEFAULT_SYNC_WORKFLOW,
     workflow: str = DEFAULT_AUTOMOD_WORKFLOW,
     ref: str = "main",
     token: str | None = None,
@@ -209,6 +214,32 @@ def check_automod_health(
                 "dispatch_reason": f"dispatch_error:{type(exc).__name__}",
             }
 
+    sync_dispatched = False
+    if dispatch_sync_discussions:
+        eff_tok = (
+            token
+            if token is not None
+            else (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "")
+        ).strip()
+        if eff_tok and _REPO_RE.fullmatch(sync_repo):
+            headers = {
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "race-to-zero-automod-watchdog/1.0",
+                "Authorization": f"Bearer {eff_tok}",
+                "Content-Type": "application/json",
+            }
+            try:
+                sst, _ = http_fn(
+                    "POST",
+                    f"https://api.github.com/repos/{sync_repo}/actions/workflows/{sync_workflow}/dispatches",
+                    {"ref": "main"},
+                    headers,
+                )
+                sync_dispatched = 200 <= int(sst) < 300
+            except Exception:
+                sync_dispatched = False
+
     exit_code = 0 if freshness["ok"] else 2
     return exit_code, {
         "schema_version": "rtz-automod-watchdog-v1",
@@ -222,6 +253,7 @@ def check_automod_health(
         "dispatched": dispatched,
         "dispatch_status": dispatch_status,
         "dispatch_reason": dispatch_reason,
+        "sync_discussions_dispatched": sync_dispatched,
     }
 
 
@@ -236,6 +268,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--workflow", default=DEFAULT_AUTOMOD_WORKFLOW)
     parser.add_argument("--ref", default="main")
     parser.add_argument("--dispatch-if-stale", action="store_true")
+    parser.add_argument("--dispatch-sync-discussions", action="store_true")
     parser.add_argument("--json", action="store_true", help="Emit JSON output (default).")
     args = parser.parse_args(argv)
 
@@ -246,6 +279,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repository=args.repo,
         repository_id=int(policy["repository_id"]),
         dispatch_if_stale=bool(args.dispatch_if_stale),
+        dispatch_sync_discussions=bool(args.dispatch_sync_discussions),
         workflow=args.workflow,
         ref=args.ref,
     )

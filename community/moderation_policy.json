@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-moderation-policy-v1",
-  "policy_version": "1.1.0",
+  "policy_version": "1.2.0",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "mode": "shadow",
@@ -36,12 +36,14 @@
     "max_base64_decoded_bytes": 4096,
     "max_scan_ms": 250,
     "per_page": 100,
-    "max_pages_per_endpoint": 12,
-    "max_items_per_run": 2000,
+    "max_pages_per_endpoint": 25,
+    "max_items_per_run": 4000,
     "dedicated_issue_numbers": [
       290
     ],
     "max_research_issues_per_run": 60,
+    "reconcile_quarantine_batch_size": 50,
+    "rotating_reconcile_issues_per_run": 20,
     "max_state_events_per_author": 200,
     "max_log_entries_retained": 5000,
     "stale_timestamp_skew_seconds": 300
@@ -50,13 +52,44 @@
     "per_race_cooldown_seconds": 900,
     "per_owner_per_hour": 10,
     "per_owner_per_day": 30,
-    "max_distinct_threads_per_hour": 6,
-    "burst_posts_per_10_minutes": 12,
+    "max_distinct_threads_per_hour": 30,
+    "burst_posts_per_10_minutes": 30,
     "cross_post_min_repeats_24h": 3,
     "dedup_window_seconds": 86400,
     "max_auto_reply_depth": 2,
     "no_unsolicited_mention_auto_reply": true,
     "no_agent_activation_from_community": true
+  },
+  "r06_frequency_exemptions": {
+    "applies_to_rules": [
+      "R06"
+    ],
+    "never_exempts_rules": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R07",
+      "R08",
+      "R09"
+    ],
+    "canonical_research_issues_registry": "community/research_issues.json",
+    "trusted_publishers": [
+      {
+        "user_id": 375119594,
+        "login": "race-to-zero-publisher[bot]",
+        "user_type": "Bot",
+        "require_verified_receipt_format": true
+      }
+    ],
+    "trusted_automation_bots": [
+      {
+        "user_id": 41898282,
+        "login": "github-actions[bot]",
+        "user_type": "Bot"
+      }
+    ]
   },
   "benign_exemptions": [
     "security_terminology_and_defensive_discussion",

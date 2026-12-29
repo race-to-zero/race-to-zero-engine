@@ -699,7 +699,7 @@ class TestPositiveClearanceEndToEnd(unittest.TestCase):
                 state={"last_scan_utc": prior_scan_iso, "coverage_complete": True},
                 canonical_issues_path=canon,
             )
-            self.assertEqual(len(seen_comment_urls), 12)
+            self.assertEqual(len(seen_comment_urls), policy["scan_limits"]["max_pages_per_endpoint"])
             self.assertFalse(meta_cap["coverage_complete"])
             self.assertTrue(meta_cap["backlog_remaining"])
             self.assertEqual(meta_cap["cursors_updated"]["issues_comments_since"], prior_scan_iso)

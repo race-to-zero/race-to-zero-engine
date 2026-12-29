@@ -165,8 +165,20 @@ def load_quarantine_state(path: Path | None) -> tuple[str, set[str]]:
     if isinstance(entries, Mapping):
         for nid, info in entries.items():
             if isinstance(nid, str) and nid.strip():
-                if isinstance(info, Mapping) and str(info.get("action") or "quarantine").lower() == "allow":
-                    continue
+                if isinstance(info, Mapping):
+                    if info.get("active") is False:
+                        continue
+                    if (
+                        info.get("exclude_from_website") is False
+                        and info.get("exclude_from_agent_ingestion") is False
+                    ):
+                        continue
+                    decision = str(info.get("decision") or "").upper()
+                    would_enforce = str(info.get("would_enforce_decision") or "").upper()
+                    if decision == "ALLOW" and (not would_enforce or would_enforce == "ALLOW"):
+                        continue
+                    if str(info.get("action") or "quarantine").lower() == "allow":
+                        continue
                 node_ids.add(nid.strip())
         return ("loaded", node_ids)
     return ("corrupt", set())
