@@ -88,6 +88,18 @@
     "L02",
     "L03",
     "L04",
+    "ML001",
+    "ML002",
+    "ML005",
+    "ML006",
+    "ML007",
+    "ML014",
+    "ML016",
+    "ML034",
+    "ML047",
+    "ML055",
+    "ML061",
+    "ML062",
     "N01",
     "N02",
     "N03",
@@ -147,7 +159,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-29T17:50:49Z",
+  "updated_utc": "2026-12-29T19:30:36Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -4590,6 +4602,582 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABtvHPzg",
       "issue_number": 458,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/458",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML001",
+      "spec_version": 1,
+      "case_id": "ML001-1",
+      "title": "[ML001-1 v1] Dense GEMM exact bilinear rank (<2,2,2>, <2,3,3>, <3,3,3>) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMUkQ",
+      "issue_number": 995,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/995",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML001",
+      "spec_version": 1,
+      "case_id": "ML001-2",
+      "title": "[ML001-2 v1] Dense GEMM exact bilinear rank (<2,2,2>, <2,3,3>, <3,3,3>) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMYfQ",
+      "issue_number": 996,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/996",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML001",
+      "spec_version": 1,
+      "case_id": "ML001-3",
+      "title": "[ML001-3 v1] Dense GEMM exact bilinear rank (<2,2,2>, <2,3,3>, <3,3,3>) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMdGw",
+      "issue_number": 997,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/997",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML002",
+      "spec_version": 1,
+      "case_id": "ML002-1",
+      "title": "[ML002-1 v1] Rectangular GEMM exact bilinear rank (<2,3,2>, <2,2,4>, <2,4,4>) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMiBg",
+      "issue_number": 998,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/998",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML002",
+      "spec_version": 1,
+      "case_id": "ML002-2",
+      "title": "[ML002-2 v1] Rectangular GEMM exact bilinear rank (<2,3,2>, <2,2,4>, <2,4,4>) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMl3Q",
+      "issue_number": 999,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/999",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML002",
+      "spec_version": 1,
+      "case_id": "ML002-3",
+      "title": "[ML002-3 v1] Rectangular GEMM exact bilinear rank (<2,3,2>, <2,2,4>, <2,4,4>) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMpqw",
+      "issue_number": 1002,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1002",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML005",
+      "spec_version": 1,
+      "case_id": "ML005-1",
+      "title": "[ML005-1 v1] Ternary ({-1,0,+1}) GEMV shift-add circuits (16x16, 32x32, 64x64) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMuoQ",
+      "issue_number": 1003,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1003",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML005",
+      "spec_version": 1,
+      "case_id": "ML005-2",
+      "title": "[ML005-2 v1] Ternary ({-1,0,+1}) GEMV shift-add circuits (16x16, 32x32, 64x64) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyMzJA",
+      "issue_number": 1004,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1004",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML005",
+      "spec_version": 1,
+      "case_id": "ML005-3",
+      "title": "[ML005-3 v1] Ternary ({-1,0,+1}) GEMV shift-add circuits (16x16, 32x32, 64x64) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyM3DA",
+      "issue_number": 1005,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1005",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML006",
+      "spec_version": 1,
+      "case_id": "ML006-1",
+      "title": "[ML006-1 v1] Ternary ({-1,0,+1}) GEMM multi-column shared-CSE circuits -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyM7PQ",
+      "issue_number": 1006,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1006",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML006",
+      "spec_version": 1,
+      "case_id": "ML006-2",
+      "title": "[ML006-2 v1] Ternary ({-1,0,+1}) GEMM multi-column shared-CSE circuits -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyM-_g",
+      "issue_number": 1007,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1007",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML006",
+      "spec_version": 1,
+      "case_id": "ML006-3",
+      "title": "[ML006-3 v1] Ternary ({-1,0,+1}) GEMM multi-column shared-CSE circuits -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNDEw",
+      "issue_number": 1008,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1008",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML007",
+      "spec_version": 1,
+      "case_id": "ML007-1",
+      "title": "[ML007-1 v1] Binary-weight ({-1,+1}) matrix multiplication circuits (16x16 dense; 32x32, 48x48 structured-support) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNHEg",
+      "issue_number": 1009,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1009",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML007",
+      "spec_version": 1,
+      "case_id": "ML007-2",
+      "title": "[ML007-2 v1] Binary-weight ({-1,+1}) matrix multiplication circuits (16x16 dense; 32x32, 48x48 structured-support) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNK8Q",
+      "issue_number": 1010,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1010",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML007",
+      "spec_version": 1,
+      "case_id": "ML007-3",
+      "title": "[ML007-3 v1] Binary-weight ({-1,+1}) matrix multiplication circuits (16x16 dense; 32x32, 48x48 structured-support) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNO4w",
+      "issue_number": 1011,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1011",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML014",
+      "spec_version": 1,
+      "case_id": "ML014-1",
+      "title": "[ML014-1 v1] Joint forward+backward linear-layer bilinear computation (Y=XW, dX, dW) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNSiA",
+      "issue_number": 1012,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1012",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML014",
+      "spec_version": 1,
+      "case_id": "ML014-2",
+      "title": "[ML014-2 v1] Joint forward+backward linear-layer bilinear computation (Y=XW, dX, dW) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNXIA",
+      "issue_number": 1013,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1013",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML014",
+      "spec_version": 1,
+      "case_id": "ML014-3",
+      "title": "[ML014-3 v1] Joint forward+backward linear-layer bilinear computation (Y=XW, dX, dW) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNbMQ",
+      "issue_number": 1014,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1014",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML016",
+      "spec_version": 1,
+      "case_id": "ML016-1",
+      "title": "[ML016-1 v1] Exact SDPA forward IO minimization (tiled online-softmax schedule) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNfow",
+      "issue_number": 1015,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1015",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML016",
+      "spec_version": 1,
+      "case_id": "ML016-2",
+      "title": "[ML016-2 v1] Exact SDPA forward IO minimization (tiled online-softmax schedule) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNkIg",
+      "issue_number": 1016,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1016",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML016",
+      "spec_version": 1,
+      "case_id": "ML016-3",
+      "title": "[ML016-3 v1] Exact SDPA forward IO minimization (tiled online-softmax schedule) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNnsw",
+      "issue_number": 1017,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1017",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML034",
+      "spec_version": 1,
+      "case_id": "ML034-1",
+      "title": "[ML034-1 v1] INT4 shift-add linear multiplication circuits (signed [-8..7]) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNrkw",
+      "issue_number": 1018,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1018",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML034",
+      "spec_version": 1,
+      "case_id": "ML034-2",
+      "title": "[ML034-2 v1] INT4 shift-add linear multiplication circuits (signed [-8..7]) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNvSg",
+      "issue_number": 1019,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1019",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML034",
+      "spec_version": 1,
+      "case_id": "ML034-3",
+      "title": "[ML034-3 v1] INT4 shift-add linear multiplication circuits (signed [-8..7]) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyNzvw",
+      "issue_number": 1020,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1020",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML047",
+      "spec_version": 1,
+      "case_id": "ML047-1",
+      "title": "[ML047-1 v1] Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyN4FQ",
+      "issue_number": 1021,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1021",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML047",
+      "spec_version": 1,
+      "case_id": "ML047-2",
+      "title": "[ML047-2 v1] Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyN8Zw",
+      "issue_number": 1022,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1022",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML047",
+      "spec_version": 1,
+      "case_id": "ML047-3",
+      "title": "[ML047-3 v1] Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOAyA",
+      "issue_number": 1023,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1023",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML055",
+      "spec_version": 1,
+      "case_id": "ML055-1",
+      "title": "[ML055-1 v1] Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOFtQ",
+      "issue_number": 1024,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1024",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML055",
+      "spec_version": 1,
+      "case_id": "ML055-2",
+      "title": "[ML055-2 v1] Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOKMg",
+      "issue_number": 1025,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1025",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML055",
+      "spec_version": 1,
+      "case_id": "ML055-3",
+      "title": "[ML055-3 v1] Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOO4w",
+      "issue_number": 1026,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1026",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML061",
+      "spec_version": 1,
+      "case_id": "ML061-1",
+      "title": "[ML061-1 v1] Muon matrix orthogonalization odd polynomial schedule -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOTWQ",
+      "issue_number": 1027,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1027",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML061",
+      "spec_version": 1,
+      "case_id": "ML061-2",
+      "title": "[ML061-2 v1] Muon matrix orthogonalization odd polynomial schedule -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOXyA",
+      "issue_number": 1028,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1028",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML061",
+      "spec_version": 1,
+      "case_id": "ML061-3",
+      "title": "[ML061-3 v1] Muon matrix orthogonalization odd polynomial schedule -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOcSg",
+      "issue_number": 1029,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1029",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML062",
+      "spec_version": 1,
+      "case_id": "ML062-1",
+      "title": "[ML062-1 v1] Newton-Schulz polynomial discovery under tight spectral intervals -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOguA",
+      "issue_number": 1030,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1030",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML062",
+      "spec_version": 1,
+      "case_id": "ML062-2",
+      "title": "[ML062-2 v1] Newton-Schulz polynomial discovery under tight spectral intervals -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOlVQ",
+      "issue_number": 1031,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1031",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML062",
+      "spec_version": 1,
+      "case_id": "ML062-3",
+      "title": "[ML062-3 v1] Newton-Schulz polynomial discovery under tight spectral intervals -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtyOqKA",
+      "issue_number": 1032,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1032",
       "status": "open"
     },
     {
