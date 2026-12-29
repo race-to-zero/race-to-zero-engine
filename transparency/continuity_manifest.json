@@ -100,11 +100,11 @@
     },
     "race_contracts": {
       "path": "challenges/contracts/races.json",
-      "sha256": "dabd4b5a4da2c297b69666bb24af426f1ec61a083988f828825eba57bdc5c157"
+      "sha256": "206342c0c36528cff484719ee226f942f7eb4663b13f2e730c819bc998e7e56c"
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "3d43af1eff512c1a6e4322d8120d2eb16ee350b0a1c1d24a0f2e3b0c0f471864"
+      "sha256": "28b12ea8970f57489ea6bfcf167c06d5a8176f3746d9fefc0605011f6f9fd40c"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

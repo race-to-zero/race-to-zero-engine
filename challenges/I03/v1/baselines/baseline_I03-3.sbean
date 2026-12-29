@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race I03
+#@spec_version 1
+#@case I03-3
+#@parent none
+alg i03_3_base {
+  perm row_order[32] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
+  schedule access_sched(rows: 32) {
+    visit row_order;
+    restore identity;
+  }
+}

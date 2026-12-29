@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race K02
+#@spec_version 1
+#@case K02-3
+#@parent none
+alg k02_3_base {
+  tiles cover(rows: 20, cols: 20) {
+    tile(0, 20, 0, 20);
+  }
+}

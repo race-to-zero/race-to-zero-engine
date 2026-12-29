@@ -116,6 +116,25 @@ def assert_no_uncleared_sources_in_production(
             ):
                 continue
             violations.extend(ref_violations)
+
+    # Also enforce fail-closed clean-room clearance for any open classical CLxx races
+    if isinstance(open_race_versions, Mapping):
+        primary_ids = {
+            str(fam.get("id"))
+            for fam in reg.get("families", [])
+            if isinstance(fam, Mapping) and fam.get("id") is not None
+        }
+        for rid, spec_ver in sorted(open_race_versions.items()):
+            if rid in primary_ids:
+                continue
+            if (
+                not isinstance(spec_ver, int)
+                or isinstance(spec_ver, bool)
+                or (rid, spec_ver) not in clean_room
+            ):
+                violations.append(
+                    f"{rid}: open non-primary race v{spec_ver} lacks a cleared_clean_room_apache2 entry"
+                )
     if violations:
         raise ValidationError(
             "Uncleared provenance sources blocked from production: " + "; ".join(violations)
@@ -194,8 +213,14 @@ def validate_provenance(
     if gm["code_imported"] is not False or gm["test_data_imported"] is not False:
         raise ValidationError("gm code/test data must remain unimported")
 
-    # Reject any clean-room exemption on a family carrying an excluded legal hold (e.g. gm)
+    # Reject any clean-room exemption on a family carrying an excluded legal hold (e.g. gm),
+    # while allowing registered non-research-queue classical backlog IDs (CL[0-9]{2}).
     fam_by_id = {f["id"]: f for f in reg["families"]}
+    classical_by_id = {
+        p["id"].replace("-", ""): p
+        for p in cb.get("proposals", [])
+        if isinstance(p, Mapping) and isinstance(p.get("id"), str)
+    }
     seen_cr: set[tuple[str, int]] = set()
     for cr in data.get("clean_room_self_contained_specs", []):
         cr_key = (cr["race_id"], cr["spec_version"])
@@ -203,14 +228,28 @@ def validate_provenance(
             raise ValidationError(f"Duplicate clean_room_self_contained_specs entry: {cr_key}")
         seen_cr.add(cr_key)
         fam = fam_by_id.get(cr["race_id"])
-        if fam is None:
-            raise ValidationError(f"clean_room_self_contained_specs references unknown family: {cr['race_id']!r}")
-        for rid in fam.get("reference_ids", []):
-            if data["registry_references"][rid]["production_clearance"] == "excluded_pending_legal_review":
+        if fam is not None:
+            for rid in fam.get("reference_ids", []):
+                if data["registry_references"][rid]["production_clearance"] == "excluded_pending_legal_review":
+                    raise ValidationError(
+                        f"clean_room_self_contained_specs cannot clear {cr['race_id']!r}: "
+                        f"family carries excluded_pending_legal_review hold on {rid!r}"
+                    )
+            continue
+        cl = classical_by_id.get(cr["race_id"])
+        if cl is not None:
+            if cl.get("research_queue") is True or cl.get("status") == "pending_objective_agreement":
                 raise ValidationError(
-                    f"clean_room_self_contained_specs cannot clear {cr['race_id']!r}: "
-                    f"family carries excluded_pending_legal_review hold on {rid!r}"
+                    f"clean_room_self_contained_specs cannot clear classical research-queue proposal {cr['race_id']!r}"
                 )
+            if cl.get("proposed_work_unit") is None:
+                raise ValidationError(
+                    f"clean_room_self_contained_specs cannot clear classical proposal {cr['race_id']!r} with null work unit"
+                )
+            continue
+        raise ValidationError(
+            f"clean_room_self_contained_specs references unknown family or classical proposal: {cr['race_id']!r}"
+        )
 
     for ext in data["expansion_external_references"]:
         if ext["code_imported"]:

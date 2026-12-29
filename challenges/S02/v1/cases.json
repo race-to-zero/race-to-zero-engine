@@ -1,0 +1,301 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "S02",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+  "alg_block": "dag",
+  "alg_submode": "linear",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "S02-1",
+      "baseline_cost": 6,
+      "reference_cost": 4,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 6,
+        "max_ops": 32,
+        "max_l1": 10,
+        "matrix_W": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "S02-2",
+      "baseline_cost": 12,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 8,
+        "max_ops": 32,
+        "max_l1": 12,
+        "matrix_W": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "S02-3",
+      "baseline_cost": 20,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 10,
+        "max_ops": 32,
+        "max_l1": 14,
+        "matrix_W": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

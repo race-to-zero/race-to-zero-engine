@@ -1,0 +1,102 @@
+{
+  "schema_version": "rtz-clean-room-plan-v1",
+  "race_id": "o06-v1",
+  "spec_version": 1,
+  "role": "verified_reference",
+  "total_cost": 18,
+  "cases": {
+    "O06-1": {
+      "total_cost": 4,
+      "mode": "rle",
+      "length": 15,
+      "runs": [
+        [
+          7,
+          3
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ]
+    },
+    "O06-2": {
+      "total_cost": 6,
+      "mode": "rle",
+      "length": 25,
+      "runs": [
+        [
+          9,
+          4
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          -2,
+          5
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          0,
+          5
+        ]
+      ]
+    },
+    "O06-3": {
+      "total_cost": 8,
+      "mode": "rle",
+      "length": 35,
+      "runs": [
+        [
+          1,
+          5
+        ],
+        [
+          -4,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          -4,
+          5
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          -1,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    }
+  }
+}

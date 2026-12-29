@@ -1,0 +1,395 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "H08",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound",
+  "alg_block": "dag",
+  "alg_submode": "arith",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "H08-1",
+      "baseline_cost": 10,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 9,
+        "max_ops": 30,
+        "max_muls": 14,
+        "max_add_subs": 20,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                6
+              ],
+              1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    },
+    {
+      "case_id": "H08-2",
+      "baseline_cost": 15,
+      "reference_cost": 9,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 10,
+        "max_ops": 39,
+        "max_muls": 19,
+        "max_add_subs": 24,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                6
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                7
+              ],
+              1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    },
+    {
+      "case_id": "H08-3",
+      "baseline_cost": 20,
+      "reference_cost": 12,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 11,
+        "max_ops": 48,
+        "max_muls": 24,
+        "max_add_subs": 28,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                5
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                4
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                6
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                8
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                7
+              ],
+              1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                6
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                10
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                9
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                8
+              ],
+              1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    }
+  ]
+}

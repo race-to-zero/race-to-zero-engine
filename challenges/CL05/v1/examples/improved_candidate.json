@@ -1,0 +1,111 @@
+{
+  "schema_version": "rtz-clean-room-plan-v1",
+  "race_id": "cl05-v1",
+  "spec_version": 1,
+  "role": "verified_reference",
+  "total_cost": 15,
+  "cases": {
+    "CL05-1": {
+      "total_cost": 4,
+      "kind": "bipartite_matching",
+      "matching": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "coverLeft": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "coverRight": []
+    },
+    "CL05-2": {
+      "total_cost": 5,
+      "kind": "bipartite_matching",
+      "matching": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "coverLeft": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "coverRight": []
+    },
+    "CL05-3": {
+      "total_cost": 6,
+      "kind": "bipartite_matching",
+      "matching": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "coverLeft": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "coverRight": []
+    }
+  }
+}

@@ -346,4 +346,550 @@ theorem checkLinearDAG_sound
       have hmul := Nat.mul_le_mul_right bound hl1
       omega
 
+-- ============================================================================
+-- Part B: General Integer Arithmetic DAG (`ArithOp`, `ArithDAG`, `checkArithDAG`)
+-- Supports `add`, `sub`, `neg`, `mul`, `scale` with exact symbolic multivariate
+-- polynomial equivalence across all integer inputs (`S01..S03`, `I01,I02,I05,I06`,
+-- `N02,N06`, `H05,H07,H08`, `K04,K08`).
+-- ============================================================================
+
+inductive ArithOp where
+  | add (lhs rhs : Nat)
+  | sub (lhs rhs : Nat)
+  | neg (src : Nat)
+  | mul (lhs rhs : Nat)
+  | scale (coeff : Int) (src : Nat)
+  deriving Repr, BEq, DecidableEq
+
+structure ArithDAG where
+  ops : List ArithOp
+  out : List Nat
+  deriving Repr, BEq, DecidableEq
+
+/-- Count exact `.mul` operations in `ops`. -/
+def arithMulCount : List ArithOp → Nat
+  | [] => 0
+  | .mul _ _ :: rest => 1 + arithMulCount rest
+  | _ :: rest => arithMulCount rest
+
+/-- Count exact additive operations (`.add`, `.sub`, `.neg`) in `ops`. -/
+def arithAddSubCount : List ArithOp → Nat
+  | [] => 0
+  | .add _ _ :: rest => 1 + arithAddSubCount rest
+  | .sub _ _ :: rest => 1 + arithAddSubCount rest
+  | .neg _ :: rest => 1 + arithAddSubCount rest
+  | _ :: rest => arithAddSubCount rest
+
+/-- Count exact `.scale` operations in `ops`. -/
+def arithScaleCount : List ArithOp → Nat
+  | [] => 0
+  | .scale _ _ :: rest => 1 + arithScaleCount rest
+  | _ :: rest => arithScaleCount rest
+
+/-- Acyclicity check: every operand register index is strictly `< nextReg`. -/
+def arithOpsAcyclic (nextReg : Nat) : List ArithOp → Bool
+  | [] => true
+  | .add l r :: rest => (l < nextReg) && (r < nextReg) && arithOpsAcyclic (nextReg + 1) rest
+  | .sub l r :: rest => (l < nextReg) && (r < nextReg) && arithOpsAcyclic (nextReg + 1) rest
+  | .neg s :: rest => (s < nextReg) && arithOpsAcyclic (nextReg + 1) rest
+  | .mul l r :: rest => (l < nextReg) && (r < nextReg) && arithOpsAcyclic (nextReg + 1) rest
+  | .scale _ s :: rest => (s < nextReg) && arithOpsAcyclic (nextReg + 1) rest
+
+/-- Check all `.scale` coefficients have `|coeff| ≤ maxCoeffAbs`. -/
+def arithScalesBounded (maxCoeffAbs : Nat) : List ArithOp → Bool
+  | [] => true
+  | .scale c _ :: rest => decide (c.natAbs ≤ maxCoeffAbs) && arithScalesBounded maxCoeffAbs rest
+  | _ :: rest => arithScalesBounded maxCoeffAbs rest
+
+/-- Concrete evaluation of a single `ArithOp` on register file `regs`. -/
+def evalArithOp (regs : List Int) : ArithOp → Option Int
+  | .add l r =>
+    match regs[l]?, regs[r]? with
+    | some a, some b => some (a + b)
+    | _, _ => none
+  | .sub l r =>
+    match regs[l]?, regs[r]? with
+    | some a, some b => some (a - b)
+    | _, _ => none
+  | .neg s =>
+    match regs[s]? with
+    | some a => some (-a)
+    | none => none
+  | .mul l r =>
+    match regs[l]?, regs[r]? with
+    | some a, some b => some (a * b)
+    | _, _ => none
+  | .scale c s =>
+    match regs[s]? with
+    | some a => some (c * a)
+    | none => none
+
+/-- Concrete evaluation of an `ArithOp` sequence starting from `regs`. -/
+def evalArithOps (regs : List Int) : List ArithOp → Option (List Int)
+  | [] => some regs
+  | op :: rest =>
+    match evalArithOp regs op with
+    | some v => evalArithOps (regs ++ [v]) rest
+    | none => none
+
+/-- Concrete evaluation of an `ArithDAG` on input vector `x`. -/
+def evalArithDAG (p : ArithDAG) (x : List Int) : Option (List Int) :=
+  match evalArithOps x p.ops with
+  | none => none
+  | some regs =>
+    p.out.foldr (fun idx acc =>
+      match regs[idx]?, acc with
+      | some v, some vs => some (v :: vs)
+      | _, _ => none) (some [])
+
+-- Exact canonical sparse multivariate integer polynomials for universal soundness.
+
+/-- A monomial is a sorted list of input variable indices; a polynomial is a list
+    of `(monomial, coefficient)` terms. -/
+abbrev Poly := List (List Nat × Int)
+
+def evalMon (x : List Int) : List Nat → Int
+  | [] => 1
+  | i :: is => x.getD i 0 * evalMon x is
+
+def evalPoly (x : List Int) : Poly → Int
+  | [] => 0
+  | (m, c) :: ts => c * evalMon x m + evalPoly x ts
+
+def mergeMonFuel : Nat → List Nat → List Nat → List Nat
+  | 0, _, _ => []
+  | _ + 1, [], bs => bs
+  | _ + 1, as, [] => as
+  | fuel + 1, a :: as, b :: bs =>
+    if a ≤ b then a :: mergeMonFuel fuel as (b :: bs)
+    else b :: mergeMonFuel fuel (a :: as) bs
+
+def mergeMon (m1 m2 : List Nat) : List Nat :=
+  mergeMonFuel (m1.length + m2.length) m1 m2
+
+def monLt : List Nat → List Nat → Bool
+  | [], [] => false
+  | [], _ :: _ => true
+  | _ :: _, [] => false
+  | a :: as, b :: bs =>
+    if a < b then true
+    else if b < a then false
+    else monLt as bs
+
+/-- Insert `(m, c)` into a canonical polynomial, merging equal monomials and
+    dropping zero-coefficient terms. -/
+def insertTerm (m : List Nat) (c : Int) : Poly → Poly
+  | [] => if c == 0 then [] else [(m, c)]
+  | (m', c') :: rest =>
+    if m == m' then
+      let s := c + c'
+      if s == 0 then rest else (m', s) :: rest
+    else if monLt m m' then
+      if c == 0 then (m', c') :: rest else (m, c) :: (m', c') :: rest
+    else
+      (m', c') :: insertTerm m c rest
+
+def polyAdd (p q : Poly) : Poly :=
+  q.foldl (fun acc t => insertTerm t.1 t.2 acc) p
+
+def polyScale (k : Int) (p : Poly) : Poly :=
+  if k == 0 then []
+  else p.foldl (fun acc t => insertTerm t.1 (k * t.2) acc) []
+
+def polyNeg (p : Poly) : Poly :=
+  polyScale (-1) p
+
+def polySub (p q : Poly) : Poly :=
+  polyAdd p (polyNeg q)
+
+def polyMul (p q : Poly) : Poly :=
+  p.foldl (fun acc t1 =>
+    q.foldl (fun acc2 t2 => insertTerm (mergeMon t1.1 t2.1) (t1.2 * t2.2) acc2) acc) []
+
+/-- Canonical initial variable polynomials `[x_0, x_1, ..., x_{n-1}]`. -/
+def initPolyBasis (n : Nat) : List Poly :=
+  (List.range n).map (fun i => [([i], 1)])
+
+/-- Lift a linear coefficient row `row` into a canonical degree-1 polynomial. -/
+def linearRowToPoly (row : List Int) : Poly :=
+  ((List.range row.length).zip row).foldl (fun acc p => insertTerm [p.1] p.2 acc) []
+
+/-- Symbolic polynomial execution of a single `ArithOp`. -/
+def symEvalArithOp (polys : List Poly) : ArithOp → Option Poly
+  | .add l r =>
+    match polys[l]?, polys[r]? with
+    | some pa, some pb => some (polyAdd pa pb)
+    | _, _ => none
+  | .sub l r =>
+    match polys[l]?, polys[r]? with
+    | some pa, some pb => some (polySub pa pb)
+    | _, _ => none
+  | .neg s =>
+    match polys[s]? with
+    | some pa => some (polyNeg pa)
+    | none => none
+  | .mul l r =>
+    match polys[l]?, polys[r]? with
+    | some pa, some pb => some (polyMul pa pb)
+    | _, _ => none
+  | .scale c s =>
+    match polys[s]? with
+    | some pa => some (polyScale c pa)
+    | none => none
+
+/-- Symbolic polynomial execution of an `ArithOp` sequence. -/
+def symEvalArithOps (polys : List Poly) : List ArithOp → Option (List Poly)
+  | [] => some polys
+  | op :: rest =>
+    match symEvalArithOp polys op with
+    | some p => symEvalArithOps (polys ++ [p]) rest
+    | none => none
+
+/-- Executable checker for general integer arithmetic DAGs (`checkArithDAG`):
+    verifies op budget, exact multiply count `expectedMuls`, exact add/sub/neg
+    count `expectedAddSubs`, bounded `.scale` coefficients, acyclicity, and
+    exact symbolic polynomial equivalence to `targetPolys` (normalised canonically). -/
+def checkArithDAG
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly)
+    (p : ArithDAG)
+    (expectedMuls expectedAddSubs : Nat) : Bool :=
+  (p.ops.length <= maxOps) &&
+  (arithMulCount p.ops <= maxMuls) &&
+  (arithMulCount p.ops == expectedMuls) &&
+  (arithAddSubCount p.ops <= maxAddSubs) &&
+  (arithAddSubCount p.ops == expectedAddSubs) &&
+  (p.out.length == targetPolys.length) &&
+  arithOpsAcyclic numInputs p.ops &&
+  arithScalesBounded maxCoeffAbs p.ops &&
+  match symEvalArithOps (initPolyBasis numInputs) p.ops with
+  | none => false
+  | some spolys =>
+    (p.out.zip targetPolys).all (fun pair =>
+      match spolys[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false)
+
+-- Soundness proofs for symbolic polynomial evaluation
+
+private theorem evalMon_mergeMonFuel (x : List Int) (fuel : Nat) (m1 m2 : List Nat)
+    (hfuel : m1.length + m2.length ≤ fuel) :
+    evalMon x (mergeMonFuel fuel m1 m2) = evalMon x m1 * evalMon x m2 := by
+  induction fuel generalizing m1 m2 with
+  | zero =>
+    have h1 : m1 = [] := List.eq_nil_of_length_eq_zero (by omega)
+    have h2 : m2 = [] := List.eq_nil_of_length_eq_zero (by omega)
+    subst h1; subst h2
+    simp [mergeMonFuel, evalMon]
+  | succ f ih =>
+    cases m1 with
+    | nil => simp [mergeMonFuel, evalMon]
+    | cons a as =>
+      cases m2 with
+      | nil => simp [mergeMonFuel, evalMon]
+      | cons b bs =>
+        simp only [mergeMonFuel]
+        split
+        · simp only [evalMon]
+          rw [ih as (b :: bs) (by simp at hfuel ⊢; omega)]
+          simp only [evalMon]
+          rw [Int.mul_assoc]
+        · simp only [evalMon]
+          rw [ih (a :: as) bs (by simp at hfuel ⊢; omega)]
+          simp only [evalMon]
+          rw [← Int.mul_assoc, Int.mul_comm (x.getD b 0) (x.getD a 0 * evalMon x as), Int.mul_assoc]
+
+private theorem evalMon_mergeMon (x : List Int) (m1 m2 : List Nat) :
+    evalMon x (mergeMon m1 m2) = evalMon x m1 * evalMon x m2 :=
+  evalMon_mergeMonFuel x (m1.length + m2.length) m1 m2 (Nat.le_refl _)
+
+private theorem evalPoly_insertTerm (x : List Int) (m : List Nat) (c : Int) (p : Poly) :
+    evalPoly x (insertTerm m c p) = c * evalMon x m + evalPoly x p := by
+  induction p with
+  | nil =>
+    unfold insertTerm
+    by_cases hc : c = 0
+    · subst hc; simp [evalPoly]
+    · have hb : (c == 0) = false := by
+        cases h : (c == 0)
+        · rfl
+        · exact absurd (eq_of_beq h) hc
+      simp [hb, evalPoly]
+  | cons hd rest ih =>
+    rcases hd with ⟨m', c'⟩
+    unfold insertTerm
+    by_cases hmeq : m = m'
+    · subst hmeq
+      simp only [beq_self_eq_true, ↓reduceIte]
+      by_cases hs : c + c' = 0
+      · have hbs : ((c + c') == 0) = true := by simp [hs]
+        simp only [hbs, ↓reduceIte, evalPoly]
+        have hmul : (c + c') * evalMon x m = 0 := by rw [hs, Int.zero_mul]
+        rw [Int.add_mul] at hmul
+        omega
+      · have hbs : ((c + c') == 0) = false := by
+          cases h : ((c + c') == 0)
+          · rfl
+          · exact absurd (eq_of_beq h) hs
+        simp only [hbs, Bool.false_eq_true, ↓reduceIte, evalPoly]
+        rw [Int.add_mul]
+        omega
+    · have hbm : (m == m') = false := by
+        cases h : (m == m')
+        · rfl
+        · exact absurd (eq_of_beq h) hmeq
+      simp only [hbm, Bool.false_eq_true, ↓reduceIte]
+      split
+      · by_cases hc : c = 0
+        · subst hc; simp [evalPoly]
+        · have hb : (c == 0) = false := by
+            cases h : (c == 0)
+            · rfl
+            · exact absurd (eq_of_beq h) hc
+          simp only [hb, Bool.false_eq_true, ↓reduceIte, evalPoly]
+      · simp only [evalPoly, ih]
+        omega
+
+private theorem evalPoly_polyAdd (x : List Int) (p q : Poly) :
+    evalPoly x (polyAdd p q) = evalPoly x p + evalPoly x q := by
+  unfold polyAdd
+  induction q generalizing p with
+  | nil => simp [evalPoly]
+  | cons t ts ih =>
+    rcases t with ⟨m, c⟩
+    simp only [List.foldl_cons, evalPoly]
+    rw [ih (insertTerm m c p), evalPoly_insertTerm]
+    omega
+
+private theorem evalPoly_polyScale_aux (x : List Int) (k : Int) (acc p : Poly) :
+    evalPoly x (p.foldl (fun a t => insertTerm t.1 (k * t.2) a) acc) =
+    evalPoly x acc + k * evalPoly x p := by
+  induction p generalizing acc with
+  | nil => simp [evalPoly]
+  | cons t ts ih =>
+    rcases t with ⟨m, c⟩
+    simp only [List.foldl_cons, evalPoly]
+    rw [ih (insertTerm m (k * c) acc), evalPoly_insertTerm, Int.mul_add, Int.mul_assoc]
+    omega
+
+private theorem evalPoly_polyScale (x : List Int) (k : Int) (p : Poly) :
+    evalPoly x (polyScale k p) = k * evalPoly x p := by
+  unfold polyScale
+  by_cases hk : k = 0
+  · subst hk; simp [evalPoly]
+  · have hb : (k == 0) = false := by
+      cases h : (k == 0)
+      · rfl
+      · exact absurd (eq_of_beq h) hk
+    simp only [hb, Bool.false_eq_true, ↓reduceIte]
+    rw [evalPoly_polyScale_aux]
+    simp [evalPoly]
+
+private theorem evalPoly_polyNeg (x : List Int) (p : Poly) :
+    evalPoly x (polyNeg p) = -evalPoly x p := by
+  unfold polyNeg
+  rw [evalPoly_polyScale]
+  omega
+
+private theorem evalPoly_polySub (x : List Int) (p q : Poly) :
+    evalPoly x (polySub p q) = evalPoly x p - evalPoly x q := by
+  unfold polySub
+  rw [evalPoly_polyAdd, evalPoly_polyNeg]
+  omega
+
+private theorem evalPoly_polyMul_inner (x : List Int) (m1 : List Nat) (c1 : Int) (acc q : Poly) :
+    evalPoly x (q.foldl (fun a t2 => insertTerm (mergeMon m1 t2.1) (c1 * t2.2) a) acc) =
+    evalPoly x acc + (c1 * evalMon x m1) * evalPoly x q := by
+  induction q generalizing acc with
+  | nil => simp [evalPoly]
+  | cons t2 ts ih =>
+    rcases t2 with ⟨m2, c2⟩
+    simp only [List.foldl_cons, evalPoly]
+    rw [ih, evalPoly_insertTerm, evalMon_mergeMon, Int.mul_add]
+    have hterm : (c1 * c2) * (evalMon x m1 * evalMon x m2) =
+        (c1 * evalMon x m1) * (c2 * evalMon x m2) := by
+      rw [Int.mul_assoc c1 c2 _, ← Int.mul_assoc c2 (evalMon x m1) _,
+          Int.mul_comm c2 (evalMon x m1), Int.mul_assoc (evalMon x m1) c2 _,
+          ← Int.mul_assoc c1 (evalMon x m1) _]
+    omega
+
+private theorem evalPoly_polyMul_outer (x : List Int) (acc p q : Poly) :
+    evalPoly x (p.foldl (fun a t1 =>
+      q.foldl (fun a2 t2 => insertTerm (mergeMon t1.1 t2.1) (t1.2 * t2.2) a2) a) acc) =
+    evalPoly x acc + evalPoly x p * evalPoly x q := by
+  induction p generalizing acc with
+  | nil => simp [evalPoly]
+  | cons t1 ts ih =>
+    rcases t1 with ⟨m1, c1⟩
+    simp only [List.foldl_cons, evalPoly]
+    rw [ih, evalPoly_polyMul_inner, Int.add_mul]
+    omega
+
+private theorem evalPoly_polyMul (x : List Int) (p q : Poly) :
+    evalPoly x (polyMul p q) = evalPoly x p * evalPoly x q := by
+  unfold polyMul
+  rw [evalPoly_polyMul_outer]
+  simp [evalPoly]
+
+private theorem evalArithOps_sym_agree (x : List Int) (ops : List ArithOp)
+    (polys : List Poly) (regs : List Int)
+    (hrel : regs = polys.map (evalPoly x)) :
+    ∀ spolys, symEvalArithOps polys ops = some spolys →
+      evalArithOps regs ops = some (spolys.map (evalPoly x)) := by
+  induction ops generalizing polys regs with
+  | nil =>
+    intro spolys hs
+    simp only [symEvalArithOps, Option.some.injEq] at hs
+    subst hs
+    simp [evalArithOps, hrel]
+  | cons op rest ih =>
+    intro spolys hs
+    simp only [symEvalArithOps] at hs
+    cases hop : symEvalArithOp polys op with
+    | none => rw [hop] at hs; cases hs
+    | some p =>
+      rw [hop] at hs
+      have hstep : evalArithOp regs op = some (evalPoly x p) := by
+        cases op with
+        | add l r =>
+          simp only [symEvalArithOp] at hop
+          cases hl : polys[l]? with
+          | none => rw [hl] at hop; cases hop
+          | some pa =>
+            rw [hl] at hop
+            cases hr : polys[r]? with
+            | none => rw [hr] at hop; cases hop
+            | some pb =>
+              rw [hr, Option.some.injEq] at hop
+              subst hop
+              simp [evalArithOp, hrel, List.getElem?_map, hl, hr, evalPoly_polyAdd]
+        | sub l r =>
+          simp only [symEvalArithOp] at hop
+          cases hl : polys[l]? with
+          | none => rw [hl] at hop; cases hop
+          | some pa =>
+            rw [hl] at hop
+            cases hr : polys[r]? with
+            | none => rw [hr] at hop; cases hop
+            | some pb =>
+              rw [hr, Option.some.injEq] at hop
+              subst hop
+              simp [evalArithOp, hrel, List.getElem?_map, hl, hr, evalPoly_polySub]
+        | neg s =>
+          simp only [symEvalArithOp] at hop
+          cases hs' : polys[s]? with
+          | none => rw [hs'] at hop; cases hop
+          | some pa =>
+            rw [hs', Option.some.injEq] at hop
+            subst hop
+            simp [evalArithOp, hrel, List.getElem?_map, hs', evalPoly_polyNeg]
+        | mul l r =>
+          simp only [symEvalArithOp] at hop
+          cases hl : polys[l]? with
+          | none => rw [hl] at hop; cases hop
+          | some pa =>
+            rw [hl] at hop
+            cases hr : polys[r]? with
+            | none => rw [hr] at hop; cases hop
+            | some pb =>
+              rw [hr, Option.some.injEq] at hop
+              subst hop
+              simp [evalArithOp, hrel, List.getElem?_map, hl, hr, evalPoly_polyMul]
+        | scale c s =>
+          simp only [symEvalArithOp] at hop
+          cases hs' : polys[s]? with
+          | none => rw [hs'] at hop; cases hop
+          | some pa =>
+            rw [hs', Option.some.injEq] at hop
+            subst hop
+            simp [evalArithOp, hrel, List.getElem?_map, hs', evalPoly_polyScale]
+      simp only [evalArithOps, hstep]
+      have hrel' : regs ++ [evalPoly x p] = (polys ++ [p]).map (evalPoly x) := by
+        rw [List.map_append, List.map_singleton, hrel]
+      exact ih (polys ++ [p]) (regs ++ [evalPoly x p]) hrel' spolys hs
+
+private theorem foldr_arith_out_eq (out : List Nat) (targetPolys : List Poly)
+    (spolys : List Poly) (x : List Int)
+    (hlen : out.length = targetPolys.length)
+    (hall : (out.zip targetPolys).all (fun pair =>
+      match spolys[pair.1]? with
+      | some sp => sp == pair.2
+      | none => false) = true) :
+    out.foldr (fun idx acc =>
+      match (spolys.map (evalPoly x))[idx]?, acc with
+      | some v, some vs => some (v :: vs)
+      | _, _ => none) (some []) = some (targetPolys.map (evalPoly x)) := by
+  induction out generalizing targetPolys with
+  | nil =>
+    cases targetPolys with
+    | nil => rfl
+    | cons _ _ => simp at hlen
+  | cons idx rest ih =>
+    cases targetPolys with
+    | nil => simp at hlen
+    | cons tp trest =>
+      simp only [List.length_cons, Nat.succ.injEq] at hlen
+      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at hall
+      rcases hall with ⟨hhead, htail⟩
+      cases hget : spolys[idx]? with
+      | none => rw [hget] at hhead; cases hhead
+      | some sp =>
+        rw [hget] at hhead
+        have hsp : sp = tp := eq_of_beq hhead
+        subst hsp
+        simp only [List.foldr_cons, List.map_cons]
+        rw [ih trest hlen htail]
+        simp [List.getElem?_map, hget]
+
+/-- **Master Soundness Theorem (`checkArithDAG_sound`)**:
+    Acceptance proves bounded total ops, exact multiply count `expectedMuls`,
+    exact add/sub/neg count `expectedAddSubs`, acyclicity, bounded `.scale`
+    coefficients, AND universal exact polynomial equivalence
+    `∀ x, x.length = numInputs → evalArithDAG p x = some (targetPolys.map (evalPoly x))`
+    across ALL integer input vectors `x`! -/
+theorem checkArithDAG_sound
+    (numInputs maxOps maxMuls maxAddSubs maxCoeffAbs : Nat)
+    (targetPolys : List Poly)
+    (p : ArithDAG)
+    (expectedMuls expectedAddSubs : Nat)
+    (h : checkArithDAG numInputs maxOps maxMuls maxAddSubs maxCoeffAbs
+          targetPolys p expectedMuls expectedAddSubs = true) :
+    p.ops.length ≤ maxOps ∧
+    arithMulCount p.ops ≤ maxMuls ∧
+    arithMulCount p.ops = expectedMuls ∧
+    arithAddSubCount p.ops ≤ maxAddSubs ∧
+    arithAddSubCount p.ops = expectedAddSubs ∧
+    arithOpsAcyclic numInputs p.ops = true ∧
+    arithScalesBounded maxCoeffAbs p.ops = true ∧
+    (∀ x : List Int, x.length = numInputs →
+      evalArithDAG p x = some (targetPolys.map (evalPoly x))) := by
+  simp only [checkArithDAG, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨hmaxOps, hmaxMuls⟩, hexpMuls⟩, hmaxAdds⟩, hexpAdds⟩, houtlen⟩, hacyc⟩, hsc⟩, hmatch⟩
+  cases hsym : symEvalArithOps (initPolyBasis numInputs) p.ops with
+  | none => rw [hsym] at hmatch; cases hmatch
+  | some spolys =>
+    rw [hsym] at hmatch
+    refine ⟨hmaxOps, hmaxMuls, hexpMuls, hmaxAdds, hexpAdds, hacyc, hsc, ?_⟩
+    intro x hx
+    have hinit : x = (initPolyBasis numInputs).map (evalPoly x) := by
+      have hget : ∀ (l : List Int) (idx : Nat) (hidx : idx < l.length), l[idx]'hidx = l.getD idx 0 := by
+        intro l
+        induction l with
+        | nil => intro _ h; simp at h
+        | cons a as ih =>
+          intro idx hidx
+          cases idx with
+          | zero => rfl
+          | succ k => exact ih k (by simp at hidx; omega)
+      apply List.ext_getElem
+      · simp [initPolyBasis, hx]
+      · intro i hi1 hi2
+        simp only [initPolyBasis, List.map_map, Function.comp_def, List.getElem_map,
+          List.getElem_range, evalPoly, evalMon, Int.one_mul, Int.mul_one, Int.add_zero]
+        exact hget x i hi1
+    have heval := evalArithOps_sym_agree x p.ops (initPolyBasis numInputs) x hinit spolys hsym
+    unfold evalArithDAG
+    rw [heval]
+    exact foldr_arith_out_eq p.out targetPolys spolys x houtlen hmatch
+
 end RaceToZero.Families.ArithmeticCircuit

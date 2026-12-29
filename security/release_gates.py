@@ -1462,8 +1462,23 @@ def _check_open_races_licence_clearance(open_races: Any, blockers: list[str]) ->
     prov = load_provenance()
     reg = _copy.deepcopy(load_registry(DEFAULT_PROBLEMS_PATH))
     known_fams = {str(f.get("id")) for f in reg.get("families", ()) if isinstance(f, Mapping)}
-    unknown_ids = sorted(open_ids - known_fams)
-    bad_ids: set[str] = set(unknown_ids)
+    from challenges.classical.validator import load_backlog as _load_backlog
+    from challenges.provenance.validator import get_cleared_clean_room_specs as _get_cleared
+
+    classical_ids = {
+        str(p.get("id", "")).replace("-", "")
+        for p in _load_backlog().get("proposals", ())
+        if isinstance(p, Mapping)
+        and not p.get("research_queue")
+        and p.get("evaluation_track") == "exact_proved_work"
+        and p.get("proposed_work_unit") is not None
+    }
+    cleared_specs = _get_cleared(prov)
+    bad_ids: set[str] = set()
+    for oid in sorted(open_ids - known_fams):
+        sv = open_race_versions.get(oid)
+        if oid not in classical_ids or sv is None or (oid, sv) not in cleared_specs:
+            bad_ids.add(oid)
     for fam in reg.get("families", ()):
         if isinstance(fam, Mapping) and str(fam.get("id")) in open_ids:
             fid = str(fam.get("id"))

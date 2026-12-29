@@ -4,22 +4,53 @@
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_strided",
+      "name": "baseline_n01-1",
       "kind": "positive",
-      "artifact": "../baseline.json",
-      "expected_cost": 52
+      "artifact": "../baselines/baseline_N01-1.sbean",
+      "expected_cost": 59,
+      "description": "Native .sbean v2 frozen baseline for N01-1."
     },
     {
-      "name": "improved_swept",
+      "name": "baseline_n01-2",
       "kind": "positive",
-      "artifact": "../examples/improved_n01_1.json",
-      "expected_cost": 18
+      "artifact": "../baselines/baseline_N01-2.sbean",
+      "expected_cost": 88,
+      "description": "Native .sbean v2 frozen baseline for N01-2."
     },
     {
-      "name": "bad_dup_row",
+      "name": "baseline_n01-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_N01-3.sbean",
+      "expected_cost": 117,
+      "description": "Native .sbean v2 frozen baseline for N01-3."
+    },
+    {
+      "name": "reference_n01-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_N01-1.sbean",
+      "expected_cost": 33,
+      "description": "Native .sbean v2 Lean-verified reference for N01-1."
+    },
+    {
+      "name": "reference_n01-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_N01-2.sbean",
+      "expected_cost": 33,
+      "description": "Native .sbean v2 Lean-verified reference for N01-2."
+    },
+    {
+      "name": "reference_n01-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_N01-3.sbean",
+      "expected_cost": 43,
+      "description": "Native .sbean v2 Lean-verified reference for N01-3."
+    },
+    {
+      "name": "invalid_case1",
       "kind": "negative",
-      "artifact": "bad_dup_row.json",
-      "expected_result": "reject"
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for N01-1 must be rejected."
     }
   ]
 }

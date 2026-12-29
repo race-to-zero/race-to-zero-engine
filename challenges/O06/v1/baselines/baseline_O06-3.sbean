@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race O06
+#@spec_version 1
+#@case O06-3
+#@parent none
+alg o06_3_base {
+  codec enc(mode: rle, length: 35) {
+    run(1, 1); run(1, 4); run(-4, 1); run(-4, 2); run(3, 5); run(-4, 5); run(7, 4); run(0, 4);
+    run(-1, 4); run(3, 5);
+  }
+}

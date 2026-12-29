@@ -1,0 +1,48 @@
+{
+  "schema_version": "rtz-clean-room-plan-v1",
+  "race_id": "o04-v1",
+  "spec_version": 1,
+  "role": "frozen_baseline",
+  "total_cost": 15,
+  "cases": {
+    "O04-1": {
+      "total_cost": 4,
+      "mode": "bitpack",
+      "length": 16,
+      "bit_width": 4,
+      "words": [
+        652182950,
+        2222298265,
+        0,
+        0
+      ]
+    },
+    "O04-2": {
+      "total_cost": 5,
+      "mode": "bitpack",
+      "length": 24,
+      "bit_width": 4,
+      "words": [
+        2634945895,
+        1625334927,
+        333116886,
+        0,
+        0
+      ]
+    },
+    "O04-3": {
+      "total_cost": 6,
+      "mode": "bitpack",
+      "length": 32,
+      "bit_width": 4,
+      "words": [
+        2778553506,
+        1828063747,
+        2892352205,
+        2584578313,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -1530,6 +1530,1485 @@ def verify_payload_bytes(
     })
 
 
+_OPEN_RACES_PATH = pathlib.Path(__file__).resolve().parent.parent / "challenges" / "open_races.json"
+
+_ARITH_OP_CONSTR = {
+    "add": "add",
+    "sub": "sub",
+    "neg": "neg",
+    "mul": "mul",
+    "scale": "scale",
+}
+
+
+def _fmt_int(v: int) -> str:
+    return f"({v})" if v < 0 else str(v)
+
+
+def _fmt_nat_list(xs: list[int]) -> str:
+    return "[" + ", ".join(str(v) for v in xs) + "]"
+
+
+def _fmt_int_list(xs: list[int]) -> str:
+    return "[" + ", ".join(_fmt_int(v) for v in xs) + "]"
+
+
+def _fmt_opt_nat_list(xs: list[int | None]) -> str:
+    return "[" + ", ".join("none" if v is None else f"some {v}" for v in xs) + "]"
+
+
+def _fmt_opt_int_list(xs: list[int | None]) -> str:
+    return "[" + ", ".join("none" if v is None else f"some {_fmt_int(v)}" for v in xs) + "]"
+
+
+def _fmt_bool_list(xs: list[bool]) -> str:
+    return "[" + ", ".join("true" if v else "false" for v in xs) + "]"
+
+
+def _fmt_nat_pairs(ps: list[list[int]]) -> str:
+    return "[" + ", ".join(f"({a}, {b})" for a, b in ps) + "]"
+
+
+def _fmt_nat_triples(ts: list[list[int]]) -> str:
+    return "[" + ", ".join(f"({a}, {b}, {c})" for a, b, c in ts) + "]"
+
+
+def _fmt_nat_matrix(mat: list[list[int]]) -> str:
+    return "[" + ", ".join(_fmt_nat_list(r) for r in mat) + "]"
+
+
+def _fmt_opt_nat_matrix(mat: list[list[int | None]]) -> str:
+    return "[" + ", ".join(_fmt_opt_nat_list(r) for r in mat) + "]"
+
+
+def _fmt_int_matrix(mat: list[list[int]]) -> str:
+    return "[" + ", ".join(_fmt_int_list(r) for r in mat) + "]"
+
+
+def _zigzag(x: int) -> int:
+    return 2 * abs(x) if x >= 0 else 2 * abs(x) - 1
+
+
+def _bit_len(n: int) -> int:
+    return 1 if n < 2 else n.bit_length()
+
+
+def _delta_bit_cost(first: int, deltas: list[int]) -> int:
+    return _bit_len(_zigzag(first)) + sum(_bit_len(_zigzag(d)) for d in deltas)
+
+
+def _wire_net_depth(n: int, wires: list[list[int]]) -> int:
+    layers = [0] * n
+    for a, b in wires:
+        d = max(layers[a], layers[b]) + 1
+        layers[a] = d
+        layers[b] = d
+    return max(layers, default=0)
+
+
+def _perm_cache_cost(spec: dict[str, Any], order: list[int]) -> tuple[bool, int]:
+    n = int(spec["num_rows"])
+    cap = int(spec["cache_capacity"])
+    ptb = int(spec["perm_table_blocks"])
+    rpb = int(spec["restore_rows_per_block"])
+    rows = spec["rows"]
+    if len(order) != n or any(type(x) is not int or x < 0 or x >= n for x in order) or len(set(order)) != n:
+        return False, 0
+    cache: list[int] = []
+    misses = 0
+    for r in order:
+        for b in rows[r]:
+            if b in cache:
+                cache.remove(b)
+                cache.insert(0, b)
+            else:
+                misses += 1
+                cache.insert(0, b)
+                cache = cache[:cap]
+    disp = sum(1 for i, r in enumerate(order) if r != i)
+    reord = 0 if disp == 0 else ptb + (0 if rpb == 0 else (disp + rpb - 1) // rpb)
+    return True, misses + reord
+
+
+def _emit_topk_cert_lemmas(
+    parsed_nodes: list[dict[str, Any]],
+    wires: list[list[int]],
+    ok: bool,
+) -> list[str]:
+    """Emit deduplicated compositional TopKCert Lean definitions and proofs."""
+    lean_lines: list[str] = [
+        "private theorem sm_ok (l r : TopKCert) (k : Nat) (mw : List (Nat × Nat))",
+        "    (hk : k ≤ l.width + r.width) (hk1 : l.outK = min k l.width) (hk2 : r.outK = min k r.width)",
+        "    (hl : l.check = true) (hr : r.check = true)",
+        "    (hmw : mw.all (validWire (l.outK + r.outK)) = true)",
+        "    (hm : checkMergeTopK01 l.outK r.outK (min k (l.width + r.width)) mw = true) :",
+        "    (TopKCert.splitMerge l r k mw).check = true := by",
+        "  simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]",
+        "  exact ⟨⟨⟨⟨⟨⟨hk, hk1⟩, hk2⟩, hl⟩, hr⟩, hmw⟩, hm⟩",
+        "private theorem pm_ok (lw rw : List Nat) (l r : TopKCert) (k : Nat) (mw : List (Nat × Nat))",
+        "    (hk : k ≤ l.width + r.width)",
+        "    (hlw : lw.length = l.width) (hrw : rw.length = r.width)",
+        "    (hincL : strictlyIncreasingB (l.width + r.width) lw = true)",
+        "    (hincR : strictlyIncreasingB (l.width + r.width) rw = true)",
+        "    (hpart : mergeSorted lw rw = List.range (l.width + r.width))",
+        "    (hincS : strictlyIncreasingB (l.width + r.width) (mergeSorted (lw.take l.outK) (rw.take r.outK)) = true)",
+        "    (hpref : (mergeSorted (lw.take l.outK) (rw.take r.outK)).take (min k (l.width + r.width)) = List.range (min k (l.width + r.width)))",
+        "    (hk1 : l.outK = min k l.width) (hk2 : r.outK = min k r.width)",
+        "    (hl : l.check = true) (hr : r.check = true)",
+        "    (hmw : mw.all (validWire (l.outK + r.outK)) = true)",
+        "    (hm : checkPartitionMergeTopK01 (lw.take l.outK) (rw.take r.outK) (min k (l.width + r.width)) mw = true) :",
+        "    (TopKCert.partitionMerge lw rw l r k mw).check = true := by",
+        "  simp only [TopKCert.check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]",
+        "  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hk, hlw⟩, hrw⟩, hincL⟩, hincR⟩, hpart⟩, hincS⟩, hpref⟩, hk1⟩, hk2⟩, hl⟩, hr⟩, hmw⟩, hm⟩",
+    ]
+    widths: list[int] = []
+    out_ks: list[int] = []
+    for idx, nd in enumerate(parsed_nodes):
+        if nd["kind"] == "leaf":
+            widths.append(nd["width"])
+            out_ks.append(min(nd["k"], nd["width"]))
+            lean_lines.append(
+                f"def node{idx} : TopKCert := .leaf {nd['width']} {nd['k']} {_fmt_nat_pairs(nd['wires'])}"
+            )
+            if ok:
+                if nd["width"] >= 7:
+                    lean_lines.append("set_option maxRecDepth 16384 in")
+                lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
+        elif nd["kind"] == "extract_max":
+            widths.append(nd["width"])
+            out_ks.append(min(nd["k"], nd["width"]))
+            lean_lines.append(f"def node{idx} : TopKCert := .extractMax {nd['width']} {nd['k']}")
+            if ok:
+                lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true := by decide")
+        elif nd["kind"] == "split_merge":
+            li, ri = nd["left"], nd["right"]
+            w_tot = widths[li] + widths[ri]
+            ok_tot = min(nd["k"], w_tot)
+            widths.append(w_tot)
+            out_ks.append(ok_tot)
+            k1, k2 = out_ks[li], out_ks[ri]
+            lean_lines.append(f"def mw{idx} : List (Nat × Nat) := {_fmt_nat_pairs(nd['merge_wires'])}")
+            lean_lines.append(f"def node{idx} : TopKCert := .splitMerge node{li} node{ri} {nd['k']} mw{idx}")
+            if ok:
+                lean_lines.append(f"theorem mw{idx}_val : mw{idx}.all (validWire {k1 + k2}) = true := by decide")
+                lean_lines.append("set_option maxRecDepth 4096 in")
+                lean_lines.append(f"theorem mw{idx}_chk : checkMergeTopK01 {k1} {k2} {ok_tot} mw{idx} = true := by decide")
+                lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true :=")
+                lean_lines.append(
+                    f"  sm_ok node{li} node{ri} {nd['k']} mw{idx} (by decide) rfl rfl node{li}_ok node{ri}_ok mw{idx}_val mw{idx}_chk"
+                )
+        else:
+            li, ri = nd["left"], nd["right"]
+            w_tot = widths[li] + widths[ri]
+            ok_tot = min(nd["k"], w_tot)
+            widths.append(w_tot)
+            out_ks.append(ok_tot)
+            k1, k2 = out_ks[li], out_ks[ri]
+            lean_lines.append(f"def lw{idx} : List Nat := {_fmt_nat_list(nd['left_wires'])}")
+            lean_lines.append(f"def rw{idx} : List Nat := {_fmt_nat_list(nd['right_wires'])}")
+            lean_lines.append(f"def mw{idx} : List (Nat × Nat) := {_fmt_nat_pairs(nd['merge_wires'])}")
+            lean_lines.append(
+                f"def node{idx} : TopKCert := .partitionMerge lw{idx} rw{idx} node{li} node{ri} {nd['k']} mw{idx}"
+            )
+            if ok:
+                lean_lines.append(f"theorem mw{idx}_val : mw{idx}.all (validWire {k1 + k2}) = true := by decide")
+                lean_lines.append("set_option maxRecDepth 8192 in")
+                lean_lines.append(
+                    f"theorem mw{idx}_chk : checkPartitionMergeTopK01 (lw{idx}.take {k1}) (rw{idx}.take {k2}) {ok_tot} mw{idx} = true := by decide"
+                )
+                lean_lines.append(f"theorem node{idx}_ok : node{idx}.check = true :=")
+                lean_lines.append(
+                    f"  pm_ok lw{idx} rw{idx} node{li} node{ri} {nd['k']} mw{idx} "
+                    f"(by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide) "
+                    f"rfl rfl node{li}_ok node{ri}_ok mw{idx}_val mw{idx}_chk"
+                )
+    return lean_lines
+
+
+def _load_open_race_registry(open_races_path: pathlib.Path | None = None) -> dict[str, dict[str, Any]]:
+    target = _OPEN_RACES_PATH if open_races_path is None else pathlib.Path(open_races_path)
+    if not target.is_file():
+        return {}
+    doc = json.loads(target.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema_version") != "rtz-open-races-v1":
+        raise ValidationError(f"Invalid open_races registry at {target}")
+    out: dict[str, dict[str, Any]] = {}
+    for entry in doc.get("races", []):
+        if isinstance(entry, dict) and entry.get("activation_status") == "open":
+            out[str(entry["race_id"])] = entry
+    return out
+
+
+def _eval_mask_cell(spec: dict[str, Any], r: int, c: int) -> bool:
+    mode = str(spec.get("mask_mode", "causal"))
+    if mode == "causal":
+        return c <= r
+    if mode == "full":
+        return True
+    if mode == "lower_band":
+        bw = int(spec["band_width"])
+        return c <= r and (r - c) < bw
+    if mode == "explicit":
+        mat = spec["mask"]
+        return bool(mat[r][c])
+    raise ValidationError(f"Unsupported mask_mode: {mode!r}")
+
+
+def _build_open_race_snippet(
+    entry: dict[str, Any],
+    plan: dict[str, Any],
+) -> tuple[bool, int, str | None, str, list[str], str]:
+    """Build a data-only Lean 4.14.0 verification snippet for any open race in `open_races.json`.
+
+    Returns `(expected_ok, derived_cost, error_msg, lean_snippet, required_thms, master_theorem)`.
+    Note: `expected_ok` is strictly cross-checked by Lean `:= by decide`; if Python
+    and Lean ever disagree, `lake env lean` exits non-zero and fails closed!
+    """
+    rid = str(entry["race_id"])
+    family = str(entry["checker_family"])
+    alg_block = str(entry["alg_block"])
+    submode = entry.get("alg_submode")
+    case_id = str(plan.get("case_id", ""))
+    case_entry = next(
+        (c for c in entry.get("cases", []) if isinstance(c, dict) and c.get("case_id") == case_id),
+        None,
+    )
+    if case_entry is None:
+        raise ValidationError(f"Unknown case_id {case_id!r} for open race {rid}.")
+    spec = case_entry.get("spec_data")
+    if not isinstance(spec, dict):
+        raise ValidationError(f"Missing spec_data for ({rid}, {case_id}) in open_races.json.")
+
+    if family == "PermutationCache" and alg_block == "perm_schedule":
+        order = [_require_strict_int(v, 0, 4096, f"order[{i}]") for i, v in enumerate(plan["order"])]
+        ok, cost = _perm_cache_cost(spec, order)
+        rows = [[int(x) for x in row] for row in spec["rows"]]
+        cap = int(spec["cache_capacity"])
+        ptb = int(spec["perm_table_blocks"])
+        rpb = int(spec["restore_rows_per_block"])
+        rows_lit = _fmt_nat_matrix(rows)
+        ord_lit = _fmt_nat_list(order)
+        thm = "RaceToZero.Families.PermutationCache.checkPermCache_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.PermutationCache",
+            "open RaceToZero.Families.PermutationCache",
+            f"def replayRows : List (List Nat) := {rows_lit}",
+            f"def replayPlan : List Nat := {ord_lit}",
+            "set_option maxRecDepth 16384 in",
+            f"theorem replay_check : checkPermCache {cap} {ptb} {rpb} replayRows replayPlan {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else "Rejected by PermutationCache checker."), snippet, ["replay_check", thm], thm
+
+    if family == "ArithmeticCircuit" and alg_block == "dag":
+        n_in = _require_strict_int(spec["num_inputs"], 1, 1024, "spec.num_inputs")
+        max_ops = _require_strict_int(spec["max_ops"], 0, 4096, "spec.max_ops")
+        raw_ops = plan["ops"]
+        out = [_require_strict_int(v, 0, 8192, f"out[{i}]") for i, v in enumerate(plan["out"])]
+        is_linear = (submode == "linear") or ("matrix_W" in spec and "target_polys" not in spec)
+        if is_linear:
+            max_l1 = _require_strict_int(spec["max_l1"], 0, 10**6, "spec.max_l1")
+            W = [[int(x) for x in r] for r in spec["matrix_W"]]
+            ops_l: list[tuple[str, int, int]] = []
+            for i, op in enumerate(raw_ops):
+                if len(op) != 3 or op[0] not in ("add", "sub"):
+                    raise ValidationError(f"Linear DAG op[{i}] must be ['add'|'sub', lhs, rhs].")
+                ops_l.append((op[0], _require_strict_int(op[1], 0, 8192, "lhs"), _require_strict_int(op[2], 0, 8192, "rhs")))
+            # Pure-Python symbolic eval
+            regs: list[list[int]] = [[1 if j == i else 0 for j in range(n_in)] for i in range(n_in)]
+            ok = len(ops_l) <= max_ops and len(out) == len(W)
+            for idx, (k, l, r) in enumerate(ops_l):
+                if l >= n_in + idx or r >= n_in + idx:
+                    ok = False
+                    break
+                row = [regs[l][j] + regs[r][j] if k == "add" else regs[l][j] - regs[r][j] for j in range(n_in)]
+                regs.append(row)
+            if ok:
+                ok = all(sum(abs(v) for v in row) <= max_l1 for row in regs)
+            if ok:
+                ok = all(out[i] < len(regs) and regs[out[i]] == W[i] for i in range(len(W)))
+            cost = len(ops_l)
+            ops_lit = "[" + ", ".join(f"Op.mk .{k} {l} {r}" for k, l, r in ops_l) + "]"
+            w_lit = _fmt_int_matrix(W)
+            out_lit = _fmt_nat_list(out)
+            thm = "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ArithmeticCircuit",
+                "open RaceToZero.Families.ArithmeticCircuit",
+                f"def replayW : List (List Int) := {w_lit}",
+                f"def replayDag : LinearDAG := {{ ops := {ops_lit}, out := {out_lit} }}",
+                "set_option maxHeartbeats 8000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkLinearDAG {n_in} {max_ops} {max_l1} replayW replayDag {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by ArithmeticCircuit linear DAG checker."), snippet, ["replay_check", thm], thm
+
+        max_muls = _require_strict_int(spec["max_muls"], 0, 4096, "spec.max_muls")
+        max_add_subs = _require_strict_int(spec["max_add_subs"], 0, 4096, "spec.max_add_subs")
+        max_coeff_abs = _require_strict_int(spec["max_coeff_abs"], 0, 10**9, "spec.max_coeff_abs")
+        target_polys: list[list[tuple[list[int], int]]] = [
+            [(sorted(int(vi) for vi in mon), int(coeff)) for mon, coeff in poly]
+            for poly in spec["target_polys"]
+        ]
+        # Canonical sparse polynomial helpers mirroring ArithmeticCircuit.lean
+        def _poly_add_term(p: dict[tuple[int, ...], int], m: tuple[int, ...], c: int) -> None:
+            nc = p.get(m, 0) + c
+            if nc == 0:
+                p.pop(m, None)
+            else:
+                p[m] = nc
+
+        def _poly_norm(terms: list[tuple[list[int], int]]) -> dict[tuple[int, ...], int]:
+            p: dict[tuple[int, ...], int] = {}
+            for m, c in terms:
+                _poly_add_term(p, tuple(sorted(m)), c)
+            return p
+
+        p_regs: list[dict[tuple[int, ...], int]] = [{(i,): 1} for i in range(n_in)]
+        n_muls = 0
+        n_add_subs = 0
+        lean_ops: list[str] = []
+        ok = len(raw_ops) <= max_ops and len(out) == len(target_polys)
+        for idx, op in enumerate(raw_ops):
+            op_k = op[0]
+            if op_k not in _ARITH_OP_CONSTR:
+                raise ValidationError(f"Unsupported ArithOp {op_k!r}")
+            cur_reg = n_in + idx
+            if op_k == "neg":
+                s = _require_strict_int(op[1], 0, 8192, "src")
+                lean_ops.append(f".neg {s}")
+                n_add_subs += 1
+                if ok and s < cur_reg:
+                    p_regs.append({m: -c for m, c in p_regs[s].items()})
+                else:
+                    ok = False
+            elif op_k == "scale":
+                c_val = _require_strict_int(op[1], -10**9, 10**9, "coeff")
+                s = _require_strict_int(op[2], 0, 8192, "src")
+                lean_ops.append(f".scale {_fmt_int(c_val)} {s}")
+                if ok and s < cur_reg and abs(c_val) <= max_coeff_abs:
+                    p_regs.append({} if c_val == 0 else {m: c_val * c for m, c in p_regs[s].items()})
+                else:
+                    ok = False
+            else:
+                l = _require_strict_int(op[1], 0, 8192, "lhs")
+                r = _require_strict_int(op[2], 0, 8192, "rhs")
+                lean_ops.append(f".{op_k} {l} {r}")
+                if op_k == "mul":
+                    n_muls += 1
+                else:
+                    n_add_subs += 1
+                if ok and l < cur_reg and r < cur_reg:
+                    if op_k == "add":
+                        np = dict(p_regs[l])
+                        for m, c in p_regs[r].items():
+                            _poly_add_term(np, m, c)
+                        p_regs.append(np)
+                    elif op_k == "sub":
+                        np = dict(p_regs[l])
+                        for m, c in p_regs[r].items():
+                            _poly_add_term(np, m, -c)
+                        p_regs.append(np)
+                    else:  # mul
+                        np = {}
+                        for m1, c1 in p_regs[l].items():
+                            for m2, c2 in p_regs[r].items():
+                                _poly_add_term(np, tuple(sorted(m1 + m2)), c1 * c2)
+                        p_regs.append(np)
+                else:
+                    ok = False
+        if ok:
+            ok = n_muls <= max_muls and n_add_subs <= max_add_subs
+        if ok:
+            ok = all(out[i] < len(p_regs) and p_regs[out[i]] == _poly_norm(target_polys[i]) for i in range(len(target_polys)))
+        cost_metric = str(spec.get("cost_metric", "ops"))
+        if cost_metric == "muls":
+            cost = n_muls
+        elif cost_metric == "muls_plus_add_subs":
+            cost = n_muls + n_add_subs
+        else:
+            cost = len(raw_ops)
+        def _fmt_poly(poly: list[tuple[list[int], int]]) -> str:
+            return "[" + ", ".join(f"({_fmt_nat_list(m)}, {_fmt_int(c)})" for m, c in poly) + "]"
+        polys_lit = "[" + ", ".join(_fmt_poly(p) for p in target_polys) + "]"
+        ops_lit = "[" + ", ".join(lean_ops) + "]"
+        out_lit = _fmt_nat_list(out)
+        thm = "RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.ArithmeticCircuit",
+            "open RaceToZero.Families.ArithmeticCircuit",
+            f"def replayPolys : List Poly := {polys_lit}",
+            f"def replayDag : ArithDAG := {{ ops := {ops_lit}, out := {out_lit} }}",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 16384 in",
+            f"theorem replay_check : checkArithDAG {n_in} {max_ops} {max_muls} {max_add_subs} {max_coeff_abs} replayPolys replayDag {n_muls} {n_add_subs} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else "Rejected by ArithmeticCircuit checkArithDAG."), snippet, ["replay_check", thm], thm
+
+    if family == "ComparatorNetwork" and alg_block == "network":
+        import itertools
+        wires = [[_require_strict_int(p[0], 0, 255, "i"), _require_strict_int(p[1], 0, 255, "j")] for p in plan["wires"]]
+        max_comps = _require_strict_int(spec["max_comparators"], 0, 4096, "spec.max_comparators")
+        cert_nodes = plan.get("cert_nodes") or []
+        sm = str(submode or "sort")
+
+        def _run_bool(bs: list[int]) -> list[int]:
+            cur = list(bs)
+            for a, b in wires:
+                if cur[a] == 0 and cur[b] == 1:
+                    cur[a], cur[b] = 1, 0
+            return cur
+
+        if sm == "median":
+            w_n = _require_strict_int(spec["width"], 1, 16, "spec.width")
+            mid = _require_strict_int(spec["mid"], 0, w_n - 1, "spec.mid")
+            ok = len(wires) <= max_comps and all(0 <= a < b < w_n for a, b in wires)
+            if ok:
+                for bits in itertools.product((0, 1), repeat=w_n):
+                    out_b = _run_bool(list(bits))
+                    if bool(out_b[mid]) != (sum(bits) > mid):
+                        ok = False
+                        break
+            cost = len(wires)
+            thm = "RaceToZero.Families.ComparatorNetwork.checkMedian01_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ComparatorNetwork",
+                "open RaceToZero.Families.ComparatorNetwork",
+                f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkMedian01 {w_n} {mid} {max_comps} replayNet {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkMedian01."), snippet, ["replay_check", thm], thm
+
+        if sm == "merge_depth":
+            n1 = _require_strict_int(spec["n1"], 0, 64, "spec.n1")
+            n2 = _require_strict_int(spec["n2"], 0, 64, "spec.n2")
+            max_depth = _require_strict_int(spec["max_depth"], 0, 1024, "spec.max_depth")
+            w_n = n1 + n2
+            depth = _wire_net_depth(w_n, wires) if all(0 <= a < b < w_n for a, b in wires) else 0
+            ok = len(wires) <= max_comps and depth <= max_depth and all(0 <= a < b < w_n for a, b in wires)
+            if ok:
+                for c1 in range(n1 + 1):
+                    for c2 in range(n2 + 1):
+                        bs = [1] * c1 + [0] * (n1 - c1) + [1] * c2 + [0] * (n2 - c2)
+                        if _run_bool(bs) != [1] * (c1 + c2) + [0] * (w_n - c1 - c2):
+                            ok = False
+                            break
+                    if not ok:
+                        break
+            cost_metric = str(spec.get("cost_metric", "comps"))
+            cost = depth if cost_metric == "depth" else len(wires)
+            thm = "RaceToZero.Families.ComparatorNetwork.checkMergeSortedRunsDepth_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ComparatorNetwork",
+                "open RaceToZero.Families.ComparatorNetwork",
+                f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkMergeSortedRunsDepth {n1} {n2} {max_comps} {max_depth} replayNet {len(wires)} {depth} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkMergeSortedRunsDepth."), snippet, ["replay_check", thm], thm
+
+        if sm == "sort":
+            w_n = _require_strict_int(spec["width"], 1, 64, "spec.width")
+            cost = len(wires)
+            if cert_nodes:
+                # Re-use compositional certificate lemmas
+                ok = len(wires) <= max_comps and all(0 <= a < b < w_n for a, b in wires)
+                if ok:
+                    from checkers.families.comparator_network import ComparatorCase, ComparatorNetworkChecker
+                    nested_nodes: list[dict[str, Any]] = []
+                    for rn in cert_nodes:
+                        if rn["kind"] in ("leaf", "extract_max"):
+                            nested_nodes.append(dict(rn))
+                        else:
+                            nn = dict(rn)
+                            nn["left"] = nested_nodes[rn["left"]]
+                            nn["right"] = nested_nodes[rn["right"]]
+                            nested_nodes.append(nn)
+                    res = ComparatorNetworkChecker().verify_case(
+                        ComparatorCase(race_id=rid, case_id=case_id, width=w_n, top_k=w_n, max_comparators=max_comps, mode="topk"),
+                        {"wires": wires, "certificate": nested_nodes[-1]},
+                    )
+                    ok = res.valid
+                thm = "RaceToZero.Families.ComparatorNetwork.checkSort01Cert_sound"
+                root_idx = len(cert_nodes) - 1
+                lines = [
+                    "import RaceToZero.Families.ComparatorNetwork",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                ]
+                lines.extend(_emit_topk_cert_lemmas(cert_nodes, wires, ok))
+                lines.append(f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}")
+                if ok:
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_flat_eq : node{root_idx}.flatten = replayNet := by decide")
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_len_eq : replayNet.length = {cost} := by decide")
+                    lines.append(f"theorem replay_check : checkSort01Cert {w_n} {max_comps} replayNet node{root_idx} {cost} = true := by")
+                    lines.append("  simp only [checkSort01Cert, checkTopKCert, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]")
+                    lines.append(f"  exact ⟨⟨⟨⟨⟨rfl, rfl⟩, replay_flat_eq⟩, replay_len_eq⟩, by rw [replay_len_eq]; decide⟩, node{root_idx}_ok⟩")
+                else:
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_check : checkSort01Cert {w_n} {max_comps} replayNet node{root_idx} {cost} = false := by decide")
+                lines.extend(["#print axioms replay_check", f"#print axioms {thm}", ""])
+                return ok, cost, (None if ok else "Rejected by checkSort01Cert."), "\n".join(lines), ["replay_check", thm], thm
+            ok = len(wires) <= max_comps and all(0 <= a < b < w_n for a, b in wires)
+            if ok:
+                for bits in itertools.product((0, 1), repeat=w_n):
+                    cnt = sum(bits)
+                    if _run_bool(list(bits)) != [1] * cnt + [0] * (w_n - cnt):
+                        ok = False
+                        break
+            thm = "RaceToZero.Families.ComparatorNetwork.checkSort01_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ComparatorNetwork",
+                "open RaceToZero.Families.ComparatorNetwork",
+                f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkSort01 {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkSort01."), snippet, ["replay_check", thm], thm
+
+        if sm == "topk":
+            w_n = _require_strict_int(spec["width"], 1, 64, "spec.width")
+            w_k = _require_strict_int(spec["top_k"], 1, w_n, "spec.top_k")
+            cost = len(wires)
+            if cert_nodes:
+                from checkers.families.comparator_network import ComparatorCase, ComparatorNetworkChecker
+                nested_nodes = []
+                for rn in cert_nodes:
+                    if rn["kind"] in ("leaf", "extract_max"):
+                        nested_nodes.append(dict(rn))
+                    else:
+                        nn = dict(rn)
+                        nn["left"] = nested_nodes[rn["left"]]
+                        nn["right"] = nested_nodes[rn["right"]]
+                        nested_nodes.append(nn)
+                res = ComparatorNetworkChecker().verify_case(
+                    ComparatorCase(race_id=rid, case_id=case_id, width=w_n, top_k=w_k, max_comparators=max_comps, mode="topk"),
+                    {"wires": wires, "certificate": nested_nodes[-1]},
+                )
+                ok = res.valid
+                thm = "RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound"
+                root_idx = len(cert_nodes) - 1
+                lines = [
+                    "import RaceToZero.Families.ComparatorNetwork",
+                    "open RaceToZero.Families.ComparatorNetwork",
+                ]
+                lines.extend(_emit_topk_cert_lemmas(cert_nodes, wires, ok))
+                lines.append(f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}")
+                if ok:
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_flat_eq : node{root_idx}.flatten = replayNet := by decide")
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_len_eq : replayNet.length = {cost} := by decide")
+                    lines.append(f"theorem replay_check : checkTopKCert {w_n} {w_k} {max_comps} replayNet node{root_idx} {cost} = true := by")
+                    lines.append("  simp only [checkTopKCert, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]")
+                    lines.append(f"  exact ⟨⟨⟨⟨⟨rfl, rfl⟩, replay_flat_eq⟩, replay_len_eq⟩, by rw [replay_len_eq]; decide⟩, node{root_idx}_ok⟩")
+                else:
+                    lines.append("set_option maxRecDepth 8192 in")
+                    lines.append(f"theorem replay_check : checkTopKCert {w_n} {w_k} {max_comps} replayNet node{root_idx} {cost} = false := by decide")
+                lines.extend(["#print axioms replay_check", f"#print axioms {thm}", ""])
+                return ok, cost, (None if ok else "Rejected by checkTopKCert."), "\n".join(lines), ["replay_check", thm], thm
+            ok = len(wires) <= max_comps and all(0 <= a < b < w_n for a, b in wires)
+            if ok:
+                for weight in range(w_k + 1):
+                    for ones_pos in itertools.combinations(range(w_n), weight):
+                        bs = [0] * w_n
+                        for p in ones_pos:
+                            bs[p] = 1
+                        if _run_bool(bs)[:w_k] != [1] * weight + [0] * (w_k - weight):
+                            ok = False
+                            break
+                    if not ok:
+                        break
+            thm = "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ComparatorNetwork",
+                "open RaceToZero.Families.ComparatorNetwork",
+                f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 65536 in",
+                f"theorem replay_check : checkTopKHammingLeK {w_n} {w_k} {max_comps} replayNet {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkTopKHammingLeK."), snippet, ["replay_check", thm], thm
+
+    if family == "ExactTilingSchedule":
+        if alg_block == "tiles":
+            rows_n = _require_strict_int(spec["rows"], 1, 65536, "spec.rows")
+            cols_n = _require_strict_int(spec["cols"], 1, 65536, "spec.cols")
+            max_tiles = _require_strict_int(spec["max_tiles"], 0, 4096, "spec.max_tiles")
+            tiles = [[_require_strict_int(v, 0, 65536, "tile") for v in t] for t in plan["tiles"]]
+            cost = sum((r1 - r0) * (c1 - c0) for r0, r1, c0, c1 in tiles)
+            ok = len(tiles) <= max_tiles and all(0 <= r0 < r1 <= rows_n and 0 <= c0 < c1 <= cols_n for r0, r1, c0, c1 in tiles)
+            if ok:
+                for r in range(rows_n):
+                    for c in range(cols_n):
+                        if _eval_mask_cell(spec, r, c):
+                            cnt = sum(1 for r0, r1, c0, c1 in tiles if r0 <= r < r1 and c0 <= c < c1)
+                            if cnt != 1:
+                                ok = False
+                                break
+                    if not ok:
+                        break
+            mask_mode = str(spec.get("mask_mode", "causal"))
+            if mask_mode == "causal":
+                mask_def = "def replayMask (r c : Nat) : Bool := decide (c ≤ r)"
+            elif mask_mode == "full":
+                mask_def = "def replayMask (_ _ : Nat) : Bool := true"
+            elif mask_mode == "lower_band":
+                bw = _require_strict_int(spec["band_width"], 1, 65536, "spec.band_width")
+                mask_def = f"def replayMask (r c : Nat) : Bool := decide (c ≤ r ∧ r - c < {bw})"
+            else:
+                mat_bool = [[bool(x) for x in r] for r in spec["mask"]]
+                mat_lit = "[" + ", ".join(_fmt_bool_list(r) for r in mat_bool) + "]"
+                mask_def = f"def replayMaskData : List (List Bool) := {mat_lit}\ndef replayMask (r c : Nat) : Bool := (replayMaskData.getD r []).getD c false"
+            tiles_lit = "[" + ", ".join(f"Tile2D.mk {r0} {r1} {c0} {c1}" for r0, r1, c0, c1 in tiles) + "]"
+            thm = "RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ExactTilingSchedule",
+                "open RaceToZero.Families.ExactTilingSchedule",
+                mask_def,
+                f"def replayTiles : List Tile2D := {tiles_lit}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"theorem replay_check : checkExactMaskCover {rows_n} {cols_n} {max_tiles} replayMask replayTiles {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkExactMaskCover."), snippet, ["replay_check", thm], thm
+
+        if alg_block == "groups":
+            allowed_h = [_require_strict_int(v, 1, 1024, "allowed_height") for v in spec["allowed_heights"]]
+            exp_counts = [_require_strict_int(v, 0, 10**6, "expected_count") for v in spec["expected_counts"]]
+            groups = plan["groups"]
+            cost = sum(int(g["tile_height"]) * int(g["tile_count"]) for g in groups)
+            ok = (
+                len(groups) == len(exp_counts)
+                and all(
+                    int(g["group_id"]) == idx
+                    and int(g["actual_rows"]) == exp_counts[idx]
+                    and int(g["tile_height"]) in allowed_h
+                    and exp_counts[idx] <= int(g["tile_height"]) * int(g["tile_count"])
+                    for idx, g in enumerate(groups)
+                )
+            )
+            grp_lit = "[" + ", ".join(
+                f"GroupTilePlan.mk {int(g['group_id'])} {int(g['actual_rows'])} {int(g['tile_height'])} {int(g['tile_count'])}"
+                for g in groups
+            ) + "]"
+            thm = "RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.ExactTilingSchedule",
+                "open RaceToZero.Families.ExactTilingSchedule",
+                f"def replayGroups : List GroupTilePlan := {grp_lit}",
+                f"theorem replay_check : checkGroupedPacking {_fmt_nat_list(allowed_h)} {_fmt_nat_list(exp_counts)} replayGroups {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkGroupedPacking."), snippet, ["replay_check", thm], thm
+
+    if family == "BitwiseCodec" and alg_block == "codec":
+        mode = str(plan["mode"])
+        if mode == "bitpack":
+            vals = [_require_strict_int(v, 0, (1 << 64) - 1, "val") for v in spec["values"]]
+            bw = _require_strict_int(spec["bit_width"], 1, 64, "spec.bit_width")
+            wb = _require_strict_int(spec["word_bits"], 1, 64, "spec.word_bits")
+            max_words = _require_strict_int(spec["max_words"], 0, 4096, "spec.max_words")
+            words = [_require_strict_int(w, 0, (1 << 64) - 1, "word") for w in plan["words"]]
+            per_word = wb // bw
+            decoded: list[int] = []
+            for w in words:
+                for j in range(per_word):
+                    decoded.append((w >> (j * bw)) & ((1 << bw) - 1))
+            ok = (
+                1 <= bw <= wb
+                and int(plan["bit_width"]) == bw
+                and int(plan["length"]) == len(vals)
+                and len(words) <= max_words
+                and all(w < (1 << wb) for w in words)
+                and decoded[: len(vals)] == vals
+            )
+            cost = len(words)
+            thm = "RaceToZero.Families.BitwiseCodec.checkBitPack_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.BitwiseCodec",
+                "open RaceToZero.Families.BitwiseCodec",
+                f"def replayVals : List Nat := {_fmt_nat_list(vals)}",
+                f"def replayWords : List Nat := {_fmt_nat_list(words)}",
+                f"theorem replay_check : checkBitPack replayVals {bw} {wb} {max_words} replayWords {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkBitPack."), snippet, ["replay_check", thm], thm
+
+        if mode == "delta":
+            vals_i = [_require_strict_int(v, -10**12, 10**12, "val") for v in spec["values"]]
+            max_abs = _require_strict_int(spec["max_abs_delta"], 0, 10**12, "spec.max_abs_delta")
+            first = _require_strict_int(plan["first"], -10**12, 10**12, "first")
+            deltas = [_require_strict_int(d, -10**12, 10**12, "delta") for d in plan["deltas"]]
+            rec_vals = [] if not vals_i else [first]
+            cur = first
+            for d in deltas:
+                cur += d
+                rec_vals.append(cur)
+            cost = _delta_bit_cost(first, deltas)
+            ok = (
+                int(plan["length"]) == len(vals_i)
+                and len(deltas) == max(0, len(vals_i) - 1)
+                and all(abs(d) <= max_abs for d in deltas)
+                and rec_vals == vals_i
+            )
+            thm = "RaceToZero.Families.BitwiseCodec.checkDeltaCodec_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.BitwiseCodec",
+                "open RaceToZero.Families.BitwiseCodec",
+                f"def replayVals : List Int := {_fmt_int_list(vals_i)}",
+                f"def replayDeltas : List Int := {_fmt_int_list(deltas)}",
+                f"theorem replay_check : checkDeltaCodec replayVals {max_abs} {_fmt_int(first)} replayDeltas {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkDeltaCodec."), snippet, ["replay_check", thm], thm
+
+        if mode == "rle":
+            vals_i = [_require_strict_int(v, -10**12, 10**12, "val") for v in spec["values"]]
+            max_runs = _require_strict_int(spec["max_runs"], 0, 4096, "spec.max_runs")
+            runs = [[_require_strict_int(rv, -10**12, 10**12, "rv"), _require_strict_int(rc, 0, 4096, "rc")] for rv, rc in plan["runs"]]
+            dec: list[int] = []
+            for rv, rc in runs:
+                dec.extend([rv] * rc)
+            ok = (
+                int(plan["length"]) == len(vals_i)
+                and len(runs) <= max_runs
+                and all(rc >= 1 for _, rc in runs)
+                and dec == vals_i
+            )
+            cost = len(runs)
+            runs_lit = "[" + ", ".join(f"({_fmt_int(rv)}, {rc})" for rv, rc in runs) + "]"
+            thm = "RaceToZero.Families.BitwiseCodec.checkRleCodec_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.BitwiseCodec",
+                "open RaceToZero.Families.BitwiseCodec",
+                f"def replayVals : List Int := {_fmt_int_list(vals_i)}",
+                f"def replayRuns : List (Int × Nat) := {runs_lit}",
+                f"theorem replay_check : checkRleCodec replayVals {max_runs} replayRuns {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkRleCodec."), snippet, ["replay_check", thm], thm
+
+    if family == "GraphDP" and alg_block == "witness":
+        wkind = str(plan["kind"])
+        if wkind == "shortest_path":
+            edges = [[int(e[0]), int(e[1]), int(e[2])] for e in spec["edges"]]
+            s = _require_strict_int(spec["s"], 0, 4096, "spec.s")
+            t = _require_strict_int(spec["t"], 0, 4096, "spec.t")
+            path = [_require_strict_int(v, 0, 4096, "path") for v in plan["path"]]
+            pot = [_require_strict_int(v, 0, 10**12, "pot") for v in plan["pot"]]
+            pw: int | None = None
+            if path and path[-1] == t:
+                tot = 0
+                ok_p = True
+                for a, b in zip(path, path[1:]):
+                    hit = next((w for u, v, w in edges if u == a and v == b), None)
+                    if hit is None:
+                        ok_p = False
+                        break
+                    tot += hit
+                if ok_p:
+                    pw = tot
+            wstar = pw if pw is not None else (pot[t] if t < len(pot) else 0)
+            ok = (
+                bool(path)
+                and path[0] == s
+                and s < len(pot)
+                and t < len(pot)
+                and pot[s] == 0
+                and pot[t] == wstar
+                and pw == wstar
+                and all(u < len(pot) and v < len(pot) and pot[v] <= pot[u] + w for u, v, w in edges)
+            )
+            edges_lit = "[" + ", ".join(f"Edge.mk {u} {v} {w}" for u, v, w in edges) + "]"
+            thm = "RaceToZero.Families.GraphDP.checkShortestPathCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayEdges : List Edge := {edges_lit}",
+                f"theorem replay_check : checkShortestPathCert replayEdges {s} {t} {_fmt_nat_list(path)} {_fmt_nat_list(pot)} {wstar} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, wstar, (None if ok else "Rejected by checkShortestPathCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "apsp":
+            n = _require_strict_int(spec["n"], 1, 128, "spec.n")
+            edges = [[int(e[0]), int(e[1]), int(e[2])] for e in spec["edges"]]
+            dist = plan["dist"]
+            parent = plan["parent"]
+            ok = len(dist) == n and len(parent) == n
+            if ok:
+                for s in range(n):
+                    dr, pr = dist[s], parent[s]
+                    if len(dr) != n or len(pr) != n or dr[s] != 0:
+                        ok = False
+                        break
+                    for u, v, w in edges:
+                        if dr[u] is not None and (dr[v] is None or dr[v] > dr[u] + w):
+                            ok = False
+                            break
+                    if not ok:
+                        break
+                    for t in range(n):
+                        if dr[t] is None:
+                            continue
+                        cur = t
+                        rp = [t]
+                        steps = 0
+                        while cur != s and steps <= n:
+                            pv = pr[cur]
+                            if pv is None:
+                                ok = False
+                                break
+                            rp.append(pv)
+                            cur = pv
+                            steps += 1
+                        if not ok or cur != s:
+                            ok = False
+                            break
+                        rp.reverse()
+                        tot = 0
+                        for a, b in zip(rp, rp[1:]):
+                            hit = next((w for u, v, w in edges if u == a and v == b), None)
+                            if hit is None:
+                                ok = False
+                                break
+                            tot += hit
+                        if not ok or tot != dr[t]:
+                            ok = False
+                            break
+                    if not ok:
+                        break
+            cost = sum(int(d) for row in dist for d in row if d is not None)
+            edges_lit = "[" + ", ".join(f"Edge.mk {u} {v} {w}" for u, v, w in edges) + "]"
+            thm = "RaceToZero.Families.GraphDP.checkAPSPCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayEdges : List Edge := {edges_lit}",
+                f"def replayDist : List (List (Option Nat)) := {_fmt_opt_nat_matrix(dist)}",
+                f"def replayParent : List (List (Option Nat)) := {_fmt_opt_nat_matrix(parent)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkAPSPCert {n} replayEdges replayDist replayParent = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkAPSPCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "bellman_ford":
+            n = _require_strict_int(spec["n"], 1, 128, "spec.n")
+            s = _require_strict_int(spec["s"], 0, n - 1, "spec.s")
+            edges = [[int(e[0]), int(e[1]), int(e[2])] for e in spec["edges"]]
+            edges_lit = "[" + ", ".join(f"SignedEdge.mk {u} {v} {_fmt_int(w)}" for u, v, w in edges) + "]"
+            thm = "RaceToZero.Families.GraphDP.checkBellmanFordCert_sound"
+            if plan["mode"] == "distances":
+                dist_i = plan["dist"]
+                parent_n = plan["parent"]
+                ok = len(dist_i) == n and len(parent_n) == n and dist_i[s] == 0
+                if ok:
+                    for u, v, w in edges:
+                        if dist_i[u] is not None and (dist_i[v] is None or dist_i[v] > dist_i[u] + w):
+                            ok = False
+                            break
+                if ok:
+                    for t in range(n):
+                        if dist_i[t] is None:
+                            continue
+                        cur = t
+                        rp = [t]
+                        steps = 0
+                        while cur != s and steps <= n:
+                            pv = parent_n[cur]
+                            if pv is None:
+                                ok = False
+                                break
+                            rp.append(pv)
+                            cur = pv
+                            steps += 1
+                        if not ok or cur != s:
+                            ok = False
+                            break
+                        rp.reverse()
+                        tot = 0
+                        for a, b in zip(rp, rp[1:]):
+                            hit = next((w for u, v, w in edges if u == a and v == b), None)
+                            if hit is None:
+                                ok = False
+                                break
+                            tot += hit
+                        if not ok or tot != dist_i[t]:
+                            ok = False
+                            break
+                cost = sum(abs(int(d)) for d in dist_i if d is not None)
+                wit_lit = f"BellmanFordWitness.distances {_fmt_opt_int_list(dist_i)} {_fmt_opt_nat_list(parent_n)}"
+            else:
+                reach_p = [int(v) for v in plan["reachPath"]]
+                cycle_p = [int(v) for v in plan["cyclePath"]]
+                def _spw(p: list[int], tgt: int) -> int | None:
+                    if not p or p[-1] != tgt:
+                        return None
+                    tot = 0
+                    for a, b in zip(p, p[1:]):
+                        hit = next((w for u, v, w in edges if u == a and v == b), None)
+                        if hit is None:
+                            return None
+                        tot += hit
+                    return tot
+                ok = (
+                    bool(reach_p) and bool(cycle_p)
+                    and reach_p[0] == s and len(cycle_p) >= 2
+                    and _spw(reach_p, cycle_p[0]) is not None
+                    and (_spw(cycle_p, cycle_p[0]) is not None and (_spw(cycle_p, cycle_p[0]) or 0) < 0)
+                )
+                cost = max(0, len(cycle_p) - 1)
+                wit_lit = f"BellmanFordWitness.negCycle {_fmt_nat_list(reach_p)} {_fmt_nat_list(cycle_p)}"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayEdges : List SignedEdge := {edges_lit}",
+                f"def replayWit : BellmanFordWitness := {wit_lit}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkBellmanFordCert {n} replayEdges {s} replayWit = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkBellmanFordCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "max_flow":
+            n = _require_strict_int(spec["n"], 2, 128, "spec.n")
+            s = _require_strict_int(spec["s"], 0, n - 1, "spec.s")
+            t = _require_strict_int(spec["t"], 0, n - 1, "spec.t")
+            edges = [[int(e[0]), int(e[1]), int(e[2])] for e in spec["edges"]]
+            flow = [int(f) for f in plan["flow"]]
+            cut = [bool(c) for c in plan["cut"]]
+            def _net_out(v: int) -> int:
+                return sum(f for (u, _, _), f in zip(edges, flow) if u == v) - sum(f for (_, d, _), f in zip(edges, flow) if d == v)
+            exp_flow = _net_out(s) if len(flow) == len(edges) else 0
+            cut_cap = sum(cap for u, d, cap in edges if u < len(cut) and d < len(cut) and cut[u] and not cut[d])
+            ok = (
+                s != t
+                and len(cut) == n and cut[s] is True and cut[t] is False
+                and len(flow) == len(edges)
+                and all(0 <= u < n and 0 <= d < n for u, d, _ in edges)
+                and all(0 <= f <= cap for (_, _, cap), f in zip(edges, flow))
+                and all(_net_out(v) == 0 for v in range(n) if v != s and v != t)
+                and exp_flow >= 0 and exp_flow == cut_cap
+            )
+            cost = max(0, exp_flow)
+            edges_lit = "[" + ", ".join(f"CapEdge.mk {u} {d} {cap}" for u, d, cap in edges) + "]"
+            thm = "RaceToZero.Families.GraphDP.checkMaxFlowMinCutCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayEdges : List CapEdge := {edges_lit}",
+                f"theorem replay_check : checkMaxFlowMinCutCert {n} {s} {t} replayEdges {_fmt_nat_list(flow)} {_fmt_bool_list(cut)} {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkMaxFlowMinCutCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "bipartite_matching":
+            edges = [[int(e[0]), int(e[1])] for e in spec["edges"]]
+            edge_set = {(l, r) for l, r in edges}
+            matching = [[int(e[0]), int(e[1])] for e in plan["matching"]]
+            cl = [int(x) for x in plan["coverLeft"]]
+            cr = [int(x) for x in plan["coverRight"]]
+            cost = len(matching)
+            ok = (
+                len(cl) + len(cr) == cost
+                and all((l, r) in edge_set for l, r in matching)
+                and len({l for l, _ in matching}) == cost
+                and len({r for _, r in matching}) == cost
+                and all((l in cl) or (r in cr) for l, r in edges)
+            )
+            thm = "RaceToZero.Families.GraphDP.checkBipartiteMatchingCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"theorem replay_check : checkBipartiteMatchingCert {_fmt_nat_pairs(edges)} {_fmt_nat_pairs(matching)} {_fmt_nat_list(cl)} {_fmt_nat_list(cr)} {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkBipartiteMatchingCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "scc":
+            n = _require_strict_int(spec["n"], 1, 128, "spec.n")
+            num_comps = _require_strict_int(spec["num_comps"], 1, n, "spec.num_comps")
+            edges = [[int(e[0]), int(e[1])] for e in spec["edges"]]
+            edge_set = {(u, v) for u, v in edges}
+            comp = [int(x) for x in plan["comp"]]
+            topo = [int(x) for x in plan["topo"]]
+            walks = [[int(x) for x in w] for w in plan["compWalks"]]
+            pos = {c: i for i, c in enumerate(topo)}
+            ok = (
+                len(comp) == n
+                and all(0 <= c < num_comps for c in comp)
+                and sorted(topo) == list(range(num_comps))
+                and len(walks) == num_comps
+                and all(0 <= u < n and 0 <= v < n and pos[comp[u]] <= pos[comp[v]] for u, v in edges)
+            )
+            if ok:
+                for c in range(num_comps):
+                    verts = [v for v in range(n) if comp[v] == c]
+                    w = walks[c]
+                    if not verts or not w or w[0] != w[-1]:
+                        ok = False
+                        break
+                    if not all((u, v) in edge_set for u, v in zip(w, w[1:])):
+                        ok = False
+                        break
+                    if not all(v in w for v in verts) or not all(comp[v] == c for v in w):
+                        ok = False
+                        break
+            cost = num_comps
+            thm = "RaceToZero.Families.GraphDP.checkSCCCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"theorem replay_check : checkSCCCert {n} {num_comps} {_fmt_nat_pairs(edges)} {_fmt_nat_list(comp)} {_fmt_nat_list(topo)} {_fmt_nat_matrix(walks)} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkSCCCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "triangle_count":
+            n = _require_strict_int(spec["n"], 1, 128, "spec.n")
+            edges = [[int(e[0]), int(e[1])] for e in spec["edges"]]
+            edge_set = {(u, v) for u, v in edges} | {(v, u) for u, v in edges}
+            expected_tris = [
+                [a, b, c]
+                for a in range(n)
+                for b in range(a + 1, n)
+                for c in range(b + 1, n)
+                if (a, b) in edge_set and (b, c) in edge_set and (a, c) in edge_set
+            ]
+            tris = [[int(x) for x in t] for t in plan["triangles"]]
+            ok = tris == expected_tris
+            cost = len(tris)
+            thm = "RaceToZero.Families.GraphDP.checkTriangleCountCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"theorem replay_check : checkTriangleCountCert {n} {_fmt_nat_pairs(edges)} {_fmt_nat_triples(tris)} {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkTriangleCountCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "mst":
+            n = _require_strict_int(spec["n"], 1, 128, "spec.n")
+            edges = [[int(e[0]), int(e[1]), int(e[2])] for e in spec["edges"]]
+            t_idx = [int(i) for i in plan["treeEdgeIndices"]]
+            depth = [int(d) for d in plan["depth"]]
+            pe = plan["parentEdge"]
+            cpaths = [[int(v) for v in p] for p in plan["cyclePaths"]]
+            ok = (
+                len(set(t_idx)) == len(t_idx)
+                and all(0 <= i < len(edges) for i in t_idx)
+                and len(depth) == n and len(pe) == n and len(cpaths) == len(edges)
+            )
+            tree_edges = [edges[i] for i in t_idx if 0 <= i < len(edges)]
+            if ok:
+                for v in range(n):
+                    if pe[v] is None:
+                        continue
+                    ei = pe[v]
+                    if ei not in t_idx:
+                        ok = False
+                        break
+                    eu, ev, _ = edges[ei]
+                    if eu == v:
+                        other = ev
+                    elif ev == v:
+                        other = eu
+                    else:
+                        ok = False
+                        break
+                    if depth[other] >= depth[v]:
+                        ok = False
+                        break
+                for e_idx, (eu, ev, ew) in enumerate(edges):
+                    cp = cpaths[e_idx]
+                    if not cp or cp[0] != eu or cp[-1] != ev:
+                        ok = False
+                        break
+                    for a, b in zip(cp, cp[1:]):
+                        if not any(((te[0] == a and te[1] == b) or (te[0] == b and te[1] == a)) and te[2] <= ew for te in tree_edges):
+                            ok = False
+                            break
+                    if not ok:
+                        break
+            cost = sum(te[2] for te in tree_edges)
+            edges_lit = "[" + ", ".join(f"Edge.mk {u} {v} {w}" for u, v, w in edges) + "]"
+            thm = "RaceToZero.Families.GraphDP.checkMSTCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayEdges : List Edge := {edges_lit}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkMSTCert {n} replayEdges {_fmt_nat_list(t_idx)} {_fmt_nat_list(depth)} {_fmt_opt_nat_list(pe)} {_fmt_nat_matrix(cpaths)} {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkMSTCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "stable_sort":
+            keys = [int(k) for k in spec["keys"]]
+            perm = [int(i) for i in plan["perm"]]
+            ok = (
+                len(perm) == len(keys)
+                and sorted(perm) == list(range(len(keys)))
+                and all(
+                    (keys[a] < keys[b]) or (keys[a] == keys[b] and a < b)
+                    for a, b in zip(perm, perm[1:])
+                )
+            )
+            cost = len(keys)
+            thm = "RaceToZero.Families.GraphDP.checkStableSortCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"theorem replay_check : checkStableSortCert {_fmt_int_list(keys)} {_fmt_nat_list(perm)} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkStableSortCert."), snippet, ["replay_check", thm], thm
+
+        if wkind == "edit_distance":
+            src = [int(x) for x in spec["src"]]
+            tgt = [int(x) for x in spec["tgt"]]
+            script_raw = plan["script"]
+            dp = [[int(x) for x in r] for r in plan["dp"]]
+            lean_ops_e: list[str] = []
+            si = 0
+            out_chars: list[int] = []
+            cost = 0
+            ok = True
+            for op in script_raw:
+                if op == "match":
+                    lean_ops_e.append(".matchChar")
+                    if si >= len(src):
+                        ok = False
+                    else:
+                        out_chars.append(src[si])
+                        si += 1
+                elif op == "del":
+                    lean_ops_e.append(".delChar")
+                    cost += 1
+                    if si >= len(src):
+                        ok = False
+                    else:
+                        si += 1
+                elif isinstance(op, list) and len(op) == 2 and op[0] == "sub":
+                    c = int(op[1])
+                    lean_ops_e.append(f".subChar {c}")
+                    cost += 1
+                    if si >= len(src):
+                        ok = False
+                    else:
+                        out_chars.append(c)
+                        si += 1
+                elif isinstance(op, list) and len(op) == 2 and op[0] == "ins":
+                    c = int(op[1])
+                    lean_ops_e.append(f".insChar {c}")
+                    cost += 1
+                    out_chars.append(c)
+                else:
+                    raise ValidationError(f"Unsupported EditOp: {op!r}")
+            ok = ok and si == len(src) and out_chars == tgt
+            m, n = len(src), len(tgt)
+            if ok:
+                ok = len(dp) == m + 1 and all(len(r) == n + 1 for r in dp) and dp[0][0] == 0 and dp[m][n] == cost
+            if ok:
+                for i in range(m):
+                    for j in range(n + 1):
+                        if dp[i + 1][j] > dp[i][j] + 1:
+                            ok = False
+                for i in range(m + 1):
+                    for j in range(n):
+                        if dp[i][j + 1] > dp[i][j] + 1:
+                            ok = False
+                for i in range(m):
+                    for j in range(n):
+                        sc = 0 if src[i] == tgt[j] else 1
+                        if dp[i + 1][j + 1] > dp[i][j] + sc:
+                            ok = False
+            thm = "RaceToZero.Families.GraphDP.checkOptimalEditDistanceCert_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphDP",
+                "open RaceToZero.Families.GraphDP",
+                f"def replayScript : List EditOp := [{', '.join(lean_ops_e)}]",
+                f"def replayDP : List (List Nat) := {_fmt_nat_matrix(dp)}",
+                f"theorem replay_check : checkOptimalEditDistanceCert {_fmt_nat_list(src)} {_fmt_nat_list(tgt)} replayScript replayDP {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Rejected by checkOptimalEditDistanceCert."), snippet, ["replay_check", thm], thm
+
+    raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
+
+
+def replay_open_race(
+    lowered: Any,
+    *,
+    timeout_seconds: int = LEAN_TIMEOUT_SECONDS,
+    require_hard_isolation: bool | None = None,
+    require_cgroup_limits: bool | None = None,
+    isolation_policy: Any | None = None,
+    open_races_path: pathlib.Path | None = None,
+) -> dict[str, Any]:
+    """Kernel-replay a lowered Safe Bean v2 `#@kind alg` submission for any race in `open_races.json`."""
+    from security import sandbox as rtz_sandbox
+
+    open_reg = _load_open_race_registry(open_races_path)
+    entry = open_reg.get(lowered.header_race)
+    if entry is None:
+        return _error_receipt(
+            lowered.race_id,
+            lowered.spec_version,
+            lowered.lowered_ir_sha256,
+            f"Race {lowered.header_race!r} is not open in open_races.json.",
+            rejection_category="race_not_open",
+            source_kind="sbean",
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            parser_mode="sbean_v2_alg",
+        )
+    try:
+        ok, cost, plan_err, snippet, required_thms, master_thm = _build_open_race_snippet(
+            entry, lowered.ir_dict["plan"]
+        )
+    except ValidationError as exc:
+        return _error_receipt(
+            lowered.race_id,
+            lowered.spec_version,
+            lowered.lowered_ir_sha256,
+            str(exc),
+            rejection_category="invalid_syntax",
+            source_kind="sbean",
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            parser_mode="sbean_v2_alg",
+        )
+
+    eff_policy = isolation_policy
+    eff_isolation = False
+    eff_cgroup = False
+    if eff_policy is not None:
+        eff_isolation = eff_policy.require_hard_isolation or eff_policy.require_network_isolation or eff_policy.require_fs_isolation
+        eff_cgroup = eff_policy.require_cgroup_limits
+    else:
+        eff_isolation = rtz_sandbox.is_production_isolation_required() if require_hard_isolation is None else require_hard_isolation
+        eff_cgroup = rtz_sandbox.is_production_isolation_required() if require_cgroup_limits is None else require_cgroup_limits
+        if eff_isolation and eff_cgroup:
+            eff_policy = rtz_sandbox.production_isolation_policy(wall_timeout_seconds=timeout_seconds, cpu_seconds=max(5, timeout_seconds))
+        elif eff_isolation or eff_cgroup:
+            eff_policy = rtz_sandbox.development_isolation_policy(
+                require_hard_isolation=eff_isolation,
+                require_network_isolation=eff_isolation,
+                require_fs_isolation=eff_isolation,
+                require_cgroup_limits=eff_cgroup,
+                wall_timeout_seconds=timeout_seconds,
+                cpu_seconds=max(5, timeout_seconds),
+            )
+    iso_receipt = rtz_sandbox.evaluate_isolation_policy(eff_policy)
+    iso_dict = iso_receipt.to_dict()
+    if (eff_isolation or eff_cgroup) and iso_receipt.sandbox_status == "unavailable":
+        return _error_receipt(
+            lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+            f"sandbox_unavailable: {iso_receipt.reason}", isolation_receipt=iso_dict,
+            source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+        )
+
+    try:
+        lake = _CHECK_AXIOMS.find_lake_binary()
+        lean_version = _detect_lean_version()
+    except (FileNotFoundError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        return _error_receipt(
+            lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+            f"Lean toolchain unavailable: {exc}", isolation_receipt=iso_dict,
+            source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+        )
+    if EXPECTED_LEAN_VERSION not in lean_version:
+        return _error_receipt(
+            lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+            f"Unexpected Lean version '{lean_version}'; expected {EXPECTED_LEAN_VERSION}.",
+            lean_version=lean_version, isolation_receipt=iso_dict,
+            source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+        )
+
+    if eff_isolation or eff_cgroup:
+        lean_sysroot = _detect_lean_sysroot(lake)
+        lean_lib_dir = (_LEAN_DIR / ".lake" / "build" / "lib").resolve()
+        assert eff_policy is not None
+        sb = rtz_sandbox.run_isolated_cpu_command(
+            ["/opt/rtz-lean/bin/lean", "/work/Replay.lean"],
+            workdir_files={"Replay.lean": snippet},
+            isolation_policy=eff_policy,
+            trusted_toolchain_binds=((str(lean_sysroot), "/opt/rtz-lean"), (str(lean_lib_dir), "/opt/rtz-lean-lib")),
+            extra_env={"LEAN_PATH": "/opt/rtz-lean-lib"},
+        )
+        iso_dict = sb.isolation_receipt.to_dict() if sb.isolation_receipt is not None else iso_dict
+        combined = "\n".join(part for part in (sb.stdout, sb.stderr) if part)
+        if sb.status != "completed" or sb.returncode != 0:
+            return _error_receipt(
+                lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+                f"Lean replay failed ({sb.status}, exit {sb.returncode}): {combined.strip() or sb.reason}",
+                lean_version=lean_version, isolation_receipt=iso_dict,
+                source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+                lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+            )
+    else:
+        try:
+            with tempfile.TemporaryDirectory(prefix="rtz_replay_open_") as tmpdir:
+                sp = pathlib.Path(tmpdir) / "Replay.lean"
+                sp.write_text(snippet, encoding="utf-8")
+                proc = subprocess.run(
+                    [lake, "env", "lean", str(sp)],
+                    cwd=_LEAN_DIR,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_seconds,
+                    check=False,
+                )
+        except subprocess.TimeoutExpired:
+            return _error_receipt(
+                lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+                f"Lean replay timed out after {timeout_seconds}s.",
+                lean_version=lean_version, isolation_receipt=iso_dict,
+                source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+                lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+            )
+        combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
+        if proc.returncode != 0:
+            return _error_receipt(
+                lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+                f"Lean replay failed (exit {proc.returncode}): {combined.strip()}",
+                lean_version=lean_version, isolation_receipt=iso_dict,
+                source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+                lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+            )
+
+    parsed_axioms, axiom_errors = _CHECK_AXIOMS.verify_axioms_output(combined, set(required_thms))
+    if axiom_errors:
+        return _error_receipt(
+            lowered.race_id, lowered.spec_version, lowered.lowered_ir_sha256,
+            "Axiom check failed: " + "; ".join(axiom_errors),
+            lean_version=lean_version, isolation_receipt=iso_dict,
+            source_kind="sbean", canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256, case_id=lowered.case_id, parser_mode="sbean_v2_alg",
+        )
+    all_axioms = sorted({ax for axs in parsed_axioms.values() for ax in axs})
+    assumptions = [
+        f"Lean {EXPECTED_LEAN_VERSION} kernel and Lake toolchain trusted.",
+        f"Clean-room Apache-2.0 contract ({entry['race_id']} v{entry['spec_version']}, checker {entry['checker_family']}).",
+    ]
+    if entry.get("scope_disclaimer"):
+        assumptions.append(str(entry["scope_disclaimer"]))
+    return _finalize_receipt({
+        "receipt_version": RECEIPT_VERSION,
+        "race_id": lowered.race_id,
+        "spec_version": lowered.spec_version,
+        "canonical_plan_sha256": lowered.lowered_ir_sha256,
+        "accepted": ok,
+        "cost": cost if ok else None,
+        "theorem": master_thm,
+        "lean_version": lean_version,
+        "axioms": all_axioms,
+        "assumptions": assumptions,
+        "replay_command": "python3 -m checkers.replay --input <candidate.sbean>",
+        "error": None if ok else (plan_err or "Plan rejected by Lean checker."),
+        "rejection_category": None if ok else "mathematically_incorrect",
+        "isolation_receipt": iso_dict,
+        "signing_note": (
+            "Unsigned local receipt digest only; production receipts require "
+            "an external operator signing key outside workers."
+        ),
+        "source_kind": "sbean",
+        "canonical_sbean_sha256": lowered.canonical_sbean_sha256,
+        "lowered_ir_sha256": lowered.lowered_ir_sha256,
+        "case_id": lowered.case_id,
+        "parser_mode": "sbean_v2_alg",
+    })
+
+
 def verify_sbean_bytes(
     raw_bytes: bytes,
     timeout_seconds: int = LEAN_TIMEOUT_SECONDS,
@@ -1538,6 +3017,7 @@ def verify_sbean_bytes(
     require_cgroup_limits: bool | None = None,
     isolation_policy: Any | None = None,
     contracts_path: pathlib.Path | None = None,
+    open_races_path: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Validate, canonicalize, lower, and Lean 4.14.0-replay a Safe Bean v2 `.sbean` submission."""
     from checkers.bean import sbean as rtz_sbean
@@ -1563,8 +3043,17 @@ def verify_sbean_bytes(
         val = rtz_sbean.validate_sbean(raw_bytes, contracts_path=contracts_path)
         canon_sbean_sha = val.canonical_sbean_sha256 or val.sha256
         if doc.header.kind == "alg":
-            lowered = rtz_sbean.lower_sbean_to_race_ir(doc)
+            lowered = rtz_sbean.lower_sbean_to_race_ir(doc, open_races_path=open_races_path)
             canon_sbean_sha = lowered.canonical_sbean_sha256
+            if lowered.race_id not in SUPPORTED_RACES:
+                return replay_open_race(
+                    lowered,
+                    timeout_seconds=timeout_seconds,
+                    require_hard_isolation=require_hard_isolation,
+                    require_cgroup_limits=require_cgroup_limits,
+                    isolation_policy=isolation_policy,
+                    open_races_path=open_races_path,
+                )
             ir_bytes = _canonical_json(lowered.ir_dict).encode("utf-8")
             rec = verify_payload_bytes(
                 ir_bytes,

@@ -44,9 +44,17 @@ from tools.operator_config import OperatorConfig, OperatorConfigError, load_oper
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SUBMISSIONS_REPO = "race-to-zero/open-algorithm-agents"
+DEFAULT_SUBMISSIONS_REPO_ID = 1515721584
+DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
 METADATA_SCHEMA_VERSION = "rtz-submission-metadata-v1"
 
-ALGORITHM_RACE_RE = re.compile(r"^[A-Z][0-9]{2}$")
+ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2})$")
+_CLOSING_KEYWORD_RE = re.compile(
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*"
+    r"(?:https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/|"
+    r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#|gh-|#)[0-9]+\b",
+    re.IGNORECASE,
+)
 SUBMISSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 PARENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -149,6 +157,54 @@ def _resolve_candidate_filename(candidate_path: Path, track: str) -> str:
     raise SubmitPRError(
         f"Unsupported candidate extension {suffix!r}; public submissions accept Safe Bean (.sbean) ONLY."
     )
+
+
+def _lookup_research_issue_number(
+    race_id: str,
+    spec_version: int,
+    case_id: str | None,
+    *,
+    research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
+) -> int | None:
+    if not research_issues_path.is_file():
+        return None
+    try:
+        doc = json.loads(research_issues_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, Mapping) or doc.get("schema_version") != "rtz-research-issues-v1":
+        return None
+    if int(doc.get("repository_id", 0)) != DEFAULT_SUBMISSIONS_REPO_ID:
+        return None
+    issues = doc.get("issues", [])
+    if not isinstance(issues, list):
+        return None
+    fallback: int | None = None
+    for row in issues:
+        if not isinstance(row, Mapping):
+            continue
+        if int(row.get("repository_id", DEFAULT_SUBMISSIONS_REPO_ID)) != DEFAULT_SUBMISSIONS_REPO_ID:
+            continue
+        if row.get("race_id") != race_id or int(row.get("spec_version", 0)) != spec_version:
+            continue
+        num = row.get("issue_number")
+        if type(num) is not int or num < 1:
+            continue
+        row_case = row.get("case_id")
+        if case_id is not None and row_case == case_id:
+            return num
+        if row_case is None:
+            fallback = num
+    return fallback
+
+
+def _reject_closing_keywords(text: str, *, label: str) -> None:
+    m = _CLOSING_KEYWORD_RE.search(text)
+    if m:
+        raise SubmitPRError(
+            f"{label}: GitHub closing keyword {m.group(0)!r} is forbidden. "
+            "Use non-closing 'Research thread: #<N>' so research notebooks stay open until formally proved optimal."
+        )
 
 
 def _auto_contract_sha256(race_id: str, spec_version: int) -> str | None:
@@ -279,8 +335,10 @@ def build_submission_package(
     if notes_path is not None:
         np = Path(notes_path)
         notes_bytes = _read_regular_file(np, max_bytes=FILE_BYTE_LIMITS["notes.md"], label="notes.md")
-        if _NOTES_EXEC_FENCE_RE.search(notes_bytes.decode("utf-8")):
+        notes_text = notes_bytes.decode("utf-8")
+        if _NOTES_EXEC_FENCE_RE.search(notes_text):
             raise SubmitPRError("notes.md may not contain executable code fenced blocks.")
+        _reject_closing_keywords(notes_text, label="notes.md")
 
     cand_sha = hashlib.sha256(cand_bytes).hexdigest()
     metadata: dict[str, Any] = {
@@ -364,6 +422,7 @@ def open_submission_pr(
     body: str | None = None,
     dry_run: bool = False,
     runner: CommandRunner = _default_runner,
+    research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
 ) -> dict[str, Any]:
     """Open a discovery PR using the contributor's existing local `gh` auth.
 
@@ -392,6 +451,17 @@ def open_submission_pr(
         f"- Authorship: `{pkg.metadata.get('authorship_mode')}`\n"
         "- Unpaid participation acknowledged in `metadata.json`.\n"
     )
+    _reject_closing_keywords(pr_body, label="PR body")
+    issue_num = _lookup_research_issue_number(
+        pkg.race_id,
+        pkg.spec_version,
+        pkg.metadata.get("case_id"),
+        research_issues_path=research_issues_path,
+    )
+    if issue_num is not None:
+        thread_line = f"Research thread: #{issue_num}"
+        if thread_line not in pr_body:
+            pr_body = pr_body.rstrip() + f"\n\n{thread_line}\n"
     branch = f"submit/{pkg.race_id.lower()}-v{pkg.spec_version}-{pkg.submission_id.lower()}"
     branch = re.sub(r"[^a-z0-9._/-]", "-", branch)
 

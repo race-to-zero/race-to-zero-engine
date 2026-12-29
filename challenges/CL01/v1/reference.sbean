@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race CL01
+#@spec_version 1
+#@case CL01-1
+#@parent baseline
+alg cl01_1_ref {
+  witness cert(kind: shortest_path) {
+    path = [0, 1, 4, 6, 7];
+    pot = [0, 6, 9, 14, 13, 18, 17, 23];
+  }
+}

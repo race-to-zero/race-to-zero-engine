@@ -1,0 +1,142 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "CL06",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "GraphDP",
+  "lean_module": "RaceToZero.Families.GraphDP",
+  "lean_theorem": "RaceToZero.Families.GraphDP.checkSCCCert_sound",
+  "alg_block": "witness",
+  "alg_submode": "scc",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "CL06-1",
+      "baseline_cost": 2,
+      "reference_cost": 2,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 5,
+        "num_comps": 2,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "CL06-2",
+      "baseline_cost": 3,
+      "reference_cost": 3,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 6,
+        "num_comps": 3,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "CL06-3",
+      "baseline_cost": 4,
+      "reference_cost": 4,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 8,
+        "num_comps": 4,
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      }
+    }
+  ]
+}

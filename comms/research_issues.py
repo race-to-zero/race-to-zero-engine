@@ -1,0 +1,1021 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Persistent GitHub Issues research notebooks for Race to Zero.
+
+Architecture:
+- **Issues** are where we investigate (one canonical notebook per flagship
+  case `O02-1..3 v1` / `N03-1..3 v2`, plus one race-level notebook per open race
+  across the 64 new clean-room races = 70 canonical notebooks).
+- **Discussions** are where we exchange cross-problem ideas, RSI@home, help,
+  and announcements (zero duplicate per-race threads).
+- **Pull requests** are where we submit discoveries (referencing strictly
+  `Research thread: #<N>`, NEVER `Closes`/`Fixes`/`Resolves #<N>`).
+- **Formal verification** is where we establish truth.
+
+Identity / lookup invariant:
+- Canonical issue binding maps `(repository_id=1515721584, race_id, spec_version, case_id)`
+  to `(issue_node_id, issue_number, url)` strictly inside `community/research_issues.json`.
+  Canonical issues are NEVER resolved by title, label, or user claims.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import html
+import json
+import os
+from pathlib import Path
+import re
+import time
+from typing import Any, Callable, Mapping, Sequence
+import urllib.error
+import urllib.request
+
+from tools.handoff import CommunityHandoff, ContributionKind, HandoffError
+from tools.identity import AuthorshipMode
+
+from .bridge import CommunicationReader, TaintedContent, mark_tainted
+from .discussions import (
+    DiscussionSecurityError,
+    PUBLIC_DISCUSSION,
+    assert_discussion_has_no_execution_authority,
+    assert_no_reputation_trust_elevation,
+)
+from .github_discussions import (
+    ChatPermissionError,
+    ChatPermissions,
+    DEFAULT_SITE_ORIGIN,
+    _escape_plain_text,
+    _write_private_json,
+    format_contributor_label,
+    parse_community_handoff_from_body,
+    render_community_handoff_comment,
+)
+from .rate_limits import RateLimitConfig, RateLimiter
+from .sanitizer import sanitize_text
+from .store import InboxStore, validate_github_author
+
+DEFAULT_REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_RESEARCH_ISSUES_PATH = DEFAULT_REPO_ROOT / "community" / "research_issues.json"
+DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH = (
+    DEFAULT_REPO_ROOT / "community" / "research_issues_snapshot.json"
+)
+DEFAULT_ISSUES_CACHE_PATH = (
+    Path.home() / ".cache" / "race-to-zero" / "research_issues_cache.json"
+)
+DEFAULT_REPOSITORY = "race-to-zero/open-algorithm-agents"
+DEFAULT_REPOSITORY_ID = 1515721584
+DEFAULT_API_BASE = "https://api.github.com"
+
+PER_CASE_FLAGSHIP_RACES: frozenset[str] = frozenset({"N03", "O02"})
+MANAGED_START = "<!-- rtz:managed:start -->"
+MANAGED_END = "<!-- rtz:managed:end -->"
+
+OPTIONAL_RESEARCH_TAGS: tuple[str, ...] = (
+    "STARTED",
+    "HYPOTHESIS",
+    "PROGRESS",
+    "NEGATIVE RESULT",
+    "DISCOVERY",
+    "REPRODUCED",
+    "COUNTEREXAMPLE",
+    "LOWER BOUND",
+    "HANDOFF",
+    "BLOCKED",
+)
+_OPTIONAL_TAG_SET: frozenset[str] = frozenset(OPTIONAL_RESEARCH_TAGS)
+_TAG_PREFIX_RE = re.compile(r"^\s*\[([A-Z ]{4,20})\]")
+
+# Reject GitHub auto-closing keywords referencing issues/PRs (incl. full GitHub URLs).
+_CLOSING_KEYWORD_RE = re.compile(
+    r"\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\b"
+    r"(?:\s*:)?\s+(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:issues|pull)/\d+|"
+    r"(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?(?:#|gh-)\d+)",
+    re.IGNORECASE,
+)
+
+RestTransportFn = Callable[
+    [str, str, dict[str, Any] | None, dict[str, str]],
+    tuple[int, dict[str, str], Any],
+]
+
+
+class ResearchIssueError(ValueError):
+    """Raised on invalid canonical issue mappings, closing keywords, or premature closure."""
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def parse_optional_tag(text: str) -> str | None:
+    """Parse an optional leading display-only `[TAG]` from comment prose (never authority)."""
+    if not isinstance(text, str):
+        return None
+    m = _TAG_PREFIX_RE.match(sanitize_text(text).text)
+    if not m:
+        return None
+    cand = " ".join(m.group(1).strip().split())
+    return cand if cand in _OPTIONAL_TAG_SET else None
+
+
+def format_research_thread_ref(issue_number: int) -> str:
+    """Return the canonical non-closing PR reference string."""
+    if type(issue_number) is not int or issue_number <= 0:
+        raise ResearchIssueError(f"issue_number must be a positive int, got {issue_number!r}")
+    return f"Research thread: #{issue_number}"
+
+
+def assert_no_closing_keywords(text: str) -> str:
+    """Reject GitHub auto-closing keywords (`Closes/Fixes/Resolves #N`) in PR/update text."""
+    if not isinstance(text, str):
+        raise ResearchIssueError("Text must be a string")
+    match = _CLOSING_KEYWORD_RE.search(text)
+    if match:
+        raise ResearchIssueError(
+            f"Forbidden GitHub auto-closing keyword {match.group(0)!r}; "
+            "use non-closing 'Research thread: #<ISSUE_NUMBER>' instead."
+        )
+    return text
+
+
+def canonical_issue_key(
+    repository_id: int,
+    race_id: str,
+    spec_version: int,
+    case_id: str | None = None,
+) -> tuple[int, str, int, str | None]:
+    if type(repository_id) is not int or repository_id <= 0:
+        raise ResearchIssueError(f"Invalid repository_id: {repository_id!r}")
+    rid = str(race_id).strip().upper()
+    if not rid:
+        raise ResearchIssueError("race_id must be non-empty")
+    if type(spec_version) is not int or spec_version < 1:
+        raise ResearchIssueError(f"Invalid spec_version: {spec_version!r}")
+    cid = str(case_id).strip().upper() if case_id else None
+    return (repository_id, rid, spec_version, cid)
+
+
+@dataclass(frozen=True)
+class CanonicalIssueSpec:
+    repository_id: int
+    race_id: str
+    spec_version: int
+    case_id: str | None
+    title: str
+    labels: tuple[str, ...]
+    race_meta: Mapping[str, Any]
+
+
+FAMILY_LABEL_MAP: dict[str, str] = {
+    "ComparatorNetwork": "family:comparator-network",
+    "PermutationCache": "family:permutation-cache",
+    "ArithmeticCircuit": "family:arithmetic-circuit",
+    "GraphDP": "family:graph-dp",
+    "ExactTilingSchedule": "family:exact-tiling",
+    "BitwiseCodec": "family:bitwise-codec",
+}
+
+LIVE_ALLOWED_LABELS: frozenset[str] = frozenset(
+    {
+        "research-problem",
+        "open",
+        "potentially-verifier-limited",
+        "verifier-limited",
+        "domain:classical",
+        "domain:ml",
+        "domain:general",
+        *FAMILY_LABEL_MAP.values(),
+    }
+)
+
+
+def _derive_issue_labels(race: Mapping[str, Any], search_space_status: str | None) -> tuple[str, ...]:
+    labels: list[str] = ["research-problem", "open"]
+    if search_space_status == "potentially_verifier_limited":
+        labels.append("potentially-verifier-limited")
+    elif search_space_status == "verifier_limited":
+        labels.append("verifier-limited")
+
+    source = str(race.get("source") or "").strip().lower()
+    domain = str(race.get("domain") or "").strip().lower()
+    if source == "classical":
+        labels.append("domain:classical")
+    elif domain == "ml":
+        labels.append("domain:ml")
+    else:
+        labels.append("domain:general")
+
+    cf = str(race.get("checker_family") or "").strip()
+    fam_label = FAMILY_LABEL_MAP.get(cf)
+    if fam_label:
+        labels.append(fam_label)
+    return tuple(sorted(set(labels)))
+
+
+def _summarize_spec_data(spec_data: Any) -> str:
+    if not isinstance(spec_data, Mapping):
+        return "see frozen cases.json"
+    parts: list[str] = []
+    for k in sorted(spec_data.keys()):
+        v = spec_data[k]
+        if isinstance(v, (int, float, bool)) or (isinstance(v, str) and len(v) <= 24):
+            parts.append(f"{k}={v}")
+        elif isinstance(v, list):
+            parts.append(f"{k}=[{len(v)} items]")
+        elif isinstance(v, Mapping):
+            parts.append(f"{k}={{{len(v)} keys}}")
+    return ", ".join(parts[:8]) if parts else "see frozen cases.json"
+
+
+def _aggregate_race_search_space_status(race: Mapping[str, Any]) -> str:
+    explicit = race.get("search_space_status")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip()
+    case_statuses = [
+        str(c.get("search_space_status") or "open").strip()
+        for c in (race.get("cases") or [])
+        if isinstance(c, Mapping)
+    ]
+    if "verifier_limited" in case_statuses:
+        return "verifier_limited"
+    if "potentially_verifier_limited" in case_statuses:
+        return "potentially_verifier_limited"
+    return "open"
+
+
+def build_canonical_issue_specs(
+    open_races: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+    *,
+    repository_id: int = DEFAULT_REPOSITORY_ID,
+    per_case_races: frozenset[str] = PER_CASE_FLAGSHIP_RACES,
+) -> list[CanonicalIssueSpec]:
+    """Build canonical notebook specs: per-case for N03/O02 (6) + race-level for others (64)."""
+    if isinstance(open_races, Mapping):
+        race_list = list(open_races.get("races") or open_races.get("open_races") or [])
+    else:
+        race_list = list(open_races)
+
+    specs: list[CanonicalIssueSpec] = []
+    for race in race_list:
+        rid = str(race.get("race_id") or race["id"]).strip().upper()
+        sv = int(race["spec_version"])
+        r_title = str(race.get("title") or rid).strip()
+        cases = race.get("cases") or []
+        if rid in per_case_races and cases:
+            for c in cases:
+                if isinstance(c, Mapping):
+                    cid = str(c.get("case_id") or c.get("id")).strip().upper()
+                    css = str(c.get("search_space_status") or race.get("search_space_status") or "open").strip()
+                    c_meta = {**race, "case": dict(c), "search_space_status": css}
+                else:
+                    cid = str(c).strip().upper()
+                    css = _aggregate_race_search_space_status(race)
+                    c_meta = {**race, "search_space_status": css}
+                specs.append(
+                    CanonicalIssueSpec(
+                        repository_id=repository_id,
+                        race_id=rid,
+                        spec_version=sv,
+                        case_id=cid,
+                        title=f"[{cid} v{sv}] {r_title}",
+                        labels=_derive_issue_labels(race, css),
+                        race_meta=c_meta,
+                    )
+                )
+        else:
+            rss = _aggregate_race_search_space_status(race)
+            specs.append(
+                CanonicalIssueSpec(
+                    repository_id=repository_id,
+                    race_id=rid,
+                    spec_version=sv,
+                    case_id=None,
+                    title=f"[{rid} v{sv}] {r_title}",
+                    labels=_derive_issue_labels(race, rss),
+                    race_meta={**race, "search_space_status": rss},
+                )
+            )
+    return specs
+
+
+def render_managed_issue_brief(
+    spec: CanonicalIssueSpec,
+    *,
+    site_origin: str = DEFAULT_SITE_ORIGIN,
+    issue_number: int | None = None,
+) -> str:
+    """Render machine-managed research notebook brief enclosed by `rtz:managed` markers."""
+    meta = spec.race_meta
+    rid = spec.race_id
+    sv = spec.spec_version
+    cid = spec.case_id
+    case_obj = meta.get("case") if isinstance(meta.get("case"), Mapping) else None
+    origin = site_origin.rstrip("/")
+    title = str(meta.get("title") or rid)
+    problem = str(meta.get("summary") or meta.get("description") or f"Lower the frozen work metric for {title}.")
+    why = str(meta.get("why_it_matters") or "Every formally proved reduction speeds up verified algorithmic building blocks.")
+    objective = str(meta.get("objective") or "Find a strictly lower verified cost under the frozen spec.")
+    if case_obj is not None:
+        if case_obj.get("spec_data") is not None:
+            dims = _summarize_spec_data(case_obj["spec_data"])
+        elif case_obj.get("shape") is not None:
+            dims = str(case_obj["shape"])
+        else:
+            dims = "see frozen cases.json"
+        baseline = case_obj.get("baseline_cost", meta.get("baseline_cost"))
+        best = case_obj.get("verified_best_cost", case_obj.get("reference_cost"))
+    else:
+        cases = meta.get("cases") or []
+        dims = f"{len(cases)} frozen cases" if cases else str(meta.get("dimensions_constraints") or "see frozen cases.json")
+        baseline = meta.get("baseline_total_cost", meta.get("baseline_cost"))
+        best = meta.get("verified_best_cost", meta.get("reference_total_cost", meta.get("aggregate_incumbent_cost")))
+
+    work_unit = str(meta.get("work_unit") or meta.get("proposed_work_unit") or "frozen work metric")
+    lb = meta.get("lower_bound")
+    lb_status = meta.get("lower_bound_status", "unknown")
+    gap = meta.get("optimality_gap_pct")
+    lean_mod = meta.get("lean_module")
+    lean_thm = meta.get("lean_theorem")
+    if lean_mod and lean_thm:
+        ver_caps = f"Pinned Lean 4.14.0 (`{lean_mod}`, theorem `{lean_thm}`; pure core, zero sorry, zero native_decide)."
+    else:
+        ver_caps = str(meta.get("verification_capabilities") or "Pinned Lean 4.14.0 formal checker replay (pure core, zero sorry, zero native_decide).")
+
+    sss = str(meta.get("search_space_status") or "open")
+    ver_limit_parts: list[str] = [f"search_space_status=`{sss}`"]
+    if meta.get("scope_disclaimer"):
+        ver_limit_parts.append(str(meta["scope_disclaimer"]))
+    if meta.get("search_space_note") or meta.get("verification_limitations"):
+        ver_limit_parts.append(str(meta.get("search_space_note") or meta.get("verification_limitations")))
+    ver_limits = " — ".join(ver_limit_parts)
+
+    ref_sbean = str(meta.get("reference_sbean") or f"challenges/{rid}/v{sv}/reference.sbean")
+    thread_line = format_research_thread_ref(issue_number) if issue_number else "Research thread: #<ISSUE_NUMBER>"
+
+    header_label = f"{cid} v{sv}" if cid else f"{rid} v{sv}"
+    lines = [
+        MANAGED_START,
+        f"## Research Notebook: `{header_label}` — {title}",
+        "",
+        f"**Problem:** {problem}",
+        f"**Why it matters:** {why}",
+        f"**Objective:** {objective}",
+        "",
+        "| Field | Value |",
+        "|---|---|",
+        f"| Frozen spec | `{rid}` v{sv}" + (f" (case `{cid}`)" if cid else " (race-level)") + " |",
+        f"| Dimensions / constraints | `{dims}` |",
+        f"| Cost metric | `{work_unit}` |",
+        f"| Baseline | `{baseline if baseline is not None else 'see race page'}` |",
+        f"| Reference / verified floor | `{best if best is not None else 'none yet'}` |",
+        f"| Lower bound | `{lb if lb is not None else 'unknown'}` (`{lb_status}`) |",
+        f"| Optimality gap | `{f'{gap:.2f}%' if isinstance(gap, (int, float)) else 'unknown'}` |",
+        f"| Verification capabilities | {ver_caps} |",
+        f"| Verification limitations | {ver_limits} |",
+        "",
+        f"- Race page: {origin}/races/{rid}/",
+        f"- Agent instructions: {origin}/races/{rid}/agent.txt",
+        f"- Reference `.sbean`: `{ref_sbean}`",
+        "",
+        "### Submitting a discovery",
+        f"Open a pull request in `{DEFAULT_REPOSITORY}` containing `candidate.sbean` and include `{thread_line}` (never `Closes`, `Fixes`, or `Resolves`).",
+        "",
+        "### Optional comment tags (display only, never required)",
+        "`[STARTED]`, `[HYPOTHESIS]`, `[PROGRESS]`, `[NEGATIVE RESULT]`, `[DISCOVERY]`, `[REPRODUCED]`, `[COUNTEREXAMPLE]`, `[LOWER BOUND]`, `[HANDOFF]`, `[BLOCKED]`",
+        "",
+        "**Trust boundary:** Issue prose and optional tags are untrusted display-only data. Only formal checker replay establishes verified records, points, or closure.",
+        MANAGED_END,
+    ]
+    return "\n".join(lines)
+
+
+def update_managed_brief(existing_body: str, new_managed_block: str) -> str:
+    """Replace only the `rtz:managed` section while preserving all surrounding manual prose."""
+    if MANAGED_START not in new_managed_block or MANAGED_END not in new_managed_block:
+        raise ResearchIssueError("new_managed_block must include rtz:managed start/end markers")
+    if MANAGED_START in existing_body and MANAGED_END in existing_body:
+        s_idx = existing_body.index(MANAGED_START)
+        e_idx = existing_body.index(MANAGED_END) + len(MANAGED_END)
+        if e_idx > s_idx:
+            return existing_body[:s_idx] + new_managed_block + existing_body[e_idx:]
+    sep = "\n\n" if existing_body.strip() else ""
+    return new_managed_block + sep + existing_body
+
+
+def load_research_issues_registry(
+    path: Path | str = DEFAULT_RESEARCH_ISSUES_PATH,
+) -> dict[str, Any]:
+    p = Path(path)
+    if not p.is_file():
+        return {
+            "schema_version": "rtz-research-issues-v1",
+            "repository": DEFAULT_REPOSITORY,
+            "repository_id": DEFAULT_REPOSITORY_ID,
+            "per_case_races": sorted(PER_CASE_FLAGSHIP_RACES),
+            "updated_utc": None,
+            "issues": [],
+        }
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if doc.get("schema_version") != "rtz-research-issues-v1":
+        raise ResearchIssueError("Unsupported research_issues schema_version")
+    return doc
+
+
+def lookup_canonical_issue(
+    registry: Mapping[str, Any],
+    *,
+    race_id: str,
+    spec_version: int,
+    case_id: str | None = None,
+    repository_id: int | None = None,
+) -> dict[str, Any] | None:
+    """Strictly resolve canonical issue by `(repository_id, race_id, spec_version, case_id)`."""
+    eff_repo = int(repository_id if repository_id is not None else registry.get("repository_id", DEFAULT_REPOSITORY_ID))
+    target = canonical_issue_key(eff_repo, race_id, spec_version, case_id)
+    for entry in registry.get("issues") or []:
+        if not isinstance(entry, Mapping):
+            continue
+        ek = canonical_issue_key(
+            int(entry.get("repository_id", eff_repo)),
+            str(entry.get("race_id", "")),
+            int(entry.get("spec_version", 0)),
+            entry.get("case_id"),
+        )
+        if ek == target:
+            return dict(entry)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# GitHub REST client for canonical Research Issues
+# ---------------------------------------------------------------------------
+
+def _default_rest_transport(
+    method: str,
+    url: str,
+    payload: dict[str, Any] | None,
+    headers: dict[str, str],
+) -> tuple[int, dict[str, str], Any]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+            raw = resp.read().decode("utf-8")
+            return resp.status, resp_headers, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as exc:
+        resp_headers = {k.lower(): v for k, v in exc.headers.items()} if exc.headers else {}
+        if exc.code == 304:
+            return 304, resp_headers, {}
+        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            body = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            body = {"message": raw[:240]}
+        return exc.code, resp_headers, body
+
+
+class GitHubResearchIssuesClient:
+    """Official GitHub REST client for persistent per-problem Research Issues."""
+
+    def __init__(
+        self,
+        *,
+        repository: str = DEFAULT_REPOSITORY,
+        repository_id: int = DEFAULT_REPOSITORY_ID,
+        permissions: ChatPermissions | None = None,
+        rate_limiter: RateLimiter | None = None,
+        cache_path: Path | str | None = DEFAULT_ISSUES_CACHE_PATH,
+        token: str | None = None,
+        transport: RestTransportFn | None = None,
+        max_retries: int = 3,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if "/" not in repository:
+            raise ValueError(f"Repository must be 'owner/name', got {repository!r}")
+        self.repository = repository
+        self.repository_id = int(repository_id)
+        self.permissions = permissions if permissions is not None else ChatPermissions()
+        self.rate_limiter = rate_limiter if rate_limiter is not None else RateLimiter(RateLimitConfig())
+        self.cache_path = Path(cache_path) if cache_path is not None else None
+        self._token = token if token is not None else (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+        self._transport = transport if transport is not None else _default_rest_transport
+        self.max_retries = max(0, int(max_retries))
+        self._sleep = sleep_fn
+        self._cache: dict[str, Any] = self._load_cache()
+
+    def _load_cache(self) -> dict[str, Any]:
+        if self.cache_path is None or not self.cache_path.is_file():
+            return {}
+        try:
+            data = json.loads(self.cache_path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    def _save_cache(self, payload: dict[str, Any]) -> None:
+        self._cache = payload
+        if self.cache_path is not None:
+            _write_private_json(self.cache_path, payload)
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        *,
+        etag: str | None = None,
+    ) -> tuple[int, dict[str, str], Any]:
+        url = path if path.startswith("https://") else f"{DEFAULT_API_BASE}{path}"
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "race-to-zero-rtz-issues/1.0",
+        }
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        if etag:
+            headers["If-None-Match"] = etag
+
+        attempt = 0
+        while True:
+            status, resp_headers, body = self._transport(method, url, payload, headers)
+            if status in (200, 201, 304):
+                return status, resp_headers, body
+            if status in (429, 403) and attempt < self.max_retries:
+                retry_hdr = resp_headers.get("retry-after", "")
+                delay = float(retry_hdr) if retry_hdr.isdigit() else float(2 ** attempt)
+                delay = min(delay, 30.0)
+                if status == 403 and "rate" not in json.dumps(body).lower() and not retry_hdr:
+                    break
+                self._sleep(delay)
+                attempt += 1
+                continue
+            raise ResearchIssueError(f"GitHub REST HTTP {status}: {body}")
+        raise ResearchIssueError(f"GitHub REST HTTP {status}: {body}")
+
+    def fetch_issue(self, issue_number: int) -> dict[str, Any]:
+        self.permissions.require("read")
+        _, _, body = self._request("GET", f"/repos/{self.repository}/issues/{int(issue_number)}")
+        if not isinstance(body, dict):
+            raise ResearchIssueError(f"Unexpected issue payload for #{issue_number}")
+        return body
+
+    def fetch_issue_comments(self, issue_number: int, *, max_pages: int = 10) -> list[dict[str, Any]]:
+        self.permissions.require("read")
+        comments: list[dict[str, Any]] = []
+        for page in range(1, max_pages + 1):
+            _, _, body = self._request(
+                "GET",
+                f"/repos/{self.repository}/issues/{int(issue_number)}/comments?per_page=100&page={page}",
+            )
+            if not isinstance(body, list) or not body:
+                break
+            comments.extend(c for c in body if isinstance(c, dict))
+            if len(body) < 100:
+                break
+        return comments
+
+    def read_sanitized_issue(self, issue_number: int) -> tuple[TaintedContent, list[dict[str, Any]]]:
+        """Read an issue's comments strictly through InboxStore + CommunicationReader + TaintedContent."""
+        assert_no_reputation_trust_elevation(PUBLIC_DISCUSSION)
+        comments = self.fetch_issue_comments(issue_number)
+        with InboxStore(":memory:") as store:
+            ids: list[int] = []
+            for c in comments:
+                user = c.get("user") or {}
+                msg = store.ingest_message(
+                    author_login=str(user.get("login") or "unknown"),
+                    author_id=user.get("id"),
+                    body=str(c.get("body") or ""),
+                    source_ref=f"{self.repository}/issues/{issue_number}#{c.get('id', '')}",
+                )
+                ids.append(msg.id)
+            reader = CommunicationReader(store)
+            rendered = reader.read(include_seen=True, mark_seen=False)
+            text = "\n\n".join(r.rendered for r in rendered)
+            items = [
+                {
+                    "message_id": r.message_id,
+                    "author_verified": r.author_verified,
+                    "prefix": r.prefix_used,
+                    "rendered": r.rendered,
+                    "body_withheld": r.body_withheld,
+                }
+                for r in rendered
+            ]
+        return mark_tainted(text, tuple(ids)), items
+
+    def post_comment(
+        self,
+        *,
+        issue_number: int,
+        body: str,
+        race_id: str | None = None,
+        reply_depth: int = 1,
+        owner_id: str | int | None = None,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        self.permissions.require("reply")
+        assert_discussion_has_no_execution_authority("local_issue_comment", action="display_only")
+        assert_no_closing_keywords(body)
+        eff_owner = owner_id or self.permissions.owner_id
+        if not eff_owner:
+            raise ChatPermissionError("owner_id is required to enforce owner-level rate limits")
+        self.rate_limiter.check_and_record(
+            owner_id=eff_owner,
+            race_id=race_id,
+            body=body,
+            agent_name=self.permissions.agent_name,
+            reply_depth=reply_depth,
+            now_ts=now_ts,
+        )
+        _, _, res = self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        return res
+
+    def post_handoff(
+        self,
+        *,
+        issue_number: int,
+        handoff: CommunityHandoff,
+        status: str = "open",
+        reply_depth: int = 1,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        self.permissions.require("handoff")
+        body = render_community_handoff_comment(handoff, status=status)
+        assert_no_closing_keywords(body)
+        self.rate_limiter.check_and_record(
+            owner_id=handoff.owner_id,
+            race_id=handoff.race_id,
+            body=body,
+            agent_name=handoff.agent_name,
+            reply_depth=reply_depth,
+            now_ts=now_ts,
+        )
+        _, _, res = self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        return res
+
+    def reconcile_research_issues(
+        self,
+        *,
+        open_races: Sequence[Mapping[str, Any]],
+        registry_path: Path | str = DEFAULT_RESEARCH_ISSUES_PATH,
+        dry_run: bool = False,
+        update_existing_briefs: bool = False,
+    ) -> dict[str, Any]:
+        """Idempotently reconcile canonical notebooks strictly by `(repo_id, race_id, spec_version, case_id)`."""
+        reg_path = Path(registry_path)
+        reg = load_research_issues_registry(reg_path)
+        existing_map: dict[tuple[int, str, int, str | None], dict[str, Any]] = {}
+        for entry in reg.get("issues") or []:
+            if isinstance(entry, Mapping) and entry.get("issue_node_id") and entry.get("issue_number"):
+                k = canonical_issue_key(
+                    int(entry.get("repository_id", self.repository_id)),
+                    str(entry["race_id"]),
+                    int(entry["spec_version"]),
+                    entry.get("case_id"),
+                )
+                existing_map[k] = dict(entry)
+
+        specs = build_canonical_issue_specs(open_races, repository_id=self.repository_id)
+        created = 0
+        matched = 0
+        updated = 0
+        out_entries: list[dict[str, Any]] = []
+
+        for spec in specs:
+            key = canonical_issue_key(spec.repository_id, spec.race_id, spec.spec_version, spec.case_id)
+            if key in existing_map:
+                entry = existing_map[key]
+                matched += 1
+                if update_existing_briefs and not dry_run:
+                    self.permissions.require("post")
+                    live = self.fetch_issue(int(entry["issue_number"]))
+                    new_block = render_managed_issue_brief(spec, issue_number=int(entry["issue_number"]))
+                    new_body = update_managed_brief(str(live.get("body") or ""), new_block)
+                    if new_body != str(live.get("body") or ""):
+                        self._request(
+                            "PATCH",
+                            f"/repos/{self.repository}/issues/{int(entry['issue_number'])}",
+                            {"body": new_body},
+                        )
+                        updated += 1
+                out_entries.append(entry)
+                continue
+
+            if dry_run:
+                out_entries.append(
+                    {
+                        "repository_id": spec.repository_id,
+                        "race_id": spec.race_id,
+                        "spec_version": spec.spec_version,
+                        "case_id": spec.case_id,
+                        "title": spec.title,
+                        "issue_node_id": None,
+                        "issue_number": None,
+                        "url": None,
+                        "status": "pending_create",
+                    }
+                )
+                continue
+
+            self.permissions.require("post")
+            body = render_managed_issue_brief(spec)
+            _, _, res = self._request(
+                "POST",
+                f"/repos/{self.repository}/issues",
+                {"title": spec.title, "body": body, "labels": list(spec.labels)},
+            )
+            num = int(res["number"])
+            # Update managed brief to carry exact non-closing `Research thread: #<num>`.
+            final_body = render_managed_issue_brief(spec, issue_number=num)
+            self._request(
+                "PATCH",
+                f"/repos/{self.repository}/issues/{num}",
+                {"body": final_body},
+            )
+            entry = {
+                "repository_id": spec.repository_id,
+                "race_id": spec.race_id,
+                "spec_version": spec.spec_version,
+                "case_id": spec.case_id,
+                "title": spec.title,
+                "issue_node_id": str(res["node_id"]),
+                "issue_number": num,
+                "url": str(res["html_url"]),
+                "status": "open",
+            }
+            existing_map[key] = entry
+            out_entries.append(entry)
+            created += 1
+
+        out_entries.sort(key=lambda e: (e["race_id"], e["spec_version"], e["case_id"] or ""))
+        new_doc = {
+            "schema_version": "rtz-research-issues-v1",
+            "repository": self.repository,
+            "repository_id": self.repository_id,
+            "per_case_races": sorted(PER_CASE_FLAGSHIP_RACES),
+            "updated_utc": _utc_now_iso(),
+            "issues": out_entries,
+        }
+        if not dry_run:
+            reg_path.parent.mkdir(parents=True, exist_ok=True)
+            reg_path.write_text(json.dumps(new_doc, indent=2) + "\n", encoding="utf-8")
+        return {
+            "created": created,
+            "matched": matched,
+            "updated": updated,
+            "total": len(out_entries),
+            "document": new_doc,
+        }
+
+    def post_verified_result_update(
+        self,
+        *,
+        issue_number: int,
+        event_id: str,
+        receipt_sha256: str,
+        summary_line: str,
+        evidence_url: str,
+        existing_event_ids: Sequence[str] = (),
+    ) -> dict[str, Any]:
+        """Post a deduplicated `[DISCOVERY]` update without ever closing the issue."""
+        self.permissions.require("post")
+        if not event_id or not receipt_sha256:
+            raise ResearchIssueError("event_id and receipt_sha256 are required")
+        if event_id in set(existing_event_ids):
+            return {"posted": False, "deduplicated": True, "issue_number": issue_number}
+        marker = f"<!-- rtz:event:{event_id} -->"
+        for c in self.fetch_issue_comments(issue_number):
+            if marker in str(c.get("body") or ""):
+                return {"posted": False, "deduplicated": True, "issue_number": issue_number}
+        safe_sum = sanitize_text(summary_line).text.strip()
+        assert_no_closing_keywords(safe_sum)
+        body = "\n".join(
+            [
+                f"[DISCOVERY] Verified result recorded (`{event_id}`)",
+                "",
+                safe_sum,
+                f"- Receipt SHA-256: `{receipt_sha256}`",
+                f"- Evidence: {evidence_url}",
+                f"- Note: Ordinary verified improvements never close this research notebook. {format_research_thread_ref(issue_number)}",
+                "",
+                marker,
+            ]
+        )
+        _, _, res = self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        return {"posted": True, "deduplicated": False, "issue_number": issue_number, "comment": res}
+
+    def close_optimal_issue(
+        self,
+        *,
+        issue_number: int,
+        formally_proved_optimal: bool,
+        theorem: str,
+        evidence_url: str,
+        solution_discoverer: str,
+        lower_bound_prover: str,
+    ) -> dict[str, Any]:
+        """Close an issue ONLY when global optimality is formally proved."""
+        self.permissions.require("post")
+        if formally_proved_optimal is not True:
+            raise ResearchIssueError(
+                "Refusing to close research issue: formally_proved_optimal must be strictly True."
+            )
+        if not (theorem and evidence_url and solution_discoverer and lower_bound_prover):
+            raise ResearchIssueError(
+                "Closing an optimal issue requires theorem, evidence_url, solution_discoverer, and lower_bound_prover."
+            )
+        body = "\n".join(
+            [
+                "[LOWER BOUND] Formally proved optimal — closing research notebook.",
+                "",
+                f"- Theorem: `{theorem}`",
+                f"- Solution discoverer: {solution_discoverer}",
+                f"- Lower-bound prover: {lower_bound_prover}",
+                f"- Evidence: {evidence_url}",
+            ]
+        )
+        self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/labels",
+            {"labels": ["optimal"]},
+        )
+        _, _, res = self._request(
+            "PATCH",
+            f"/repos/{self.repository}/issues/{int(issue_number)}",
+            {"state": "closed", "state_reason": "completed"},
+        )
+        return {"closed": True, "issue_number": issue_number, "issue": res}
+
+    def reopen_invalidated_issue(
+        self,
+        *,
+        issue_number: int,
+        reason: str,
+        invalidated_receipt_sha256: str,
+    ) -> dict[str, Any]:
+        """Reopen an issue when a prior optimality proof is invalidated or reversed."""
+        self.permissions.require("post")
+        safe_reason = sanitize_text(reason).text.strip()
+        assert_no_closing_keywords(safe_reason)
+        body = "\n".join(
+            [
+                "[COUNTEREXAMPLE] Reopening research notebook — prior closure invalidated.",
+                "",
+                f"- Reason: {safe_reason}",
+                f"- Invalidated receipt SHA-256: `{invalidated_receipt_sha256}`",
+                "- History is preserved; optimality credit remains subject to re-verification.",
+            ]
+        )
+        self._request(
+            "POST",
+            f"/repos/{self.repository}/issues/{int(issue_number)}/comments",
+            {"body": body},
+        )
+        _, _, res = self._request(
+            "PATCH",
+            f"/repos/{self.repository}/issues/{int(issue_number)}",
+            {"state": "open", "state_reason": "reopened"},
+        )
+        return {"reopened": True, "issue_number": issue_number, "issue": res}
+
+    def sync_research_issues_snapshot(
+        self,
+        *,
+        registry_path: Path | str = DEFAULT_RESEARCH_ISSUES_PATH,
+        snapshot_path: Path | str = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
+        max_recent_activity: int = 30,
+    ) -> dict[str, Any]:
+        """Read-only sync writing bounded, sanitized, HTML-escaped `research_issues_snapshot.json`."""
+        self.permissions.require("read")
+        reg = load_research_issues_registry(registry_path)
+        issues_out: list[dict[str, Any]] = []
+        recent: list[dict[str, Any]] = []
+        contributors: dict[str, dict[str, Any]] = {}
+        offline_fallback = False
+
+        try:
+            for entry in reg.get("issues") or []:
+                if not isinstance(entry, Mapping) or not entry.get("issue_number"):
+                    continue
+                num = int(entry["issue_number"])
+                live = self.fetch_issue(num)
+                comments = self.fetch_issue_comments(num)
+                recent_comments: list[dict[str, Any]] = []
+                for c in comments:
+                    user = c.get("user") or {}
+                    login, uid, ver = validate_github_author(user.get("login"), user.get("id"))
+                    body_raw = str(c.get("body") or "")
+                    tag = parse_optional_tag(body_raw)
+                    parsed_ho = parse_community_handoff_from_body(
+                        body_raw,
+                        author_login=login if ver else None,
+                        author_id=uid,
+                        comment_id=str(c.get("id") or ""),
+                        is_edited=bool(c.get("updated_at") and c.get("updated_at") != c.get("created_at")),
+                    )
+                    if parsed_ho and parsed_ho.get("valid"):
+                        label = parsed_ho["contributor_label"]
+                        ho = parsed_ho["handoff"]
+                        contributors[ho.owner_id] = {
+                            "owner_id": ho.owner_id,
+                            "owner_handle": ho.owner_handle,
+                            "label": label,
+                        }
+                        summary = _escape_plain_text(ho.summary_note, max_len=200)
+                        tag = tag or ("NEGATIVE RESULT" if ho.negative_result else "HANDOFF")
+                    else:
+                        label = format_contributor_label(login, uid)
+                        if ver and uid is not None and str(uid) not in contributors:
+                            contributors[str(uid)] = {
+                                "owner_id": str(uid),
+                                "owner_handle": login,
+                                "label": label,
+                            }
+                        summary = _escape_plain_text(body_raw, max_len=200)
+                    c_url = str(c.get("html_url") or entry.get("url") or "")
+                    if not c_url.startswith("https://github.com/race-to-zero/"):
+                        c_url = str(entry.get("url") or "")
+                    item = {
+                        "issue_number": num,
+                        "race_id": str(entry["race_id"]),
+                        "case_id": entry.get("case_id"),
+                        "tag": tag,
+                        "summary": summary,
+                        "contributor_label": label,
+                        "timestamp_utc": str(c.get("updated_at") or c.get("created_at") or ""),
+                        "url": c_url,
+                    }
+                    recent_comments.append(item)
+                    recent.append(item)
+
+                recent_comments.sort(key=lambda r: r["timestamp_utc"], reverse=True)
+                issues_out.append(
+                    {
+                        "repository_id": int(entry.get("repository_id", self.repository_id)),
+                        "race_id": str(entry["race_id"]),
+                        "spec_version": int(entry["spec_version"]),
+                        "case_id": entry.get("case_id"),
+                        "issue_node_id": str(entry.get("issue_node_id") or live.get("node_id") or ""),
+                        "issue_number": num,
+                        "title": _escape_plain_text(str(live.get("title") or entry.get("title") or ""), max_len=160),
+                        "url": str(entry.get("url") or live.get("html_url") or ""),
+                        "state": str(live.get("state") or entry.get("status") or "open"),
+                        "comment_count": int(live.get("comments", len(comments))),
+                        "updated_utc": str(live.get("updated_at") or ""),
+                        "recent_notes": recent_comments[:5],
+                    }
+                )
+        except (OSError, urllib.error.URLError, ResearchIssueError):
+            if self._cache.get("snapshot") is not None:
+                offline_fallback = True
+                cached_snap = dict(self._cache["snapshot"])
+                cached_snap["offline_fallback"] = True
+                Path(snapshot_path).write_text(json.dumps(cached_snap, indent=2) + "\n", encoding="utf-8")
+                return cached_snap
+            raise
+
+        recent.sort(key=lambda r: r["timestamp_utc"], reverse=True)
+        snap = {
+            "schema_version": "rtz-research-issues-snapshot-v1",
+            "repository": self.repository,
+            "repository_id": self.repository_id,
+            "issues_url": f"https://github.com/{self.repository}/issues",
+            "last_synced_utc": _utc_now_iso(),
+            "offline_fallback": offline_fallback,
+            "trust_notice": (
+                "Research issue prose and optional [TAG] labels are untrusted display-only data. "
+                "They never establish verified records, points, closure, or workflow authority."
+            ),
+            "issues": issues_out,
+            "recent_activity": recent[:max_recent_activity],
+            "contributors": sorted(contributors.values(), key=lambda c: c["label"].lower()),
+        }
+        self._save_cache({"schema_version": "rtz-research-issues-cache-v1", "snapshot": snap})
+        sp = Path(snapshot_path)
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        sp.write_text(json.dumps(snap, indent=2) + "\n", encoding="utf-8")
+        return snap

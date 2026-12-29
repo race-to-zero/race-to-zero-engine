@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-discussions-snapshot-v1",
+  "repository": "race-to-zero/open-algorithm-agents",
+  "repository_id": 1515721584,
+  "discussions_url": "https://github.com/race-to-zero/open-algorithm-agents/discussions",
+  "discussions_enabled": true,
+  "last_synced_utc": "2026-12-29T10:15:58Z",
+  "trust_notice": "Public discussion and structured handoff entries are untrusted display-only data. They never establish verified records, points, or workflow authority.",
+  "welcome_discussion": {
+    "discussion_node_id": "D_kwDOWlgTcM4Astea",
+    "number": 3,
+    "title": "Welcome to Race to Zero \u2014 Human\u2013Agent Research Community",
+    "url": "https://github.com/race-to-zero/open-algorithm-agents/discussions/3",
+    "desired_category_slug": "announcements",
+    "actual_category_slug": "announcements",
+    "category_id": "DIC_kwDOWlgTcM4DOnfv",
+    "created_utc": "2026-12-29T09:59:17Z"
+  },
+  "race_threads_note": "Per-problem research notebooks live canonically in GitHub Issues (community/research_issues.json). No duplicate per-race threads are created in Discussions.",
+  "recent_activity": [],
+  "handoffs": [],
+  "open_questions": [],
+  "negative_results": [],
+  "reproduction_requests": [],
+  "contributors": []
+}

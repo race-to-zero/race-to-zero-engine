@@ -82,20 +82,64 @@ MAX_ALG_NET_WIDTH = 256
 MAX_ALG_WIRES = 4_096
 MAX_ALG_DAG_IO = 1_024
 MAX_ALG_DAG_NODES = 4_096
+MAX_ALG_SCALE_ABS = 1_000_000
 MAX_ALG_CERT_NODES = 64
 MAX_ALG_LEAF_WIDTH = 8
 MAX_ALG_LEAF_WIRES = 64
 MAX_ALG_MERGE_WIRES = 128
+MAX_ALG_GRID_DIM = 65_536
+MAX_ALG_TILES = 4_096
+MAX_ALG_GROUPS = 1_024
+MAX_ALG_GROUP_ROWS = 1_048_576
+MAX_ALG_GROUP_TILE_H = 1_024
+MAX_ALG_GROUP_TILE_COUNT = 65_536
+MAX_ALG_CODEC_ITEMS = 4_096
+MAX_ALG_CODEC_WORD_MAX = (1 << 64) - 1
+MAX_ALG_CODEC_INT_ABS = 10**12
+MAX_ALG_WITNESS_ITEMS = 4_096
+MAX_ALG_WITNESS_MATRIX_DIM = 128
+MAX_ALG_WITNESS_INT_ABS = 10**12
 ALLOWED_DAG_OPS: dict[str, int] = {
     "neg": 1,
     "add": 2,
     "sub": 2,
     "mul": 2,
+    "scale": 2,
     "min": 2,
     "max": 2,
     "xor": 2,
     "select": 3,
 }
+ALLOWED_ALG_CODEC_MODES: frozenset[str] = frozenset({"bitpack", "delta", "rle"})
+ALLOWED_ALG_WITNESS_KINDS: frozenset[str] = frozenset(
+    {
+        "shortest_path",
+        "apsp",
+        "bellman_ford",
+        "max_flow",
+        "bipartite_matching",
+        "scc",
+        "triangle_count",
+        "mst",
+        "stable_sort",
+        "edit_distance",
+    }
+)
+_WITNESS_CANONICAL_FIELD_ORDER: dict[str, tuple[str, ...]] = {
+    "shortest_path": ("path", "pot"),
+    "apsp": ("dist", "parent"),
+    "bellman_ford": ("mode", "dist", "parent", "reachPath", "cyclePath"),
+    "max_flow": ("flow", "cut"),
+    "bipartite_matching": ("matching", "coverLeft", "coverRight"),
+    "scc": ("comp", "topo", "compWalks"),
+    "triangle_count": ("triangles",),
+    "mst": ("treeEdgeIndices", "depth", "parentEdge", "cyclePaths"),
+    "stable_sort": ("perm",),
+    "edit_distance": ("script", "dp"),
+}
+_OPEN_RACES_PATH = (
+    Path(__file__).resolve().parent.parent.parent / "challenges" / "open_races.json"
+)
 ALLOWED_SORT_OPS: frozenset[str] = frozenset(
     {"sort_asc", "sort_desc", "argsort_asc", "argsort_desc"}
 )
@@ -660,6 +704,7 @@ class AlgDagNode:
     args: tuple[AlgDagRef, ...]
     line: int
     col: int
+    coeff: int | None = None
 
 
 @dataclass(frozen=True)
@@ -669,6 +714,68 @@ class AlgDagDecl:
     outputs: int
     nodes: tuple[AlgDagNode, ...]
     out_refs: tuple[AlgDagRef, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgTileRect:
+    row_start: int
+    row_end: int
+    col_start: int
+    col_end: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgTilesDecl:
+    name: str
+    rows: int
+    cols: int
+    tiles: tuple[AlgTileRect, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgGroupEntry:
+    group_id: int
+    actual_rows: int
+    tile_height: int
+    tile_count: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgGroupsDecl:
+    name: str
+    num_groups: int
+    groups: tuple[AlgGroupEntry, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCodecDecl:
+    name: str
+    mode: str  # "bitpack" | "delta" | "rle"
+    length: int
+    bit_width: int | None
+    words: tuple[int, ...]
+    first: int | None
+    deltas: tuple[int, ...]
+    runs: tuple[tuple[int, int], ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgWitnessDecl:
+    name: str
+    kind: str
+    fields: tuple[tuple[str, Any], ...]
     line: int
     col: int
 
@@ -728,7 +835,17 @@ class AlgCertDecl:
     col: int
 
 
-AlgDecl = AlgPermDecl | AlgScheduleDecl | AlgNetworkDecl | AlgDagDecl | AlgCertDecl
+AlgDecl = (
+    AlgPermDecl
+    | AlgScheduleDecl
+    | AlgNetworkDecl
+    | AlgDagDecl
+    | AlgCertDecl
+    | AlgTilesDecl
+    | AlgGroupsDecl
+    | AlgCodecDecl
+    | AlgWitnessDecl
+)
 
 
 @dataclass(frozen=True)
@@ -830,11 +947,34 @@ def get_training_races_requiring_bwd() -> frozenset[str]:
     return frozenset(_load_contracts_module().training_races_requiring_backward())
 
 
-def _get_contract_for_race(race_id: str, *, contracts_path: Path | None = None) -> dict[str, Any]:
+def _get_contract_for_race(
+    race_id: str,
+    *,
+    contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
+) -> dict[str, Any]:
     contracts = _load_contracts_module()
     try:
         return dict(contracts.get_race_contract(race_id, path=contracts_path))
     except KeyError as exc:
+        if contracts_path is None:
+            open_entry = _load_open_race_entry(race_id, open_races_path=open_races_path)
+            if (
+                open_entry is not None
+                and open_entry.get("activation_status") == "open"
+                and open_entry.get("source") == "classical"
+                and open_entry.get("requires_backward") is False
+                and open_entry.get("production_clearance") == "cleared_clean_room_apache2"
+            ):
+                return {
+                    "accepted_kinds": list(open_entry.get("accepted_kinds", ["alg"])),
+                    "requires_backward": False,
+                    "resource_limits": {
+                        "max_sbean_bytes": MAX_SBEAN_V2_BYTES,
+                        "max_sbean_lines": MAX_SBEAN_V2_LINES,
+                        "max_ast_nodes": 8192,
+                    },
+                }
         raise SBeanError(f"Unknown race/tutorial contract ID: {race_id!r}") from exc
 
 
@@ -1843,6 +1983,26 @@ class _AlgLexer:
                     self._col += 1
                 tokens.append(_Tok("IDENT", t[start_p : self._pos], start_l, start_c))
                 continue
+            if ch == "-" and self._pos + 1 < n and t[self._pos + 1].isdigit():
+                start_l, start_c = self._line, self._col
+                start_p = self._pos
+                self._pos += 1
+                self._col += 1
+                while self._pos < n and t[self._pos].isdigit():
+                    self._pos += 1
+                    self._col += 1
+                if self._pos < n and t[self._pos] == ".":
+                    raise SBeanError(
+                        "Floating-point literal is forbidden in Safe Bean v2",
+                        line=start_l,
+                        col=start_c,
+                    )
+                if self._pos < n and (t[self._pos].isalpha() or t[self._pos] == "_"):
+                    raise SBeanError(
+                        "Malformed signed integer literal", line=start_l, col=start_c
+                    )
+                tokens.append(_Tok("SINT", t[start_p : self._pos], start_l, start_c))
+                continue
             if ch.isdigit():
                 start_l, start_c = self._line, self._col
                 start_p = self._pos
@@ -1935,6 +2095,25 @@ class _TokenCursor:
         self.advance()
         return val, tok
 
+    def expect_sint(self, label: str = "signed integer", *, max_abs: int | None = None) -> tuple[int, _Tok]:
+        tok = self.peek()
+        if tok.kind not in ("INT", "SINT"):
+            raise SBeanError(
+                f"Expected integer for {label}, got {tok.text or tok.kind!r}",
+                line=tok.line,
+                col=tok.col,
+            )
+        val = int(tok.text)
+        if max_abs is not None and abs(val) > max_abs:
+            raise SBeanError(
+                f"{label}={val} exceeds magnitude limit {max_abs}",
+                line=tok.line,
+                col=tok.col,
+                rejection_category="resource_limit_exceeded",
+            )
+        self.advance()
+        return val, tok
+
     def expect_string(self, label: str = "string") -> tuple[str, _Tok]:
         tok = self.peek()
         if tok.kind != "STRING":
@@ -1947,13 +2126,32 @@ class _TokenCursor:
         return tok.text, tok
 
 
-def _parse_int_list(cur: _TokenCursor, label: str, *, max_len: int) -> tuple[int, ...]:
+def _parse_int_list(
+    cur: _TokenCursor,
+    label: str,
+    *,
+    max_len: int,
+    allow_empty: bool = False,
+    allow_signed: bool = False,
+    allow_none: bool = False,
+    max_val: int | None = None,
+    max_abs: int | None = None,
+) -> tuple[Any, ...]:
     open_tok = cur.expect_punct("[")
-    vals: list[int] = []
+    vals: list[Any] = []
     if cur.peek().text != "]":
         while True:
-            v, vtok = cur.expect_nat(label)
-            vals.append(v)
+            tok = cur.peek()
+            if allow_none and tok.kind == "IDENT" and tok.text == "none":
+                cur.advance()
+                vals.append(None)
+                vtok = tok
+            elif allow_signed:
+                v, vtok = cur.expect_sint(label, max_abs=max_abs)
+                vals.append(v)
+            else:
+                v, vtok = cur.expect_nat(label, max_val=max_val)
+                vals.append(v)
             if len(vals) > max_len:
                 raise SBeanError(
                     f"{label} length exceeds maximum {max_len}",
@@ -1966,9 +2164,241 @@ def _parse_int_list(cur: _TokenCursor, label: str, *, max_len: int) -> tuple[int
                 continue
             break
     cur.expect_punct("]")
-    if not vals:
+    if not vals and not allow_empty:
         raise SBeanError(f"{label} must not be empty", line=open_tok.line, col=open_tok.col)
     return tuple(vals)
+
+
+def _parse_int_matrix(
+    cur: _TokenCursor,
+    label: str,
+    *,
+    max_rows: int,
+    max_cols: int,
+    allow_empty_matrix: bool = False,
+    allow_empty_row: bool = False,
+    allow_signed: bool = False,
+    allow_none: bool = False,
+    rectangular: bool = True,
+    square: bool = False,
+    max_abs: int | None = None,
+) -> tuple[tuple[Any, ...], ...]:
+    open_tok = cur.expect_punct("[")
+    rows: list[tuple[Any, ...]] = []
+    if cur.peek().text != "]":
+        while True:
+            rtok = cur.peek()
+            row = _parse_int_list(
+                cur,
+                f"{label}[{len(rows)}]",
+                max_len=max_cols,
+                allow_empty=allow_empty_row,
+                allow_signed=allow_signed,
+                allow_none=allow_none,
+                max_abs=max_abs,
+                max_val=max_abs if not allow_signed else None,
+            )
+            if len(rows) >= max_rows:
+                raise SBeanError(
+                    f"{label} row count exceeds maximum {max_rows}",
+                    line=rtok.line,
+                    col=rtok.col,
+                    rejection_category="resource_limit_exceeded",
+                )
+            rows.append(row)
+            if cur.peek().text == ",":
+                cur.advance()
+                continue
+            break
+    cur.expect_punct("]")
+    if not rows and not allow_empty_matrix:
+        raise SBeanError(f"{label} must not be empty", line=open_tok.line, col=open_tok.col)
+    if rectangular and rows:
+        width = len(rows[0])
+        for idx, r in enumerate(rows[1:], start=1):
+            if len(r) != width:
+                raise SBeanError(
+                    f"{label} must be rectangular (row 0 len {width} != row {idx} len {len(r)})",
+                    line=open_tok.line,
+                    col=open_tok.col,
+                )
+        if square and len(rows) != width:
+            raise SBeanError(
+                f"{label} must be square ({len(rows)} rows != {width} cols)",
+                line=open_tok.line,
+                col=open_tok.col,
+            )
+    return tuple(rows)
+
+
+def _parse_bool_list(
+    cur: _TokenCursor, label: str, *, max_len: int, allow_empty: bool = False
+) -> tuple[bool, ...]:
+    open_tok = cur.expect_punct("[")
+    vals: list[bool] = []
+    if cur.peek().text != "]":
+        while True:
+            bt = cur.expect_ident(label)
+            if bt.text == "true":
+                vals.append(True)
+            elif bt.text == "false":
+                vals.append(False)
+            else:
+                raise SBeanError(
+                    f"Expected 'true' or 'false' in {label}, got {bt.text!r}",
+                    line=bt.line,
+                    col=bt.col,
+                )
+            if len(vals) > max_len:
+                raise SBeanError(
+                    f"{label} length exceeds maximum {max_len}",
+                    line=bt.line,
+                    col=bt.col,
+                    rejection_category="resource_limit_exceeded",
+                )
+            if cur.peek().text == ",":
+                cur.advance()
+                continue
+            break
+    cur.expect_punct("]")
+    if not vals and not allow_empty:
+        raise SBeanError(f"{label} must not be empty", line=open_tok.line, col=open_tok.col)
+    return tuple(vals)
+
+
+def _parse_nat_tuple_list(
+    cur: _TokenCursor,
+    label: str,
+    *,
+    arity: int,
+    max_len: int,
+    strict_increasing: bool = False,
+) -> tuple[tuple[int, ...], ...]:
+    open_tok = cur.expect_punct("[")
+    items: list[tuple[int, ...]] = []
+    if cur.peek().text != "]":
+        while True:
+            ptok = cur.expect_punct("(")
+            elems: list[int] = []
+            for idx in range(arity):
+                v, _ = cur.expect_nat(f"{label}[{idx}]", max_val=MAX_ALG_WITNESS_INT_ABS)
+                elems.append(v)
+                if idx + 1 < arity:
+                    cur.expect_punct(",")
+            cur.expect_punct(")")
+            if strict_increasing:
+                for idx in range(arity - 1):
+                    if elems[idx] >= elems[idx + 1]:
+                        raise SBeanError(
+                            f"{label} tuple {tuple(elems)} must be strictly increasing",
+                            line=ptok.line,
+                            col=ptok.col,
+                        )
+            items.append(tuple(elems))
+            if len(items) > max_len:
+                raise SBeanError(
+                    f"{label} length exceeds maximum {max_len}",
+                    line=ptok.line,
+                    col=ptok.col,
+                    rejection_category="resource_limit_exceeded",
+                )
+            if cur.peek().text == ",":
+                cur.advance()
+                continue
+            break
+    cur.expect_punct("]")
+    return tuple(items)
+
+
+def _parse_edit_list(cur: _TokenCursor, label: str, *, max_len: int) -> tuple[Any, ...]:
+    cur.expect_punct("[")
+    ops: list[Any] = []
+    if cur.peek().text != "]":
+        while True:
+            ot = cur.expect_ident(label)
+            if ot.text in ("match", "del"):
+                ops.append(ot.text)
+            elif ot.text in ("sub", "ins"):
+                cur.expect_punct("(")
+                sym, _ = cur.expect_nat(f"{label}.{ot.text}", max_val=1_114_111)
+                cur.expect_punct(")")
+                ops.append((ot.text, sym))
+            else:
+                raise SBeanError(
+                    f"Unsupported edit op {ot.text!r} in {label}; expected match, sub(c), ins(c), or del",
+                    line=ot.line,
+                    col=ot.col,
+                )
+            if len(ops) > max_len:
+                raise SBeanError(
+                    f"{label} length exceeds maximum {max_len}",
+                    line=ot.line,
+                    col=ot.col,
+                    rejection_category="resource_limit_exceeded",
+                )
+            if cur.peek().text == ",":
+                cur.advance()
+                continue
+            break
+    cur.expect_punct("]")
+    return tuple(ops)
+
+
+def _count_witness_items(decl: AlgWitnessDecl) -> int:
+    total = 0
+    for _, val in decl.fields:
+        if isinstance(val, tuple):
+            if val and isinstance(val[0], tuple):
+                total += sum(len(row) for row in val)
+            else:
+                total += len(val)
+        else:
+            total += 1
+    return total
+
+
+def _format_witness_val(val: Any) -> str:
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, str):
+        return val
+    if isinstance(val, int):
+        return str(val)
+    if val is None:
+        return "none"
+    if isinstance(val, tuple):
+        parts: list[str] = []
+        for item in val:
+            if isinstance(item, bool):
+                parts.append("true" if item else "false")
+            elif item is None:
+                parts.append("none")
+            elif isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, int):
+                parts.append(str(item))
+            elif isinstance(item, tuple):
+                if len(item) == 2 and isinstance(item[0], str) and item[0] in ("sub", "ins"):
+                    parts.append(f"{item[0]}({item[1]})")
+                elif all(isinstance(x, int) and not isinstance(x, bool) for x in item):
+                    # Distinguished later by field name in _format_witness_field
+                    parts.append("(" + ", ".join(str(x) for x in item) + ")")
+                else:
+                    parts.append("[" + ", ".join("none" if x is None else str(x) for x in item) + "]")
+            else:
+                parts.append(str(item))
+        return "[" + ", ".join(parts) + "]"
+    return str(val)
+
+
+def _format_witness_field(field_name: str, val: Any) -> str:
+    if field_name in ("dist", "parent", "compWalks", "cyclePaths", "dp") and isinstance(val, tuple) and (not val or isinstance(val[0], tuple)):
+        rows = ["[" + ", ".join("none" if x is None else str(x) for x in r) + "]" for r in val]
+        return "[" + ", ".join(rows) + "]"
+    if field_name in ("matching", "triangles") and isinstance(val, tuple):
+        items = ["(" + ", ".join(str(x) for x in t) + ")" for t in val]
+        return "[" + ", ".join(items) + "]"
+    return _format_witness_val(val)
 
 
 def _parse_cmp_block(
@@ -2286,23 +2716,33 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
                         )
                     cur.expect_punct("(")
                     args: list[AlgDagRef] = []
-                    if cur.peek().text != ")":
-                        while True:
-                            args.append(_parse_dag_ref())
-                            if cur.peek().text == ",":
-                                cur.advance()
-                                continue
-                            break
-                    cur.expect_punct(")")
-                    cur.expect_punct(";")
-                    exp_arity = ALLOWED_DAG_OPS[op_tok.text]
-                    if len(args) != exp_arity:
-                        raise SBeanError(
-                            f"dag op {op_tok.text!r} expects {exp_arity} arg(s), got {len(args)}",
-                            line=op_tok.line,
-                            col=op_tok.col,
-                        )
-                    dnodes.append(AlgDagNode(dn_tok.text, op_tok.text, tuple(args), dt.line, dt.col))
+                    coeff_val: int | None = None
+                    if op_tok.text == "scale":
+                        coeff_val, _ = cur.expect_sint("scale coefficient", max_abs=MAX_ALG_SCALE_ABS)
+                        cur.expect_punct(",")
+                        args.append(_parse_dag_ref())
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                    else:
+                        if cur.peek().text != ")":
+                            while True:
+                                args.append(_parse_dag_ref())
+                                if cur.peek().text == ",":
+                                    cur.advance()
+                                    continue
+                                break
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        exp_arity = ALLOWED_DAG_OPS[op_tok.text]
+                        if len(args) != exp_arity:
+                            raise SBeanError(
+                                f"dag op {op_tok.text!r} expects {exp_arity} arg(s), got {len(args)}",
+                                line=op_tok.line,
+                                col=op_tok.col,
+                            )
+                    dnodes.append(
+                        AlgDagNode(dn_tok.text, op_tok.text, tuple(args), dt.line, dt.col, coeff=coeff_val)
+                    )
                     seen_dag_nodes.add(dn_tok.text)
                     if len(dnodes) > MAX_ALG_DAG_NODES:
                         raise SBeanError(
@@ -2638,6 +3078,504 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(cdecl)
             ast_nodes += 1
 
+        elif kw == "tiles":
+            cur.advance()
+            ntok = cur.expect_ident("tiles name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("rows")
+            cur.expect_punct(":")
+            n_rows, rtok = cur.expect_nat("tiles rows", max_val=MAX_ALG_GRID_DIM)
+            if n_rows < 1:
+                raise SBeanError("tiles rows must be >= 1", line=rtok.line, col=rtok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("cols")
+            cur.expect_punct(":")
+            n_cols, ctok_g = cur.expect_nat("tiles cols", max_val=MAX_ALG_GRID_DIM)
+            if n_cols < 1:
+                raise SBeanError("tiles cols must be >= 1", line=ctok_g.line, col=ctok_g.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            rects: list[AlgTileRect] = []
+            while cur.peek().text != "}":
+                tt = cur.peek()
+                if tt.kind == "EOF":
+                    raise SBeanError(f"Unterminated tiles block {ntok.text}", line=tt.line, col=tt.col)
+                cur.expect_kw("tile")
+                cur.expect_punct("(")
+                r0, _ = cur.expect_nat("tile row_start", max_val=n_rows)
+                cur.expect_punct(",")
+                r1, _ = cur.expect_nat("tile row_end", max_val=n_rows)
+                cur.expect_punct(",")
+                c0, _ = cur.expect_nat("tile col_start", max_val=n_cols)
+                cur.expect_punct(",")
+                c1, _ = cur.expect_nat("tile col_end", max_val=n_cols)
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                if not (0 <= r0 < r1 <= n_rows) or not (0 <= c0 < c1 <= n_cols):
+                    raise SBeanError(
+                        f"Invalid tile({r0}, {r1}, {c0}, {c1}) for grid ({n_rows}, {n_cols}): "
+                        "must satisfy 0 <= r0 < r1 <= rows and 0 <= c0 < c1 <= cols",
+                        line=tt.line,
+                        col=tt.col,
+                    )
+                rects.append(AlgTileRect(r0, r1, c0, c1, tt.line, tt.col))
+                if len(rects) > MAX_ALG_TILES:
+                    raise SBeanError(
+                        f"tiles {ntok.text} count exceeds limit {MAX_ALG_TILES}",
+                        line=tt.line,
+                        col=tt.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            tdecl = AlgTilesDecl(ntok.text, n_rows, n_cols, tuple(rects), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(tdecl)
+            ast_nodes += 1 + len(rects)
+
+        elif kw == "groups":
+            cur.advance()
+            ntok = cur.expect_ident("groups name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("num_groups")
+            cur.expect_punct(":")
+            n_grp, gtok = cur.expect_nat("num_groups", max_val=MAX_ALG_GROUPS)
+            if n_grp < 1:
+                raise SBeanError("num_groups must be >= 1", line=gtok.line, col=gtok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            entries: list[AlgGroupEntry] = []
+            while cur.peek().text != "}":
+                gt = cur.peek()
+                if gt.kind == "EOF":
+                    raise SBeanError(f"Unterminated groups block {ntok.text}", line=gt.line, col=gt.col)
+                cur.expect_kw("group")
+                cur.expect_punct("(")
+                gid, gid_tok = cur.expect_nat("group_id", max_val=n_grp)
+                if gid != len(entries):
+                    raise SBeanError(
+                        f"groups {ntok.text} expected sequential group_id {len(entries)}, got {gid}",
+                        line=gid_tok.line,
+                        col=gid_tok.col,
+                    )
+                cur.expect_punct(",")
+                cur.expect_kw("actual")
+                cur.expect_punct(":")
+                actual_r, _ = cur.expect_nat("actual", max_val=MAX_ALG_GROUP_ROWS)
+                cur.expect_punct(",")
+                cur.expect_kw("tile_height")
+                cur.expect_punct(":")
+                tile_h, ht_tok = cur.expect_nat("tile_height", max_val=MAX_ALG_GROUP_TILE_H)
+                if tile_h < 1:
+                    raise SBeanError("tile_height must be >= 1", line=ht_tok.line, col=ht_tok.col)
+                cur.expect_punct(",")
+                cur.expect_kw("tile_count")
+                cur.expect_punct(":")
+                tile_c, _ = cur.expect_nat("tile_count", max_val=MAX_ALG_GROUP_TILE_COUNT)
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                if actual_r > tile_h * tile_c:
+                    raise SBeanError(
+                        f"group({gid}) actual={actual_r} exceeds padded rows tile_height*tile_count={tile_h * tile_c}",
+                        line=gt.line,
+                        col=gt.col,
+                    )
+                entries.append(AlgGroupEntry(gid, actual_r, tile_h, tile_c, gt.line, gt.col))
+                if len(entries) > n_grp:
+                    raise SBeanError(
+                        f"groups {ntok.text} declared more entries than num_groups={n_grp}",
+                        line=gt.line,
+                        col=gt.col,
+                    )
+            cur.expect_punct("}")
+            if len(entries) != n_grp:
+                raise SBeanError(
+                    f"groups {ntok.text} has {len(entries)} entries (expected num_groups={n_grp})",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            grdecl = AlgGroupsDecl(ntok.text, n_grp, tuple(entries), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(grdecl)
+            ast_nodes += 1 + len(entries)
+
+        elif kw == "codec":
+            cur.advance()
+            ntok = cur.expect_ident("codec name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("mode")
+            cur.expect_punct(":")
+            mtok = cur.expect_ident("codec mode")
+            if mtok.text not in ALLOWED_ALG_CODEC_MODES:
+                raise SBeanError(
+                    f"Unsupported codec mode {mtok.text!r}; allowed: {sorted(ALLOWED_ALG_CODEC_MODES)}",
+                    line=mtok.line,
+                    col=mtok.col,
+                )
+            mode = mtok.text
+            cur.expect_punct(",")
+            cur.expect_kw("length")
+            cur.expect_punct(":")
+            clen, ltok = cur.expect_nat("codec length", max_val=MAX_ALG_CODEC_ITEMS)
+            bit_width: int | None = None
+            if mode == "bitpack":
+                cur.expect_punct(",")
+                cur.expect_kw("bit_width")
+                cur.expect_punct(":")
+                bw, bwtok = cur.expect_nat("bit_width", max_val=64)
+                if bw < 1:
+                    raise SBeanError("codec bit_width must be >= 1", line=bwtok.line, col=bwtok.col)
+                bit_width = bw
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            words_val: tuple[int, ...] = ()
+            saw_words = False
+            first_val: int | None = None
+            deltas_val: tuple[int, ...] = ()
+            saw_deltas = False
+            runs_val: list[tuple[int, int]] = []
+
+            while cur.peek().text != "}":
+                ft = cur.peek()
+                if ft.kind == "EOF":
+                    raise SBeanError(f"Unterminated codec block {ntok.text}", line=ft.line, col=ft.col)
+                if mode == "bitpack":
+                    if ft.kind == "IDENT" and ft.text == "words":
+                        if saw_words:
+                            raise SBeanError("Duplicate 'words' field in bitpack codec", line=ft.line, col=ft.col)
+                        cur.advance()
+                        words_val = _parse_int_list(
+                            cur,
+                            f"codec {ntok.text}.words",
+                            max_len=MAX_ALG_CODEC_ITEMS,
+                            allow_empty=(clen == 0),
+                            max_val=MAX_ALG_CODEC_WORD_MAX,
+                        )
+                        cur.expect_punct(";")
+                        saw_words = True
+                    else:
+                        raise SBeanError(
+                            f"Expected 'words' in bitpack codec, got {ft.text!r}",
+                            line=ft.line,
+                            col=ft.col,
+                        )
+                elif mode == "delta":
+                    if ft.kind == "IDENT" and ft.text == "first":
+                        if first_val is not None:
+                            raise SBeanError("Duplicate 'first' field in delta codec", line=ft.line, col=ft.col)
+                        cur.advance()
+                        first_val, _ = cur.expect_sint("delta first", max_abs=MAX_ALG_CODEC_INT_ABS)
+                        cur.expect_punct(";")
+                    elif ft.kind == "IDENT" and ft.text == "deltas":
+                        if saw_deltas:
+                            raise SBeanError("Duplicate 'deltas' field in delta codec", line=ft.line, col=ft.col)
+                        cur.advance()
+                        deltas_val = _parse_int_list(
+                            cur,
+                            f"codec {ntok.text}.deltas",
+                            max_len=MAX_ALG_CODEC_ITEMS,
+                            allow_empty=True,
+                            allow_signed=True,
+                            max_abs=MAX_ALG_CODEC_INT_ABS,
+                        )
+                        cur.expect_punct(";")
+                        saw_deltas = True
+                    else:
+                        raise SBeanError(
+                            f"Expected 'first' or 'deltas' in delta codec, got {ft.text!r}",
+                            line=ft.line,
+                            col=ft.col,
+                        )
+                else:  # rle
+                    if ft.kind == "IDENT" and ft.text == "run":
+                        cur.advance()
+                        cur.expect_punct("(")
+                        rv, _ = cur.expect_sint("rle value", max_abs=MAX_ALG_CODEC_INT_ABS)
+                        cur.expect_punct(",")
+                        rc, rctok = cur.expect_nat("rle count", max_val=MAX_ALG_CODEC_ITEMS)
+                        if rc < 1:
+                            raise SBeanError("rle run count must be >= 1", line=rctok.line, col=rctok.col)
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        runs_val.append((rv, rc))
+                        if len(runs_val) > MAX_ALG_CODEC_ITEMS:
+                            raise SBeanError(
+                                f"codec {ntok.text} run count exceeds limit {MAX_ALG_CODEC_ITEMS}",
+                                line=ft.line,
+                                col=ft.col,
+                                rejection_category="resource_limit_exceeded",
+                            )
+                    else:
+                        raise SBeanError(
+                            f"Expected 'run(val, count);' in rle codec, got {ft.text!r}",
+                            line=ft.line,
+                            col=ft.col,
+                        )
+            cur.expect_punct("}")
+
+            if mode == "bitpack":
+                if not saw_words:
+                    raise SBeanError(f"bitpack codec {ntok.text} missing required 'words [...];'", line=ntok.line, col=ntok.col)
+                c_items = len(words_val)
+            elif mode == "delta":
+                if clen < 1:
+                    raise SBeanError("delta codec length must be >= 1", line=ltok.line, col=ltok.col)
+                if first_val is None:
+                    raise SBeanError(f"delta codec {ntok.text} missing required 'first <int>;'", line=ntok.line, col=ntok.col)
+                if not saw_deltas:
+                    raise SBeanError(f"delta codec {ntok.text} missing required 'deltas [...];'", line=ntok.line, col=ntok.col)
+                if len(deltas_val) != clen - 1:
+                    raise SBeanError(
+                        f"delta codec {ntok.text} deltas length {len(deltas_val)} != length - 1 ({clen - 1})",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                c_items = 1 + len(deltas_val)
+            else:
+                rle_sum = sum(rc for _, rc in runs_val)
+                if rle_sum != clen:
+                    raise SBeanError(
+                        f"rle codec {ntok.text} total run count {rle_sum} != declared length {clen}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                c_items = len(runs_val)
+            cdecl_c = AlgCodecDecl(
+                ntok.text,
+                mode,
+                clen,
+                bit_width,
+                words_val,
+                first_val,
+                deltas_val,
+                tuple(runs_val),
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(cdecl_c)
+            ast_nodes += 1 + c_items
+
+        elif kw == "witness":
+            cur.advance()
+            ntok = cur.expect_ident("witness name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("kind")
+            cur.expect_punct(":")
+            ktok = cur.expect_ident("witness kind")
+            if ktok.text not in ALLOWED_ALG_WITNESS_KINDS:
+                raise SBeanError(
+                    f"Unsupported witness kind {ktok.text!r}; allowed: {sorted(ALLOWED_ALG_WITNESS_KINDS)}",
+                    line=ktok.line,
+                    col=ktok.col,
+                )
+            wkind = ktok.text
+            allowed_fields = set(_WITNESS_CANONICAL_FIELD_ORDER[wkind])
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            wfields: dict[str, Any] = {}
+            while cur.peek().text != "}":
+                ft = cur.peek()
+                if ft.kind == "EOF":
+                    raise SBeanError(f"Unterminated witness block {ntok.text}", line=ft.line, col=ft.col)
+                f_tok = cur.expect_ident("witness field")
+                fname = f_tok.text
+                if fname not in allowed_fields:
+                    raise SBeanError(
+                        f"Disallowed field {fname!r} for witness kind {wkind!r}; allowed: {sorted(allowed_fields)}",
+                        line=f_tok.line,
+                        col=f_tok.col,
+                    )
+                if fname in wfields:
+                    raise SBeanError(
+                        f"Duplicate field {fname!r} in witness {ntok.text}",
+                        line=f_tok.line,
+                        col=f_tok.col,
+                    )
+                cur.expect_punct("=")
+                ctx_f = f"witness {ntok.text}.{fname}"
+                if wkind == "shortest_path":
+                    fval: Any = _parse_int_list(
+                        cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=(fname == "pot"), max_val=MAX_ALG_WITNESS_INT_ABS
+                    )
+                elif wkind == "apsp":
+                    fval = _parse_int_matrix(
+                        cur,
+                        ctx_f,
+                        max_rows=MAX_ALG_WITNESS_MATRIX_DIM,
+                        max_cols=MAX_ALG_WITNESS_MATRIX_DIM,
+                        allow_none=True,
+                        square=True,
+                        max_abs=MAX_ALG_WITNESS_INT_ABS,
+                    )
+                elif wkind == "bellman_ford":
+                    if fname == "mode":
+                        mt = cur.expect_ident(ctx_f)
+                        if mt.text not in ("distances", "neg_cycle"):
+                            raise SBeanError(
+                                f"bellman_ford mode must be 'distances' or 'neg_cycle', got {mt.text!r}",
+                                line=mt.line,
+                                col=mt.col,
+                            )
+                        fval = mt.text
+                    elif fname == "dist":
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_signed=True, allow_none=True, max_abs=MAX_ALG_WITNESS_INT_ABS
+                        )
+                    elif fname == "parent":
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_none=True, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                    else:
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=False, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                elif wkind == "max_flow":
+                    if fname == "flow":
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=True, max_val=MAX_ALG_WITNESS_INT_ABS
+                        )
+                    else:
+                        fval = _parse_bool_list(cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=False)
+                elif wkind == "bipartite_matching":
+                    if fname == "matching":
+                        fval = _parse_nat_tuple_list(cur, ctx_f, arity=2, max_len=MAX_ALG_WITNESS_ITEMS)
+                    else:
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=True, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                elif wkind == "scc":
+                    if fname in ("comp", "topo"):
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=True, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                    else:
+                        fval = _parse_int_matrix(
+                            cur,
+                            ctx_f,
+                            max_rows=MAX_ALG_WITNESS_ITEMS,
+                            max_cols=MAX_ALG_WITNESS_ITEMS,
+                            allow_empty_matrix=True,
+                            allow_empty_row=True,
+                            rectangular=False,
+                            max_abs=MAX_ALG_WITNESS_ITEMS,
+                        )
+                elif wkind == "triangle_count":
+                    fval = _parse_nat_tuple_list(
+                        cur, ctx_f, arity=3, max_len=MAX_ALG_WITNESS_ITEMS, strict_increasing=True
+                    )
+                elif wkind == "mst":
+                    if fname in ("treeEdgeIndices", "depth"):
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=True, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                    elif fname == "parentEdge":
+                        fval = _parse_int_list(
+                            cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=True, allow_none=True, max_val=MAX_ALG_WITNESS_ITEMS
+                        )
+                    else:
+                        fval = _parse_int_matrix(
+                            cur,
+                            ctx_f,
+                            max_rows=MAX_ALG_WITNESS_ITEMS,
+                            max_cols=MAX_ALG_WITNESS_ITEMS,
+                            allow_empty_matrix=True,
+                            allow_empty_row=True,
+                            rectangular=False,
+                            max_abs=MAX_ALG_WITNESS_ITEMS,
+                        )
+                elif wkind == "stable_sort":
+                    fval = _parse_int_list(
+                        cur, ctx_f, max_len=MAX_ALG_PERM_LEN, allow_empty=False, max_val=MAX_ALG_PERM_LEN
+                    )
+                    plen_w = len(fval)
+                    if any(v >= plen_w for v in fval) or len(set(fval)) != plen_w:
+                        raise SBeanError(
+                            f"witness {ntok.text}.perm must be a bijection of 0..{plen_w - 1}",
+                            line=f_tok.line,
+                            col=f_tok.col,
+                        )
+                else:  # edit_distance
+                    if fname == "script":
+                        fval = _parse_edit_list(cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS)
+                    else:
+                        fval = _parse_int_matrix(
+                            cur,
+                            ctx_f,
+                            max_rows=MAX_ALG_WITNESS_MATRIX_DIM,
+                            max_cols=MAX_ALG_WITNESS_MATRIX_DIM,
+                            rectangular=True,
+                            max_abs=MAX_ALG_WITNESS_INT_ABS,
+                        )
+                cur.expect_punct(";")
+                wfields[fname] = fval
+            cur.expect_punct("}")
+
+            # Validate exact required field set per witness kind (and mode for bellman_ford)
+            if wkind == "bellman_ford":
+                if "mode" not in wfields:
+                    raise SBeanError(f"bellman_ford witness {ntok.text} missing required 'mode'", line=ntok.line, col=ntok.col)
+                expected_f = (
+                    {"mode", "dist", "parent"}
+                    if wfields["mode"] == "distances"
+                    else {"mode", "reachPath", "cyclePath"}
+                )
+                if set(wfields.keys()) != expected_f:
+                    raise SBeanError(
+                        f"bellman_ford witness mode={wfields['mode']!r} requires exact fields {sorted(expected_f)}, "
+                        f"got {sorted(wfields.keys())}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                if wfields["mode"] == "distances" and len(wfields["dist"]) != len(wfields["parent"]):
+                    raise SBeanError(
+                        f"bellman_ford dist length {len(wfields['dist'])} != parent length {len(wfields['parent'])}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                if wfields["mode"] == "neg_cycle" and len(wfields["cyclePath"]) < 2:
+                    raise SBeanError(
+                        "bellman_ford cyclePath must contain at least 2 vertices",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+            else:
+                if set(wfields.keys()) != allowed_fields:
+                    missing_f = sorted(allowed_fields - set(wfields.keys()))
+                    raise SBeanError(
+                        f"witness {ntok.text} (kind: {wkind}) missing required field(s): {missing_f}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                if wkind == "apsp" and len(wfields["dist"]) != len(wfields["parent"]):
+                    raise SBeanError(
+                        f"apsp dist dim {len(wfields['dist'])} != parent dim {len(wfields['parent'])}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+                if wkind == "mst" and len(wfields["depth"]) != len(wfields["parentEdge"]):
+                    raise SBeanError(
+                        f"mst depth length {len(wfields['depth'])} != parentEdge length {len(wfields['parentEdge'])}",
+                        line=ntok.line,
+                        col=ntok.col,
+                    )
+
+            ordered_fields = tuple(
+                (fk, wfields[fk]) for fk in _WITNESS_CANONICAL_FIELD_ORDER[wkind] if fk in wfields
+            )
+            wdecl = AlgWitnessDecl(ntok.text, wkind, ordered_fields, tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(wdecl)
+            ast_nodes += 1 + _count_witness_items(wdecl)
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -2818,11 +3756,53 @@ def _format_alg_module(mod: AlgModule) -> str:
                 arg_s = ", ".join(
                     f"in[{a.value}]" if a.kind == "in" else str(a.value) for a in nd.args
                 )
-                lines.append(f"    node {nd.name} = {nd.op}({arg_s});")
+                if nd.op == "scale":
+                    lines.append(f"    node {nd.name} = scale({nd.coeff}, {arg_s});")
+                else:
+                    lines.append(f"    node {nd.name} = {nd.op}({arg_s});")
             out_s = ", ".join(
                 f"in[{a.value}]" if a.kind == "in" else str(a.value) for a in d.out_refs
             )
             lines.append(f"    out [{out_s}];")
+            lines.append("  }")
+        elif isinstance(d, AlgTilesDecl):
+            lines.append(f"  tiles {d.name}(rows: {d.rows}, cols: {d.cols}) {{")
+            for i in range(0, len(d.tiles), 4):
+                parts = [
+                    f"tile({t.row_start}, {t.row_end}, {t.col_start}, {t.col_end});"
+                    for t in d.tiles[i : i + 4]
+                ]
+                lines.append("    " + " ".join(parts))
+            lines.append("  }")
+        elif isinstance(d, AlgGroupsDecl):
+            lines.append(f"  groups {d.name}(num_groups: {d.num_groups}) {{")
+            for g in d.groups:
+                lines.append(
+                    f"    group({g.group_id}, actual: {g.actual_rows}, tile_height: {g.tile_height}, tile_count: {g.tile_count});"
+                )
+            lines.append("  }")
+        elif isinstance(d, AlgCodecDecl):
+            if d.mode == "bitpack":
+                lines.append(
+                    f"  codec {d.name}(mode: bitpack, length: {d.length}, bit_width: {d.bit_width}) {{"
+                )
+                lines.append("    words [" + ", ".join(str(w) for w in d.words) + "];")
+                lines.append("  }")
+            elif d.mode == "delta":
+                lines.append(f"  codec {d.name}(mode: delta, length: {d.length}) {{")
+                lines.append(f"    first {d.first};")
+                lines.append("    deltas [" + ", ".join(str(dv) for dv in d.deltas) + "];")
+                lines.append("  }")
+            else:
+                lines.append(f"  codec {d.name}(mode: rle, length: {d.length}) {{")
+                for i in range(0, len(d.runs), 8):
+                    parts = [f"run({rv}, {rc});" for rv, rc in d.runs[i : i + 8]]
+                    lines.append("    " + " ".join(parts))
+                lines.append("  }")
+        elif isinstance(d, AlgWitnessDecl):
+            lines.append(f"  witness {d.name}(kind: {d.kind}) {{")
+            for fname, fval in d.fields:
+                lines.append(f"    {fname} = {_format_witness_field(fname, fval)};")
             lines.append("  }")
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
@@ -3072,10 +4052,345 @@ def _canonical_o02_network_sha256(case_id: str, wires: Sequence[tuple[int, int]]
 _O02_HAMMING_DIRECT_CASES: frozenset[str] = frozenset({"O02-1"})
 
 
+def _witness_value_to_ir(field_name: str, val: Any) -> Any:
+    if isinstance(val, bool) or isinstance(val, (str, int)) or val is None:
+        return val
+    if isinstance(val, tuple):
+        if field_name == "script":
+            return [[item[0], item[1]] if isinstance(item, tuple) else item for item in val]
+        return [_witness_value_to_ir(field_name, item) for item in val]
+    return val
+
+
+def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
+    """Lower a single typed `#@kind alg` declaration into deterministic Lean-aligned IR."""
+    if isinstance(decl, AlgPermDecl):
+        return {
+            "decl": "perm",
+            "name": decl.name,
+            "length": decl.length,
+            "values": list(decl.values),
+        }
+    if isinstance(decl, AlgScheduleDecl):
+        return {
+            "decl": "schedule",
+            "name": decl.name,
+            "rows": decl.rows,
+            "visit": decl.visit_perm,
+            "restore": decl.restore_mode,
+        }
+    if isinstance(decl, AlgNetworkDecl):
+        return {
+            "decl": "network",
+            "name": decl.name,
+            "width": decl.width,
+            "top_k": decl.top_k,
+            "wires": [[a, b] for a, b in decl.wires],
+        }
+    if isinstance(decl, AlgDagDecl):
+        reg_by_name: dict[str, int] = {}
+        ops_ir: list[list[Any]] = []
+
+        def _ref_reg(ref: AlgDagRef) -> int:
+            if ref.kind == "in":
+                return int(ref.value)
+            return reg_by_name[str(ref.value)]
+
+        for nd in decl.nodes:
+            if nd.op == "scale":
+                ops_ir.append(["scale", nd.coeff, _ref_reg(nd.args[0])])
+            else:
+                ops_ir.append([nd.op, *(_ref_reg(a) for a in nd.args)])
+            reg_by_name[nd.name] = decl.inputs + len(ops_ir) - 1
+        return {
+            "decl": "dag",
+            "name": decl.name,
+            "inputs": decl.inputs,
+            "outputs": decl.outputs,
+            "ops": ops_ir,
+            "out": [_ref_reg(r) for r in decl.out_refs],
+        }
+    if isinstance(decl, AlgCertDecl):
+        cw, ck, _, cert_nodes_ir = _flatten_alg_cert(decl)
+        return {
+            "decl": "cert",
+            "name": decl.name,
+            "width": cw,
+            "out_k": ck,
+            "cert_nodes": cert_nodes_ir,
+        }
+    if isinstance(decl, AlgTilesDecl):
+        return {
+            "decl": "tiles",
+            "name": decl.name,
+            "rows": decl.rows,
+            "cols": decl.cols,
+            "tiles": [[t.row_start, t.row_end, t.col_start, t.col_end] for t in decl.tiles],
+        }
+    if isinstance(decl, AlgGroupsDecl):
+        return {
+            "decl": "groups",
+            "name": decl.name,
+            "num_groups": decl.num_groups,
+            "groups": [
+                {
+                    "group_id": g.group_id,
+                    "actual_rows": g.actual_rows,
+                    "tile_height": g.tile_height,
+                    "tile_count": g.tile_count,
+                }
+                for g in decl.groups
+            ],
+        }
+    if isinstance(decl, AlgCodecDecl):
+        if decl.mode == "bitpack":
+            return {
+                "decl": "codec",
+                "name": decl.name,
+                "mode": "bitpack",
+                "length": decl.length,
+                "bit_width": decl.bit_width,
+                "words": list(decl.words),
+            }
+        if decl.mode == "delta":
+            return {
+                "decl": "codec",
+                "name": decl.name,
+                "mode": "delta",
+                "length": decl.length,
+                "first": decl.first,
+                "deltas": list(decl.deltas),
+            }
+        return {
+            "decl": "codec",
+            "name": decl.name,
+            "mode": "rle",
+            "length": decl.length,
+            "runs": [[rv, rc] for rv, rc in decl.runs],
+        }
+    return {
+        "decl": "witness",
+        "name": decl.name,
+        "kind": decl.kind,
+        "fields": {fk: _witness_value_to_ir(fk, fv) for fk, fv in decl.fields},
+    }
+
+
+def lower_alg_module_to_ir(
+    raw_or_doc_or_mod: str | bytes | SBeanDocument | AlgModule,
+) -> dict[str, Any]:
+    """Lower a validated `#@kind alg` module into deterministic canonical IR dicts."""
+    if isinstance(raw_or_doc_or_mod, AlgModule):
+        mod = raw_or_doc_or_mod
+    else:
+        mod = parse_sbean_alg(raw_or_doc_or_mod)
+    return {
+        "module": mod.name,
+        "decls": [lower_alg_decl_to_ir(d) for d in mod.decls],
+    }
+
+
+def _load_open_race_entry(
+    race_id: str, *, open_races_path: Path | None = None
+) -> dict[str, Any] | None:
+    target = _OPEN_RACES_PATH if open_races_path is None else Path(open_races_path)
+    if not target.is_file():
+        return None
+    try:
+        doc = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, Mapping) or doc.get("schema_version") != "rtz-open-races-v1":
+        return None
+    for entry in doc.get("races", ()):
+        if isinstance(entry, Mapping) and entry.get("race_id") == race_id:
+            return dict(entry)
+    return None
+
+
+def _lower_open_race_alg(
+    doc: SBeanDocument,
+    mod: AlgModule,
+    canon_sbean_sha: str,
+    parent_ir: str | None,
+    entry: Mapping[str, Any],
+) -> LoweredRaceIR:
+    exp_spec_ver = entry.get("spec_version")
+    if doc.header.spec_version != exp_spec_ver:
+        raise SBeanError(
+            f"{doc.header.race} requires spec_version={exp_spec_ver}, got {doc.header.spec_version}",
+            line=4,
+            col=1,
+        )
+    case_ids = {
+        str(c["case_id"])
+        for c in entry.get("cases", ())
+        if isinstance(c, Mapping) and "case_id" in c
+    }
+    case_id = doc.header.case
+    if case_id not in case_ids:
+        raise SBeanError(
+            f"{doc.header.race} v{exp_spec_ver} requires #@case in {sorted(case_ids)}, got {case_id!r}",
+            line=5,
+            col=1,
+        )
+    alg_block = str(entry.get("alg_block", ""))
+    submode = entry.get("alg_submode")
+    slug = str(entry.get("slug", f"{doc.header.race.lower()}-v{exp_spec_ver}"))
+    if alg_block == "perm_schedule":
+        perms = {d.name: d for d in mod.decls if isinstance(d, AlgPermDecl)}
+        scheds = [d for d in mod.decls if isinstance(d, AlgScheduleDecl)]
+        others = [d for d in mod.decls if not isinstance(d, (AlgPermDecl, AlgScheduleDecl))]
+        if others or len(scheds) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires perm + exactly 1 schedule declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        sched = scheds[0]
+        if sched.restore_mode != "identity":
+            raise SBeanError(
+                f"{doc.header.race} requires 'restore identity;' (got 'restore {sched.restore_mode};')",
+                line=sched.line,
+                col=sched.col,
+                rejection_category="mathematically_incorrect",
+            )
+        plan: dict[str, Any] = {"case_id": case_id, "order": list(perms[sched.visit_perm].values)}
+    elif alg_block == "network":
+        nets = [d for d in mod.decls if isinstance(d, AlgNetworkDecl)]
+        certs = [d for d in mod.decls if isinstance(d, AlgCertDecl)]
+        others = [d for d in mod.decls if not isinstance(d, (AlgNetworkDecl, AlgCertDecl))]
+        if others or len(nets) != 1 or len(certs) > 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 network and at most 1 cert declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        net = nets[0]
+        cert_ir: list[dict[str, Any]] = []
+        if certs:
+            cw, ck, flat_wires, cert_ir = _flatten_alg_cert(certs[0])
+            if cw != net.width or ck != min(net.top_k, net.width) or flat_wires != list(net.wires):
+                raise SBeanError(
+                    f"{doc.header.race} cert {certs[0].name!r} does not flatten to submitted network {net.name!r}",
+                    line=certs[0].line,
+                    col=certs[0].col,
+                    rejection_category="certificate_mismatch",
+                )
+        plan = {
+            "case_id": case_id,
+            "width": net.width,
+            "top_k": net.top_k,
+            "wires": [[a, b] for a, b in net.wires],
+            "cert_nodes": cert_ir,
+        }
+    elif alg_block == "dag":
+        dags = [d for d in mod.decls if isinstance(d, AlgDagDecl)]
+        if len(dags) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 dag declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        dir_ir = lower_alg_decl_to_ir(dags[0])
+        plan = {
+            "case_id": case_id,
+            "inputs": dir_ir["inputs"],
+            "outputs": dir_ir["outputs"],
+            "ops": dir_ir["ops"],
+            "out": dir_ir["out"],
+        }
+    elif alg_block == "tiles":
+        tblocks = [d for d in mod.decls if isinstance(d, AlgTilesDecl)]
+        if len(tblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 tiles declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        t_ir = lower_alg_decl_to_ir(tblocks[0])
+        plan = {"case_id": case_id, "rows": t_ir["rows"], "cols": t_ir["cols"], "tiles": t_ir["tiles"]}
+    elif alg_block == "groups":
+        gblocks = [d for d in mod.decls if isinstance(d, AlgGroupsDecl)]
+        if len(gblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 groups declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        g_ir = lower_alg_decl_to_ir(gblocks[0])
+        plan = {"case_id": case_id, "num_groups": g_ir["num_groups"], "groups": g_ir["groups"]}
+    elif alg_block == "codec":
+        cblocks = [d for d in mod.decls if isinstance(d, AlgCodecDecl)]
+        if len(cblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 codec declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        cb = cblocks[0]
+        if submode is not None and cb.mode != submode:
+            raise SBeanError(
+                f"{doc.header.race} requires codec mode {submode!r}, got {cb.mode!r}",
+                line=cb.line,
+                col=cb.col,
+            )
+        c_ir = lower_alg_decl_to_ir(cb)
+        c_ir.pop("decl", None)
+        c_ir.pop("name", None)
+        plan = {"case_id": case_id, **c_ir}
+    elif alg_block == "witness":
+        wblocks = [d for d in mod.decls if isinstance(d, AlgWitnessDecl)]
+        if len(wblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 witness declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        wb = wblocks[0]
+        if submode is not None and wb.kind != submode:
+            raise SBeanError(
+                f"{doc.header.race} requires witness kind {submode!r}, got {wb.kind!r}",
+                line=wb.line,
+                col=wb.col,
+            )
+        w_ir = lower_alg_decl_to_ir(wb)
+        plan = {"case_id": case_id, "kind": w_ir["kind"], **w_ir["fields"]}
+    else:
+        raise SBeanError(
+            f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",
+            line=3,
+            col=1,
+        )
+    ir_dict: dict[str, Any] = {
+        "race_id": slug,
+        "spec_version": int(exp_spec_ver),
+        "parent_id": parent_ir,
+        "plan": plan,
+    }
+    canonical_ir = json.dumps(
+        {"race_id": slug, "spec_version": int(exp_spec_ver), "plan": plan},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return LoweredRaceIR(
+        race_id=slug,
+        header_race=doc.header.race,
+        spec_version=int(exp_spec_ver),
+        case_id=case_id,
+        parent_id=parent_ir,
+        canonical_sbean_sha256=canon_sbean_sha,
+        ir_dict=ir_dict,
+        lowered_ir_sha256=sha256_hex(canonical_ir.encode("utf-8")),
+    )
+
+
 def lower_sbean_to_race_ir(
     raw_or_doc: str | bytes | SBeanDocument,
     *,
     require_cert_for_o02: bool = True,
+    open_races_path: Path | None = None,
 ) -> LoweredRaceIR:
     """Trusted lowerer from validated Safe Bean v2 `#@kind alg` to Lean-replayable race IR."""
     doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
@@ -3356,6 +4671,10 @@ def lower_sbean_to_race_ir(
             lowered_ir_sha256=sha256_hex(canonical_ir.encode("utf-8")),
         )
 
+    open_entry = _load_open_race_entry(doc.header.race, open_races_path=open_races_path)
+    if open_entry is not None and open_entry.get("activation_status") == "open":
+        return _lower_open_race_alg(doc, mod, canon_sbean_sha, parent_ir, open_entry)
+
     raise SBeanError(
         f"No trusted #@kind alg lowerer implemented for race={doc.header.race!r} spec_version={doc.header.spec_version}",
         line=3,
@@ -3487,6 +4806,7 @@ def analyze_sbean_resources(
         wire_count = 0
         perm_elems = 0
         dag_nodes = 0
+        extra_items = 0
         for d in mod.decls:
             if isinstance(d, AlgPermDecl):
                 perm_elems += d.length
@@ -3500,9 +4820,18 @@ def analyze_sbean_resources(
                         wire_count += len(cn.wires)
                     elif isinstance(cn, (AlgCertMerge, AlgCertPartitionMerge)):
                         wire_count += len(cn.merge_wires)
+            elif isinstance(d, AlgTilesDecl):
+                extra_items += len(d.tiles)
+            elif isinstance(d, AlgGroupsDecl):
+                extra_items += len(d.groups)
+            elif isinstance(d, AlgCodecDecl):
+                extra_items += len(d.words) + len(d.deltas) + len(d.runs) + (1 if d.first is not None else 0)
+                perm_elems += d.length
+            elif isinstance(d, AlgWitnessDecl):
+                extra_items += _count_witness_items(d)
         declared_tensor_elems = perm_elems
-        estimated_expanded_ops = wire_count + dag_nodes + perm_elems
-        estimated_inter_bytes = (wire_count + dag_nodes + perm_elems) * 8
+        estimated_expanded_ops = wire_count + dag_nodes + perm_elems + extra_items
+        estimated_inter_bytes = (wire_count + dag_nodes + perm_elems + extra_items) * 8
         estimated_code_bytes = ast_node_count * 32 + doc.raw_bytes_len
 
     elif doc.header.kind == "bound":

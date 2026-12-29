@@ -4,22 +4,53 @@
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_uniform64",
+      "name": "baseline_k03-1",
       "kind": "positive",
-      "artifact": "../baseline.json",
-      "expected_cost": 1792
+      "artifact": "../baselines/baseline_K03-1.sbean",
+      "expected_cost": 128,
+      "description": "Native .sbean v2 frozen baseline for K03-1."
     },
     {
-      "name": "improved_tight_tiles",
+      "name": "baseline_k03-2",
       "kind": "positive",
-      "artifact": "../examples/improved_k03_1.json",
-      "expected_cost": 1024
+      "artifact": "../baselines/baseline_K03-2.sbean",
+      "expected_cost": 160,
+      "description": "Native .sbean v2 frozen baseline for K03-2."
     },
     {
-      "name": "bad_empty_cluster_dropped",
+      "name": "baseline_k03-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_K03-3.sbean",
+      "expected_cost": 224,
+      "description": "Native .sbean v2 frozen baseline for K03-3."
+    },
+    {
+      "name": "reference_k03-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_K03-1.sbean",
+      "expected_cost": 112,
+      "description": "Native .sbean v2 Lean-verified reference for K03-1."
+    },
+    {
+      "name": "reference_k03-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_K03-2.sbean",
+      "expected_cost": 96,
+      "description": "Native .sbean v2 Lean-verified reference for K03-2."
+    },
+    {
+      "name": "reference_k03-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_K03-3.sbean",
+      "expected_cost": 112,
+      "description": "Native .sbean v2 Lean-verified reference for K03-3."
+    },
+    {
+      "name": "invalid_case1",
       "kind": "negative",
-      "artifact": "bad_empty_cluster_dropped.json",
-      "expected_result": "reject"
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for K03-1 must be rejected."
     }
   ]
 }

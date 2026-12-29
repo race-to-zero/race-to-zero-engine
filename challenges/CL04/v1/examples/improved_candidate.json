@@ -1,0 +1,78 @@
+{
+  "schema_version": "rtz-clean-room-plan-v1",
+  "race_id": "cl04-v1",
+  "spec_version": 1,
+  "role": "verified_reference",
+  "total_cost": 31,
+  "cases": {
+    "CL04-1": {
+      "total_cost": 9,
+      "kind": "max_flow",
+      "flow": [
+        5,
+        4,
+        0,
+        3,
+        4,
+        7,
+        2
+      ],
+      "cut": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "CL04-2": {
+      "total_cost": 10,
+      "kind": "max_flow",
+      "flow": [
+        5,
+        5,
+        5,
+        0,
+        5,
+        0,
+        5,
+        5
+      ],
+      "cut": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        false
+      ]
+    },
+    "CL04-3": {
+      "total_cost": 12,
+      "kind": "max_flow",
+      "flow": [
+        4,
+        6,
+        2,
+        4,
+        2,
+        4,
+        2,
+        6,
+        1,
+        5,
+        7
+      ],
+      "cut": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    }
+  }
+}

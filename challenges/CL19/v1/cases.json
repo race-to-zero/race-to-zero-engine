@@ -1,0 +1,91 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "CL19",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "GraphDP",
+  "lean_module": "RaceToZero.Families.GraphDP",
+  "lean_theorem": "RaceToZero.Families.GraphDP.checkOptimalEditDistanceCert_sound",
+  "alg_block": "witness",
+  "alg_submode": "edit_distance",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "CL19-1",
+      "baseline_cost": 2,
+      "reference_cost": 2,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "src": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "tgt": [
+          97,
+          100,
+          99,
+          101,
+          100
+        ]
+      }
+    },
+    {
+      "case_id": "CL19-2",
+      "baseline_cost": 3,
+      "reference_cost": 3,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "src": [
+          107,
+          105,
+          116,
+          116,
+          101,
+          110
+        ],
+        "tgt": [
+          115,
+          105,
+          116,
+          116,
+          105,
+          110,
+          103
+        ]
+      }
+    },
+    {
+      "case_id": "CL19-3",
+      "baseline_cost": 6,
+      "reference_cost": 6,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "src": [
+          97,
+          108,
+          103,
+          111,
+          114,
+          105,
+          116,
+          104,
+          109
+        ],
+        "tgt": [
+          97,
+          108,
+          116,
+          114,
+          117,
+          105,
+          115,
+          116,
+          105,
+          99
+        ]
+      }
+    }
+  ]
+}

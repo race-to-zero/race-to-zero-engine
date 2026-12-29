@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race L01
+#@spec_version 1
+#@case L01-1
+#@parent baseline
+alg l01_1_invalid {
+  perm row_order[16] = [0, 4, 8, 12, 1, 5, 9, 13, 2, 10, 6, 14, 3, 11, 7, 15];
+  schedule access_sched(rows: 16) {
+    visit row_order;
+    restore row_order;
+  }
+}

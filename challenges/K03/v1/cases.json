@@ -2,28 +2,81 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "K03",
   "version": "v1",
-  "activation_status": "draft",
-  "scope": "tile_plan_only",
+  "activation_status": "open",
+  "checker_family": "ExactTilingSchedule",
+  "lean_module": "RaceToZero.Families.ExactTilingSchedule",
+  "lean_theorem": "RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound",
+  "alg_block": "groups",
+  "alg_submode": null,
+  "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
   "cases": [
     {
       "case_id": "K03-1",
-      "shape": {
-        "points": 256,
-        "clusters": 4
+      "baseline_cost": 128,
+      "reference_cost": 112,
+      "search_space_status": "open",
+      "spec_data": {
+        "allowed_heights": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "expected_counts": [
+          24,
+          26,
+          28,
+          21
+        ]
       }
     },
     {
       "case_id": "K03-2",
-      "shape": {
-        "points": 2048,
-        "clusters": 16
+      "baseline_cost": 160,
+      "reference_cost": 96,
+      "search_space_status": "open",
+      "spec_data": {
+        "allowed_heights": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "expected_counts": [
+          11,
+          0,
+          25,
+          4,
+          27,
+          4
+        ]
       }
     },
     {
       "case_id": "K03-3",
-      "shape": {
-        "points": 8192,
-        "clusters": 64
+      "baseline_cost": 224,
+      "reference_cost": 112,
+      "search_space_status": "open",
+      "spec_data": {
+        "allowed_heights": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "expected_counts": [
+          8,
+          0,
+          3,
+          14,
+          28,
+          4,
+          4,
+          28
+        ]
       }
     }
   ]

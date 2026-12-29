@@ -62,53 +62,48 @@ class TestCheckerFamilies(unittest.TestCase):
         with self.assertRaises(CheckerValidationError):
             parse_strict_json_bytes(b" " * 200, max_bytes=100)
 
-    def test_family_1_permutation_cache_n01(self) -> None:
-        d = CHALLENGES / "N01" / "v1"
-        self.assertTrue(validate_challenge_package(d)["valid"])
-        cases = json.loads((d / "cases.json").read_text(encoding="utf-8"))
-        c0 = cases["cases"][0]
-        pcase = PermutationCacheCase("N01", "N01-1", 16, c0["cache_capacity"], 1, 4, tuple(tuple(r) for r in c0["rows"]))
-        base = json.loads((d / "baseline.json").read_text(encoding="utf-8"))
-        imp = json.loads((d / "examples" / "improved_n01_1.json").read_text(encoding="utf-8"))
-        bad = json.loads((d / "tests" / "bad_dup_row.json").read_text(encoding="utf-8"))
+    def _verify_open_sbean_pkg(self, race_id: str, *, expect_strict_gain: bool = True) -> None:
+        from checkers import replay
+        from checkers.bean import sbean
 
+        d = CHALLENGES / race_id / "v1"
+        self.assertTrue(validate_challenge_package(d)["valid"], race_id)
+        open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
+        entry = next(r for r in open_doc["races"] if r["race_id"] == race_id)
+        base_raw = (d / "baseline.sbean").read_text(encoding="utf-8")
+        ref_raw = (d / "reference.sbean").read_text(encoding="utf-8")
+        inv_raw = (d / "tests" / "invalid_case1.sbean").read_text(encoding="utf-8")
+        base_low = sbean.lower_sbean_to_race_ir(base_raw)
+        ref_low = sbean.lower_sbean_to_race_ir(ref_raw)
+        ok_b, cost_b, err_b, _, _, _ = replay._build_open_race_snippet(entry, base_low.ir_dict["plan"])
+        ok_r, cost_r, err_r, _, _, _ = replay._build_open_race_snippet(entry, ref_low.ir_dict["plan"])
+        self.assertTrue(ok_b, f"{race_id} base: {err_b}")
+        self.assertTrue(ok_r, f"{race_id} ref: {err_r}")
+        if expect_strict_gain:
+            self.assertLess(cost_r, cost_b, race_id)
+        else:
+            self.assertLessEqual(cost_r, cost_b, race_id)
+        try:
+            inv_low = sbean.lower_sbean_to_race_ir(inv_raw)
+            ok_i, _, _, _, _, _ = replay._build_open_race_snippet(entry, inv_low.ir_dict["plan"])
+            self.assertFalse(ok_i, f"{race_id} invalid_case1 must fail")
+        except sbean.SBeanError:
+            pass
+
+    def test_family_1_permutation_cache_n01(self) -> None:
+        self._verify_open_sbean_pkg("N01", expect_strict_gain=True)
         chk = PermutationCacheChecker()
-        rb = chk.verify_case(pcase, base["order"], claimed_cost=base["cost"])
-        ri = chk.verify_case(pcase, imp["order"], claimed_cost=imp["cost"])
-        rx = chk.verify_case(pcase, bad["order"])
-        self.assertTrue(rb.valid and ri.valid)
-        self.assertLess(ri.cost, rb.cost)
-        self.assertFalse(rx.valid)
-        # Bool-as-int rejected
-        self.assertFalse(chk.verify_case(pcase, [True] + list(range(1, 16))).valid)
+        pcase = PermutationCacheCase("N01", "N01-mini", 4, 2, 1, 2, ((0, 1), (2, 3), (0, 2), (1, 3)))
+        self.assertTrue(chk.verify_case(pcase, [0, 1, 2, 3]).valid)
+        self.assertFalse(chk.verify_case(pcase, [True, 1, 2, 3]).valid)
+        self.assertFalse(chk.verify_case(pcase, [0, 0, 2, 3]).valid)
 
     def test_family_2_comparator_network_o01_and_o03(self) -> None:
+        self._verify_open_sbean_pkg("O01", expect_strict_gain=True)
+        self._verify_open_sbean_pkg("O03", expect_strict_gain=True)
         chk = ComparatorNetworkChecker()
-        # O01 median
-        d1 = CHALLENGES / "O01" / "v1"
-        self.assertTrue(validate_challenge_package(d1)["valid"])
-        c1 = ComparatorCase("O01", "O01-1", width=9, top_k=5, max_comparators=64, mode="median")
-        b1 = json.loads((d1 / "baseline.json").read_text(encoding="utf-8"))
-        i1 = json.loads((d1 / "examples" / "improved_o01_1.json").read_text(encoding="utf-8"))
-        x1 = json.loads((d1 / "tests" / "bad_missing_wire.json").read_text(encoding="utf-8"))
-        self.assertTrue(chk.verify_case(c1, b1, claimed_cost=b1["cost"]).valid)
-        self.assertTrue(chk.verify_case(c1, i1, claimed_cost=i1["cost"]).valid)
-        self.assertLess(i1["cost"], b1["cost"])
-        self.assertFalse(chk.verify_case(c1, x1).valid)
-
-        # O03 merge two sorted runs across all 3 cases
-        d3 = CHALLENGES / "O03" / "v1"
-        self.assertTrue(validate_challenge_package(d3)["valid"])
-        b3 = json.loads((d3 / "baseline.json").read_text(encoding="utf-8"))
-        i3 = json.loads((d3 / "examples" / "improved_batcher_merge.json").read_text(encoding="utf-8"))
-        for cid, a, b in (("O03-1", 8, 8), ("O03-2", 16, 12), ("O03-3", 32, 24)):
-            cc = ComparatorCase("O03", cid, width=a + b, top_k=a + b, max_comparators=4096, mode="merge", left_len=a, right_len=b)
-            rb = chk.verify_case(cc, b3["cases"][cid], claimed_cost=b3["cases"][cid]["cost"])
-            ri = chk.verify_case(cc, i3["cases"][cid], claimed_cost=i3["cases"][cid]["cost"])
-            self.assertTrue(rb.valid and ri.valid)
-            self.assertLess(ri.cost, rb.cost)
-        x3 = json.loads((d3 / "tests" / "bad_truncated_merge.json").read_text(encoding="utf-8"))
-        self.assertFalse(chk.verify_case(ComparatorCase("O03", "O03-1", 16, 16, 256, mode="merge", left_len=8, right_len=8), x3).valid)
+        c_bad = ComparatorCase("O01", "O01-mini", width=3, top_k=2, max_comparators=8, mode="median")
+        self.assertFalse(chk.verify_case(c_bad, {"wires": [[0, 1]]}).valid)
 
     def test_family_3_arithmetic_circuit_linear_and_n02_poly(self) -> None:
         chk = ArithmeticCircuitChecker()
@@ -129,38 +124,13 @@ class TestCheckerFamilies(unittest.TestCase):
         bad_dag = {"ops": [{"op": "add", "lhs": 0, "rhs": 4}], "out": [4, 4]}
         self.assertFalse(chk.verify_linear_dag(lcase, bad_dag).valid)
 
-        # N02 batched polynomial evaluation
-        d = CHALLENGES / "N02" / "v1"
-        self.assertTrue(validate_challenge_package(d)["valid"])
-        c0 = json.loads((d / "cases.json").read_text(encoding="utf-8"))["cases"][0]
-        pcase = PolyEvalCase("N02", "N02-1", degree=7, max_muls=32, max_adds=c0["max_adds"], polynomials=tuple(tuple(p) for p in c0["polynomials"]))
-        b = json.loads((d / "baseline.json").read_text(encoding="utf-8"))
-        i = json.loads((d / "examples" / "improved_n02_1.json").read_text(encoding="utf-8"))
-        x = json.loads((d / "tests" / "bad_wrong_coeff.json").read_text(encoding="utf-8"))
-        rb = chk.verify_poly_dag(pcase, b, claimed_cost=b["cost"])
-        ri = chk.verify_poly_dag(pcase, i, claimed_cost=i["cost"])
-        self.assertTrue(rb.valid and ri.valid)
-        self.assertLess(ri.cost, rb.cost)
-        self.assertFalse(chk.verify_poly_dag(pcase, x).valid)
+        # N02 upgraded Wave B .sbean v2 package
+        self._verify_open_sbean_pkg("N02", expect_strict_gain=True)
 
     def test_family_4_graph_dp_g02_and_edit_script(self) -> None:
         chk = GraphDPChecker()
-        d = CHALLENGES / "G02" / "v1"
-        self.assertTrue(validate_challenge_package(d)["valid"])
-        c0 = json.loads((d / "cases.json").read_text(encoding="utf-8"))["cases"][0]
-        scase = ShortestPathCase(
-            "G02", "G02-1", num_vertices=c0["pilot_graph_vertices"], source=c0["source"],
-            edges=tuple(tuple(e) for e in c0["edges"]),
-            cache_capacity=c0["cache_capacity"], block_size=c0["block_size"],
-        )
-        b = json.loads((d / "baseline.json").read_text(encoding="utf-8"))
-        i = json.loads((d / "examples" / "improved_g02_1.json").read_text(encoding="utf-8"))
-        x = json.loads((d / "tests" / "bad_incomplete_relax.json").read_text(encoding="utf-8"))
-        rb = chk.verify_shortest_path_schedule(scase, b, claimed_cost=b["cost"])
-        ri = chk.verify_shortest_path_schedule(scase, i, claimed_cost=i["cost"])
-        self.assertTrue(rb.valid and ri.valid)
-        self.assertLess(ri.cost, rb.cost)
-        self.assertFalse(chk.verify_shortest_path_schedule(scase, x).valid)
+        # G02 upgraded Wave B .sbean v2 package (unique-optimum shortest-path witness)
+        self._verify_open_sbean_pkg("G02", expect_strict_gain=False)
 
         # CL19 edit script check
         ecase = EditDistanceCase("CL19", "CL19-mini", src=(1, 2, 3), tgt=(1, 4, 3, 5), optimal_distance=2)
@@ -177,7 +147,6 @@ class TestCheckerFamilies(unittest.TestCase):
         for fid, counts, heights, cost_mult, bad_file in (
             ("M04", (50, 0, 18, 60), (16, 32, 64), 256 * 256, "bad_underpacked_expert.json"),
             ("A02", (4, 4), (1, 2, 4), 512 * 64 * 2, "bad_dropped_query_head.json"),
-            ("K03", (96, 0, 80, 80), (16, 32, 64), 4, "bad_empty_cluster_dropped.json"),
         ):
             d = CHALLENGES / fid / "v1"
             self.assertTrue(validate_challenge_package(d)["valid"], fid)
@@ -195,6 +164,12 @@ class TestCheckerFamilies(unittest.TestCase):
             self.assertEqual(ri.scope, "tile_plan_only")
             self.assertFalse(ri.proves_fp_kernel_correctness)
             self.assertGreater(len(ri.unproved_obligations), 0)
+
+        # K03 upgraded Wave B .sbean v2 package (explicit scope_disclaimer enforced)
+        self._verify_open_sbean_pkg("K03", expect_strict_gain=True)
+        open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
+        k03_entry = next(r for r in open_doc["races"] if r["race_id"] == "K03")
+        self.assertTrue(k03_entry.get("scope_disclaimer"))
 
         # 2D causal mask cover check
         mcase = MaskTileCase("A01", "A01-mini", rows=4, cols=4, max_tiles=8, mask_fn=lambda r, c: c <= r, cost_unit="slots")

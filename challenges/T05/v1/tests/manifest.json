@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "T05",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_t05-1",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_T05-1.sbean",
+      "expected_cost": 59,
+      "description": "Native .sbean v2 frozen baseline for T05-1."
+    },
+    {
+      "name": "baseline_t05-2",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_T05-2.sbean",
+      "expected_cost": 88,
+      "description": "Native .sbean v2 frozen baseline for T05-2."
+    },
+    {
+      "name": "baseline_t05-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_T05-3.sbean",
+      "expected_cost": 117,
+      "description": "Native .sbean v2 frozen baseline for T05-3."
+    },
+    {
+      "name": "reference_t05-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_T05-1.sbean",
+      "expected_cost": 30,
+      "description": "Native .sbean v2 Lean-verified reference for T05-1."
+    },
+    {
+      "name": "reference_t05-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_T05-2.sbean",
+      "expected_cost": 33,
+      "description": "Native .sbean v2 Lean-verified reference for T05-2."
+    },
+    {
+      "name": "reference_t05-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_T05-3.sbean",
+      "expected_cost": 43,
+      "description": "Native .sbean v2 Lean-verified reference for T05-3."
+    },
+    {
+      "name": "invalid_case1",
+      "kind": "negative",
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for T05-1 must be rejected."
+    }
+  ]
+}

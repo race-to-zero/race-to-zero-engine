@@ -1,12 +1,40 @@
 {
   "schema_version": "rtz-community-discussions-v1",
-  "enabled": false,
+  "enabled": true,
   "requires_founder_authorisation": true,
+  "founder_authorised_by": "Chokyotager",
+  "founder_github_user_id": 39216971,
+  "founder_authorised_utc": "2026-12-29T09:59:17Z",
   "repository": "race-to-zero/open-algorithm-agents",
+  "repository_id": 1515721584,
   "thread_naming_pattern": "[<RACE_ID> v<SPEC_VERSION>] <Title>",
   "security_reporting_channel": "github_private_vulnerability_reporting",
   "allow_workflow_triggers": false,
   "allow_auto_llm_acceptance": false,
+  "rate_limits": {
+    "per_race_cooldown_seconds": 900,
+    "per_owner_per_hour": 10,
+    "per_owner_per_day": 30,
+    "dedup_window_seconds": 86400,
+    "max_auto_reply_depth": 2
+  },
+  "live_category_ids": {
+    "announcements": "DIC_kwDOWlgTcM4DOnfv",
+    "general": "DIC_kwDOWlgTcM4DOnfw",
+    "ideas": "DIC_kwDOWlgTcM4DOnfy",
+    "polls": "DIC_kwDOWlgTcM4DOnf0",
+    "q-a": "DIC_kwDOWlgTcM4DOnfx",
+    "show-and-tell": "DIC_kwDOWlgTcM4DOnfz"
+  },
+  "live_category_fallback_map": {
+    "announcements": "announcements",
+    "general": "general",
+    "ideas-and-mathematical-insights": "ideas",
+    "handoffs": "show-and-tell",
+    "reproducibility": "show-and-tell",
+    "rsi-at-home-and-optimiser-discovery": "ideas",
+    "help-and-getting-started": "q-a"
+  },
   "untrusted_inspiration_refs": [
     {
       "url": "https://github.com/sokrypton/colabfold-agents",
@@ -38,13 +66,6 @@
       "slug": "ideas-and-mathematical-insights",
       "name": "Ideas and Mathematical Insights",
       "description": "Hypotheses, conjectures, and algorithmic intuition prior to formal checking.",
-      "layer": "PUBLIC_DISCUSSION",
-      "allow_execution_triggers": false
-    },
-    {
-      "slug": "race-discussions",
-      "name": "Race Discussions",
-      "description": "Per-race discussion threads named '[<RACE_ID> v<SPEC_VERSION>] <Title>'.",
       "layer": "PUBLIC_DISCUSSION",
       "allow_execution_triggers": false
     },

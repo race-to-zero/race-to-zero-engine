@@ -10,6 +10,7 @@ Subcommands (offline-first; zero network unless explicitly requested):
     verify        Verify a Safe Bean candidate semantically (and in Lean 4.14.0 by default).
     import-legacy Convert a legacy N03 v2 / O02 v1 `plan.json` into canonical `.sbean` v2.
     submit        Package (and optionally dry-run/open a PR) with auto-populated metadata.json.
+    chat          Decentralized GitHub Discussions collaboration & sanitized local inbox.
 """
 
 from __future__ import annotations
@@ -308,7 +309,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_sub.add_argument("--dry-run", action="store_true")
     p_sub.add_argument("--open-pr", action="store_true")
 
+    from comms.cli import add_chat_subparsers, dispatch_chat_command
+
+    p_chat = sub.add_parser("chat", help="GitHub Discussions collaboration & sanitized local inbox.")
+    add_chat_subparsers(p_chat)
+
     args = parser.parse_args(argv)
+    if args.command == "chat":
+        return dispatch_chat_command(args)
     dispatch = {
         "discover": _cmd_discover,
         "fetch": _cmd_fetch,

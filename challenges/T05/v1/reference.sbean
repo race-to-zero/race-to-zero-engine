@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race T05
+#@spec_version 1
+#@case T05-1
+#@parent baseline
+alg t05_1_ref {
+  perm row_order[16] = [0, 8, 12, 4, 1, 5, 9, 13, 2, 6, 10, 14, 3, 11, 7, 15];
+  schedule access_sched(rows: 16) {
+    visit row_order;
+    restore identity;
+  }
+}

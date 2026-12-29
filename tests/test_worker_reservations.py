@@ -29,8 +29,13 @@ class TestSelectorCompetitiveDefaults(unittest.TestCase):
         pol = w_policy.build_default_policy()
         # Live Stage 2 snapshot opens only clean-room N03 v2 & O02 v1 (never drafts, tutorials, or M03).
         live_selected = w_selector.select_tasks(idx, pol, seed=0, limit=5)
+        open_ids = {r["id"] for r in snap["open_races"]}
+        self.assertEqual(len(open_ids), 66)
         self.assertTrue(live_selected)
-        self.assertTrue({t["race_id"] for t in live_selected}.issubset({"N03", "O02"}))
+        selected_ids = {t["race_id"] for t in live_selected}
+        self.assertTrue(selected_ids.issubset(open_ids))
+        self.assertNotIn("M03", selected_ids)
+        self.assertNotIn("demo-spmv", selected_ids)
 
         # Empty open_races snapshot -> default MUST return [].
         empty_snap = {**snap, "intake_paused": True, "open_races": []}

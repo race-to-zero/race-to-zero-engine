@@ -373,6 +373,67 @@
         "community_handoffs": {
           "type": "array",
           "items": { "type": "object" }
+        },
+        "last_synced_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "welcome_discussion": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "race_threads": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "recent_activity": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "handoffs": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "open_questions": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "negative_results": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "reproduction_requests": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "research_issues": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "last_synced_utc",
+            "issues",
+            "recent_activity"
+          ],
+          "properties": {
+            "last_synced_utc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "issues": {
+              "type": "array",
+              "items": { "type": "object" }
+            },
+            "recent_activity": {
+              "type": "array",
+              "items": { "type": "object" }
+            }
+          }
         }
       }
     },
@@ -1292,12 +1353,12 @@
           "type": "object",
           "additionalProperties": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0
           }
         },
         "reference_total_cost": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "reference_points": {
           "type": "integer",
@@ -1467,6 +1528,34 @@
           "items": {
             "type": "string"
           }
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "classical"
+          ]
+        },
+        "checker_family": {
+          "type": "string"
+        },
+        "lean_theorem": {
+          "type": "string"
+        },
+        "alg_block": {
+          "type": "string"
+        },
+        "alg_submode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope_disclaimer": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

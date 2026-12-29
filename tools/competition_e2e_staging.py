@@ -543,6 +543,14 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
 
         # ---- Step 3: Select genuine unfinished challenge from staging rtz-task-index-v1 ----
         staging_base_snap = copy.deepcopy(export_snapshot.build_production_snapshot())
+        staging_base_snap["families"] = [
+            (
+                {**f, "publication": "open", "status": "open", "record_enabled": True}
+                if f.get("id") in ("N03", "O02")
+                else {**f, "publication": "draft", "status": "draft", "record_enabled": False}
+            )
+            for f in staging_base_snap.get("families", ())
+        ]
         staging_base_snap["intake_paused"] = False
         staging_base_snap["open_races"] = [
             {
@@ -624,7 +632,8 @@ def run_25_step_staging_chain(*, with_browser: bool = False) -> dict[str, Any]:
         selected_tasks = select_tasks(task_index, worker_policy, seed=42, limit=1, include_drafts=False)
         assert len(selected_tasks) == 1
         chosen_task = selected_tasks[0]
-        assert chosen_task["race_id"] in ("N03", "O02"), chosen_task
+        open_race_ids = {str(r["id"]) for r in staging_base_snap.get("open_races", ())}
+        assert chosen_task["race_id"] in open_race_ids, chosen_task
         assert chosen_task["race_id"] != "demo-spmv"
         assert chosen_task["is_tutorial"] is False
         # Verify N03 v2 is directly selectable when preferred

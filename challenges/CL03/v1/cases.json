@@ -1,0 +1,135 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "CL03",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "GraphDP",
+  "lean_module": "RaceToZero.Families.GraphDP",
+  "lean_theorem": "RaceToZero.Families.GraphDP.checkBellmanFordCert_sound",
+  "alg_block": "witness",
+  "alg_submode": "bellman_ford",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "CL03-1",
+      "baseline_cost": 15,
+      "reference_cost": 15,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 5,
+        "edges": [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            2,
+            5
+          ],
+          [
+            1,
+            2,
+            -2
+          ],
+          [
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            4,
+            -1
+          ],
+          [
+            1,
+            4,
+            6
+          ]
+        ],
+        "s": 0
+      }
+    },
+    {
+      "case_id": "CL03-2",
+      "baseline_cost": 3,
+      "reference_cost": 3,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 5,
+        "edges": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            2,
+            3,
+            -4
+          ],
+          [
+            3,
+            1,
+            -2
+          ],
+          [
+            3,
+            4,
+            5
+          ]
+        ],
+        "s": 0
+      }
+    },
+    {
+      "case_id": "CL03-3",
+      "baseline_cost": 7,
+      "reference_cost": 7,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "n": 6,
+        "edges": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            2,
+            -2
+          ],
+          [
+            0,
+            3,
+            6
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            4,
+            -3
+          ],
+          [
+            5,
+            4,
+            2
+          ]
+        ],
+        "s": 0
+      }
+    }
+  ]
+}

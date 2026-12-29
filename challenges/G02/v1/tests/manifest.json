@@ -4,22 +4,53 @@
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_bellman_ford",
+      "name": "baseline_g02-1",
       "kind": "positive",
-      "artifact": "../baseline.json",
-      "expected_cost": 40
+      "artifact": "../baselines/baseline_G02-1.sbean",
+      "expected_cost": 18,
+      "description": "Native .sbean v2 frozen baseline for G02-1."
     },
     {
-      "name": "improved_locality_pass",
+      "name": "baseline_g02-2",
       "kind": "positive",
-      "artifact": "../examples/improved_g02_1.json",
-      "expected_cost": 4
+      "artifact": "../baselines/baseline_G02-2.sbean",
+      "expected_cost": 25,
+      "description": "Native .sbean v2 frozen baseline for G02-2."
     },
     {
-      "name": "bad_incomplete_relax",
+      "name": "baseline_g02-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_G02-3.sbean",
+      "expected_cost": 27,
+      "description": "Native .sbean v2 frozen baseline for G02-3."
+    },
+    {
+      "name": "reference_g02-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_G02-1.sbean",
+      "expected_cost": 18,
+      "description": "Native .sbean v2 Lean-verified reference for G02-1."
+    },
+    {
+      "name": "reference_g02-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_G02-2.sbean",
+      "expected_cost": 25,
+      "description": "Native .sbean v2 Lean-verified reference for G02-2."
+    },
+    {
+      "name": "reference_g02-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_G02-3.sbean",
+      "expected_cost": 27,
+      "description": "Native .sbean v2 Lean-verified reference for G02-3."
+    },
+    {
+      "name": "invalid_case1",
       "kind": "negative",
-      "artifact": "bad_incomplete_relax.json",
-      "expected_result": "reject"
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for G02-1 must be rejected."
     }
   ]
 }

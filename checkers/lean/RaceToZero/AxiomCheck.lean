@@ -10,6 +10,7 @@ import RaceToZero.Families.ComparatorNetwork
 import RaceToZero.Families.ArithmeticCircuit
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
+import RaceToZero.Families.BitwiseCodec
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -87,15 +88,36 @@ import RaceToZero.O02RestrictedBound
 #print axioms RaceToZero.Families.ComparatorNetwork.topK01Correct_of_hamming_le_k
 #print axioms RaceToZero.Families.ComparatorNetwork.boolListsOfWeightLe_16_3_len
 #print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkMedian01_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkMergeSortedRunsDepth_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkSort01_sound
+#print axioms RaceToZero.Families.ComparatorNetwork.checkSort01Cert_sound
 
 #print axioms RaceToZero.Families.ArithmeticCircuit.dot_zipWith_applyOp
 #print axioms RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound
+#print axioms RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound
 
 #print axioms RaceToZero.Families.GraphDP.checkShortestPathCert_sound
 #print axioms RaceToZero.Families.GraphDP.checkEditScript_sound
+#print axioms RaceToZero.Families.GraphDP.checkAPSPCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkBellmanFordCert_sound
+#print axioms RaceToZero.Families.GraphDP.maxFlow_weak_duality
+#print axioms RaceToZero.Families.GraphDP.checkMaxFlowMinCutCert_sound
+#print axioms RaceToZero.Families.GraphDP.konig_weak_duality
+#print axioms RaceToZero.Families.GraphDP.checkBipartiteMatchingCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkSCCCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkTriangleCountCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkMSTCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkStableSortCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkOptimalEditDistanceCert_sound
 
 #print axioms RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound
 #print axioms RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound
+
+#print axioms RaceToZero.Families.BitwiseCodec.checkBitPack_sound
+#print axioms RaceToZero.Families.BitwiseCodec.checkDeltaCodec_sound
+#print axioms RaceToZero.Families.BitwiseCodec.rleTotalLen_eq_decode_length
+#print axioms RaceToZero.Families.BitwiseCodec.checkRleCodec_sound
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound

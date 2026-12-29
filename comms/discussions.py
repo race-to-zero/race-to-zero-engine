@@ -38,6 +38,16 @@ FORBIDDEN_DISCUSSION_EVENTS: frozenset[str] = frozenset({
     "discussion_comment",
 })
 
+FORBIDDEN_COMMUNITY_TRIGGER_EVENTS: frozenset[str] = frozenset({
+    "issues",
+    "issue_comment",
+    "discussion",
+    "discussion_comment",
+})
+
+_INLINE_DISCUSS_RE = re.compile(r"\b(discussion|discussion_comment)\b")
+_INLINE_COMMUNITY_RE = re.compile(r"\b(issues|issue_comment|discussion|discussion_comment)\b")
+
 FORBIDDEN_DISCUSSION_ACTIONS: frozenset[str] = frozenset({
     "trigger_workflow",
     "dispatch_workflow",
@@ -60,8 +70,6 @@ FORBIDDEN_MODERATOR_SCIENTIFIC_ACTIONS: frozenset[str] = frozenset({
     "bypass_proof",
     "promote_optimiser",
 })
-
-_INLINE_DISCUSS_RE = re.compile(r"\b(discussion|discussion_comment)\b")
 
 
 class DiscussionSecurityError(PermissionError):
@@ -155,6 +163,37 @@ def validate_discussions_config(config: dict[str, Any]) -> dict[str, Any]:
         raise DiscussionSecurityError("allow_auto_llm_acceptance must be false.")
     if config["requires_founder_authorisation"] is not True:
         raise DiscussionSecurityError("requires_founder_authorisation must be true.")
+    if config["enabled"] is True:
+        by = config.get("founder_authorised_by")
+        uid = config.get("founder_github_user_id")
+        ts = config.get("founder_authorised_utc")
+        if not isinstance(by, str) or not by.strip():
+            raise DiscussionSecurityError(
+                "enabled=true requires non-empty founder_authorised_by."
+            )
+        if type(uid) is not int or uid <= 0:
+            raise DiscussionSecurityError(
+                "enabled=true requires positive integer founder_github_user_id."
+            )
+        if not isinstance(ts, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", ts):
+            raise DiscussionSecurityError(
+                "enabled=true requires ISO-8601 UTC founder_authorised_utc."
+            )
+    rate_limits = config.get("rate_limits")
+    if rate_limits is not None:
+        if not isinstance(rate_limits, dict):
+            raise DiscussionSecurityError("rate_limits must be an object when present.")
+        for key in (
+            "per_race_cooldown_seconds",
+            "per_owner_per_hour",
+            "per_owner_per_day",
+            "dedup_window_seconds",
+            "max_auto_reply_depth",
+        ):
+            if key in rate_limits and (type(rate_limits[key]) is not int or rate_limits[key] <= 0):
+                raise DiscussionSecurityError(
+                    f"rate_limits.{key} must be a positive integer (got {rate_limits[key]!r})."
+                )
 
     categories = config.get("categories")
     if not isinstance(categories, list) or not categories:
@@ -264,6 +303,68 @@ def audit_workflows_no_discussion_triggers(
                         in_on_block = False
                     else:
                         key_match = re.match(r"^(?:-\s*)?(discussion|discussion_comment)\b\s*:?", stripped)
+                        if key_match:
+                            violations.append({
+                                "file": str(wf),
+                                "line": lineno,
+                                "content": stripped,
+                                "reason": f"Workflow trigger '{key_match.group(1)}' is forbidden.",
+                            })
+
+    return {
+        "ok": len(violations) == 0,
+        "files_scanned": files_scanned,
+        "file_count": len(files_scanned),
+        "violations": violations,
+    }
+
+
+def audit_workflows_no_community_triggers(
+    workflows_dirs: Iterable[str | Path],
+) -> dict[str, Any]:
+    """Scan `.github/workflows/*.y(a)ml` confirming zero issues/issue_comment/discussion/discussion_comment triggers."""
+    files_scanned: list[str] = []
+    violations: list[dict[str, Any]] = []
+
+    for raw_dir in workflows_dirs:
+        wdir = Path(raw_dir)
+        if not wdir.is_dir():
+            continue
+        wf_files: Sequence[Path] = sorted(
+            list(wdir.glob("*.yml")) + list(wdir.glob("*.yaml"))
+        )
+        for wf in wf_files:
+            files_scanned.append(str(wf))
+            in_on_block = False
+            on_indent = 0
+            for lineno, raw_line in enumerate(wf.read_text(encoding="utf-8").splitlines(), start=1):
+                cleaned = _strip_yaml_comment(raw_line).rstrip()
+                stripped = cleaned.strip()
+                if not stripped:
+                    continue
+                indent = len(cleaned) - len(cleaned.lstrip(" "))
+
+                if indent == 0 and stripped.startswith("on:"):
+                    rhs = stripped[3:].strip()
+                    if rhs and _INLINE_COMMUNITY_RE.search(rhs):
+                        violations.append({
+                            "file": str(wf),
+                            "line": lineno,
+                            "content": stripped,
+                            "reason": "Inline workflow trigger references forbidden community event.",
+                        })
+                    in_on_block = rhs == ""
+                    on_indent = indent
+                    continue
+
+                if in_on_block:
+                    if indent <= on_indent:
+                        in_on_block = False
+                    else:
+                        key_match = re.match(
+                            r"^(?:-\s*)?(issues|issue_comment|discussion|discussion_comment)\b\s*:?",
+                            stripped,
+                        )
                         if key_match:
                             violations.append({
                                 "file": str(wf),

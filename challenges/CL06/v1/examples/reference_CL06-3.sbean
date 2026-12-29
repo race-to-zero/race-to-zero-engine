@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race CL06
+#@spec_version 1
+#@case CL06-3
+#@parent baseline
+alg cl06_3_ref {
+  witness cert(kind: scc) {
+    comp = [0, 0, 1, 1, 2, 2, 2, 3];
+    topo = [0, 1, 2, 3];
+    compWalks = [[0, 1, 0], [2, 3, 2], [4, 5, 6, 4], [7]];
+  }
+}

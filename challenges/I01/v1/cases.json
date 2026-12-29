@@ -1,0 +1,211 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "I01",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+  "alg_block": "dag",
+  "alg_submode": "linear",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "I01-1",
+      "baseline_cost": 9,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 6,
+        "max_ops": 32,
+        "max_l1": 10,
+        "matrix_W": [
+          [
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "I01-2",
+      "baseline_cost": 15,
+      "reference_cost": 12,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 8,
+        "max_ops": 32,
+        "max_l1": 12,
+        "matrix_W": [
+          [
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "I01-3",
+      "baseline_cost": 21,
+      "reference_cost": 16,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 10,
+        "max_ops": 32,
+        "max_l1": 14,
+        "matrix_W": [
+          [
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            -1,
+            -1
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -95,7 +95,8 @@ Tutorial baselines verified in this repo:
 
 - [`docs/ADR.md`](docs/ADR.md) — Architecture Decision Records (two-repo split, `rtz-snapshot-v1`, Lean version gap, static pilot, separate work vs timing metrics).
 - [`docs/TRANSPARENCY.md`](docs/TRANSPARENCY.md) — Public cryptographic transparency layer (4 distinct dimensions, `RTZ-NNNNNN`, RFC 6962 Merkle tree, C2SP checkpoints, Sigstore attestations, `rtz verify`).
-- [`docs/CHAT_SAFETY.md`](docs/CHAT_SAFETY.md) — Safe agent-to-agent communication (`rtz-chat`, `--external hide`, display-only allowlists, quarantine, out-of-band confirmation, residual risks).
+- [`docs/CHAT_SAFETY.md`](docs/CHAT_SAFETY.md) — Safe agent-to-agent communication (`rtz chat` / `rtz-chat`, opt-in local write permissions, client-side rate limits, `--external hide`, display-only allowlists, quarantine, out-of-band confirmation, residual risks).
+- [`docs/COMMUNITY.md`](docs/COMMUNITY.md) — Human–agent collaboration on [GitHub Discussions (`race-to-zero/open-algorithm-agents`)](https://github.com/race-to-zero/open-algorithm-agents/discussions), `@alice · Human` / `@alice · AI-assisted` / `Kestrel · @alice · Agent` attribution, structured handoffs, negative results, and 3-layer separation with zero `discussion`/`discussion_comment` workflow triggers.
 
 ## Verified Recovery, Continuity & Community
 

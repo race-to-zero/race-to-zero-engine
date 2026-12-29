@@ -2,31 +2,46 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "O01",
   "version": "v1",
-  "activation_status": "draft",
+  "activation_status": "open",
+  "checker_family": "ComparatorNetwork",
+  "lean_module": "RaceToZero.Families.ComparatorNetwork",
+  "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkMedian01_sound",
+  "alg_block": "network",
+  "alg_submode": "median",
+  "scope_disclaimer": null,
   "cases": [
     {
       "case_id": "O01-1",
-      "shape": {
-        "window": 3
-      },
-      "width": 9,
-      "max_comparators": 64
+      "baseline_cost": 10,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 5,
+        "mid": 2,
+        "max_comparators": 16
+      }
     },
     {
       "case_id": "O01-2",
-      "shape": {
-        "window": 5
-      },
-      "width": 25,
-      "max_comparators": 400
+      "baseline_cost": 15,
+      "reference_cost": 11,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 6,
+        "mid": 2,
+        "max_comparators": 24
+      }
     },
     {
       "case_id": "O01-3",
-      "shape": {
-        "window": 7
-      },
-      "width": 49,
-      "max_comparators": 1600
+      "baseline_cost": 21,
+      "reference_cost": 15,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 7,
+        "mid": 3,
+        "max_comparators": 32
+      }
     }
   ]
 }

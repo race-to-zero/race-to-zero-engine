@@ -1,0 +1,80 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "CL13",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "GraphDP",
+  "lean_module": "RaceToZero.Families.GraphDP",
+  "lean_theorem": "RaceToZero.Families.GraphDP.checkStableSortCert_sound",
+  "alg_block": "witness",
+  "alg_submode": "stable_sort",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "CL13-1",
+      "baseline_cost": 8,
+      "reference_cost": 8,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "keys": [
+          2,
+          2,
+          -1,
+          2,
+          -3,
+          1,
+          -3,
+          3
+        ]
+      }
+    },
+    {
+      "case_id": "CL13-2",
+      "baseline_cost": 12,
+      "reference_cost": 12,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "keys": [
+          2,
+          2,
+          -3,
+          -3,
+          -1,
+          4,
+          0,
+          0,
+          -3,
+          3,
+          -2,
+          -3
+        ]
+      }
+    },
+    {
+      "case_id": "CL13-3",
+      "baseline_cost": 16,
+      "reference_cost": 16,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "keys": [
+          2,
+          2,
+          4,
+          2,
+          -1,
+          1,
+          -2,
+          2,
+          -1,
+          1,
+          0,
+          3,
+          -1,
+          -3,
+          3,
+          3
+        ]
+      }
+    }
+  ]
+}

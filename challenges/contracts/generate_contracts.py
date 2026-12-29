@@ -347,6 +347,41 @@ CURATED_IO: dict[str, dict[str, Any]] = {
 # Exact-arithmetic / structural keywords for honest default numerical_contract inference
 _EXACT_INT_OR_STRUCT_PREFIXES = ("O01", "O02", "O03", "O04", "O05", "O06", "L02", "L03", "L04", "L05", "L06", "G01", "G02", "G04", "G05", "G07", "G08", "S01", "H07")
 
+# Wave A/B clean-room CPU+Lean primary catalogue races (56 newly opened alongside N03 & O02).
+_WAVE_AB_PRIMARY_CHECKER_MAP: dict[str, tuple[str, str]] = {
+    **{
+        fid: ("implemented", "RaceToZero.Families.PermutationCache")
+        for fid in (
+            "A05", "T05", "L01", "L02", "L03", "L04", "N01", "N04", "N05",
+            "I03", "S05", "S06", "G01", "G03", "G04", "G06", "G07",
+            "H01", "H02", "H03", "H04", "H06",
+        )
+    },
+    **{
+        fid: ("implemented", "RaceToZero.Families.ArithmeticCircuit")
+        for fid in (
+            "S01", "S02", "S03", "I01", "I02", "I05", "I06",
+            "N02", "N06", "H05", "H07", "H08", "K04", "K08",
+        )
+    },
+    **{
+        fid: ("implemented", "RaceToZero.Families.ComparatorNetwork")
+        for fid in ("O01", "O03", "B07", "I04", "K01", "T02")
+    },
+    **{
+        fid: ("implemented", "RaceToZero.Families.GraphDP")
+        for fid in ("G02", "G05", "G08")
+    },
+    **{
+        fid: ("tile_plan_only", "RaceToZero.Families.ExactTilingSchedule")
+        for fid in ("A04", "A06", "V07", "K02", "K03", "K05", "K06", "K07")
+    },
+    **{
+        fid: ("implemented", "RaceToZero.Families.BitwiseCodec")
+        for fid in ("O04", "O05", "O06")
+    },
+}
+
 
 def _domain_code(domain: str) -> str:
     if domain == "Machine learning":
@@ -433,6 +468,24 @@ def _verification_info(fid: str, *, requires_backward: bool, timing_only: bool, 
             ],
         }
 
+    if fid in _WAVE_AB_PRIMARY_CHECKER_MAP:
+        sem_status, lean_mod = _WAVE_AB_PRIMARY_CHECKER_MAP[fid]
+        unproved = [
+            "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model.",
+        ]
+        if sem_status == "tile_plan_only":
+            unproved.insert(
+                0,
+                "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
+            )
+        return {
+            "dimensions": list(VERIFICATION_DIMENSIONS),
+            "applicable_dimensions": applicable,
+            "semantic_verifier_status": sem_status,
+            "lean_checker_module": lean_mod,
+            "unproved_obligations": unproved,
+        }
+
     obligations = [
         "No pinned Lean semantic checker or soundness proof exists for this family yet.",
         "Frozen inputs/seeds, numerical tolerances (where applicable), resource caps, and strong baseline plan are pending review.",
@@ -505,21 +558,44 @@ def _build_family_contract(fam: dict[str, Any], draft_spec: dict[str, Any] | Non
             f"Frozen case inputs for {case_summary} (exact generator, dtype, layout, and seeds pending review)"
         ]
         required_outputs = [fam["required_result"]]
-        if timing_only:
-            accepted_kinds = ["cbean", "bean"]
-            accepted_kinds_rationale = "Timing-only race (proposed_work_unit is null); schedule-focused cbean capsules preferred alongside Bean."
+        if fid in _WAVE_AB_PRIMARY_CHECKER_MAP:
+            sem_status, lean_mod = _WAVE_AB_PRIMARY_CHECKER_MAP[fid]
+            accepted_kinds = ["alg"]
+            accepted_kinds_rationale = (
+                f"Open clean-room competitive v1 race accepting native Safe Bean v2 (#@kind alg), "
+                f"independently verified in pure core Lean 4.14.0 ({lean_mod})."
+            )
+            is_exact = True
+            numerical_contract = {
+                "model": (
+                    "exact_discrete_tile_schedule_plan"
+                    if sem_status == "tile_plan_only"
+                    else "exact_discrete_clean_room_v1"
+                ),
+                "exact_arithmetic": True,
+                "error_bound": "0 (exact Lean 4.14.0 discrete verification)",
+                "notes": (
+                    "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence."
+                    if sem_status == "tile_plan_only"
+                    else f"Clean-room Apache-2.0 discrete v1 specification verified in {lean_mod}."
+                ),
+            }
         else:
-            accepted_kinds = ["bean", "cbean"]
-            accepted_kinds_rationale = "Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists."
-        is_exact = fid in _EXACT_INT_OR_STRUCT_PREFIXES
-        numerical_contract = {
-            "model": "exact_discrete_pending_freeze" if is_exact else "pending_review",
-            "exact_arithmetic": is_exact,
-            "error_bound": "0 (exact contract pending formalisation)" if is_exact else "pending_review (dtype, reduction order, and tolerances not yet frozen)",
-            "notes": (
-                "Derived from problems.json draft text; exact specification, seeds, and exclusions must be frozen before activation."
-            ),
-        }
+            if timing_only:
+                accepted_kinds = ["cbean", "bean"]
+                accepted_kinds_rationale = "Timing-only race (proposed_work_unit is null); schedule-focused cbean capsules preferred alongside Bean."
+            else:
+                accepted_kinds = ["bean", "cbean"]
+                accepted_kinds_rationale = "Draft catalogue contract accepts reviewed Bean or cbean capsule representations once a pinned checker exists."
+            is_exact = fid in _EXACT_INT_OR_STRUCT_PREFIXES
+            numerical_contract = {
+                "model": "exact_discrete_pending_freeze" if is_exact else "pending_review",
+                "exact_arithmetic": is_exact,
+                "error_bound": "0 (exact contract pending formalisation)" if is_exact else "pending_review (dtype, reduction order, and tolerances not yet frozen)",
+                "notes": (
+                    "Derived from problems.json draft text; exact specification, seeds, and exclusions must be frozen before activation."
+                ),
+            }
 
     contract: dict[str, Any] = {
         "race_id": fid,

@@ -4,22 +4,53 @@
   "version": "v1",
   "tests": [
     {
-      "name": "baseline_horner_14muls",
+      "name": "baseline_n02-1",
       "kind": "positive",
-      "artifact": "../baseline.json",
-      "expected_cost": 14
+      "artifact": "../baselines/baseline_N02-1.sbean",
+      "expected_cost": 10,
+      "description": "Native .sbean v2 frozen baseline for N02-1."
     },
     {
-      "name": "improved_shared_powers_8muls",
+      "name": "baseline_n02-2",
       "kind": "positive",
-      "artifact": "../examples/improved_n02_1.json",
-      "expected_cost": 8
+      "artifact": "../baselines/baseline_N02-2.sbean",
+      "expected_cost": 15,
+      "description": "Native .sbean v2 frozen baseline for N02-2."
     },
     {
-      "name": "bad_wrong_coeff",
+      "name": "baseline_n02-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_N02-3.sbean",
+      "expected_cost": 20,
+      "description": "Native .sbean v2 frozen baseline for N02-3."
+    },
+    {
+      "name": "reference_n02-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_N02-1.sbean",
+      "expected_cost": 6,
+      "description": "Native .sbean v2 Lean-verified reference for N02-1."
+    },
+    {
+      "name": "reference_n02-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_N02-2.sbean",
+      "expected_cost": 9,
+      "description": "Native .sbean v2 Lean-verified reference for N02-2."
+    },
+    {
+      "name": "reference_n02-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_N02-3.sbean",
+      "expected_cost": 12,
+      "description": "Native .sbean v2 Lean-verified reference for N02-3."
+    },
+    {
+      "name": "invalid_case1",
       "kind": "negative",
-      "artifact": "bad_wrong_coeff.json",
-      "expected_result": "reject"
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for N02-1 must be rejected."
     }
   ]
 }

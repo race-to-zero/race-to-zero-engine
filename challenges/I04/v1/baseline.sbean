@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race I04
+#@spec_version 1
+#@case I04-1
+#@parent none
+alg i04_1_base {
+  network topk_net(width: 4, top_k: 4) {
+    cmp(0, 1); cmp(1, 2); cmp(2, 3); cmp(0, 1); cmp(1, 2); cmp(0, 1);
+  }
+}

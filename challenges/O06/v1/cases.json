@@ -1,0 +1,122 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "O06",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "BitwiseCodec",
+  "lean_module": "RaceToZero.Families.BitwiseCodec",
+  "lean_theorem": "RaceToZero.Families.BitwiseCodec.checkRleCodec_sound",
+  "alg_block": "codec",
+  "alg_submode": "rle",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "O06-1",
+      "baseline_cost": 6,
+      "reference_cost": 4,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "values": [
+          7,
+          7,
+          7,
+          8,
+          8,
+          8,
+          9,
+          9,
+          9,
+          9,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "max_runs": 14
+      }
+    },
+    {
+      "case_id": "O06-2",
+      "baseline_cost": 8,
+      "reference_cost": 6,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "values": [
+          9,
+          9,
+          9,
+          9,
+          6,
+          6,
+          6,
+          -2,
+          -2,
+          -2,
+          -2,
+          -2,
+          8,
+          8,
+          8,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_runs": 16
+      }
+    },
+    {
+      "case_id": "O06-3",
+      "baseline_cost": 10,
+      "reference_cost": 8,
+      "search_space_status": "potentially_verifier_limited",
+      "spec_data": {
+        "values": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          -4,
+          -4,
+          -4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          -4,
+          -4,
+          -4,
+          -4,
+          -4,
+          7,
+          7,
+          7,
+          7,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "max_runs": 18
+      }
+    }
+  ]
+}

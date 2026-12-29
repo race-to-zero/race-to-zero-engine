@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race CL03
+#@spec_version 1
+#@case CL03-1
+#@parent none
+alg cl03_1_base {
+  witness cert(kind: bellman_ford) {
+    mode = distances;
+    dist = [0, 4, 2, 5, 4];
+    parent = [none, 0, 1, 2, 3];
+  }
+}

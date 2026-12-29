@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_CONTRACTS_PATH = Path(__file__).resolve().parent / "races.json"
+DEFAULT_OPEN_RACES_PATH = Path(__file__).resolve().parent.parent / "open_races.json"
 
 VERIFICATION_DIMENSIONS: tuple[str, ...] = (
     "format_and_syntax",
@@ -49,9 +50,10 @@ def load_race_contracts(path: Path | None = None) -> dict[str, Any]:
 
 
 def get_race_contract(race_id: str, path: Path | None = None) -> dict[str, Any]:
-    """Look up a single race or tutorial contract by exact ID.
+    """Look up a single race, tutorial, or open classical contract by exact ID.
 
-    Checks ``races`` first, then ``tutorials``. Raises KeyError if unknown.
+    Checks ``races`` first, then ``tutorials``, then open classical entries in
+    ``challenges/open_races.json``. Raises KeyError if unknown.
     """
     data = load_race_contracts(path)
     races = data.get("races", {})
@@ -60,6 +62,70 @@ def get_race_contract(race_id: str, path: Path | None = None) -> dict[str, Any]:
     tutorials = data.get("tutorials", {})
     if race_id in tutorials:
         return tutorials[race_id]
+    if DEFAULT_OPEN_RACES_PATH.is_file():
+        open_doc = json.loads(DEFAULT_OPEN_RACES_PATH.read_text(encoding="utf-8"))
+        if isinstance(open_doc, dict) and open_doc.get("schema_version") == "rtz-open-races-v1":
+            for entry in open_doc.get("races", ()):
+                if (
+                    isinstance(entry, dict)
+                    and entry.get("race_id") == race_id
+                    and entry.get("source") == "classical"
+                    and entry.get("activation_status") == "open"
+                ):
+                    return {
+                        "race_id": race_id,
+                        "spec_version": int(entry.get("spec_version", 1)),
+                        "activation_status": "open",
+                        "domain": str(entry.get("domain", "general")),
+                        "family": str(entry.get("family", "Classical algorithms")),
+                        "title": str(entry.get("title", race_id)),
+                        "phase": "pilot",
+                        "accepted_kinds": list(entry.get("accepted_kinds", ["alg"])),
+                        "accepted_kinds_rationale": (
+                            f"Open clean-room classical race {race_id} accepting native Safe Bean v2 (#@kind alg)."
+                        ),
+                        "requires_backward": False,
+                        "backward_rationale": "Exact classical witness race; no backward gradients.",
+                        "required_inputs": [f"Frozen clean-room cases in {entry.get('package_path', '')}/cases.json"],
+                        "required_outputs": [str(entry.get("work_unit", "Verified witness"))],
+                        "required_gradients": [],
+                        "numerical_contract": {
+                            "model": "exact_discrete_witness",
+                            "exact_arithmetic": True,
+                            "error_bound": "0 (exact Lean 4.14.0 witness verification)",
+                            "notes": "Clean-room Apache-2.0 classical backlog pilot.",
+                        },
+                        "resource_limits": dict(DEFAULT_RESOURCE_LIMITS),
+                        "cost_metric": {
+                            "unit": str(entry.get("work_unit", "Witness cost")),
+                            "direction": str(entry.get("direction", "minimize")),
+                            "timing_only": False,
+                            "description": f"Exact verified cost in {entry.get('lean_module', '')}.",
+                        },
+                        "verification_requirements": {
+                            "dimensions": list(VERIFICATION_DIMENSIONS),
+                            "applicable_dimensions": [
+                                "format_and_syntax",
+                                "structural_safety",
+                                "resource_boundedness",
+                                "mathematical_correctness",
+                                "computational_cost_correctness",
+                            ],
+                            "semantic_verifier_status": "implemented",
+                            "lean_checker_module": entry.get("lean_module"),
+                            "unproved_obligations": [
+                                "Hardware wall-clock timing is excluded from discrete exact witness cost."
+                            ],
+                        },
+                        "benchmark_requirements": {
+                            "required_for_record": False,
+                            "required_for_reproduced_gain": True,
+                            "timing_only": False,
+                            "protocol": "paired-v1",
+                            "requires_fresh_confirmation": True,
+                            "requires_independent_replication": True,
+                        },
+                    }
     raise KeyError(f"Unknown race or tutorial contract ID: {race_id!r}")
 
 

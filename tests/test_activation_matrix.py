@@ -87,10 +87,24 @@ class TestActivationMatrix(unittest.TestCase):
         by_key = {(e["race_id"], e["version"]): e for e in self.matrix["entries"]}
         self.assertEqual(len(by_key), len(self.matrix["entries"]))
 
+        open_doc = load_json_strict(REPO_ROOT / "challenges" / "open_races.json", max_bytes=2_097_152, max_depth=16)
+        expected_open_keys: set[tuple[str, str]] = set()
+        tiling_open_ids: set[str] = set()
+        for r in open_doc["races"]:
+            rid = r["race_id"]
+            if r["source"] == "classical":
+                key_id = f"{rid[:2]}-{rid[2:]}"
+                expected_open_keys.add((key_id, "proposal"))
+            else:
+                expected_open_keys.add((rid, r["version"]))
+            if r["checker_family"] == "ExactTilingSchedule":
+                tiling_open_ids.add(rid)
+        self.assertEqual(len(expected_open_keys), 66)
+
         for e in self.matrix["entries"]:
             self.assertTrue(REQUIRED_ENTRY_FIELDS.issubset(e.keys()))
-            if (e["race_id"], e["version"]) in (("N03", "v2"), ("O02", "v1")):
-                self.assertTrue(e["record_enabled"])
+            if (e["race_id"], e["version"]) in expected_open_keys:
+                self.assertTrue(e["record_enabled"], f"{e['race_id']} {e['version']} must be open")
                 self.assertEqual(e["operational_status"], "open")
             else:
                 self.assertFalse(e["record_enabled"], f"{e['race_id']} {e['version']} must stay closed")
@@ -109,10 +123,14 @@ class TestActivationMatrix(unittest.TestCase):
             "draft_formally_verified_pending_founder_review",
         )
 
-        # Tile-plan-only families never advertised as FP kernel correctness
-        for fid in ("A01", "A02", "M04", "K03"):
+        # Draft tile-plan-only families & open ExactTilingSchedule races never advertised as FP kernel correctness
+        for fid in ("A01", "A02", "M04"):
             entry = by_key[(fid, "v1")]
             self.assertEqual(entry["operational_status"], "draft_tile_plan_only_pending_fp_proof")
+            self.assertIn("TILE-PLAN ONLY", entry["formal_correctness_checker"])
+        for fid in sorted(tiling_open_ids):
+            entry = by_key[(fid, "v1")]
+            self.assertEqual(entry["operational_status"], "open")
             self.assertIn("TILE-PLAN ONLY", entry["formal_correctness_checker"])
 
     def test_licence_holds_respected_honestly(self) -> None:

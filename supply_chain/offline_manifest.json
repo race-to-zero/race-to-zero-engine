@@ -86,8 +86,8 @@
     },
     {
       "path": "checkers/bean/sbean.py",
-      "sha256": "028104cde20dcc14b8787f206445a60ecae8b0a40009ad19f1152a0cb15a2c20",
-      "bytes": 188327,
+      "sha256": "dbb4138dc80a0bf365124933b6f29c70be59f3b4350f0afe72e03a68ebda15cb",
+      "bytes": 242995,
       "role": "Positive AST allowlist & resource analyzer for .sbean",
       "required": true
     },

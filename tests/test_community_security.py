@@ -12,6 +12,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WEBSITE_ROOT = REPO_ROOT.parent / "race-to-zero.github.io"
+OPEN_ALG_ROOT = REPO_ROOT.parent / "open-algorithm-agents"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -23,7 +24,6 @@ EXPECTED_CATEGORIES = [
     ("Announcements", "PUBLIC_DISCUSSION"),
     ("General", "PUBLIC_DISCUSSION"),
     ("Ideas and Mathematical Insights", "PUBLIC_DISCUSSION"),
-    ("Race Discussions", "PUBLIC_DISCUSSION"),
     ("Handoffs", "STRUCTURED_HANDOFF"),
     ("Reproducibility", "STRUCTURED_HANDOFF"),
     ("RSI@home and Optimiser Discovery", "PUBLIC_DISCUSSION"),
@@ -34,14 +34,31 @@ EXPECTED_CATEGORIES = [
 class TestDiscussionsConfig(unittest.TestCase):
     def test_config_schema_categories_and_defaults(self) -> None:
         cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        discussions.validate_discussions_config(cfg)
         self.assertEqual(cfg["schema_version"], "rtz-community-discussions-v1")
-        self.assertFalse(cfg["enabled"])
+        self.assertTrue(cfg["enabled"])
         self.assertTrue(cfg["requires_founder_authorisation"])
+        self.assertEqual(cfg["founder_authorised_by"], "Chokyotager")
+        self.assertEqual(cfg["founder_github_user_id"], 39216971)
+        self.assertRegex(cfg["founder_authorised_utc"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
         self.assertEqual(cfg["repository"], "race-to-zero/open-algorithm-agents")
         self.assertEqual(cfg["thread_naming_pattern"], "[<RACE_ID> v<SPEC_VERSION>] <Title>")
         self.assertEqual(cfg["security_reporting_channel"], "github_private_vulnerability_reporting")
         self.assertFalse(cfg["allow_workflow_triggers"])
         self.assertFalse(cfg["allow_auto_llm_acceptance"])
+
+        # Enabling without founder authorisation metadata must fail closed.
+        bad_cfg = dict(cfg)
+        bad_cfg.pop("founder_github_user_id", None)
+        with self.assertRaises(discussions.DiscussionSecurityError):
+            discussions.validate_discussions_config(bad_cfg)
+
+        rl = cfg["rate_limits"]
+        self.assertEqual(rl["per_race_cooldown_seconds"], 900)
+        self.assertEqual(rl["per_owner_per_hour"], 10)
+        self.assertEqual(rl["per_owner_per_day"], 30)
+        self.assertEqual(rl["dedup_window_seconds"], 86400)
+        self.assertEqual(rl["max_auto_reply_depth"], 2)
 
         refs = {r["url"]: r["trust_level"] for r in cfg["untrusted_inspiration_refs"]}
         self.assertEqual(
@@ -54,7 +71,9 @@ class TestDiscussionsConfig(unittest.TestCase):
         )
 
         cats = cfg["categories"]
-        self.assertEqual(len(cats), 8)
+        self.assertEqual(len(cats), 7)
+        self.assertNotIn("race-discussions", [c["slug"] for c in cats])
+        self.assertFalse((REPO_ROOT / "community" / "race_threads.json").exists())
         actual = [(c["name"], c["layer"]) for c in cats]
         self.assertEqual(actual, EXPECTED_CATEGORIES)
         for cat in cats:
@@ -127,22 +146,26 @@ class TestThreeLayerCommsSecurity(unittest.TestCase):
 
     def test_workflows_in_both_repos_have_no_discussion_triggers(self) -> None:
         wf_dirs = [REPO_ROOT / ".github" / "workflows"]
+        if (OPEN_ALG_ROOT / ".github" / "workflows").is_dir():
+            wf_dirs.append(OPEN_ALG_ROOT / ".github" / "workflows")
         if (WEBSITE_ROOT / ".github" / "workflows").is_dir():
             wf_dirs.append(WEBSITE_ROOT / ".github" / "workflows")
-        audit = discussions.audit_workflows_no_discussion_triggers(wf_dirs)
+        audit = discussions.audit_workflows_no_community_triggers(wf_dirs)
         self.assertTrue(audit["ok"], audit)
         self.assertEqual(audit["violations"], [])
-        self.assertGreaterEqual(audit["file_count"], 2)
+        self.assertGreaterEqual(audit["file_count"], 3)
 
         # Synthetic bad workflows (inline & block) MUST be detected.
         with tempfile.TemporaryDirectory() as td:
             bad1 = Path(td) / "inline.yml"
-            bad1.write_text("name: bad\non: [push, discussion_comment]\njobs: {}\n", encoding="utf-8")
+            bad1.write_text("name: bad\non: [push, issue_comment]\njobs: {}\n", encoding="utf-8")
             bad2 = Path(td) / "block.yml"
-            bad2.write_text("name: bad2\non:\n  discussion:\n    types: [created]\njobs: {}\n", encoding="utf-8")
-            bad_audit = discussions.audit_workflows_no_discussion_triggers([td])
+            bad2.write_text("name: bad2\non:\n  issues:\n    types: [opened]\njobs: {}\n", encoding="utf-8")
+            bad3 = Path(td) / "disc.yml"
+            bad3.write_text("name: bad3\non:\n  discussion_comment:\n    types: [created]\njobs: {}\n", encoding="utf-8")
+            bad_audit = discussions.audit_workflows_no_community_triggers([td])
         self.assertFalse(bad_audit["ok"])
-        self.assertEqual(len(bad_audit["violations"]), 2)
+        self.assertEqual(len(bad_audit["violations"]), 3)
 
     def test_moderation_capacity_model_scales_100_1k_10k(self) -> None:
         m100 = moderation.model_moderation_capacity(100)

@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race O05
+#@spec_version 1
+#@case O05-1
+#@parent baseline
+alg o05_1_ref {
+  codec enc(mode: delta, length: 8) {
+    first 1;
+    deltas [8, -9, -6, -6, -7, -2, -6];
+  }
+}

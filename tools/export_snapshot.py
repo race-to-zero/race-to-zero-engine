@@ -54,9 +54,14 @@ DEFAULT_CLASSICAL_BACKLOG_PATH = REPO_ROOT / "challenges" / "classical" / "backl
 DEFAULT_PROPOSAL_MAP_PATH = REPO_ROOT / "challenges" / "expansion" / "proposal_map.json"
 DEFAULT_COVERAGE_AUDIT_PATH = REPO_ROOT / "challenges" / "expansion" / "coverage_audit.json"
 DEFAULT_DISCUSSIONS_CONFIG_PATH = REPO_ROOT / "community" / "discussions.config.json"
+DEFAULT_RACE_THREADS_PATH = REPO_ROOT / "community" / "race_threads.json"
+DEFAULT_DISCUSSIONS_SNAPSHOT_PATH = REPO_ROOT / "community" / "discussions_snapshot.json"
+DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
+DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH = REPO_ROOT / "community" / "research_issues_snapshot.json"
 DEFAULT_CONTINUITY_MANIFEST_PATH = REPO_ROOT / "transparency" / "continuity_manifest.json"
 DEFAULT_TOOLCHAIN_REGISTRY_PATH = REPO_ROOT / "checkers" / "lean" / "toolchain_registry.json"
 DEFAULT_LICENCE_PROVENANCE_PATH = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
+DEFAULT_OPEN_RACES_PATH = REPO_ROOT / "challenges" / "open_races.json"
 DEFAULT_ACTIVATION_MATRIX_PATH = REPO_ROOT / "challenges" / "activation_matrix.json"
 SUBMISSIONS_REPO_URL = "https://github.com/race-to-zero/open-algorithm-agents"
 MAX_INLINE_SBEAN_BYTES = 8192
@@ -407,11 +412,14 @@ def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
 
     ref_path, ref_sha, ref_text = _inspect_sbean("reference.sbean")
     base_path, base_sha, base_text = _inspect_sbean("baseline.sbean")
+    inline_showcase = str(pkg_entry["race_id"]) in ("M03", "N03", "O02")
 
     examples: list[dict[str, str]] = []
     examples_dir = pkg_dir / "examples"
     if examples_dir.is_dir():
         for ex_file in sorted(examples_dir.glob("*.sbean")):
+            if not inline_showcase and ex_file.name.startswith("reference_"):
+                continue
             if ex_file.is_file():
                 ex_bytes = ex_file.read_bytes()
                 examples.append(
@@ -431,9 +439,9 @@ def _build_package_info(pkg_entry: dict[str, Any] | None) -> dict[str, Any]:
         "baseline_sbean_sha256": base_sha,
         "example_sbeans": examples,
     }
-    if ref_text is not None:
+    if inline_showcase and ref_text is not None:
         info["reference_sbean_text"] = ref_text
-    if base_text is not None:
+    if inline_showcase and base_text is not None:
         info["baseline_sbean_text"] = base_text
     return info
 
@@ -509,8 +517,15 @@ def _extract_case_cost(case_obj: dict[str, Any], case_id: str) -> int:
 
 def _build_open_races_from_packages(
     registry: dict[str, Any],
+    *,
+    open_races_path: Path = DEFAULT_OPEN_RACES_PATH,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Construct verified Stage 2 open races exclusively from open, clean-room cleared packages."""
+    """Construct verified Stage 2 open races exclusively from open, clean-room cleared packages.
+
+    Loads `challenges/open_races.json` (`rtz-open-races-v1`) when present so all
+    primary and classical clean-room open races drive the public snapshot without
+    hardcoded race allowlists. Never embeds raw `spec_data` into `snapshot.json`.
+    """
     import tomllib
     from challenges.provenance.validator import get_cleared_clean_room_specs
 
@@ -519,11 +534,159 @@ def _build_open_races_from_packages(
     open_races: list[dict[str, Any]] = []
     open_versions: dict[str, int] = {}
 
+    # Preserve rich legacy package loading for N03/O02 (and fallback if open_races.json absent).
+    pkg_meta_by_id: dict[str, tuple[dict[str, Any], Path]] = {}
     for toml_path in sorted((REPO_ROOT / "challenges").glob("*/*/challenge.toml")):
         meta = tomllib.loads(toml_path.read_text(encoding="utf-8"))
-        if meta.get("activation_status") != "open":
-            continue
-        rid = str(meta["race_id"])
+        if meta.get("activation_status") == "open":
+            pkg_meta_by_id[str(meta["race_id"])] = (meta, toml_path.parent)
+
+    def _build_from_open_manifest_entry(entry: dict[str, Any]) -> dict[str, Any]:
+        rid = str(entry["race_id"])
+        spec_ver = int(entry["spec_version"])
+        if (rid, spec_ver) not in cleared:
+            raise RuntimeError(
+                f"Refusing to open {rid} v{spec_ver}: missing cleared_clean_room_apache2 provenance entry"
+            )
+        cr = cleared[(rid, spec_ver)]
+        source = str(entry.get("source", "primary" if rid in fam_by_id else "classical"))
+        cases_raw = entry.get("cases", [])
+        case_baselines: dict[str, int] = {}
+        case_reference_incumbents: dict[str, int] = {}
+        snap_cases: list[dict[str, Any]] = []
+        for idx, c in enumerate(cases_raw):
+            cid = str(c.get("case_id", f"{rid}-{idx + 1}"))
+            b_cost = int(c["baseline_cost"])
+            if b_cost < 1:
+                raise RuntimeError(f"{rid} {cid}: baseline_cost must be >= 1, got {b_cost}")
+            case_baselines[cid] = b_cost
+            if c.get("reference_cost") is not None:
+                case_reference_incumbents[cid] = int(c["reference_cost"])
+            shape_raw = c.get("shape")
+            shape_obj: dict[str, int | float | str] = {}
+            if isinstance(shape_raw, dict) and shape_raw:
+                for sk, sv in shape_raw.items():
+                    if isinstance(sv, (int, float, str)) and not isinstance(sv, bool):
+                        shape_obj[str(sk)] = sv
+                    else:
+                        shape_obj[str(sk)] = str(sv)
+            else:
+                spec_d = c.get("spec_data")
+                if isinstance(spec_d, dict):
+                    for sk in (
+                        "num_rows", "cache_capacity", "width", "top_k", "n1", "n2",
+                        "max_depth", "num_inputs", "max_ops", "rows", "cols",
+                        "max_tiles", "bit_width", "word_bits", "max_abs_delta",
+                        "max_runs", "n", "num_comps", "s", "t", "mask_mode",
+                    ):
+                        sv = spec_d.get(sk)
+                        if isinstance(sv, (int, float, str)) and not isinstance(sv, bool):
+                            shape_obj[sk] = sv
+                    if "allowed_heights" in spec_d and isinstance(spec_d["allowed_heights"], list):
+                        shape_obj["num_groups"] = len(spec_d.get("expected_counts") or ())
+                    if "values" in spec_d and isinstance(spec_d["values"], list):
+                        shape_obj["length"] = len(spec_d["values"])
+                    if "keys" in spec_d and isinstance(spec_d["keys"], list):
+                        shape_obj["length"] = len(spec_d["keys"])
+                    if "src" in spec_d and isinstance(spec_d["src"], list):
+                        shape_obj["m"] = len(spec_d["src"])
+                    if "tgt" in spec_d and isinstance(spec_d["tgt"], list):
+                        shape_obj["n"] = len(spec_d["tgt"])
+                    if "edges" in spec_d and isinstance(spec_d["edges"], list):
+                        shape_obj["edge_count"] = len(spec_d["edges"])
+                if not shape_obj:
+                    shape_obj["case"] = cid
+            snap_cases.append({"case_id": cid, "shape": shape_obj})
+
+        baseline_total = int(entry.get("baseline_total_cost", sum(case_baselines.values())))
+        if sum(case_baselines.values()) != baseline_total:
+            raise RuntimeError(
+                f"{rid} v{spec_ver}: sum(case_baselines)={sum(case_baselines.values())} "
+                f"!= baseline_total_cost={baseline_total}"
+            )
+        # Keep rich baseline_plan for existing N03/O02 packages; compact for the 64 new races.
+        pkg_pair = pkg_meta_by_id.get(rid)
+        if rid in ("N03", "O02") and pkg_pair is not None and (pkg_pair[1] / "baseline.json").is_file():
+            baseline_doc = json.loads((pkg_pair[1] / "baseline.json").read_text(encoding="utf-8"))
+            baseline_plan: dict[str, Any] = {"role": "frozen_baseline", "cases": baseline_doc["cases"]}
+            meta_t, pkg_d = pkg_pair
+            title = str(meta_t["title"])
+            summary = str(meta_t["spec"]["task"])
+            work_unit = str(meta_t["cost_metric"]["unit"])
+            precision = str(meta_t["numerical_contract"]["model"])
+            allowed_choices = str(meta_t["submission"]["rationale"])
+            if (pkg_d / "cases.json").is_file():
+                cdoc = json.loads((pkg_d / "cases.json").read_text(encoding="utf-8"))
+                snap_cases = []
+                for idx, cc in enumerate(cdoc["cases"]):
+                    sr = cc.get("shape", {})
+                    so = {
+                        str(sk): (sv if isinstance(sv, (int, float, str)) and not isinstance(sv, bool) else str(sv))
+                        for sk, sv in (sr.items() if isinstance(sr, dict) else [("value", str(sr))])
+                    }
+                    snap_cases.append({"case_id": str(cc.get("case_id", f"{rid}-{idx + 1}")), "shape": so})
+        else:
+            baseline_plan = None
+            title = str(entry["title"])
+            summary = str(entry.get("summary") or f"Clean-room {entry['checker_family']} ({rid} v{spec_ver}).")
+            work_unit = str(entry["work_unit"])
+            precision = "Exact Lean 4.14.0"
+            allowed_choices = f"Safe Bean v2 ({entry['alg_block']})"
+
+        scope_disc = entry.get("scope_disclaimer")
+        exclusions = ["GPU timing separate."]
+        if scope_disc:
+            exclusions.append(str(scope_disc))
+        family_name = str(entry.get("family") or (fam_by_id[rid]["family"] if rid in fam_by_id else "Classical algorithms"))
+        race_obj: dict[str, Any] = {
+            "id": rid,
+            "spec_version": spec_ver,
+            "title": title,
+            "family": family_name,
+            "status": "open",
+            "summary": summary,
+            "work_unit": work_unit,
+            "baseline_cost": baseline_total,
+            "baseline_plan": baseline_plan,
+            "case_baselines": case_baselines,
+            "cases": snap_cases,
+            "precision": precision,
+            "device_target": "CPU-only Lean 4.14.0",
+            "exclusions": exclusions,
+            "allowed_choices": allowed_choices,
+            "prompt_mode_default": "text",
+            "agent_txt_path": f"/races/{rid}/agent.txt",
+            "record_enabled": True,
+            "dispatch_enabled": False,
+            "approved_at": str(cr["founder_activated_utc"]),
+            "approved_by": [f"@Chokyotager ({cr['founder_github_user_id']})"],
+            "source": source,
+            "checker_family": str(entry["checker_family"]),
+            "lean_theorem": str(entry["lean_theorem"]),
+            "alg_block": str(entry["alg_block"]),
+            "alg_submode": entry.get("alg_submode"),
+            "scope_disclaimer": str(scope_disc) if scope_disc is not None else None,
+        }
+        if case_reference_incumbents and len(case_reference_incumbents) == len(case_baselines):
+            ref_total = sum(case_reference_incumbents.values())
+            race_obj["case_reference_incumbents"] = case_reference_incumbents
+            race_obj["reference_total_cost"] = ref_total
+            race_obj["reference_points"] = 0
+        return race_obj
+
+    if open_races_path.is_file():
+        manifest_doc = json.loads(open_races_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest_doc, dict) or manifest_doc.get("schema_version") != "rtz-open-races-v1":
+            raise RuntimeError(f"Invalid open_races.json schema at {open_races_path}")
+        for entry in manifest_doc.get("races", []):
+            if not isinstance(entry, dict) or entry.get("activation_status") != "open":
+                continue
+            r_obj = _build_from_open_manifest_entry(entry)
+            open_races.append(r_obj)
+            open_versions[r_obj["id"]] = int(r_obj["spec_version"])
+        return open_races, open_versions
+
+    for rid, (meta, pkg_dir) in sorted(pkg_meta_by_id.items()):
         ver_str = str(meta["version"])
         spec_ver = int(ver_str.lstrip("v"))
         if (rid, spec_ver) not in cleared:
@@ -531,7 +694,6 @@ def _build_open_races_from_packages(
                 f"Refusing to open {rid} v{spec_ver}: missing cleared_clean_room_apache2 provenance entry"
             )
         cr = cleared[(rid, spec_ver)]
-        pkg_dir = toml_path.parent
         fam = fam_by_id[rid]
         baseline_doc = json.loads((pkg_dir / "baseline.json").read_text(encoding="utf-8"))
         baseline_total = int(baseline_doc["total_cost"])
@@ -569,7 +731,7 @@ def _build_open_races_from_packages(
                         f"!= reference total_cost={ref_doc['total_cost']}"
                     )
         cases_doc = json.loads((pkg_dir / "cases.json").read_text(encoding="utf-8"))
-        snap_cases: list[dict[str, Any]] = []
+        snap_cases = []
         for idx, c in enumerate(cases_doc["cases"]):
             shape_raw = c.get("shape", {})
             shape_obj: dict[str, int | float | str] = {}
@@ -587,7 +749,7 @@ def _build_open_races_from_packages(
                     "shape": shape_obj,
                 }
             )
-        race_obj: dict[str, Any] = {
+        race_obj = {
             "id": rid,
             "spec_version": spec_ver,
             "title": str(meta["title"]),
@@ -612,6 +774,7 @@ def _build_open_races_from_packages(
             "dispatch_enabled": False,
             "approved_at": str(cr["founder_activated_utc"]),
             "approved_by": [f"@Chokyotager ({cr['founder_github_user_id']})"],
+            "source": "primary",
         }
         if case_reference_incumbents and reference_total_cost is not None:
             race_obj["case_reference_incumbents"] = case_reference_incumbents
@@ -926,9 +1089,72 @@ def _build_expansion_artifacts(
     return expansion_summary, catalogue_bytes, catalogue_sha256
 
 
+def _compact_thread_rows(raw: Any) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    items = raw.get("threads", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = item.get("url")
+        if url is not None and (not isinstance(url, str) or not url.startswith("https://github.com/race-to-zero/")):
+            continue
+        rows.append(
+            {
+                "race_id": str(item.get("race_id", "")),
+                "spec_version": int(item["spec_version"]) if type(item.get("spec_version")) is int else 1,
+                "number": int(item["number"]) if type(item.get("number")) is int else None,
+                "url": url,
+                "desired_category_slug": str(item.get("desired_category_slug", "")),
+                "actual_category_slug": str(item.get("actual_category_slug", "")),
+                "status": str(item.get("status", "open")),
+            }
+        )
+    return rows
+
+
+def _compact_discussion_items(raw: Any, *, limit: int = 20) -> list[dict[str, Any]]:
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw[:limit]:
+        if isinstance(item, dict):
+            clean = dict(item)
+            clean.pop("body_html", None)
+            clean.pop("raw_html", None)
+            out.append(clean)
+    return out
+
+
+def _compact_research_issue_rows(raw: Any) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    items = raw.get("issues", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = item.get("url")
+        if url is not None and (not isinstance(url, str) or not url.startswith("https://github.com/race-to-zero/")):
+            continue
+        rows.append(
+            {
+                "race_id": str(item.get("race_id", "")),
+                "spec_version": int(item["spec_version"]) if type(item.get("spec_version")) is int else 1,
+                "case_id": str(item["case_id"]) if isinstance(item.get("case_id"), str) and item["case_id"] else None,
+                "issue_number": int(item["issue_number"]) if type(item.get("issue_number")) is int else None,
+                "url": url,
+                "status": str(item.get("status", "open")),
+                "labels": [str(lb) for lb in item.get("labels", []) if isinstance(lb, str)][:8],
+            }
+        )
+    return rows
+
+
 def _build_community_block(
     *,
     discussions_config_path: Path = DEFAULT_DISCUSSIONS_CONFIG_PATH,
+    race_threads_path: Path = DEFAULT_RACE_THREADS_PATH,
+    discussions_snapshot_path: Path = DEFAULT_DISCUSSIONS_SNAPSHOT_PATH,
+    research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
+    research_issues_snapshot_path: Path = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
 ) -> dict[str, Any]:
     from comms.discussions import model_moderation_capacity
     from tools.handoff import ContributionKind
@@ -960,6 +1186,69 @@ def _build_community_block(
                 "moderator_scientific_authority": False,
             }
         )
+
+    last_synced_utc: str | None = None
+    welcome_discussion: dict[str, Any] | None = None
+    race_threads: list[dict[str, Any]] = []
+    recent_activity: list[dict[str, Any]] = []
+    handoffs: list[dict[str, Any]] = []
+    open_questions: list[dict[str, Any]] = []
+    negative_results: list[dict[str, Any]] = []
+    reproduction_requests: list[dict[str, Any]] = []
+
+    if race_threads_path.is_file():
+        try:
+            rt_doc = json.loads(race_threads_path.read_text(encoding="utf-8"))
+            race_threads = _compact_thread_rows(rt_doc)
+        except (OSError, json.JSONDecodeError, ValueError):
+            race_threads = []
+
+    if discussions_snapshot_path.is_file():
+        try:
+            ds_doc = json.loads(discussions_snapshot_path.read_text(encoding="utf-8"))
+            if isinstance(ds_doc, dict):
+                raw_sync = ds_doc.get("last_synced_utc")
+                last_synced_utc = str(raw_sync) if isinstance(raw_sync, str) and raw_sync else None
+                raw_welcome = ds_doc.get("welcome_discussion")
+                if isinstance(raw_welcome, dict):
+                    w_url = raw_welcome.get("url")
+                    if isinstance(w_url, str) and w_url.startswith("https://github.com/race-to-zero/"):
+                        welcome_discussion = {
+                            k: raw_welcome[k]
+                            for k in ("number", "title", "url", "created_utc", "category_slug")
+                            if k in raw_welcome
+                        }
+                if not race_threads and ds_doc.get("race_threads"):
+                    race_threads = _compact_thread_rows(ds_doc["race_threads"])
+                recent_activity = _compact_discussion_items(ds_doc.get("recent_activity"))
+                handoffs = _compact_discussion_items(ds_doc.get("handoffs"))
+                open_questions = _compact_discussion_items(ds_doc.get("open_questions"))
+                negative_results = _compact_discussion_items(ds_doc.get("negative_results"))
+                reproduction_requests = _compact_discussion_items(ds_doc.get("reproduction_requests"))
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
+    ri_last_synced_utc: str | None = None
+    ri_issues: list[dict[str, Any]] = []
+    ri_activity: list[dict[str, Any]] = []
+    if research_issues_path.is_file():
+        try:
+            ri_doc = json.loads(research_issues_path.read_text(encoding="utf-8"))
+            ri_issues = _compact_research_issue_rows(ri_doc)
+        except (OSError, json.JSONDecodeError, ValueError):
+            ri_issues = []
+    if research_issues_snapshot_path.is_file():
+        try:
+            ris_doc = json.loads(research_issues_snapshot_path.read_text(encoding="utf-8"))
+            if isinstance(ris_doc, dict):
+                raw_rs = ris_doc.get("last_synced_utc")
+                ri_last_synced_utc = str(raw_rs) if isinstance(raw_rs, str) and raw_rs else None
+                if not ri_issues and ris_doc.get("issues"):
+                    ri_issues = _compact_research_issue_rows(ris_doc["issues"])
+                ri_activity = _compact_discussion_items(ris_doc.get("recent_activity"))
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
     return {
         "discussions_enabled": bool(cfg["enabled"]),
         "requires_founder_authorisation": bool(cfg["requires_founder_authorisation"]),
@@ -970,6 +1259,19 @@ def _build_community_block(
         "contribution_kinds": [k.value for k in ContributionKind],
         "moderation_capacity": moderation_capacity,
         "community_handoffs": [],
+        "last_synced_utc": last_synced_utc,
+        "welcome_discussion": welcome_discussion,
+        "race_threads": race_threads,
+        "recent_activity": recent_activity,
+        "handoffs": handoffs,
+        "open_questions": open_questions,
+        "negative_results": negative_results,
+        "reproduction_requests": reproduction_requests,
+        "research_issues": {
+            "last_synced_utc": ri_last_synced_utc,
+            "issues": ri_issues,
+            "recent_activity": ri_activity,
+        },
     }
 
 
@@ -1153,18 +1455,21 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     if expected_mode == "production":
         counts = snapshot["counts"]
         open_count = len(snapshot["open_races"])
+        primary_open_count = sum(
+            1 for r in snapshot["open_races"] if r.get("source", "primary") == "primary"
+        )
         if snapshot["intake_paused"] is not (open_count == 0):
             raise RuntimeError(
                 f"Production intake_paused ({snapshot['intake_paused']}) disagrees with open_races ({open_count})"
             )
-        if snapshot["activation_matrix_summary"]["activated_count"] != open_count:
+        if snapshot["activation_matrix_summary"]["activated_count"] not in (open_count, primary_open_count):
             raise RuntimeError(
                 f"Activation matrix activated_count ({snapshot['activation_matrix_summary']['activated_count']}) "
-                f"must equal open_races count ({open_count})"
+                f"must equal open_races ({open_count}) or primary_open ({primary_open_count})"
             )
         if counts["open_races"] != open_count or counts["timing_only_races"] != 0:
             raise RuntimeError(f"Unexpected production open/timing-only counts: {counts}")
-        if counts["draft_families"] != (144 - open_count) or counts["total_cases"] != 433 or counts["tutorials"] != 3:
+        if counts["draft_families"] != (144 - primary_open_count) or counts["total_cases"] != 433 or counts["tutorials"] != 3:
             raise RuntimeError(f"Unexpected production counts: {counts}")
         if counts["ml_families"] != 100 or counts["general_families"] != 44 or counts["collections"] != 20:
             raise RuntimeError(f"Unexpected production domain/collection counts: {counts}")
@@ -1266,7 +1571,6 @@ def build_production_snapshot(
                 )
             else:
                 cinfo["search_space_status"] = "open"
-                cinfo["search_space_note"] = None
         race_obj["search_space_status"] = (
             "potentially_verifier_limited" if rid == "O02" else "open"
         )
@@ -1304,14 +1608,21 @@ def build_production_snapshot(
             "submissions use PRs to race-to-zero/open-algorithm-agents."
         )
     else:
-        open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in open_races)
-        status_msg = (
-            f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
-            f"({open_labels}) under bootstrap_founder_governed via PRs to "
-            "race-to-zero/open-algorithm-agents with hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 "
-            "receipt verification. M03 remains closed pending gm legal review; "
-            "official GPU benchmarking and autonomous optimiser promotion remain disabled by policy."
-        )
+        primary_open = sum(1 for r in open_races if r.get("source", "primary") == "primary")
+        classical_open = len(open_races) - primary_open
+        if len(open_races) <= 6:
+            open_labels = ", ".join(f"{r['id']} v{r['spec_version']}" for r in open_races)
+            status_msg = (
+                f"Stage 2 CPU-only competition is OPEN for clean-room Apache-2.0 races "
+                f"({open_labels}) via PRs to race-to-zero/open-algorithm-agents. "
+                "M03 remains closed pending legal review; GPU benchmarking disabled."
+            )
+        else:
+            status_msg = (
+                f"Stage 2 CPU-only competition is OPEN for {len(open_races)} clean-room "
+                f"Apache-2.0 races ({primary_open} primary families, {classical_open} classical "
+                "pilots). Submit candidate.sbean via PR to race-to-zero/open-algorithm-agents."
+            )
     snapshot: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "fixture_mode": "production",

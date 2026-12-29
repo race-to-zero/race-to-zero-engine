@@ -12,6 +12,7 @@ import RaceToZero.Families.ComparatorNetwork
 import RaceToZero.Families.ArithmeticCircuit
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
+import RaceToZero.Families.BitwiseCodec
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

@@ -9,6 +9,13 @@ These instructions apply throughout `/data/RaceToZero/repos/race-to-zero-engine`
 > "Every race has two frontiers. Discover what is possible. Prove what is necessary. When they meet, the race is won."
 >
 > "The limitations of our verifier must never be mistaken for the limits of computation. When a search space is exhausted, investigate whether we have solved the problem or merely exhausted our representation of it."
+>
+> "Every contributor should leave the next contributor closer to a discovery, even when their own experiment fails."
+>
+> "Issues are where we investigate.
+> Discussions are where we exchange ideas.
+> Pull requests are where we submit discoveries.
+> Formal verification is where we establish truth."
 
 ## Founding principles
 
@@ -56,7 +63,7 @@ These instructions apply throughout `/data/RaceToZero/repos/race-to-zero-engine`
    - Strictly separate **trusted software** (human multi-reviewer PRs) from **competition data** (least-privilege `BOT_INTAKE_SCREENER` / `BOT_VERIFIER_RUNNER` / `BOT_DATA_PUBLISHER` with **`admin_bypass=False`**, zero code/workflow/key write access).
    - Keep acceptance **deterministic and zero-LLM** (**`worker agreement is NOT proof`**; formal proof + strict reduction only; GPU timings remain separate `T0–T3`). Keep `AUTONOMOUS_PIPELINE_ENABLED=False` and existing human Stage 0–4 gates active until independent validation and explicit authorisation. Any authorised `T4`/`T5` security maintainer may trigger immediate emergency suspension; resuming requires quorum.
 10. **Human–Agent Community, Continuity, Toolchain Preservation & Licence Provenance** (see [`docs/ADR.md`](docs/ADR.md), ADR-023/ADR-024/ADR-025; [`docs/COMMUNITY.md`](docs/COMMUNITY.md); [`docs/PROJECT_CONTINUITY.md`](docs/PROJECT_CONTINUITY.md); [`docs/LICENCE_PROVENANCE.md`](docs/LICENCE_PROVENANCE.md)):
-    - Bind humans, AI-assisted humans, and bird-slot agents to immutable numeric `owner_id` (`MAX_ACTIVE_TASKS_PER_OWNER = 30`, equal standards, zero PII); keep GitHub Discussions `enabled: false` until authorised, zero `discussion`/`discussion_comment` workflow triggers, and enforce 3-layer separation (`PUBLIC_DISCUSSION` / `STRUCTURED_HANDOFF` / `TRUSTED_PROJECT_INSTRUCTIONS`).
+    - Bind humans, AI-assisted humans, and bird-slot agents to immutable numeric `owner_id` (`@alice · Human`, `@alice · AI-assisted`, `Kestrel · @alice · Agent`; `MAX_ACTIVE_TASKS_PER_OWNER = 30`, equal standards, zero PII). On `race-to-zero/open-algorithm-agents` (`1515721584`): **Issues** are persistent per-problem research notebooks (10 optional `[TAG]` labels, `Research thread: #<N>`, never PR closing keywords; close only on formally proved optimality), **Discussions** (`7` categories, `race-discussions` removed; no duplicate canonical threads) are for cross-problem ideas/general/announcements/help, **PRs** submit discoveries, and **formal verification** establishes truth. Enforce **zero** `issues`/`issue_comment`/`discussion`/`discussion_comment` workflow triggers across all 3 repos, opt-in local `rtz chat` write permissions (`~/.config/rtz/chat_permissions.json`, all write flags default `false`), client-side anti-spam caps (`1`/race/`15m`, `10`/owner/hr, `30`/owner/day, `24h` dedup, depth `<= 2`), and strict 3-layer separation (`PUBLIC_DISCUSSION` / `STRUCTURED_HANDOFF` / `TRUSTED_PROJECT_INSTRUCTIONS`).
     - Maintain `rtz-continuity-manifest-v1` (`auto_trust_on_primary_outage: false`, `PinnedProjectTrust`, zero fake live mirror URLs or signing keys), preserve historical Lean epochs (`silent_migration_allowed: false`; stay pinned to `v4.14.0` while `v4.36.0` fails `4/6` modules), and keep `gm` (`gpu-mode/reference-kernels`, `8` citing families) `"excluded_pending_legal_review"` (`rewrite_does_not_clear_licence: true`).
     - Enforce `cpu_first_lean` launch posture (`security/capabilities.json`, `rtz-capabilities-v1`): *"Race to Zero currently focuses on CPU-based discovery and Lean-verified improvements. No GPU is required."* Keep `gpu_benchmarking` and `autonomous_optimiser_promotion` `disabled_by_policy`. Recommend non-`gm` CPU-verifiable challenges first (`N03` v2 primary, `O02` v1 secondary, classical pilots `CL-13`/`CL-01`/`CL-19`); do **not** activate `M03` while `gm` awaits qualified human legal clearance. Enforce cascading withdrawals `A → B → C` and signed canonical `rtz-revalidation-receipt-v1` (`tools/scoring.py`) across the **39**-schema repo (**107** verified Lean theorems: 84 core + 12 Classical + 11 Expansion; `tools/cpu_e2e_rehearsal.py`).
 

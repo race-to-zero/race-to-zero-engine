@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "CL06",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_cl06-1",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_CL06-1.sbean",
+      "expected_cost": 2,
+      "description": "Native .sbean v2 frozen baseline for CL06-1."
+    },
+    {
+      "name": "baseline_cl06-2",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_CL06-2.sbean",
+      "expected_cost": 3,
+      "description": "Native .sbean v2 frozen baseline for CL06-2."
+    },
+    {
+      "name": "baseline_cl06-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_CL06-3.sbean",
+      "expected_cost": 4,
+      "description": "Native .sbean v2 frozen baseline for CL06-3."
+    },
+    {
+      "name": "reference_cl06-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_CL06-1.sbean",
+      "expected_cost": 2,
+      "description": "Native .sbean v2 Lean-verified reference for CL06-1."
+    },
+    {
+      "name": "reference_cl06-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_CL06-2.sbean",
+      "expected_cost": 3,
+      "description": "Native .sbean v2 Lean-verified reference for CL06-2."
+    },
+    {
+      "name": "reference_cl06-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_CL06-3.sbean",
+      "expected_cost": 4,
+      "description": "Native .sbean v2 Lean-verified reference for CL06-3."
+    },
+    {
+      "name": "invalid_case1",
+      "kind": "negative",
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for CL06-1 must be rejected."
+    }
+  ]
+}

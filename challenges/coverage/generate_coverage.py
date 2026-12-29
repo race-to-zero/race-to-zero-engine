@@ -41,7 +41,20 @@ from challenges.registry.validator import (
 OUTPUT_PATH = Path(__file__).resolve().parent / "matrix.json"
 
 # Families explicitly documented as having draft machine-readable specs / expressibility audits
-_AUDITED_BEAN_EXPRESSIBLE = frozenset({"A01", "A03", "M01", "M02", "M03", "N03", "O02"})
+_WAVE_AB_OPEN_PRIMARY = frozenset(
+    {
+        "A05", "T05", "L01", "L02", "L03", "L04", "N01", "N04", "N05",
+        "I03", "S05", "S06", "G01", "G03", "G04", "G06", "G07",
+        "H01", "H02", "H03", "H04", "H06",
+        "S01", "S02", "S03", "I01", "I02", "I05", "I06",
+        "N02", "N06", "H05", "H07", "H08", "K04", "K08",
+        "O01", "O03", "B07", "I04", "K01", "T02",
+        "G02", "G05", "G08",
+        "A04", "A06", "V07", "K02", "K03", "K05", "K06", "K07",
+        "O04", "O05", "O06",
+    }
+)
+_AUDITED_BEAN_EXPRESSIBLE = frozenset({"A01", "A03", "M01", "M02", "M03", "N03", "O02"}) | _WAVE_AB_OPEN_PRIMARY
 _AUDITED_CONTRACT_FORMALISABLE = frozenset(
     {
         "A01",
@@ -64,7 +77,7 @@ _AUDITED_CONTRACT_FORMALISABLE = frozenset(
         "I02",
         "H07",
     }
-)
+) | _WAVE_AB_OPEN_PRIMARY
 # Conservative mapping to CuBeans spec_inventory noted in checkers/bean/upstream_pins.json
 # (individual filenames remain flagged for direct upstream checkout inspection).
 _UPSTREAM_CUBEANS_FAMILIES = frozenset({"A01", "A02", "M02"})

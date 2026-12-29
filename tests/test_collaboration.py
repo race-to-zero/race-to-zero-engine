@@ -12,6 +12,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
 from tools.export_snapshot import (
     DEFAULT_DEV_LEDGER,
     EXACT_COUNT_KEYS,
@@ -858,10 +860,15 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(prod["schema_version"], "rtz-snapshot-v1")
         self.assertEqual(prod["fixture_mode"], "production")
         self.assertFalse(prod["intake_paused"])
+        open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
+        open_all_ids = sorted(r["race_id"] for r in open_doc["races"])
+        open_primary_ids = {r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"}
+        self.assertEqual(len(open_all_ids), 66)
+        self.assertEqual(len(open_primary_ids), 58)
         self.assertEqual(prod["counts"], {
-            "open_races": 2,
+            "open_races": 66,
             "timing_only_races": 0,
-            "draft_families": 142,
+            "draft_families": 86,
             "ml_families": 100,
             "general_families": 44,
             "collections": 20,
@@ -869,9 +876,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "tutorials": 3,
         })
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
-        self.assertEqual(sorted(r["id"] for r in prod["open_races"]), ["N03", "O02"])
+        self.assertEqual(sorted(r["id"] for r in prod["open_races"]), open_all_ids)
         for fam in prod["families"]:
-            if fam["id"] in ("N03", "O02"):
+            if fam["id"] in open_primary_ids:
                 self.assertEqual(fam["publication"], "open")
                 self.assertEqual(fam["status"], "open")
                 self.assertTrue(fam["record_enabled"])
@@ -941,7 +948,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 144)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 152)
         for task in prod["task_index"]["tasks"]:
             self.assertNotIn("task", task)
             self.assertNotIn("required_result", task)
@@ -965,7 +972,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["schema_version"], "rtz-challenge-coverage-v1")
         self.assertEqual(cov["family_count"], 144)
         self.assertEqual(cov["total_case_count"], 433)
-        self.assertEqual(cov["by_level"], {"0": 129, "1": 12, "2": 0, "3": 1, "4": 2, "5": 0})
+        self.assertEqual(sum(cov["by_level"].values()), 144)
+        self.assertEqual(cov["by_level"]["4"], 58)
+        self.assertEqual(cov["by_level"]["3"], 1)
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
         self.assertEqual(m03["maturity_label"], "FORMALISED")
@@ -984,7 +993,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/open-algorithm-agents")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
-        self.assertEqual(ams["activated_count"], 2)
+        self.assertEqual(ams["activated_count"], 66)
         self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
         self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
         self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)

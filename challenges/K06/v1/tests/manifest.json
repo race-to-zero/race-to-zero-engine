@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "K06",
+  "version": "v1",
+  "tests": [
+    {
+      "name": "baseline_k06-1",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_K06-1.sbean",
+      "expected_cost": 144,
+      "description": "Native .sbean v2 frozen baseline for K06-1."
+    },
+    {
+      "name": "baseline_k06-2",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_K06-2.sbean",
+      "expected_cost": 256,
+      "description": "Native .sbean v2 frozen baseline for K06-2."
+    },
+    {
+      "name": "baseline_k06-3",
+      "kind": "positive",
+      "artifact": "../baselines/baseline_K06-3.sbean",
+      "expected_cost": 400,
+      "description": "Native .sbean v2 frozen baseline for K06-3."
+    },
+    {
+      "name": "reference_k06-1",
+      "kind": "positive",
+      "artifact": "../examples/reference_K06-1.sbean",
+      "expected_cost": 96,
+      "description": "Native .sbean v2 Lean-verified reference for K06-1."
+    },
+    {
+      "name": "reference_k06-2",
+      "kind": "positive",
+      "artifact": "../examples/reference_K06-2.sbean",
+      "expected_cost": 128,
+      "description": "Native .sbean v2 Lean-verified reference for K06-2."
+    },
+    {
+      "name": "reference_k06-3",
+      "kind": "positive",
+      "artifact": "../examples/reference_K06-3.sbean",
+      "expected_cost": 160,
+      "description": "Native .sbean v2 Lean-verified reference for K06-3."
+    },
+    {
+      "name": "invalid_case1",
+      "kind": "negative",
+      "artifact": "invalid_case1.sbean",
+      "expected_result": "reject",
+      "description": "Crafted invalid .sbean v2 submission for K06-1 must be rejected."
+    }
+  ]
+}

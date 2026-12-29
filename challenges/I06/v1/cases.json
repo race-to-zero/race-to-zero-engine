@@ -1,0 +1,350 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "I06",
+  "version": "v1",
+  "activation_status": "open",
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound",
+  "alg_block": "dag",
+  "alg_submode": "arith",
+  "scope_disclaimer": null,
+  "cases": [
+    {
+      "case_id": "I06-1",
+      "baseline_cost": 8,
+      "reference_cost": 4,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 5,
+        "max_ops": 28,
+        "max_muls": 12,
+        "max_add_subs": 16,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                1
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                1
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    },
+    {
+      "case_id": "I06-2",
+      "baseline_cost": 12,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 7,
+        "max_ops": 36,
+        "max_muls": 16,
+        "max_add_subs": 18,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                1
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                1
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                6
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                6
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    },
+    {
+      "case_id": "I06-3",
+      "baseline_cost": 16,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 9,
+        "max_ops": 44,
+        "max_muls": 20,
+        "max_add_subs": 20,
+        "max_coeff_abs": 16,
+        "target_polys": [
+          [
+            [
+              [
+                0,
+                1
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                1
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                3
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                4
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                6
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                5
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                6
+              ],
+              -1
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                7
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                8
+              ],
+              2
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                7
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                8
+              ],
+              -1
+            ]
+          ]
+        ],
+        "cost_metric": "muls"
+      }
+    }
+  ]
+}

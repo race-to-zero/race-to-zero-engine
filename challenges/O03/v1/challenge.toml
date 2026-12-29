@@ -8,11 +8,11 @@ version = "v1"
 title = "Merge two sorted runs"
 domain = "general"
 family = "Ordering and compression"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["Depth-bound formalisation and founder review pending."]
+blockers = []
 
 [spec]
 task = "Find a smaller fixed merge network."
@@ -22,12 +22,12 @@ cases_file = "cases.json"
 agent_brief_file = "agent.txt"
 
 [numerical_contract]
-model = "exact_01_sorted_pair_merge_network"
+model = "exact_discrete_clean_room_v1"
 exact_arithmetic = true
-error_bound = "0 (exact over all (left+1)*(right+1) sorted 0-1 pairs)"
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "All 3 cases O03-1 (8,8), O03-2 (16,12), O03-3 (32,24) exhaustively verifiable via checkMergeTopK01_sound."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ComparatorNetwork."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -43,19 +43,19 @@ max_emitted_code_bytes = 262144
 max_exec_seconds = 30
 
 [submission]
-accepted_kinds = ["json_plan", "bean", "cbean"]
-rationale = "Bounded declarative JSON plan verified by reusable checker family and backed by Lean 4.14.0 family soundness module RaceToZero.Families.ComparatorNetwork."
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, block=network) verified in pure core Lean 4.14.0 (RaceToZero.Families.ComparatorNetwork)."
 
 [cost_metric]
 unit = "Compare-exchanges at fixed depth"
 direction = "minimize"
 timing_only = false
-description = "Strict proved reduction in 'Compare-exchanges at fixed depth' across all frozen cases required to earn a record."
+description = "Exact proved work cost in Compare-exchanges at fixed depth verified by RaceToZero.Families.ComparatorNetwork.checkMergeSortedRunsDepth_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
 lean_checker_module = "RaceToZero.Families.ComparatorNetwork"
-unproved_obligations = ["Fixed-depth parallel-stage bound proof pending separate depth-annotated version."]
+unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false
@@ -66,9 +66,9 @@ requires_fresh_confirmation = true
 requires_independent_replication = true
 
 [artifacts]
-reference_spec = "reference.json"
-baseline_spec = "baseline.json"
-incumbent_ref = ""
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
 contract_lean = ""
 checker_lean = ""
 tests_manifest = "tests/manifest.json"

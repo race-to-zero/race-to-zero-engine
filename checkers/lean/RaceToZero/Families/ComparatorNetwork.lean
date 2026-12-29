@@ -1995,4 +1995,231 @@ theorem checkTopKHammingLeK_sound (n k maxComps : Nat) (net : List (Nat × Nat))
   rw [← applyNet_map_monotone f hf net xs]
   exact h01 (xs.map f) (by simp [hxlen])
 
+-- ============================================================================
+-- Part C: Median (`O01`), Depth-Bounded Merge (`O03`), and Full Sorting
+-- (`I04`, `K01`, plus `B07`/`T02` top-k/sort reuse)
+-- ============================================================================
+
+/-- Advance per-wire parallel circuit layer heights across one comparator `(i, j)`. -/
+def wireLayerStep (layers : List Nat) (w : Nat × Nat) : List Nat :=
+  let d := max (layers.getD w.1 0) (layers.getD w.2 0) + 1
+  (layers.set w.1 d).set w.2 d
+
+/-- Per-wire completion layer after applying `net` on `n` wires. -/
+def netLayers (n : Nat) (net : List (Nat × Nat)) : List Nat :=
+  net.foldl wireLayerStep (List.replicate n 0)
+
+def listMax : List Nat → Nat
+  | [] => 0
+  | x :: xs => max x (listMax xs)
+
+/-- Exact parallel critical-path depth of comparator network `net` on `n` wires. -/
+def netDepth (n : Nat) (net : List (Nat × Nat)) : Nat :=
+  listMax (netLayers n net)
+
+-- O01: Exact 0-1 Principle Median / Order-Statistic Network
+
+/-- Descending order-statistic specification at output index `mid` (for odd `n`,
+    `mid = n / 2` is the exact median): output wire `mid` is `true` iff strictly
+    more than `mid` inputs are `true`. -/
+def Median01Correct (n mid : Nat) (net : List (Nat × Nat)) : Prop :=
+  ∀ bs : List Bool, bs.length = n →
+    (applyNetBool net bs).getD mid false = decide (mid < countTrue bs)
+
+/-- Executable checker for `O01` median / order-statistic comparator networks. -/
+def checkMedian01
+    (n mid maxComps : Nat)
+    (net : List (Nat × Nat))
+    (expectedCost : Nat) : Bool :=
+  validNetwork n maxComps net &&
+  (net.length == expectedCost) &&
+  decide (mid < n) &&
+  (allBoolLists n).all (fun bs =>
+    (applyNetBool net bs).getD mid false == decide (mid < countTrue bs))
+
+/-- **Master Soundness Theorem (`checkMedian01_sound`, `O01`)**:
+    Acceptance proves valid wires, exact compare-exchange cost `expectedCost`,
+    universal 0-1 median correctness across all `2^n` boolean vectors, and
+    universal monotone-threshold median correctness over ALL `TaggedItem` inputs
+    with exact duplicate-key tie-breaking! -/
+theorem checkMedian01_sound
+    (n mid maxComps : Nat)
+    (net : List (Nat × Nat))
+    (expectedCost : Nat)
+    (h : checkMedian01 n mid maxComps net expectedCost = true) :
+    validNetwork n maxComps net = true ∧
+    net.length = expectedCost ∧
+    mid < n ∧
+    Median01Correct n mid net ∧
+    (∀ (xs : List TaggedItem) (f : TaggedItem → Bool),
+      xs.length = n → IsMonotone f →
+      ((applyNetDesc net xs).map f).getD mid false =
+      decide (mid < countTrue (xs.map f))) := by
+  simp only [checkMedian01, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
+    List.all_eq_true] at h
+  rcases h with ⟨⟨⟨hval, hcost⟩, hmid⟩, hall⟩
+  have hmed : Median01Correct n mid net := by
+    intro bs hlen
+    exact hall bs (mem_allBoolLists n bs hlen)
+  refine ⟨hval, hcost, hmid, hmed, ?_⟩
+  intro xs f hxlen hf
+  rw [← applyNet_map_monotone f hf net xs]
+  exact hmed (xs.map f) (by simp [hxlen])
+
+-- O03: Depth-Bounded Merge of Two Sorted Runs
+
+/-- Executable checker for `O03` merging two sorted runs of lengths `n1` and `n2`
+    into a single fully sorted output of length `n1 + n2`, verifying both exact
+    comparator count `expectedComps` and exact parallel depth `expectedDepth ≤ maxDepth`. -/
+def checkMergeSortedRunsDepth
+    (n1 n2 maxComps maxDepth : Nat)
+    (net : List (Nat × Nat))
+    (expectedComps expectedDepth : Nat) : Bool :=
+  let n := n1 + n2
+  validNetwork n maxComps net &&
+  (net.length == expectedComps) &&
+  decide (netDepth n net ≤ maxDepth) &&
+  (netDepth n net == expectedDepth) &&
+  checkMergeTopK01 n1 n2 n net
+
+/-- **Master Soundness Theorem (`checkMergeSortedRunsDepth_sound`, `O03`)**:
+    Acceptance proves valid wires, exact comparator count `expectedComps`,
+    exact parallel circuit depth `expectedDepth ≤ maxDepth`, exact 0-1 sorted-run
+    merge correctness across all `(n1 + 1) * (n2 + 1)` sorted boolean pairs, and
+    universal monotone-threshold merge correctness over ALL pairs of sorted
+    `TaggedItem` runs! -/
+theorem checkMergeSortedRunsDepth_sound
+    (n1 n2 maxComps maxDepth : Nat)
+    (net : List (Nat × Nat))
+    (expectedComps expectedDepth : Nat)
+    (h : checkMergeSortedRunsDepth n1 n2 maxComps maxDepth net expectedComps expectedDepth = true) :
+    validNetwork (n1 + n2) maxComps net = true ∧
+    net.length = expectedComps ∧
+    netDepth (n1 + n2) net ≤ maxDepth ∧
+    netDepth (n1 + n2) net = expectedDepth ∧
+    MergeTopK01Correct n1 n2 (n1 + n2) net ∧
+    (∀ (xs1 xs2 : List TaggedItem) (f : TaggedItem → Bool) (c1 c2 : Nat),
+      xs1.length = n1 → xs2.length = n2 → IsMonotone f →
+      c1 ≤ n1 → c2 ≤ n2 →
+      xs1.map f = List.replicate c1 true ++ List.replicate (n1 - c1) false →
+      xs2.map f = List.replicate c2 true ++ List.replicate (n2 - c2) false →
+      (applyNetDesc net (xs1 ++ xs2)).map f = expectedTopKBool (n1 + n2) (c1 + c2)) := by
+  simp only [checkMergeSortedRunsDepth, Bool.and_eq_true, beq_iff_eq,
+    decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨hval, hcomps⟩, hdmax⟩, hdepth⟩, hmerge⟩
+  have hm := checkMergeTopK01_sound n1 n2 (n1 + n2) net hmerge
+  refine ⟨hval, hcomps, hdmax, hdepth, hm, ?_⟩
+  intro xs1 xs2 f c1 c2 hlen1 hlen2 hf hc1 hc2 hm1 hm2
+  rw [← applyNet_map_monotone f hf net (xs1 ++ xs2)]
+  rw [List.map_append, hm1, hm2]
+  have hspec := hm c1 c2 hc1 hc2
+  have hinp_len :
+      (List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+       (List.replicate c2 true ++ List.replicate (n2 - c2) false)).length = n1 + n2 := by
+    simp; omega
+  have hout_len :
+      (applyNetBool net
+        (List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+         (List.replicate c2 true ++ List.replicate (n2 - c2) false))).length = n1 + n2 := by
+    unfold applyNetBool
+    rw [applyNet_length, hinp_len]
+  have htake : (applyNetBool net
+        (List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+         (List.replicate c2 true ++ List.replicate (n2 - c2) false))).take (n1 + n2) =
+      applyNetBool net
+        (List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+         (List.replicate c2 true ++ List.replicate (n2 - c2) false)) := by
+    exact List.take_of_length_le (Nat.le_of_eq hout_len)
+  have hassoc :
+      List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+      (List.replicate c2 true ++ List.replicate (n2 - c2) false) =
+      List.replicate c1 true ++ List.replicate (n1 - c1) false ++
+      List.replicate c2 true ++ List.replicate (n2 - c2) false := by
+    simp [List.append_assoc]
+  rw [hassoc]
+  rw [hassoc] at htake
+  rw [← htake]
+  exact hspec
+
+-- I04, K01, B07, T02: Full 0-1 Sorting Network Checker (Direct + Compositional)
+-- Note: `B07` and `T02` top-k selection races can directly reuse
+-- `checkTopKHammingLeK_sound` / `checkTopKCert_sound`, while full sorting
+-- (`I04`, `K01`, or full-order `B07`/`T02` variants) uses `checkSort01_sound`
+-- (direct exhaustive 0-1 check) or `checkSort01Cert_sound` (compositional `TopKCert`).
+
+def Sort01Correct (n : Nat) (net : List (Nat × Nat)) : Prop :=
+  ∀ bs : List Bool, bs.length = n →
+    applyNetBool net bs = expectedTopKBool n (countTrue bs)
+
+/-- Executable exhaustive 0-1 checker for full sorting networks on `n` wires. -/
+def checkSort01
+    (n maxComps : Nat)
+    (net : List (Nat × Nat))
+    (expectedCost : Nat) : Bool :=
+  validNetwork n maxComps net &&
+  (net.length == expectedCost) &&
+  checkTopK01Exhaustive n n net
+
+/-- **Master Soundness Theorem (`checkSort01_sound`, `I04`/`K01`/`B07`/`T02`)**:
+    Acceptance proves valid wires, exact compare-exchange cost `expectedCost`,
+    universal 0-1 full sorting correctness across all `2^n` boolean vectors, and
+    universal stable sorting correctness over ALL `TaggedItem` inputs via Knuth's
+    0-1 Principle! -/
+theorem checkSort01_sound
+    (n maxComps : Nat)
+    (net : List (Nat × Nat))
+    (expectedCost : Nat)
+    (h : checkSort01 n maxComps net expectedCost = true) :
+    validNetwork n maxComps net = true ∧
+    net.length = expectedCost ∧
+    Sort01Correct n net ∧
+    (∀ (xs : List TaggedItem) (f : TaggedItem → Bool),
+      xs.length = n → IsMonotone f →
+      (applyNetDesc net xs).map f = expectedTopKBool n (countTrue (xs.map f))) := by
+  simp only [checkSort01, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with ⟨⟨hval, hcost⟩, hexh⟩
+  have htk := checkTopK01Exhaustive_sound n n net hexh
+  have hsort : Sort01Correct n net := by
+    intro bs hlen
+    have h1 := htk bs hlen
+    have hout : (applyNetBool net bs).length = n := by
+      unfold applyNetBool
+      rw [applyNet_length, hlen]
+    rw [List.take_of_length_le (Nat.le_of_eq hout)] at h1
+    exact h1
+  refine ⟨hval, hcost, hsort, ?_⟩
+  intro xs f hxlen hf
+  rw [← applyNet_map_monotone f hf net xs]
+  exact hsort (xs.map f) (by simp [hxlen])
+
+/-- Compositional full-sort certificate checker for larger `n` via `TopKCert` (`k = n`). -/
+def checkSort01Cert (n maxComps : Nat) (net : List (Nat × Nat))
+    (cert : TopKCert) (expectedCost : Nat) : Bool :=
+  checkTopKCert n n maxComps net cert expectedCost
+
+/-- Soundness of compositional full-sort certificate (`checkSort01Cert_sound`). -/
+theorem checkSort01Cert_sound
+    (n maxComps : Nat) (net : List (Nat × Nat)) (cert : TopKCert) (expectedCost : Nat)
+    (h : checkSort01Cert n maxComps net cert expectedCost = true) :
+    validNetwork n maxComps net = true ∧
+    net.length = expectedCost ∧
+    Sort01Correct n net ∧
+    (∀ (xs : List TaggedItem) (f : TaggedItem → Bool),
+      xs.length = n → IsMonotone f →
+      (applyNetDesc net xs).map f = expectedTopKBool n (countTrue (xs.map f))) := by
+  have ⟨hval, hcost, htk, _⟩ := checkTopKCert_sound n n maxComps net cert expectedCost h
+  simp only [Nat.min_self] at htk
+  have hsort : Sort01Correct n net := by
+    intro bs hlen
+    have h1 := htk bs hlen
+    have hout : (applyNetBool net bs).length = n := by
+      unfold applyNetBool
+      rw [applyNet_length, hlen]
+    rw [List.take_of_length_le (Nat.le_of_eq hout)] at h1
+    exact h1
+  refine ⟨hval, hcost, hsort, ?_⟩
+  intro xs f hxlen hf
+  rw [← applyNet_map_monotone f hf net xs]
+  exact hsort (xs.map f) (by simp [hxlen])
+
 end RaceToZero.Families.ComparatorNetwork

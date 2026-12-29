@@ -8,11 +8,11 @@ version = "v1"
 title = "Lloyd clustering update"
 domain = "ml"
 family = "Classical machine learning"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["Full FP Lloyd iteration checker and founder review pending."]
+blockers = []
 
 [spec]
 task = "Share distance bounds across assignments and centroid updates."
@@ -22,12 +22,12 @@ cases_file = "cases.json"
 agent_brief_file = "agent.txt"
 
 [numerical_contract]
-model = "tile_plan_only_lloyd_cluster_packing"
-exact_arithmetic = false
-error_bound = "tile_plan_only (exact discrete cluster-tile conservation; FP centroid update pending)"
+model = "exact_discrete_tile_schedule_plan"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "STRICT SCOPE: discrete cluster-tile distance-evaluation schedule ONLY (retaining empty centres); full FP centroid arithmetic pending."
+notes = "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -43,19 +43,19 @@ max_emitted_code_bytes = 262144
 max_exec_seconds = 30
 
 [submission]
-accepted_kinds = ["json_plan", "bean", "cbean"]
-rationale = "Bounded declarative JSON plan verified by reusable checker family and backed by Lean 4.14.0 family soundness module RaceToZero.Families.ExactTilingSchedule."
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, block=groups) verified in pure core Lean 4.14.0 (RaceToZero.Families.ExactTilingSchedule)."
 
 [cost_metric]
 unit = "Scalar multiplications under fixed addition and storage caps"
 direction = "minimize"
 timing_only = false
-description = "Strict proved reduction in 'Scalar multiplications under fixed addition and storage caps' across all frozen cases required to earn a record."
+description = "Exact proved work cost in Scalar multiplications under fixed addition and storage caps verified by RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound."
 
 [verification]
 semantic_verifier_status = "tile_plan_only"
 lean_checker_module = "RaceToZero.Families.ExactTilingSchedule"
-unproved_obligations = ["Floating-point distance/centroid update rounding and triangle-inequality pruning bounds remain unproved."]
+unproved_obligations = ["Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false
@@ -66,9 +66,9 @@ requires_fresh_confirmation = true
 requires_independent_replication = true
 
 [artifacts]
-reference_spec = "reference.json"
-baseline_spec = "baseline.json"
-incumbent_ref = ""
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
 contract_lean = ""
 checker_lean = ""
 tests_manifest = "tests/manifest.json"

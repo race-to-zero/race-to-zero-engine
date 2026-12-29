@@ -1,0 +1,105 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Read-only scheduled sync for public GitHub Discussions AND canonical Research
+# Issues snapshots. NEVER triggered by `issues`, `issue_comment`, `discussion`,
+# or `discussion_comment` events. Fetches strictly as untrusted display-only
+# text, strips ANSI/control/BiDi characters, HTML-escapes summaries, and never
+# executes, closes, or accepts proposals.
+
+name: Sync community snapshots
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-community-snapshots
+  cancel-in-progress: false
+
+jobs:
+  sync-snapshots:
+    name: Fetch and sanitize public Issues and Discussions snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Assert immutable engineering repository ID (fail-closed)
+        env:
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          if [ "$REPO_ID" != "1515109377" ]; then
+            echo "ERROR: unexpected github.repository_id=$REPO_ID (expected 1515109377)." >&2
+            exit 1
+          fi
+
+      - name: Checkout race-to-zero-engine
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Sync sanitized Discussions and Research Issues snapshots (read-only API permissions)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TMP_PERMS="$(mktemp)"
+          trap 'rm -f "$TMP_PERMS"' EXIT
+          cat > "$TMP_PERMS" <<'JSON'
+          {
+            "schema_version": "rtz-chat-permissions-v1",
+            "allow_read": true,
+            "allow_post": false,
+            "allow_reply": false,
+            "allow_handoff": false
+          }
+          JSON
+          python3 -m tools.rtz_cli chat \
+            --permissions-file "$TMP_PERMS" \
+            sync-snapshot \
+            --snapshot community/discussions_snapshot.json
+          python3 -m tools.rtz_cli chat \
+            --permissions-file "$TMP_PERMS" \
+            sync-issues-snapshot \
+            --registry community/research_issues.json \
+            --snapshot community/research_issues_snapshot.json
+
+      - name: Commit sanitized snapshots only to bot data branch
+        run: |
+          set -euo pipefail
+          TMP_SNAP="$(mktemp -d)"
+          trap 'rm -rf "$TMP_SNAP"' EXIT
+          cp community/discussions_snapshot.json "$TMP_SNAP/discussions_snapshot.json"
+          cp community/research_issues_snapshot.json "$TMP_SNAP/research_issues_snapshot.json"
+          git checkout -- community/discussions_snapshot.json community/research_issues_snapshot.json
+          git config user.name "rtz-discussions-sync[bot]"
+          git config user.email "rtz-discussions-sync[bot]@users.noreply.github.com"
+          if git fetch origin discussions-snapshot:refs/remotes/origin/discussions-snapshot 2>/dev/null; then
+            git checkout -B discussions-snapshot origin/discussions-snapshot
+          else
+            git checkout -B discussions-snapshot
+          fi
+          mkdir -p community
+          cp "$TMP_SNAP/discussions_snapshot.json" community/discussions_snapshot.json
+          cp "$TMP_SNAP/research_issues_snapshot.json" community/research_issues_snapshot.json
+          git diff --quiet -- community/discussions_snapshot.json community/research_issues_snapshot.json && \
+            git ls-files --error-unmatch community/discussions_snapshot.json community/research_issues_snapshot.json >/dev/null 2>&1 && \
+            exit 0
+          git add community/discussions_snapshot.json community/research_issues_snapshot.json
+          if git diff --cached --quiet -- community/discussions_snapshot.json community/research_issues_snapshot.json; then
+            exit 0
+          fi
+          git commit -m "chore: sync sanitized community snapshots [skip ci]"
+          git push origin discussions-snapshot

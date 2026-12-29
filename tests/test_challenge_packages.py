@@ -60,8 +60,13 @@ class TestCoverageMatrix(unittest.TestCase):
 
         by_id = {e["race_id"]: e for e in doc["families"]}
         self.assertEqual(len(by_id), 144)
+        open_doc = load_json_strict(DEFAULT_CHALLENGES_ROOT / "open_races.json", max_bytes=2_097_152, max_depth=16)
+        open_primary = {
+            r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"
+        }
+        self.assertEqual(len(open_primary), 58)
         for e in doc["families"]:
-            expected_act = "open" if e["race_id"] in ("N03", "O02") else "draft"
+            expected_act = "open" if e["race_id"] in open_primary else "draft"
             self.assertEqual(e["activation_status"], expected_act, e["race_id"])
             self.assertEqual(e["maturity_label"], MATURITY_LEVELS[e["maturity_level"]])
             self.assertGreaterEqual(e["maturity_level"], 0)
@@ -69,7 +74,7 @@ class TestCoverageMatrix(unittest.TestCase):
 
         # Zero fake promotion: non-open families without .sbean refs/baselines stay < Level 2
         for e in doc["families"]:
-            if e["race_id"] in ("N03", "O02"):
+            if e["race_id"] in open_primary:
                 self.assertEqual(e["maturity_level"], 4)
             elif not (e["reference_sbean_exists"] and e["baseline_exists"]):
                 self.assertLess(e["maturity_level"], 2, e["race_id"])

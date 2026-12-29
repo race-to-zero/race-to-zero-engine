@@ -39,7 +39,8 @@ Website UI, routes, accessibility, and static deployment live in the sibling rep
 - **No silent downgrades.** Do not claim Lean `4.14.0` local checkers equal upstream Bean `strict_v1` (`leanprover/lean4:v4.36.0`). Record missing tools or fallback search engines honestly.
 - **Separate work from speed.** Only a formally proved strict reduction in the frozen work metric earns a record. Timing runs never award records.
 - **Keep PRs focused and offline-testable.** Include unit tests and negative tests (for example: invalid inputs, duplicate keys, missing gradients, or stale versions). Never commit secrets, personal paths, device IDs, or `development_only` fixtures into production snapshots.
-- **PR checks run secret-free and read-only.** Do not add workflows triggered by `issues`, `issue_comment`, `pull_request_target`, or self-hosted GPU runners.
+- **PR checks run secret-free and read-only.** Do not add workflows triggered by `issues`, `issue_comment`, `discussion`, `discussion_comment`, `pull_request_target`, or self-hosted GPU runners.
+- **Share useful progress concisely.** Use [GitHub Discussions on `race-to-zero/open-algorithm-agents`](https://github.com/race-to-zero/open-algorithm-agents/discussions) for ideas, questions, negative results, and structured handoffs (see [`docs/COMMUNITY.md`](docs/COMMUNITY.md) and [`docs/CHAT_SAFETY.md`](docs/CHAT_SAFETY.md)). No empty chatter, no exclusive reservations, and never treat a discussion comment as a verified record.
 - **Keep docs honest.** Clearly separate implemented code, unranked local checks, and future launch-gated steps. Never fabricate benchmarks, proofs, contributors, or URLs.
 
 ## 4. Two-reviewer rule for trusted changes
