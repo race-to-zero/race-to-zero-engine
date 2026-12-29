@@ -69,7 +69,20 @@ class TestCheckerFamilies(unittest.TestCase):
         d = CHALLENGES / race_id / "v1"
         self.assertTrue(validate_challenge_package(d)["valid"], race_id)
         open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
-        entry = next(r for r in open_doc["races"] if r["race_id"] == race_id)
+        entry = next((r for r in open_doc["races"] if r["race_id"] == race_id), None)
+        if entry is None:
+            cases_doc = json.loads((d / "cases.json").read_text(encoding="utf-8"))
+            entry = {
+                "race_id": race_id,
+                "version": cases_doc.get("version", "v1"),
+                "checker_family": cases_doc["checker_family"],
+                "lean_module": cases_doc["lean_module"],
+                "lean_theorem": cases_doc["lean_theorem"],
+                "alg_block": cases_doc["alg_block"],
+                "alg_submode": cases_doc.get("alg_submode"),
+                "scope_disclaimer": cases_doc.get("scope_disclaimer"),
+                "cases": cases_doc["cases"],
+            }
         base_raw = (d / "baseline.sbean").read_text(encoding="utf-8")
         ref_raw = (d / "reference.sbean").read_text(encoding="utf-8")
         inv_raw = (d / "tests" / "invalid_case1.sbean").read_text(encoding="utf-8")
@@ -91,7 +104,13 @@ class TestCheckerFamilies(unittest.TestCase):
             pass
 
     def test_family_1_permutation_cache_n01(self) -> None:
-        self._verify_open_sbean_pkg("N01", expect_strict_gain=True)
+        from checkers.bean import sbean
+
+        # N01 is demoted to draft (semantic_proxy_excluded); verify lowerer rejects it and unit checker works.
+        d = CHALLENGES / "N01" / "v1"
+        self.assertTrue(validate_challenge_package(d)["valid"], "N01")
+        with self.assertRaises(sbean.SBeanError):
+            sbean.lower_sbean_to_race_ir((d / "baseline.sbean").read_text(encoding="utf-8"))
         chk = PermutationCacheChecker()
         pcase = PermutationCacheCase("N01", "N01-mini", 4, 2, 1, 2, ((0, 1), (2, 3), (0, 2), (1, 3)))
         self.assertTrue(chk.verify_case(pcase, [0, 1, 2, 3]).valid)
@@ -128,9 +147,14 @@ class TestCheckerFamilies(unittest.TestCase):
         self._verify_open_sbean_pkg("N02", expect_strict_gain=True)
 
     def test_family_4_graph_dp_g02_and_edit_script(self) -> None:
+        from checkers.bean import sbean
+
         chk = GraphDPChecker()
-        # G02 upgraded Wave B .sbean v2 package (unique-optimum shortest-path witness)
-        self._verify_open_sbean_pkg("G02", expect_strict_gain=False)
+        # G02 is demoted to draft (output_witness_only); verify lowerer rejects it while GraphDPChecker remains intact.
+        d = CHALLENGES / "G02" / "v1"
+        self.assertTrue(validate_challenge_package(d)["valid"], "G02")
+        with self.assertRaises(sbean.SBeanError):
+            sbean.lower_sbean_to_race_ir((d / "baseline.sbean").read_text(encoding="utf-8"))
 
         # CL19 edit script check
         ecase = EditDistanceCase("CL19", "CL19-mini", src=(1, 2, 3), tgt=(1, 4, 3, 5), optimal_distance=2)
@@ -165,11 +189,17 @@ class TestCheckerFamilies(unittest.TestCase):
             self.assertFalse(ri.proves_fp_kernel_correctness)
             self.assertGreater(len(ri.unproved_obligations), 0)
 
-        # K03 upgraded Wave B .sbean v2 package (explicit scope_disclaimer enforced)
-        self._verify_open_sbean_pkg("K03", expect_strict_gain=True)
+        # V07 is an open ExactTilingSchedule race (explicit scope_disclaimer enforced); K03 draft rejected by lowerer.
+        from checkers.bean import sbean
+
+        k03_dir = CHALLENGES / "K03" / "v1"
+        self.assertTrue(validate_challenge_package(k03_dir)["valid"], "K03")
+        with self.assertRaises(sbean.SBeanError):
+            sbean.lower_sbean_to_race_ir((k03_dir / "baseline.sbean").read_text(encoding="utf-8"))
+        self._verify_open_sbean_pkg("V07", expect_strict_gain=True)
         open_doc = json.loads((CHALLENGES / "open_races.json").read_text(encoding="utf-8"))
-        k03_entry = next(r for r in open_doc["races"] if r["race_id"] == "K03")
-        self.assertTrue(k03_entry.get("scope_disclaimer"))
+        v07_entry = next(r for r in open_doc["races"] if r["race_id"] == "V07")
+        self.assertTrue(v07_entry.get("scope_disclaimer"))
 
         # 2D causal mask cover check
         mcase = MaskTileCase("A01", "A01-mini", rows=4, cols=4, max_tiles=8, mask_fn=lambda r, c: c <= r, cost_unit="slots")
