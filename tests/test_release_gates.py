@@ -701,11 +701,14 @@ class TestSecurityReleaseGates(unittest.TestCase):
         repo_reg = json.loads(reg_path.read_text(encoding="utf-8"))
         self.assertEqual(validate_reviewer_registry(repo_reg), [])
         active = [r for r in repo_reg["reviewers"] if r["status"] == "active" and r["revoked_utc"] is None]
-        self.assertEqual(len(active), 1)
-        self.assertEqual(active[0]["github_login"], "Chokyotager")
-        self.assertEqual(active[0]["github_user_id"], 39216971)
+        self.assertEqual(len(active), 2)
+        by_login = {r["github_login"]: r for r in active}
+        self.assertEqual(by_login["Chokyotager"]["github_user_id"], 39216971)
+        self.assertEqual(by_login["riatzukiza"]["github_user_id"], 10676925)
+        self.assertEqual(by_login["riatzukiza"]["roles"], ["security_reviewer"])
+        self.assertEqual(by_login["riatzukiza"]["appointed_by"], 39216971)
         orgs = {r["org_id"] for r in active}
-        self.assertEqual(len(orgs), 1)
+        self.assertEqual(len(orgs), 2)
 
         base = _build_baseline_fixture()
         fix_unreg = copy.deepcopy(base)
@@ -925,12 +928,12 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 "present": True,
                 "schema_valid": True,
                 "policy_mode": "bootstrap_founder_only",
-                "active_reviewers": 1,
+                "active_reviewers": 2,
                 "founders_count": 1,
-                "security_reviewers_count": 0,
-                "distinct_orgs": 1,
-                "second_org_reviewer_present": False,
-                "stage_0_quorum_possible": False,
+                "security_reviewers_count": 1,
+                "distinct_orgs": 2,
+                "second_org_reviewer_present": True,
+                "stage_0_quorum_possible": True,
             },
         )
         self.assertEqual(audit["independent_human_security_approvals"], 0)
@@ -1337,7 +1340,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
             "candidate_workflow": TRUSTED_CANDIDATE_WORKFLOW,
             "candidate_repository": repo_name,
             "deterministic_tar": True,
-            "created_utc": "2026-12-28T23:00:00Z",
+            "created_utc": "2026-12-29T22:05:00Z",
             "cross_repo_provenance": {
                 "eng_repo": "race-to-zero/race-to-zero-engine",
                 "eng_repo_id": 1515109377,
@@ -1385,8 +1388,8 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 "eng_repo_commit_sha": eng_sha,
                 "site_repo_commit_sha": site_a,
                 "snapshot_sha256": snap_sha,
-                "generated_utc": "2026-12-28T23:00:00Z",
-                "expires_utc": "2026-12-29T01:00:00Z",
+                "generated_utc": "2026-12-29T22:05:00Z",
+                "expires_utc": "2026-12-30T01:00:00Z",
                 "ai_security_review_status": "non_authoritative_passed",
                 "autonomous_production_promotion_allowed": False,
                 "checks": dict(checks_map),
@@ -1416,8 +1419,8 @@ class TestSecurityReleaseGates(unittest.TestCase):
                     {"github_login": "Chokyotager", "github_user_id": 39216971, "org_id": "race-to-zero-founder"}
                 ],
                 "test_evidence_sha256": te_sha,
-                "created_utc": "2026-12-28T23:00:00Z",
-                "expires_utc": "2026-12-29T01:00:00Z",
+                "created_utc": "2026-12-29T22:05:00Z",
+                "expires_utc": "2026-12-30T01:00:00Z",
             }
             pr = {
                 "number": 11,
@@ -1444,7 +1447,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 artifact_manifest_bytes=dm_bytes,
                 artifact_evidence_bytes=ae_bytes,
                 test_evidence_bytes=te_bytes,
-                now_utc="2026-12-28T23:25:00Z",
+                now_utc="2026-12-29T22:25:00Z",
             )
 
         res_ok = _eval("stage_2_competitive_race", stage2_checks)
@@ -1533,7 +1536,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
                 artifact_manifest_bytes=dm_bytes,
                 artifact_evidence_bytes=a_bytes,
                 test_evidence_bytes=t_bytes,
-                now_utc="2026-12-28T23:25:00Z",
+                now_utc="2026-12-29T22:25:00Z",
             )
 
         bad_reg = copy.deepcopy(reg)

@@ -53,7 +53,7 @@
       "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Deterministic CPU competitive scoring is active under bootstrap_founder_governed for N03 v2 and O02 v1. Multi-org independent human reviewers are not yet registered."
+      "summary": "Deterministic CPU competitive scoring is active under bootstrap_founder_governed. First independent human security_reviewer nomination PR adds @riatzukiza (10676925; human-only, MERLIN excluded, pending consent/independence/MFA attestation); established_decentralised requires 3-of-5 steward quorum."
     },
     "gpu_benchmarking": {
       "status": "disabled_by_policy",
