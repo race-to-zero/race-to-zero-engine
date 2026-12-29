@@ -1,0 +1,22 @@
+RACE TO ZERO -- P05 v1 (Expert all-to-all)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete grouped tile-height bucket packing schedule for skewed expert all-to-all transfers (4, 6, 8 ranks; allowed_heights = [2, 4, 8, 16, 32]); does not verify NCCL transport.
+Verifier family: ExactTilingSchedule (alg block: groups)
+Lean 4.14.0 theorem: RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound
+Work unit (minimize): Bytes over all directed links under fixed topology, round and local work caps
+requires_backward: false
+
+FROZEN CASES:
+  - P05-1: baseline=128, shipped_reference=80 (0 pts)
+  - P05-2: baseline=160, shipped_reference=96 (0 pts)
+  - P05-3: baseline=224, shipped_reference=120 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/P05/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/P05/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

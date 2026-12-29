@@ -162,7 +162,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 61388cc21121b901c7042a6aa8118946413989ff
+          ref: 07a880d5a8e2d7c29ebf9cfd33b6a369da65c9c0
           path: _site
           persist-credentials: false
 
@@ -228,6 +228,7 @@ jobs:
           tests/test_n03_competitive.py
           tests/test_o02_topk.py
           tests/test_checker_families.py
+          tests/test_milestone2_verifiers.py
           tests/test_sbean_v2.py
           tests/test_legacy_importer.py
           tests/test_competition_e2e_staging.py
@@ -289,7 +290,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: race-to-zero/race-to-zero.github.io
-          ref: 61388cc21121b901c7042a6aa8118946413989ff
+          ref: 07a880d5a8e2d7c29ebf9cfd33b6a369da65c9c0
           path: race-to-zero.github.io
           persist-credentials: false
 

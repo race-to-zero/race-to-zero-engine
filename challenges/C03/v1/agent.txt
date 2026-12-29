@@ -1,0 +1,22 @@
+RACE TO ZERO -- C03 v1 (Transposed convolution)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Exact integer ArithDAG 1D transposed-convolution / Winograd bilinear product subproblem (cost = scalar multiplications).
+Verifier family: ArithmeticCircuit (alg block: dag)
+Lean 4.14.0 theorem: RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound
+Work unit (minimize): Scalar multiply-adds including padding and recomputation under fixed auxiliary limits
+requires_backward: false
+
+FROZEN CASES:
+  - C03-1: baseline=8, shipped_reference=7 (0 pts)
+  - C03-2: baseline=12, shipped_reference=11 (0 pts)
+  - C03-3: baseline=16, shipped_reference=15 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/C03/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/C03/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

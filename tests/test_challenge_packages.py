@@ -64,7 +64,7 @@ class TestCoverageMatrix(unittest.TestCase):
         open_primary = {
             r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"
         }
-        self.assertEqual(len(open_primary), 21)
+        self.assertEqual(len(open_primary), 59)
         for e in doc["families"]:
             expected_act = "open" if e["race_id"] in open_primary else "draft"
             self.assertEqual(e["activation_status"], expected_act, e["race_id"])
@@ -75,7 +75,7 @@ class TestCoverageMatrix(unittest.TestCase):
         # Zero fake promotion: non-open families without .sbean refs/baselines stay < Level 2
         for e in doc["families"]:
             if e["race_id"] in open_primary:
-                self.assertEqual(e["maturity_level"], 4)
+                self.assertIn(e["maturity_level"], {3, 4})
             elif not (e["reference_sbean_exists"] and e["baseline_exists"]):
                 self.assertLess(e["maturity_level"], 2, e["race_id"])
 

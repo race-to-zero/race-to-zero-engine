@@ -422,10 +422,23 @@ def compute_executable_shape(case_obj: dict[str, Any]) -> dict[str, int | float 
         "max_add_subs",
         "max_l1",
         "cost_metric",
+        "cost_mode",
+        "semiring",
+        "num_nodes",
+        "capacity",
+        "load_cost",
+        "store_cost",
+        "recompute_cost",
     ):
         val = sd.get(key)
         if isinstance(val, (int, float, str)) and not isinstance(val, bool):
             shape[key] = val
+    if isinstance(sd.get("allow_recompute"), bool):
+        shape["allow_recompute"] = "true" if sd["allow_recompute"] else "false"
+    if isinstance(sd.get("target_truth_tables"), list):
+        shape["num_outputs"] = len(sd["target_truth_tables"])
+    if isinstance(sd.get("target_matrix"), list):
+        shape["num_outputs"] = len(sd["target_matrix"])
 
     if isinstance(sd.get("target_polys"), list):
         shape["num_outputs"] = len(sd["target_polys"])
@@ -588,7 +601,7 @@ def _find_demonstrated_witness(
     plan: dict[str, Any] | None = None
     method: str | None = None
 
-    if rid == "A04":
+    if rid in ("A03", "A04"):
         tiles = [
             [r_idx, r_idx + 1, min(ones), max(ones) + 1]
             for r_idx, row in enumerate(sd["mask"])
@@ -597,7 +610,7 @@ def _find_demonstrated_witness(
         plan = {"case_id": cid, "tiles": tiles}
         method = "Row-strip exact mask cover achieving exact nnz tile-slot lower bound."
 
-    elif rid == "A06":
+    elif rid in ("A06", "S04"):
         rows, cols, bw = int(sd["rows"]), int(sd["cols"]), int(sd["band_width"])
         tiles = [
             [r_idx, r_idx + 1, max(0, r_idx - bw + 1), min(cols, r_idx + 1)]
@@ -606,7 +619,7 @@ def _find_demonstrated_witness(
         plan = {"case_id": cid, "tiles": tiles}
         method = "Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound."
 
-    elif rid == "V07":
+    elif rid in ("V07", "V08", "P05"):
         h = min(int(x) for x in sd["allowed_heights"])
         groups = [
             {
@@ -619,6 +632,202 @@ def _find_demonstrated_witness(
         ]
         plan = {"case_id": cid, "groups": groups}
         method = f"Fine-grained grouped packing at minimum allowed tile_height={h}."
+
+    elif rid == "C06":
+        n = int(sd["num_inputs"])
+        k = len(sd["matrix_W"])
+        ops = [["add", 0, 1], ["add", 2, 3], ["add", n, n + 1]]
+        outs, prev = [n + 2], n + 2
+        for i in range(1, k):
+            ops.append(["sub", prev, i - 1])
+            t = n + len(ops) - 1
+            ops.append(["add", t, i + 3])
+            prev = n + len(ops) - 1
+            outs.append(prev)
+        plan = {"case_id": cid, "ops": ops, "out": outs}
+        method = "Sliding-window recurrence (y_i = y_{i-1} - x_{i-1} + x_{i+3})."
+
+    elif rid in ("N05", "C03", "R04", "V03", "V04", "E04", "K02"):
+        # Concrete factored bilinear witnesses strictly beating partial references
+        n = int(sd["num_inputs"])
+        ops_a: list[list[Any]] = []
+        def _a_op(k: str, a: int, b: int) -> int:
+            idx_n = n + len(ops_a)
+            ops_a.append([k, a, b])
+            return idx_n
+        outs_a: list[int] = []
+        if rid == "N05":
+            reps = n // 4
+            for k in range(reps):
+                a, b, c, d = 4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3
+                ac = _a_op("mul", a, c)
+                bd = _a_op("mul", b, d)
+                p3 = _a_op("mul", _a_op("add", a, b), _a_op("add", c, d))
+                outs_a.extend([_a_op("sub", ac, bd), _a_op("sub", _a_op("sub", p3, ac), bd)])
+            method = "Full Gauss 3-mul factoring across all complex butterflies."
+        elif rid == "C03":
+            reps = n // 4
+            for k in range(reps):
+                a0, a1, w0, w1 = 4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3
+                p0 = _a_op("mul", a0, w0)
+                p2 = _a_op("mul", a1, w1)
+                pm = _a_op("mul", _a_op("add", a0, a1), _a_op("add", w0, w1))
+                p1 = _a_op("sub", _a_op("sub", pm, p0), p2)
+                outs_a.extend([p0, p1, p2])
+            method = "Full Karatsuba 3-mul factoring across all 2-tap transposed convolutions."
+        elif rid == "R04":
+            reps = (n - 6) // 2
+            kv0 = _a_op("add", _a_op("mul", 0, 4), _a_op("mul", 2, 5))
+            kv1 = _a_op("add", _a_op("mul", 1, 4), _a_op("mul", 3, 5))
+            for k in range(reps):
+                q0, q1 = 6 + 2 * k, 7 + 2 * k
+                outs_a.append(_a_op("add", _a_op("mul", q0, kv0), _a_op("mul", q1, kv1)))
+            method = "Full associative Q*(K^T*V) contraction."
+        elif rid == "V03":
+            reps = n // 4
+            for k in range(reps):
+                v0, v1, v2, v3 = 4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3
+                pc = _a_op("mul", _a_op("add", v0, v1), _a_op("add", v2, v3))
+                p01 = _a_op("mul", v0, v1)
+                p23 = _a_op("mul", v2, v3)
+                outs_a.append(_a_op("add", _a_op("add", pc, p01), p23))
+            method = "Full 3-mul block-cross factoring across all latent interaction blocks."
+        elif rid == "V04":
+            blocks = (n - 4) // 4
+            a00, a01, a10, a11 = 0, 1, 2, 3
+            for k in range(blocks):
+                b00, b01, b10, b11 = 4 + 4 * k, 5 + 4 * k, 6 + 4 * k, 7 + 4 * k
+                m1 = _a_op("mul", _a_op("add", a00, a11), _a_op("add", b00, b11))
+                m2 = _a_op("mul", _a_op("add", a10, a11), b00)
+                m3 = _a_op("mul", a00, _a_op("sub", b01, b11))
+                m4 = _a_op("mul", a11, _a_op("sub", b10, b00))
+                m5 = _a_op("mul", _a_op("add", a00, a01), b11)
+                m6 = _a_op("mul", _a_op("sub", a10, a00), _a_op("add", b00, b01))
+                m7 = _a_op("mul", _a_op("sub", a01, a11), _a_op("add", b10, b11))
+                c00 = _a_op("add", _a_op("sub", _a_op("add", m1, m4), m5), m7)
+                c01 = _a_op("add", m3, m5)
+                c10 = _a_op("add", m2, m4)
+                c11 = _a_op("add", _a_op("add", _a_op("sub", m1, m2), m3), m6)
+                outs_a.extend([c00, c01, c10, c11])
+            method = "Full Strassen 7-mul factoring across all 2x2 matrix blocks."
+        elif rid == "E04":
+            reps = n // 4
+            for k in range(reps):
+                a, b, c, d = 4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3
+                aa, bb, cc, dd = _a_op("mul", a, a), _a_op("mul", b, b), _a_op("mul", c, c), _a_op("mul", d, d)
+                outs_a.extend([
+                    _a_op("add", aa, bb),
+                    _a_op("add", _a_op("mul", a, c), _a_op("mul", b, d)),
+                    _a_op("add", cc, dd),
+                    _a_op("add", aa, cc),
+                    _a_op("add", _a_op("mul", a, b), _a_op("mul", c, d)),
+                    _a_op("add", bb, dd),
+                ])
+            method = "Full square-term sharing between Left and Right Kronecker Gram blocks."
+        elif rid == "K02":
+            m = (n - 4) // 2
+            for qi in range(2):
+                q0, q1 = 2 * qi, 2 * qi + 1
+                for k in range(m):
+                    p0, p1 = 4 + 2 * k, 5 + 2 * k
+                    d0 = _a_op("sub", q0, p0)
+                    d1 = _a_op("sub", q1, p1)
+                    outs_a.append(_a_op("add", _a_op("mul", d0, d0), _a_op("mul", d1, d1)))
+            method = "Direct squared-difference factoring (q - p)^2 avoiding separate norm expansions."
+        plan = {"case_id": cid, "ops": ops_a, "out": outs_a}
+
+    elif rid in ("S05", "S06"):
+        w = int(sd["width"])
+        known_opt: dict[int, list[list[int]]] = {
+            6: [[0,1],[2,3],[4,5],[0,2],[1,3],[0,4],[2,4],[1,5],[3,5],[1,2],[3,4],[2,3]],
+            7: [[0,6],[2,3],[4,5],[0,2],[1,4],[3,6],[0,1],[2,5],[3,4],[1,2],[4,6],[2,3],[4,5],[1,2],[3,4],[5,6]],
+            8: [[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7],[0,1],[2,3],[4,5],[6,7],[2,4],[3,5],[1,4],[3,6],[1,2],[3,4],[5,6]],
+            9: [[0,1],[3,4],[6,7],[1,2],[4,5],[7,8],[0,1],[3,4],[6,7],[0,3],[3,6],[0,3],[1,4],[4,7],[1,4],[2,5],[5,8],[2,5],[1,3],[5,7],[2,6],[4,6],[2,4],[2,3],[5,6]],
+            10: [[0,5],[1,6],[2,7],[3,8],[4,9],[0,3],[1,4],[5,8],[6,9],[0,2],[3,6],[7,9],[0,1],[2,4],[5,7],[8,9],[1,2],[3,5],[4,6],[7,8],[1,3],[4,7],[2,5],[6,8],[2,3],[4,5],[6,7],[3,4],[5,6]],
+        }
+        if w in known_opt:
+            plan = {"case_id": cid, "wires": known_opt[w]}
+            method = f"Known optimal {len(known_opt[w])}-comparator stable sorting network on {w} wires."
+        elif w == 11:
+            # 12-wire opt6 + opt5 (9 comps) + Batcher odd-even merge(6,5) -> strictly < 44!
+            from tools.generate_milestone2_challenges import _batcher_merge_general
+            opt6 = [[0,1],[2,3],[4,5],[0,2],[1,3],[0,4],[2,4],[1,5],[3,5],[1,2],[3,4],[2,3]]
+            opt5 = [[0,1],[3,4],[2,4],[2,3],[0,3],[0,2],[1,4],[1,3],[1,2]]
+            wires11 = opt6 + [[u + 6, v + 6] for u, v in opt5] + [[u, v] for u, v in _batcher_merge_general(6, 5)]
+            plan = {"case_id": cid, "wires": wires11}
+            method = f"Optimal half-sorts composed with odd-even merge(6,5) ({len(wires11)} comparators)."
+
+    elif race_entry.get("checker_family") == "TropicalCircuit":
+        # Full row-shift hoisting + common 2-element combine-pair CSE strictly beats 1-level add-cache ref!
+        n = int(sd["num_inputs"])
+        sr = str(sd["semiring"])
+        mat = sd["target_matrix"]
+        comb = "min" if sr == "min_plus" else "max"
+        ops_t: list[list[Any]] = []
+        outs_t: list[int] = []
+        add_c: dict[tuple[int, int], int] = {}
+        pair_c: dict[tuple[int, int], int] = {}
+        def _t_add(src: int, c_val: int) -> int:
+            if c_val == 0:
+                return src
+            key = (src, c_val)
+            if key not in add_c:
+                add_c[key] = n + len(ops_t)
+                ops_t.append(["add", src, c_val])
+            return add_c[key]
+        def _t_comb(a: int, b: int) -> int:
+            key = (min(a, b), max(a, b))
+            if key not in pair_c:
+                pair_c[key] = n + len(ops_t)
+                ops_t.append([comb, key[0], key[1]])
+            return pair_c[key]
+        for r_idx, row in enumerate(mat):
+            # Check if row == mat[prev] + const
+            found = None
+            for p_idx in range(r_idx):
+                prow = mat[p_idx]
+                diffs = set()
+                ok_s = True
+                for a, b in zip(row, prow):
+                    if (a is None) != (b is None):
+                        ok_s = False
+                        break
+                    if a is not None and b is not None:
+                        diffs.add(a - b)
+                if ok_s and len(diffs) == 1:
+                    found = (p_idx, next(iter(diffs)))
+                    break
+            if found is not None:
+                outs_t.append(_t_add(outs_t[found[0]], found[1]))
+                continue
+            terms = [_t_add(j, w) for j, w in enumerate(row) if w is not None]
+            acc = terms[0]
+            for t in terms[1:]:
+                acc = _t_comb(acc, t)
+            outs_t.append(acc)
+        if len(ops_t) < ref_cost:
+            plan = {"case_id": cid, "ops": ops_t, "out": outs_t}
+            method = "Multi-row constant-shift hoisting and shared tropical subtree CSE."
+
+    elif race_entry.get("checker_family") == "MemorySchedule":
+        # Optimal non-checkpointed Belady / rematerialisation schedule beats checkpointed reference!
+        from tools.generate_milestone2_challenges import _simulate_order_schedule
+        nodes = sd["nodes"]
+        topo = [nd["id"] for nd in nodes if not nd["is_input"]]
+        opt_instrs, opt_c = _simulate_order_schedule(
+            nodes,
+            int(sd["capacity"]),
+            bool(sd["allow_recompute"]),
+            int(sd["load_cost"]),
+            int(sd["store_cost"]),
+            int(sd["recompute_cost"]),
+            topo,
+            eager_spill=False,
+            prefer_recompute=bool(sd["allow_recompute"]),
+        )
+        if opt_c < ref_cost:
+            plan = {"case_id": cid, "instrs": [[op, nid] for op, nid in opt_instrs]}
+            method = "Belady farthest-next-use pebbling + selective rematerialisation schedule."
 
     elif rid == "S01":
         n = int(sd["num_inputs"])
@@ -817,7 +1026,10 @@ def build_headroom_report(
     for race in open_doc["races"]:
         rid = str(race["race_id"])
         spec_ver = int(race["spec_version"])
-        scope = RACE_SCOPE_METADATA[rid]
+        scope = RACE_SCOPE_METADATA.get(rid) or {
+            "contract_classification": str(race["contract_classification"]),
+            "executable_scope_note": str(race["executable_scope_note"]),
+        }
         fam = str(race["checker_family"])
         sub = race.get("alg_submode")
 
@@ -899,6 +1111,19 @@ def build_headroom_report(
                 w_method = None
 
             else:
+                # Guard: fail loud if any non-PROVEN_OPTIMAL ArithmeticCircuit accidentally saturates its rank/row LB!
+                if fam == "ArithmeticCircuit" and sub == "arith":
+                    rk = _poly_nonlinear_rank(sd["target_polys"])
+                    if ref_cost <= rk:
+                        raise RuntimeError(
+                            f"{cid}: accidental saturation detected (reference_cost={ref_cost} <= nl_rank={rk})!"
+                        )
+                elif fam == "ArithmeticCircuit" and sub == "linear":
+                    nd = _distinct_nonunit_rows(sd["matrix_W"])
+                    if ref_cost <= nd:
+                        raise RuntimeError(
+                            f"{cid}: accidental saturation detected (reference_cost={ref_cost} <= distinct_nonunit={nd})!"
+                        )
                 w_cost, w_method = _find_demonstrated_witness(
                     race, c, live_best_by_case=live_best_by_case
                 )
@@ -1284,7 +1509,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {HEADROOM_REPORT_PATH}")
     if args.sync_metadata:
         sync_all_metadata(report)
-        print("Synced open_races.json, readiness_matrix.json, and all 22 challenge packages.")
+        print(f"Synced open_races.json, readiness_matrix.json, and all {report['total_races']} challenge packages.")
 
     print(
         f"HEADROOM AUDIT OK: races={report['total_races']} "

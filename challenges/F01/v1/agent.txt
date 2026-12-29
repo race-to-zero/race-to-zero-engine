@@ -1,0 +1,22 @@
+RACE TO ZERO -- F01 v1 (Residual plus RMSNorm)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete fast-memory scheduling abstraction for fused Residual+RMSNorm DAGs (capacity 4..6, no recomputation); does not verify FP32 backward.
+Verifier family: MemorySchedule (alg block: memsched)
+Lean 4.14.0 theorem: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+Work unit (minimize): Weighted fast-memory transfer and recomputation cost
+requires_backward: false
+
+FROZEN CASES:
+  - F01-1: baseline=68, shipped_reference=16 (0 pts)
+  - F01-2: baseline=108, shipped_reference=16 (0 pts)
+  - F01-3: baseline=144, shipped_reference=20 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/F01/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/F01/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

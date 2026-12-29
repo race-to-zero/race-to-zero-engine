@@ -863,25 +863,33 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
         open_all_ids = sorted(r["race_id"] for r in open_doc["races"])
         open_primary_ids = {r["race_id"] for r in open_doc["races"] if r.get("source", "primary") == "primary"}
-        self.assertEqual(len(open_all_ids), 22)
-        self.assertEqual(len(open_primary_ids), 21)
+        active_primary_count = sum(
+            1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state", "open") == "open"
+        )
+        optimal_primary_count = sum(
+            1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
+        )
+        self.assertEqual(len(open_all_ids), 60)
+        self.assertEqual(len(open_primary_ids), 59)
+        self.assertEqual(active_primary_count, 52)
+        self.assertEqual(optimal_primary_count, 7)
         self.assertEqual(prod["counts"], {
-            "open_races": 15,
+            "open_races": 53,
             "primary_families_total": 144,
-            "primary_open_families": 14,
-            "primary_draft_families": 123,
+            "primary_open_families": 52,
+            "primary_draft_families": 85,
             "classical_proposals_total": 42,
             "classical_open_families": 1,
             "classical_draft_proposals": 41,
-            "open_competitive_cases": 44,
-            "assignable_cases": 43,
+            "open_competitive_cases": 158,
+            "assignable_cases": 157,
             "formally_optimal_cases": 22,
             "solved_challenges": 7,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
             "aliases": len(prod["family_aliases"]["aliases"]),
             "timing_only_races": 0,
-            "draft_families": 123,
+            "draft_families": 85,
             "ml_families": 100,
             "general_families": 44,
             "collections": 20,
@@ -968,7 +976,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 43)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 157)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])
@@ -998,7 +1006,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(cov["total_case_count"], 433)
         self.assertEqual(sum(cov["by_level"].values()), 144)
         self.assertEqual(cov["by_level"]["4"], 21)
-        self.assertEqual(cov["by_level"]["3"], 1)
+        self.assertEqual(cov["by_level"]["3"], 39)
         m03 = fam_by_id["M03"]
         self.assertEqual(m03["maturity_level"], 3)
         self.assertEqual(m03["maturity_label"], "FORMALISED")
@@ -1010,14 +1018,14 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertIn("#@sbean version=1", m03["package_info"]["reference_sbean_text"])
         self.assertEqual(len(m03["package_info"]["example_sbeans"]), 1)
         self.assertTrue(fam_by_id["O02"]["package_info"]["has_package"])
-        self.assertFalse(fam_by_id["A03"]["package_info"]["has_package"])
+        self.assertFalse(fam_by_id["B02"]["package_info"]["has_package"])
         # Wave 2 governance, submissions repo, and activation matrix summary fields.
         self.assertEqual(prod["governance_mode"], "bootstrap_founder_governed")
         self.assertEqual(prod["target_governance_mode"], "established_decentralised")
         self.assertEqual(prod["submissions_repo_url"], "https://github.com/race-to-zero/open-algorithm-agents")
         ams = prod["activation_matrix_summary"]
         self.assertEqual(ams["schema_version"], "rtz-activation-matrix-v1")
-        self.assertEqual(ams["activated_count"], 22)
+        self.assertEqual(ams["activated_count"], 60)
         self.assertEqual(ams["catalogue_counts"]["primary_families"], 144)
         self.assertEqual(ams["catalogue_counts"]["primary_cases"], 433)
         self.assertEqual(ams["catalogue_counts"]["training_backward_contracts"], 36)

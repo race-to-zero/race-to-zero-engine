@@ -1,0 +1,22 @@
+RACE TO ZERO -- Q03 v1 (Structured two-of-four pruning)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: complete_problem
+Executable scope: Exact Boolean 2-of-N structured sparsity pruning circuits (N = 4, 5, 6 priority-ordered magnitude indicators -> exact kept mask with at most 2 active bits; cost = nonlinear AND/OR gates).
+Verifier family: BitwiseCircuit (alg block: bitdag)
+Lean 4.14.0 theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+Work unit (minimize): Nonlinear Boolean gates (AND/OR)
+requires_backward: false
+
+FROZEN CASES:
+  - Q03-1: baseline=8, shipped_reference=7 (0 pts)
+  - Q03-2: baseline=20, shipped_reference=11 (0 pts)
+  - Q03-3: baseline=40, shipped_reference=15 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/Q03/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/Q03/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

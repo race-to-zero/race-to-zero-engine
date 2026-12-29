@@ -12,6 +12,9 @@ import RaceToZero.Families.ArithmeticLowerBound
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.Families.BitwiseCodec
+import RaceToZero.Families.BitwiseCircuit
+import RaceToZero.Families.TropicalCircuit
+import RaceToZero.Families.MemorySchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -121,6 +124,15 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.BitwiseCodec.checkDeltaCodec_sound
 #print axioms RaceToZero.Families.BitwiseCodec.rleTotalLen_eq_decode_length
 #print axioms RaceToZero.Families.BitwiseCodec.checkRleCodec_sound
+
+#print axioms RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+
+#print axioms RaceToZero.Families.TropicalCircuit.tropDot_basisVec
+#print axioms RaceToZero.Families.TropicalCircuit.checkTropDAG_sound
+#print axioms RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound
+#print axioms RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound
+
+#print axioms RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound

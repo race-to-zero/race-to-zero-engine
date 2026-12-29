@@ -1,0 +1,22 @@
+RACE TO ZERO -- C05 v1 (Max pooling with backward)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Discrete Boolean priority-winner (first-argmax one-hot gradient routing mask + pooled OR) circuits over all 2^N inputs (N = 4, 5, 6; outputs = N+1; cost = nonlinear AND/OR gates). Does not verify floating-point max-pooling backward kernels.
+Verifier family: BitwiseCircuit (alg block: bitdag)
+Lean 4.14.0 theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+Work unit (minimize): Nonlinear Boolean gates (AND/OR)
+requires_backward: false
+
+FROZEN CASES:
+  - C05-1: baseline=9, shipped_reference=7 (0 pts)
+  - C05-2: baseline=14, shipped_reference=9 (0 pts)
+  - C05-3: baseline=20, shipped_reference=11 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/C05/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/C05/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

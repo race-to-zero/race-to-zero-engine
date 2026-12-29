@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `mathematical_subproblem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact integer max-plus overlapping neighborhood dominance operator (4x4, 6x6, 8x8 IoU-cluster suppression windows; cost = tropical DAG ops).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Comparisons under fixed arithmetic and storage limits`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `B07-1` | `18` | `15` | `open` |
-| `B07-2` | `30` | `25` | `open` |
-| `B07-3` | `42` | `35` | `open` |
-| **Total** | **`90`** | **`75`** | |
+| Case | Executable Shape | Baseline (`Tropical max-plus ops`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `B07-1` | `num_inputs=4, max_ops=64, semiring=max_plus, num_outputs=4` | `24` | `18` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `B07-2` | `num_inputs=6, max_ops=64, semiring=max_plus, num_outputs=6` | `38` | `28` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `B07-3` | `num_inputs=8, max_ops=68, semiring=max_plus, num_outputs=8` | `52` | `38` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`114`** | **`84`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

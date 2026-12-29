@@ -1,0 +1,22 @@
+RACE TO ZERO -- V08 v1 (Expert output recombination)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete grouped tile-height packing schedule for expert output recombination (4, 6, 8 groups; allowed_heights = [2, 4, 8, 16, 32]); does not verify FP32 GEMM.
+Verifier family: ExactTilingSchedule (alg block: groups)
+Lean 4.14.0 theorem: RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound
+Work unit (minimize): Modelled slow-memory block transfers under fixed cache and recomputation limits
+requires_backward: false
+
+FROZEN CASES:
+  - V08-1: baseline=128, shipped_reference=88 (0 pts)
+  - V08-2: baseline=160, shipped_reference=96 (0 pts)
+  - V08-3: baseline=224, shipped_reference=128 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/V08/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/V08/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

@@ -106,11 +106,16 @@ class TestCheckerFamilies(unittest.TestCase):
     def test_family_1_permutation_cache_n01(self) -> None:
         from checkers.bean import sbean
 
-        # N01 is demoted to draft (semantic_proxy_excluded); verify lowerer rejects it and unit checker works.
-        d = CHALLENGES / "N01" / "v1"
-        self.assertTrue(validate_challenge_package(d)["valid"], "N01")
+        # N01 is now open under MemorySchedule (memsched); verify lowerer accepts it,
+        # a still-demoted draft (G01: semantic_proxy_excluded) is rejected, and PermutationCacheChecker works.
+        d_open = CHALLENGES / "N01" / "v1"
+        self.assertTrue(validate_challenge_package(d_open)["valid"], "N01")
+        low_n01 = sbean.lower_sbean_to_race_ir((d_open / "baseline.sbean").read_text(encoding="utf-8"))
+        self.assertEqual(low_n01.header_race, "N01")
+        d_draft = CHALLENGES / "G01" / "v1"
+        self.assertTrue(validate_challenge_package(d_draft)["valid"], "G01")
         with self.assertRaises(sbean.SBeanError):
-            sbean.lower_sbean_to_race_ir((d / "baseline.sbean").read_text(encoding="utf-8"))
+            sbean.lower_sbean_to_race_ir((d_draft / "baseline.sbean").read_text(encoding="utf-8"))
         chk = PermutationCacheChecker()
         pcase = PermutationCacheCase("N01", "N01-mini", 4, 2, 1, 2, ((0, 1), (2, 3), (0, 2), (1, 3)))
         self.assertTrue(chk.verify_case(pcase, [0, 1, 2, 3]).valid)
@@ -150,11 +155,16 @@ class TestCheckerFamilies(unittest.TestCase):
         from checkers.bean import sbean
 
         chk = GraphDPChecker()
-        # G02 is demoted to draft (output_witness_only); verify lowerer rejects it while GraphDPChecker remains intact.
-        d = CHALLENGES / "G02" / "v1"
-        self.assertTrue(validate_challenge_package(d)["valid"], "G02")
+        # G02 is now open under TropicalCircuit (tropdag); verify lowerer accepts it,
+        # a still-demoted draft (CL01: output_witness_only) is rejected, and GraphDPChecker remains intact.
+        d_open = CHALLENGES / "G02" / "v1"
+        self.assertTrue(validate_challenge_package(d_open)["valid"], "G02")
+        low_g02 = sbean.lower_sbean_to_race_ir((d_open / "baseline.sbean").read_text(encoding="utf-8"))
+        self.assertEqual(low_g02.header_race, "G02")
+        d_draft = CHALLENGES / "CL01" / "v1"
+        self.assertTrue(validate_challenge_package(d_draft)["valid"], "CL01")
         with self.assertRaises(sbean.SBeanError):
-            sbean.lower_sbean_to_race_ir((d / "baseline.sbean").read_text(encoding="utf-8"))
+            sbean.lower_sbean_to_race_ir((d_draft / "baseline.sbean").read_text(encoding="utf-8"))
 
         # CL19 edit script check
         ecase = EditDistanceCase("CL19", "CL19-mini", src=(1, 2, 3), tgt=(1, 4, 3, 5), optimal_distance=2)

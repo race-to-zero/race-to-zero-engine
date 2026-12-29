@@ -1,0 +1,22 @@
+RACE TO ZERO -- P08 v1 (Pipeline activation rematerialisation)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete pipeline activation rematerialisation / Revolve pebbling schedule (capacity 3..5, recompute allowed); does not verify FP32 training.
+Verifier family: MemorySchedule (alg block: memsched)
+Lean 4.14.0 theorem: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+Work unit (minimize): Weighted fast-memory transfer and recomputation cost
+requires_backward: false
+
+FROZEN CASES:
+  - P08-1: baseline=102, shipped_reference=24 (0 pts)
+  - P08-2: baseline=162, shipped_reference=24 (0 pts)
+  - P08-3: baseline=216, shipped_reference=30 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/P08/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/P08/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

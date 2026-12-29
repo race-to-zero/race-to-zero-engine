@@ -4,10 +4,20 @@
 #@spec_version 1
 #@case N05-1
 #@parent none
-alg n05_1_base {
-  perm row_order[16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-  schedule access_sched(rows: 16) {
-    visit row_order;
-    restore identity;
+alg main {
+  dag expr(inputs: 8, outputs: 4) {
+    node t0 = mul(in[0], in[2]);
+    node t1 = mul(in[1], in[3]);
+    node t2 = mul(in[0], in[3]);
+    node t3 = mul(in[1], in[2]);
+    node t4 = sub(t0, t1);
+    node t5 = add(t2, t3);
+    node t6 = mul(in[4], in[6]);
+    node t7 = mul(in[5], in[7]);
+    node t8 = mul(in[4], in[7]);
+    node t9 = mul(in[5], in[6]);
+    node t10 = sub(t6, t7);
+    node t11 = add(t8, t9);
+    out [t4, t5, t10, t11];
   }
 }

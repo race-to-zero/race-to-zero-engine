@@ -2,16 +2,21 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.PermutationCache.checkPermCache_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `scheduling_abstraction`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Discrete on-chip line-buffer transfer schedule for 2-pass separable blur DAGs (capacity 4..6, no recomputation).
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.MemorySchedule.checkMemSchedule_sound` (pure core Lean 4.14.0, standard axioms only)
+- **Scope disclaimer:** Discrete fast-memory / rematerialisation schedule contract only; does not verify floating-point kernel arithmetic or backward gradients.
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Buffer block transfers`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `I03-1` | `59` | `28` | `open` |
-| `I03-2` | `88` | `33` | `open` |
-| `I03-3` | `117` | `43` | `open` |
-| **Total** | **`264`** | **`104`** | |
+| Case | Executable Shape | Baseline (`Weighted fast-memory transfer and recomputation cost`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `I03-1` | `num_nodes=8, capacity=4, load_cost=4, store_cost=4, recompute_cost=2, allow_recompute=false` | `68` | `16` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `I03-2` | `num_nodes=11, capacity=5, load_cost=4, store_cost=4, recompute_cost=2, allow_recompute=false` | `108` | `16` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `I03-3` | `num_nodes=14, capacity=5, load_cost=4, store_cost=4, recompute_cost=2, allow_recompute=false` | `144` | `20` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`320`** | **`52`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

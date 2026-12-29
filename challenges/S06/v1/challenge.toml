@@ -8,11 +8,13 @@ version = "v1"
 title = "Stable stream compaction"
 domain = "general"
 family = "Sequences and routing"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
+blockers = []
 
 [spec]
 task = "Reuse counts while removing inactive entries."
@@ -20,6 +22,8 @@ required_result = "Return the right length and stable original order for every m
 contract_ref = "challenges/contracts/races.json#/races/S06"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact stable stream-compaction / predicate-partition comparator networks over all 2^N 0-1 inputs for widths N = 7, 9, 11 with Lean-verified (key, origIdx) stability."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.PermutationCache."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ComparatorNetwork."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=network) verified in pure core Lean 4.14.0 (RaceToZero.Families.ComparatorNetwork)."
 
 [cost_metric]
-unit = "Record moves under a scan budget"
+unit = "Compare-exchanges"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Record moves under a scan budget verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
+description = "Exact proved work cost in Compare-exchanges verified by RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.PermutationCache"
+lean_checker_module = "RaceToZero.Families.ComparatorNetwork"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]

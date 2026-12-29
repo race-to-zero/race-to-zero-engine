@@ -80,7 +80,10 @@ def _check_sbean_cost(
     sbean_path: Path,
 ) -> tuple[bool, int | None, str | None, str | None]:
     raw = sbean_path.read_text(encoding="utf-8")
-    val = sbean.validate_sbean(raw)
+    try:
+        val = sbean.validate_sbean(raw)
+    except sbean.SBeanError as exc:
+        return False, None, f"validate_sbean rejected: {exc}", None
     if not val.valid:
         return False, None, f"validate_sbean failed: {val.reason}", None
     try:
@@ -359,10 +362,12 @@ def lint_race_package(
         scope_errs.append("requires_backward must be False for CPU-only v1/v2 races")
     if race_entry.get("timing_only") is not False:
         scope_errs.append("timing_only race cannot be open for formal work records")
-    if race_entry.get("checker_family") == "ExactTilingSchedule":
+    if race_entry.get("checker_family") in ("ExactTilingSchedule", "MemorySchedule"):
         disc = str(race_entry.get("scope_disclaimer") or "")
         if "floating-point" not in disc.lower():
-            scope_errs.append("ExactTilingSchedule race missing floating-point scope_disclaimer")
+            scope_errs.append(
+                f"{race_entry.get('checker_family')} race missing floating-point scope_disclaimer"
+            )
     _rec("12_scope_and_backward_honesty", not scope_errs, "; ".join(scope_errs) or "scope & backward honesty verified")
 
     # 13. Cost monotonicity & zero reference points

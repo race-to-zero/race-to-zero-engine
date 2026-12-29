@@ -2,359 +2,258 @@
   "schema_version": "rtz-challenge-cases-v1",
   "race_id": "G02",
   "version": "v1",
-  "activation_status": "draft",
-  "checker_family": "GraphDP",
-  "lean_module": "RaceToZero.Families.GraphDP",
-  "lean_theorem": "RaceToZero.Families.GraphDP.checkShortestPathCert_sound",
-  "alg_block": "witness",
-  "alg_submode": "shortest_path",
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "TropicalCircuit",
+  "lean_module": "RaceToZero.Families.TropicalCircuit",
+  "lean_theorem": "RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound",
+  "alg_block": "tropdag",
+  "alg_submode": "min_plus",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact integer min-plus tropical shortest-path distance operator over all Z^N (4x4, 6x6, 8x8 structured multi-source DAGs; cost = tropical DAG ops).",
   "scope_disclaimer": null,
   "cases": [
     {
       "case_id": "G02-1",
-      "baseline_cost": 18,
-      "reference_cost": 18,
-      "search_space_status": "potentially_verifier_limited",
+      "baseline_cost": 24,
+      "reference_cost": 22,
+      "search_space_status": "open",
       "spec_data": {
-        "n": 8,
-        "edges": [
-          [
-            0,
-            1,
-            3
-          ],
-          [
-            0,
-            2,
-            8
-          ],
-          [
-            1,
-            2,
-            3
-          ],
-          [
-            1,
-            3,
-            7
-          ],
-          [
-            1,
-            4,
-            9
-          ],
-          [
-            2,
-            3,
-            3
-          ],
+        "num_inputs": 4,
+        "max_ops": 64,
+        "max_const_abs": 10000,
+        "semiring": "min_plus",
+        "target_matrix": [
           [
             2,
             4,
-            8
+            7,
+            null
           ],
           [
-            3,
+            6,
+            8,
+            11,
+            null
+          ],
+          [
+            8,
             4,
-            5
-          ],
-          [
-            3,
-            5,
+            1,
             4
           ],
           [
-            3,
-            6,
-            9
-          ],
-          [
-            4,
+            12,
+            8,
             5,
-            2
-          ],
-          [
-            4,
-            6,
-            7
-          ],
-          [
-            5,
-            6,
-            6
-          ],
-          [
-            5,
-            7,
-            5
-          ],
-          [
-            6,
-            7,
-            4
+            8
           ]
-        ],
-        "s": 0,
-        "t": 7
-      }
+        ]
+      },
+      "shape": {
+        "num_inputs": 4,
+        "max_ops": 64,
+        "semiring": "min_plus",
+        "num_outputs": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (22 -> 13) verified locally (Multi-row constant-shift hoisting and shared tropical subtree CSE.).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "G02-2",
-      "baseline_cost": 25,
-      "reference_cost": 25,
-      "search_space_status": "potentially_verifier_limited",
+      "baseline_cost": 46,
+      "reference_cost": 40,
+      "search_space_status": "open",
       "spec_data": {
-        "n": 10,
-        "edges": [
+        "num_inputs": 6,
+        "max_ops": 64,
+        "max_const_abs": 10000,
+        "semiring": "min_plus",
+        "target_matrix": [
           [
-            0,
-            1,
-            3
+            2,
+            4,
+            7,
+            null,
+            null,
+            null
           ],
           [
-            0,
-            2,
+            6,
+            8,
+            11,
+            null,
+            null,
+            null
+          ],
+          [
+            8,
+            4,
+            1,
+            4,
+            7,
+            null
+          ],
+          [
+            12,
+            8,
+            5,
+            8,
+            11,
+            null
+          ],
+          [
+            14,
+            null,
+            7,
+            4,
+            1,
             4
           ],
           [
-            0,
-            3,
-            7
-          ],
-          [
-            1,
-            2,
-            4
-          ],
-          [
-            1,
-            3,
+            18,
+            null,
+            11,
+            8,
+            5,
             8
-          ],
-          [
-            2,
-            3,
-            3
-          ],
-          [
-            2,
-            4,
-            9
-          ],
-          [
-            2,
-            5,
-            8
-          ],
-          [
-            3,
-            4,
-            6
-          ],
-          [
-            3,
-            5,
-            4
-          ],
-          [
-            4,
-            5,
-            5
-          ],
-          [
-            4,
-            6,
-            6
-          ],
-          [
-            4,
-            7,
-            12
-          ],
-          [
-            5,
-            6,
-            7
-          ],
-          [
-            5,
-            7,
-            10
-          ],
-          [
-            6,
-            7,
-            2
-          ],
-          [
-            6,
-            8,
-            10
-          ],
-          [
-            6,
-            9,
-            10
-          ],
-          [
-            7,
-            8,
-            7
-          ],
-          [
-            7,
-            9,
-            5
-          ],
-          [
-            8,
-            9,
-            4
           ]
-        ],
-        "s": 0,
-        "t": 9
-      }
+        ]
+      },
+      "shape": {
+        "num_inputs": 6,
+        "max_ops": 64,
+        "semiring": "min_plus",
+        "num_outputs": 6
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (40 -> 23) verified locally (Multi-row constant-shift hoisting and shared tropical subtree CSE.).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     },
     {
       "case_id": "G02-3",
-      "baseline_cost": 27,
-      "reference_cost": 27,
-      "search_space_status": "potentially_verifier_limited",
+      "baseline_cost": 68,
+      "reference_cost": 58,
+      "search_space_status": "open",
       "spec_data": {
-        "n": 12,
-        "edges": [
+        "num_inputs": 8,
+        "max_ops": 84,
+        "max_const_abs": 10000,
+        "semiring": "min_plus",
+        "target_matrix": [
           [
-            0,
-            1,
-            2
-          ],
-          [
-            0,
             2,
-            6
+            4,
+            7,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
-            1,
-            2,
-            6
+            6,
+            8,
+            11,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
+            8,
+            4,
             1,
-            3,
+            4,
+            7,
+            null,
+            null,
+            null
+          ],
+          [
+            12,
+            8,
+            5,
+            8,
+            11,
+            null,
+            null,
+            null
+          ],
+          [
+            14,
+            null,
+            7,
+            4,
+            1,
+            4,
+            7,
+            null
+          ],
+          [
+            18,
+            null,
+            11,
+            8,
+            5,
+            8,
+            11,
+            null
+          ],
+          [
+            20,
+            null,
+            null,
+            null,
+            7,
+            4,
+            1,
             4
           ],
           [
-            1,
-            4,
-            12
-          ],
-          [
-            2,
-            3,
-            6
-          ],
-          [
-            2,
-            4,
-            10
-          ],
-          [
-            3,
-            4,
-            5
-          ],
-          [
-            3,
-            5,
-            8
-          ],
-          [
-            3,
-            6,
-            6
-          ],
-          [
-            4,
-            5,
-            4
-          ],
-          [
-            4,
-            6,
-            8
-          ],
-          [
-            5,
-            6,
-            7
-          ],
-          [
-            5,
-            7,
-            7
-          ],
-          [
-            5,
-            8,
-            11
-          ],
-          [
-            6,
-            7,
-            7
-          ],
-          [
-            6,
-            8,
-            5
-          ],
-          [
-            7,
-            8,
-            2
-          ],
-          [
-            7,
-            9,
-            6
-          ],
-          [
-            7,
-            10,
-            7
-          ],
-          [
-            8,
-            9,
-            2
-          ],
-          [
-            8,
-            10,
-            8
-          ],
-          [
-            9,
-            10,
-            2
-          ],
-          [
-            9,
+            24,
+            null,
+            null,
+            null,
             11,
+            8,
+            5,
             8
-          ],
-          [
-            10,
-            11,
-            6
           ]
-        ],
-        "s": 0,
-        "t": 11
-      }
+        ]
+      },
+      "shape": {
+        "num_inputs": 8,
+        "max_ops": 84,
+        "semiring": "min_plus",
+        "num_outputs": 8
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Strict improvement over shipped reference (58 -> 33) verified locally (Multi-row constant-shift hoisting and shared tropical subtree CSE.).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
     }
   ],
-  "demotion_reason": "output_witness_only",
-  "required_repair": "Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "G02-1",
+    "G02-2",
+    "G02-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
 }

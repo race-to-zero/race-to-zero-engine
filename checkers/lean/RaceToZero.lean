@@ -14,6 +14,9 @@ import RaceToZero.Families.ArithmeticLowerBound
 import RaceToZero.Families.GraphDP
 import RaceToZero.Families.ExactTilingSchedule
 import RaceToZero.Families.BitwiseCodec
+import RaceToZero.Families.BitwiseCircuit
+import RaceToZero.Families.TropicalCircuit
+import RaceToZero.Families.MemorySchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

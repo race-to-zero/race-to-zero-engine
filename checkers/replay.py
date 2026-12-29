@@ -1581,6 +1581,14 @@ def _fmt_opt_nat_matrix(mat: list[list[int | None]]) -> str:
     return "[" + ", ".join(_fmt_opt_nat_list(r) for r in mat) + "]"
 
 
+def _fmt_opt_int_matrix(mat: list[list[int | None]]) -> str:
+    return "[" + ", ".join(_fmt_opt_int_list(r) for r in mat) + "]"
+
+
+def _fmt_bool_matrix(mat: list[list[bool]]) -> str:
+    return "[" + ", ".join(_fmt_bool_list(r) for r in mat) + "]"
+
+
 def _fmt_int_matrix(mat: list[list[int]]) -> str:
     return "[" + ", ".join(_fmt_int_list(r) for r in mat) + "]"
 
@@ -2842,6 +2850,269 @@ def _build_open_race_snippet(
             ])
             return ok, cost, (None if ok else "Rejected by checkOptimalEditDistanceCert."), snippet, ["replay_check", thm], thm
 
+    if family == "BitwiseCircuit" and alg_block == "bitdag":
+        from checkers.families.bitwise_circuit import BitwiseCircuitCase, BitwiseCircuitChecker
+
+        n_in = _require_strict_int(spec["num_inputs"], 1, 8, "spec.num_inputs")
+        max_ops = _require_strict_int(spec["max_ops"], 0, 256, "spec.max_ops")
+        cost_mode = str(spec["cost_mode"])
+        if cost_mode not in ("total", "nonlinear"):
+            raise ValidationError(f"Unsupported BitwiseCircuit cost_mode: {cost_mode!r}.")
+        tt_len = 1 << n_in
+        raw_targets = spec["target_truth_tables"]
+        if not isinstance(raw_targets, list) or not (1 <= len(raw_targets) <= 16):
+            raise ValidationError("spec.target_truth_tables must have 1..16 rows.")
+        targets: tuple[tuple[int, ...], ...] = tuple(
+            tuple(_require_strict_int(b, 0, 1, f"target[{oi}][{bi}]") for bi, b in enumerate(row))
+            for oi, row in enumerate(raw_targets)
+        )
+        if any(len(row) != tt_len for row in targets):
+            raise ValidationError(f"Every BitwiseCircuit target row must have length {tt_len}.")
+        if "inputs" in plan and plan["inputs"] != n_in:
+            raise ValidationError(f"bitdag inputs={plan['inputs']} != spec num_inputs={n_in}.")
+        if "outputs" in plan and plan["outputs"] != len(targets):
+            raise ValidationError(f"bitdag outputs={plan['outputs']} != spec outputs={len(targets)}.")
+        if "cost_mode" in plan and plan["cost_mode"] != cost_mode:
+            raise ValidationError(f"bitdag cost_mode={plan['cost_mode']!r} != spec cost_mode={cost_mode!r}.")
+
+        bcase = BitwiseCircuitCase(
+            race_id=rid,
+            case_id=case_id,
+            num_inputs=n_in,
+            max_ops=max_ops,
+            cost_mode=cost_mode,
+            target_truth_tables=targets,
+        )
+        res = BitwiseCircuitChecker().verify_case(bcase, {"ops": plan["ops"], "out": plan["out"]})
+        ok = res.valid
+        cost = res.cost if res.cost is not None else 0
+        raw_ops = plan["ops"]
+        lean_ops: list[str] = []
+        for idx, op in enumerate(raw_ops):
+            if not isinstance(op, list) or len(op) < 2:
+                raise ValidationError(f"bitdag ops[{idx}] malformed.")
+            okind = op[0]
+            if okind == "and" and len(op) == 3:
+                l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
+                lean_ops.append(f".andOp {l} {r}")
+            elif okind == "or" and len(op) == 3:
+                l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
+                lean_ops.append(f".orOp {l} {r}")
+            elif okind == "xor" and len(op) == 3:
+                l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
+                lean_ops.append(f".xorOp {l} {r}")
+            elif okind == "not" and len(op) == 2:
+                s = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                lean_ops.append(f".notOp {s}")
+            elif okind == "const" and len(op) == 2:
+                cv = _require_strict_int(op[1], 0, 1, f"ops[{idx}][1]")
+                lean_ops.append(f".constOp {'true' if cv == 1 else 'false'}")
+            else:
+                raise ValidationError(f"Unsupported bitdag op[{idx}]: {op!r}.")
+        out_ids = [_require_strict_int(v, 0, 512, f"out[{i}]") for i, v in enumerate(plan["out"])]
+        target_bool_mat = [[bool(b) for b in row] for row in targets]
+        mode_lean = ".total" if cost_mode == "total" else ".nonlinear"
+        thm = "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.BitwiseCircuit",
+            "open RaceToZero.Families.BitwiseCircuit",
+            f"def replayTarget : List (List Bool) := {_fmt_bool_matrix(target_bool_mat)}",
+            f"def replayDag : BitDAG := {{ ops := [{', '.join(lean_ops)}], out := {_fmt_nat_list(out_ids)} }}",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 8192 in",
+            f"theorem replay_check : checkBitDAG {n_in} {max_ops} {mode_lean} replayTarget replayDag {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (res.error or "Rejected by BitwiseCircuit checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "TropicalCircuit" and alg_block == "tropdag":
+        from checkers.families.tropical_circuit import (
+            DEFAULT_MAX_CONST_ABS,
+            TropicalCircuitCase,
+            TropicalCircuitChecker,
+        )
+
+        n_in = _require_strict_int(spec["num_inputs"], 1, 16, "spec.num_inputs")
+        max_ops = _require_strict_int(spec["max_ops"], 0, 256, "spec.max_ops")
+        max_const_abs = _require_strict_int(spec.get("max_const_abs", DEFAULT_MAX_CONST_ABS), 0, 10_000, "spec.max_const_abs")
+        semiring = str(spec["semiring"])
+        if semiring not in ("min_plus", "max_plus"):
+            raise ValidationError(f"Unsupported TropicalCircuit semiring: {semiring!r}.")
+        raw_mat = spec["target_matrix"]
+        if not isinstance(raw_mat, list) or not (1 <= len(raw_mat) <= 16):
+            raise ValidationError("spec.target_matrix must have 1..16 rows.")
+        mat: list[list[int | None]] = []
+        for ri, row in enumerate(raw_mat):
+            if not isinstance(row, list) or len(row) != n_in:
+                raise ValidationError(f"spec.target_matrix[{ri}] must have length {n_in}.")
+            mat.append([
+                None if v is None else _require_strict_int(v, -10**9, 10**9, f"target_matrix[{ri}][{ci}]")
+                for ci, v in enumerate(row)
+            ])
+        if "inputs" in plan and plan["inputs"] != n_in:
+            raise ValidationError(f"tropdag inputs={plan['inputs']} != spec num_inputs={n_in}.")
+        if "outputs" in plan and plan["outputs"] != len(mat):
+            raise ValidationError(f"tropdag outputs={plan['outputs']} != spec outputs={len(mat)}.")
+        if "semiring" in plan and plan["semiring"] != semiring:
+            raise ValidationError(f"tropdag semiring={plan['semiring']!r} != spec semiring={semiring!r}.")
+
+        tcase = TropicalCircuitCase(
+            race_id=rid,
+            case_id=case_id,
+            num_inputs=n_in,
+            max_ops=max_ops,
+            semiring=semiring,
+            target_matrix=tuple(tuple(r) for r in mat),
+            max_const_abs=max_const_abs,
+        )
+        res = TropicalCircuitChecker().verify_case(tcase, {"ops": plan["ops"], "out": plan["out"]})
+        ok = res.valid
+        cost = res.cost if res.cost is not None else 0
+        raw_ops = plan["ops"]
+        lean_ops = []
+        for idx, op in enumerate(raw_ops):
+            if not isinstance(op, list) or len(op) != 3:
+                raise ValidationError(f"tropdag ops[{idx}] malformed.")
+            okind = op[0]
+            if okind == "add":
+                s = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                c = _require_strict_int(op[2], -max_const_abs, max_const_abs, f"ops[{idx}][2]")
+                lean_ops.append(f".addConst {s} {_fmt_int(c)}")
+            elif okind == "min" and semiring == "min_plus":
+                l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
+                lean_ops.append(f".minOp {l} {r}")
+            elif okind == "max" and semiring == "max_plus":
+                l = _require_strict_int(op[1], 0, 512, f"ops[{idx}][1]")
+                r = _require_strict_int(op[2], 0, 512, f"ops[{idx}][2]")
+                lean_ops.append(f".maxOp {l} {r}")
+            else:
+                raise ValidationError(f"Disallowed tropdag op[{idx}] {op!r} for semiring {semiring!r}.")
+        out_ids = [_require_strict_int(v, 0, 512, f"out[{i}]") for i, v in enumerate(plan["out"])]
+        checker_fn = "checkMinPlusDAG" if semiring == "min_plus" else "checkMaxPlusDAG"
+        thm = (
+            "RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound"
+            if semiring == "min_plus"
+            else "RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound"
+        )
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.TropicalCircuit",
+            "open RaceToZero.Families.TropicalCircuit",
+            f"def replayW : List (List (Option Int)) := {_fmt_opt_int_matrix(mat)}",
+            f"def replayDag : TropDAG := {{ ops := [{', '.join(lean_ops)}], out := {_fmt_nat_list(out_ids)} }}",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 8192 in",
+            f"theorem replay_check : {checker_fn} {n_in} {max_ops} {max_const_abs} replayW replayDag {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (res.error or "Rejected by TropicalCircuit checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "MemorySchedule" and alg_block == "memsched":
+        from checkers.families.memory_schedule import (
+            MemNodeSpec,
+            MemoryScheduleCase,
+            MemoryScheduleChecker,
+        )
+
+        num_nodes = _require_strict_int(spec["num_nodes"], 1, 256, "spec.num_nodes")
+        capacity = _require_strict_int(spec["capacity"], 1, 64, "spec.capacity")
+        allow_recompute = spec["allow_recompute"]
+        if type(allow_recompute) is not bool:
+            raise ValidationError("spec.allow_recompute must be a boolean.")
+        max_instrs = _require_strict_int(spec["max_instrs"], 1, 512, "spec.max_instrs")
+        load_cost = _require_strict_int(spec["load_cost"], 0, 10**6, "spec.load_cost")
+        store_cost = _require_strict_int(spec["store_cost"], 0, 10**6, "spec.store_cost")
+        recompute_cost = _require_strict_int(spec["recompute_cost"], 0, 10**6, "spec.recompute_cost")
+        raw_nodes = spec["nodes"]
+        if not isinstance(raw_nodes, list) or len(raw_nodes) != num_nodes:
+            raise ValidationError("spec.nodes length must equal spec.num_nodes.")
+        parsed_nodes_ms: list[MemNodeSpec] = []
+        lean_nodes_ms: list[str] = []
+        for idx, rn in enumerate(raw_nodes):
+            if not isinstance(rn, dict):
+                raise ValidationError(f"spec.nodes[{idx}] must be an object.")
+            nid = _require_strict_int(rn["id"], 0, 255, f"spec.nodes[{idx}].id")
+            if nid != idx:
+                raise ValidationError(f"spec.nodes[{idx}].id ({nid}) != {idx}.")
+            deps_list: list[int] = []
+            for d in rn["deps"]:
+                dv = _require_strict_int(d, 0, 255, f"spec.nodes[{idx}].deps")
+                if dv >= idx:
+                    raise ValidationError(f"spec.nodes[{idx}].deps entry {dv} must be < {idx}.")
+                deps_list.append(dv)
+            deps = tuple(deps_list)
+            is_in = rn["is_input"]
+            is_out = rn["is_output"]
+            if type(is_in) is not bool or type(is_out) is not bool:
+                raise ValidationError(f"spec.nodes[{idx}] is_input/is_output must be booleans.")
+            parsed_nodes_ms.append(MemNodeSpec(nid, deps, is_in, is_out))
+            lean_nodes_ms.append(
+                f"{{ id := {nid}, deps := {_fmt_nat_list(list(deps))}, "
+                f"isInput := {'true' if is_in else 'false'}, isOutput := {'true' if is_out else 'false'} }}"
+            )
+        if "capacity" in plan and plan["capacity"] != capacity:
+            raise ValidationError(f"memsched capacity={plan['capacity']} != spec capacity={capacity}.")
+        if "allow_recompute" in plan and plan["allow_recompute"] != allow_recompute:
+            raise ValidationError(
+                f"memsched allow_recompute={plan['allow_recompute']!r} != spec allow_recompute={allow_recompute!r}."
+            )
+
+        mcase = MemoryScheduleCase(
+            race_id=rid,
+            case_id=case_id,
+            num_nodes=num_nodes,
+            capacity=capacity,
+            allow_recompute=allow_recompute,
+            max_instrs=max_instrs,
+            load_cost=load_cost,
+            store_cost=store_cost,
+            recompute_cost=recompute_cost,
+            nodes=tuple(parsed_nodes_ms),
+        )
+        res = MemoryScheduleChecker().verify_case(
+            mcase,
+            {"capacity": capacity, "allow_recompute": allow_recompute, "instrs": plan["instrs"]},
+        )
+        ok = res.valid
+        cost = res.cost if res.cost is not None else 0
+        lean_instrs: list[str] = []
+        for idx, instr in enumerate(plan["instrs"]):
+            if not isinstance(instr, list) or len(instr) != 2:
+                raise ValidationError(f"memsched instrs[{idx}] malformed.")
+            iop = instr[0]
+            if iop not in ("load", "compute", "store", "evict"):
+                raise ValidationError(f"Unsupported memsched instruction {iop!r}.")
+            iid = _require_strict_int(instr[1], 0, 255, f"instrs[{idx}][1]")
+            lean_instrs.append(f".{iop} {iid}")
+        thm = "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.MemorySchedule",
+            "open RaceToZero.Families.MemorySchedule",
+            "def replaySpec : MemScheduleSpec :=",
+            f"  {{ numNodes := {num_nodes}, capacity := {capacity}, "
+            f"allowRecompute := {'true' if allow_recompute else 'false'}, "
+            f"maxInstrs := {max_instrs}, loadCost := {load_cost}, storeCost := {store_cost}, "
+            f"recomputeCost := {recompute_cost}, nodes := [{', '.join(lean_nodes_ms)}] }}",
+            f"def replayInstrs : List MemInstr := [{', '.join(lean_instrs)}]",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 8192 in",
+            f"theorem replay_check : checkMemSchedule replaySpec replayInstrs {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (res.error or "Rejected by MemorySchedule checker.")), snippet, ["replay_check", thm], thm
+
     raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
 
 
@@ -3065,7 +3336,11 @@ def verify_sbean_bytes(
                 parser_mode="sbean_v2_bound",
                 replay_command="python3 -m checkers.replay --input <candidate.sbean>",
             )
-        val = rtz_sbean.validate_sbean(raw_bytes, contracts_path=contracts_path)
+        val = rtz_sbean.validate_sbean(
+            raw_bytes,
+            contracts_path=contracts_path,
+            open_races_path=open_races_path,
+        )
         canon_sbean_sha = val.canonical_sbean_sha256 or val.sha256
         if doc.header.kind == "alg":
             lowered = rtz_sbean.lower_sbean_to_race_ir(doc, open_races_path=open_races_path)

@@ -43,12 +43,13 @@ class TestHeadroomAudit(unittest.TestCase):
     def test_on_disk_headroom_report_matches_fresh_audit(self) -> None:
         self.assertEqual(self.on_disk, self.report)
         self.assertEqual(self.report["schema_version"], "rtz-headroom-report-v1")
-        self.assertEqual(self.report["total_races"], 22)
-        self.assertEqual(self.report["total_cases"], 66)
-        self.assertEqual(self.report["active_open_races"], 15)
+        self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
+        self.assertEqual(self.report["total_races"], 60)
+        self.assertEqual(self.report["total_cases"], 180)
+        self.assertEqual(self.report["active_open_races"], 53)
         self.assertEqual(self.report["solved_optimal_races"], 7)
         self.assertEqual(self.report["formally_optimal_cases"], 22)
-        self.assertEqual(self.report["assignable_cases"], 43)
+        self.assertEqual(self.report["assignable_cases"], 157)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
@@ -56,10 +57,10 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(counts["PROVEN_OPTIMAL"], 22)
         self.assertEqual(counts["VERIFIER_LIMITED"], 1)
         self.assertEqual(counts["POTENTIALLY_VERIFIER_LIMITED"], 1)
-        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 42)
-        self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 29)
-        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 42)
-        self.assertEqual(sum(counts.values()), 66)
+        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 156)
+        self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 120)
+        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 156)
+        self.assertEqual(sum(counts.values()), 180)
 
         # Verify all 7 solved families are optimal, 0% gap, and bot_eligible=False
         by_rid = self.report["by_race_id"]
@@ -121,14 +122,14 @@ class TestHeadroomAudit(unittest.TestCase):
 
 
 class TestChallengeLinter(unittest.TestCase):
-    def test_all_22_open_packages_pass_all_14_checks(self) -> None:
+    def test_all_open_packages_pass_all_14_checks(self) -> None:
         summary = lint_all_open()
         self.assertTrue(
             summary["ok"],
             f"Linter failures: {[r for r in summary['results'] if not r['ok']]}",
         )
-        self.assertEqual(summary["audited_races"], 22)
-        self.assertEqual(summary["passed_races"], 22)
+        self.assertEqual(summary["audited_races"], 60)
+        self.assertEqual(summary["passed_races"], 60)
         for res in summary["results"]:
             self.assertEqual(res["total_checks"], 14)
             self.assertEqual(res["passed_checks"], 14, res["race_id"])

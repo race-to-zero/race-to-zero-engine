@@ -1,0 +1,22 @@
+RACE TO ZERO -- C06 v1 (Adaptive average pooling)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Exact integer LinearDAG overlapping adaptive pooling window-sum algebra (num_inputs = 6, 8, 10; outputs = 3, 5, 7; cost = binary additions/subtractions).
+Verifier family: ArithmeticCircuit (alg block: dag)
+Lean 4.14.0 theorem: RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound
+Work unit (minimize): Binary additions and subtractions under fixed depth and storage limits
+requires_backward: false
+
+FROZEN CASES:
+  - C06-1: baseline=9, shipped_reference=8 (0 pts)
+  - C06-2: baseline=15, shipped_reference=12 (0 pts)
+  - C06-3: baseline=21, shipped_reference=16 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/C06/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/C06/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

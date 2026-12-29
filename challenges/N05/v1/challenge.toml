@@ -8,11 +8,13 @@ version = "v1"
 title = "FFT butterfly layout"
 domain = "general"
 family = "Numerical and scientific computing"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
+blockers = []
 
 [spec]
 task = "Reschedule an existing radix-2 butterfly graph."
@@ -20,6 +22,8 @@ required_result = "Keep all dependency edges, twiddle indices and output permuta
 contract_ref = "challenges/contracts/races.json#/races/N05"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer ArithDAG batched complex radix-2 FFT butterfly multiplications (cost = scalar multiplications; Gauss 3-mul factoring beats naive 4-mul)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.PermutationCache."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ArithmeticCircuit."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=dag) verified in pure core Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit)."
 
 [cost_metric]
 unit = "Global block transfers"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Global block transfers verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
+description = "Exact proved work cost in Global block transfers verified by RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.PermutationCache"
+lean_checker_module = "RaceToZero.Families.ArithmeticCircuit"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]

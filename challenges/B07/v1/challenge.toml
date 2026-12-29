@@ -8,11 +8,13 @@ version = "v1"
 title = "Object detection suppression"
 domain = "ml"
 family = "Core network operations"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic ComparatorNetwork proxy."]
+blockers = []
 
 [spec]
 task = "Prune disjoint box pairs before greedy overlap testing."
@@ -20,6 +22,8 @@ required_result = "Return exactly the retained IDs in stable score order at a fi
 contract_ref = "challenges/contracts/races.json#/races/B07"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer max-plus overlapping neighborhood dominance operator (4x4, 6x6, 8x8 IoU-cluster suppression windows; cost = tropical DAG ops)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.ComparatorNetwork."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.TropicalCircuit."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=network) verified in pure core Lean 4.14.0 (RaceToZero.Families.ComparatorNetwork)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=tropdag) verified in pure core Lean 4.14.0 (RaceToZero.Families.TropicalCircuit)."
 
 [cost_metric]
-unit = "Comparisons under fixed arithmetic and storage limits"
+unit = "Tropical max-plus ops"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Comparisons under fixed arithmetic and storage limits verified by RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound."
+description = "Exact proved work cost in Tropical max-plus ops verified by RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.ComparatorNetwork"
+lean_checker_module = "RaceToZero.Families.TropicalCircuit"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]

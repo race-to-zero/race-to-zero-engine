@@ -1,56 +1,45 @@
 {
-  "schema_version": "rtz-challenge-tests-v1",
+  "schema_version": "rtz-tests-manifest-v1",
   "race_id": "O04",
   "version": "v1",
-  "tests": [
+  "positive_cases": [
     {
-      "name": "baseline_o04-1",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_O04-1.sbean",
-      "expected_cost": 4,
-      "description": "Native .sbean v2 frozen baseline for O04-1."
+      "file": "baselines/baseline_O04-1.sbean",
+      "case_id": "O04-1",
+      "expected_cost": 38
     },
     {
-      "name": "baseline_o04-2",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_O04-2.sbean",
-      "expected_cost": 5,
-      "description": "Native .sbean v2 frozen baseline for O04-2."
+      "file": "baselines/baseline_O04-2.sbean",
+      "case_id": "O04-2",
+      "expected_cost": 49
     },
     {
-      "name": "baseline_o04-3",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_O04-3.sbean",
-      "expected_cost": 6,
-      "description": "Native .sbean v2 frozen baseline for O04-3."
+      "file": "baselines/baseline_O04-3.sbean",
+      "case_id": "O04-3",
+      "expected_cost": 60
     },
     {
-      "name": "reference_o04-1",
-      "kind": "positive",
-      "artifact": "../examples/reference_O04-1.sbean",
-      "expected_cost": 2,
-      "description": "Native .sbean v2 Lean-verified reference for O04-1."
+      "file": "examples/reference_O04-1.sbean",
+      "case_id": "O04-1",
+      "expected_cost": 13
     },
     {
-      "name": "reference_o04-2",
-      "kind": "positive",
-      "artifact": "../examples/reference_O04-2.sbean",
-      "expected_cost": 3,
-      "description": "Native .sbean v2 Lean-verified reference for O04-2."
+      "file": "examples/reference_O04-2.sbean",
+      "case_id": "O04-2",
+      "expected_cost": 16
     },
     {
-      "name": "reference_o04-3",
-      "kind": "positive",
-      "artifact": "../examples/reference_O04-3.sbean",
-      "expected_cost": 4,
-      "description": "Native .sbean v2 Lean-verified reference for O04-3."
-    },
+      "file": "examples/reference_O04-3.sbean",
+      "case_id": "O04-3",
+      "expected_cost": 19
+    }
+  ],
+  "negative_cases": [
     {
-      "name": "invalid_case1",
-      "kind": "negative",
-      "artifact": "invalid_case1.sbean",
-      "expected_result": "reject",
-      "description": "Crafted invalid .sbean v2 submission for O04-1 must be rejected."
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "O04-1",
+      "expected_valid": false,
+      "reason": "Perturbed semantic/output invariant must be rejected by Lean 4.14.0 verifier."
     }
   ]
 }

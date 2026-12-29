@@ -1,0 +1,22 @@
+RACE TO ZERO -- V03 v1 (Factorisation machine interactions)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Exact integer ArithDAG factorisation-machine bilinear interaction subproblem (cost = scalar multiplications); does not verify FP32 backward.
+Verifier family: ArithmeticCircuit (alg block: dag)
+Lean 4.14.0 theorem: RaceToZero.Families.ArithmeticCircuit.checkArithDAG_sound
+Work unit (minimize): Scalar multiplications under fixed addition and storage caps
+requires_backward: false
+
+FROZEN CASES:
+  - V03-1: baseline=12, shipped_reference=8 (0 pts)
+  - V03-2: baseline=18, shipped_reference=13 (0 pts)
+  - V03-3: baseline=24, shipped_reference=18 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/V03/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/V03/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

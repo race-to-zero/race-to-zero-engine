@@ -362,19 +362,11 @@ def _load_verified_registry(
 
 
 def _draft_blockers(fam: dict[str, Any]) -> list[str]:
-    blockers: list[str] = []
     if fam.get("proposed_work_unit") is None:
-        blockers.append("Isolated GPU benchmarking is planned for a future release.")
-        blockers.append("Timing-only candidate: no integer work metric approved yet")
-    else:
-        blockers.append("Lean checker soundness proof and instance replay not yet approved")
-    blockers.append("Frozen baseline plan, numerical contract, and tolerances pending review")
-    if fam.get("phase") == "launch_benchmark":
-        blockers.append("Not yet promoted from draft into active race review")
-    else:
-        blockers.append("Not yet promoted from backlog into launch suite")
-    blockers.append("Two-reviewer release approval pending")
-    return blockers
+        return [
+            "Timing-only candidate: no integer work metric approved yet; isolated GPU benchmarking planned for a future release."
+        ]
+    return ["Draft specification pending formal Lean checker, frozen baseline, and release review."]
 
 
 def _load_contracts_map(contracts_path: Path = DEFAULT_CONTRACTS_PATH) -> dict[str, dict[str, Any]]:
@@ -573,10 +565,8 @@ def _build_package_info(
 
     examples: list[dict[str, str]] = []
     examples_dir = pkg_dir / "examples"
-    if examples_dir.is_dir() and not examples_dir.is_symlink():
+    if is_exported and examples_dir.is_dir() and not examples_dir.is_symlink():
         for ex_file in sorted(examples_dir.glob("*.sbean"), key=lambda p: p.name):
-            if not is_exported and ex_file.name.startswith("reference_"):
-                continue
             if ex_file.is_file() and not ex_file.is_symlink():
                 ex_bytes = ex_file.read_bytes()
                 examples.append(
@@ -660,6 +650,45 @@ def _build_draft_families(
             if manifest_info and pkg_entry is not None
             else None
         )
+        raw_contract = contracts[fam_id]
+        if fam_id in ("M03", "A01"):
+            fam_contract: dict[str, Any] = raw_contract
+        elif is_open_pkg:
+            fam_contract = {
+                "race_id": raw_contract["race_id"],
+                "spec_version": raw_contract["spec_version"],
+                "activation_status": raw_contract["activation_status"],
+                "accepted_kinds": list(raw_contract["accepted_kinds"]),
+                "requires_backward": bool(raw_contract["requires_backward"]),
+                "required_gradients": list(raw_contract.get("required_gradients", [])),
+                "cost_metric": dict(raw_contract["cost_metric"]),
+                "numerical_contract": dict(raw_contract["numerical_contract"]),
+                "resource_limits": dict(raw_contract["resource_limits"]),
+                "verification_requirements": {
+                    "semantic_verifier_status": raw_contract["verification_requirements"]["semantic_verifier_status"],
+                    "lean_checker_module": raw_contract["verification_requirements"]["lean_checker_module"],
+                },
+            }
+        elif raw_contract.get("requires_backward") is True:
+            fam_contract = {
+                "race_id": raw_contract["race_id"],
+                "spec_version": raw_contract["spec_version"],
+                "activation_status": raw_contract["activation_status"],
+                "accepted_kinds": list(raw_contract["accepted_kinds"]),
+                "requires_backward": True,
+                "required_gradients": list(raw_contract.get("required_gradients", [])),
+                "cost_metric": {"timing_only": bool(raw_contract["cost_metric"]["timing_only"])},
+                "resource_limits": dict(raw_contract["resource_limits"]),
+            }
+        else:
+            fam_contract = {
+                "race_id": raw_contract["race_id"],
+                "spec_version": raw_contract["spec_version"],
+                "activation_status": raw_contract["activation_status"],
+                "accepted_kinds": list(raw_contract["accepted_kinds"]),
+                "requires_backward": False,
+                "cost_metric": {"timing_only": bool(raw_contract["cost_metric"]["timing_only"])},
+            }
         # Never activate a race by copying any truthy draft flag.
         # Activation requires explicit package activation_status="open" + clean-room provenance clearance.
         fam_item: dict[str, Any] = {
@@ -678,7 +707,7 @@ def _build_draft_families(
             "reference_ids": list(fam.get("reference_ids", [])),
             "status": "retired" if is_optimal else ("open" if is_open_pkg else "draft"),
             "blockers": [] if is_open_pkg else _draft_blockers(fam),
-            "contract": contracts[fam_id],
+            "contract": fam_contract,
             "maturity_level": int(cov["maturity_level"]),
             "maturity_label": str(cov["maturity_label"]),
             "missing_primitives": list(cov.get("missing_primitives", [])),

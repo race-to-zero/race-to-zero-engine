@@ -99,6 +99,28 @@ MAX_ALG_CODEC_INT_ABS = 10**12
 MAX_ALG_WITNESS_ITEMS = 4_096
 MAX_ALG_WITNESS_MATRIX_DIM = 128
 MAX_ALG_WITNESS_INT_ABS = 10**12
+MAX_ALG_BITDAG_INPUTS = 8
+MAX_ALG_BITDAG_OUTPUTS = 16
+MAX_ALG_BITDAG_OPS = 256
+MAX_ALG_TROPDAG_INPUTS = 16
+MAX_ALG_TROPDAG_OUTPUTS = 16
+MAX_ALG_TROPDAG_OPS = 256
+MAX_ALG_TROPDAG_CONST_ABS = 10_000
+MAX_ALG_MEMSCHED_CAPACITY = 64
+MAX_ALG_MEMSCHED_INSTRS = 512
+MAX_ALG_MEMSCHED_ID = 255
+ALLOWED_BITDAG_COST_MODES: frozenset[str] = frozenset({"total", "nonlinear"})
+ALLOWED_BITDAG_OPS: dict[str, int] = {
+    "and": 2,
+    "or": 2,
+    "xor": 2,
+    "not": 1,
+    "const": 1,
+}
+ALLOWED_TROPDAG_SEMIRINGS: frozenset[str] = frozenset({"min_plus", "max_plus"})
+ALLOWED_MEMSCHED_OPS: frozenset[str] = frozenset({"load", "compute", "store", "evict"})
+_BIT_TROP_VAR_RE = re.compile(r"^x(0|[1-9][0-9]*)$")
+_BIT_TROP_TMP_RE = re.compile(r"^t(0|[1-9][0-9]*)$")
 ALLOWED_DAG_OPS: dict[str, int] = {
     "neg": 1,
     "add": 2,
@@ -835,6 +857,66 @@ class AlgCertDecl:
     col: int
 
 
+@dataclass(frozen=True)
+class AlgBitDagOp:
+    index: int
+    op: str  # "and" | "or" | "xor" | "not" | "const"
+    args: tuple[int, ...]  # register indices (0..N-1=x, N+k=t) or (0|1,) for const
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgBitDagDecl:
+    name: str
+    inputs: int
+    outputs: int
+    cost_mode: str  # "total" | "nonlinear"
+    ops: tuple[AlgBitDagOp, ...]
+    out_refs: tuple[int, ...]  # length outputs, indexed by out[j]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgTropDagOp:
+    index: int
+    op: str  # "add" | "min" | "max"
+    args: tuple[int, ...]  # (ref, signed_const) for add; (ref_a, ref_b) for min/max
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgTropDagDecl:
+    name: str
+    inputs: int
+    outputs: int
+    semiring: str  # "min_plus" | "max_plus"
+    ops: tuple[AlgTropDagOp, ...]
+    out_refs: tuple[int, ...]  # length outputs, indexed by out[j]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgMemSchedInstr:
+    op: str  # "load" | "compute" | "store" | "evict"
+    item_id: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgMemSchedDecl:
+    name: str
+    capacity: int
+    allow_recompute: bool
+    instrs: tuple[AlgMemSchedInstr, ...]
+    line: int
+    col: int
+
+
 AlgDecl = (
     AlgPermDecl
     | AlgScheduleDecl
@@ -845,6 +927,9 @@ AlgDecl = (
     | AlgGroupsDecl
     | AlgCodecDecl
     | AlgWitnessDecl
+    | AlgBitDagDecl
+    | AlgTropDagDecl
+    | AlgMemSchedDecl
 )
 
 
@@ -1032,10 +1117,15 @@ def _resolve_limits(
     *,
     include_contract_case_dims: bool = False,
     contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
 ) -> dict[str, Any]:
     contracts = _load_contracts_module()
     merged: dict[str, Any] = dict(contracts.DEFAULT_RESOURCE_LIMITS)
-    contract = _get_contract_for_race(race_id, contracts_path=contracts_path)
+    contract = _get_contract_for_race(
+        race_id,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
     merged.update(contract.get("resource_limits", {}))
     merged.setdefault("max_loop_nesting_depth", DEFAULT_MAX_LOOP_NESTING_DEPTH)
     base_dims = dict(DEFAULT_SYMBOLIC_DIM_BOUNDS)
@@ -3589,6 +3679,389 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(wdecl)
             ast_nodes += 1 + _count_witness_items(wdecl)
 
+        elif kw == "bitdag":
+            cur.advance()
+            ntok = cur.expect_ident("bitdag name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("inputs")
+            cur.expect_punct(":")
+            n_in, itok = cur.expect_nat("bitdag inputs", max_val=MAX_ALG_BITDAG_INPUTS)
+            if n_in < 1:
+                raise SBeanError("bitdag inputs must be >= 1", line=itok.line, col=itok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("outputs")
+            cur.expect_punct(":")
+            n_out, otok = cur.expect_nat("bitdag outputs", max_val=MAX_ALG_BITDAG_OUTPUTS)
+            if n_out < 1:
+                raise SBeanError("bitdag outputs must be >= 1", line=otok.line, col=otok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("cost_mode")
+            cur.expect_punct(":")
+            cm_tok = cur.expect_ident("bitdag cost_mode")
+            if cm_tok.text not in ALLOWED_BITDAG_COST_MODES:
+                raise SBeanError(
+                    f"Invalid bitdag cost_mode {cm_tok.text!r}; expected one of {sorted(ALLOWED_BITDAG_COST_MODES)}",
+                    line=cm_tok.line,
+                    col=cm_tok.col,
+                )
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            bops: list[AlgBitDagOp] = []
+            bouts: dict[int, int] = {}
+
+            def _parse_bitdag_ref(cur_idx: int) -> int:
+                rt = cur.expect_ident("bitdag operand ref")
+                mx = _BIT_TROP_VAR_RE.match(rt.text)
+                if mx:
+                    xi = int(mx.group(1))
+                    if xi >= n_in:
+                        raise SBeanError(
+                            f"bitdag {ntok.text} input {rt.text!r} out of bounds [0, {n_in - 1}]",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return xi
+                mt = _BIT_TROP_TMP_RE.match(rt.text)
+                if mt:
+                    tk = int(mt.group(1))
+                    if tk >= cur_idx:
+                        raise SBeanError(
+                            f"bitdag {ntok.text} references forward/self/undefined temp {rt.text!r} at t{cur_idx}",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return n_in + tk
+                raise SBeanError(
+                    f"Invalid bitdag operand ref {rt.text!r}; expected x<i> or earlier t<k>",
+                    line=rt.line,
+                    col=rt.col,
+                )
+
+            while cur.peek().text != "}":
+                st = cur.peek()
+                if st.kind == "EOF":
+                    raise SBeanError(f"Unterminated bitdag {ntok.text}", line=st.line, col=st.col)
+                if st.kind == "IDENT" and st.text == "out":
+                    cur.advance()
+                    cur.expect_punct("[")
+                    oj, oj_tok = cur.expect_nat("bitdag out index", max_val=n_out - 1)
+                    cur.expect_punct("]")
+                    if oj in bouts:
+                        raise SBeanError(
+                            f"Duplicate out[{oj}] assignment in bitdag {ntok.text}",
+                            line=oj_tok.line,
+                            col=oj_tok.col,
+                        )
+                    cur.expect_punct("=")
+                    ref_reg = _parse_bitdag_ref(len(bops))
+                    cur.expect_punct(";")
+                    bouts[oj] = ref_reg
+                else:
+                    if bouts:
+                        raise SBeanError(
+                            f"bitdag op statement cannot appear after 'out[...]' in {ntok.text}",
+                            line=st.line,
+                            col=st.col,
+                        )
+                    lhs_tok = cur.expect_ident("bitdag temp assignment (t<idx>)")
+                    mlhs = _BIT_TROP_TMP_RE.match(lhs_tok.text)
+                    if not mlhs or int(mlhs.group(1)) != len(bops):
+                        raise SBeanError(
+                            f"bitdag {ntok.text} requires strictly sequential temp t{len(bops)}, got {lhs_tok.text!r}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                        )
+                    if len(bops) >= MAX_ALG_BITDAG_OPS:
+                        raise SBeanError(
+                            f"bitdag {ntok.text} op count exceeds limit {MAX_ALG_BITDAG_OPS}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                    cur.expect_punct("=")
+                    op_tok = cur.expect_ident("bitdag gate op")
+                    if op_tok.text not in ALLOWED_BITDAG_OPS:
+                        raise SBeanError(
+                            f"Unsupported bitdag op {op_tok.text!r}; allowed: {sorted(ALLOWED_BITDAG_OPS)}",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    cur.expect_punct("(")
+                    if op_tok.text == "const":
+                        cv, cv_tok = cur.expect_nat("bitdag const value", max_val=1)
+                        if cv not in (0, 1):
+                            raise SBeanError("bitdag const value must be 0 or 1", line=cv_tok.line, col=cv_tok.col)
+                        bargs: tuple[int, ...] = (cv,)
+                    elif op_tok.text == "not":
+                        a0 = _parse_bitdag_ref(len(bops))
+                        bargs = (a0,)
+                    else:
+                        a0 = _parse_bitdag_ref(len(bops))
+                        cur.expect_punct(",")
+                        a1 = _parse_bitdag_ref(len(bops))
+                        bargs = (a0, a1)
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    bops.append(AlgBitDagOp(len(bops), op_tok.text, bargs, st.line, st.col))
+            cur.expect_punct("}")
+            if len(bouts) != n_out:
+                missing_o = [j for j in range(n_out) if j not in bouts]
+                raise SBeanError(
+                    f"bitdag {ntok.text} missing required output assignment(s): {missing_o}",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            bdecl = AlgBitDagDecl(
+                ntok.text,
+                n_in,
+                n_out,
+                cm_tok.text,
+                tuple(bops),
+                tuple(bouts[j] for j in range(n_out)),
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(bdecl)
+            ast_nodes += 1 + len(bops) + n_out
+
+        elif kw == "tropdag":
+            cur.advance()
+            ntok = cur.expect_ident("tropdag name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("inputs")
+            cur.expect_punct(":")
+            n_in, itok = cur.expect_nat("tropdag inputs", max_val=MAX_ALG_TROPDAG_INPUTS)
+            if n_in < 1:
+                raise SBeanError("tropdag inputs must be >= 1", line=itok.line, col=itok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("outputs")
+            cur.expect_punct(":")
+            n_out, otok = cur.expect_nat("tropdag outputs", max_val=MAX_ALG_TROPDAG_OUTPUTS)
+            if n_out < 1:
+                raise SBeanError("tropdag outputs must be >= 1", line=otok.line, col=otok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("semiring")
+            cur.expect_punct(":")
+            sr_tok = cur.expect_ident("tropdag semiring")
+            if sr_tok.text not in ALLOWED_TROPDAG_SEMIRINGS:
+                raise SBeanError(
+                    f"Invalid tropdag semiring {sr_tok.text!r}; expected one of {sorted(ALLOWED_TROPDAG_SEMIRINGS)}",
+                    line=sr_tok.line,
+                    col=sr_tok.col,
+                )
+            semiring = sr_tok.text
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            tops: list[AlgTropDagOp] = []
+            touts: dict[int, int] = {}
+
+            def _parse_tropdag_ref(cur_idx: int) -> int:
+                rt = cur.expect_ident("tropdag operand ref")
+                mx = _BIT_TROP_VAR_RE.match(rt.text)
+                if mx:
+                    xi = int(mx.group(1))
+                    if xi >= n_in:
+                        raise SBeanError(
+                            f"tropdag {ntok.text} input {rt.text!r} out of bounds [0, {n_in - 1}]",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return xi
+                mt = _BIT_TROP_TMP_RE.match(rt.text)
+                if mt:
+                    tk = int(mt.group(1))
+                    if tk >= cur_idx:
+                        raise SBeanError(
+                            f"tropdag {ntok.text} references forward/self/undefined temp {rt.text!r} at t{cur_idx}",
+                            line=rt.line,
+                            col=rt.col,
+                        )
+                    return n_in + tk
+                raise SBeanError(
+                    f"Invalid tropdag operand ref {rt.text!r}; expected x<i> or earlier t<k>",
+                    line=rt.line,
+                    col=rt.col,
+                )
+
+            while cur.peek().text != "}":
+                st = cur.peek()
+                if st.kind == "EOF":
+                    raise SBeanError(f"Unterminated tropdag {ntok.text}", line=st.line, col=st.col)
+                if st.kind == "IDENT" and st.text == "out":
+                    cur.advance()
+                    cur.expect_punct("[")
+                    oj, oj_tok = cur.expect_nat("tropdag out index", max_val=n_out - 1)
+                    cur.expect_punct("]")
+                    if oj in touts:
+                        raise SBeanError(
+                            f"Duplicate out[{oj}] assignment in tropdag {ntok.text}",
+                            line=oj_tok.line,
+                            col=oj_tok.col,
+                        )
+                    cur.expect_punct("=")
+                    ref_reg = _parse_tropdag_ref(len(tops))
+                    cur.expect_punct(";")
+                    touts[oj] = ref_reg
+                else:
+                    if touts:
+                        raise SBeanError(
+                            f"tropdag op statement cannot appear after 'out[...]' in {ntok.text}",
+                            line=st.line,
+                            col=st.col,
+                        )
+                    lhs_tok = cur.expect_ident("tropdag temp assignment (t<idx>)")
+                    mlhs = _BIT_TROP_TMP_RE.match(lhs_tok.text)
+                    if not mlhs or int(mlhs.group(1)) != len(tops):
+                        raise SBeanError(
+                            f"tropdag {ntok.text} requires strictly sequential temp t{len(tops)}, got {lhs_tok.text!r}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                        )
+                    if len(tops) >= MAX_ALG_TROPDAG_OPS:
+                        raise SBeanError(
+                            f"tropdag {ntok.text} op count exceeds limit {MAX_ALG_TROPDAG_OPS}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                    cur.expect_punct("=")
+                    op_tok = cur.expect_ident("tropdag op")
+                    if op_tok.text == "add":
+                        cur.expect_punct("(")
+                        a0 = _parse_tropdag_ref(len(tops))
+                        cur.expect_punct(",")
+                        cval, _ = cur.expect_sint("tropdag add constant", max_abs=MAX_ALG_TROPDAG_CONST_ABS)
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        targs: tuple[int, ...] = (a0, cval)
+                    elif op_tok.text == "min":
+                        if semiring != "min_plus":
+                            raise SBeanError(
+                                f"tropdag op 'min' is forbidden in semiring {semiring!r}",
+                                line=op_tok.line,
+                                col=op_tok.col,
+                            )
+                        cur.expect_punct("(")
+                        a0 = _parse_tropdag_ref(len(tops))
+                        cur.expect_punct(",")
+                        a1 = _parse_tropdag_ref(len(tops))
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        targs = (a0, a1)
+                    elif op_tok.text == "max":
+                        if semiring != "max_plus":
+                            raise SBeanError(
+                                f"tropdag op 'max' is forbidden in semiring {semiring!r}",
+                                line=op_tok.line,
+                                col=op_tok.col,
+                            )
+                        cur.expect_punct("(")
+                        a0 = _parse_tropdag_ref(len(tops))
+                        cur.expect_punct(",")
+                        a1 = _parse_tropdag_ref(len(tops))
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        targs = (a0, a1)
+                    else:
+                        allowed_sr_op = "min" if semiring == "min_plus" else "max"
+                        raise SBeanError(
+                            f"Unsupported tropdag op {op_tok.text!r} for semiring {semiring!r}; allowed: ['add', {allowed_sr_op!r}]",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+                    tops.append(AlgTropDagOp(len(tops), op_tok.text, targs, st.line, st.col))
+            cur.expect_punct("}")
+            if len(touts) != n_out:
+                missing_t = [j for j in range(n_out) if j not in touts]
+                raise SBeanError(
+                    f"tropdag {ntok.text} missing required output assignment(s): {missing_t}",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            tdecl_tr = AlgTropDagDecl(
+                ntok.text,
+                n_in,
+                n_out,
+                semiring,
+                tuple(tops),
+                tuple(touts[j] for j in range(n_out)),
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(tdecl_tr)
+            ast_nodes += 1 + len(tops) + n_out
+
+        elif kw == "memsched":
+            cur.advance()
+            ntok = cur.expect_ident("memsched name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("capacity")
+            cur.expect_punct(":")
+            cap, cap_tok = cur.expect_nat("memsched capacity", max_val=MAX_ALG_MEMSCHED_CAPACITY)
+            if cap < 1:
+                raise SBeanError("memsched capacity must be >= 1", line=cap_tok.line, col=cap_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("allow_recompute")
+            cur.expect_punct(":")
+            ar_tok = cur.expect_ident("memsched allow_recompute")
+            if ar_tok.text == "true":
+                allow_recompute = True
+            elif ar_tok.text == "false":
+                allow_recompute = False
+            else:
+                raise SBeanError(
+                    f"memsched allow_recompute must be 'true' or 'false', got {ar_tok.text!r}",
+                    line=ar_tok.line,
+                    col=ar_tok.col,
+                )
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            instrs: list[AlgMemSchedInstr] = []
+            while cur.peek().text != "}":
+                it = cur.peek()
+                if it.kind == "EOF":
+                    raise SBeanError(f"Unterminated memsched {ntok.text}", line=it.line, col=it.col)
+                op_tok = cur.expect_ident("memsched instruction")
+                if op_tok.text not in ALLOWED_MEMSCHED_OPS:
+                    raise SBeanError(
+                        f"Unsupported memsched instruction {op_tok.text!r}; allowed: {sorted(ALLOWED_MEMSCHED_OPS)}",
+                        line=op_tok.line,
+                        col=op_tok.col,
+                    )
+                cur.expect_punct("(")
+                item_id, _ = cur.expect_nat(f"memsched {op_tok.text} id", max_val=MAX_ALG_MEMSCHED_ID)
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                instrs.append(AlgMemSchedInstr(op_tok.text, item_id, it.line, it.col))
+                if len(instrs) > MAX_ALG_MEMSCHED_INSTRS:
+                    raise SBeanError(
+                        f"memsched {ntok.text} instruction count exceeds limit {MAX_ALG_MEMSCHED_INSTRS}",
+                        line=it.line,
+                        col=it.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            if not instrs:
+                raise SBeanError(
+                    f"memsched {ntok.text} must contain at least 1 instruction",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            mdecl = AlgMemSchedDecl(ntok.text, cap, allow_recompute, tuple(instrs), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(mdecl)
+            ast_nodes += 1 + len(instrs)
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -3816,6 +4289,45 @@ def _format_alg_module(mod: AlgModule) -> str:
             lines.append(f"  witness {d.name}(kind: {d.kind}) {{")
             for fname, fval in d.fields:
                 lines.append(f"    {fname} = {_format_witness_field(fname, fval)};")
+            lines.append("  }")
+        elif isinstance(d, AlgBitDagDecl):
+            def _fmt_bt_ref(reg: int, _n_in: int = d.inputs) -> str:
+                return f"x{reg}" if reg < _n_in else f"t{reg - _n_in}"
+            lines.append(
+                f"  bitdag {d.name}(inputs: {d.inputs}, outputs: {d.outputs}, cost_mode: {d.cost_mode}) {{"
+            )
+            for op in d.ops:
+                if op.op == "const":
+                    lines.append(f"    t{op.index} = const({op.args[0]});")
+                else:
+                    args_s = ", ".join(_fmt_bt_ref(a) for a in op.args)
+                    lines.append(f"    t{op.index} = {op.op}({args_s});")
+            for j, reg in enumerate(d.out_refs):
+                lines.append(f"    out[{j}] = {_fmt_bt_ref(reg)};")
+            lines.append("  }")
+        elif isinstance(d, AlgTropDagDecl):
+            def _fmt_tr_ref(reg: int, _n_in: int = d.inputs) -> str:
+                return f"x{reg}" if reg < _n_in else f"t{reg - _n_in}"
+            lines.append(
+                f"  tropdag {d.name}(inputs: {d.inputs}, outputs: {d.outputs}, semiring: {d.semiring}) {{"
+            )
+            for op in d.ops:
+                if op.op == "add":
+                    lines.append(f"    t{op.index} = add({_fmt_tr_ref(op.args[0])}, {op.args[1]});")
+                else:
+                    lines.append(
+                        f"    t{op.index} = {op.op}({_fmt_tr_ref(op.args[0])}, {_fmt_tr_ref(op.args[1])});"
+                    )
+            for j, reg in enumerate(d.out_refs):
+                lines.append(f"    out[{j}] = {_fmt_tr_ref(reg)};")
+            lines.append("  }")
+        elif isinstance(d, AlgMemSchedDecl):
+            ar_s = "true" if d.allow_recompute else "false"
+            lines.append(
+                f"  memsched {d.name}(capacity: {d.capacity}, allow_recompute: {ar_s}) {{"
+            )
+            for instr in d.instrs:
+                lines.append(f"    {instr.op}({instr.item_id});")
             lines.append("  }")
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
@@ -4181,6 +4693,34 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
             "length": decl.length,
             "runs": [[rv, rc] for rv, rc in decl.runs],
         }
+    if isinstance(decl, AlgBitDagDecl):
+        return {
+            "decl": "bitdag",
+            "name": decl.name,
+            "inputs": decl.inputs,
+            "outputs": decl.outputs,
+            "cost_mode": decl.cost_mode,
+            "ops": [[op.op, *op.args] for op in decl.ops],
+            "out": list(decl.out_refs),
+        }
+    if isinstance(decl, AlgTropDagDecl):
+        return {
+            "decl": "tropdag",
+            "name": decl.name,
+            "inputs": decl.inputs,
+            "outputs": decl.outputs,
+            "semiring": decl.semiring,
+            "ops": [[op.op, *op.args] for op in decl.ops],
+            "out": list(decl.out_refs),
+        }
+    if isinstance(decl, AlgMemSchedDecl):
+        return {
+            "decl": "memsched",
+            "name": decl.name,
+            "capacity": decl.capacity,
+            "allow_recompute": decl.allow_recompute,
+            "instrs": [[instr.op, instr.item_id] for instr in decl.instrs],
+        }
     return {
         "decl": "witness",
         "name": decl.name,
@@ -4369,6 +4909,56 @@ def _lower_open_race_alg(
             )
         w_ir = lower_alg_decl_to_ir(wb)
         plan = {"case_id": case_id, "kind": w_ir["kind"], **w_ir["fields"]}
+    elif alg_block == "bitdag":
+        bblocks = [d for d in mod.decls if isinstance(d, AlgBitDagDecl)]
+        if len(bblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 bitdag declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        bb = bblocks[0]
+        if submode is not None and bb.cost_mode != submode:
+            raise SBeanError(
+                f"{doc.header.race} requires bitdag cost_mode {submode!r}, got {bb.cost_mode!r}",
+                line=bb.line,
+                col=bb.col,
+            )
+        b_ir = lower_alg_decl_to_ir(bb)
+        b_ir.pop("decl", None)
+        b_ir.pop("name", None)
+        plan = {"case_id": case_id, **b_ir}
+    elif alg_block == "tropdag":
+        tblocks_tr = [d for d in mod.decls if isinstance(d, AlgTropDagDecl)]
+        if len(tblocks_tr) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 tropdag declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        tb = tblocks_tr[0]
+        if submode is not None and tb.semiring != submode:
+            raise SBeanError(
+                f"{doc.header.race} requires tropdag semiring {submode!r}, got {tb.semiring!r}",
+                line=tb.line,
+                col=tb.col,
+            )
+        t_ir_tr = lower_alg_decl_to_ir(tb)
+        t_ir_tr.pop("decl", None)
+        t_ir_tr.pop("name", None)
+        plan = {"case_id": case_id, **t_ir_tr}
+    elif alg_block == "memsched":
+        mblocks = [d for d in mod.decls if isinstance(d, AlgMemSchedDecl)]
+        if len(mblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 memsched declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        m_ir = lower_alg_decl_to_ir(mblocks[0])
+        m_ir.pop("decl", None)
+        m_ir.pop("name", None)
+        plan = {"case_id": case_id, **m_ir}
     else:
         raise SBeanError(
             f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",
@@ -4742,6 +5332,7 @@ def analyze_sbean_resources(
     limits: Mapping[str, Any] | None = None,
     *,
     contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
 ) -> dict[str, Any]:
     """Compute static worst-case resource bounds for a `.sbean` v1/v2 document.
 
@@ -4755,6 +5346,7 @@ def analyze_sbean_resources(
         limits,
         include_contract_case_dims=(doc.header.kind == "cbean"),
         contracts_path=contracts_path,
+        open_races_path=open_races_path,
     )
     dim_bounds: dict[str, int] = dict(eff.get("symbolic_dim_bounds", {}))
     max_sbean_bytes = _require_strict_int(
@@ -4842,6 +5434,14 @@ def analyze_sbean_resources(
                 perm_elems += d.length
             elif isinstance(d, AlgWitnessDecl):
                 extra_items += _count_witness_items(d)
+            elif isinstance(d, AlgBitDagDecl):
+                dag_nodes += len(d.ops)
+                extra_items += len(d.out_refs)
+            elif isinstance(d, AlgTropDagDecl):
+                dag_nodes += len(d.ops)
+                extra_items += len(d.out_refs)
+            elif isinstance(d, AlgMemSchedDecl):
+                extra_items += len(d.instrs)
         declared_tensor_elems = perm_elems
         estimated_expanded_ops = wire_count + dag_nodes + perm_elems + extra_items
         estimated_inter_bytes = (wire_count + dag_nodes + perm_elems + extra_items) * 8
@@ -5396,10 +5996,16 @@ def _validate_alg_kind(
     eff_limits: Mapping[str, Any],
     *,
     contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
 ) -> SBeanValidationResult:
     mod = parse_sbean_alg(doc)
     _, canon_sha = canonicalize_sbean(doc)
-    res_report = analyze_sbean_resources(doc, limits=eff_limits, contracts_path=contracts_path)
+    res_report = analyze_sbean_resources(
+        doc,
+        limits=eff_limits,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
     if res_report.get("within_limits") is not True:
         raise SBeanError(
             "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ())),
@@ -5436,10 +6042,16 @@ def _validate_bound_kind(
     eff_limits: Mapping[str, Any],
     *,
     contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
 ) -> SBeanValidationResult:
     parse_sbean_bound(doc)
     _, canon_sha = canonicalize_sbean(doc)
-    res_report = analyze_sbean_resources(doc, limits=eff_limits, contracts_path=contracts_path)
+    res_report = analyze_sbean_resources(
+        doc,
+        limits=eff_limits,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
     if res_report.get("within_limits") is not True:
         raise SBeanError(
             "Resource bounds exceeded: " + "; ".join(res_report.get("violations", ())),
@@ -5475,10 +6087,15 @@ def validate_sbean(
     *,
     limits: Mapping[str, Any] | None = None,
     contracts_path: Path | None = None,
+    open_races_path: Path | None = None,
 ) -> SBeanValidationResult:
     """Parse and run static safety, authoritative contract, positive allowlist, and resource gates."""
     doc = parse_sbean(raw)
-    contract = _get_contract_for_race(doc.header.race, contracts_path=contracts_path)
+    contract = _get_contract_for_race(
+        doc.header.race,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
     accepted_raw = contract.get("accepted_kinds")
     if not isinstance(accepted_raw, (list, tuple)) or not all(isinstance(k, str) for k in accepted_raw):
         raise SBeanError(
@@ -5505,11 +6122,22 @@ def validate_sbean(
         limits,
         include_contract_case_dims=(doc.header.kind == "cbean"),
         contracts_path=contracts_path,
+        open_races_path=open_races_path,
     )
     if doc.header.kind == "alg":
-        return _validate_alg_kind(doc, eff_limits, contracts_path=contracts_path)
+        return _validate_alg_kind(
+            doc,
+            eff_limits,
+            contracts_path=contracts_path,
+            open_races_path=open_races_path,
+        )
     if doc.header.kind == "bound":
-        return _validate_bound_kind(doc, eff_limits, contracts_path=contracts_path)
+        return _validate_bound_kind(
+            doc,
+            eff_limits,
+            contracts_path=contracts_path,
+            open_races_path=open_races_path,
+        )
     if doc.header.kind == "bean":
         return _validate_bean_kind(doc, eff_limits)
     return _validate_cbean_kind(doc, contract, eff_limits)

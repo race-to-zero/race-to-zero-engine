@@ -37,11 +37,11 @@ class TestWaveBOpenRaces(unittest.TestCase):
 
     def test_open_races_manifest_counts_and_safety_gates(self) -> None:
         self.assertEqual(self.open_doc["schema_version"], "rtz-open-races-v1")
-        self.assertEqual(len(self.races), 22)
-        self.assertEqual(len(self.new_races), 20)
-        self.assertEqual(self.open_doc["primary_open_count"], 21)
+        self.assertEqual(len(self.races), 60)
+        self.assertEqual(len(self.new_races), 58)
+        self.assertEqual(self.open_doc["primary_open_count"], 59)
         self.assertEqual(self.open_doc["classical_open_count"], 1)
-        self.assertEqual(self.open_doc["total_open_case_count"], 66)
+        self.assertEqual(self.open_doc["total_open_case_count"], 180)
 
         closed_gm = {"L05", "L06", "M01", "M02", "M03", "M04", "M05", "M06"}
         for entry in self.races:
@@ -95,7 +95,7 @@ class TestWaveBOpenRaces(unittest.TestCase):
                     (rid, label, snippet, req_thms)
                 )
 
-        self.assertEqual(len(by_family), 3)
+        self.assertEqual(len(by_family), 6)
         total_lean = sum(len(v) for v in by_family.values())
         self.assertEqual(total_lean + static_invalid_rejects, len(self.new_races) * 3)
 

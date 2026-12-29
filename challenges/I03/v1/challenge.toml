@@ -8,11 +8,13 @@ version = "v1"
 title = "Small separable blur"
 domain = "general"
 family = "Imaging and rendering"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["semantic_proxy_excluded: Needs domain-faithful Lean checker beyond generic PermutationCache proxy."]
+blockers = []
 
 [spec]
 task = "Schedule horizontal and vertical passes with line buffers."
@@ -20,6 +22,8 @@ required_result = "Use the supplied integer filter, fixed boundary rule and fina
 contract_ref = "challenges/contracts/races.json#/races/I03"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete on-chip line-buffer transfer schedule for 2-pass separable blur DAGs (capacity 4..6, no recomputation)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.PermutationCache."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.MemorySchedule."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,18 +48,18 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=perm_schedule) verified in pure core Lean 4.14.0 (RaceToZero.Families.PermutationCache)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=memsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.MemorySchedule)."
 
 [cost_metric]
-unit = "Buffer block transfers"
+unit = "Weighted fast-memory transfer and recomputation cost"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Buffer block transfers verified by RaceToZero.Families.PermutationCache.checkPermCache_sound."
+description = "Exact proved work cost in Weighted fast-memory transfer and recomputation cost verified by RaceToZero.Families.MemorySchedule.checkMemSchedule_sound."
 
 [verification]
-semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.PermutationCache"
-unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.MemorySchedule"
+unproved_obligations = ["Discrete fast-memory / rematerialisation schedule contract only; does not verify floating-point kernel arithmetic or backward gradients.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
 required_for_record = false

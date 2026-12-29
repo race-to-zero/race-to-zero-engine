@@ -1,56 +1,45 @@
 {
-  "schema_version": "rtz-challenge-tests-v1",
+  "schema_version": "rtz-tests-manifest-v1",
   "race_id": "B07",
   "version": "v1",
-  "tests": [
+  "positive_cases": [
     {
-      "name": "baseline_b07-1",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_B07-1.sbean",
-      "expected_cost": 18,
-      "description": "Native .sbean v2 frozen baseline for B07-1."
+      "file": "baselines/baseline_B07-1.sbean",
+      "case_id": "B07-1",
+      "expected_cost": 24
     },
     {
-      "name": "baseline_b07-2",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_B07-2.sbean",
-      "expected_cost": 30,
-      "description": "Native .sbean v2 frozen baseline for B07-2."
+      "file": "baselines/baseline_B07-2.sbean",
+      "case_id": "B07-2",
+      "expected_cost": 38
     },
     {
-      "name": "baseline_b07-3",
-      "kind": "positive",
-      "artifact": "../baselines/baseline_B07-3.sbean",
-      "expected_cost": 42,
-      "description": "Native .sbean v2 frozen baseline for B07-3."
+      "file": "baselines/baseline_B07-3.sbean",
+      "case_id": "B07-3",
+      "expected_cost": 52
     },
     {
-      "name": "reference_b07-1",
-      "kind": "positive",
-      "artifact": "../examples/reference_B07-1.sbean",
-      "expected_cost": 15,
-      "description": "Native .sbean v2 Lean-verified reference for B07-1."
+      "file": "examples/reference_B07-1.sbean",
+      "case_id": "B07-1",
+      "expected_cost": 18
     },
     {
-      "name": "reference_b07-2",
-      "kind": "positive",
-      "artifact": "../examples/reference_B07-2.sbean",
-      "expected_cost": 25,
-      "description": "Native .sbean v2 Lean-verified reference for B07-2."
+      "file": "examples/reference_B07-2.sbean",
+      "case_id": "B07-2",
+      "expected_cost": 28
     },
     {
-      "name": "reference_b07-3",
-      "kind": "positive",
-      "artifact": "../examples/reference_B07-3.sbean",
-      "expected_cost": 35,
-      "description": "Native .sbean v2 Lean-verified reference for B07-3."
-    },
+      "file": "examples/reference_B07-3.sbean",
+      "case_id": "B07-3",
+      "expected_cost": 38
+    }
+  ],
+  "negative_cases": [
     {
-      "name": "invalid_case1",
-      "kind": "negative",
-      "artifact": "invalid_case1.sbean",
-      "expected_result": "reject",
-      "description": "Crafted invalid .sbean v2 submission for B07-1 must be rejected."
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "B07-1",
+      "expected_valid": false,
+      "reason": "Perturbed semantic/output invariant must be rejected by Lean 4.14.0 verifier."
     }
   ]
 }

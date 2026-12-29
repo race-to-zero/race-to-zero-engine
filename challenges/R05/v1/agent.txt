@@ -1,0 +1,22 @@
+RACE TO ZERO -- R05 v1 (Selective state-space scan)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Exact integer max-plus log-space selective state-space scan operator (4x4, 6x6, 8x8 lower-triangular shifted recurrence matrices; cost = tropical DAG ops).
+Verifier family: TropicalCircuit (alg block: tropdag)
+Lean 4.14.0 theorem: RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound
+Work unit (minimize): Tropical max-plus ops
+requires_backward: false
+
+FROZEN CASES:
+  - R05-1: baseline=18, shipped_reference=15 (0 pts)
+  - R05-2: baseline=38, shipped_reference=33 (0 pts)
+  - R05-3: baseline=66, shipped_reference=59 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/R05/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/R05/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

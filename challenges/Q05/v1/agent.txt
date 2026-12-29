@@ -1,0 +1,22 @@
+RACE TO ZERO -- Q05 v1 (Stochastic rounding)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Exact Boolean fixed-point stochastic-rounding bit-circuits (N = 4, 5, 6 inputs combining value and PRNG threshold bits; M = 2, 3, 4 rounded outputs; cost = nonlinear AND/OR gates).
+Verifier family: BitwiseCircuit (alg block: bitdag)
+Lean 4.14.0 theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+Work unit (minimize): Nonlinear Boolean gates (AND/OR)
+requires_backward: false
+
+FROZEN CASES:
+  - Q05-1: baseline=15, shipped_reference=6 (0 pts)
+  - Q05-2: baseline=22, shipped_reference=10 (0 pts)
+  - Q05-3: baseline=26, shipped_reference=11 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/Q05/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/Q05/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

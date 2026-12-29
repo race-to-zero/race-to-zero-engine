@@ -1,0 +1,22 @@
+RACE TO ZERO -- B03 v1 (Dropout and residual addition)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: mathematical_subproblem
+Executable scope: Discrete Boolean masked-residual adder micro-circuit (x0 = keep-mask bit; remaining bits form activation + residual operands, N = 5, 5, 7 -> N = 4, 5, 6; cost = total logic gates). Does not verify floating-point dropout scaling or backward gradient kernels.
+Verifier family: BitwiseCircuit (alg block: bitdag)
+Lean 4.14.0 theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+Work unit (minimize): Boolean logic gates
+requires_backward: false
+
+FROZEN CASES:
+  - B03-1: baseline=23, shipped_reference=11 (0 pts)
+  - B03-2: baseline=23, shipped_reference=11 (0 pts)
+  - B03-3: baseline=32, shipped_reference=16 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/B03/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/B03/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

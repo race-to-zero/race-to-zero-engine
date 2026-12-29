@@ -1,0 +1,22 @@
+RACE TO ZERO -- F02 v1 (SwiGLU projection)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete fast-memory + rematerialisation scheduling abstraction for fused SwiGLU DAGs (capacity 3..5, recompute allowed); does not verify FP32 backward.
+Verifier family: MemorySchedule (alg block: memsched)
+Lean 4.14.0 theorem: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+Work unit (minimize): Weighted fast-memory transfer and recomputation cost
+requires_backward: false
+
+FROZEN CASES:
+  - F02-1: baseline=85, shipped_reference=20 (0 pts)
+  - F02-2: baseline=135, shipped_reference=20 (0 pts)
+  - F02-3: baseline=180, shipped_reference=25 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/F02/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/F02/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

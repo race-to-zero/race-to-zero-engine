@@ -4,10 +4,26 @@
 #@spec_version 1
 #@case N04-2
 #@parent baseline
-alg n04_2_ref {
-  perm row_order[24] = [0, 6, 12, 18, 1, 7, 13, 19, 2, 8, 14, 20, 3, 9, 15, 21, 4, 10, 16, 22, 5, 11, 17, 23];
-  schedule access_sched(rows: 24) {
-    visit row_order;
-    restore identity;
+alg main {
+  memsched main(capacity: 5, allow_recompute: false) {
+    load(0);
+    compute(2);
+    load(1);
+    compute(3);
+    compute(4);
+    store(4);
+    evict(3);
+    compute(5);
+    evict(1);
+    compute(6);
+    evict(4);
+    compute(7);
+    evict(6);
+    compute(8);
+    evict(2);
+    compute(9);
+    evict(7);
+    compute(10);
+    store(10);
   }
 }

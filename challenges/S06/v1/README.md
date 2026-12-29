@@ -2,16 +2,20 @@
 
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
-Clean-room Apache-2.0 specification verified in pure core Lean 4.14.0 (`RaceToZero.Families.PermutationCache.checkPermCache_sound`, zero `sorry`, zero `native_decide`, standard axioms only).
+- **Contract classification:** `complete_problem`
+- **Lifecycle / Headroom status:** `open` / `HEADROOM_DEMONSTRATED`
+- **Executable scope:** Exact stable stream-compaction / predicate-partition comparator networks over all 2^N 0-1 inputs for widths N = 7, 9, 11 with Lean-verified (key, origIdx) stability.
+- **Headroom note:** Concrete valid improvements strictly beating the shipped reference verified on 3/3 cases.
+- **Verifier theorem:** `RaceToZero.Families.ComparatorNetwork.checkStableSortNet_sound` (pure core Lean 4.14.0, standard axioms only)
 
-## Frozen Cases & Verified Baselines
+## Frozen Executable Cases
 
-| Case | Baseline (`Record moves under a scan budget`) | Verified Reference Floor | Search Space |
-|---|---:|---:|---|
-| `S06-1` | `59` | `31` | `open` |
-| `S06-2` | `88` | `33` | `open` |
-| `S06-3` | `117` | `43` | `open` |
-| **Total** | **`264`** | **`107`** | |
+| Case | Executable Shape | Baseline (`Compare-exchanges`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
+|---|---|---:|---:|---:|---|---|
+| `S06-1` | `width=7, max_comparators=53` | `21` | `17` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `S06-2` | `width=9, max_comparators=68` | `36` | `28` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| `S06-3` | `width=11, max_comparators=87` | `55` | `41` | `Unproved` | `HEADROOM_DEMONSTRATED` | `yes` |
+| **Total** | | **`112`** | **`86`** | **`Unproved`** | **`HEADROOM_DEMONSTRATED`** | **`yes`** |
 
 ## Local Check & Replay
 

@@ -6,7 +6,7 @@
   "legacy_fallback_origins": [
     "https://race-to-zero.github.io/"
   ],
-  "updated_utc": "2026-12-29T12:58:33Z",
+  "updated_utc": "2026-12-29T14:01:31Z",
   "approved_repositories": [
     {
       "repo_slug": "race-to-zero/race-to-zero-engine",
@@ -100,11 +100,11 @@
     },
     "race_contracts": {
       "path": "challenges/contracts/races.json",
-      "sha256": "206342c0c36528cff484719ee226f942f7eb4663b13f2e730c819bc998e7e56c"
+      "sha256": "01f60dbe3a67902d4abf7aa5c5ebc88e38757392a26aa412474244d98a943a75"
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "c3ef3f39f9d6a1d76b35b0d6458d064bccd0a819d3979d090bc34f5ca6938fa1"
+      "sha256": "0f5188edc221793884e6dc054672e0a9d573b6cacd3d17b88d837bf0f5045829"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

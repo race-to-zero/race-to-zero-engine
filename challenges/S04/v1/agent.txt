@@ -1,0 +1,22 @@
+RACE TO ZERO -- S04 v1 (Short causal convolution)
+================================================================
+Status: OPEN (clean-room Apache-2.0, CPU-only Lean 4.14.0)
+Contract classification: scheduling_abstraction
+Executable scope: Discrete 2D exact lower-band tiling schedule for short causal convolution windows (8x8 bw=3, 12x12 bw=4, 16x16 bw=5; max_tiles = 16, 24, 32). Does not verify FP32 conv forward/backward.
+Verifier family: ExactTilingSchedule (alg block: tiles)
+Lean 4.14.0 theorem: RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound
+Work unit (minimize): Input tile reads under a buffer limit
+requires_backward: false
+
+FROZEN CASES:
+  - S04-1: baseline=64, shipped_reference=40 (0 pts)
+  - S04-2: baseline=144, shipped_reference=90 (0 pts)
+  - S04-3: baseline=256, shipped_reference=160 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg) file as candidate.sbean
+  via pull request to https://github.com/race-to-zero/open-algorithm-agents
+  Local check: python3 -m checkers.bean.sbean check challenges/S04/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/S04/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

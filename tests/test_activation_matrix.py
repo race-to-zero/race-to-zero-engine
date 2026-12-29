@@ -99,9 +99,10 @@ class TestActivationMatrix(unittest.TestCase):
                 expected_open_keys.add((rid, r["version"]))
             if r["checker_family"] == "ExactTilingSchedule":
                 tiling_open_ids.add(rid)
-        self.assertEqual(len(expected_open_keys), 22)
+        self.assertEqual(len(expected_open_keys), len(open_doc["races"]))
+        self.assertEqual(len(expected_open_keys), 60)
         self.assertIn(("CL-13", "proposal"), expected_open_keys)
-        self.assertEqual(tiling_open_ids, {"A04", "A06", "V07"})
+        self.assertEqual(tiling_open_ids, {"A03", "A04", "A06", "P05", "S04", "V07", "V08"})
 
         for e in self.matrix["entries"]:
             self.assertTrue(REQUIRED_ENTRY_FIELDS.issubset(e.keys()))

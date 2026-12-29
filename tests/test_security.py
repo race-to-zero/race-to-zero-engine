@@ -1382,10 +1382,12 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         )
         self.assertFalse(a01_pipe["eligible_for_record"])
 
-        # 5. Non-A01/M02 training family F01 missing bwd_dag rejected via authoritative contract.
-        f01_missing_bwd = corpus_dir / "f01_training_missing_bwd.sbean"
+        # 5. Non-A01/M02 training family missing bwd_dag rejected via authoritative contract.
+        #    (F01 is now an open MemorySchedule alg race; substitute still-draft cbean training family B02 in-memory.)
+        f01_missing_bwd = (corpus_dir / "f01_training_missing_bwd.sbean").read_bytes()
+        b02_missing_bwd = f01_missing_bwd.replace(b"#@race F01", b"#@race B02")
         with self.assertRaisesRegex(sbean.SBeanError, r"requires a non-empty bwd_dag"):
-            sbean.validate_sbean(f01_missing_bwd.read_bytes())
+            sbean.validate_sbean(b02_missing_bwd)
 
         # 6. Positive AST allowlist rejects unlisted AST nodes (both synthetic and real bean_ast SortExpr/WhileTileStmt).
         @dataclass
@@ -1918,13 +1920,13 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
             self.assertEqual(data["schema_version"], "rtz-snapshot-v1")
             self.assertEqual(data["fixture_mode"], "production")
             self.assertFalse(data["intake_paused"])
-            self.assertEqual(data["counts"]["open_races"], 15)
+            self.assertEqual(data["counts"]["open_races"], 53)
             self.assertEqual(data["counts"]["solved_challenges"], 7)
             self.assertEqual(data["counts"]["formally_optimal_cases"], 22)
-            self.assertEqual(data["counts"]["assignable_cases"], 43)
+            self.assertEqual(data["counts"]["assignable_cases"], 157)
             open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
             expected_open = sorted(r["race_id"] for r in open_doc["races"])
-            self.assertEqual(len(expected_open), 22)
+            self.assertEqual(len(expected_open), 60)
             self.assertEqual(sorted(r["id"] for r in data["open_races"]), expected_open)
             self.assertFalse(set(expected_open) & {"L05", "L06", "M01", "M02", "M03", "M04", "M05", "M06"})
             self.assertTrue(all(e.get("decision") == "accepted_record" and e.get("is_fixture") is not True for e in data["entries"]))

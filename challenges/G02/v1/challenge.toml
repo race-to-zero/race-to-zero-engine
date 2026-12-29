@@ -8,11 +8,13 @@ version = "v1"
 title = "Weighted shortest paths"
 domain = "general"
 family = "Graph algorithms"
-activation_status = "draft"
-maturity_level = 2
-maturity_label = "EXECUTABLE"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
 target_maturity_level = 4
-blockers = ["output_witness_only: Fixed-instance output witness does not measure algorithm work; needs operation-counting verifier."]
+blockers = []
 
 [spec]
 task = "Group nonnegative edge relaxations to avoid repeated scans."
@@ -20,6 +22,8 @@ required_result = "Match minimum distances and infinity markers for a frozen sou
 contract_ref = "challenges/contracts/races.json#/races/G02"
 cases_file = "cases.json"
 agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact integer min-plus tropical shortest-path distance operator over all Z^N (4x4, 6x6, 8x8 structured multi-source DAGs; cost = tropical DAG ops)."
 
 [numerical_contract]
 model = "exact_discrete_clean_room_v1"
@@ -27,7 +31,7 @@ exact_arithmetic = true
 error_bound = "0 (exact Lean 4.14.0 formal verification)"
 requires_backward = false
 required_gradients = []
-notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.GraphDP."
+notes = "Clean-room Apache-2.0 discrete v1 specification verified in RaceToZero.Families.TropicalCircuit."
 
 [resource_budgets]
 max_sbean_bytes = 32768
@@ -44,17 +48,17 @@ max_exec_seconds = 30
 
 [submission]
 accepted_kinds = ["alg"]
-rationale = "Native Safe Bean v2 (#@kind alg, block=witness) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphDP)."
+rationale = "Native Safe Bean v2 (#@kind alg, block=tropdag) verified in pure core Lean 4.14.0 (RaceToZero.Families.TropicalCircuit)."
 
 [cost_metric]
-unit = "Index and value block reads under a fixed cache and preprocessing budget"
+unit = "Tropical min-plus ops"
 direction = "minimize"
 timing_only = false
-description = "Exact proved work cost in Index and value block reads under a fixed cache and preprocessing budget verified by RaceToZero.Families.GraphDP.checkShortestPathCert_sound."
+description = "Exact proved work cost in Tropical min-plus ops verified by RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound."
 
 [verification]
 semantic_verifier_status = "implemented"
-lean_checker_module = "RaceToZero.Families.GraphDP"
+lean_checker_module = "RaceToZero.Families.TropicalCircuit"
 unproved_obligations = ["Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
 
 [benchmark]
