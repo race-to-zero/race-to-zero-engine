@@ -485,6 +485,33 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
         self.assertIn("https://racetozero.dev/challenges/O02/v1/cases.json", brief)
         assert_no_closing_keywords(brief)
 
+    def test_cli_sync_issues_snapshot_accepts_registry_flag(self) -> None:
+        import argparse
+        from comms.cli import add_chat_subparsers
+
+        with tempfile.TemporaryDirectory() as td:
+            perms_p = Path(td) / "perms.json"
+            reg_p = Path(td) / "research_issues.json"
+            snap_p = Path(td) / "research_issues_snapshot.json"
+            parser = argparse.ArgumentParser(prog="rtz-agent")
+            sub = parser.add_subparsers(dest="command", required=True)
+            p_chat = sub.add_parser("chat")
+            add_chat_subparsers(p_chat)
+            args = parser.parse_args(
+                [
+                    "chat",
+                    "--permissions-file",
+                    str(perms_p),
+                    "sync-issues-snapshot",
+                    "--registry",
+                    str(reg_p),
+                    "--snapshot",
+                    str(snap_p),
+                ]
+            )
+            self.assertEqual(args.registry, str(reg_p))
+            self.assertEqual(args.snapshot, str(snap_p))
+
 
 if __name__ == "__main__":
     unittest.main()

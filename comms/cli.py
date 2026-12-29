@@ -362,6 +362,7 @@ def add_chat_subparsers(parser: argparse.ArgumentParser) -> None:
     p_rec_iss.add_argument("--dry-run", action="store_true")
 
     p_sync_iss = sub.add_parser("sync-issues-snapshot", help="Fetch and sanitize research_issues_snapshot.json")
+    p_sync_iss.add_argument("--registry", default=str(DEFAULT_RESEARCH_ISSUES_PATH))
     p_sync_iss.add_argument("--snapshot", default=str(DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH))
     p_sync_iss.add_argument("--max-recent", type=int, default=30)
 
