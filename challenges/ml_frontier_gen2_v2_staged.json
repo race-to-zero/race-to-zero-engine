@@ -1,0 +1,304 @@
+{
+  "schema_version": "rtz-ml-frontier-gen2-v2-staged-v1",
+  "updated_utc": "2026-12-30T16:45:00Z",
+  "auto_activate": false,
+  "activation_status": "staged_design",
+  "mutates_open_races": false,
+  "mutates_ledger": false,
+  "design_principles": [
+    "Resist 2^N subset DP, brute-force permutation enumeration, and single-pass greedy exhaustion.",
+    "Preserve cheap, deterministic, pure-core candidate verification (polynomial in candidate + instance size).",
+    "Never mutate frozen v1 packages or invalidate historical records; ship strictly as versioned v2 successors.",
+    "Keep operation counts, memory traffic, footprint, communication, and wall-clock timing strictly separated.",
+    "Require anti-triviality headroom audit, positive/negative Lean 4.14.0 fixtures, and founder approval before activation."
+  ],
+  "v2_harder_successors": [
+    {
+      "race_id": "ML105",
+      "version": "v2",
+      "supersedes": "ML105/v1",
+      "status": "staged_design",
+      "auto_activate": false,
+      "title": "Shared-root radix-tree attention with ancestor-dependent visibility & coupled KV memory hierarchy",
+      "checker_family": "RadixTreeMaskHierarchy (proposed DynamicMaskCover v2 + CoupledHierarchySchedule extension)",
+      "alg_block": "radix_mask_cover_hier",
+      "why_v1_is_insufficient": "ML105 v1 runs on DynamicMaskCover, whose docQ[q]==docK[k] equality check partitions tokens into disjoint equivalence classes. Consequently, v1 cannot represent a true shared-root prefix DAG across distinct branches; it forces each branch to carry its own pinned KV-prefix replica, eliminating cross-branch KV-sharing tradeoffs, ancestor-depth heterogeneity, and coupled SRAM/HBM prefix-eviction pressure.",
+      "target_verifier_extension": {
+        "name": "RadixTreeMaskCover + CoupledHierarchySchedule",
+        "key_changes": [
+          "Replace doc_ids_q[q] == doc_ids_k[k] equivalence with an explicit rooted forest parent array parent[u] < u and exact predicate isAncestor(k, q) OR (sameBranch(q, k) AND k <= q AND q - k <= window_radius).",
+          "Deduplicate shared ancestor KV blocks in physical memory accounting (each KV node read/stored once across descendant branches when kept resident in SRAM).",
+          "Charge per-tile area, tree-metadata indirection bytes, partial-mask predicate overhead, and coupled reg/SRAM/HBM KV-reload traffic under strict capacity caps."
+        ],
+        "verification_complexity": "O(num_q * num_k + sum(h * w) + num_instrs * (reg_cap + sram_cap)) — cheap exact replay even at N=128..256 tokens."
+      },
+      "regimes": {
+        "accessible": {
+          "case_id": "ML105-v2-1",
+          "total_tokens": 64,
+          "tree_structure": "3-level asymmetric radix tree (root=12, 2 mid-prefixes=[6,14], 4 leaf branches=[7,11,5,9])",
+          "window_radius": 4,
+          "sram_cap_kv_blocks": 16,
+          "allowed_tiles": [[1, 1], [1, 4], [2, 4], [4, 4], [4, 8], [8, 4], [8, 8], [4, 16]]
+        },
+        "advanced": {
+          "case_id": "ML105-v2-2",
+          "total_tokens": 128,
+          "tree_structure": "4-level irregular radix tree (root=16, 3 mid-prefixes=[4,12,20], 9 leaf branches ranging 4..18 tokens)",
+          "window_radius": 4,
+          "sram_cap_kv_blocks": 24,
+          "allowed_tiles": [[1, 1], [1, 4], [2, 4], [4, 4], [4, 8], [8, 4], [8, 8], [8, 16], [16, 8]]
+        },
+        "frontier": {
+          "case_id": "ML105-v2-3",
+          "total_tokens": 256,
+          "tree_structure": "5-level heterogeneous prefix tree simulating multi-turn RAG + tool-call branching (16 leaf branches, prefix depths 8..96 tokens, skewed fan-out 1..5)",
+          "window_radius": 8,
+          "sram_cap_kv_blocks": 32,
+          "allowed_tiles": [[1, 1], [1, 4], [2, 4], [4, 4], [4, 8], [8, 4], [8, 8], [8, 16], [16, 8], [16, 16]]
+        }
+      },
+      "cost_metric": "Separate axes: (1) exact tile work + metadata + partial-predicate overhead; (2) coupled reg/SRAM/HBM KV-block traffic for shared-prefix reuse.",
+      "anti_saturation_notes": [
+        "Irregular prefix lengths defeat aligned power-of-2 block partitioning.",
+        "Coupled shared-KV SRAM residency creates NP-hard tradeoff between branch-first vs breadth-first query tile execution.",
+        "Exact ancestor mask verification stays linear in active pairs + tiles with zero leakage across sibling branches."
+      ],
+      "lower_bound_notes": "Sum of irreducible unique KV block reads (cold HBM floor) plus active-pair area / max-tile-area provides a sound structural lower bound."
+    },
+    {
+      "race_id": "ML111",
+      "version": "v2",
+      "supersedes": "ML111/v1",
+      "status": "staged_design",
+      "auto_activate": false,
+      "title": "Transformer-derived Jacobian elimination DAGs (N=28..64 intermediates) with weighted ops & coupled memory constraints",
+      "checker_family": "GraphElimination v2 (weighted heterogeneous AD + live-set memory cap)",
+      "alg_block": "graph_elim_weighted_mem",
+      "why_v1_is_insufficient": "ML111 v1 uses only 6, 8, and 10 intermediate vertices (14, 16, 18 total nodes) with unit scalar multiply cost and zero memory constraints. With N<=10 intermediates, exact 2^N subset DP (max 1,024 states) and brute-force/Markowitz greedy heuristics immediately solve or saturate every case.",
+      "target_verifier_extension": {
+        "name": "WeightedMemoryGraphElimination",
+        "key_changes": [
+          "Raise intermediate count ceiling from small bottleneck graphs to N=28..64 intermediates (well beyond 2^N subset DP).",
+          "Attach heterogeneous integer tensor/block dimensions dim[v] and weighted edge multiplication costs w_cost(u, v, t) = dim[u] * dim[v] * dim[t] (or explicit integer op weights).",
+          "Track reusable intermediate edge-factor buffers and enforce a strict peak live-edge / peak Jacobian-slice memory budget M_max during elimination.",
+          "Retain structural edge preservation on numerical cancellation (matching Griewank-Naumann rules in GraphElimination.lean) so cancellation cannot cheat degree counts."
+        ],
+        "verification_complexity": "O(N * deg_max^2) exact elimination replay + sparse Jacobian path-sum verification in polynomial time."
+      },
+      "regimes": {
+        "accessible": {
+          "case_id": "ML111-v2-1",
+          "num_intermediates": 28,
+          "num_inputs": 8,
+          "num_outputs": 8,
+          "topology": "2-stage Pre-RMSNorm + GQA attention (residual skip + head split/merge) linearized transformer DAG with heterogeneous edge dimensions in {1, 2, 4, 8}",
+          "memory_cap_note": "Peak live weighted Jacobian edges capped at 1.5x greedy Markowitz baseline peak."
+        },
+        "advanced": {
+          "case_id": "ML111-v2-2",
+          "num_intermediates": 44,
+          "num_inputs": 12,
+          "num_outputs": 12,
+          "topology": "Full transformer decoder block (RMSNorm + QKV/GQA + RoPE + O-proj + residual + RMSNorm + SwiGLU + residual) with reusable intermediate projections and cross-layer skip paths",
+          "memory_cap_note": "Peak live weighted Jacobian edges capped at 1.35x greedy Markowitz baseline peak."
+        },
+        "frontier": {
+          "case_id": "ML111-v2-3",
+          "num_intermediates": 64,
+          "num_inputs": 16,
+          "num_outputs": 16,
+          "topology": "2-layer coupled MoE/GQA+SwiGLU transformer DAG with uneven expert fan-out, multi-scale residual highways, and non-unit signed integer partials",
+          "memory_cap_note": "Tight peak live-edge memory cap (1.2x min-degree heuristic peak) coupling Markowitz fill-in with peak memory pressure."
+        }
+      },
+      "cost_metric": "Primary: exact weighted Jacobian elimination multiplications (respecting peak live-edge memory budget M_max). Secondary axis reported separately: peak live Jacobian-slice bytes and reusable intermediate count.",
+      "anti_saturation_notes": [
+        "N=28..64 intermediates puts 2^N subset DP completely out of reach (2^28 ~= 2.68e8, 2^64 ~= 1.84e19).",
+        "Heterogeneous dimensions break unit-cost Markowitz tie-breaking and expose pure forward/reverse mode inefficiency.",
+        "Coupled memory caps penalize fill-in-heavy cross-country shortcuts that exceed live-edge budgets.",
+        "Candidate verification remains a single fast linear pass over N elimination steps."
+      ],
+      "lower_bound_notes": "Pure forward-mode and pure reverse-mode costs serve as strong conventional baselines; structural fan-in/fan-out lower bounds provide partial floors without claiming global optimality."
+    },
+    {
+      "race_id": "ML108",
+      "version": "v2",
+      "supersedes": "ML108/v1",
+      "status": "staged_design",
+      "auto_activate": false,
+      "title": "Larger mixed-bit W2/W4/W8 asymmetric quantized projections (32x32..64x64) with outlier channels, depth & intermediate caps",
+      "checker_family": "QuantizedLinear v2 (scaled chunked Lean replay + zero-point/outlier channel structure)",
+      "alg_block": "quant_linear",
+      "why_v1_is_insufficient": "ML108 v1 scales only to 8x8, 12x12, and 16x16 matrices with weights in [-13..19] and max_shift=4, where row-wise factoring and small CSE greedy passes quickly converge near local floors. Realistic quantized LLM projections exhibit larger matrices, mixed W2/W4/W8 precision tiers, asymmetric zero points, and dense outlier activation channels that stress cross-row subexpression sharing, circuit depth, and accumulator bit-growth.",
+      "target_verifier_extension": {
+        "name": "QuantizedLinear chunked Lean verifier (same exact shift-add soundness theorem)",
+        "key_changes": [
+          "Support chunked witness verification for 1,024..4,096 shift-add ops (raising practical Lean 4.14.0 replay envelope above ~260 ops without weakening exactness).",
+          "Encode explicit per-group/per-row asymmetric zero-point offset column alongside mixed W2 ([-2..3]), W4 ([-8..15]), and W8 ([-128..127]) weight bands.",
+          "Flag heavy outlier columns (high-magnitude W8 lanes shared across rows) so solvers must balance outlier reuse against max_depth and max_l1_norm accumulator growth.",
+          "Enforce strict shift cap (max_shift <= 8), circuit depth cap (max_depth), and per-node L1 norm ceiling to guarantee overflow freedom."
+        ],
+        "verification_complexity": "O(ops * avg_nnz_per_node) sparse symbolic row replay in chunked Lean verification."
+      },
+      "regimes": {
+        "accessible": {
+          "case_id": "ML108-v2-1",
+          "shape": "32x32",
+          "bit_widths": "Mixed W2 (60%) / W4 (30%) / W8 outlier channels (10%; 3 hot columns)",
+          "asymmetric_zero_point": "Per-group (group_size=8) non-zero integer zero-points folded into exact linear target",
+          "max_shift": 6,
+          "max_depth": 14,
+          "max_l1_norm_note": "Bounded per-node L1 norm preventing uncontrolled intermediate coefficient growth"
+        },
+        "advanced": {
+          "case_id": "ML108-v2-2",
+          "shape": "48x48",
+          "bit_widths": "Mixed W2 (45%) / W4 (40%) / W8 outlier channels (15%; 6 hot columns)",
+          "asymmetric_zero_point": "Per-row asymmetric zero-points with correlated multi-scale blocks",
+          "max_shift": 7,
+          "max_depth": 16,
+          "max_l1_norm_note": "Tighter depth-vs-CSE tradeoff forcing balanced adder trees"
+        },
+        "frontier": {
+          "case_id": "ML108-v2-3",
+          "shape": "64x64",
+          "bit_widths": "Mixed W2 (35%) / W4 (40%) / W8 outlier channels (25%; 8 hot columns + heavy-tail entries spanning [-127..127])",
+          "asymmetric_zero_point": "Per-group (group_size=16) asymmetric zero-points + cross-channel correlated motifs",
+          "max_shift": 8,
+          "max_depth": 18,
+          "max_l1_norm_note": "Strict L1 & depth caps penalizing deep chained CSD cascades and exploding accumulator widths"
+        }
+      },
+      "cost_metric": "Primary: exact shift-add DAG operations (add/sub/neg/shl) under hard max_depth, max_shift, and max_l1_norm ceilings. Secondary metrics reported separately: realized max_depth and peak intermediate L1 norm.",
+      "anti_saturation_notes": [
+        "32x32..64x64 mixed-bit matrices with asymmetric zero points and outlier channels defeat pairwise greedy CSE and naive per-row CSD.",
+        "Depth and L1 caps create genuine multi-objective feasibility structure—deep greedy sharing chains become illegal.",
+        "Exact sparse integer linear replay stays deterministic and fast to verify."
+      ],
+      "lower_bound_notes": "Unique nonzero row/column difference counts and minimum popcount/NAF bounds provide sound partial lower bounds; global optimum remains open."
+    }
+  ],
+  "queued_gen2_v1_candidates": [
+    {
+      "id": "ML104",
+      "category": "A_matrix_computation",
+      "title": "Joint 3-factor matrix-chain contraction and shared intermediate reuse",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "ArithmeticCircuit",
+      "alg_block": "dag",
+      "regimes": {
+        "accessible": "2x2x2x2 chain",
+        "advanced": "3x2x3x2 chain",
+        "frontier": "3x3x2x3 chain"
+      },
+      "cost_metric": "total exact multiply/add operations in DAG",
+      "anti_saturation_design_notes": [
+        "Audit whether frontier 3x3x2x3 chain leaves headroom beyond naive associative parenthesization + pairwise CSE.",
+        "Ensure L1/op limits permit genuinely non-trivial shared intermediate factoring without hitting Lean `arith` elaboration limits.",
+        "Verify zero duplication against H05-H08 and 2-operand GEMM races (ML001/ML002)."
+      ]
+    },
+    {
+      "id": "ML106",
+      "category": "B_attention_long_context",
+      "title": "Attention-state merging and decoupled RoPE split-KV hierarchy schedule",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "CoupledHierarchySchedule",
+      "alg_block": "hier_schedule",
+      "regimes": {
+        "accessible": "2-split small SRAM",
+        "advanced": "4-split decoupled RoPE/NoPE",
+        "frontier": "8-split heterogeneous SRAM/HBM merge"
+      },
+      "cost_metric": "coupled 3-tier register/SRAM/HBM bytes + recompute cost",
+      "anti_saturation_design_notes": [
+        "Make split sizes and RoPE/NoPE tensor bytes asymmetric so round-robin split scheduling is strictly suboptimal.",
+        "Ensure SRAM capacity forces non-trivial spill/recompute vs merge-order tradeoffs across all 3 regimes.",
+        "Audit distinctness vs ML022/ML023 (2-tier FusionRematDAG MLA) and ML031 v2 (online softmax)."
+      ]
+    },
+    {
+      "id": "ML107",
+      "category": "B_attention_long_context",
+      "title": "KV-cache compaction and defragmentation layout schedule",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "PermutationCache",
+      "alg_block": "perm_schedule",
+      "regimes": {
+        "accessible": "16 fragmented blocks",
+        "advanced": "32 multi-request blocks",
+        "frontier": "64 skewed-lifetime blocks"
+      },
+      "cost_metric": "LRU cache misses + explicit reorder/compaction overhead",
+      "anti_saturation_design_notes": [
+        "Use skewed multi-request lifetimes and non-zero compaction cost so trivial identity or greedy clustering cannot saturate 32/64-block cases.",
+        "Check headroom against 2-opt/SA local search during difficulty audit before opening.",
+        "Keep clear distinction vs ML028, ML093, ML094."
+      ]
+    },
+    {
+      "id": "ML109",
+      "category": "C_low_precision_quantized",
+      "title": "Fused Hadamard/Walsh orthogonal rotation and exact quantized projection",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "ArithmeticCircuit",
+      "alg_block": "dag",
+      "regimes": {
+        "accessible": "N=8 fused rotation+proj",
+        "advanced": "N=16 fused rotation+proj",
+        "frontier": "N=32 fused rotation+proj"
+      },
+      "cost_metric": "exact DAG add/sub/scale operations",
+      "anti_saturation_design_notes": [
+        "Ensure downstream quantized projection has structured cancellations with FWHT stages so separate FWHT + naive proj is clearly beaten.",
+        "Benchmark Lean 4.14.0 chunked witness replay time at N=32 to guarantee fast CI/offline verification.",
+        "Verify non-duplication vs standalone Hadamard (ML042)."
+      ]
+    },
+    {
+      "id": "ML110",
+      "category": "D_transformer_training",
+      "title": "LoRA joint forward and backward linear DAG (Y = X(W+BA), dX, dA, dB)",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "regimes": {
+        "accessible": "rank-1 frozen W",
+        "advanced": "rank-2 multi-layer",
+        "frontier": "rank-4 multi-adapter shared base"
+      },
+      "cost_metric": "byte-weighted SRAM traffic + recomputation cost under SRAM cap",
+      "anti_saturation_design_notes": [
+        "Verify frozen base W cannot be accidentally omitted or recomputed cheaply without proper byte cost.",
+        "Set SRAM caps tight enough across rank-2/rank-4 multi-adapter cases that keeping all adapter activations resident is infeasible.",
+        "Ensure full fwd + dX + dA + dB outputs are mandatory (no forward-only shortcuts)."
+      ]
+    },
+    {
+      "id": "ML112",
+      "category": "F_moe_distributed",
+      "title": "Overlapping TP+EP+PP+ZeRO-3 collective-compute makespan",
+      "status": "queued_difficulty_audit",
+      "auto_activate": false,
+      "checker_family": "JointCommComputeSchedule",
+      "alg_block": "comm_comp_schedule",
+      "regimes": {
+        "accessible": "4-rank TP+ZeRO",
+        "advanced": "8-rank TP+EP+ZeRO",
+        "frontier": "16-rank heterogeneous TP+EP+PP+ZeRO"
+      },
+      "cost_metric": "exact multi-rank event-timeline makespan with overlap & link costs",
+      "anti_saturation_design_notes": [
+        "Use heterogeneous link bandwidths and skewed expert token loads on 8/16-rank regimes so naive sequential BSP and greedy list scheduling leave large makespan gaps.",
+        "Check MAX_ALG_COMM_COMP_EVENTS=1024 / TASKS=256 headroom on 16-rank frontier instance before freezing.",
+        "Verify distinctness vs ML084 (MoE only), ML085 v2 (TP only), ML086 (PP only), ML087 (SP/CP)."
+      ]
+    }
+  ]
+}

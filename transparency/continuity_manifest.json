@@ -104,7 +104,7 @@
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "82932534bb3e90f6da018f4ba74a8ba63787c4394680c35fa15c975184d7bbc0"
+      "sha256": "26f8475005cce023769e76f07d718c7bb351ec4db720ae10844cb255f9a2b818"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

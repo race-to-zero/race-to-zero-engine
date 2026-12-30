@@ -42,7 +42,9 @@
         "Bounded coefficient and denominator magnitudes"
       ],
       "lower_bound_notes": "Trivial lower bound via flattening rank / substitution method; frontier ranks remain open.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "equivalence_overlap_disclosed",
+      "symmetry_audit_note": "Verified entry-by-entry: ML101-1 (<3,4,3>) = ML101-2 (<3,3,4>) = ML003-3 (<4,3,3>) and ML101-3 (<4,4,2>) = ML002-3 (<2,4,4>). No duplicate discovery credit for equivalent tensors."
     },
     {
       "id": "ML102",
@@ -63,7 +65,9 @@
         "Full exact polynomial identity checked in Lean"
       ],
       "lower_bound_notes": "Additive baseline sums component ranks (e.g. 7+7=14 for <2,2,2>⊕<2,2,2>); any strict drop would establish non-additivity on small instances.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "distinct_direct_sum",
+      "symmetry_audit_note": "Verified genuinely distinct disjoint direct-sum tensors (2 or 3 connected components) vs ML003/ML004/ML078."
     },
     {
       "id": "ML103",
@@ -84,7 +88,9 @@
         "Cross-terms cannot be dropped"
       ],
       "lower_bound_notes": "Requires at least m(m+1)/2 independent quadratic outputs over arbitrary inputs.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "distinct_polarized_bilinear",
+      "symmetry_audit_note": "Verified exact polarized symmetric bilinear form S(A,B) over distinct inputs A,B (NOT unrestricted quadratic Gram A*A^T rank)."
     },
     {
       "id": "ML104",
@@ -126,7 +132,23 @@
         "Metadata & predicate bytes charged"
       ],
       "lower_bound_notes": "Area / max-tile-area provides a sound structural lower bound.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "easy_headroom",
+      "saturation_audit": {
+        "method": "exact_component_bnb_lcm_integer",
+        "lean_certified": false,
+        "shipped_refs": [
+          132,
+          264,
+          392
+        ],
+        "exact_computational_minima": [
+          110,
+          220,
+          336
+        ],
+        "note": "Shipped refs use zero partial tiles (full-only optima). Replicated 8x8 branches; harder shared-root radix-tree ML105 v2 staged in challenges/ml_frontier_gen2_v2_staged.json."
+      }
     },
     {
       "id": "ML106",
@@ -187,7 +209,23 @@
         "Bounded shift <= 12 and op depth cap"
       ],
       "lower_bound_notes": "Unique non-zero row/column differences bound minimum additions.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "easy_headroom",
+      "saturation_audit": {
+        "method": "greedy_cse_and_pow2_reuse_upper_bound",
+        "lean_certified": false,
+        "shipped_refs": [
+          69,
+          102,
+          146
+        ],
+        "upper_bound_costs": [
+          33,
+          55,
+          90
+        ],
+        "note": "Substantial headroom remains open for legitimate community PR verification (no unpublished discoveries absorbed into baselines). Harder ML108 v2 staged in challenges/ml_frontier_gen2_v2_staged.json."
+      }
     },
     {
       "id": "ML109",
@@ -248,7 +286,23 @@
         "No omitted intermediate edges"
       ],
       "lower_bound_notes": "Pure forward and pure reverse modes provide strong conventional baselines.",
-      "activated_utc": "2026-12-30T16:20:00Z"
+      "activated_utc": "2026-12-30T16:20:00Z",
+      "difficulty_status": "saturated_exact_dp",
+      "saturation_audit": {
+        "method": "held_karp_subset_dp_and_bruteforce_check",
+        "lean_certified": false,
+        "shipped_refs": [
+          24,
+          34,
+          35
+        ],
+        "exact_computational_minima": [
+          24,
+          34,
+          35
+        ],
+        "note": "Computationally exhausted across all 64/256/1024 subsets (zero headroom under current GraphElimination v1 contract; NOT yet Lean-certified optimal). Tractable for pure-core Lean bottom-up DP certificate. Harder ML111 v2 staged in challenges/ml_frontier_gen2_v2_staged.json."
+      }
     },
     {
       "id": "ML112",

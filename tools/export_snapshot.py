@@ -246,6 +246,8 @@ OPTIONAL_COUNT_KEYS: frozenset[str] = frozenset(
     {
         "ml_frontier_open_count",
         "ml_frontier_total_families",
+        "ml_frontier_roadmap_families",
+        "ml_frontier_gen2_families",
         "raw_catalogue_entries",
         "total_historical_races",
         "total_historical_cases",
@@ -2127,6 +2129,8 @@ def _compute_counts(
     family_aliases: dict[str, Any] | None = None,
     solved_archive: list[dict[str, Any]] | None = None,
     ml_frontier_total_families: int | None = None,
+    ml_frontier_roadmap_families: int | None = None,
+    ml_frontier_gen2_families: int | None = None,
 ) -> dict[str, int]:
     ml_count = sum(1 for f in families if f.get("domain") == "Machine learning")
     general_count = sum(1 for f in families if f.get("domain") == "General computing")
@@ -2211,6 +2215,10 @@ def _compute_counts(
     if ml_frontier_total_families is not None:
         counts_out["ml_frontier_open_count"] = ml_frontier_open
         counts_out["ml_frontier_total_families"] = int(ml_frontier_total_families)
+        if ml_frontier_roadmap_families is not None:
+            counts_out["ml_frontier_roadmap_families"] = int(ml_frontier_roadmap_families)
+        if ml_frontier_gen2_families is not None:
+            counts_out["ml_frontier_gen2_families"] = int(ml_frontier_gen2_families)
     return counts_out
 
 
@@ -3337,6 +3345,34 @@ def _build_discovery_telemetry(
     return out
 
 
+def _compute_ml_frontier_family_counts(
+    ml_frontier_doc: dict[str, Any] | None,
+    open_races: list[dict[str, Any]],
+) -> tuple[int | None, int | None, int | None]:
+    roadmap_ids: set[str] = set()
+    if ml_frontier_doc is not None:
+        for f in ml_frontier_doc.get("families") or []:
+            if isinstance(f, dict) and f.get("ml_id"):
+                roadmap_ids.add(str(f["ml_id"]))
+    gen2_ids: set[str] = set()
+    gen2_path = REPO_ROOT / "challenges" / "ml_frontier_gen2_backlog.json"
+    if gen2_path.is_file():
+        gen2_doc = json.loads(gen2_path.read_text(encoding="utf-8"))
+        for f in gen2_doc.get("families") or []:
+            fid = str(f.get("id") or "") if isinstance(f, dict) else ""
+            if fid.startswith("ML") and fid[2:].isdigit():
+                gen2_ids.add(fid)
+    open_ml_ids = {
+        str(r["id"])
+        for r in open_races
+        if isinstance(r, dict) and r.get("source") == "ml_frontier" and r.get("id")
+    }
+    union_ids = roadmap_ids | gen2_ids | open_ml_ids
+    if not union_ids:
+        return None, None, None
+    return len(union_ids), len(roadmap_ids), len(gen2_ids | (open_ml_ids - roadmap_ids))
+
+
 def _load_ml_frontier_roadmap() -> dict[str, Any] | None:
     """Embed the Milestone 5 ML Frontier roadmap (outside the frozen 144-family registry) when present."""
     path = REPO_ROOT / "challenges" / "ml_frontier" / "roadmap.json"
@@ -3621,6 +3657,9 @@ def build_production_snapshot(
     )
     activation_matrix_summary = _build_activation_matrix_summary()
     ml_frontier_doc = _load_ml_frontier_roadmap()
+    _ml_total_fams, _ml_roadmap_fams, _ml_gen2_fams = _compute_ml_frontier_family_counts(
+        ml_frontier_doc, open_races
+    )
     tutorials = _order_tutorials(reg["tutorials"])
     open_races_by_id = {str(r["id"]): r for r in open_races}
     families = _build_draft_families(
@@ -3679,9 +3718,9 @@ def build_production_snapshot(
             classical_backlog=classical_backlog,
             family_aliases=family_aliases,
             solved_archive=solved_archive,
-            ml_frontier_total_families=(
-                int(ml_frontier_doc["total_families"]) if ml_frontier_doc is not None else None
-            ),
+            ml_frontier_total_families=_ml_total_fams,
+            ml_frontier_roadmap_families=_ml_roadmap_fams,
+            ml_frontier_gen2_families=_ml_gen2_fams,
         ),
         "tutorials": tutorials,
         "families": families,

@@ -171048,7 +171048,7 @@
       "alg_submode": null,
       "work_unit": "Bilinear multiplications (tensor rank R)",
       "summary": "Strictly larger tensor formats than ML001/ML002 (<= <3,3,3>/<2,4,4>); fits MAX_ALG_BILIN_DIM=128, MAX_ALG_BILIN_RANK=256.",
-      "scope_disclaimer": null,
+      "scope_disclaimer": "Exact entry-by-entry tensor isomorphisms verified: ML101-1 (<3,4,3>) = ML101-2 (<3,3,4>) = ML003-3 (<4,3,3>, rank 30 ref) under mode permutations/transposition; ML101-3 (<4,4,2>) = ML002-3 (<2,4,4>, rank 28 ref). Do NOT award independent discovery credit for mathematically equivalent tensor decompositions across these cases.",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Exact non-commutative integer bilinear tensor decompositions for larger rectangular GEMM <3,4,3> (naive 36 -> 30 via two rotated Hopcroft-Kerr <3,2,3> blocks), <3,3,4> (naive 36 -> 30 via two rotated Hopcroft-Kerr <3,3,2> blocks), and <4,4,2> (naive 32 -> 28 via four Strassen <2,2,2> blocks; distinct operand orientation from ML002-3 <2,4,4>). Bounded add_ops prevents linear bloat.",
       "ml_frontier": {

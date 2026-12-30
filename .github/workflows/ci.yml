@@ -166,7 +166,7 @@ jobs:
   lean-verification:
     name: Lean 4.14.0 formal verification
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:

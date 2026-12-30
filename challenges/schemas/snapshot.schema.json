@@ -1417,6 +1417,14 @@
           "type": "integer",
           "minimum": 0
         },
+        "ml_frontier_roadmap_families": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ml_frontier_gen2_families": {
+          "type": "integer",
+          "minimum": 0
+        },
         "classical_draft_proposals": {
           "type": "integer",
           "minimum": 0
