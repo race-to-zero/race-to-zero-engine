@@ -47,20 +47,20 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
         self.assertEqual(self.report["total_races"], 229)
         self.assertEqual(self.report["total_cases"], 687)
-        self.assertEqual(self.report["active_open_races"], 207)
-        self.assertEqual(self.report["solved_optimal_races"], 22)
-        self.assertEqual(self.report["formally_optimal_cases"], 68)
-        self.assertEqual(self.report["assignable_cases"], 616)
+        self.assertEqual(self.report["active_open_races"], 215)
+        self.assertEqual(self.report["solved_optimal_races"], 14)
+        self.assertEqual(self.report["formally_optimal_cases"], 44)
+        self.assertEqual(self.report["assignable_cases"], 640)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
         self.assertEqual(set(counts.keys()), VALID_HEADROOM_STATUSES)
-        self.assertEqual(counts["PROVEN_OPTIMAL"], 68)
+        self.assertEqual(counts["PROVEN_OPTIMAL"], 44)
         self.assertEqual(counts["VERIFIER_LIMITED"], 1)
         self.assertEqual(counts["POTENTIALLY_VERIFIER_LIMITED"], 1)
-        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 617)
+        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 641)
         self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 380)
-        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 617)
+        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 641)
         self.assertEqual(sum(counts.values()), 687)
 
         # Active open_races includes newly closed community-solved and Lean-certified optimal families.
@@ -68,7 +68,7 @@ class TestHeadroomAudit(unittest.TestCase):
         solved = {rid for rid, row in by_rid.items() if row["lifecycle_state"] == "optimal"}
         expected_wave_d_lb = {
             "A03", "A04", "A06", "S04", "P05", "V07", "V08", "C05", "Q05", "P02", "P03",
-            "ML024", "ML031", "ML032", "ML051", "ML053", "ML065", "ML066", "ML081", "ML085",
+            "ML051",
         }
         self.assertEqual(solved, EXPECTED_SOLVED_FAMILIES | {"ML061", "ML062"} | expected_wave_d_lb)
         for rid in ARCHIVED_OPTIMAL_V1_FAMILIES:

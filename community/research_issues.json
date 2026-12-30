@@ -233,7 +233,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-30T09:22:10Z",
+  "updated_utc": "2026-12-30T12:00:41Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -5628,6 +5628,54 @@
     },
     {
       "repository_id": 1515721584,
+      "race_id": "ML024",
+      "spec_version": 2,
+      "case_id": "ML024-v2-1",
+      "title": "[ML024-V2-1 v2] Sliding-window attention (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgRDw",
+      "issue_number": 1665,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1665",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML024",
+      "spec_version": 2,
+      "case_id": "ML024-v2-2",
+      "title": "[ML024-V2-2 v2] Sliding-window attention (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgUwQ",
+      "issue_number": 1666,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1666",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML024",
+      "spec_version": 2,
+      "case_id": "ML024-v2-3",
+      "title": "[ML024-V2-3 v2] Sliding-window attention (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgYqQ",
+      "issue_number": 1667,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1667",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
       "race_id": "ML025",
       "spec_version": 1,
       "case_id": "ML025-1",
@@ -5919,6 +5967,54 @@
     },
     {
       "repository_id": 1515721584,
+      "race_id": "ML031",
+      "spec_version": 2,
+      "case_id": "ML031-v2-1",
+      "title": "[ML031-V2-1 v2] Online softmax and parallel softmax reductions (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgcSw",
+      "issue_number": 1668,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1668",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML031",
+      "spec_version": 2,
+      "case_id": "ML031-v2-2",
+      "title": "[ML031-V2-2 v2] Online softmax and parallel softmax reductions (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCggYA",
+      "issue_number": 1669,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1669",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML031",
+      "spec_version": 2,
+      "case_id": "ML031-v2-3",
+      "title": "[ML031-V2-3 v2] Online softmax and parallel softmax reductions (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgj1A",
+      "issue_number": 1670,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1670",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
       "race_id": "ML032",
       "spec_version": 1,
       "case_id": "ML032-1",
@@ -5963,6 +6059,54 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABt2-LAQ",
       "issue_number": 1348,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1348",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML032",
+      "spec_version": 2,
+      "case_id": "ML032-v2-1",
+      "title": "[ML032-V2-1 v2] Distributed context-parallel attention (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgm_A",
+      "issue_number": 1671,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1671",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML032",
+      "spec_version": 2,
+      "case_id": "ML032-v2-2",
+      "title": "[ML032-V2-2 v2] Distributed context-parallel attention (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgqkw",
+      "issue_number": 1672,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1672",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML032",
+      "spec_version": 2,
+      "case_id": "ML032-v2-3",
+      "title": "[ML032-V2-3 v2] Distributed context-parallel attention (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCguUg",
+      "issue_number": 1673,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1673",
       "status": "open"
     },
     {
@@ -6546,6 +6690,54 @@
     },
     {
       "repository_id": 1515721584,
+      "race_id": "ML053",
+      "spec_version": 2,
+      "case_id": "ML053-v2-1",
+      "title": "[ML053-V2-1 v2] Attention plus output projection fusion (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCgyGQ",
+      "issue_number": 1674,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1674",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML053",
+      "spec_version": 2,
+      "case_id": "ML053-v2-2",
+      "title": "[ML053-V2-2 v2] Attention plus output projection fusion (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCg16A",
+      "issue_number": 1675,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1675",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML053",
+      "spec_version": 2,
+      "case_id": "ML053-v2-3",
+      "title": "[ML053-V2-3 v2] Attention plus output projection fusion (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCg51g",
+      "issue_number": 1676,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1676",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
       "race_id": "ML054",
       "spec_version": 1,
       "case_id": "ML054-1",
@@ -7080,6 +7272,54 @@
     },
     {
       "repository_id": 1515721584,
+      "race_id": "ML065",
+      "spec_version": 2,
+      "case_id": "ML065-v2-1",
+      "title": "[ML065-V2-1 v2] Adafactor factored second moments (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuCg90Q",
+      "issue_number": 1677,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1677",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML065",
+      "spec_version": 2,
+      "case_id": "ML065-v2-2",
+      "title": "[ML065-V2-2 v2] Adafactor factored second moments (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChCGw",
+      "issue_number": 1678,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1678",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML065",
+      "spec_version": 2,
+      "case_id": "ML065-v2-3",
+      "title": "[ML065-V2-3 v2] Adafactor factored second moments (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChGZQ",
+      "issue_number": 1679,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1679",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
       "race_id": "ML066",
       "spec_version": 1,
       "case_id": "ML066-1",
@@ -7124,6 +7364,54 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABt2_T5g",
       "issue_number": 1369,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1369",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML066",
+      "spec_version": 2,
+      "case_id": "ML066-v2-1",
+      "title": "[ML066-V2-1 v2] Lion and momentum update fusion (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChKXA",
+      "issue_number": 1680,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1680",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML066",
+      "spec_version": 2,
+      "case_id": "ML066-v2-2",
+      "title": "[ML066-V2-2 v2] Lion and momentum update fusion (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChOtg",
+      "issue_number": 1681,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1681",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML066",
+      "spec_version": 2,
+      "case_id": "ML066-v2-3",
+      "title": "[ML066-V2-3 v2] Lion and momentum update fusion (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChS9g",
+      "issue_number": 1682,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1682",
       "status": "open"
     },
     {
@@ -7767,6 +8055,54 @@
     },
     {
       "repository_id": 1515721584,
+      "race_id": "ML081",
+      "spec_version": 2,
+      "case_id": "ML081-v2-1",
+      "title": "[ML081-V2-1 v2] Expert dispatch and combine (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChXSQ",
+      "issue_number": 1683,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1683",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML081",
+      "spec_version": 2,
+      "case_id": "ML081-v2-2",
+      "title": "[ML081-V2-2 v2] Expert dispatch and combine (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChbNQ",
+      "issue_number": 1684,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1684",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML081",
+      "spec_version": 2,
+      "case_id": "ML081-v2-3",
+      "title": "[ML081-V2-3 v2] Expert dispatch and combine (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChfoQ",
+      "issue_number": 1685,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1685",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
       "race_id": "ML082",
       "spec_version": 1,
       "case_id": "ML082-1",
@@ -7955,6 +8291,54 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABt3Bojg",
       "issue_number": 1414,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1414",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML085",
+      "spec_version": 2,
+      "case_id": "ML085-v2-1",
+      "title": "[ML085-V2-1 v2] Tensor-parallel transformer execution (v2) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChjmQ",
+      "issue_number": 1686,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1686",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML085",
+      "spec_version": 2,
+      "case_id": "ML085-v2-2",
+      "title": "[ML085-V2-2 v2] Tensor-parallel transformer execution (v2) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChnvQ",
+      "issue_number": 1687,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1687",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML085",
+      "spec_version": 2,
+      "case_id": "ML085-v2-3",
+      "title": "[ML085-V2-3 v2] Tensor-parallel transformer execution (v2) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuChr7A",
+      "issue_number": 1688,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1688",
       "status": "open"
     },
     {

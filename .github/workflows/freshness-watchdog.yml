@@ -9,7 +9,7 @@ name: Freshness watchdog
 
 on:
   schedule:
-    - cron: "20,50 * * * *"
+    - cron: "5,25,45 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:

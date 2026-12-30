@@ -126,7 +126,7 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(snap_open_ids, open_ids)
 
         counts = self.snap["counts"]
-        self.assertEqual(counts["open_races"], 207)
+        self.assertEqual(counts["open_races"], 215)
         self.assertEqual(counts["primary_families_total"], 144)
         self.assertEqual(counts["primary_open_families"], 124)
         self.assertEqual(counts["primary_draft_families"], 9)
@@ -134,11 +134,11 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(counts["classical_proposals_total"], 42)
         self.assertEqual(counts["classical_open_families"], 10)
         self.assertEqual(counts["classical_draft_proposals"], 34)
-        self.assertEqual(counts["ml_frontier_open_count"], 73)
+        self.assertEqual(counts["ml_frontier_open_count"], 81)
         self.assertEqual(counts["ml_frontier_total_families"], 100)
-        self.assertEqual(counts["open_competitive_cases"], 619)
-        self.assertEqual(counts["assignable_cases"], 616)
-        self.assertEqual(counts["formally_optimal_cases"], 68)
+        self.assertEqual(counts["open_competitive_cases"], 643)
+        self.assertEqual(counts["assignable_cases"], 640)
+        self.assertEqual(counts["formally_optimal_cases"], 44)
         self.assertEqual(counts["solved_challenges"], 30)
         self.assertEqual(counts["verifier_limited_cases"], 1)
         self.assertEqual(counts["potentially_verifier_limited_cases"], 1)
@@ -185,7 +185,7 @@ class TestCrossRepoConsistency(unittest.TestCase):
 
         # Rule B: production task_index strictly includes only bot_eligible non-optimal, non-verifier-limited, non-calibration cases (460)
         tasks = self.snap["task_index"]["tasks"]
-        self.assertEqual(len(tasks), 616)
+        self.assertEqual(len(tasks), 640)
         task_case_ids = {t["case_id"] for t in tasks}
         self.assertNotIn("O02-2", task_case_ids)
         self.assertNotIn("O03-1", task_case_ids)

@@ -12,6 +12,7 @@ import unittest
 from comms import discussions
 from tools.check_pipeline_freshness import (
     AUTOMOD_CLEARANCE_URL,
+    AUTOMOD_QUARANTINE_URL,
     ENGINE_REPO,
     FLAGSHIP_REPO,
     LIVE_ACTIVITY_URL,
@@ -26,7 +27,7 @@ class TestPipelineFreshness(unittest.TestCase):
         wf = REPO_ROOT / ".github" / "workflows" / "freshness-watchdog.yml"
         self.assertTrue(wf.is_file())
         text = wf.read_text(encoding="utf-8")
-        self.assertIn('cron: "20,50 * * * *"', text)
+        self.assertIn('cron: "5,25,45 * * * *"', text)
         self.assertIn("1515109377", text)
         audit = discussions.audit_workflows_no_community_triggers([REPO_ROOT / ".github" / "workflows"])
         self.assertTrue(audit["ok"], audit)
@@ -114,6 +115,63 @@ class TestPipelineFreshness(unittest.TestCase):
         self.assertEqual(report["moderation_freshness"]["recovery"]["action"], "would_dispatch")
         self.assertFalse(report["community_snapshot_freshness"]["is_stale"])
         self.assertEqual(dispatched, [])
+
+    def test_pending_publication_and_post_publication_trigger_bounded_automod_recovery(self) -> None:
+        now = datetime(2026, 12, 30, 12, 0, 0, tzinfo=timezone.utc)
+        payloads: list[tuple[str, dict | None]] = []
+
+        def fake_http(method: str, url: str, payload, headers):
+            if method == "POST" and url.endswith("/dispatches"):
+                payloads.append((url, payload))
+                return 204, None
+            if url == AUTOMOD_CLEARANCE_URL:
+                return 200, {"last_scan_utc": "2026-12-30T11:55:00Z", "coverage_complete": True}
+            if url == AUTOMOD_QUARANTINE_URL:
+                return 200, {"entries": {"IC_1": {"active": True, "pending_publication_reconcile": True}}}
+            if url == LIVE_ACTIVITY_URL:
+                return 200, {"synced_utc": "2026-12-30T11:45:00Z"}
+            if "/pulls?state=open" in url:
+                return 200, []
+            if "/contents/queue/pending" in url:
+                return 200, []
+            if "/automod.yml/runs" in url:
+                return 200, {"workflow_runs": [{"id": 10, "status": "completed", "conclusion": "success", "created_at": "2026-12-30T11:55:00Z"}]}
+            if "/sync-discussions.yml/runs" in url:
+                return 200, {"workflow_runs": [{"id": 11, "status": "completed", "conclusion": "success", "created_at": "2026-12-30T11:50:00Z"}]}
+            return 200, {"workflow_runs": []}
+
+        rep = check_pipeline_freshness(
+            flagship_token="ftok",
+            engine_token="etok",
+            post_publication=True,
+            pending_cooldown_seconds=180,
+            now=now,
+            http_fn=fake_http,
+        )
+        self.assertEqual(rep["moderation_freshness"]["pending_publication_count"], 1)
+        self.assertEqual(rep["moderation_freshness"]["reason"], "pending_publication_reconcile:1")
+        self.assertEqual(rep["moderation_freshness"]["recovery"]["action"], "dispatched")
+        self.assertEqual(rep["community_snapshot_freshness"]["reason"], "post_publication_refresh:900s")
+        self.assertEqual(rep["community_snapshot_freshness"]["recovery"]["action"], "dispatched")
+        am_payload = next(p for u, p in payloads if "automod.yml" in u)
+        self.assertEqual(am_payload, {"ref": "main", "inputs": {"reconcile_quarantine": "true"}})
+
+        # Within pending cooldown (180s), duplicate dispatch is suppressed.
+        payloads.clear()
+        def fake_http_cd(method: str, url: str, payload, headers):
+            if url == "/automod.yml/runs" or "/automod.yml/runs" in url:
+                return 200, {"workflow_runs": [{"id": 10, "status": "completed", "conclusion": "success", "created_at": "2026-12-30T11:59:00Z"}]}
+            return fake_http(method, url, payload, headers)
+
+        rep_cd = check_pipeline_freshness(
+            flagship_token="ftok",
+            engine_token="etok",
+            post_publication=True,
+            pending_cooldown_seconds=180,
+            now=now,
+            http_fn=fake_http_cd,
+        )
+        self.assertEqual(rep_cd["moderation_freshness"]["recovery"]["action"], "skipped_cooldown")
 
 
 if __name__ == "__main__":

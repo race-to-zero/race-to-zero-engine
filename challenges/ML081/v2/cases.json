@@ -1,0 +1,582 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML081",
+  "version": "v2",
+  "spec_version": 2,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "difficulty": "FRONTIER",
+  "incumbent_provenance": "project_reference",
+  "workstream": "E",
+  "checker_family": "CoupledHierarchySchedule",
+  "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+  "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+  "alg_block": "hier_schedule",
+  "alg_submode": "moe_dispatch_hier",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling MoE token-dispatch buffer packing, expert compute staging, and weighted combine reuse.",
+  "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+  "equivalence_audit_note": "Supersedes ML081 v1 aligned bucket-packing (PROVEN_OPTIMAL at [120, 220, 292]).",
+  "supersedes_version": "v1",
+  "cases": [
+    {
+      "case_id": "ML081-v2-1",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 1040,
+      "reference_cost": 348,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 12,
+        "reg_capacity": 10,
+        "sram_capacity": 18,
+        "allow_recompute": true,
+        "max_instrs": 320,
+        "w_hbm": 13,
+        "w_sram": 3,
+        "w_remat": 4,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [
+              0,
+              1
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [
+              0,
+              1
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [
+              1,
+              4
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [
+              3,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [
+              5,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [
+              1,
+              4,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 6,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 10,
+            "deps": [
+              2,
+              5,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 11,
+            "deps": [
+              1,
+              6,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 6,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 12,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 348 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML081-v2-2",
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 1404,
+      "reference_cost": 417,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 14,
+        "reg_capacity": 11,
+        "sram_capacity": 20,
+        "allow_recompute": true,
+        "max_instrs": 320,
+        "w_hbm": 15,
+        "w_sram": 3,
+        "w_remat": 4,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [
+              1,
+              2
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [
+              2,
+              3
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [
+              2,
+              5
+            ],
+            "size": 2,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [
+              1,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [
+              0,
+              1
+            ],
+            "size": 3,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 10,
+            "deps": [
+              8,
+              9
+            ],
+            "size": 2,
+            "recompute_cost": 6,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 11,
+            "deps": [
+              1,
+              5,
+              6
+            ],
+            "size": 2,
+            "recompute_cost": 7,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 12,
+            "deps": [
+              0,
+              6,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 13,
+            "deps": [
+              3,
+              7,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 14,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 417 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML081-v2-3",
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 1520,
+      "reference_cost": 447,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 16,
+        "reg_capacity": 12,
+        "sram_capacity": 22,
+        "allow_recompute": true,
+        "max_instrs": 320,
+        "w_hbm": 16,
+        "w_sram": 3,
+        "w_remat": 4,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [
+              1,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [
+              4,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [
+              2,
+              6
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [
+              4,
+              5
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 10,
+            "deps": [
+              2,
+              3
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 11,
+            "deps": [
+              3,
+              10
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 12,
+            "deps": [
+              6,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 13,
+            "deps": [
+              0,
+              6,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 6,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 14,
+            "deps": [
+              1,
+              7,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 15,
+            "deps": [
+              0,
+              8,
+              9
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 16,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 447 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "ml_frontier": {
+    "ml_id": "ML081",
+    "priority": "B",
+    "wave": "E",
+    "workstream": "E",
+    "domain_key": "distributed_moe",
+    "impact_area": "cheaper_transformer_training",
+    "difficulty": "FRONTIER",
+    "incumbent_provenance": "project_reference",
+    "difficulty_tiers": [
+      "Tier 2",
+      "Tier 3"
+    ],
+    "discovery_levels": [
+      "A",
+      "B"
+    ],
+    "multi_objective_metrics": {
+      "primary": "Exact work slots",
+      "secondary": [
+        "Padding"
+      ]
+    },
+    "generator_id": "wave_e_frontier_generator",
+    "generator_version": "1.0.0",
+    "generator_digest": "635c60d5aae8cc3f19509a8bcd2a98f3586859f31738f5b5a489b63da72c2292",
+    "auto_activated": false
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML081-v2-1",
+    "ML081-v2-2",
+    "ML081-v2-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

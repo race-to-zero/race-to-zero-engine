@@ -57,13 +57,16 @@ DEFAULT_REPOSITORY_ID = 1515721584
 DEFAULT_API_BASE = "https://api.github.com"
 
 CLEARANCE_INDEX_SCHEMA_VERSION = "rtz-automod-clearance-v1"
-DEFAULT_POLICY_VERSION = "1.2.1"
+DEFAULT_POLICY_VERSION = "1.2.2"
 DEFAULT_WARN_AFTER_SECONDS = 900
 DEFAULT_STALE_AFTER_SECONDS = 1800
 FUTURE_TIMESTAMP_SKEW_SECONDS = 300
 MAX_CLEARANCE_INDEX_BYTES = 8 * 1024 * 1024
 MAX_CLEARANCE_INDEX_DEPTH = 12
+DEFAULT_PENDING_PUBLICATION_MAX_ATTEMPTS = 12
+DEFAULT_PENDING_PUBLICATION_TTL_SECONDS = 21600
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_PUBLISHER_EVENT_MARKER_RE = re.compile(r"\A<!--\s*rtz:event:[A-Za-z0-9_.:-]{1,128}\s*-->\s*\n")
 _PUBLISHER_DISCOVERY_HEADER_RE = re.compile(
     r"^\s*\[DISCOVERY\]\s+Verified\s+record\s+merged\s+for\s+`[A-Za-z0-9_-]+\s+v\d+`\s+\(`[A-Za-z0-9_-]+`\)\s*$",
     re.MULTILINE,
@@ -71,6 +74,14 @@ _PUBLISHER_DISCOVERY_HEADER_RE = re.compile(
 _PUBLISHER_DISCOVERY_ID_RE = re.compile(r"^- Discovery ID: `RTZ-\d{6}` \(PR #\d+\)\s*$", re.MULTILINE)
 _PUBLISHER_MERGE_COMMIT_RE = re.compile(r"^- Merge commit: `([0-9a-f]{40})`\s*$", re.MULTILINE)
 _PUBLISHER_SBEAN_SHA_RE = re.compile(r"^- Canonical Safe Bean SHA-256: `([0-9a-f]{64})`\s*$", re.MULTILINE)
+_CANONICAL_PUBLISHER_BODY_RE = re.compile(
+    r"\A\[DISCOVERY\] Verified record merged for `(?P<race_id>[A-Za-z0-9_-]+) v(?P<spec_version>\d+)` \(`(?P<case_id>[A-Za-z0-9_-]+)`\)\n"
+    r"- Discovery ID: `(?P<discovery_id>RTZ-\d{6})` \(PR #(?P<pr_number>\d+)\)\n"
+    r"- Merge commit: `(?P<merge_commit_sha>[0-9a-f]{40})`\n"
+    r"- New incumbent cost: \*\*`(?P<cost>\d+)`\*\* \(baseline `(?P<baseline_cost>\d+)`, previous incumbent `(?P<previous_incumbent>[A-Za-z0-9_.-]+)`\)\n"
+    r"- Theorem: `(?P<theorem>[A-Za-z0-9_.'-]+)`\n"
+    r"- Canonical Safe Bean SHA-256: `(?P<canonical_sbean_sha256>[0-9a-f]{64})`\Z"
+)
 
 VALID_DECISIONS: frozenset[str] = frozenset({"ALLOW", "FLAG", "QUARANTINE", "MINIMISE", "MINIMIZE", "ESCALATE"})
 VALID_MODES: frozenset[str] = frozenset({"shadow", "enforce"})
@@ -556,16 +567,52 @@ def _load_canonical_issue_node_ids(path: Path | None) -> frozenset[str]:
     return node_ids
 
 
-def load_verified_receipt_refs(ledger_path: Path | None) -> frozenset[tuple[str, str]]:
-    """Load verified `(merge_commit_sha, canonical_sbean_sha256)` pairs from `events/ledger.jsonl`."""
-    if ledger_path is None or not ledger_path.is_file():
-        return frozenset()
-    refs: set[tuple[str, str]] = set()
+def _load_canonical_issue_case_map(
+    path: Path | None,
+    *,
+    expected_repository_id: int = DEFAULT_REPOSITORY_ID,
+) -> dict[tuple[str, int, str], int]:
+    """Load `(race_id, spec_version, case_id) -> issue_number` bound to `expected_repository_id`."""
+    if path is None or not path.is_file():
+        return {}
     try:
-        raw_lines = ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        doc = json.loads(path.read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    if not isinstance(doc, Mapping) or int(doc.get("repository_id") or 0) != int(expected_repository_id):
+        return {}
+    out: dict[tuple[str, int, str], int] = {}
+    for row in doc.get("issues") or []:
+        if not isinstance(row, Mapping):
+            continue
+        row_repo = row.get("repository_id")
+        if row_repo is not None and int(row_repo or 0) != int(expected_repository_id):
+            continue
+        rid = str(row.get("race_id") or "").strip()
+        sv = row.get("spec_version")
+        cid = str(row.get("case_id") or "").strip()
+        inum = row.get("issue_number")
+        if rid and cid and type(sv) is int and sv >= 1 and type(inum) is int and inum > 0:
+            out[(rid, sv, cid)] = inum
+    return out
+
+
+def load_verified_ledger_records(
+    ledger_path: Path | None,
+) -> tuple[dict[tuple[str, str], dict[str, Any]], str]:
+    """Load verified production ledger records keyed by `(merge_commit_sha, canonical_sbean_sha256)`.
+
+    Excludes fixtures and any event where `proof_verified is not True`. Returns `(records, ledger_sha256)`.
+    """
+    if ledger_path is None or not ledger_path.is_file():
+        return {}, ""
+    try:
+        raw_bytes = ledger_path.read_bytes()
     except OSError:
-        return frozenset()
-    for line in raw_lines:
+        return {}, ""
+    ledger_sha = hashlib.sha256(raw_bytes).hexdigest()
+    records: dict[tuple[str, str], dict[str, Any]] = {}
+    for line in raw_bytes.decode("utf-8", errors="replace").splitlines():
         if not line.strip():
             continue
         try:
@@ -574,11 +621,156 @@ def load_verified_receipt_refs(ledger_path: Path | None) -> frozenset[tuple[str,
             continue
         if not isinstance(ev, Mapping) or ev.get("proof_verified") is not True:
             continue
+        if ev.get("is_fixture") is True:
+            continue
         m_sha = str(ev.get("merge_commit_sha") or "").strip().lower()
         s_sha = str(ev.get("canonical_sbean_sha256") or "").strip().lower()
-        if re.fullmatch(r"[0-9a-f]{40}", m_sha) and re.fullmatch(r"[0-9a-f]{64}", s_sha):
-            refs.add((m_sha, s_sha))
-    return frozenset(refs)
+        if not (re.fullmatch(r"[0-9a-f]{40}", m_sha) and re.fullmatch(r"[0-9a-f]{64}", s_sha)):
+            continue
+        cid = str(ev.get("case_id") or "").strip()
+        work_cost = ev.get("work_cost")
+        if (isinstance(work_cost, bool) or not isinstance(work_cost, int)) and isinstance(ev.get("case_costs"), Mapping) and cid:
+            work_cost = ev["case_costs"].get(cid)
+        records[(m_sha, s_sha)] = {
+            "merge_commit_sha": m_sha,
+            "canonical_sbean_sha256": s_sha,
+            "discovery_id": str(ev.get("discovery_id") or "").strip(),
+            "pr_number": ev.get("pr_number") if (type(ev.get("pr_number")) is int and ev["pr_number"] > 0) else None,
+            "race_id": str(ev.get("race_id") or "").strip(),
+            "spec_version": ev.get("spec_version") if (type(ev.get("spec_version")) is int and ev["spec_version"] >= 1) else None,
+            "case_id": cid,
+            "work_cost": work_cost if (type(work_cost) is int and work_cost >= 0) else None,
+            "theorem": str(ev.get("theorem") or "").strip(),
+        }
+    return records, ledger_sha
+
+
+def load_verified_receipt_refs(ledger_path: Path | None) -> frozenset[tuple[str, str]]:
+    """Load verified `(merge_commit_sha, canonical_sbean_sha256)` pairs from `events/ledger.jsonl`."""
+    records, _ = load_verified_ledger_records(ledger_path)
+    return frozenset(records.keys())
+
+
+def parse_canonical_publisher_announcement(body: str) -> dict[str, Any] | None:
+    """Strictly parse the exact 6-line canonical `[DISCOVERY]` publisher announcement format.
+
+    Strips only CRLF normalization, an optional leading `<!-- rtz:event:... -->` idempotency marker,
+    and outer whitespace. Rejects any extra prose, links, instructions, or altered structure.
+    """
+    if not isinstance(body, str) or not body:
+        return None
+    norm = body.replace("\r\n", "\n").replace("\r", "\n").strip()
+    norm = _PUBLISHER_EVENT_MARKER_RE.sub("", norm, count=1).strip()
+    m = _CANONICAL_PUBLISHER_BODY_RE.match(norm)
+    if m is None:
+        return None
+    return {
+        "race_id": m.group("race_id"),
+        "spec_version": int(m.group("spec_version")),
+        "case_id": m.group("case_id"),
+        "discovery_id": m.group("discovery_id"),
+        "pr_number": int(m.group("pr_number")),
+        "merge_commit_sha": m.group("merge_commit_sha"),
+        "cost": int(m.group("cost")),
+        "baseline_cost": int(m.group("baseline_cost")),
+        "previous_incumbent": m.group("previous_incumbent"),
+        "theorem": m.group("theorem"),
+        "canonical_sbean_sha256": m.group("canonical_sbean_sha256"),
+    }
+
+
+def _match_trusted_publisher(item: Mapping[str, Any], policy: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    if item.get("content_type") != "issue_comment":
+        return None
+    author_id = item.get("author_id")
+    if type(author_id) is not int or author_id <= 0:
+        return None
+    author_type = str(item.get("author_type") or "")
+    exempt_cfg = policy.get("r06_frequency_exemptions") or {}
+    publishers = exempt_cfg.get("trusted_publishers") if isinstance(exempt_cfg, Mapping) else None
+    if not isinstance(publishers, list):
+        return None
+    for pub in publishers:
+        if not isinstance(pub, Mapping):
+            continue
+        if type(pub.get("user_id")) is int and int(pub["user_id"]) == author_id:
+            req_type = str(pub.get("user_type") or "Bot")
+            if author_type == req_type:
+                return pub
+    return None
+
+
+def classify_publisher_announcement(
+    item: Mapping[str, Any],
+    policy: Mapping[str, Any],
+    *,
+    verified_ledger_records: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
+    verified_receipt_refs: set[tuple[str, str]] | frozenset[tuple[str, str]] | None = None,
+    canonical_issue_map: Mapping[tuple[str, int, str], int] | None = None,
+    claimed_receipts: Mapping[str, str] | None = None,
+) -> tuple[str, str, dict[str, Any] | None]:
+    """Deterministically classify a candidate `[DISCOVERY]` publisher announcement.
+
+    Returns `(status, reason, parsed)` where status is one of:
+    - `not_announcement`: body has no `[DISCOVERY]` announcement header.
+    - `not_publisher`: untrusted actor attempting `[DISCOVERY]` header -> R05 ESCALATE.
+    - `invalid_format`: trusted publisher ID, non-canonical or extra injected text -> R05 ESCALATE.
+    - `wrong_issue`: posted on the wrong Research Issue -> R05 ESCALATE.
+    - `replayed`: same `(merge_commit_sha, canonical_sbean_sha256)` already claimed by another node -> R05 ESCALATE.
+    - `ledger_mismatch`: one or more fields disagree with verified production ledger -> R05 ESCALATE.
+    - `pending_publication`: authenticated publisher, exact canonical format, valid target issue, not yet in ledger -> fail-closed quarantine pending bounded reconciliation.
+    - `verified`: authenticated publisher, exact canonical format, full ledger + issue + non-replay match.
+    """
+    body = str(item.get("body") or "")
+    has_header = bool(_PUBLISHER_DISCOVERY_HEADER_RE.search(body))
+    matched_pub = _match_trusted_publisher(item, policy)
+    if matched_pub is None:
+        if has_header:
+            return "not_publisher", "spoofed_publisher_discovery_header", None
+        return "not_announcement", "not_discovery_announcement", None
+    if not has_header:
+        return "not_announcement", "not_discovery_announcement", None
+    if not matched_pub.get("require_verified_receipt_format", True):
+        return "verified", "publisher_exempt_without_receipt", None
+    parsed = parse_canonical_publisher_announcement(body)
+    if parsed is None:
+        return "invalid_format", "non_canonical_publisher_format", None
+
+    # Canonical Research Issue binding check (when mapping and issue_number are known).
+    if canonical_issue_map:
+        exp_issue = canonical_issue_map.get((parsed["race_id"], parsed["spec_version"], parsed["case_id"]))
+        actual_issue = item.get("issue_number")
+        if exp_issue is not None and type(actual_issue) is int and actual_issue > 0 and actual_issue != exp_issue:
+            return "wrong_issue", f"publisher_issue_mismatch:{actual_issue}!={exp_issue}", parsed
+
+    key = (parsed["merge_commit_sha"], parsed["canonical_sbean_sha256"])
+    claim_key = f"{key[0]}:{key[1]}"
+    nid = str(item.get("content_node_id") or "").strip()
+    if claimed_receipts and claim_key in claimed_receipts and nid and claimed_receipts[claim_key] != nid:
+        return "replayed", "replayed_publisher_announcement", parsed
+
+    if verified_ledger_records is not None:
+        rec = verified_ledger_records.get(key)
+        if rec is None:
+            return "pending_publication", "pending_ledger_publication", parsed
+        for fld, p_val, r_val in (
+            ("discovery_id", parsed["discovery_id"], rec.get("discovery_id")),
+            ("pr_number", parsed["pr_number"], rec.get("pr_number")),
+            ("race_id", parsed["race_id"], rec.get("race_id")),
+            ("spec_version", parsed["spec_version"], rec.get("spec_version")),
+            ("case_id", parsed["case_id"], rec.get("case_id")),
+            ("cost", parsed["cost"], rec.get("work_cost")),
+            ("theorem", parsed["theorem"], rec.get("theorem")),
+        ):
+            if r_val is None or r_val == "":
+                continue
+            if p_val != r_val:
+                return "ledger_mismatch", f"publisher_ledger_field_mismatch:{fld}", parsed
+        return "verified", "ledger_publication_verified", parsed
+
+    if verified_receipt_refs is not None and key in verified_receipt_refs:
+        return "verified", "verified_receipt_ref", parsed
+    return "pending_publication", "pending_ledger_publication", parsed
 
 
 def is_canonical_research_issue(
@@ -821,6 +1013,9 @@ def evaluate_content(
     overrides: Mapping[str, Any] | None = None,
     exempt_r06: bool = False,
     is_trusted_publisher: bool = False,
+    publisher_status: str | None = None,
+    publisher_reason: str | None = None,
+    pending_publication_expired: bool = False,
 ) -> AutoModDecision:
     """Deterministically evaluate a single GitHub Issue, Discussion, or comment."""
     del author_login  # Author login is mutable/untrusted; numeric author_id drives rate/spam state.
@@ -935,7 +1130,19 @@ def evaluate_content(
 
     # 5. Run R01–R05, R07–R08 on sanitized text (NEVER skipped by R06 exemptions).
     matched_rules.extend(_match_content_rules(clean_text, allow_defensive_exemption=True))
-    if not is_trusted_publisher and _PUBLISHER_DISCOVERY_HEADER_RE.search(clean_text):
+    eff_trusted_pub = bool(is_trusted_publisher or publisher_status == "verified")
+    pending_pub_only = False
+    if publisher_status == "pending_publication":
+        if pending_publication_expired:
+            matched_rules.append("R05")
+            notes.append("pending_publication_expired_unbacked")
+        else:
+            pending_pub_only = True
+            notes.append(publisher_reason or "pending_ledger_publication")
+    elif publisher_status in {"not_publisher", "invalid_format", "wrong_issue", "ledger_mismatch", "replayed"}:
+        matched_rules.append("R05")
+        notes.append(publisher_reason or publisher_status)
+    elif not eff_trusted_pub and _PUBLISHER_DISCOVERY_HEADER_RE.search(clean_text):
         matched_rules.append("R05")
         notes.append("spoofed_publisher_discovery_header")
 
@@ -1065,7 +1272,13 @@ def evaluate_content(
         )
 
     # 9. Compute graduated reversible decision & shadow/enforce projection.
-    if obfuscation_medium_only and set(matched_rules) == {"R09"}:
+    if pending_pub_only and not matched_rules:
+        would_dec = "QUARANTINE"
+        minimise_cls = None
+        conf = "high"
+        cats = ("pending_ledger_publication",)
+        unique_rules = ("R05",)
+    elif obfuscation_medium_only and set(matched_rules) == {"R09"}:
         would_dec = "FLAG"
         minimise_cls = None
         conf = "medium"
@@ -1479,6 +1692,10 @@ def update_quarantine_index(
     recovered_policy_version: str | None = None,
     recovery_reason: str | None = None,
     evaluated_utc: str | None = None,
+    pending_publication_reconcile: bool = False,
+    pending_since_utc: str | None = None,
+    reconcile_attempts: int | None = None,
+    recovered_ledger_sha256: str | None = None,
 ) -> dict[str, Any] | None:
     """Upsert or non-destructively recover an item in `rtz-automod-quarantine-v1`.
 
@@ -1491,8 +1708,9 @@ def update_quarantine_index(
     now_iso = evaluated_utc or _utc_now_iso()
     quarantine_index["updated_utc"] = now_iso
     entries = quarantine_index.setdefault("entries", {})
+    prev = entries.get(decision.content_node_id)
     if decision.exclude_from_agent_ingestion or decision.exclude_from_website:
-        entries[decision.content_node_id] = {
+        entry_obj: dict[str, Any] = {
             "content_node_id": decision.content_node_id,
             "content_type": decision.content_type,
             "body_sha256": decision.body_sha256,
@@ -1505,18 +1723,35 @@ def update_quarantine_index(
             "escalate_to_maintainers": decision.escalate_to_maintainers,
             "updated_at": str(updated_at or ""),
             "active": True,
+            "pending_publication_reconcile": bool(pending_publication_reconcile),
         }
+        if pending_publication_reconcile or (isinstance(prev, Mapping) and prev.get("pending_since_utc")):
+            entry_obj["pending_since_utc"] = str(
+                pending_since_utc
+                or (prev.get("pending_since_utc") if isinstance(prev, Mapping) else None)
+                or now_iso
+            )
+            entry_obj["reconcile_attempts"] = int(
+                reconcile_attempts
+                if reconcile_attempts is not None
+                else ((int(prev.get("reconcile_attempts") or 0) + 1) if isinstance(prev, Mapping) else 1)
+            )
+        if isinstance(prev, Mapping) and prev.get("original_rule_ids"):
+            entry_obj["original_rule_ids"] = list(prev["original_rule_ids"])
+            entry_obj["original_decision"] = prev.get("original_decision")
+            entry_obj["original_would_enforce_decision"] = prev.get("original_would_enforce_decision")
+        entries[decision.content_node_id] = entry_obj
         return None
-    prev = entries.get(decision.content_node_id)
     if isinstance(prev, Mapping) and prev.get("active") is not False:
         prev_entry = dict(prev)
         orig_dec = prev_entry.get("original_decision") or prev_entry.get("decision")
         orig_would = prev_entry.get("original_would_enforce_decision") or prev_entry.get("would_enforce_decision")
         orig_rules = list(prev_entry.get("original_rule_ids") or prev_entry.get("rule_ids") or [])
         reason = recovery_reason or "policy_reevaluation_allow"
-        entries[decision.content_node_id] = {
+        new_entry = {
             **prev_entry,
             "active": False,
+            "pending_publication_reconcile": False,
             "exclude_from_agent_ingestion": False,
             "exclude_from_website": False,
             "original_decision": orig_dec,
@@ -1530,7 +1765,10 @@ def update_quarantine_index(
             "recovered_policy_version": recovered_policy_version,
             "recovery_reason": reason,
         }
-        return {
+        if recovered_ledger_sha256:
+            new_entry["recovered_ledger_sha256"] = recovered_ledger_sha256
+        entries[decision.content_node_id] = new_entry
+        out_ev: dict[str, Any] = {
             "event_type": "quarantine_recovery",
             "original_decision": orig_dec,
             "original_would_enforce_decision": orig_would,
@@ -1539,6 +1777,9 @@ def update_quarantine_index(
             "recovered_policy_version": recovered_policy_version,
             "recovery_reason": reason,
         }
+        if recovered_ledger_sha256:
+            out_ev["recovered_ledger_sha256"] = recovered_ledger_sha256
+        return out_ev
     return None
 
 
@@ -2492,19 +2733,35 @@ class AutoModGitHubRunner:
         canonical_by_number, canonical_issue_node_ids, canonical_registry_sha256 = _load_canonical_issue_registry(
             eff_canonical_path, expected_repository_id=self.repository_id
         )
+        canonical_issue_map = _load_canonical_issue_case_map(
+            eff_canonical_path, expected_repository_id=self.repository_id
+        )
+        verified_ledger_records, verified_ledger_sha256 = (
+            load_verified_ledger_records(verified_ledger_path)
+            if verified_ledger_path is not None and verified_ledger_path.is_file()
+            else ({}, "")
+        )
         verified_receipt_refs: frozenset[tuple[str, str]] | None = (
-            load_verified_receipt_refs(verified_ledger_path)
+            frozenset(verified_ledger_records.keys())
             if verified_ledger_path is not None and verified_ledger_path.is_file()
             else None
         )
         prev_policy_version = str(state.get("policy_version") or "")
         prev_registry_sha = str(state.get("canonical_registry_sha256") or "")
+        prev_ledger_sha = str(state.get("verified_ledger_sha256") or "")
         policy_changed = bool(prev_policy_version != policy_version)
         registry_changed = bool(canonical_registry_sha256 and prev_registry_sha != canonical_registry_sha256)
+        ledger_changed = bool(verified_ledger_sha256 and verified_ledger_sha256 != prev_ledger_sha)
         if policy_changed:
             # Reset stale pre-upgrade R06 burst buckets so policy fixes take effect cleanly.
             state["authors"] = {}
         eff_reconcile_quarantine = bool(reconcile_quarantine or full_rescan or policy_changed or registry_changed)
+        claimed_receipts: dict[str, str] = state.setdefault("claimed_publisher_receipts", {})
+        if not isinstance(claimed_receipts, dict):
+            claimed_receipts = {}
+            state["claimed_publisher_receipts"] = claimed_receipts
+        pending_max_attempts = int(limits.get("pending_publication_max_attempts", DEFAULT_PENDING_PUBLICATION_MAX_ATTEMPTS))
+        pending_ttl_s = int(limits.get("pending_publication_ttl_seconds", DEFAULT_PENDING_PUBLICATION_TTL_SECONDS))
         items, coverage_meta = self.fetch_recent_items(
             max_items=max_items,
             cursors=state.get("cursors") if isinstance(state.get("cursors"), Mapping) else None,
@@ -2514,31 +2771,37 @@ class AutoModGitHubRunner:
             clearance_index=clearance,
         )
         reconcile_failures: list[dict[str, Any]] = []
-        if eff_reconcile_quarantine:
-            present_nids = {it["content_node_id"] for it in items}
-            stale_q_nids = [
-                q_nid
-                for q_nid, q_row in (quarantine.get("entries") or {}).items()
-                if isinstance(q_row, Mapping) and q_row.get("active") is not False and q_nid not in present_nids
-            ]
-            if stale_q_nids:
-                batch_sz = int(limits.get("reconcile_quarantine_batch_size", 50))
-                fetched_q = self._fetch_nodes_by_id(
-                    stale_q_nids,
-                    batch_size=batch_sz,
-                    partial_failures=reconcile_failures,
-                )
-                items.extend(fetched_q)
-                if reconcile_failures:
-                    coverage_meta["partial_failures"].extend(reconcile_failures)
-                    coverage_meta["coverage_complete"] = False
-                items.sort(key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")))
+        present_nids = {it["content_node_id"] for it in items}
+        auto_reconcile_q_nids: set[str] = set()
+        for q_nid, q_row in (quarantine.get("entries") or {}).items():
+            if not isinstance(q_row, Mapping) or q_row.get("active") is False:
+                continue
+            q_rules = set(q_row.get("rule_ids") or ())
+            is_pending_pub = q_row.get("pending_publication_reconcile") is True
+            is_r05_ledger_retry = ledger_changed and ("R05" in q_rules)
+            if eff_reconcile_quarantine or is_pending_pub or is_r05_ledger_retry:
+                auto_reconcile_q_nids.add(q_nid)
+        stale_q_nids = sorted(q_nid for q_nid in auto_reconcile_q_nids if q_nid not in present_nids)
+        if stale_q_nids:
+            batch_sz = int(limits.get("reconcile_quarantine_batch_size", 50))
+            fetched_q = self._fetch_nodes_by_id(
+                stale_q_nids,
+                batch_size=batch_sz,
+                partial_failures=reconcile_failures,
+            )
+            items.extend(fetched_q)
+            if reconcile_failures:
+                coverage_meta["partial_failures"].extend(reconcile_failures)
+                coverage_meta["coverage_complete"] = False
+            items.sort(key=lambda it: (str(it.get("updated_at") or ""), str(it.get("content_node_id") or "")))
         coverage_meta["scan_stats"]["canonical_registry_issues"] = len(canonical_issue_node_ids)
         new_logs: list[dict[str, Any]] = []
         counts: dict[str, int] = {"ALLOW": 0, "FLAG": 0, "QUARANTINE": 0, "MINIMISE": 0, "ESCALATE": 0}
         actions_taken = 0
         recovered_count = 0
+        reconciled_publication_count = 0
         scan_ts_iso = _utc_now_iso()
+        scan_now_epoch = _parse_iso_epoch(scan_ts_iso) or time.time()
 
         for it in items:
             nid = it["content_node_id"]
@@ -2568,14 +2831,12 @@ class AutoModGitHubRunner:
                 and bool(prev.get("is_minimized", False)) == is_min
                 and prev.get("policy_version") == policy_version
             )
-            # Re-evaluate whenever revision/hash/minimized/policy changed, override exists,
-            # full_rescan requested, quarantine reconciliation active on a quarantined node,
-            # or unchanged ALLOW item is missing from clearance_index.
             is_active_q = is_quarantined_in_index(nid, None, quarantine)
+            force_reconcile_item = nid in auto_reconcile_q_nids
             if (
                 not full_rescan
                 and not has_override
-                and not (eff_reconcile_quarantine and is_active_q)
+                and not force_reconcile_item
                 and unchanged_rev
                 and (valid_existing_clr or is_quarantined_in_index(nid, sha, quarantine))
             ):
@@ -2584,15 +2845,35 @@ class AutoModGitHubRunner:
             # Exempt ONLY registry-backed canonical Research Issues, verified receipt-backed
             # publisher announcements, and configured automation bots from R06 spam-rate counters.
             # ALL content security rules (R01-R05, R07-R09) ALWAYS run unconditionally.
-            if (eff_reconcile_quarantine and is_active_q) or policy_changed or registry_changed or full_rescan:
+            if force_reconcile_item or policy_changed or registry_changed or full_rescan:
                 rev_prev_entry = (state.get("seen_revisions") or {}).get(nid)
                 if isinstance(rev_prev_entry, dict):
                     rev_prev_entry.pop("r06_spam", None)
-            trusted_pub = is_verified_publisher_announcement(
+            pub_status, pub_reason, pub_parsed = classify_publisher_announcement(
                 it,
                 eff_policy,
+                verified_ledger_records=verified_ledger_records if verified_receipt_refs is not None else None,
                 verified_receipt_refs=verified_receipt_refs,
+                canonical_issue_map=canonical_issue_map,
+                claimed_receipts=claimed_receipts,
             )
+            q_prev = (quarantine.get("entries") or {}).get(nid)
+            pending_since_iso: str | None = None
+            pending_attempts: int | None = None
+            pending_expired = False
+            if pub_status == "pending_publication":
+                if isinstance(q_prev, Mapping) and q_prev.get("active") is not False and q_prev.get("pending_since_utc"):
+                    pending_since_iso = str(q_prev["pending_since_utc"])
+                    pending_attempts = int(q_prev.get("reconcile_attempts") or 0) + 1
+                else:
+                    pending_since_iso = scan_ts_iso
+                    pending_attempts = 1
+                ps_epoch = _parse_iso_epoch(pending_since_iso)
+                if pending_attempts > pending_max_attempts or (
+                    ps_epoch is not None and (scan_now_epoch - ps_epoch) >= pending_ttl_s
+                ):
+                    pending_expired = True
+            trusted_pub = pub_status == "verified"
             canon_issue = is_canonical_research_issue(
                 it,
                 canonical_node_ids=canonical_issue_node_ids,
@@ -2614,7 +2895,18 @@ class AutoModGitHubRunner:
                 overrides=overrides,
                 exempt_r06=exempt_r06,
                 is_trusted_publisher=trusted_pub,
+                publisher_status=pub_status if pub_status != "not_announcement" else None,
+                publisher_reason=pub_reason if pub_status != "not_announcement" else None,
+                pending_publication_expired=pending_expired,
             )
+            if (
+                trusted_pub
+                and pub_parsed is not None
+                and _normalize_decision(dec.would_enforce_decision) == "ALLOW"
+                and not dec.exclude_from_agent_ingestion
+                and not dec.exclude_from_website
+            ):
+                claimed_receipts[f"{pub_parsed['merge_commit_sha']}:{pub_parsed['canonical_sbean_sha256']}"] = nid
             # Persist revision metadata needed for policy/minimized change detection.
             rev_meta = state.setdefault("seen_revisions", {}).setdefault(nid, {})
             rev_meta["body_sha256"] = dec.body_sha256
@@ -2641,10 +2933,15 @@ class AutoModGitHubRunner:
                         gh_action = "label:automod-review"
                         actions_taken += 1
 
+            is_pending_reconcile_flag = pub_status == "pending_publication" and not pending_expired
             recovery_reason = (
-                "registry_sync_reevaluation_allow"
-                if registry_changed
-                else ("policy_reevaluation_allow" if policy_changed else "reevaluation_allow")
+                "ledger_publication_reconciled"
+                if trusted_pub and is_active_q
+                else (
+                    "registry_sync_reevaluation_allow"
+                    if registry_changed
+                    else ("policy_reevaluation_allow" if policy_changed else "reevaluation_allow")
+                )
             )
             recovery_ev = update_quarantine_index(
                 quarantine,
@@ -2654,6 +2951,10 @@ class AutoModGitHubRunner:
                 recovered_policy_version=policy_version,
                 recovery_reason=recovery_reason,
                 evaluated_utc=scan_ts_iso,
+                pending_publication_reconcile=is_pending_reconcile_flag,
+                pending_since_utc=pending_since_iso,
+                reconcile_attempts=pending_attempts,
+                recovered_ledger_sha256=(verified_ledger_sha256 or None) if trusted_pub else None,
             )
             update_clearance_index(
                 clearance,
@@ -2672,6 +2973,8 @@ class AutoModGitHubRunner:
             )
             if recovery_ev is not None:
                 recovered_count += 1
+                if recovery_reason == "ledger_publication_reconciled":
+                    reconciled_publication_count += 1
                 log_ev.update(recovery_ev)
             new_logs.append(log_ev)
 
@@ -2681,11 +2984,20 @@ class AutoModGitHubRunner:
             if isinstance(q_row, Mapping) and q_row.get("active") is not False:
                 clearance["entries"].pop(q_nid, None)
 
+        pending_pub_count = sum(
+            1
+            for v in (quarantine.get("entries") or {}).values()
+            if isinstance(v, Mapping)
+            and v.get("active") is not False
+            and v.get("pending_publication_reconcile") is True
+        )
         state["schema_version"] = "rtz-automod-state-v1"
         state["updated_utc"] = scan_ts_iso
         state["last_scan_utc"] = scan_ts_iso
         state["policy_version"] = policy_version
         state["canonical_registry_sha256"] = canonical_registry_sha256
+        state["verified_ledger_sha256"] = verified_ledger_sha256
+        state["pending_publication_count"] = pending_pub_count
         state["coverage_complete"] = bool(coverage_meta["coverage_complete"])
         state["backlog_remaining"] = bool(coverage_meta["backlog_remaining"])
         state["partial_failures"] = list(coverage_meta["partial_failures"])
@@ -2696,6 +3008,9 @@ class AutoModGitHubRunner:
         clearance["repository_id"] = self.repository_id
         clearance["policy_version"] = policy_version
         clearance["canonical_registry_sha256"] = canonical_registry_sha256
+        clearance["verified_ledger_sha256"] = verified_ledger_sha256
+        clearance["pending_publication_count"] = pending_pub_count
+        clearance["reconciled_publication_count"] = reconciled_publication_count
         clearance["mode"] = mode
         clearance["last_scan_utc"] = scan_ts_iso
         clearance["warn_after_seconds"] = warn_after_s
@@ -2734,7 +3049,9 @@ class AutoModGitHubRunner:
                 for v in (quarantine.get("entries") or {}).values()
                 if isinstance(v, Mapping) and v.get("active") is not False
             ),
+            "pending_publication_count": pending_pub_count,
             "recovered_quarantined": recovered_count,
+            "reconciled_publication_count": reconciled_publication_count,
         }
 
 

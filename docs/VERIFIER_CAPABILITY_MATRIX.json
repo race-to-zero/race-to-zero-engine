@@ -204,7 +204,7 @@
         "MAX_ALG_COMMSCHED_ROUNDS": 64,
         "MAX_ALG_COMMSCHED_TRANSFERS": 512
       },
-      "current_open_race_count": 16,
+      "current_open_race_count": 14,
       "wave_c_staged_race_count": 6
     },
     {
@@ -270,7 +270,7 @@
         "MAX_ALG_HIER_INSTRS": 1024,
         "MAX_ALG_HIER_ID": 511
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 12,
       "wave_c_staged_race_count": 0
     },
     {
@@ -330,7 +330,7 @@
         "MAX_ALG_GROUP_TILE_H": 1024,
         "MAX_ALG_GROUP_TILE_COUNT": 65536
       },
-      "current_open_race_count": 9,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 2
     },
     {
@@ -358,7 +358,7 @@
         "MAX_ALG_FUSION_INSTRS": 512,
         "MAX_ALG_FUSION_ID": 255
       },
-      "current_open_race_count": 26,
+      "current_open_race_count": 22,
       "wave_c_staged_race_count": 15
     },
     {
@@ -449,7 +449,7 @@
         "MAX_ALG_COMM_COMP_EVENTS": 1024,
         "MAX_ALG_COMM_COMP_SLOT": 100
       },
-      "current_open_race_count": 4,
+      "current_open_race_count": 6,
       "wave_c_staged_race_count": 0
     },
     {

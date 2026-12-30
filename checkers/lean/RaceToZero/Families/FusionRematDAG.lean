@@ -171,15 +171,99 @@ def validFusionSpec (spec : FusionDAGSpec) : Bool :=
       decide (1 ≤ node.size) &&
       node.deps.all (fun d => decide (d < i)))
 
-/-- Executable checker for `fusion_remat_dag`. -/
+/-- O(N) recursive validation of DAG node ordering and bounds. -/
+private def validFusionNodes (idx : Nat) : List FusionNodeSpec → Bool
+  | [] => true
+  | node :: rest =>
+    (node.id == idx) &&
+    decide (1 ≤ node.size) &&
+    node.deps.all (fun d => decide (d < idx)) &&
+    validFusionNodes (idx + 1) rest
+
+/-- O(N) fast acyclic heterogeneous DAG specification check. -/
+private def validFusionSpecFast (spec : FusionDAGSpec) : Bool :=
+  decide (1 ≤ spec.capacity) &&
+  decide (spec.capacity ≤ 256) &&
+  (spec.nodes.length == spec.numNodes) &&
+  validFusionNodes 0 spec.nodes
+
+/-- O(1)-overhead single-step transition carrying `curBytes = residentBytes spec st.resident`. -/
+private def fusionStepFast
+    (spec : FusionDAGSpec)
+    (st : FusionState)
+    (curBytes : Nat)
+    (instr : FusionInstr) : Option (FusionState × Nat) :=
+  match instr with
+  | .load id =>
+    match spec.nodes[id]? with
+    | none => none
+    | some node =>
+      if (node.id == id) &&
+         st.inSlowMem.contains id &&
+         !(st.resident.contains id) &&
+         decide (curBytes + node.size ≤ spec.capacity) then
+        some ({
+          st with
+          resident := id :: st.resident
+          loadedBytes := st.loadedBytes + node.size
+        }, curBytes + node.size)
+      else none
+  | .compute id =>
+    match spec.nodes[id]? with
+    | none => none
+    | some node =>
+      let alreadyComputed := st.computed.contains id
+      if (node.id == id) &&
+         !node.isInput &&
+         !(st.resident.contains id) &&
+         decide (curBytes + node.size ≤ spec.capacity) &&
+         node.deps.all (fun d => st.resident.contains d) &&
+         (!alreadyComputed || spec.allowRecompute) then
+        some ({
+          st with
+          resident := id :: st.resident
+          computed := addUnique st.computed id
+          recomputeCostSum := st.recomputeCostSum + (if alreadyComputed then node.recomputeCost else 0)
+        }, curBytes + node.size)
+      else none
+  | .store id =>
+    match spec.nodes[id]? with
+    | none => none
+    | some node =>
+      if (node.id == id) && st.resident.contains id then
+        some ({
+          st with
+          inSlowMem := addUnique st.inSlowMem id
+          storedOutputs := addUnique st.storedOutputs id
+          storedBytes := st.storedBytes + node.size
+        }, curBytes)
+      else none
+  | .evict id =>
+    if decide (id < spec.numNodes) && st.resident.contains id then
+      some ({ st with resident := st.resident.erase id }, curBytes - nodeSize spec id)
+    else none
+
+/-- Execute a full instruction list sequentially with incremental SRAM byte accounting. -/
+private def runFusionScheduleFast
+    (spec : FusionDAGSpec)
+    (st : FusionState)
+    (curBytes : Nat) : List FusionInstr → Option FusionState
+  | [] => some st
+  | instr :: rest =>
+    match fusionStepFast spec st curBytes instr with
+    | none => none
+    | some (st', curBytes') => runFusionScheduleFast spec st' curBytes' rest
+
+/-- Executable checker for `fusion_remat_dag` (O(N + |instrs|) via `validFusionSpecFast`
+    and incremental SRAM byte accounting; proved sound for the full inductive trace spec). -/
 def checkFusionRematDAG
     (spec : FusionDAGSpec)
     (instrs : List FusionInstr)
     (expectedCost : Nat) : Bool :=
-  validFusionSpec spec &&
+  validFusionSpecFast spec &&
   decide (1 ≤ instrs.length) &&
   decide (instrs.length ≤ spec.maxInstrs) &&
-  match runFusionSchedule spec (initFusionState spec) instrs with
+  match runFusionScheduleFast spec (initFusionState spec) 0 instrs with
   | none => false
   | some finalSt =>
     spec.nodes.all (fun node =>
@@ -394,6 +478,205 @@ private theorem runFusionSchedule_sound (spec : FusionDAGSpec) (instrs : List Fu
       intro hno
       rw [hrec2 hno, hrec1 hno]
 
+private theorem validFusionNodes_getElem_sound (nodes : List FusionNodeSpec) (idx : Nat)
+    (hv : validFusionNodes idx nodes = true) :
+    ∀ k, k < nodes.length →
+      match nodes[k]? with
+      | none => False
+      | some node =>
+        ((node.id == idx + k) &&
+          decide (1 ≤ node.size) &&
+          node.deps.all (fun d => decide (d < idx + k))) = true := by
+  induction nodes generalizing idx with
+  | nil =>
+    intro k hk
+    cases hk
+  | cons head tail ih =>
+    intro k hk
+    simp only [validFusionNodes, Bool.and_eq_true] at hv
+    rcases hv with ⟨⟨⟨hid, hsz⟩, hdeps⟩, hrest⟩
+    cases k with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Nat.add_zero, Bool.and_eq_true]
+      exact ⟨⟨hid, hsz⟩, hdeps⟩
+    | succ k' =>
+      have hk' : k' < tail.length := Nat.lt_of_succ_lt_succ hk
+      have hsub := ih (idx + 1) hrest k' hk'
+      have hadd : idx + 1 + k' = idx + (k' + 1) := by omega
+      simp only [List.getElem?_cons_succ]
+      rw [hadd] at hsub
+      exact hsub
+
+private theorem validFusionSpecFast_sound (spec : FusionDAGSpec)
+    (hv : validFusionSpecFast spec = true) :
+    validFusionSpec spec = true := by
+  simp only [validFusionSpecFast, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
+  rcases hv with ⟨⟨⟨hcap1, hcap2⟩, hlen⟩, hnodes⟩
+  simp only [validFusionSpec, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq,
+    List.all_eq_true, List.mem_range]
+  refine ⟨⟨⟨hcap1, hcap2⟩, hlen⟩, ?_⟩
+  intro i hi
+  have hi_len : i < spec.nodes.length := by omega
+  have hcheck := validFusionNodes_getElem_sound spec.nodes 0 hnodes i hi_len
+  simp only [Nat.zero_add] at hcheck
+  cases hget : spec.nodes[i]? with
+  | none => rw [hget] at hcheck; exact False.elim hcheck
+  | some node => rw [hget] at hcheck; exact hcheck
+
+private theorem residentBytes_erase_add (spec : FusionDAGSpec) (xs : List Nat) (id : Nat)
+    (hmem : id ∈ xs) :
+    nodeSize spec id + residentBytes spec (xs.erase id) = residentBytes spec xs := by
+  induction xs with
+  | nil => cases hmem
+  | cons x xs ih =>
+    simp only [List.erase_cons]
+    split
+    · rename_i heq
+      have hxb : x = id := eq_of_beq heq
+      subst hxb
+      simp only [residentBytes]
+    · rename_i hne
+      have hneq : id ≠ x := by
+        intro h
+        subst h
+        exact absurd (beq_self_eq_true id) hne
+      have hmem' : id ∈ xs := (List.mem_cons.mp hmem).resolve_left hneq
+      simp only [residentBytes]
+      have hsub := ih hmem'
+      omega
+
+private theorem fusionStepFast_sound (spec : FusionDAGSpec) (st st' : FusionState)
+    (curBytes curBytes' : Nat) (instr : FusionInstr)
+    (hnd : st.resident.Nodup) (hcb : curBytes = residentBytes spec st.resident)
+    (hcap : curBytes ≤ spec.capacity)
+    (hstep : fusionStepFast spec st curBytes instr = some (st', curBytes')) :
+    ValidFusionStep spec st instr st' ∧
+    st'.resident.Nodup ∧
+    curBytes' = residentBytes spec st'.resident ∧
+    curBytes' ≤ spec.capacity ∧
+    (spec.allowRecompute = false → st'.recomputeCostSum = st.recomputeCostSum) := by
+  subst hcb
+  cases instr with
+  | load id =>
+    simp only [fusionStepFast] at hstep
+    cases hnode : spec.nodes[id]? with
+    | none => rw [hnode] at hstep; cases hstep
+    | some node =>
+      simp only [hnode] at hstep
+      split at hstep
+      · rename_i hcond
+        simp only [Option.some.injEq, Prod.mk.injEq] at hstep
+        rcases hstep with ⟨rfl, rfl⟩
+        simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', decide_eq_true_eq] at hcond
+        rcases hcond with ⟨⟨⟨hnid, hslow⟩, hnotres⟩, hbytes⟩
+        have hslow' : id ∈ st.inSlowMem := (contains_iff_mem_nat _ _).mp hslow
+        have hnotres' : id ∉ st.resident := by
+          intro hin
+          have := (contains_iff_mem_nat _ _).mpr hin
+          rw [this] at hnotres; cases hnotres
+        have hns : nodeSize spec id = node.size := by simp [nodeSize, hnode]
+        have hcb' : residentBytes spec st.resident + node.size = residentBytes spec (id :: st.resident) := by
+          simp only [residentBytes, hns]; omega
+        exact ⟨ValidFusionStep.load hnode hnid hslow' hnotres' hbytes,
+          List.nodup_cons.mpr ⟨hnotres', hnd⟩, hcb', hbytes, fun _ => rfl⟩
+      · cases hstep
+  | compute id =>
+    simp only [fusionStepFast] at hstep
+    cases hnode : spec.nodes[id]? with
+    | none => rw [hnode] at hstep; cases hstep
+    | some node =>
+      simp only [hnode] at hstep
+      split at hstep
+      · rename_i hcond
+        simp only [Option.some.injEq, Prod.mk.injEq] at hstep
+        rcases hstep with ⟨rfl, rfl⟩
+        simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', decide_eq_true_eq,
+          List.all_eq_true, Bool.or_eq_true] at hcond
+        rcases hcond with ⟨⟨⟨⟨⟨hnid, hnotIn⟩, hnotres⟩, hbytes⟩, hdeps⟩, hrecomp⟩
+        have hnotres' : id ∉ st.resident := by
+          intro hin
+          have := (contains_iff_mem_nat _ _).mpr hin
+          rw [this] at hnotres; cases hnotres
+        have hdeps' : ∀ d ∈ node.deps, d ∈ st.resident :=
+          fun d hd => (contains_iff_mem_nat _ _).mp (hdeps d hd)
+        have hnorec : spec.allowRecompute = false → id ∉ st.computed := by
+          intro hno hin
+          have hc : st.computed.contains id = true := (contains_iff_mem_nat _ _).mpr hin
+          rcases hrecomp with h1 | h2
+          · rw [hc] at h1; cases h1
+          · rw [hno] at h2; cases h2
+        have hns : nodeSize spec id = node.size := by simp [nodeSize, hnode]
+        have hcb' : residentBytes spec st.resident + node.size = residentBytes spec (id :: st.resident) := by
+          simp only [residentBytes, hns]; omega
+        refine ⟨ValidFusionStep.compute hnode hnid hnotIn hnotres' hbytes hdeps' hnorec,
+          List.nodup_cons.mpr ⟨hnotres', hnd⟩, hcb', hbytes, ?_⟩
+        intro hno
+        have hnotc : st.computed.contains id = false := by
+          cases hc : st.computed.contains id
+          · rfl
+          · exact absurd ((contains_iff_mem_nat _ _).mp hc) (hnorec hno)
+        simp only [hnotc, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+      · cases hstep
+  | store id =>
+    simp only [fusionStepFast] at hstep
+    cases hnode : spec.nodes[id]? with
+    | none => rw [hnode] at hstep; cases hstep
+    | some node =>
+      simp only [hnode] at hstep
+      split at hstep
+      · rename_i hcond
+        simp only [Option.some.injEq, Prod.mk.injEq] at hstep
+        rcases hstep with ⟨rfl, rfl⟩
+        simp only [Bool.and_eq_true, beq_iff_eq] at hcond
+        have hres : id ∈ st.resident := (contains_iff_mem_nat _ _).mp hcond.2
+        exact ⟨ValidFusionStep.store hnode hcond.1 hres, hnd, rfl, hcap, fun _ => rfl⟩
+      · cases hstep
+  | evict id =>
+    simp only [fusionStepFast] at hstep
+    split at hstep
+    · rename_i hcond
+      simp only [Option.some.injEq, Prod.mk.injEq] at hstep
+      rcases hstep with ⟨rfl, rfl⟩
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+      have hres : id ∈ st.resident := (contains_iff_mem_nat _ _).mp hcond.2
+      have hadd := residentBytes_erase_add spec st.resident id hres
+      have hcb' : residentBytes spec st.resident - nodeSize spec id = residentBytes spec (st.resident.erase id) := by
+        omega
+      have hle : residentBytes spec (st.resident.erase id) ≤ spec.capacity := by omega
+      have hle' : residentBytes spec st.resident - nodeSize spec id ≤ spec.capacity := by omega
+      exact ⟨ValidFusionStep.evict hcond.1 hres, hnd.erase id, hcb', hle', fun _ => rfl⟩
+    · cases hstep
+
+private theorem runFusionScheduleFast_sound (spec : FusionDAGSpec) (instrs : List FusionInstr)
+    (st : FusionState) (curBytes : Nat)
+    (hnd : st.resident.Nodup) (hcb : curBytes = residentBytes spec st.resident)
+    (hcap : curBytes ≤ spec.capacity) :
+    ∀ finalSt, runFusionScheduleFast spec st curBytes instrs = some finalSt →
+      ValidFusionTrace spec st instrs finalSt ∧
+      (spec.allowRecompute = false → finalSt.recomputeCostSum = st.recomputeCostSum) := by
+  induction instrs generalizing st curBytes with
+  | nil =>
+    intro finalSt hrun
+    simp only [runFusionScheduleFast, Option.some.injEq] at hrun
+    subst hrun
+    have hcap' : residentBytes spec st.resident ≤ spec.capacity := hcb ▸ hcap
+    exact ⟨ValidFusionTrace.nil hnd hcap', fun _ => rfl⟩
+  | cons instr rest ih =>
+    intro finalSt hrun
+    simp only [runFusionScheduleFast] at hrun
+    cases hst' : fusionStepFast spec st curBytes instr with
+    | none => rw [hst'] at hrun; cases hrun
+    | some p =>
+      rcases p with ⟨st', curBytes'⟩
+      rw [hst'] at hrun
+      obtain ⟨hstep, hnd', hcb', hcap', hrec1⟩ :=
+        fusionStepFast_sound spec st st' curBytes curBytes' instr hnd hcb hcap hst'
+      obtain ⟨htrace, hrec2⟩ := ih st' curBytes' hnd' hcb' hcap' finalSt hrun
+      have hcap0 : residentBytes spec st.resident ≤ spec.capacity := hcb ▸ hcap
+      refine ⟨ValidFusionTrace.cons hnd hcap0 hstep htrace, ?_⟩
+      intro hno
+      rw [hrec2 hno, hrec1 hno]
+
 /-- **Master Soundness Theorem (`checkFusionRematDAG_sound`)**:
     Acceptance proves:
     1. Valid acyclic heterogeneous spec (`1 ≤ capacity ≤ 256`, `1 ≤ node.size`, `1 ≤ instrs.length ≤ maxInstrs`).
@@ -417,17 +700,19 @@ theorem checkFusionRematDAG_sound
       (∀ node ∈ spec.nodes, node.isOutput = true → node.id ∈ finalSt.storedOutputs) ∧
       fusionTotalCost spec finalSt = expectedCost) := by
   simp only [checkFusionRematDAG, Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨hvspec, hlen1⟩, hlenMax⟩, hmatch⟩
-  cases hrun : runFusionSchedule spec (initFusionState spec) instrs with
+  rcases h with ⟨⟨⟨hvspecFast, hlen1⟩, hlenMax⟩, hmatch⟩
+  have hvspec : validFusionSpec spec = true := validFusionSpecFast_sound spec hvspecFast
+  cases hrun : runFusionScheduleFast spec (initFusionState spec) 0 instrs with
   | none => rw [hrun] at hmatch; cases hmatch
   | some finalSt =>
     rw [hrun] at hmatch
     simp only [Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at hmatch
     rcases hmatch with ⟨houts, hcost⟩
     have hinit_nd : (initFusionState spec).resident.Nodup := List.nodup_nil
-    have hinit_cap : residentBytes spec (initFusionState spec).resident ≤ spec.capacity := Nat.zero_le _
-    obtain ⟨htrace, hnorec⟩ := runFusionSchedule_sound spec instrs (initFusionState spec)
-      hinit_nd hinit_cap finalSt hrun
+    have hinit_cb : 0 = residentBytes spec (initFusionState spec).resident := rfl
+    have hinit_cap : 0 ≤ spec.capacity := Nat.zero_le _
+    obtain ⟨htrace, hnorec⟩ := runFusionScheduleFast_sound spec instrs (initFusionState spec) 0
+      hinit_nd hinit_cb hinit_cap finalSt hrun
     refine ⟨hvspec, hlen1, hlenMax, finalSt, htrace, ?_, ?_, hcost⟩
     · intro hno; simpa [initFusionState] using hnorec hno
     · intro node hmem hisOut

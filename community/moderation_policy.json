@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-moderation-policy-v1",
-  "policy_version": "1.2.1",
+  "policy_version": "1.2.2",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "mode": "shadow",
@@ -46,7 +46,9 @@
     "rotating_reconcile_issues_per_run": 20,
     "max_state_events_per_author": 200,
     "max_log_entries_retained": 5000,
-    "stale_timestamp_skew_seconds": 300
+    "stale_timestamp_skew_seconds": 300,
+    "pending_publication_max_attempts": 12,
+    "pending_publication_ttl_seconds": 21600
   },
   "rate_limits": {
     "per_race_cooldown_seconds": 900,

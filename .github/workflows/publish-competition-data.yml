@@ -489,12 +489,25 @@ jobs:
               raise SystemExit(f"Failed to dispatch website snapshot workflow: HTTP {exc.code}: {detail}") from exc
           PY
 
-      - name: Cooldown-guarded freshness recovery check (non-blocking, isolated)
+      - name: Mint short-lived App token for bounded AutoMod/community freshness recovery
+        id: flagship-actions-token
+        if: always() && steps.dispatch-auth-check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: open-algorithm-agents
+          permission-actions: write
+          permission-contents: read
+          permission-pull-requests: read
+
+      - name: Cooldown-guarded post-publication freshness recovery (non-blocking, isolated)
         if: always() && steps.dispatch-auth-check.outputs.has_app == 'true'
         continue-on-error: true
         env:
-          FLAGSHIP_ACTIONS_TOKEN: ${{ steps.flagship-read-token.outputs.token }}
+          FLAGSHIP_ACTIONS_TOKEN: ${{ steps.flagship-actions-token.outputs.token }}
           ENGINE_ACTIONS_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -m tools.check_pipeline_freshness --dry-run || true
+          python3 -m tools.check_pipeline_freshness --post-publication --cooldown-seconds 300 || true

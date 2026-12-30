@@ -1,8 +1,74 @@
 {
   "schema_version": "rtz-wave-e-manifest-v1",
   "wave": "E",
-  "status": "staged_not_activated",
+  "status": "partially_activated_batch_1",
   "auto_activated": false,
+  "activated_batch_1": [
+    {
+      "race_id": "ML024",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Sliding-window attention (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML031",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Online softmax and parallel softmax reductions (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML032",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Distributed context-parallel attention (v2)",
+      "checker_family": "JointCommComputeSchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML053",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Attention plus output projection fusion (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML065",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Adafactor factored second moments (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML066",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Lion and momentum update fusion (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML081",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Expert dispatch and combine (v2)",
+      "checker_family": "CoupledHierarchySchedule",
+      "batch": "E-Batch-1"
+    },
+    {
+      "race_id": "ML085",
+      "spec_version": 2,
+      "status": "open",
+      "title": "Tensor-parallel transformer execution (v2)",
+      "checker_family": "JointCommComputeSchedule",
+      "batch": "E-Batch-1"
+    }
+  ],
   "philosophy": "SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST.",
   "discovery_policy": "Allow any discovery method (including CuBeans PT-EMC with surrogate modeling and MAP-Elites where locally permitted by the operator, Bean, SAT/SMT/ILP, or analytical constructions). Never prescribe solution strategies unnecessarily.",
   "baseline_open_package_count": 229,
@@ -91,70 +157,6 @@
       "status": "staged_not_activated",
       "title": "Scaled DAG pebbling beyond solved H08-1 (PROVEN_OPTIMAL successor)",
       "checker_family": "MemorySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML024",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Coupled register/SRAM block-sparse tiling with tile-header overhead",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML031",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Coupled 3-tier KV-cache paging and rematerialization schedule",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML032",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Overlapped ring-attention communication and compute makespan",
-      "checker_family": "JointCommComputeSchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML053",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Capacity-constrained 3-tier fused RMSNorm/GEMM/SwiGLU rematerialization",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML065",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Capacity-constrained 3-tier AdamW state-update memory schedule",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML066",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Capacity-constrained 3-tier Muon momentum/Newton-Schulz staging schedule",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML081",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Coupled MoE token-dispatch buffer packing and SRAM staging",
-      "checker_family": "CoupledHierarchySchedule",
-      "reason": "Supersedes saturated/optimal v1 contract."
-    },
-    {
-      "race_id": "ML085",
-      "spec_version": 2,
-      "status": "staged_not_activated",
-      "title": "Overlapped tensor-parallel AllGather/ReduceScatter and GEMM makespan",
-      "checker_family": "JointCommComputeSchedule",
       "reason": "Supersedes saturated/optimal v1 contract."
     }
   ],

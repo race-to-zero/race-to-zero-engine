@@ -3111,6 +3111,8 @@ def build_production_snapshot(
         spec_ver = int(race_obj["spec_version"])
         c_refs = race_obj.get("case_reference_incumbents") or {}
         hr_race = headroom_by_race.get(rid) or {}
+        if hr_race and int(hr_race.get("spec_version") or 1) != spec_ver:
+            hr_race = {}
         hr_cases = hr_race.get("cases") or {}
         pkg_entry = packages_by_id.get(rid)
         pkg_manifest = (

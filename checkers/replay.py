@@ -865,9 +865,9 @@ def _validate_and_build_snippet(
                 snippet = "\n".join([
                     "import RaceToZero.O02TopK",
                     "open RaceToZero.Families.ComparatorNetwork",
+                    "set_option maxHeartbeats 16000000",
+                    "set_option maxRecDepth 65536",
                     f"def replayNet : List (Nat × Nat) := {_pairs_lit(wires)}",
-                    "set_option maxHeartbeats 16000000 in",
-                    "set_option maxRecDepth 65536 in",
                     f"theorem replay_check : checkTopKHammingLeK {w_n} {w_k} {spec['max_comparators']} replayNet {cost} = true := by decide",
                     "#print axioms replay_check",
                     "#print axioms RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
@@ -1958,10 +1958,10 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ArithmeticCircuit",
                 "open RaceToZero.Families.ArithmeticCircuit",
+                "set_option maxHeartbeats 8000000",
+                "set_option maxRecDepth 16384",
                 f"def replayW : List (List Int) := {w_lit}",
                 f"def replayDag : LinearDAG := {{ ops := {ops_lit}, out := {out_lit} }}",
-                "set_option maxHeartbeats 8000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkLinearDAG {n_in} {max_ops} {max_l1} replayW replayDag {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2233,9 +2233,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ComparatorNetwork",
                 "open RaceToZero.Families.ComparatorNetwork",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 32768",
                 f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkMedian01 {w_n} {mid} {max_comps} replayNet {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2266,9 +2266,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ComparatorNetwork",
                 "open RaceToZero.Families.ComparatorNetwork",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 32768",
                 f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkMergeSortedRunsDepth {n1} {n2} {max_comps} {max_depth} replayNet {len(wires)} {depth} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2334,9 +2334,9 @@ def _build_open_race_snippet(
                 snippet = "\n".join([
                     "import RaceToZero.Families.ComparatorNetwork",
                     "open RaceToZero.Families.ComparatorNetwork",
+                    "set_option maxHeartbeats 16000000",
+                    "set_option maxRecDepth 32768",
                     f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                    "set_option maxHeartbeats 16000000 in",
-                    "set_option maxRecDepth 32768 in",
                     f"theorem replay_check : checkStableSortNet {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
                     "#print axioms replay_check",
                     f"#print axioms {thm}",
@@ -2348,9 +2348,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ComparatorNetwork",
                 "open RaceToZero.Families.ComparatorNetwork",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 32768",
                 f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkSort01 {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2373,9 +2373,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ComparatorNetwork",
                 "open RaceToZero.Families.ComparatorNetwork",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 32768",
                 f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkStableSortNet {w_n} {max_comps} replayNet {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2441,9 +2441,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ComparatorNetwork",
                 "open RaceToZero.Families.ComparatorNetwork",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 65536",
                 f"def replayNet : List (Nat × Nat) := {_fmt_nat_pairs(wires)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 65536 in",
                 f"theorem replay_check : checkTopKHammingLeK {w_n} {w_k} {max_comps} replayNet {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2487,10 +2487,10 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.ExactTilingSchedule",
                 "open RaceToZero.Families.ExactTilingSchedule",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 32768",
                 mask_def,
                 f"def replayTiles : List Tile2D := {tiles_lit}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkExactMaskCover {rows_n} {cols_n} {max_tiles} replayMask replayTiles {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2726,11 +2726,11 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.GraphDP",
                 "open RaceToZero.Families.GraphDP",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 16384",
                 f"def replayEdges : List Edge := {edges_lit}",
                 f"def replayDist : List (List (Option Nat)) := {_fmt_opt_nat_matrix(dist)}",
                 f"def replayParent : List (List (Option Nat)) := {_fmt_opt_nat_matrix(parent)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkAPSPCert {n} replayEdges replayDist replayParent = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2809,10 +2809,10 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.GraphDP",
                 "open RaceToZero.Families.GraphDP",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 16384",
                 f"def replayEdges : List SignedEdge := {edges_lit}",
                 f"def replayWit : BellmanFordWitness := {wit_lit}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkBellmanFordCert {n} replayEdges {s} replayWit = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -2999,9 +2999,9 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.GraphDP",
                 "open RaceToZero.Families.GraphDP",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 16384",
                 f"def replayEdges : List Edge := {edges_lit}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkMSTCert {n} replayEdges {_fmt_nat_list(t_idx)} {_fmt_nat_list(depth)} {_fmt_opt_nat_list(pe)} {_fmt_nat_matrix(cpaths)} {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -3176,10 +3176,10 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.BitwiseCircuit",
             "open RaceToZero.Families.BitwiseCircuit",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 8192",
             f"def replayTarget : List (List Bool) := {_fmt_bool_matrix(target_bool_mat)}",
             f"def replayDag : BitDAG := {{ ops := [{', '.join(lean_ops)}], out := {_fmt_nat_list(out_ids)} }}",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 8192 in",
             f"theorem replay_check : checkBitDAG {n_in} {max_ops} {mode_lean} replayTarget replayDag {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -3261,10 +3261,10 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.TropicalCircuit",
             "open RaceToZero.Families.TropicalCircuit",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 8192",
             f"def replayW : List (List (Option Int)) := {_fmt_opt_int_matrix(mat)}",
             f"def replayDag : TropDAG := {{ ops := [{', '.join(lean_ops)}], out := {_fmt_nat_list(out_ids)} }}",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 8192 in",
             f"theorem replay_check : {checker_fn} {n_in} {max_ops} {max_const_abs} replayW replayDag {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -3354,14 +3354,14 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.MemorySchedule",
             "open RaceToZero.Families.MemorySchedule",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 8192",
             "def replaySpec : MemScheduleSpec :=",
             f"  {{ numNodes := {num_nodes}, capacity := {capacity}, "
             f"allowRecompute := {'true' if allow_recompute else 'false'}, "
             f"maxInstrs := {max_instrs}, loadCost := {load_cost}, storeCost := {store_cost}, "
             f"recomputeCost := {recompute_cost}, nodes := [{', '.join(lean_nodes_ms)}] }}",
             f"def replayInstrs : List MemInstr := [{', '.join(lean_instrs)}]",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 8192 in",
             f"theorem replay_check : checkMemSchedule replaySpec replayInstrs {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -3452,14 +3452,14 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.FusionRematDAG",
             "open RaceToZero.Families.FusionRematDAG",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 8192",
             "def replaySpec : FusionDAGSpec :=",
             f"  {{ numNodes := {num_nodes}, capacity := {capacity}, "
             f"allowRecompute := {'true' if allow_recompute else 'false'}, "
             f"maxInstrs := {max_instrs}, loadUnitCost := {load_unit_cost}, storeUnitCost := {store_unit_cost}, "
             f"nodes := [{', '.join(lean_nodes_fr)}] }}",
             f"def replayInstrs : List FusionInstr := [{', '.join(lean_instrs_fr)}]",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 8192 in",
             f"theorem replay_check : checkFusionRematDAG replaySpec replayInstrs {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -4913,14 +4913,14 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.CoupledHierarchySchedule",
             "open RaceToZero.Families.CoupledHierarchySchedule",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 16384",
             "def replaySpec : HierDAGSpec :=",
             f"  {{ numNodes := {num_nodes}, regCapacity := {reg_cap}, sramCapacity := {sram_cap}, "
             f"allowRecompute := {'true' if allow_rec else 'false'}, maxInstrs := {max_instrs}, "
             f"wHbm := {w_hbm}, wSram := {w_sram}, wRemat := {w_remat}, "
             f"nodes := [{', '.join(lean_nodes_h)}] }}",
             f"def replayInstrs : List HierInstr := [{', '.join(lean_instrs_h)}]",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 16384 in",
             f"theorem replay_check : checkHierSchedule replaySpec replayInstrs {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -5122,6 +5122,8 @@ def _build_open_race_snippet(
         snippet = "\n".join([
             "import RaceToZero.Families.JointCommComputeSchedule",
             "open RaceToZero.Families.JointCommComputeSchedule",
+            "set_option maxHeartbeats 16000000",
+            "set_option maxRecDepth 16384",
             "def replaySpec : CommCompSpec :=",
             f"  {{ numRanks := {num_ranks}, numChunks := {num_chunks}, numTasks := {num_tasks}, "
             f"portLimit := {port_limit}, computeSlots := {compute_slots}, "
@@ -5130,8 +5132,6 @@ def _build_open_race_snippet(
             f"tasks := [{', '.join(lean_tasks_cc)}], initChunks := {init_lit}, "
             f"targetChunks := {tgt_c_lit}, targetTasks := {_fmt_nat_list(target_tasks_cc)} }}",
             f"def replayEvents : List CCEvent := [{', '.join(lean_evs)}]",
-            "set_option maxHeartbeats 16000000 in",
-            "set_option maxRecDepth 16384 in",
             f"theorem replay_check : checkCommCompSchedule replaySpec replayEvents {cost} = {exp_b} := by decide",
             "#print axioms replay_check",
             f"#print axioms {thm}",
@@ -5183,13 +5183,13 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.GraphElimination",
                 "open RaceToZero.Families.GraphElimination",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 16384",
                 "def replaySpec : JacobianDAGSpec :=",
                 f"  {{ numNodes := {num_nodes}, inputs := {_fmt_nat_list(inputs)}, "
                 f"outputs := {_fmt_nat_list(outputs)}, intermediates := {_fmt_nat_list(intermediates)}, "
                 f"edges := {edges_lit} }}",
                 f"def replayOrder : List Nat := {_fmt_nat_list(elim_order)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkJacobianElim replaySpec replayOrder {cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",
@@ -5228,11 +5228,11 @@ def _build_open_race_snippet(
             snippet = "\n".join([
                 "import RaceToZero.Families.GraphElimination",
                 "open RaceToZero.Families.GraphElimination",
+                "set_option maxHeartbeats 16000000",
+                "set_option maxRecDepth 16384",
                 "def replaySpec : FillInGraphSpec :=",
                 f"  {{ numVertices := {num_vertices}, edges := {edges_lit} }}",
                 f"def replayOrder : List Nat := {_fmt_nat_list(elim_order)}",
-                "set_option maxHeartbeats 16000000 in",
-                "set_option maxRecDepth 16384 in",
                 f"theorem replay_check : checkFillInElim replaySpec replayOrder {fill_cost} {flop_cost} = {exp_b} := by decide",
                 "#print axioms replay_check",
                 f"#print axioms {thm}",

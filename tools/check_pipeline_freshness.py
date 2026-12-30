@@ -34,6 +34,9 @@ ENGINE_REPO = "race-to-zero/race-to-zero-engine"
 AUTOMOD_CLEARANCE_URL = (
     f"https://raw.githubusercontent.com/{FLAGSHIP_REPO}/automod-state/automod/clearance_index.json"
 )
+AUTOMOD_QUARANTINE_URL = (
+    f"https://raw.githubusercontent.com/{FLAGSHIP_REPO}/automod-state/automod/quarantine_index.json"
+)
 LIVE_ACTIVITY_URL = (
     f"https://raw.githubusercontent.com/{ENGINE_REPO}/discussions-snapshot/community/live_activity_snapshot.json"
 )
@@ -172,6 +175,8 @@ def check_pipeline_freshness(
     stale_after_seconds: int = 1800,
     cooldown_seconds: int = 600,
     queue_cooldown_seconds: int = 300,
+    pending_cooldown_seconds: int = 180,
+    post_publication: bool = False,
     dry_run: bool = False,
     now: datetime | None = None,
     http_fn: HttpFn | None = None,
@@ -180,15 +185,28 @@ def check_pipeline_freshness(
     eff_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     dispatches_triggered: list[dict[str, Any]] = []
 
-    # 1. AutoMod moderation clearance freshness.
+    # 1. AutoMod moderation clearance freshness + pending publication reconciliation.
     raw_hdrs = {"User-Agent": "rtz-freshness-watchdog/1.0"}
     am_st, am_body = http("GET", AUTOMOD_CLEARANCE_URL, None, raw_hdrs)
+    am_q_st, am_q_body = http("GET", AUTOMOD_QUARANTINE_URL, None, raw_hdrs)
+    pending_pub_count = 0
+    if am_q_st == 200 and isinstance(am_q_body, Mapping):
+        q_entries = am_q_body.get("entries")
+        if isinstance(q_entries, Mapping):
+            pending_pub_count = sum(
+                1
+                for row in q_entries.values()
+                if isinstance(row, Mapping)
+                and row.get("active") is not False
+                and row.get("pending_publication_reconcile") is True
+            )
     am_run = _check_latest_run(http, FLAGSHIP_REPO, "automod.yml", flagship_token, eff_now)
     am_last_scan: str | None = None
     am_age: int | None = None
     am_cov: bool | None = None
     am_reason = "fresh"
     am_stale = False
+    am_eff_cooldown = cooldown_seconds
     if am_st != 200 or not isinstance(am_body, Mapping):
         am_stale = True
         am_reason = f"clearance_fetch_http_{am_st}"
@@ -207,6 +225,14 @@ def check_pipeline_freshness(
             elif not am_cov:
                 am_stale = True
                 am_reason = "clearance_coverage_incomplete"
+    if not am_stale and pending_pub_count > 0:
+        am_stale = True
+        am_reason = f"pending_publication_reconcile:{pending_pub_count}"
+        am_eff_cooldown = pending_cooldown_seconds
+    elif not am_stale and post_publication and (am_age is None or am_age > 600):
+        am_stale = True
+        am_reason = f"post_publication_refresh:{am_age}s"
+        am_eff_cooldown = pending_cooldown_seconds
 
     am_recovery: dict[str, Any] = {"action": "none", "reason": "fresh"}
     if am_stale:
@@ -216,9 +242,10 @@ def check_pipeline_freshness(
             workflow_file="automod.yml",
             token=flagship_token,
             run_info=am_run,
-            cooldown_seconds=cooldown_seconds,
+            cooldown_seconds=am_eff_cooldown,
             dry_run=dry_run,
             reason=am_reason,
+            inputs={"reconcile_quarantine": "true"} if pending_pub_count > 0 else None,
         )
         if am_recovery["action"] in {"dispatched", "would_dispatch"}:
             dispatches_triggered.append({"workflow": f"{FLAGSHIP_REPO}/automod.yml", **am_recovery})
@@ -303,6 +330,11 @@ def check_pipeline_freshness(
             if cs_age > stale_after_seconds:
                 cs_stale = True
                 cs_reason = f"snapshot_stale:{cs_age}s>{stale_after_seconds}s"
+    cs_eff_cooldown = cooldown_seconds
+    if not cs_stale and post_publication and (cs_age is None or cs_age > 600):
+        cs_stale = True
+        cs_reason = f"post_publication_refresh:{cs_age}s"
+        cs_eff_cooldown = pending_cooldown_seconds
     cs_recovery: dict[str, Any] = {"action": "none", "reason": "fresh"}
     if cs_stale:
         cs_recovery = _maybe_dispatch(
@@ -311,7 +343,7 @@ def check_pipeline_freshness(
             workflow_file="sync-discussions.yml",
             token=engine_token,
             run_info=cs_run,
-            cooldown_seconds=cooldown_seconds,
+            cooldown_seconds=cs_eff_cooldown,
             dry_run=dry_run,
             reason=cs_reason,
         )
@@ -328,6 +360,7 @@ def check_pipeline_freshness(
             "last_scan_utc": am_last_scan,
             "age_seconds": am_age,
             "coverage_complete": am_cov,
+            "pending_publication_count": pending_pub_count,
             "is_stale": am_stale,
             "reason": am_reason,
             "latest_run": am_run,
@@ -365,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stale-after-seconds", type=int, default=1800)
     parser.add_argument("--cooldown-seconds", type=int, default=600)
     parser.add_argument("--queue-cooldown-seconds", type=int, default=300)
+    parser.add_argument("--pending-cooldown-seconds", type=int, default=180)
+    parser.add_argument("--post-publication", action="store_true")
     args = parser.parse_args(argv)
 
     flagship_token = os.environ.get("FLAGSHIP_ACTIONS_TOKEN", "").strip()
@@ -376,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
         stale_after_seconds=args.stale_after_seconds,
         cooldown_seconds=args.cooldown_seconds,
         queue_cooldown_seconds=args.queue_cooldown_seconds,
+        pending_cooldown_seconds=args.pending_cooldown_seconds,
+        post_publication=bool(args.post_publication),
         dry_run=args.dry_run,
     )
     print(json.dumps(report, indent=2, sort_keys=True))

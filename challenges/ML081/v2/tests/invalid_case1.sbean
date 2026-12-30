@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML081
+#@spec_version 2
+#@case ML081-v2-1
+#@parent none
+alg ml081_ml081_v2_1_bad {
+  hier_schedule main(reg_capacity: 10, sram_capacity: 18, allow_recompute: true) {
+    hbm_load(0);
+  }
+}

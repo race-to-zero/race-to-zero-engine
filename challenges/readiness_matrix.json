@@ -2947,14 +2947,18 @@
       "scope_disclaimer": "Discrete tile-area cover plan only (tile_plan_only); does not verify floating-point softmax or GPU kernel latency.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Exact lower-band sliding-window attention mask tiling for 14x14 (bw=4), 18x18 (bw=5), and 22x22 (bw=6) contrasting fixed 4x4 block tiling against tight bounded-tile covers.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 247,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling block-sparse sliding-window attention tiling with tile-header metadata overhead and selective recomputation.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML024-v2-1",
+        "ML024-v2-2",
+        "ML024-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML025",
@@ -3105,14 +3109,18 @@
       "scope_disclaimer": "Discrete softmax reduction HBM-IO schedule abstraction only; does not verify floating-point exp stability.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Weighted-SRAM online softmax tree-reduction DAG contrasting size-1 running max/sum statistics against size-4 score/exp tiles across 3, 4, and 5 tiles.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 156,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling paged KV-cache tiles and online softmax reduction staging under tight capacity caps.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML031-v2-1",
+        "ML031-v2-2",
+        "ML031-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML032",
@@ -3128,14 +3136,18 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Exact BSP Ring-Attention KV-chunk AllGather schedule across 4, 6, and 8 ranks (chunks=4/6/8, latency alpha=8/10/12).",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 354,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Discrete-event overlapped ring-attention communication and causal block-attention compute makespan across 4, 5, and 6 bidirectional-ring ranks (multi-hop KV forwarding + compute overlap).",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML032-v2-1",
+        "ML032-v2-2",
+        "ML032-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML034",
@@ -3444,14 +3456,18 @@
       "scope_disclaimer": "Discrete attention+O-proj HBM-IO schedule abstraction only; does not verify floating-point GEMM or softmax arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Weighted-SRAM fused attention + W_o output projection fwd+bwd DAG across 3, 4, and 5 tiles eliminating intermediate O HBM materialization.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 312,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling fused RMSNorm/GEMM/SwiGLU and attention-output projection intermediates with rematerialization tradeoffs.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML053-v2-1",
+        "ML053-v2-2",
+        "ML053-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML054",
@@ -3729,14 +3745,18 @@
       "scope_disclaimer": "Discrete optimizer state-traffic schedule abstraction only; does not verify floating-point Adafactor arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Weighted-SRAM Adafactor update DAG with size-1 row/col factor accumulators vs size-3 parameter/gradient matrices across 2, 3, and 4 shards.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 234,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling optimizer weight, gradient, and factored first/second moment paging across tight register/SRAM budgets.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML065-v2-1",
+        "ML065-v2-2",
+        "ML065-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML066",
@@ -3752,14 +3772,18 @@
       "scope_disclaimer": "Discrete optimizer state-traffic schedule abstraction only; does not verify floating-point sign-momentum arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Weighted-SRAM Lion sign-momentum dual-beta update DAG fusing moment/sign/parameter steps across 3, 4, and 5 parameter shards.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 360,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling fused momentum, Lion-style, and Newton-Schulz Gram-matrix staging with recompute tradeoffs.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML066-v2-1",
+        "ML066-v2-2",
+        "ML066-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML067",
@@ -4099,14 +4123,18 @@
       "scope_disclaimer": "Discrete padded-row packing plan only (tile_plan_only); excludes GEMM arithmetic and GPU all-to-all dispatch latency.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Grouped MoE expert token tile-packing schedule across 6, 10, and 12 skewed experts with allowed tile heights [4, 8, 16, 32, 64] minimizing padded rows.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 632,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Coupled 3-tier HBM/SRAM/register scheduling DAG modeling MoE token-dispatch buffer packing, expert compute staging, and weighted combine reuse.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML081-v2-1",
+        "ML081-v2-2",
+        "ML081-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML082",
@@ -4203,14 +4231,18 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Exact BSP dual-phase tensor-parallel ring AllGather (column+row TP shards, 2x chunk count) across 4, 6, and 8 ranks with port_limit=2.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 369,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Discrete-event overlapped tensor-parallel AllGather/ReduceScatter and GEMM makespan scheduling across 4, 5, and 6 bidirectional-ring ranks under port_limit=1, compute_slots=1.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML085-v2-1",
+        "ML085-v2-2",
+        "ML085-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML086",
@@ -6100,9 +6132,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 207,
-  "solved_optimal_race_count": 22,
-  "formally_optimal_case_count": 68,
-  "assignable_case_count": 616,
+  "active_open_race_count": 215,
+  "solved_optimal_race_count": 14,
+  "formally_optimal_case_count": 44,
+  "assignable_case_count": 640,
   "open_ml_frontier_count": 84
 }

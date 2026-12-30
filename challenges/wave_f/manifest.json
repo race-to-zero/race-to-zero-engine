@@ -1,0 +1,130 @@
+{
+  "schema_version": "rtz-wave-f-manifest-v1",
+  "wave": "F",
+  "status": "staged_not_activated",
+  "auto_activated": false,
+  "philosophy": "SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST.",
+  "note": "All entries in Wave F are strictly staged research proposals requiring new pure core Lean 4.14.0 verifier modules or generalization tracks before activation. Zero duplicates with active open races.",
+  "activated_predecessor_wave_e_batch_1": [
+    "ML024 v2",
+    "ML031 v2",
+    "ML032 v2",
+    "ML053 v2",
+    "ML065 v2",
+    "ML066 v2",
+    "ML081 v2",
+    "ML085 v2"
+  ],
+  "frozen_v1_contract_observations": [
+    {
+      "race_id": "ML029",
+      "spec_version": 1,
+      "case_id": "ML029-2",
+      "observed_cost": 0,
+      "pr_number": 1638,
+      "note": "Frozen v1 PolyDAGApprox allows unrestricted constant/linear nodes without odd-parity enforcement; audit before opening related v2 polynomial contracts."
+    },
+    {
+      "race_id": "ML013",
+      "spec_version": 1,
+      "case_id": "ML013-2",
+      "observed_cost": 1,
+      "pr_number": 1634,
+      "note": "Verify linear/low-degree minimax error lower bounds before activating successor spectral-filter v2 cases."
+    },
+    {
+      "race_id": "ML063",
+      "spec_version": 1,
+      "note": "Single positive interval [lo, 1] under signOne permits const(1,1) unless odd-parity enforcement is required; superseded design moved to OddPolyDAGApprox in Wave F."
+    }
+  ],
+  "staged_new_verifier_successors": [
+    {
+      "race_id": "ML061",
+      "spec_version": 2,
+      "proposed_checker_family": "OddPolyDAGApprox",
+      "status": "staged_not_activated",
+      "title": "Odd-parity 3-sort matrix polynomial orthogonalization DAGs (Muon)",
+      "reason": "Deferred from Wave E Batch 1 because PolyDAGApprox lacks structural odd-parity enforcement (const(1,1) achieves cost=0 on [lo, 1])."
+    },
+    {
+      "race_id": "ML062",
+      "spec_version": 2,
+      "proposed_checker_family": "OddPolyDAGApprox",
+      "status": "staged_not_activated",
+      "title": "Tight-spectrum odd-parity Newton-Schulz DAG discovery",
+      "reason": "Requires OddPolyDAGApprox structural odd-parity enforcement and rectangular gram_l/gram_r cost asymmetry."
+    },
+    {
+      "race_id": "ML063",
+      "spec_version": 2,
+      "proposed_checker_family": "OddPolyDAGApprox",
+      "status": "staged_not_activated",
+      "title": "Odd-parity matrix sign function DAGs over symmetric spectral bands",
+      "reason": "Requires OddPolyDAGApprox so trivial const(1,1) cannot satisfy signOne."
+    },
+    {
+      "race_id": "ML014",
+      "spec_version": 2,
+      "proposed_checker_family": "CausalJointBilinear",
+      "status": "staged_not_activated",
+      "title": "Causally constrained joint forward+backward linear-layer bilinear DAG",
+      "reason": "Prevents dY leaking into forward pass while rewarding phase-1 intermediate reuse."
+    },
+    {
+      "race_id": "O02",
+      "spec_version": 2,
+      "proposed_checker_family": "ComparatorNetworkExt",
+      "status": "staged_not_activated",
+      "title": "Unrestricted oblivious Top-k comparator networks (lifting VERIFIER_LIMITED)",
+      "reason": "Generalizes O02 v1 TopKCert topology restriction via Hamming<=k zero-one replay."
+    },
+    {
+      "race_id": "A01",
+      "spec_version": 2,
+      "proposed_checker_family": "FusionRematDAG",
+      "status": "staged_not_activated",
+      "title": "Capacity-constrained live-range causal attention fwd+bwd scheduling",
+      "reason": "Extends A01 v1 into larger non-trivial weighted SRAM rematerialization DAGs."
+    },
+    {
+      "race_id": "ML005",
+      "spec_version": 2,
+      "proposed_checker_family": "QuantizedLinear",
+      "status": "staged_not_activated",
+      "title": "Structured ternary linear circuits over held-out unseen matrices",
+      "reason": "Tests generalization beyond memorized fixed matrices."
+    },
+    {
+      "race_id": "ML034",
+      "spec_version": 2,
+      "proposed_checker_family": "QuantizedLinear",
+      "status": "staged_not_activated",
+      "title": "Structured INT4 linear circuits over held-out unseen matrices",
+      "reason": "Tests generalization beyond memorized fixed matrices."
+    },
+    {
+      "race_id": "ML042",
+      "spec_version": 2,
+      "proposed_checker_family": "ArithmeticCircuit",
+      "status": "staged_not_activated",
+      "title": "General-order Hadamard and conference matrix circuits",
+      "reason": "Chunked ArithmeticCircuit replay beyond saturated v1 sizes."
+    }
+  ],
+  "parametric_generalisation_tracks": [
+    "GEN01",
+    "GEN02",
+    "GEN03",
+    "GEN04",
+    "GEN05"
+  ],
+  "declarative_sbean_extensions": [
+    "SBEAN-EXT-01: CertifiedErrorBudgetDAG (err_dag)",
+    "SBEAN-EXT-02: OnlineCausalSchedule (online_sched)",
+    "SBEAN-EXT-03: BlockScaledFloatDAG (scaled_fp_dag)",
+    "SBEAN-EXT-04: AssociativeScanCircuit (assoc_scan)",
+    "SBEAN-EXT-05: LowerBoundCertificateV1 (bound_cert)",
+    "SBEAN-EXT-06: ErrorFeedbackCommDAG (ef_comm_dag)"
+  ]
+}

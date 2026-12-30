@@ -113,6 +113,8 @@ jobs:
           tests/test_generalisation_track.py
           tests/test_identity_reconciliation.py
           tests/test_automod_recovery_and_scale.py
+          tests/test_automod_publisher_reconciliation.py
+          tests/test_pipeline_freshness.py
           -v
 
       - name: Verify public production snapshot integrity (if present)

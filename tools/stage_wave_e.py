@@ -33,6 +33,19 @@ def build_wave_e_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     exp_doc = json.loads((repo_root / "challenges" / "research_expansion_roadmap.json").read_text(encoding="utf-8"))
     rm_doc = json.loads((repo_root / "challenges" / "ml_frontier" / "roadmap.json").read_text(encoding="utf-8"))
 
+    # Record activated Wave E Batch 1 v2 races straight from open_races.json.
+    activated_batch1: list[dict[str, Any]] = [
+        {
+            "race_id": str(r["race_id"]),
+            "spec_version": int(r["spec_version"]),
+            "status": "open",
+            "title": str(r.get("title") or f"{r['race_id']} v{r['spec_version']}"),
+            "checker_family": r.get("checker_family"),
+            "batch": "E-Batch-1",
+        }
+        for r in sorted(open_doc.get("races") or [], key=lambda x: str(x.get("race_id") or ""))
+        if int(r.get("spec_version") or 1) >= 2 and (r.get("ml_frontier") or {}).get("wave") == "E"
+    ]
     # Staged v2 successor proposals (verify zero collision with active (race_id, version)).
     staged_successors: list[dict[str, Any]] = []
     for prop in succ_doc.get("proposals") or []:
@@ -179,8 +192,9 @@ def build_wave_e_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     return {
         "schema_version": "rtz-wave-e-manifest-v1",
         "wave": "E",
-        "status": "staged_not_activated",
+        "status": "partially_activated_batch_1" if activated_batch1 else "staged_not_activated",
         "auto_activated": False,
+        "activated_batch_1": activated_batch1,
         "philosophy": (
             "SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. "
             "VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST."

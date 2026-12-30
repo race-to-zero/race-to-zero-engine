@@ -877,18 +877,18 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(active_primary_count, 124)
         self.assertEqual(optimal_primary_count, 11)
         self.assertEqual(prod["counts"], {
-            "open_races": 207,
+            "open_races": 215,
             "primary_families_total": 144,
             "primary_open_families": 124,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
             "classical_open_families": 10,
             "classical_draft_proposals": 34,
-            "ml_frontier_open_count": 73,
+            "ml_frontier_open_count": 81,
             "ml_frontier_total_families": 100,
-            "open_competitive_cases": 619,
-            "assignable_cases": 616,
-            "formally_optimal_cases": 68,
+            "open_competitive_cases": 643,
+            "assignable_cases": 640,
+            "formally_optimal_cases": 44,
             "solved_challenges": 30,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
@@ -901,7 +901,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "total_cases": 433,
             "tutorials": 3,
             "raw_catalogue_entries": 229,
-            "total_historical_races": 237,
+            "total_historical_races": 245,
             "total_historical_cases": 687,
             "archived_optimal_races": 30,
             "open_cases_with_verified_record": 0,
@@ -1003,7 +1003,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 616)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 640)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])
