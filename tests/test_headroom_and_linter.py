@@ -128,7 +128,7 @@ class TestChallengeLinter(unittest.TestCase):
             f"Linter failures: {[r for r in summary['results'] if not r['ok']]}",
         )
         self.assertEqual(summary["audited_races"], 211)
-        self.assertEqual(summary["passed_races"], 175)
+        self.assertEqual(summary["passed_races"], 211)
         for res in summary["results"]:
             self.assertEqual(res["total_checks"], 14)
             self.assertEqual(res["passed_checks"], 14, res["race_id"])
