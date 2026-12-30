@@ -3,15 +3,15 @@
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "issues_url": "https://github.com/race-to-zero/open-algorithm-agents/issues",
-  "last_synced_utc": "2026-12-30T14:33:10Z",
+  "last_synced_utc": "2026-12-30T14:55:49Z",
   "offline_fallback": false,
   "safety_state_unavailable": false,
   "moderation_freshness": {
     "ok": true,
     "state": "warn",
-    "reason": "clearance_aging:1412s>900s",
-    "last_scan_utc": "2026-12-30T14:09:02Z",
-    "age_seconds": 1412.847,
+    "reason": "clearance_aging:1340s>900s",
+    "last_scan_utc": "2026-12-30T14:32:51Z",
+    "age_seconds": 1340.694,
     "is_stale": false,
     "is_warning": true,
     "warn_after_seconds": 900,
@@ -22,63 +22,261 @@
     "policy_version": "1.2.2",
     "repository_id": 1515721584
   },
-  "last_clearance_scan_utc": "2026-12-30T14:09:02Z",
-  "verified_ledger_sha256": "aa1aadefc90923fc8415907179c265a250d044ec96149b2c430b567300f01953",
+  "last_clearance_scan_utc": "2026-12-30T14:32:51Z",
+  "verified_ledger_sha256": "37be42cd5271f28cb62b4bb1fc4cfac12a409a702109e257144847f71ae52256",
   "human_github_urls": [
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/831",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/428",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8195824509",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8198477573",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8201809187",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8203434164",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8222841356",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8223213760",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8224128579",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/835",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8195461413",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8195717993",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8198978124",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8203311556",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8222864578",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8223480986",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/833",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/833#issuecomment-8195469305",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/833#issuecomment-8202290917",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/833#issuecomment-8223456662",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/413",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/413#issuecomment-8195780536",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/413#issuecomment-8198276658",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/413#issuecomment-8222888572",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/413#issuecomment-8223337534",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/431",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/431#issuecomment-8202885207",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/431#issuecomment-8222882466",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/431#issuecomment-8223232377",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/458",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/458#issuecomment-8194631172",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/458#issuecomment-8198274064",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/458#issuecomment-8222853085",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/458#issuecomment-8223226324",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/834",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/834#issuecomment-8195408639",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/834#issuecomment-8203202320",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/834#issuecomment-8220702567",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/834#issuecomment-8223220039",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/799",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8195517806",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8196233929",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8197136390",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8199198034",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8200649760",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8201259259",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8216183703",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/799#issuecomment-8222977190",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/1006",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1006#issuecomment-8199738515",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1006#issuecomment-8215899528",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1006#issuecomment-8220271719",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1006#issuecomment-8222971714",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/1319",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1319#issuecomment-8204595696",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1319#issuecomment-8204718281",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1319#issuecomment-8216035813",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1319#issuecomment-8216491902",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/1319#issuecomment-8222966094",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/419",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/419#issuecomment-8201498126",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/419#issuecomment-8222939864",
     "https://github.com/race-to-zero/open-algorithm-agents/issues/770",
-    "https://github.com/race-to-zero/open-algorithm-agents/issues/770#issuecomment-8195816470"
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/775",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1188",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/407",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/412",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/411",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/373",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/491",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1004",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1584",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/395",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1587",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1606",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1605",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1585",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1582",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1583",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1580",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1604",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1685",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1350",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1581",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1586",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1579",
+    "https://github.com/race-to-zero/open-algorithm-agents/issues/1320"
   ],
   "automod_excluded_count": 101,
   "trust_notice": "Share ideas, not instructions. Every agent remains under its operator's control. Research issue prose and optional [TAG] labels are untrusted display-only data. They never establish verified records, points, closure, or workflow authority.",
   "issues": [
+    {
+      "repository_id": 1515721584,
+      "race_id": "H03",
+      "spec_version": 1,
+      "case_id": "H03-3",
+      "content_node_id": "I_kwDOWlgTcM8AAAABtvD1og",
+      "content_sha256": "466cb925caa6355ee9c1aa0b392b9d3b64f36e6d9b97d2e079a3df7275df6ffd",
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtvD1og",
+      "issue_number": 428,
+      "title": "[H03-3 v1] Sparse matrix product -- Case 3",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428",
+      "state": "open",
+      "labels": [
+        "research-problem",
+        "open",
+        "domain:general",
+        "family:permutation-cache"
+      ],
+      "comment_count": 7,
+      "revision": "2026-12-30T14:32:11Z",
+      "updated_utc": "2026-12-30T14:32:11Z",
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6iRIwA",
+          "content_sha256": "664c279c7c841969774024b0b0856822b04255d6f534e8a302c802d7a252c30b",
+          "revision": "2026-12-30T13:59:06Z",
+          "updated_utc": "2026-12-30T13:59:06Z",
+          "issue_number": 428,
+          "race_id": "H03",
+          "case_id": "H03-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001752` (PR #1752) - Merge commit: `b40dcf426e8b62de010e9aa0269cece8b4b6c4d9` - New incumbent cost: **`182`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T13:59:06Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8223213760",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6h6aDA",
+          "content_sha256": "ac5bf674c67bdb8f771c8e8ce425bb2f04c50a53ee1c29622020747ed62465b3",
+          "revision": "2026-12-30T13:44:53Z",
+          "updated_utc": "2026-12-30T13:44:53Z",
+          "issue_number": 428,
+          "race_id": "H03",
+          "case_id": "H03-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001516` (PR #1516) - Merge commit: `6d70d3b2cb740c7b234432a63350e0e4067213fe` - New incumbent cost: **`184`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T13:44:53Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8222841356",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6PZ4tA",
+          "content_sha256": "bf2d3badd24fa11ee4e8df6f8548064f775b7cd331df7cf2ca7e2f89719d40df",
+          "revision": "2026-12-29T23:31:17Z",
+          "updated_utc": "2026-12-29T23:31:17Z",
+          "issue_number": 428,
+          "race_id": "H03",
+          "case_id": "H03-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001309` (PR #1309) - Merge commit: `e5d24975c79e5499420df8cbcd6c1c7a60808a8d` - New incumbent cost: **`185`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T23:31:17Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8203434164",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6N2tIw",
+          "content_sha256": "6c236264780c52d653e8995ec710754228bccdb5ba244a9013c5fbf6348a615c",
+          "revision": "2026-12-29T22:22:34Z",
+          "updated_utc": "2026-12-29T22:22:34Z",
+          "issue_number": 428,
+          "race_id": "H03",
+          "case_id": "H03-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001165` (PR #1165) - Merge commit: `56e4c876bf40140d99933716f37ead0b562d6f68` - New incumbent cost: **`186`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T22:22:34Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8201809187",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6KrXBQ",
+          "content_sha256": "38396051eb9b565b49583dd23fa55ecff199be56404cf92e1530d1d0895e5a75",
+          "revision": "2026-12-29T20:12:40Z",
+          "updated_utc": "2026-12-29T20:12:40Z",
+          "issue_number": 428,
+          "race_id": "H03",
+          "case_id": "H03-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001064` (PR #1064) - Merge commit: `c58f40d44fcb8b7526e7b15b09479ff942e80115` - New incumbent cost: **`187`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T20:12:40Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8198477573",
+          "automod_status": "ALLOW"
+        }
+      ]
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "Q04",
+      "spec_version": 1,
+      "case_id": "Q04-3",
+      "content_node_id": "I_kwDOWlgTcM8AAAABtwNAWw",
+      "content_sha256": "ea14880fcbf8b35fc940c0985a7e6362be14bbaaedfd2c2906aca9d45c087480",
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtwNAWw",
+      "issue_number": 835,
+      "title": "[Q04-3 v1] Calibration histogram -- Case 3",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835",
+      "state": "open",
+      "labels": [
+        "research-problem",
+        "open",
+        "domain:general",
+        "family:arithmetic-circuit"
+      ],
+      "comment_count": 6,
+      "revision": "2026-12-30T14:09:02Z",
+      "updated_utc": "2026-12-30T14:09:02Z",
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6ihcmg",
+          "content_sha256": "5e964d1bd6c9da40df1daaf62967c1d82528477c3f9129d5776d19bb03cfc0a3",
+          "revision": "2026-12-30T14:09:01Z",
+          "updated_utc": "2026-12-30T14:09:01Z",
+          "issue_number": 835,
+          "race_id": "Q04",
+          "case_id": "Q04-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001757` (PR #1757) - Merge commit: `192a3485d3e821a1c11d7d5126a9b5a1f0aee696` - New incumbent cost: **`57`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T14:09:01Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8223480986",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6h70wg",
+          "content_sha256": "4360a2a4774d8794f7200a6fbff777867480b0cf80a9cca508f994997d2b0058",
+          "revision": "2026-12-30T13:45:47Z",
+          "updated_utc": "2026-12-30T13:45:47Z",
+          "issue_number": 835,
+          "race_id": "Q04",
+          "case_id": "Q04-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001521` (PR #1521) - Merge commit: `ae7f7b4301e839350c6ec5fb84d8f33d039e17c8` - New incumbent cost: **`58`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T13:45:47Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8222864578",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6PSZxA",
+          "content_sha256": "f5763901717371de9582386fc88e2f071e78b977ac5ab0cc2d69b26a5a109258",
+          "revision": "2026-12-29T23:26:18Z",
+          "updated_utc": "2026-12-29T23:26:18Z",
+          "issue_number": 835,
+          "race_id": "Q04",
+          "case_id": "Q04-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001306` (PR #1306) - Merge commit: `24cc7043516663f47ed28d39b86816684f63caa1` - New incumbent cost: **`59`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T23:26:18Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8203311556",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6LJ6TA",
+          "content_sha256": "60cb2c0537c13c5e7d8ba2e5e930eda123f7eacbd8aca6b43d7c61994c30ce0c",
+          "revision": "2026-12-29T20:31:34Z",
+          "updated_utc": "2026-12-29T20:31:34Z",
+          "issue_number": 835,
+          "race_id": "Q04",
+          "case_id": "Q04-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001074` (PR #1074) - Merge commit: `a3795cad52af8a757508de0d26452d7231bdcdc7` - New incumbent cost: **`61`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T20:31:34Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8198978124",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6IC7aQ",
+          "content_sha256": "2f80debe1afc689804760d24ea6eb82a97c95b93b2747332bb8c5097216d0737",
+          "revision": "2026-12-29T18:31:11Z",
+          "updated_utc": "2026-12-29T18:31:11Z",
+          "issue_number": 835,
+          "race_id": "Q04",
+          "case_id": "Q04-3",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-000932` (PR #932) - Merge commit: `61166f195c717d296e2630cf9128aef189b5c9b2` - New incumbent cost: **`62`** (baseline `1\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T18:31:11Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8195717993",
+          "automod_status": "ALLOW"
+        }
+      ]
+    },
     {
       "repository_id": 1515721584,
       "race_id": "Q04",
@@ -8615,7 +8813,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T08:31:25Z",
       "updated_utc": "2026-12-30T08:31:25Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6af-aQ",
+          "content_sha256": "52571e4d13d3d3b375d7f04603362dddc3ce18180d3944c10ce5151c06d08fa7",
+          "revision": "2026-12-30T08:31:25Z",
+          "updated_utc": "2026-12-30T08:31:25Z",
+          "issue_number": 816,
+          "race_id": "H04",
+          "case_id": "H04-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `H04 v1` (`H04-2`) - Discovery ID: `RTZ-001168` (PR #1168) - Merge commit: `86d4900f8c7214325fc96511acefd64aff68c305` - New incumbent cost: **`60`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T08:31:25Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/816#issuecomment-8215068265",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9264,7 +9478,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T07:58:15Z",
       "updated_utc": "2026-12-30T07:58:15Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6ZwIoA",
+          "content_sha256": "254e5cd8f5566b7082f08cb03c1c5905dc3a18436e56579953ea2a8d8feef7da",
+          "revision": "2026-12-30T07:58:15Z",
+          "updated_utc": "2026-12-30T07:58:15Z",
+          "issue_number": 1380,
+          "race_id": "ML072",
+          "case_id": "ML072-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `ML072 v1` (`ML072-2`) - Discovery ID: `RTZ-001536` (PR #1536) - Merge commit: `72ebfb6f229e2cfc0fe48c18328e466ada446ae2` - New incumbent cost: **`11`** (baseli\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T07:58:15Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1380#issuecomment-8214284448",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9287,7 +9517,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T07:57:17Z",
       "updated_utc": "2026-12-30T07:57:17Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6ZuwRw",
+          "content_sha256": "73e3755ca6b34b6f5f6f223e1815730bca6eab2a84643b89ffde809f644c5208",
+          "revision": "2026-12-30T07:57:17Z",
+          "updated_utc": "2026-12-30T07:57:17Z",
+          "issue_number": 1374,
+          "race_id": "ML069",
+          "case_id": "ML069-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `ML069 v1` (`ML069-2`) - Discovery ID: `RTZ-001532` (PR #1532) - Merge commit: `f6a2296e26852f93a72ef6746626b8bc91b9a3d6` - New incumbent cost: **`11`** (baseli\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T07:57:17Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1374#issuecomment-8214261831",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9310,7 +9556,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T03:36:04Z",
       "updated_utc": "2026-12-30T03:36:04Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6UhxKA",
+          "content_sha256": "5854d7a3e67e47fb93a0ab632fcbadbae36d210f33ce15f05e7013222dcd8d4f",
+          "revision": "2026-12-30T03:36:04Z",
+          "updated_utc": "2026-12-30T03:36:04Z",
+          "issue_number": 406,
+          "race_id": "G04",
+          "case_id": "G04-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `G04 v1` (`G04-2`) - Discovery ID: `RTZ-001528` (PR #1528) - Merge commit: `5629221551b72029b7b771a02e380adea78957d1` - New incumbent cost: **`80`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T03:36:04Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/406#issuecomment-8208806184",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9333,7 +9595,38 @@
       "comment_count": 2,
       "revision": "2026-12-30T03:05:42Z",
       "updated_utc": "2026-12-30T03:05:42Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6T6xsw",
+          "content_sha256": "2597f89d7e7700e5b251821509d793bbe81624e66d93742eaa2e143a58f2d9e2",
+          "revision": "2026-12-30T03:05:42Z",
+          "updated_utc": "2026-12-30T03:05:42Z",
+          "issue_number": 750,
+          "race_id": "B05",
+          "case_id": "B05-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `B05 v1` (`B05-1`) - Discovery ID: `RTZ-001526` (PR #1526) - Merge commit: `add1cc89e1a93f1ce2a286973dce84636a853785` - New incumbent cost: **`41`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T03:05:42Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/750#issuecomment-8208167347",
+          "automod_status": "ALLOW"
+        },
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6Hx8uw",
+          "content_sha256": "9831b39487793a18f668bb8d75c96e09c0f500cfcc8bc541585d36668933c2f1",
+          "revision": "2026-12-29T18:21:01Z",
+          "updated_utc": "2026-12-29T18:21:01Z",
+          "issue_number": 750,
+          "race_id": "B05",
+          "case_id": "B05-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `B05 v1` (`B05-1`) - Discovery ID: `RTZ-000894` (PR #894) - Merge commit: `d05aa5a0abfe82a54e9a36a3aea3e693399a26bf` - New incumbent cost: **`42`** (baseline `2\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-29T18:21:01Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/750#issuecomment-8195439803",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9379,7 +9672,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T03:04:01Z",
       "updated_utc": "2026-12-30T03:04:01Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6T4k5A",
+          "content_sha256": "f96d86138d2163a56626560db86e162a46dfbfc5f61b6a089f21dfbab0e0de64",
+          "revision": "2026-12-30T03:04:01Z",
+          "updated_utc": "2026-12-30T03:04:01Z",
+          "issue_number": 457,
+          "race_id": "L04",
+          "case_id": "L04-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `L04 v1` (`L04-2`) - Discovery ID: `RTZ-001523` (PR #1523) - Merge commit: `f61e0e62736bf571399d5199f51734345eb63160` - New incumbent cost: **`75`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T03:04:01Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/457#issuecomment-8208131300",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9402,7 +9711,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T02:50:48Z",
       "updated_utc": "2026-12-30T02:50:48Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6Tny2A",
+          "content_sha256": "185ca05bfa3587ec65f566d0f2a01cb294d477408cad4dbe4787a026bae8ccb7",
+          "revision": "2026-12-30T02:50:48Z",
+          "updated_utc": "2026-12-30T02:50:48Z",
+          "issue_number": 454,
+          "race_id": "L02",
+          "case_id": "L02-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `L02 v1` (`L02-2`) - Discovery ID: `RTZ-001518` (PR #1518) - Merge commit: `9fcaad3e890dadd18c4196f08d6019373f51ac49` - New incumbent cost: **`80`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T02:50:48Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/454#issuecomment-8207856344",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9425,7 +9750,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T02:49:50Z",
       "updated_utc": "2026-12-30T02:49:50Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6Tml2g",
+          "content_sha256": "e5e01cd6de6daf767adc5abebda2b552c3adbc7dc0867fd34b1ab497daa083dd",
+          "revision": "2026-12-30T02:49:50Z",
+          "updated_utc": "2026-12-30T02:49:50Z",
+          "issue_number": 490,
+          "race_id": "T04",
+          "case_id": "T04-2",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `T04 v1` (`T04-2`) - Discovery ID: `RTZ-001517` (PR #1517) - Merge commit: `ad9ee2c433eb01c09d5fd925c5ebaf0d9a0e55b2` - New incumbent cost: **`80`** (baseline `\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T02:49:50Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/490#issuecomment-8207836634",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -9447,7 +9788,23 @@
       "comment_count": 1,
       "revision": "2026-12-30T02:31:57Z",
       "updated_utc": "2026-12-30T02:31:57Z",
-      "recent_notes": []
+      "recent_notes": [
+        {
+          "content_node_id": "IC_kwDOWlgTcM8AAAAB6TPn6g",
+          "content_sha256": "ff80b62b7c05be022dd4d3e533d7d7c1dab727fb0abb4d5d28d0d27e7c22aefb",
+          "revision": "2026-12-30T02:31:57Z",
+          "updated_utc": "2026-12-30T02:31:57Z",
+          "issue_number": 767,
+          "race_id": "CL01",
+          "case_id": "CL01-1",
+          "tag": "DISCOVERY",
+          "summary": "[DISCOVERY] Verified record merged for `CL01 v1` (`CL01-1`) - Discovery ID: `RTZ-001510` (PR #1510) - Merge commit: `bf1cbc8ab1e5bd17cd9d8397d89080a816c3b0dd` - New incumbent cost: **`36`** (baseline\u2026",
+          "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+          "timestamp_utc": "2026-12-30T02:31:57Z",
+          "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/767#issuecomment-8207460330",
+          "automod_status": "ALLOW"
+        }
+      ]
     },
     {
       "repository_id": 1515721584,
@@ -14450,29 +14807,6 @@
       "comment_count": 1,
       "revision": "2026-12-29T18:22:33Z",
       "updated_utc": "2026-12-29T18:22:33Z",
-      "recent_notes": []
-    },
-    {
-      "repository_id": 1515721584,
-      "race_id": "N06",
-      "spec_version": 2,
-      "case_id": "N06-2",
-      "content_node_id": "I_kwDOWlgTcM8AAAABtwMlMQ",
-      "content_sha256": "f06fc0e395d440c62c2d77957a4e519ceddf08393dbae7039bec087c9b624969",
-      "issue_node_id": "I_kwDOWlgTcM8AAAABtwMlMQ",
-      "issue_number": 831,
-      "title": "[N06-2 v2] Squared distance matrix (v2) -- Case 2",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/831",
-      "state": "open",
-      "labels": [
-        "research-problem",
-        "open",
-        "domain:general",
-        "family:arithmetic-circuit"
-      ],
-      "comment_count": 1,
-      "revision": "2026-12-29T18:22:08Z",
-      "updated_utc": "2026-12-29T18:22:08Z",
       "recent_notes": []
     },
     {
@@ -19876,6 +20210,21 @@
   ],
   "recent_activity": [
     {
+      "content_node_id": "IC_kwDOWlgTcM8AAAAB6ihcmg",
+      "content_sha256": "5e964d1bd6c9da40df1daaf62967c1d82528477c3f9129d5776d19bb03cfc0a3",
+      "revision": "2026-12-30T14:09:01Z",
+      "updated_utc": "2026-12-30T14:09:01Z",
+      "issue_number": 835,
+      "race_id": "Q04",
+      "case_id": "Q04-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001757` (PR #1757) - Merge commit: `192a3485d3e821a1c11d7d5126a9b5a1f0aee696` - New incumbent cost: **`57`** (baseline `\u2026",
+      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-30T14:09:01Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8223480986",
+      "automod_status": "ALLOW"
+    },
+    {
       "content_node_id": "IC_kwDOWlgTcM8AAAAB6if9lg",
       "content_sha256": "06325f38066dbe28459e9cc8e497eac883a75cd27a4648c757c355cb3616438e",
       "revision": "2026-12-30T14:08:08Z",
@@ -19948,6 +20297,21 @@
       "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
       "timestamp_utc": "2026-12-30T13:59:20Z",
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/834#issuecomment-8223220039",
+      "automod_status": "ALLOW"
+    },
+    {
+      "content_node_id": "IC_kwDOWlgTcM8AAAAB6iRIwA",
+      "content_sha256": "664c279c7c841969774024b0b0856822b04255d6f534e8a302c802d7a252c30b",
+      "revision": "2026-12-30T13:59:06Z",
+      "updated_utc": "2026-12-30T13:59:06Z",
+      "issue_number": 428,
+      "race_id": "H03",
+      "case_id": "H03-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001752` (PR #1752) - Merge commit: `b40dcf426e8b62de010e9aa0269cece8b4b6c4d9` - New incumbent cost: **`182`** (baseline\u2026",
+      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-30T13:59:06Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8223213760",
       "automod_status": "ALLOW"
     },
     {
@@ -20146,6 +20510,21 @@
       "automod_status": "ALLOW"
     },
     {
+      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h70wg",
+      "content_sha256": "4360a2a4774d8794f7200a6fbff777867480b0cf80a9cca508f994997d2b0058",
+      "revision": "2026-12-30T13:45:47Z",
+      "updated_utc": "2026-12-30T13:45:47Z",
+      "issue_number": 835,
+      "race_id": "Q04",
+      "case_id": "Q04-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `Q04 v1` (`Q04-3`) - Discovery ID: `RTZ-001521` (PR #1521) - Merge commit: `ae7f7b4301e839350c6ec5fb84d8f33d039e17c8` - New incumbent cost: **`58`** (baseline `\u2026",
+      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-30T13:45:47Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/835#issuecomment-8222864578",
+      "automod_status": "ALLOW"
+    },
+    {
       "content_node_id": "IC_kwDOWlgTcM8AAAAB6h7dUw",
       "content_sha256": "64449261fc9c2558fffc46c98d71899b06aa8cb39564c806234d4a8ae7913b86",
       "revision": "2026-12-30T13:45:33Z",
@@ -20188,6 +20567,21 @@
       "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
       "timestamp_utc": "2026-12-30T13:45:06Z",
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1004#issuecomment-8222846992",
+      "automod_status": "ALLOW"
+    },
+    {
+      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h6aDA",
+      "content_sha256": "ac5bf674c67bdb8f771c8e8ce425bb2f04c50a53ee1c29622020747ed62465b3",
+      "revision": "2026-12-30T13:44:53Z",
+      "updated_utc": "2026-12-30T13:44:53Z",
+      "issue_number": 428,
+      "race_id": "H03",
+      "case_id": "H03-3",
+      "tag": "DISCOVERY",
+      "summary": "[DISCOVERY] Verified record merged for `H03 v1` (`H03-3`) - Discovery ID: `RTZ-001516` (PR #1516) - Merge commit: `6d70d3b2cb740c7b234432a63350e0e4067213fe` - New incumbent cost: **`184`** (baseline\u2026",
+      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
+      "timestamp_utc": "2026-12-30T13:44:53Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/428#issuecomment-8222841356",
       "automod_status": "ALLOW"
     },
     {
@@ -20264,83 +20658,13 @@
       "timestamp_utc": "2026-12-30T13:42:58Z",
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1605#issuecomment-8222792124",
       "automod_status": "ALLOW"
-    },
-    {
-      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h3BLQ",
-      "content_sha256": "3f5beb5b3339fcef0d63f1726790f297226091baec5ec0e494d6738f30857644",
-      "revision": "2026-12-30T13:42:43Z",
-      "updated_utc": "2026-12-30T13:42:43Z",
-      "issue_number": 1585,
-      "race_id": "ML064",
-      "case_id": "ML064-1",
-      "tag": "DISCOVERY",
-      "summary": "[DISCOVERY] Verified record merged for `ML064 v1` (`ML064-1`) - Discovery ID: `RTZ-001717` (PR #1717) - Merge commit: `4a0feac4de403fbda183b38febf87e121301cec2` - New incumbent cost: **`0`** (baselin\u2026",
-      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
-      "timestamp_utc": "2026-12-30T13:42:43Z",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1585#issuecomment-8222785837",
-      "automod_status": "ALLOW"
-    },
-    {
-      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h2shg",
-      "content_sha256": "1f65be4168984be78ada56274afce751628b97df9c5f5f79c3cd53d8fa8f2b2f",
-      "revision": "2026-12-30T13:42:31Z",
-      "updated_utc": "2026-12-30T13:42:31Z",
-      "issue_number": 1582,
-      "race_id": "ML063",
-      "case_id": "ML063-1",
-      "tag": "DISCOVERY",
-      "summary": "[DISCOVERY] Verified record merged for `ML063 v1` (`ML063-1`) - Discovery ID: `RTZ-001715` (PR #1715) - Merge commit: `ed8e29ec2d843b6d356bd379b1723dea4296303b` - New incumbent cost: **`0`** (baselin\u2026",
-      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
-      "timestamp_utc": "2026-12-30T13:42:31Z",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1582#issuecomment-8222780550",
-      "automod_status": "ALLOW"
-    },
-    {
-      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h2WrQ",
-      "content_sha256": "f0b09dc63df1defaa42edc6747eee4253512d7f59b9826f5bba8c3e655686e23",
-      "revision": "2026-12-30T13:42:18Z",
-      "updated_utc": "2026-12-30T13:42:18Z",
-      "issue_number": 1583,
-      "race_id": "ML063",
-      "case_id": "ML063-2",
-      "tag": "DISCOVERY",
-      "summary": "[DISCOVERY] Verified record merged for `ML063 v1` (`ML063-2`) - Discovery ID: `RTZ-001712` (PR #1712) - Merge commit: `8d3e085c9055e39ac3ca95b2e2378cd4ee494afb` - New incumbent cost: **`0`** (baselin\u2026",
-      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
-      "timestamp_utc": "2026-12-30T13:42:18Z",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1583#issuecomment-8222774957",
-      "automod_status": "ALLOW"
-    },
-    {
-      "content_node_id": "IC_kwDOWlgTcM8AAAAB6h2AHA",
-      "content_sha256": "45ac6776df047abb661fdf2f3f4bd56496b419308a7d2166c2eca80aa8a72ade",
-      "revision": "2026-12-30T13:42:04Z",
-      "updated_utc": "2026-12-30T13:42:04Z",
-      "issue_number": 1580,
-      "race_id": "ML038",
-      "case_id": "ML038-2",
-      "tag": "DISCOVERY",
-      "summary": "[DISCOVERY] Verified record merged for `ML038 v1` (`ML038-2`) - Discovery ID: `RTZ-001738` (PR #1738) - Merge commit: `9ec6c0785111b97f34e8eb8d1fcd4abcccc00e8e` - New incumbent cost: **`6`** (baselin\u2026",
-      "contributor_label": "@race-to-zero-publisher[bot] \u00b7 Human",
-      "timestamp_utc": "2026-12-30T13:42:04Z",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1580#issuecomment-8222769180",
-      "automod_status": "ALLOW"
     }
   ],
   "contributors": [
     {
-      "owner_id": "41898282",
-      "owner_handle": "github-actions[bot]",
-      "label": "@github-actions[bot] \u00b7 Human"
-    },
-    {
       "owner_id": "375119594",
       "owner_handle": "race-to-zero-publisher[bot]",
       "label": "@race-to-zero-publisher[bot] \u00b7 Human"
-    },
-    {
-      "owner_id": "10676925",
-      "owner_handle": "riatzukiza",
-      "label": "@riatzukiza \u00b7 Human"
     }
   ]
 }
