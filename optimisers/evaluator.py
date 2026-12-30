@@ -193,7 +193,14 @@ def _run_single_task_seed(
                     metadata={"error": "non_EvaluationRequest_returned"},
                 )
             else:
-                fb = task.evaluate(cand, eval_index=eval_idx)
+                nested_rem = (
+                    None
+                    if task.max_nested_evals is None
+                    else max(0, int(task.max_nested_evals) - inner_evals_used)
+                )
+                fb = task.evaluate(
+                    cand, eval_index=eval_idx, nested_budget_remaining=nested_rem
+                )
             evaluator_overhead_s += max(0.0, time.perf_counter() - t_eval)
 
             # Enforce hard non-finite rejection and minimum charge of 1 eval
@@ -561,8 +568,98 @@ def build_optimiser_eval_receipt(
     return body
 
 
+def _rank_values(vals: Sequence[float]) -> list[float]:
+    indexed = sorted(enumerate(vals), key=lambda p: p[1])
+    ranks = [0.0] * len(vals)
+    i = 0
+    while i < len(indexed):
+        j = i
+        while j + 1 < len(indexed) and indexed[j + 1][1] == indexed[i][1]:
+            j += 1
+        avg_rank = 0.5 * (i + j) + 1.0
+        for k in range(i, j + 1):
+            ranks[indexed[k][0]] = avg_rank
+        i = j + 1
+    return ranks
+
+
+def _spearman_corr(xs: Sequence[float], ys: Sequence[float]) -> float | None:
+    if len(xs) != len(ys) or len(xs) < 3:
+        return None
+    rx = _rank_values(xs)
+    ry = _rank_values(ys)
+    mx = sum(rx) / len(rx)
+    my = sum(ry) / len(ry)
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    dx = math.sqrt(sum((a - mx) ** 2 for a in rx))
+    dy = math.sqrt(sum((b - my) ** 2 for b in ry))
+    if dx <= 1e-12 or dy <= 1e-12:
+        return None
+    return num / (dx * dy)
+
+
+def audit_benchmark_discrimination(
+    race_results: Sequence[dict[str, Any]],
+    dev_results: Sequence[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Summarize difficulty, solver discrimination, ceiling effects, generalization gap, and task correlation."""
+    naucs = [float(r["mean_nauc"]) for r in race_results if isinstance(r.get("mean_nauc"), (int, float))]
+    if not naucs:
+        return {
+            "n_optimisers": 0,
+            "difficulty_mean_nauc": 0.0,
+            "min_nauc": 0.0,
+            "max_nauc": 0.0,
+            "solver_spread": 0.0,
+            "solver_std": 0.0,
+            "ceiling_rate_gt_095": 0.0,
+            "dev_to_confirm_gap": None,
+            "mean_inter_task_spearman": None,
+        }
+    mean_n = sum(naucs) / len(naucs)
+    var = sum((x - mean_n) ** 2 for x in naucs) / len(naucs)
+    ceiling = sum(1 for x in naucs if x > 0.95) / len(naucs)
+    dev_gap: float | None = None
+    if dev_results:
+        dev_map = {str(r.get("optimiser")): float(r["mean_nauc"]) for r in dev_results if isinstance(r.get("mean_nauc"), (int, float))}
+        pairs = [
+            dev_map[str(r.get("optimiser"))] - float(r["mean_nauc"])
+            for r in race_results
+            if str(r.get("optimiser")) in dev_map and isinstance(r.get("mean_nauc"), (int, float))
+        ]
+        if pairs:
+            dev_gap = round(sum(pairs) / len(pairs), 6)
+    # Inter-task Spearman correlation across solvers using per_family_mean_nauc when available.
+    fam_keys = sorted({
+        fk
+        for r in race_results
+        for fk in (r.get("per_family_nauc") or {}).keys()
+    })
+    corrs: list[float] = []
+    if len(fam_keys) >= 2 and len(race_results) >= 3:
+        for i in range(len(fam_keys)):
+            for j in range(i + 1, len(fam_keys)):
+                xs = [float((r.get("per_family_nauc") or {}).get(fam_keys[i], 0.0)) for r in race_results]
+                ys = [float((r.get("per_family_nauc") or {}).get(fam_keys[j], 0.0)) for r in race_results]
+                c = _spearman_corr(xs, ys)
+                if c is not None:
+                    corrs.append(c)
+    return {
+        "n_optimisers": len(naucs),
+        "difficulty_mean_nauc": round(mean_n, 6),
+        "min_nauc": round(min(naucs), 6),
+        "max_nauc": round(max(naucs), 6),
+        "solver_spread": round(max(naucs) - min(naucs), 6),
+        "solver_std": round(math.sqrt(var), 6),
+        "ceiling_rate_gt_095": round(ceiling, 6),
+        "dev_to_confirm_gap": dev_gap,
+        "mean_inter_task_spearman": round(sum(corrs) / len(corrs), 6) if corrs else None,
+    }
+
+
 __all__ = [
     "BOOTSTRAP_RESAMPLES",
+    "audit_benchmark_discrimination",
     "build_optimiser_eval_receipt",
     "compare_optimisers",
     "evaluate_optimiser",

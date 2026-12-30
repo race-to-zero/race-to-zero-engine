@@ -194,15 +194,169 @@ class TestExpressiveInterpreterAndFairEvaluator(unittest.TestCase):
             wall_budget_s=60.0,
         )
         self.assertEqual(exp["schema_version"], "rtz-rsi-recursive-experiment-v1")
-        self.assertEqual(exp["recursion_mechanism"], "gen1_instantiated_as_outer_meta_optimiser_on_OPT-05")
+        self.assertEqual(exp["recursion_mechanism"], "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05")
         self.assertIn(exp["verdict"], {"positive", "inconclusive", "negative"})
         self.assertEqual(len(exp["generations"]), 3)
         self.assertEqual(exp["generations"][2]["discovered_by"], "gen1_searching_OPT-05")
-        self.assertEqual(exp["fixed_search_control"]["discovered_by"], "fixed_gen0_searching_OPT-05")
+        self.assertEqual(exp["fixed_search_control"]["discovered_by"], "fixed_gen0_searching_OPT-05_no_peeking")
+        self.assertEqual(exp["random_search_control"]["discovered_by"], "uniform_random_mutations_OPT-05")
         self.assertGreater(exp["total_compute_expenditure"]["inner_evals"], 0)
         self.assertFalse(exp["auto_deployed_to_production"])
         self.assertFalse(exp["modified_evaluator"])
         self.assertFalse(exp["modified_limits"])
+
+    def test_opt05_evaluation_order_invariance_and_repeated_evaluation(self) -> None:
+        # Reuse ONE single OPT-05 task object across all 5 competitors in forward AND reverse order.
+        shared_suite = benchmarks.get_race_suite(
+            "OPT-05",
+            "fresh_confirmation",
+            seed=7,
+            confirmation_salt="order-invariance-test",
+            inner_budget_evals=8,
+            inner_seeds=(0,),
+            max_nested_evals=400,
+        )
+        names = sorted(obean.BUILTIN_SBEAN_OPT_PROGRAMS.keys())
+        fwd: dict[str, tuple[float, float, float, int]] = {}
+        for name in names:
+            src = obean.BUILTIN_SBEAN_OPT_PROGRAMS[name]
+            rep = evaluator.evaluate_optimiser(
+                lambda sp, *, seed=0, budget_evals=4, _t=src: obean.SbeanOptimiser(
+                    _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+                ),
+                shared_suite,
+                budget_evals=4,
+                seeds=(10, 11),
+                optimiser_name=name,
+            )
+            fwd[name] = (
+                rep["aggregate"]["mean_nauc"],
+                rep["multi_seed_summary"]["ci95_low"],
+                rep["multi_seed_summary"]["ci95_high"],
+                rep["aggregate"]["total_inner_evals_used"],
+            )
+            self.assertGreater(fwd[name][3], 0, f"{name} starved of inner evals!")
+
+        rev: dict[str, tuple[float, float, float, int]] = {}
+        for name in reversed(names):
+            src = obean.BUILTIN_SBEAN_OPT_PROGRAMS[name]
+            rep = evaluator.evaluate_optimiser(
+                lambda sp, *, seed=0, budget_evals=4, _t=src: obean.SbeanOptimiser(
+                    _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+                ),
+                shared_suite,
+                budget_evals=4,
+                seeds=(10, 11),
+                optimiser_name=name,
+            )
+            rev[name] = (
+                rep["aggregate"]["mean_nauc"],
+                rep["multi_seed_summary"]["ci95_low"],
+                rep["multi_seed_summary"]["ci95_high"],
+                rep["aggregate"]["total_inner_evals_used"],
+            )
+        self.assertEqual(fwd, rev)
+
+        # Repeated evaluation of same competitor on same task object must match bit-for-bit.
+        src0 = obean.BUILTIN_SBEAN_OPT_PROGRAMS[names[0]]
+        rep_repeat = evaluator.evaluate_optimiser(
+            lambda sp, *, seed=0, budget_evals=4, _t=src0: obean.SbeanOptimiser(
+                _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+            ),
+            shared_suite,
+            budget_evals=4,
+            seeds=(10, 11),
+            optimiser_name=names[0],
+        )
+        self.assertEqual(
+            (
+                rep_repeat["aggregate"]["mean_nauc"],
+                rep_repeat["multi_seed_summary"]["ci95_low"],
+                rep_repeat["multi_seed_summary"]["ci95_high"],
+                rep_repeat["aggregate"]["total_inner_evals_used"],
+            ),
+            fwd[names[0]],
+        )
+
+    def test_opt05_per_competitor_exhaustion_and_failed_inner_charge(self) -> None:
+        # Cap allows exactly 1 outer eval (5 tasks * 1 seed * 8 evals = 40 inner evals) per competitor.
+        capped = benchmarks.get_race_suite(
+            "OPT-05",
+            "dev",
+            seed=3,
+            inner_budget_evals=8,
+            inner_seeds=(0,),
+            max_nested_evals=40,
+        )
+        src = obean.BUILTIN_SBEAN_OPT_PROGRAMS["opt_metropolis_v1"]
+        for _ in range(2):
+            rep = evaluator.evaluate_optimiser(
+                lambda sp, *, seed=0, budget_evals=3, _t=src: obean.SbeanOptimiser(
+                    _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+                ),
+                capped,
+                budget_evals=3,
+                seeds=(1,),
+                optimiser_name="capped",
+            )
+            # First competitor exhausts its 40-eval cap; second competitor STILL gets its own 40!
+            self.assertEqual(rep["aggregate"]["total_inner_evals_used"], 40)
+            self.assertEqual(rep["aggregate"]["total_invalid_proposals"], 2)
+
+        # Crashing inner factory must still charge est_cost inner evals (zero free compute).
+        sub = [benchmarks.get_n03_optimiser_task(split="dev")]
+
+        class _CrashOpt:
+            def __init__(self, *_a, **_kw) -> None:
+                pass
+
+            def ask(self, _n: int = 1):
+                raise RuntimeError("boom inside inner eval")
+
+            def tell(self, _r, _f) -> None:
+                pass
+
+        crash_task = benchmarks.make_meta_optimiser_task(
+            sub,
+            budget_evals=8,
+            inner_seeds=(0, 1),
+            max_nested_evals=100,
+            candidate_to_optimiser=lambda _c: _CrashOpt,
+        )
+        fb = crash_task.evaluate("x", eval_index=1, nested_budget_remaining=100)
+        self.assertFalse(fb.valid)
+        self.assertEqual(fb.cost_charged, 1)
+        self.assertEqual(fb.metadata["inner_evals_used"], 16)
+
+    def test_opt01_to_opt04_order_invariance_on_reused_suites(self) -> None:
+        names = ["opt_metropolis_v1", "opt_es_momentum_v1"]
+        for rid in ("OPT-01", "OPT-02", "OPT-03", "OPT-04"):
+            suite = benchmarks.get_race_suite(rid, "fresh_confirmation", seed=0, confirmation_salt="inv-r2")
+            a = {
+                n: evaluator.evaluate_optimiser(
+                    lambda sp, *, seed=0, budget_evals=10, _t=obean.BUILTIN_SBEAN_OPT_PROGRAMS[n]: obean.SbeanOptimiser(
+                        _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+                    ),
+                    suite,
+                    budget_evals=10,
+                    seeds=(100,),
+                    optimiser_name=n,
+                )["aggregate"]["mean_nauc"]
+                for n in names
+            }
+            b = {
+                n: evaluator.evaluate_optimiser(
+                    lambda sp, *, seed=0, budget_evals=10, _t=obean.BUILTIN_SBEAN_OPT_PROGRAMS[n]: obean.SbeanOptimiser(
+                        _t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=False
+                    ),
+                    suite,
+                    budget_evals=10,
+                    seeds=(100,),
+                    optimiser_name=n,
+                )["aggregate"]["mean_nauc"]
+                for n in reversed(names)
+            }
+            self.assertEqual(a, b, f"{rid} not order-invariant!")
 
 
 class TestScoringAndSnapshotOptimiserWiring(unittest.TestCase):

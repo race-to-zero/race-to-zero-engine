@@ -1,0 +1,236 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Automated RSI@home Alpha research-archive data-lane publisher.
+# Strictly isolated from publish-competition-data.yml (Level 1 Lean records):
+# verifies hybrid Ed25519 + ML-DSA-65 empirical receipt, appends idempotent
+# `optimiser_registered` + `optimiser_evaluated` events to `competition-data`,
+# rebuilds snapshots/public/, and dispatches website publication.
+
+name: Publish RSI@home optimiser archive data
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Merged optimiser PR number in race-to-zero/open-algorithm-agents"
+        required: true
+        type: string
+      pr_head_sha:
+        description: "Exact 40-char lowercase hex PR head SHA"
+        required: true
+        type: string
+      merge_commit_sha:
+        description: "Exact 40-char lowercase hex squash-merge commit SHA on main"
+        required: true
+        type: string
+      submission_id:
+        description: "Bounded optimiser submission ID"
+        required: true
+        type: string
+      race_id:
+        description: "RSI@home Alpha race ID (OPT-01..OPT-05)"
+        required: true
+        type: string
+      spec_version:
+        description: "Spec version integer (1)"
+        required: true
+        type: string
+      receipt_json_b64:
+        description: "Base64-encoded signed rtz-optimiser-eval-receipt-v1 JSON"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-optimiser-data-${{ inputs.pr_number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  publish-archive:
+    name: Verify hybrid PQ empirical receipt and publish to competition-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Assert immutable engineering repository ID (fail-closed)
+        env:
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          if [ "$REPO_ID" != "1515109377" ]; then
+            echo "ERROR: unexpected github.repository_id=$REPO_ID" >&2
+            exit 1
+          fi
+
+      - name: Checkout race-to-zero-engine
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Cache OpenSSL 3.5.10 (with NIST FIPS 204 ML-DSA-65)
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /opt/rtz-openssl
+          key: openssl-3.5.10-809c73022dfb-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Ensure OpenSSL 3.5.10 (SHA-256 verified)
+        run: |
+          set -euo pipefail
+          if [ -x /opt/rtz-openssl/bin/openssl ] && /opt/rtz-openssl/bin/openssl list -signature-algorithms 2>/dev/null | grep -qiE '\bML-DSA-65\b|\bMLDSA65\b'; then
+            echo "/opt/rtz-openssl/bin" >> "$GITHUB_PATH"
+            exit 0
+          fi
+          if openssl list -signature-algorithms 2>/dev/null | grep -qiE '\bML-DSA-65\b|\bMLDSA65\b'; then
+            exit 0
+          fi
+          OPENSSL_VER="3.5.10"
+          OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+          TMPDIR_BUILD="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR_BUILD"' EXIT
+          sudo mkdir -p /opt/rtz-openssl
+          sudo chown "$(id -u):$(id -g)" /opt/rtz-openssl
+          curl -fsSL "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VER}/openssl-${OPENSSL_VER}.tar.gz" -o "$TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz"
+          echo "${OPENSSL_SHA256}  $TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz" | sha256sum -c -
+          tar -xzf "$TMPDIR_BUILD/openssl-${OPENSSL_VER}.tar.gz" -C "$TMPDIR_BUILD"
+          (cd "$TMPDIR_BUILD/openssl-${OPENSSL_VER}" && ./config --prefix=/opt/rtz-openssl --libdir=lib no-docs no-tests -Wl,-rpath,/opt/rtz-openssl/lib && make -j"$(nproc)" && make install_sw)
+          echo "/opt/rtz-openssl/bin" >> "$GITHUB_PATH"
+
+      - name: Check site dispatch App credential availability
+        id: site_app
+        env:
+          APP_ID: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "${APP_ID:-}" ] && [ -n "${APP_PRIVATE_KEY:-}" ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived App token for site snapshot dispatch
+        id: site_token
+        if: steps.site_app.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: race-to-zero.github.io
+          permission-actions: write
+
+      - name: Verify live PR + PQ receipt, append archive events, rebuild snapshot, push competition-data
+        id: push_data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_PR_HEAD_SHA: ${{ inputs.pr_head_sha }}
+          INPUT_MERGE_COMMIT_SHA: ${{ inputs.merge_commit_sha }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_RACE_ID: ${{ inputs.race_id }}
+          INPUT_SPEC_VERSION: ${{ inputs.spec_version }}
+          INPUT_RECEIPT_B64: ${{ inputs.receipt_json_b64 }}
+        run: |
+          set -euo pipefail
+          BASE_COMMIT="$(git rev-parse HEAD)"
+          for ATTEMPT in 1 2 3 4 5; do
+            git reset --hard "$BASE_COMMIT"
+            git clean -fd -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
+            git fetch origin competition-data
+            git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+
+            python3 - <<'PY'
+          import json, os, re, urllib.request
+          from tools.publish_optimiser_receipt import verify_and_append_optimiser_receipt
+          pr_raw = os.environ["INPUT_PR_NUMBER"].strip()
+          head_sha = os.environ["INPUT_PR_HEAD_SHA"].strip().lower()
+          merge_sha = os.environ["INPUT_MERGE_COMMIT_SHA"].strip().lower()
+          hdr = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}", "User-Agent": "rtz-opt-archive/1.0"}
+          with urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/race-to-zero/open-algorithm-agents", headers=hdr), timeout=15) as r:
+              meta = json.loads(r.read().decode("utf-8"))
+          if meta.get("id") != 1515721584:
+              raise SystemExit("Unexpected flagship repo ID")
+          with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls/{pr_raw}", headers=hdr), timeout=15) as r:
+              pr_data = json.loads(r.read().decode("utf-8"))
+          if pr_data.get("merged") is not True:
+              raise SystemExit("PR is not merged")
+          if str((pr_data.get("head") or {}).get("sha") or "").lower() != head_sha:
+              raise SystemExit("Live PR head mismatch")
+          if str(pr_data.get("merge_commit_sha") or "").lower() != merge_sha:
+              raise SystemExit("Live merge commit mismatch")
+          user = pr_data.get("user") or {}
+          out = verify_and_append_optimiser_receipt(
+              pr_number=pr_raw,
+              pr_head_sha=head_sha,
+              merge_commit_sha=merge_sha,
+              submission_id=os.environ["INPUT_SUBMISSION_ID"],
+              race_id=os.environ["INPUT_RACE_ID"],
+              spec_version=os.environ["INPUT_SPEC_VERSION"],
+              receipt_json_b64=os.environ["INPUT_RECEIPT_B64"],
+              owner_id=user.get("id"),
+              owner_handle=user.get("login"),
+          )
+          print(json.dumps(out, indent=2, sort_keys=True))
+          PY
+
+            python3 -m tools.export_snapshot --sync-now
+            git checkout -- snapshots/dev-fixtures/
+            SNAP_SHA="$(sha256sum snapshots/public/snapshot.json | awk '{print $1}')"
+            git config user.name "rtz-publisher[bot]"
+            git config user.email "rtz-publisher@users.noreply.github.com"
+            git add events/ledger.jsonl snapshots/public/
+            if git diff --cached --quiet; then
+              echo "No archive changes (idempotent)."
+              echo "data_sha=$(git rev-parse origin/competition-data)" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=$SNAP_SHA" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit -m "data(rsi): archive PR #${INPUT_PR_NUMBER} (${INPUT_RACE_ID} ${INPUT_SUBMISSION_ID})"
+            if git push origin HEAD:refs/heads/competition-data; then
+              echo "data_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=$SNAP_SHA" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep "$((ATTEMPT * 2))"
+          done
+          echo "ERROR: exhausted push retries to competition-data." >&2
+          exit 1
+
+      - name: Dispatch website snapshot publish
+        if: steps.site_app.outputs.has_app == 'true'
+        env:
+          GH_TOKEN: ${{ steps.site_token.outputs.token }}
+          DATA_SHA: ${{ steps.push_data.outputs.data_sha }}
+          SNAP_SHA: ${{ steps.push_data.outputs.snapshot_sha256 }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          payload = json.dumps({
+              "ref": "main",
+              "inputs": {
+                  "eng_data_commit_sha": os.environ["DATA_SHA"],
+                  "snapshot_sha256": os.environ["SNAP_SHA"],
+              },
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              "https://api.github.com/repos/race-to-zero/race-to-zero.github.io/actions/workflows/publish-competition-snapshot.yml/dispatches",
+              data=payload,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Content-Type": "application/json",
+                  "User-Agent": "rtz-opt-archive/1.0",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print("Dispatched website snapshot publish: HTTP", resp.status)
+          PY

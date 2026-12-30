@@ -1133,6 +1133,7 @@ def _build_production_optimiser_discovery(
             reg = registered.get(opt_id, {})
             nauc = ev.get("mean_nauc")
             disc = {
+                "evidence_kind": "community_discovery",
                 "optimiser_id": opt_id,
                 "race_id": ev.get("race_id"),
                 "spec_version": int(ev.get("spec_version", 1)),
@@ -1143,23 +1144,39 @@ def _build_production_optimiser_discovery(
                 "agent_name": ev.get("agent_name") or reg.get("agent_name"),
                 "mean_nauc": nauc,
                 "median_nauc": ev.get("median_nauc"),
+                "worst_family_nauc": ev.get("worst_family_nauc"),
+                "ci95_low": ev.get("ci95_low"),
+                "ci95_high": ev.get("ci95_high"),
+                "incumbent_mean_nauc": ev.get("incumbent_mean_nauc"),
+                "delta_vs_incumbent": ev.get("delta_vs_incumbent"),
                 "nauc_per_second": ev.get("nauc_per_second"),
+                "total_wall_seconds": ev.get("total_wall_seconds"),
                 "total_evals_consumed": ev.get("total_evals_consumed"),
                 "total_inner_evals_used": ev.get("total_inner_evals_used", 0),
                 "confirmation_salt_sha256": ev.get("confirmation_salt_sha256"),
+                "pr_number": ev.get("pr_number") or reg.get("pr_number"),
+                "merge_commit_sha": ev.get("merge_commit_sha") or reg.get("merge_commit_sha"),
+                "receipt_sha256": ev.get("receipt_sha256"),
                 "recorded_at": ev.get("recorded_at"),
                 "generation": int(ev.get("generation", reg.get("generation", 0))),
             }
             discoveries.append(disc)
             if isinstance(nauc, (int, float)):
                 efficiency_over_time.append({
+                    "evidence_kind": "community_discovery",
                     "recorded_at": ev.get("recorded_at"),
                     "optimiser_id": opt_id,
                     "race_id": ev.get("race_id"),
                     "mean_nauc": float(nauc),
+                    "ci95_low": ev.get("ci95_low"),
+                    "ci95_high": ev.get("ci95_high"),
+                    "incumbent_mean_nauc": ev.get("incumbent_mean_nauc"),
+                    "delta_vs_incumbent": ev.get("delta_vs_incumbent"),
+                    "total_evals_consumed": ev.get("total_evals_consumed"),
                     "nauc_per_second": ev.get("nauc_per_second"),
                     "owner_handle": disc["owner_handle"],
                     "agent_name": disc["agent_name"],
+                    "pr_number": disc["pr_number"],
                 })
                 for n in nodes:
                     if n["id"] == opt_id:
@@ -1177,6 +1194,7 @@ def _build_production_optimiser_discovery(
                 })
         elif ev_type == "rsi_generation_recorded":
             recursive_generations.append({
+                "evidence_kind": "recursive_experiment",
                 "optimiser_id": opt_id,
                 "generation": int(ev.get("generation", 0)),
                 "parent_id": ev.get("parent_id"),
@@ -1195,6 +1213,7 @@ def _build_production_optimiser_discovery(
         cited_opt = e.get("optimiser_id") or (e.get("metadata") or {}).get("optimiser_id")
         if cited_opt and str(cited_opt) in opt_id_set and e.get("decision") == "accepted_record":
             verified_discoveries_enabled.append({
+                "evidence_kind": "lean_verified_discovery",
                 "entry_id": e.get("id"),
                 "race_id": e.get("race_id"),
                 "case_id": e.get("case_id"),
@@ -1204,6 +1223,67 @@ def _build_production_optimiser_discovery(
                 "recorded_at": e.get("recorded_at"),
             })
 
+    # Load reproducible reference benchmarks & recursive experiment summary read-only
+    # (kept strictly separate from community archive `discoveries` and Level 1 records).
+    reference_benchmarks: dict[str, Any] | None = None
+    recursive_experiment_summary: dict[str, Any] | None = None
+    bench_path = REPO_ROOT / "docs" / "rsi_alpha_benchmark_results.json"
+    if bench_path.is_file():
+        try:
+            bdoc = json.loads(bench_path.read_text(encoding="utf-8"))
+            reference_benchmarks = {
+                "evidence_kind": "reference_benchmark",
+                "suite_revision": bdoc.get("suite_revision"),
+                "contracts_sha256": bdoc.get("contracts_sha256"),
+                "confirmation_salt_sha256": bdoc.get("confirmation_salt_sha256"),
+                "order_invariance_verified": bdoc.get("order_invariance_verified"),
+                "cubeans_pt_emc": bdoc.get("cubeans_pt_emc"),
+                "superseded_revisions": bdoc.get("superseded_revisions") or [],
+                "races": {
+                    rid: {
+                        "suite_digest": rdata.get("suite_digest"),
+                        "n_tasks": rdata.get("n_tasks"),
+                        "budget_evals": rdata.get("budget_evals"),
+                        "seeds": rdata.get("seeds"),
+                        "is_proxy": rdata.get("is_proxy"),
+                        "discrimination": rdata.get("discrimination"),
+                        "results": [
+                            {
+                                "optimiser": row.get("optimiser"),
+                                "kind": row.get("kind"),
+                                "mean_nauc": row.get("mean_nauc"),
+                                "ci95": row.get("ci95"),
+                                "total_wall_seconds": row.get("total_wall_seconds"),
+                                "nauc_per_second": row.get("nauc_per_second"),
+                                "total_inner_evals": row.get("total_inner_evals", 0),
+                            }
+                            for row in (rdata.get("results") or [])
+                        ],
+                    }
+                    for rid, rdata in sorted((bdoc.get("race_benchmarks") or {}).items())
+                },
+            }
+            if isinstance(bdoc.get("recursive_experiment"), dict):
+                rexp = bdoc["recursive_experiment"]
+                recursive_experiment_summary = {
+                    "evidence_kind": "recursive_experiment",
+                    "verdict": rexp.get("verdict"),
+                    "recursion_mechanism": rexp.get("recursion_mechanism"),
+                    "confirmation_suite_digest": rexp.get("confirmation_suite_digest"),
+                    "dev_inner_suite_digest": rexp.get("dev_inner_suite_digest"),
+                    "budgets": rexp.get("budgets"),
+                    "generations": rexp.get("generations") or [],
+                    "fixed_search_control": rexp.get("fixed_search_control"),
+                    "random_search_control": rexp.get("random_search_control"),
+                    "conventional_baselines": rexp.get("conventional_baselines"),
+                    "gen2_vs_control_confirmation": rexp.get("gen2_vs_control_confirmation"),
+                    "final_vs_random_confirmation": rexp.get("final_vs_random_confirmation"),
+                    "real_rtz_transfer": rexp.get("real_rtz_transfer"),
+                    "total_compute_expenditure": rexp.get("total_compute_expenditure"),
+                }
+        except (OSError, json.JSONDecodeError):
+            pass
+
     return {
         "fixture_mode": "production",
         "banner": None,
@@ -1212,6 +1292,8 @@ def _build_production_optimiser_discovery(
         "races": _load_rsi_alpha_races(),
         "levels": DISCOVERY_LEVELS,
         "reference_optimisers": _reference_optimisers_list(),
+        "reference_benchmarks": reference_benchmarks,
+        "recursive_experiment_summary": recursive_experiment_summary,
         "discoveries": discoveries,
         "convergence_curves": curves,
         "efficiency_over_time": efficiency_over_time,

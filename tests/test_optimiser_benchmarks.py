@@ -124,19 +124,20 @@ class _HostileOptimiser(Optimiser):
 class TestBenchmarkSuite(unittest.TestCase):
     def test_suite_categories_and_proxy_disclaimer(self) -> None:
         suite = get_benchmark_suite("dev", seed=0)
-        self.assertEqual(len(suite), 16)
+        self.assertEqual(len(suite), 24)
         cats: dict[str, int] = {}
         for t in suite:
             cats[t.category] = cats.get(t.category, 0) + 1
         self.assertEqual(
             cats,
-            {"continuous": 9, "discrete": 4, "program": 2, "gpu_schedule_proxy": 1},
+            {"continuous": 9, "discrete": 4, "program": 5, "gpu_schedule_proxy": 6},
         )
         proxy = [t for t in suite if t.is_proxy]
-        self.assertEqual(len(proxy), 1)
-        self.assertEqual(proxy[0].category, "gpu_schedule_proxy")
-        self.assertEqual(proxy[0].proxy_disclaimer, GPU_PROXY_DISCLAIMER)
-        self.assertIn("NOT real GPU", proxy[0].proxy_disclaimer or "")
+        self.assertEqual(len(proxy), 6)
+        for p in proxy:
+            self.assertEqual(p.category, "gpu_schedule_proxy")
+            self.assertEqual(p.proxy_disclaimer, GPU_PROXY_DISCLAIMER)
+            self.assertIn("NOT real GPU", p.proxy_disclaimer or "")
 
     def test_invalid_split_rejected(self) -> None:
         with self.assertRaises(ValueError):

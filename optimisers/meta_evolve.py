@@ -627,6 +627,7 @@ def _meta_search_with_optimiser(
     best_nauc = -1.0
     total_inner_evals = 0
     trace: list[dict[str, Any]] = []
+    max_nested = getattr(meta_task, "max_nested_evals", None)
 
     step = 0
     while not tracker.over_budget():
@@ -636,7 +637,12 @@ def _meta_search_with_optimiser(
         req = reqs[0]
         step += 1
         cand_text = str(req.candidate)
-        fb = meta_task.evaluate(cand_text, eval_index=step)
+        nested_rem = (
+            None if max_nested is None else max(0, int(max_nested) - total_inner_evals)
+        )
+        fb = meta_task.evaluate(
+            cand_text, eval_index=step, nested_budget_remaining=nested_rem
+        )
         tracker.charge(fb)
         opt.tell([req], [fb])
         inner_used = int(fb.metadata.get("inner_evals_used", 0))
@@ -661,27 +667,93 @@ def _meta_search_with_optimiser(
     }
 
 
+def _random_meta_search(
+    gen0_canon: str,
+    meta_task: Any,
+    *,
+    outer_budget: int,
+    rng_seed: int,
+    wall_budget_s: float = 30.0,
+) -> dict[str, Any]:
+    """Matched-budget pure random mutation control over OPT-05 (zero selection guidance)."""
+    from . import interface as iface
+    from . import obean as obean_mod
+
+    rng = random.Random(rng_seed)
+    tracker = iface.BudgetTracker(max_evals=outer_budget, max_wall_seconds=wall_budget_s)
+    best_text = gen0_canon
+    best_nauc = -1.0
+    total_inner_evals = 0
+    max_nested = getattr(meta_task, "max_nested_evals", None)
+    pool = sorted(obean_mod.BUILTIN_SBEAN_OPT_PROGRAMS.values())
+    step = 0
+    while not tracker.over_budget():
+        step += 1
+        base = pool[rng.randrange(len(pool))]
+        cand_text = obean_mod.mutate_sbean_opt(base, rng, parent_id="random_ctrl", race="OPT-05")
+        nested_rem = None if max_nested is None else max(0, int(max_nested) - total_inner_evals)
+        fb = meta_task.evaluate(cand_text, eval_index=step, nested_budget_remaining=nested_rem)
+        tracker.charge(fb)
+        inner_used = int(fb.metadata.get("inner_evals_used", 0))
+        total_inner_evals += inner_used
+        if fb.valid and math.isfinite(float(fb.objective)):
+            nauc = float(fb.metadata.get("mean_nauc", max(0.0, 1.0 - float(fb.objective))))
+            if nauc > best_nauc:
+                best_nauc = nauc
+                best_text = cand_text
+    if best_nauc < 0.0:
+        best_nauc = 0.0
+    return {
+        "best_text": best_text,
+        "best_sha256": _sha256_text(best_text),
+        "best_dev_nauc": round(best_nauc, 6),
+        "outer_evals_used": int(tracker.evals_used),
+        "inner_evals_used": int(total_inner_evals),
+    }
+
+
+def _cohens_d_paired(deltas: Sequence[float]) -> float:
+    n = len(deltas)
+    if n < 2:
+        return 0.0
+    mean_d = sum(deltas) / n
+    var = sum((x - mean_d) ** 2 for x in deltas) / (n - 1)
+    sd = math.sqrt(var)
+    if sd <= 1e-12:
+        return 0.0
+    return mean_d / sd
+
+
 def run_recursive_rsi_experiment(
     gen0_sbean_text: str,
     *,
     confirmation_salt: str,
+    n_generations: int = 2,
     outer_budget: int = 6,
     inner_budget: int = 24,
     inner_seeds: tuple[int, ...] = (0, 1),
     confirmation_seeds: tuple[int, ...] = (100, 101),
     rng_seed: int = 20261230,
-    wall_budget_s: float = 90.0,
+    wall_budget_s: float = 120.0,
+    include_transfer: bool = False,
 ) -> dict[str, Any]:
-    """Genuine bounded recursive experiment: Gen 0 -> Gen 1 -> (Gen 1 discovers Gen 2) vs fixed control.
+    """Genuine bounded recursive experiment: Gen 0 -> Gen 1 -> ... -> Gen N vs matched controls.
 
-    Evaluates all four artifacts (Gen 0, Gen 1, Recursive Gen 2, Control Gen 2) on
-    freshly salted `fresh_confirmation` tasks never seen during search. Never
-    manufactures a positive result — reports `positive` | `inconclusive` | `negative`.
+    Uses a stateless OPT-05 task object (per-competitor nested accounting), compares
+    against BOTH a matched-budget fixed-search control (Gen 0 searching from [gen0]
+    ONLY for equal total `n_generations * outer_budget`, zero peeking at Gen 1+) and
+    a matched-budget random-search control, and reports paired bootstrap 95% CI,
+    Cohen's d, full compute/overhead, and optional transfer onto real RtZ tasks.
+    Never manufactures a positive result — reports `positive` | `inconclusive` | `negative`.
     """
     assert_production_promotion_disabled()
     from . import benchmarks as benchmarks_mod
     from . import evaluator as evaluator_mod
+    from . import library as library_mod
     from . import obean as obean_mod
+
+    if type(n_generations) is not int or n_generations < 2:
+        raise ValueError("n_generations must be an integer >= 2")
 
     start_mono = time.monotonic()
     val0 = obean_mod.validate_obean(gen0_sbean_text, allow_legacy_obean=True)
@@ -689,13 +761,15 @@ def run_recursive_rsi_experiment(
         raise ValueError(f"Gen 0 optimizer invalid: {'; '.join(val0.errors)}")
     gen0_canon = obean_mod.parse_optimiser_source(gen0_sbean_text, allow_legacy_obean=True).canonical_text
 
-    # Disjoint inner dev sub-suite vs freshly salted confirmation suite.
+    # Disjoint 5-task inner dev sub-suite vs freshly salted confirmation suite.
     dev_inner = [
         benchmarks_mod._make_continuous_task(
             "rastrigin", benchmarks_mod._rastrigin, split="dev", seed=rng_seed, dim=4, rotated=True
         ),
         benchmarks_mod.get_n03_optimiser_task(seed=rng_seed, split="dev"),
         benchmarks_mod._make_bin_packing_task(split="dev", seed=rng_seed),
+        benchmarks_mod._make_cse_task(split="dev", seed=rng_seed),
+        benchmarks_mod.get_a01_causal_band_task(split="dev", seed=rng_seed),
     ]
     conf_suite = [
         benchmarks_mod._make_continuous_task(
@@ -713,11 +787,18 @@ def run_recursive_rsi_experiment(
         benchmarks_mod._make_bin_packing_task(
             split="fresh_confirmation", seed=rng_seed, confirmation_salt=confirmation_salt
         ),
+        benchmarks_mod._make_cse_task(
+            split="fresh_confirmation", seed=rng_seed, confirmation_salt=confirmation_salt
+        ),
+        benchmarks_mod.get_a01_causal_band_task(
+            split="fresh_confirmation", seed=rng_seed, confirmation_salt=confirmation_salt
+        ),
     ]
-    max_nested = max(2000, outer_budget * inner_budget * len(dev_inner) * len(inner_seeds) * 4)
+    total_outer_ctrl = n_generations * outer_budget
+    max_nested = max(2000, total_outer_ctrl * inner_budget * len(dev_inner) * len(inner_seeds) * 2)
 
-    # Phase 1: Gen 0 searches OPT-05 to discover Gen 1.
-    meta_task_g1 = benchmarks_mod.make_meta_optimiser_task(
+    # One single immutable stateless OPT-05 task reused fairly across ALL phases.
+    meta_task = benchmarks_mod.make_meta_optimiser_task(
         dev_inner,
         budget_evals=inner_budget,
         seed=rng_seed,
@@ -725,63 +806,84 @@ def run_recursive_rsi_experiment(
         inner_seeds=inner_seeds,
         max_nested_evals=max_nested,
     )
-    g1_search = _meta_search_with_optimiser(
-        gen0_canon,
-        [gen0_canon],
-        meta_task_g1,
-        outer_budget=outer_budget,
-        rng_seed=rng_seed + 1,
-        parent_id="gen0",
-        generation_label=1,
-        wall_budget_s=max(5.0, wall_budget_s / 3.0),
-    )
-    gen1_canon = obean_mod.parse_optimiser_source(g1_search["best_text"], allow_legacy_obean=True).canonical_text
 
-    # Phase 2 (TRUE RECURSION): Gen 1 ITSELF searches OPT-05 to discover Gen 2.
-    meta_task_g2 = benchmarks_mod.make_meta_optimiser_task(
-        dev_inner,
-        budget_evals=inner_budget,
-        seed=rng_seed,
-        split="dev",
-        inner_seeds=inner_seeds,
-        max_nested_evals=max_nested,
-    )
-    g2_search = _meta_search_with_optimiser(
-        gen1_canon,
-        [gen0_canon, gen1_canon],
-        meta_task_g2,
-        outer_budget=outer_budget,
-        rng_seed=rng_seed + 2,
-        parent_id="gen1",
-        generation_label=2,
-        wall_budget_s=max(5.0, wall_budget_s / 3.0),
-    )
-    gen2_canon = obean_mod.parse_optimiser_source(g2_search["best_text"], allow_legacy_obean=True).canonical_text
+    per_phase_wall = max(5.0, wall_budget_s / float(n_generations + 2))
+    cur_opt = gen0_canon
+    seed_pool = [gen0_canon]
+    cur_parent_id = "gen0"
+    cur_parent_sha = _sha256_text(gen0_canon)
+    gen_records: list[dict[str, Any]] = [
+        {
+            "generation": 0,
+            "label": "gen0",
+            "sha256": cur_parent_sha,
+            "parent_sha256": None,
+            "discovered_by": "reference_seed",
+            "best_text": gen0_canon,
+            "dev_nauc": None,
+            "outer_evals_used": 0,
+            "inner_evals_used": 0,
+        }
+    ]
+    total_rec_outer = 0
+    total_rec_inner = 0
+    for g in range(1, n_generations + 1):
+        search_res = _meta_search_with_optimiser(
+            cur_opt,
+            seed_pool,
+            meta_task,
+            outer_budget=outer_budget,
+            rng_seed=rng_seed + g,
+            parent_id=cur_parent_id,
+            generation_label=g,
+            wall_budget_s=per_phase_wall,
+        )
+        g_canon = obean_mod.parse_optimiser_source(search_res["best_text"], allow_legacy_obean=True).canonical_text
+        discovered_by = f"{cur_parent_id}_searching_OPT-05"
+        gen_records.append({
+            "generation": g,
+            "label": f"gen{g}_recursive" if g == n_generations else f"gen{g}",
+            "sha256": search_res["best_sha256"],
+            "parent_sha256": cur_parent_sha,
+            "discovered_by": discovered_by,
+            "best_text": g_canon,
+            "dev_nauc": search_res["best_dev_nauc"],
+            "outer_evals_used": search_res["outer_evals_used"],
+            "inner_evals_used": search_res["inner_evals_used"],
+        })
+        total_rec_outer += search_res["outer_evals_used"]
+        total_rec_inner += search_res["inner_evals_used"]
+        cur_opt = g_canon
+        seed_pool.append(g_canon)
+        cur_parent_id = f"gen{g}"
+        cur_parent_sha = search_res["best_sha256"]
 
-    # Phase 3 (MATCHED-BUDGET FIXED-SEARCH CONTROL): fixed Gen 0 searches identical OPT-05 budget & seed.
-    meta_task_ctrl = benchmarks_mod.make_meta_optimiser_task(
-        dev_inner,
-        budget_evals=inner_budget,
-        seed=rng_seed,
-        split="dev",
-        inner_seeds=inner_seeds,
-        max_nested_evals=max_nested,
-    )
+    # Matched-budget fixed-search control: fixed Gen 0 from [gen0_canon] ONLY (zero peeking at Gen 1+).
     ctrl_search = _meta_search_with_optimiser(
         gen0_canon,
-        [gen0_canon, gen1_canon],
-        meta_task_ctrl,
-        outer_budget=outer_budget,
-        rng_seed=rng_seed + 2,
+        [gen0_canon],
+        meta_task,
+        outer_budget=total_outer_ctrl,
+        rng_seed=rng_seed + 100,
         parent_id="gen0_control",
-        generation_label=2,
-        wall_budget_s=max(5.0, wall_budget_s / 3.0),
+        generation_label=n_generations,
+        wall_budget_s=max(10.0, per_phase_wall * n_generations),
     )
     ctrl_canon = obean_mod.parse_optimiser_source(ctrl_search["best_text"], allow_legacy_obean=True).canonical_text
 
-    # Phase 4: Independent evaluation on freshly salted confirmation suite.
+    # Matched-budget random-search control.
+    rand_search = _random_meta_search(
+        gen0_canon,
+        meta_task,
+        outer_budget=total_outer_ctrl,
+        rng_seed=rng_seed + 200,
+        wall_budget_s=max(10.0, per_phase_wall * n_generations),
+    )
+    rand_canon = obean_mod.parse_optimiser_source(rand_search["best_text"], allow_legacy_obean=True).canonical_text
+
+    # Independent evaluation on freshly salted confirmation suite (withheld during search).
     def _eval_conf(label: str, text: str) -> dict[str, Any]:
-        rep = evaluator_mod.evaluate_optimiser(
+        return evaluator_mod.evaluate_optimiser(
             lambda space, *, seed=0, budget_evals=inner_budget, _t=text: obean_mod.SbeanOptimiser(
                 _t, space, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True
             ),
@@ -791,105 +893,158 @@ def run_recursive_rsi_experiment(
             seeds=confirmation_seeds,
             optimiser_name=label,
         )
-        return rep
 
-    conf_g0 = _eval_conf("gen0", gen0_canon)
-    conf_g1 = _eval_conf("gen1", gen1_canon)
-    conf_g2 = _eval_conf("gen2_recursive", gen2_canon)
-    conf_ctrl = _eval_conf("control_gen2", ctrl_canon)
+    conf_reports: list[dict[str, Any]] = []
+    out_generations: list[dict[str, Any]] = []
+    for rec in gen_records:
+        rep = _eval_conf(rec["label"], rec["best_text"])
+        conf_reports.append(rep)
+        out_generations.append({
+            "generation": rec["generation"],
+            "label": rec["label"],
+            "sha256": rec["sha256"],
+            "parent_sha256": rec["parent_sha256"],
+            "discovered_by": rec["discovered_by"],
+            "dev_nauc": rec["dev_nauc"],
+            "confirmation_nauc": rep["aggregate"]["mean_nauc"],
+            "confirmation_ci95": [rep["multi_seed_summary"]["ci95_low"], rep["multi_seed_summary"]["ci95_high"]],
+            "optimiser_overhead_s": rep["aggregate"]["mean_optimiser_overhead_s"],
+            "outer_evals_used": rec["outer_evals_used"],
+            "inner_evals_used": rec["inner_evals_used"],
+        })
 
+    conf_ctrl = _eval_conf("control_fixed_gen0", ctrl_canon)
+    conf_rand = _eval_conf("control_random_search", rand_canon)
+
+    # Best conventional baseline on identical freshly salted confirmation suite.
+    conv_scores: dict[str, float] = {}
+    best_conv_name = "simulated_annealing"
+    best_conv_nauc = -1.0
+    for cname in ("local_search", "simulated_annealing", "uniform_random"):
+        crep = evaluator_mod.evaluate_optimiser(
+            lambda space, *, seed=0, _n=cname: library_mod.get_optimiser(_n, space, seed=seed),
+            conf_suite,
+            budget_evals=inner_budget,
+            wall_budget_s=10.0,
+            seeds=confirmation_seeds,
+            optimiser_name=cname,
+        )
+        cn = float(crep["aggregate"]["mean_nauc"])
+        conv_scores[cname] = cn
+        if cn > best_conv_nauc:
+            best_conv_nauc = cn
+            best_conv_name = cname
+
+    conf_g0 = conf_reports[0]
+    conf_final = conf_reports[-1]
     g0_n = float(conf_g0["aggregate"]["mean_nauc"])
-    g1_n = float(conf_g1["aggregate"]["mean_nauc"])
-    g2_n = float(conf_g2["aggregate"]["mean_nauc"])
+    gf_n = float(conf_final["aggregate"]["mean_nauc"])
     ctrl_n = float(conf_ctrl["aggregate"]["mean_nauc"])
+    rand_n = float(conf_rand["aggregate"]["mean_nauc"])
 
-    # Paired bootstrap CI comparing Recursive Gen 2 vs Matched-Budget Control Gen 2.
-    ctrl_map = {(r["task_id"], r["seed"]): r["nauc"] for r in conf_ctrl["runs"]}
-    paired_vs_ctrl = [r["nauc"] - ctrl_map[(r["task_id"], r["seed"])] for r in conf_g2["runs"]]
-    ci_lo, ci_hi = evaluator_mod._bootstrap_ci95(paired_vs_ctrl, statistic="mean")
-    mean_vs_ctrl = sum(paired_vs_ctrl) / len(paired_vs_ctrl)
+    def _paired(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+        bmap = {(r["task_id"], r["seed"]): r["nauc"] for r in b["runs"]}
+        deltas = [r["nauc"] - bmap[(r["task_id"], r["seed"])] for r in a["runs"]]
+        lo, hi = evaluator_mod._bootstrap_ci95(deltas, statistic="mean")
+        return {
+            "mean_delta_nauc": round(sum(deltas) / len(deltas), 6),
+            "ci95_low": round(lo, 6),
+            "ci95_high": round(hi, 6),
+            "cohens_d": round(_cohens_d_paired(deltas), 4),
+            "n_pairs": len(deltas),
+        }
 
-    if mean_vs_ctrl > 0.005 and ci_lo > 0.0 and g2_n > g0_n:
+    vs_ctrl = _paired(conf_final, conf_ctrl)
+    vs_rand = _paired(conf_final, conf_rand)
+    vs_g0 = _paired(conf_final, conf_g0)
+
+    if vs_ctrl["mean_delta_nauc"] > 0.005 and vs_ctrl["ci95_low"] > 0.0 and gf_n > g0_n:
         verdict = "positive"
-    elif mean_vs_ctrl < -0.005 and ci_hi < 0.0:
+    elif vs_ctrl["mean_delta_nauc"] < -0.005 and vs_ctrl["ci95_high"] < 0.0:
         verdict = "negative"
     else:
         verdict = "inconclusive"
 
+    transfer: dict[str, Any] | None = None
+    if include_transfer:
+        real_rtz = [
+            benchmarks_mod.get_n03_optimiser_task(seed=rng_seed + 50, split="fresh_confirmation", confirmation_salt=confirmation_salt),
+            benchmarks_mod.get_m03_optimiser_task(seed=rng_seed + 50, split="fresh_confirmation", confirmation_salt=confirmation_salt),
+            benchmarks_mod.get_a01_causal_band_task(seed=rng_seed + 50, split="fresh_confirmation", confirmation_salt=confirmation_salt),
+            benchmarks_mod.get_o02_topk_network_task(seed=rng_seed + 50, split="fresh_confirmation", confirmation_salt=confirmation_salt),
+        ]
+        tr_g0 = evaluator_mod.evaluate_optimiser(
+            lambda sp, *, seed=0, budget_evals=32, _t=gen0_canon: obean_mod.SbeanOptimiser(_t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True),
+            real_rtz, budget_evals=32, wall_budget_s=10.0, seeds=confirmation_seeds, optimiser_name="gen0_transfer",
+        )
+        tr_gf = evaluator_mod.evaluate_optimiser(
+            lambda sp, *, seed=0, budget_evals=32, _t=cur_opt: obean_mod.SbeanOptimiser(_t, sp, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True),
+            real_rtz, budget_evals=32, wall_budget_s=10.0, seeds=confirmation_seeds, optimiser_name="gen_final_transfer",
+        )
+        transfer = {
+            "suite_digest": evaluator_mod.suite_digest(real_rtz),
+            "tasks": [t.task_id for t in real_rtz],
+            "budget_evals": 32,
+            "gen0_mean_nauc": tr_g0["aggregate"]["mean_nauc"],
+            "gen_final_mean_nauc": tr_gf["aggregate"]["mean_nauc"],
+            "paired_delta": _paired(tr_gf, tr_g0),
+            "per_task_gen0": {k: v["mean_nauc"] for k, v in tr_g0["per_family_results"].items()},
+            "per_task_gen_final": {k: v["mean_nauc"] for k, v in tr_gf["per_family_results"].items()},
+        }
+
     return {
         "schema_version": "rtz-rsi-recursive-experiment-v1",
-        "recursion_mechanism": "gen1_instantiated_as_outer_meta_optimiser_on_OPT-05",
+        "recursion_mechanism": "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05",
         "verdict": verdict,
         "confirmation_salt_sha256": hashlib.sha256(confirmation_salt.encode("utf-8")).hexdigest(),
         "dev_inner_suite_digest": evaluator_mod.suite_digest(dev_inner),
         "confirmation_suite_digest": evaluator_mod.suite_digest(conf_suite),
         "budgets": {
+            "n_generations": int(n_generations),
             "outer_budget_per_phase": int(outer_budget),
+            "control_total_outer_budget": int(total_outer_ctrl),
             "inner_budget_evals": int(inner_budget),
             "inner_seeds": list(inner_seeds),
             "confirmation_seeds": list(confirmation_seeds),
+            "max_nested_evals_per_competitor": int(max_nested),
         },
-        "generations": [
-            {
-                "generation": 0,
-                "label": "gen0",
-                "sha256": _sha256_text(gen0_canon),
-                "parent_sha256": None,
-                "discovered_by": "reference_seed",
-                "confirmation_nauc": g0_n,
-                "outer_evals_used": 0,
-                "inner_evals_used": 0,
-            },
-            {
-                "generation": 1,
-                "label": "gen1",
-                "sha256": g1_search["best_sha256"],
-                "parent_sha256": _sha256_text(gen0_canon),
-                "discovered_by": "gen0_searching_OPT-05",
-                "dev_nauc": g1_search["best_dev_nauc"],
-                "confirmation_nauc": g1_n,
-                "outer_evals_used": g1_search["outer_evals_used"],
-                "inner_evals_used": g1_search["inner_evals_used"],
-            },
-            {
-                "generation": 2,
-                "label": "gen2_recursive",
-                "sha256": g2_search["best_sha256"],
-                "parent_sha256": g1_search["best_sha256"],
-                "discovered_by": "gen1_searching_OPT-05",
-                "dev_nauc": g2_search["best_dev_nauc"],
-                "confirmation_nauc": g2_n,
-                "outer_evals_used": g2_search["outer_evals_used"],
-                "inner_evals_used": g2_search["inner_evals_used"],
-            },
-        ],
+        "generations": out_generations,
+        "best_evolved_sbean_text": cur_opt,
         "fixed_search_control": {
-            "label": "control_gen2",
+            "label": "control_fixed_gen0",
             "sha256": ctrl_search["best_sha256"],
-            "discovered_by": "fixed_gen0_searching_OPT-05",
+            "discovered_by": "fixed_gen0_searching_OPT-05_no_peeking",
             "dev_nauc": ctrl_search["best_dev_nauc"],
             "confirmation_nauc": ctrl_n,
+            "confirmation_ci95": [conf_ctrl["multi_seed_summary"]["ci95_low"], conf_ctrl["multi_seed_summary"]["ci95_high"]],
             "outer_evals_used": ctrl_search["outer_evals_used"],
             "inner_evals_used": ctrl_search["inner_evals_used"],
         },
-        "gen2_vs_control_confirmation": {
-            "mean_delta_nauc": round(mean_vs_ctrl, 6),
-            "ci95_low": round(ci_lo, 6),
-            "ci95_high": round(ci_hi, 6),
-            "n_pairs": len(paired_vs_ctrl),
+        "random_search_control": {
+            "label": "control_random_search",
+            "sha256": rand_search["best_sha256"],
+            "discovered_by": "uniform_random_mutations_OPT-05",
+            "dev_nauc": rand_search["best_dev_nauc"],
+            "confirmation_nauc": rand_n,
+            "confirmation_ci95": [conf_rand["multi_seed_summary"]["ci95_low"], conf_rand["multi_seed_summary"]["ci95_high"]],
+            "outer_evals_used": rand_search["outer_evals_used"],
+            "inner_evals_used": rand_search["inner_evals_used"],
         },
-        "gen2_vs_gen0_delta": round(g2_n - g0_n, 6),
+        "conventional_baselines": {
+            "scores": conv_scores,
+            "best_name": best_conv_name,
+            "best_confirmation_nauc": best_conv_nauc,
+        },
+        "gen2_vs_control_confirmation": vs_ctrl,
+        "final_vs_random_confirmation": vs_rand,
+        "final_vs_gen0_confirmation": vs_g0,
+        "gen2_vs_gen0_delta": round(gf_n - g0_n, 6),
+        "real_rtz_transfer": transfer,
         "total_compute_expenditure": {
-            "outer_evals": (
-                g1_search["outer_evals_used"]
-                + g2_search["outer_evals_used"]
-                + ctrl_search["outer_evals_used"]
-            ),
-            "inner_evals": (
-                g1_search["inner_evals_used"]
-                + g2_search["inner_evals_used"]
-                + ctrl_search["inner_evals_used"]
-            ),
+            "outer_evals": total_rec_outer + ctrl_search["outer_evals_used"] + rand_search["outer_evals_used"],
+            "inner_evals": total_rec_inner + ctrl_search["inner_evals_used"] + rand_search["inner_evals_used"],
+            "recursive_outer_evals": total_rec_outer,
+            "recursive_inner_evals": total_rec_inner,
         },
         "auto_deployed_to_production": False,
         "modified_evaluator": False,

@@ -81,8 +81,9 @@ def _compute_spec_sha256(
     proxy_disclaimer: str | None,
     space_type: str,
     dimension: int,
+    max_nested_evals: int | None = None,
 ) -> str:
-    payload = {
+    payload: dict[str, Any] = {
         "task_id": task_id,
         "family": family,
         "category": category,
@@ -95,6 +96,8 @@ def _compute_spec_sha256(
         "space_type": space_type,
         "dimension": int(dimension),
     }
+    if max_nested_evals is not None:
+        payload["max_nested_evals"] = int(max_nested_evals)
     return sha256_hex(canonical_json_bytes(payload))
 
 
@@ -116,8 +119,10 @@ class BenchmarkTask:
     direction: str = "minimize"
     is_proxy: bool = False
     proxy_disclaimer: str | None = None
+    max_nested_evals: int | None = None
     spec_sha256: str = ""
-    _evaluator: Callable[[Any, int], EvaluationFeedback] = field(
+    _accepts_nested_budget: bool = field(default=False, repr=False, compare=False)
+    _evaluator: Callable[..., EvaluationFeedback] = field(
         default=_default_unconfigured_evaluator, repr=False, compare=False
     )
 
@@ -132,6 +137,10 @@ class BenchmarkTask:
             raise ValueError("f_baseline and f_target must be finite numbers")
         if self.is_proxy and not self.proxy_disclaimer:
             raise ValueError("Proxy tasks must set a non-empty proxy_disclaimer")
+        if self.max_nested_evals is not None and (
+            type(self.max_nested_evals) is not int or self.max_nested_evals < 1
+        ):
+            raise ValueError("max_nested_evals must be a positive int or None")
         if not self.spec_sha256:
             digest = _compute_spec_sha256(
                 task_id=self.task_id,
@@ -145,13 +154,27 @@ class BenchmarkTask:
                 proxy_disclaimer=self.proxy_disclaimer,
                 space_type=self.space.space_type,
                 dimension=self.space.dimension,
+                max_nested_evals=self.max_nested_evals,
             )
             object.__setattr__(self, "spec_sha256", digest)
 
-    def evaluate(self, candidate: Any, *, eval_index: int = 0) -> EvaluationFeedback:
-        """Independently score a candidate through the isolated evaluator closure."""
+    def evaluate(
+        self,
+        candidate: Any,
+        *,
+        eval_index: int = 0,
+        nested_budget_remaining: int | None = None,
+    ) -> EvaluationFeedback:
+        """Independently score a candidate through the stateless isolated evaluator closure.
+
+        Callers evaluating nested meta-tasks MUST pass a per-competitor
+        `nested_budget_remaining` (never mutating any state on `BenchmarkTask`).
+        """
         try:
-            fb = self._evaluator(candidate, int(eval_index))
+            if self._accepts_nested_budget:
+                fb = self._evaluator(candidate, int(eval_index), nested_budget_remaining)
+            else:
+                fb = self._evaluator(candidate, int(eval_index))
         except Exception as exc:
             return EvaluationFeedback(
                 objective=math.inf,
@@ -187,7 +210,7 @@ class BenchmarkTask:
 
     def to_metadata_dict(self) -> dict[str, Any]:
         """Serialize public frozen metadata only (never exposes hidden closures)."""
-        return {
+        out: dict[str, Any] = {
             "task_id": self.task_id,
             "family": self.family,
             "category": self.category,
@@ -199,6 +222,9 @@ class BenchmarkTask:
             "proxy_disclaimer": self.proxy_disclaimer,
             "spec_sha256": self.spec_sha256,
         }
+        if self.max_nested_evals is not None:
+            out["max_nested_evals"] = int(self.max_nested_evals)
+        return out
 
 
 def _random_orthogonal_matrix(dim: int, rng: random.Random) -> tuple[tuple[float, ...], ...]:
@@ -392,7 +418,7 @@ def get_n03_optimiser_task(
     base_cols: list[list[int]] = tut["block_columns_by_row"]
 
     if split == "dev":
-        cols = [list(row) for row in base_cols]
+        cols_frozen = tuple(tuple(row) for row in base_cols)
         f_baseline = float(tut["baseline_cost"])
         task_id = "n03_spmv_lru_dev"
     else:
@@ -402,12 +428,12 @@ def get_n03_optimiser_task(
         rng.shuffle(row_perm)
         rng.shuffle(col_perm)
         # Ensure identity permutation on the transformed matrix is non-optimal
-        cols = [[col_perm[c] for c in base_cols[r]] for r in row_perm]
-        f_baseline = float(score_demo_spmv(list(range(8)), block_columns_by_row=cols)["cost"])
+        cols_mut = [[col_perm[c] for c in base_cols[r]] for r in row_perm]
+        f_baseline = float(score_demo_spmv(list(range(8)), block_columns_by_row=cols_mut)["cost"])
         if f_baseline <= 12.0:
-            # Deterministic swap to ensure baseline strictly exceeds optimum 12
-            cols[0], cols[1] = cols[1], cols[0]
-            f_baseline = float(score_demo_spmv(list(range(8)), block_columns_by_row=cols)["cost"])
+            cols_mut[0], cols_mut[1] = cols_mut[1], cols_mut[0]
+            f_baseline = float(score_demo_spmv(list(range(8)), block_columns_by_row=cols_mut)["cost"])
+        cols_frozen = tuple(tuple(row) for row in cols_mut)
         task_id = f"n03_spmv_lru_{split}"
 
     space = SearchSpace(
@@ -425,7 +451,7 @@ def get_n03_optimiser_task(
                 metadata={"error": "invalid_permutation"},
             )
         try:
-            res = score_demo_spmv(list(candidate), block_columns_by_row=cols)
+            res = score_demo_spmv(list(candidate), block_columns_by_row=[list(r) for r in cols_frozen])
         except ValidationError as exc:
             return EvaluationFeedback(
                 objective=math.inf,
@@ -687,7 +713,7 @@ def get_m03_optimiser_task(
     base_w: list[list[int]] = tut["W"]
 
     if split == "dev":
-        matrix_w = [list(row) for row in base_w]
+        matrix_w_frozen = tuple(tuple(row) for row in base_w)
         task_id = "m03_ternary_gemv_dev"
     else:
         rng = random.Random(_seed_for("m03", split, _split_salt(split, confirmation_salt), seed))
@@ -695,12 +721,12 @@ def get_m03_optimiser_task(
         col_perm = list(range(len(base_w[0])))
         rng.shuffle(row_perm)
         rng.shuffle(col_perm)
-        matrix_w = [[base_w[r][c] for c in col_perm] for r in row_perm]
+        matrix_w_frozen = tuple(tuple(base_w[r][c] for c in col_perm) for r in row_perm)
         task_id = f"m03_ternary_gemv_{split}"
 
     def _validate(candidate: Any) -> bool:
         try:
-            score_demo_ternary(candidate, matrix_w=matrix_w)
+            score_demo_ternary(candidate, matrix_w=[list(r) for r in matrix_w_frozen])
             return True
         except ValidationError:
             return False
@@ -709,13 +735,13 @@ def get_m03_optimiser_task(
         space_type="program",
         dimension=96,
         metadata={"family": "M03", "split": split, "max_ops": 96, "matrix_shape": [16, 32]},
-        sampler=lambda r: _sample_exact_ternary_dag(matrix_w, r),
+        sampler=lambda r: _sample_exact_ternary_dag([list(row) for row in matrix_w_frozen], r),
         validator=_validate,
     )
 
     def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
         try:
-            res = score_demo_ternary(candidate, matrix_w=matrix_w)
+            res = score_demo_ternary(candidate, matrix_w=[list(r) for r in matrix_w_frozen])
         except ValidationError as exc:
             return EvaluationFeedback(
                 objective=math.inf,
@@ -792,30 +818,29 @@ def _make_cse_task(
     *, split: str, seed: int, confirmation_salt: str | None = None
 ) -> BenchmarkTask:
     rng = random.Random(_seed_for("cse_expr", split, _split_salt(split, confirmation_salt), seed))
-    n_inputs = 8
-    n_outputs = 6
-    max_ops = 48
-    # Build 6 overlapping sums of 4 inputs from 4 shared pairs
-    pair_list = [(2 * i, 2 * i + 1) for i in range(4)]
+    n_pairs = {"dev": 4, "validation": 5, "fresh_confirmation": 6}[split]
+    n_inputs = n_pairs * 2
+    max_ops = {"dev": 48, "validation": 64, "fresh_confirmation": 80}[split]
+    pair_list = [(2 * i, 2 * i + 1) for i in range(n_pairs)]
     rng.shuffle(pair_list)
-    combos = [(0, 1), (1, 2), (2, 3), (0, 2), (1, 3), (0, 3)]
-    target_w: list[list[int]] = []
+    combos = [(i, j) for i in range(n_pairs) for j in range(i + 1, n_pairs)][: {"dev": 6, "validation": 8, "fresh_confirmation": 10}[split]]
+    target_rows: list[tuple[int, ...]] = []
     for a, b in combos:
         row = [0] * n_inputs
         for idx in pair_list[a]:
             row[idx] = 1
         for idx in pair_list[b]:
             row[idx] = 1 if rng.random() < 0.7 else -1
-        target_w.append(row)
+        target_rows.append(tuple(row))
+    target_w_frozen = tuple(target_rows)
+    n_outputs = len(target_w_frozen)
 
-    # Naive unshared cost: 3 binary ops per 4-term row => 18 ops
     f_baseline = float(n_outputs * 3)
-    # Factored shared-pair lower target: 4 pairs + 6 row combines = 10 ops
-    f_target = float(len(pair_list) + n_outputs)
+    f_target = float(n_pairs + n_outputs)
 
     def _validate(candidate: Any) -> bool:
         try:
-            _eval_linear_dag(candidate, n_inputs=n_inputs, target_matrix=target_w, max_ops=max_ops)
+            _eval_linear_dag(candidate, n_inputs=n_inputs, target_matrix=[list(r) for r in target_w_frozen], max_ops=max_ops)
             return True
         except ValidationError:
             return False
@@ -824,14 +849,14 @@ def _make_cse_task(
         space_type="program",
         dimension=max_ops,
         metadata={"family": "cse_expr", "split": split, "max_ops": max_ops},
-        sampler=lambda r: _sample_exact_ternary_dag(target_w, r),
+        sampler=lambda r: _sample_exact_ternary_dag([list(row) for row in target_w_frozen], r),
         validator=_validate,
     )
 
     def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
         try:
             cost = _eval_linear_dag(
-                candidate, n_inputs=n_inputs, target_matrix=target_w, max_ops=max_ops
+                candidate, n_inputs=n_inputs, target_matrix=[list(r) for r in target_w_frozen], max_ops=max_ops
             )
         except ValidationError as exc:
             return EvaluationFeedback(
@@ -840,7 +865,7 @@ def _make_cse_task(
         return EvaluationFeedback(objective=float(cost), valid=True, cost_charged=1)
 
     return BenchmarkTask(
-        task_id=f"cse_expr_{split}",
+        task_id=f"cse_expr_{split}_p{n_pairs}",
         family="cse_expr",
         category="program",
         split=split,
@@ -852,23 +877,271 @@ def _make_cse_task(
     )
 
 
+def _exact_causal_band_dp(num_rows: int, max_bands: int, allowed: tuple[int, ...]) -> float:
+    inf = 1e18
+    dp = [[inf] * (max_bands + 1) for _ in range(num_rows + 1)]
+    dp[0][0] = 0.0
+    for r in range(num_rows + 1):
+        for b in range(max_bands):
+            cur = dp[r][b]
+            if cur >= inf:
+                continue
+            for h in allowed:
+                nr = r + h
+                if nr <= num_rows:
+                    val = cur + float(h * nr)
+                    if val < dp[nr][b + 1]:
+                        dp[nr][b + 1] = val
+    return min(dp[num_rows])
+
+
+def get_a01_causal_band_task(
+    *, split: str = "dev", seed: int = 0, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """Exact A01 causal attention forward score-slot band partitioning task.
+
+    Reuses `score_demo_causal` directly on the canonical dev 512-row case and
+    generalizes identically to larger split-disjoint sequence lengths.
+    """
+    from challenges.registry.validator import score_demo_causal
+
+    if split not in VALID_SPLITS:
+        raise ValueError(f"Unsupported split {split!r}")
+    rng = random.Random(_seed_for("a01_causal", split, _split_salt(split, confirmation_salt), seed))
+    num_rows = {"dev": 512, "validation": 768, "fresh_confirmation": 1024}[split]
+    max_bands = {"dev": 12, "validation": 18, "fresh_confirmation": 24}[split]
+    allowed = (16, 32, 64)
+    # Represent candidate as exact band count sequence over discrete choice widths (padded with 0).
+    # Zero entries are skipped; remaining heights must sum to num_rows.
+    choices = tuple((0, 16, 32, 64) for _ in range(max_bands))
+    space = SearchSpace(
+        space_type="discrete",
+        dimension=max_bands,
+        choices=choices,
+        metadata={"family": "A01", "split": split, "num_rows": num_rows, "max_bands": max_bands},
+    )
+
+    f_baseline = float(sum(64 * (64 * (i + 1)) for i in range(num_rows // 64)))
+    f_target = _exact_causal_band_dp(num_rows, max_bands, allowed)
+
+    def _repair_heights(raw: Sequence[Any]) -> list[int]:
+        # Deterministic valid projection: take active choices, greedily fill/trim to exact num_rows
+        # while charging invalid raw plans? No: score exact band heights, penalizing mismatch smoothly
+        # so optimizers navigate a rich landscape while valid exact partitions beat invalid ones.
+        return [int(v) for v in raw if int(v) in allowed]
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_band_vector"})
+        heights = _repair_heights(candidate)
+        if not heights:
+            return EvaluationFeedback(objective=f_baseline * 2.5, valid=True, cost_charged=1, metadata={"exact_coverage": False})
+        total = sum(heights)
+        if total == num_rows and split == "dev" and num_rows == 512 and max_bands == 12:
+            try:
+                res = score_demo_causal(heights)
+                return EvaluationFeedback(objective=float(res["cost"]), valid=True, cost_charged=1, metadata={"exact_coverage": True})
+            except ValidationError:
+                pass
+        end_row = 0
+        slots = 0
+        for h in heights:
+            end_row += h
+            slots += h * end_row
+        if total == num_rows:
+            return EvaluationFeedback(objective=float(slots), valid=True, cost_charged=1, metadata={"exact_coverage": True})
+        # Smooth exactness penalty strictly worse than uniform-64 baseline for uncovered rows.
+        miss_rows = abs(num_rows - total)
+        penalty = float(miss_rows * num_rows * 2)
+        return EvaluationFeedback(
+            objective=float(slots) + penalty,
+            valid=True,
+            cost_charged=1,
+            metadata={"exact_coverage": False, "missing_or_extra_rows": miss_rows},
+        )
+
+    _ = rng  # deterministic split identity preserved in task_id/seed
+    return BenchmarkTask(
+        task_id=f"a01_causal_band_{split}_r{num_rows}",
+        family="A01",
+        category="program",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        _evaluator=_eval,
+    )
+
+
+def _make_sparse_gemv_shared_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """Exact sparse ternary GEMV DAG with planted overlapping 2/3-term sub-expressions."""
+    rng = random.Random(_seed_for("sparse_gemv", split, _split_salt(split, confirmation_salt), seed))
+    n_inputs = {"dev": 12, "validation": 14, "fresh_confirmation": 16}[split]
+    n_outputs = {"dev": 10, "validation": 12, "fresh_confirmation": 14}[split]
+    n_motifs = n_inputs // 2
+    motif_cols = [tuple(sorted(rng.sample(range(n_inputs), 2))) for _ in range(n_motifs)]
+    motif_signs = [tuple(rng.choice((-1, 1)) for _ in range(2)) for _ in range(n_motifs)]
+    rows: list[tuple[int, ...]] = []
+    unshared_ops = 0
+    for _ in range(n_outputs):
+        row = [0] * n_inputs
+        picked = rng.sample(range(n_motifs), k=min(3, n_motifs))
+        for m_idx in picked:
+            flip = rng.choice((-1, 1))
+            for col, sgn in zip(motif_cols[m_idx], motif_signs[m_idx]):
+                row[col] = max(-1, min(1, row[col] + flip * sgn))
+        nz = sum(1 for v in row if v != 0)
+        if nz < 2:
+            a, b = rng.sample(range(n_inputs), 2)
+            row[a], row[b] = 1, 1
+            nz = sum(1 for v in row if v != 0)
+        unshared_ops += nz - 1
+        rows.append(tuple(row))
+    matrix_frozen = tuple(rows)
+    max_ops = max(48, unshared_ops + 8)
+    f_baseline = float(unshared_ops)
+    f_target = float(max(n_outputs, n_motifs + n_outputs))
+
+    def _validate(candidate: Any) -> bool:
+        try:
+            _eval_linear_dag(candidate, n_inputs=n_inputs, target_matrix=[list(r) for r in matrix_frozen], max_ops=max_ops)
+            return True
+        except ValidationError:
+            return False
+
+    space = SearchSpace(
+        space_type="program",
+        dimension=max_ops,
+        metadata={"family": "sparse_gemv_shared", "split": split, "shape": [n_outputs, n_inputs], "max_ops": max_ops},
+        sampler=lambda r: _sample_exact_ternary_dag([list(row) for row in matrix_frozen], r),
+        validator=_validate,
+    )
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        try:
+            cost = _eval_linear_dag(candidate, n_inputs=n_inputs, target_matrix=[list(r) for r in matrix_frozen], max_ops=max_ops)
+        except ValidationError as exc:
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": str(exc)})
+        return EvaluationFeedback(objective=float(cost), valid=True, cost_charged=1)
+
+    return BenchmarkTask(
+        task_id=f"sparse_gemv_shared_{split}_{n_outputs}x{n_inputs}",
+        family="sparse_gemv_shared",
+        category="program",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        _evaluator=_eval,
+    )
+
+
+def get_o02_topk_network_task(
+    *, split: str = "dev", seed: int = 0, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """Exact O02 top-k comparator network minimization task reusing ComparatorNetwork checker."""
+    from checkers.families.comparator_network import (
+        check_topk_01_exhaustive,
+        extract_max_net,
+    )
+
+    if split not in VALID_SPLITS:
+        raise ValueError(f"Unsupported split {split!r}")
+    _ = _seed_for("o02_topk", split, _split_salt(split, confirmation_salt), seed)
+    width, top_k, target_opt = {
+        "dev": (6, 2, 8.0),
+        "validation": (7, 3, 12.0),
+        "fresh_confirmation": (8, 3, 15.0),
+    }[split]
+    # Bubble/selection extraction baseline.
+    base_net = tuple(extract_max_net(width, top_k))
+    # Full selection network baseline uses pairwise sorting prefix for larger gap.
+    full_sort_wires = tuple((i, j) for i in range(width) for j in range(i + 1, width))
+    max_wires = len(full_sort_wires)
+
+    def _sample_valid_net(r: random.Random) -> list[list[int]]:
+        net = [list(w) for w in base_net]
+        # Randomly insert redundant valid wires & permute non-conflicting pairs
+        if r.random() < 0.7:
+            extra = r.randint(0, max(1, max_wires - len(net)))
+            for _ in range(extra):
+                i = r.randrange(width - 1)
+                j = r.randrange(i + 1, width)
+                pos = r.randrange(len(net) + 1)
+                net.insert(pos, [i, j])
+        # Randomly try pruning a few wires while preserving correctness
+        for _ in range(r.randint(0, 6)):
+            if len(net) <= 2:
+                break
+            idx = r.randrange(len(net))
+            trial = net[:idx] + net[idx + 1:]
+            if check_topk_01_exhaustive(width, top_k, [(a, b) for a, b in trial]):
+                net = trial
+        return net
+
+    def _validate(candidate: Any) -> bool:
+        if not isinstance(candidate, list) or len(candidate) > max_wires:
+            return False
+        wires: list[tuple[int, int]] = []
+        for item in candidate:
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                return False
+            a, b = item[0], item[1]
+            if type(a) is not int or type(b) is not int or not (0 <= a < b < width):
+                return False
+            wires.append((a, b))
+        return check_topk_01_exhaustive(width, top_k, wires)
+
+    space = SearchSpace(
+        space_type="program",
+        dimension=max_wires,
+        metadata={"family": "O02", "split": split, "width": width, "top_k": top_k, "max_wires": max_wires},
+        sampler=_sample_valid_net,
+        validator=_validate,
+    )
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not _validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_topk_network"})
+        return EvaluationFeedback(objective=float(len(candidate)), valid=True, cost_charged=1)
+
+    return BenchmarkTask(
+        task_id=f"o02_topk_{split}_n{width}k{top_k}",
+        family="O02",
+        category="program",
+        split=split,
+        space=space,
+        f_baseline=float(max_wires),
+        f_target=target_opt,
+        direction="minimize",
+        _evaluator=_eval,
+    )
+
+
 def _make_gpu_schedule_proxy_task(
     *, split: str, seed: int, confirmation_salt: str | None = None
 ) -> BenchmarkTask:
-    """CPU-analytical tile/occupancy proxy (explicitly NOT real GPU timing)."""
-    rng = random.Random(_seed_for("gpu_proxy", split, _split_salt(split, confirmation_salt), seed))
-    m = {"dev": 1024, "validation": 1536, "fresh_confirmation": 2048}[split]
-    n = {"dev": 1024, "validation": 2048, "fresh_confirmation": 1536}[split]
-    k = 1024 + rng.choice((0, 256, 512))
+    """CPU-analytical GEMM tile/register/bank-conflict proxy (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("gpu_gemm_proxy", split, _split_salt(split, confirmation_salt), seed))
+    m = {"dev": 1536, "validation": 2304, "fresh_confirmation": 3072}[split]
+    n = {"dev": 2048, "validation": 1792, "fresh_confirmation": 2560}[split]
+    k = 1024 + rng.choice((128, 384, 640))
     n_sms = rng.choice((80, 108, 132))
-    smem_cap = 163_840  # bytes
+    smem_cap = 163_840
+    reg_cap_per_block = 65_536
     choices: tuple[tuple[Any, ...], ...] = (
         (32, 64, 128, 256),  # tile_m
         (32, 64, 128, 256),  # tile_n
-        (16, 32, 64),  # tile_k
-        (1, 2, 3, 4, 5),  # stages
-        (2, 4, 8),  # warps_per_block
+        (16, 32, 64, 128),  # tile_k
+        (1, 2, 3, 4, 5, 6),  # stages
+        (2, 4, 8, 16),  # warps_per_block
         (32, 64, 128),  # load_width_bits
+        (1, 2, 4, 8),  # l2_swizzle_group
+        (1, 2, 4),  # reg_tile_factor
     )
     space = SearchSpace(
         space_type="discrete",
@@ -878,42 +1151,62 @@ def _make_gpu_schedule_proxy_task(
     )
 
     def _cost(cfg: Sequence[Any]) -> float:
-        tm, tn, tk, stages, warps, vec_bits = cfg
-        smem = 2 * (tm * tk + tn * tk) * stages  # bf16 bytes
+        tm, tn, tk, stages, warps, vec_bits, swizzle, reg_f = cfg
+        smem = 2 * (tm * tk + tn * tk) * stages
+        regs_per_thread = (tm * tn) / (warps * 32.0) * (1.0 + 0.25 * reg_f) + 24.0
+        reg_total = regs_per_thread * warps * 32.0
         if smem > smem_cap:
-            return 100.0 + (smem - smem_cap) / smem_cap
+            return 25.0 + 20.0 * (smem - smem_cap) / smem_cap
+        if reg_total > reg_cap_per_block:
+            return 20.0 + 15.0 * (reg_total - reg_cap_per_block) / reg_cap_per_block
+        spill_pen = 1.0 + (0.6 * max(0.0, regs_per_thread - 128.0) / 128.0)
         blocks = math.ceil(m / tm) * math.ceil(n / tn)
-        waves = math.ceil(blocks / n_sms)
+        waves = math.ceil(blocks / max(1, n_sms))
+        occ_blocks = max(1, min(4, int(smem_cap // max(1, smem)), int(reg_cap_per_block // max(1, reg_total))))
         active_sm_frac = blocks / (waves * n_sms)
-        # Arithmetic intensity / reuse proxy
-        reuse_penalty = (tm + tn) / (tm * tn)
-        warp_penalty = 1.0 + 0.15 * abs(warps - 4)
-        vec_bonus = 128.0 / vec_bits
-        stage_penalty = 1.0 + 0.12 * max(0, 3 - stages) + 0.05 * max(0, stages - 3)
-        k_iters = math.ceil(k / tk)
-        raw = waves * k_iters * (0.01 + reuse_penalty * 8.0) * warp_penalty * (0.7 + 0.3 * vec_bonus) * stage_penalty / max(0.2, active_sm_frac)
-        return float(raw)
+        bank_conflict = 1.0 + 0.18 * ((tk % 32 == 0) and (vec_bits < 128))
+        l2_miss = 1.0 + 0.22 * abs(math.log2(swizzle) - 1.5)
+        mem_bytes = (m * k * math.ceil(n / tn) + n * k * math.ceil(m / tm)) * 2.0 / max(1.0, math.sqrt(swizzle))
+        compute = m * n * k * 2.0
+        ai_factor = 1.0 + (mem_bytes / max(1.0, compute)) * 180.0
+        stage_pen = 1.0 + 0.14 * max(0, 3 - stages) + 0.08 * max(0, stages - 4)
+        warp_pen = 1.0 + 0.20 * abs(math.log2(warps) - 2.0)
+        return float(
+            (waves / max(1.0, occ_blocks * 0.5))
+            * ai_factor
+            * bank_conflict
+            * l2_miss
+            * spill_pen
+            * stage_pen
+            * warp_pen
+            / max(0.25, active_sm_frac)
+        )
 
-    baseline_cfg = [32, 32, 16, 1, 2, 32]
+    baseline_cfg = (64, 64, 32, 2, 4, 64, 1, 2)
     f_baseline = _cost(baseline_cfg)
-    # Enumerate finite grid (4*4*3*5*3*3 = 2160 configs) once to freeze exact analytical target
+    # Sampled deterministic feasible minimum across sharp ridges (exact grid would be 4*4*4*6*4*3*4*3 = 55k).
+    opt_rng = random.Random(_seed_for("gpu_gemm_ref", split, _split_salt(split, confirmation_salt), seed))
     best = math.inf
     for tm in choices[0]:
         for tn in choices[1]:
             for tk in choices[2]:
                 for st in choices[3]:
-                    for wp in choices[4]:
-                        for vb in choices[5]:
-                            c = _cost((tm, tn, tk, st, wp, vb))
-                            if c < best:
-                                best = c
-    f_target = best
+                    for wp in (4, 8):
+                        for vb in (64, 128):
+                            for sw in (2, 4):
+                                for rf in (1, 2):
+                                    c = _cost((tm, tn, tk, st, wp, vb, sw, rf))
+                                    if c < best:
+                                        best = c
+    for _ in range(400):
+        c = _cost(tuple(opt_rng.choice(ch) for ch in choices))
+        if c < best:
+            best = c
+    f_target = best * 0.98
 
     def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
         if not space.validate(candidate):
-            return EvaluationFeedback(
-                objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_schedule"}
-            )
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_schedule"})
         return EvaluationFeedback(
             objective=_cost(candidate),
             valid=True,
@@ -924,6 +1217,390 @@ def _make_gpu_schedule_proxy_task(
     return BenchmarkTask(
         task_id=f"gpu_tile_occupancy_proxy_{split}",
         family="gpu_tile_occupancy_proxy",
+        category="gpu_schedule_proxy",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        is_proxy=True,
+        proxy_disclaimer=GPU_PROXY_DISCLAIMER,
+        _evaluator=_eval,
+    )
+
+
+def _make_sdpa_kv_cache_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """CPU-analytical FlashAttention/GQA KV-cache scheduling proxy (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("sdpa_kv_proxy", split, _split_salt(split, confirmation_salt), seed))
+    seq_len = {"dev": 1024, "validation": 2048, "fresh_confirmation": 4096}[split]
+    kv_groups = rng.choice((4, 8))
+    head_dim = rng.choice((64, 128))
+    smem_cap = 163_840
+    choices: tuple[tuple[Any, ...], ...] = (
+        (16, 32, 64, 128),  # bq
+        (16, 32, 64, 128),  # bkv
+        (1, 2, 3, 4),  # stages
+        (2, 4, 8),  # warps
+        (1, 2, 4, 8),  # kv_group_pack
+        (0, 1, 2),  # remat_mode (0=save_lse, 1=recompute_p, 2=full_remat)
+        (1, 2, 4, 8),  # split_kv
+    )
+    space = SearchSpace(
+        space_type="discrete",
+        dimension=len(choices),
+        choices=choices,
+        metadata={"family": "sdpa_kv_cache_proxy", "split": split, "is_proxy": True},
+    )
+
+    def _cost(cfg: Sequence[Any]) -> float:
+        bq, bkv, stages, warps, gpack, remat, split_kv = cfg
+        smem = 2 * (bq * head_dim + 2 * bkv * head_dim * min(gpack, kv_groups)) * stages
+        if smem > smem_cap:
+            return 30.0 + 18.0 * (smem - smem_cap) / smem_cap
+        q_tiles = math.ceil(seq_len / bq)
+        kv_tiles = math.ceil(seq_len / bkv)
+        causal_skip = 0.52 + 0.48 * (bkv / max(bq, bkv)) * 0.15
+        hbm_kv_reads = (q_tiles / max(1, min(gpack, kv_groups))) * kv_tiles * bkv * head_dim * 4.0 * causal_skip
+        hbm_lse = seq_len * (4.0 if remat == 0 else 0.0)
+        remat_flop_pen = {0: 1.0, 1: 1.24, 2: 1.62}[remat]
+        split_reduce_pen = 1.0 + 0.11 * (split_kv - 1) + 0.35 / max(1.0, split_kv)
+        stage_pen = 1.0 + 0.18 * max(0, 2 - stages) + 0.09 * max(0, stages - 3)
+        warp_pen = 1.0 + 0.25 * abs(math.log2(warps) - (1.0 if head_dim == 64 else 2.0))
+        norm = seq_len * seq_len * head_dim * 0.001
+        return float(((hbm_kv_reads + hbm_lse) / max(1.0, norm)) * remat_flop_pen * split_reduce_pen * stage_pen * warp_pen)
+
+    f_baseline = _cost((32, 32, 1, 2, 1, 2, 1))
+    best = math.inf
+    for bq in choices[0]:
+        for bkv in choices[1]:
+            for st in (2, 3):
+                for wp in choices[3]:
+                    for gp in choices[4]:
+                        for rm in (0, 1):
+                            for sk in (1, 2, 4):
+                                c = _cost((bq, bkv, st, wp, gp, rm, sk))
+                                if c < best:
+                                    best = c
+    f_target = best * 0.98
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_sdpa_cfg"})
+        return EvaluationFeedback(objective=_cost(candidate), valid=True, cost_charged=1, metadata={"is_proxy": True, "proxy_disclaimer": GPU_PROXY_DISCLAIMER})
+
+    return BenchmarkTask(
+        task_id=f"sdpa_kv_cache_proxy_{split}_s{seq_len}",
+        family="sdpa_kv_cache_proxy",
+        category="gpu_schedule_proxy",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        is_proxy=True,
+        proxy_disclaimer=GPU_PROXY_DISCLAIMER,
+        _evaluator=_eval,
+    )
+
+
+def _make_fusion_remat_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """CPU-analytical operator fusion & activation rematerialization proxy (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("fusion_remat_proxy", split, _split_salt(split, confirmation_salt), seed))
+    n_ops = {"dev": 10, "validation": 12, "fresh_confirmation": 14}[split]
+    op_mem = tuple(rng.randint(8, 36) for _ in range(n_ops))
+    op_flops = tuple(rng.randint(10, 48) for _ in range(n_ops))
+    mem_cap = int(sum(op_mem) * 0.42)
+    # Choice per op: 0=separate+store, 1=fuse_with_prev, 2=separate+remat, 3=fuse_and_remat
+    choices = tuple((0, 1, 2, 3) for _ in range(n_ops))
+    space = SearchSpace(
+        space_type="discrete",
+        dimension=n_ops,
+        choices=choices,
+        metadata={"family": "fusion_remat_proxy", "split": split, "is_proxy": True, "mem_cap": mem_cap},
+    )
+
+    def _cost(cfg: Sequence[Any]) -> float:
+        total_flops = 0.0
+        total_hbm = 0.0
+        stored_mem = 0
+        prev_fused_len = 0
+        for i, mode in enumerate(cfg):
+            fused = mode in (1, 3) and i > 0 and prev_fused_len < 3
+            remat = mode in (2, 3)
+            if fused:
+                prev_fused_len += 1
+                total_hbm += op_mem[i] * 0.35
+                total_flops += op_flops[i] * (0.95 if not remat else 1.45)
+            else:
+                prev_fused_len = 0
+                total_hbm += op_mem[i] * (1.8 if not remat else 0.9)
+                total_flops += op_flops[i] * (1.0 if not remat else 1.75)
+            if not remat and not fused:
+                stored_mem += op_mem[i]
+            elif not remat and fused:
+                stored_mem += op_mem[i] // 2
+        if stored_mem > mem_cap:
+            return float(total_flops + total_hbm) + 12.0 * (stored_mem - mem_cap)
+        return float(total_flops * 0.55 + total_hbm * 0.95)
+
+    f_baseline = _cost([0] * n_ops)
+    # Greedy lower target estimate via randomized local descent (never exposed)
+    ref_rng = random.Random(_seed_for("fusion_ref", split, _split_salt(split, confirmation_salt), seed))
+    best = math.inf
+    for _ in range(40):
+        cur = [ref_rng.randrange(4) for _ in range(n_ops)]
+        cv = _cost(cur)
+        for _ in range(n_ops * 3):
+            idx = ref_rng.randrange(n_ops)
+            nv = ref_rng.randrange(4)
+            trial = list(cur)
+            trial[idx] = nv
+            tv = _cost(trial)
+            if tv < cv:
+                cur, cv = trial, tv
+        if cv < best:
+            best = cv
+    f_target = best * 0.96
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_fusion_cfg"})
+        return EvaluationFeedback(objective=_cost(candidate), valid=True, cost_charged=1, metadata={"is_proxy": True, "proxy_disclaimer": GPU_PROXY_DISCLAIMER})
+
+    return BenchmarkTask(
+        task_id=f"fusion_remat_proxy_{split}_n{n_ops}",
+        family="fusion_remat_proxy",
+        category="gpu_schedule_proxy",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        is_proxy=True,
+        proxy_disclaimer=GPU_PROXY_DISCLAIMER,
+        _evaluator=_eval,
+    )
+
+
+def _make_distributed_collective_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """CPU-analytical distributed collective bucket/overlap schedule proxy (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("dist_coll_proxy", split, _split_salt(split, confirmation_salt), seed))
+    n_ranks = {"dev": 8, "validation": 16, "fresh_confirmation": 32}[split]
+    n_layers = rng.choice((16, 24, 32))
+    grad_mb = float(rng.choice((512, 768, 1024)))
+    choices: tuple[tuple[Any, ...], ...] = (
+        (4, 8, 16, 32, 64, 128),  # bucket_mb
+        (1, 2, 4, 8),  # microbatches
+        (0, 1, 2),  # alg (0=ring, 1=tree, 2=hybrid)
+        (0, 1, 2),  # overlap (0=none, 1=grad_only, 2=full_ag_rs)
+        (1, 2, 4),  # comm_streams
+        (1, 2, 4),  # cp_degree
+    )
+    space = SearchSpace(
+        space_type="discrete",
+        dimension=len(choices),
+        choices=choices,
+        metadata={"family": "distributed_collective_proxy", "split": split, "is_proxy": True},
+    )
+
+    def _cost(cfg: Sequence[Any]) -> float:
+        bucket, mb, alg, ovl, streams, cp = cfg
+        n_buckets = max(1, math.ceil(grad_mb / bucket))
+        alpha = {0: 0.08 * (n_ranks - 1), 1: 0.14 * math.log2(n_ranks), 2: 0.09 * math.log2(n_ranks) + 0.02 * cp}[alg]
+        bw_eff = {0: 0.88, 1: 0.72, 2: 0.94}[alg]
+        comm_t = (n_buckets * alpha + (2.0 * (n_ranks - 1) / n_ranks) * (grad_mb / (180.0 * bw_eff))) * (1.0 + 0.07 * max(0, streams - 2))
+        comp_t = (n_layers * 0.42) * (1.0 + 0.05 * cp)
+        bubble = (comp_t * 0.6) / max(1.0, mb)
+        ovl_frac = {0: 0.0, 1: 0.45, 2: 0.78}[ovl] * min(1.0, 0.55 + 0.15 * math.log2(streams + 1))
+        if bucket > grad_mb / max(2, mb):
+            ovl_frac *= 0.45
+        exposed_comm = max(0.0, comm_t - comp_t * ovl_frac)
+        mem_pen = 1.0 + 0.12 * max(0, streams - 1) + 0.08 * (bucket / 128.0)
+        return float((comp_t + exposed_comm + bubble) * mem_pen)
+
+    f_baseline = _cost((128, 1, 0, 0, 1, 1))
+    best = math.inf
+    for b in choices[0]:
+        for mb in choices[1]:
+            for a in choices[2]:
+                for ov in choices[3]:
+                    for st in choices[4]:
+                        for cp in choices[5]:
+                            c = _cost((b, mb, a, ov, st, cp))
+                            if c < best:
+                                best = c
+    f_target = best * 0.99
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_coll_cfg"})
+        return EvaluationFeedback(objective=_cost(candidate), valid=True, cost_charged=1, metadata={"is_proxy": True, "proxy_disclaimer": GPU_PROXY_DISCLAIMER})
+
+    return BenchmarkTask(
+        task_id=f"distributed_collective_proxy_{split}_r{n_ranks}",
+        family="distributed_collective_proxy",
+        category="gpu_schedule_proxy",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        is_proxy=True,
+        proxy_disclaimer=GPU_PROXY_DISCLAIMER,
+        _evaluator=_eval,
+    )
+
+
+def _make_moe_placement_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """CPU-analytical MoE cross-layer expert placement proxy (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("moe_place_proxy", split, _split_salt(split, confirmation_salt), seed))
+    n_experts = {"dev": 8, "validation": 10, "fresh_confirmation": 12}[split]
+    n_ranks = 4
+    co_sel = tuple(
+        tuple(rng.randint(0, 20) if i != j else 0 for j in range(n_experts))
+        for i in range(n_experts)
+    )
+    load = tuple(rng.randint(15, 60) for _ in range(n_experts))
+    choices = tuple(tuple(range(n_ranks)) for _ in range(n_experts))
+    space = SearchSpace(
+        space_type="discrete",
+        dimension=n_experts,
+        choices=choices,
+        metadata={"family": "moe_placement_proxy", "split": split, "n_ranks": n_ranks, "is_proxy": True},
+    )
+
+    def _cost(cfg: Sequence[Any]) -> float:
+        rank_load = [0] * n_ranks
+        for e_idx, rk in enumerate(cfg):
+            rank_load[int(rk)] += load[e_idx]
+        migration = 0.0
+        for i in range(n_experts):
+            for j in range(i + 1, n_experts):
+                if cfg[i] != cfg[j]:
+                    # Higher penalty across nodes (rank // 2 differs)
+                    hop = 2.0 if (int(cfg[i]) // 2 != int(cfg[j]) // 2) else 1.0
+                    migration += hop * (co_sel[i][j] + co_sel[j][i])
+        max_l = max(rank_load)
+        mean_l = sum(rank_load) / n_ranks
+        imbalance_pen = (max_l - mean_l) * 8.0
+        return float(migration + imbalance_pen)
+
+    f_baseline = _cost([0] * n_experts)
+    ref_rng = random.Random(_seed_for("moe_ref", split, _split_salt(split, confirmation_salt), seed))
+    best = math.inf
+    for _ in range(40):
+        cur = [ref_rng.randrange(n_ranks) for _ in range(n_experts)]
+        cv = _cost(cur)
+        for _ in range(n_experts * 4):
+            i = ref_rng.randrange(n_experts)
+            t = list(cur)
+            t[i] = ref_rng.randrange(n_ranks)
+            tv = _cost(t)
+            if tv < cv:
+                cur, cv = t, tv
+        if cv < best:
+            best = cv
+    f_target = best * 0.96
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_moe_placement"})
+        return EvaluationFeedback(objective=_cost(candidate), valid=True, cost_charged=1, metadata={"is_proxy": True, "proxy_disclaimer": GPU_PROXY_DISCLAIMER})
+
+    return BenchmarkTask(
+        task_id=f"moe_placement_proxy_{split}_e{n_experts}",
+        family="moe_placement_proxy",
+        category="gpu_schedule_proxy",
+        split=split,
+        space=space,
+        f_baseline=f_baseline,
+        f_target=f_target,
+        direction="minimize",
+        is_proxy=True,
+        proxy_disclaimer=GPU_PROXY_DISCLAIMER,
+        _evaluator=_eval,
+    )
+
+
+def _make_memory_alloc_reg_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    """CPU-analytical DAG op ordering minimizing peak live memory & register pressure (NOT real GPU timing)."""
+    rng = random.Random(_seed_for("mem_reg_proxy", split, _split_salt(split, confirmation_salt), seed))
+    n_nodes = {"dev": 10, "validation": 12, "fresh_confirmation": 14}[split]
+    sizes = tuple(rng.randint(4, 40) for _ in range(n_nodes))
+    edges: list[tuple[int, int]] = []
+    for u in range(n_nodes):
+        for v in range(u + 1, min(n_nodes, u + 4)):
+            if rng.random() < 0.65:
+                edges.append((u, v))
+    preds = tuple(tuple(u for u, v in edges if v == x) for x in range(n_nodes))
+    succs = tuple(tuple(v for u, v in edges if u == x) for x in range(n_nodes))
+    space = SearchSpace(
+        space_type="permutation",
+        dimension=n_nodes,
+        metadata={"family": "memory_alloc_reg_proxy", "split": split, "is_proxy": True},
+    )
+
+    def _cost(priority_perm: Sequence[int]) -> float:
+        rank = {node: pos for pos, node in enumerate(priority_perm)}
+        indeg = [len(p) for p in preds]
+        remaining_uses = [len(s) for s in succs]
+        ready = [i for i in range(n_nodes) if indeg[i] == 0]
+        live = 0
+        peak = 0
+        sum_live = 0
+        while ready:
+            ready.sort(key=lambda u: rank[u])
+            u = ready.pop(0)
+            live += sizes[u]
+            if live > peak:
+                peak = live
+            sum_live += live
+            for p in preds[u]:
+                remaining_uses[p] -= 1
+                if remaining_uses[p] == 0:
+                    live -= sizes[p]
+            for v in succs[u]:
+                indeg[v] -= 1
+                if indeg[v] == 0:
+                    ready.append(v)
+        return float(peak + 0.15 * (sum_live / n_nodes))
+
+    f_baseline = float(sum(sizes) * 1.15)
+    ref_rng = random.Random(_seed_for("mem_ref", split, _split_salt(split, confirmation_salt), seed))
+    best = math.inf
+    for _ in range(30):
+        cur = list(range(n_nodes))
+        ref_rng.shuffle(cur)
+        cv = _cost(cur)
+        for _ in range(n_nodes * 4):
+            a, b = ref_rng.sample(range(n_nodes), 2)
+            t = list(cur)
+            t[a], t[b] = t[b], t[a]
+            tv = _cost(t)
+            if tv < cv:
+                cur, cv = t, tv
+        if cv < best:
+            best = cv
+    f_target = best * 0.96
+
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+        if not space.validate(candidate):
+            return EvaluationFeedback(objective=math.inf, valid=False, cost_charged=1, metadata={"error": "invalid_perm"})
+        return EvaluationFeedback(objective=_cost(candidate), valid=True, cost_charged=1, metadata={"is_proxy": True, "proxy_disclaimer": GPU_PROXY_DISCLAIMER})
+
+    return BenchmarkTask(
+        task_id=f"memory_alloc_reg_proxy_{split}_n{n_nodes}",
+        family="memory_alloc_reg_proxy",
         category="gpu_schedule_proxy",
         split=split,
         space=space,
@@ -964,11 +1641,19 @@ def get_benchmark_suite(
         _make_scheduling_task(split=split, seed=seed, **s_kw),
         _make_bin_packing_task(split=split, seed=seed, **s_kw),
         _make_graph_colouring_task(split=split, seed=seed, **s_kw),
-        # C. Computational Program Optimization (2)
+        # C. Computational Program Optimization (5)
         get_m03_optimiser_task(seed=seed, split=split, **s_kw),
         _make_cse_task(split=split, seed=seed, **s_kw),
-        # D. GPU Schedule CPU-Analytical Proxy (1)
+        get_a01_causal_band_task(split=split, seed=seed, **s_kw),
+        _make_sparse_gemv_shared_task(split=split, seed=seed, **s_kw),
+        get_o02_topk_network_task(split=split, seed=seed, **s_kw),
+        # D. GPU Schedule CPU-Analytical Proxies (6)
         _make_gpu_schedule_proxy_task(split=split, seed=seed, **s_kw),
+        _make_sdpa_kv_cache_proxy_task(split=split, seed=seed, **s_kw),
+        _make_fusion_remat_proxy_task(split=split, seed=seed, **s_kw),
+        _make_distributed_collective_proxy_task(split=split, seed=seed, **s_kw),
+        _make_moe_placement_proxy_task(split=split, seed=seed, **s_kw),
+        _make_memory_alloc_reg_proxy_task(split=split, seed=seed, **s_kw),
     ]
     return tasks
 
@@ -984,17 +1669,19 @@ def get_race_suite(
     confirmation_salt: str | None = None,
     inner_budget_evals: int = 24,
     inner_seeds: tuple[int, ...] = (0, 1),
-    max_nested_evals: int = 2400,
+    max_nested_evals: int = 4800,
 ) -> list[BenchmarkTask]:
-    """Return the frozen benchmark suite for one RSI@home Alpha race (`OPT-01`..`OPT-05`)."""
+    """Return the frozen stateless benchmark suite for one RSI@home Alpha race (`OPT-01`..`OPT-05`)."""
     rid = race_id.strip().upper()
     if rid not in RSI_RACE_IDS:
         raise ValueError(f"Unknown RSI@home race {race_id!r}; expected one of {RSI_RACE_IDS}")
     if rid == "OPT-05":
         inner_sub = [
-            _make_continuous_task("sphere", _sphere, split=split, seed=seed, dim=4, rotated=True, confirmation_salt=confirmation_salt),
+            _make_continuous_task("rastrigin", _rastrigin, split=split, seed=seed, dim=4, rotated=True, confirmation_salt=confirmation_salt),
             get_n03_optimiser_task(seed=seed, split=split, confirmation_salt=confirmation_salt),
             _make_bin_packing_task(split=split, seed=seed, confirmation_salt=confirmation_salt),
+            _make_cse_task(split=split, seed=seed, confirmation_salt=confirmation_salt),
+            get_a01_causal_band_task(split=split, seed=seed, confirmation_salt=confirmation_salt),
         ]
         return [
             make_meta_optimiser_task(
@@ -1046,7 +1733,6 @@ def make_meta_optimiser_task(
     frozen_tasks = tuple(sub_tasks)
     paired_seeds = tuple(int(s) for s in (inner_seeds if inner_seeds else (seed, seed + 1)))
     has_proxy = any(t.is_proxy for t in frozen_tasks)
-    nested_counter = {"used": 0}
     disclaimer = (
         "Includes CPU analytical proxy sub-task(s) — NOT real GPU wall-clock timing."
         if has_proxy
@@ -1084,19 +1770,39 @@ def make_meta_optimiser_task(
         sampler=_default_sampler,
     )
 
-    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
+    def _eval(
+        candidate: Any,
+        _eval_index: int,
+        nested_budget_remaining: int | None = None,
+    ) -> EvaluationFeedback:
+        """Stateless per-call evaluation: NEVER mutates any task-level counter."""
         from optimisers.evaluator import evaluate_optimiser
 
+        remaining = (
+            int(max_nested_evals)
+            if nested_budget_remaining is None
+            else max(0, int(nested_budget_remaining))
+        )
         est_cost = budget_evals * len(frozen_tasks) * len(paired_seeds)
-        if nested_counter["used"] + est_cost > max_nested_evals:
+        if est_cost > remaining:
             return EvaluationFeedback(
                 objective=math.inf,
                 valid=False,
                 cost_charged=1,
                 metadata={"error": "nested_eval_budget_exceeded", "inner_evals_used": 0},
             )
+        # Validate/compile candidate first; syntax failures consume 1 outer eval and 0 inner compute.
         try:
             factory = builder(candidate)
+        except Exception as exc:
+            return EvaluationFeedback(
+                objective=math.inf,
+                valid=False,
+                cost_charged=1,
+                metadata={"error": f"{type(exc).__name__}: {exc}", "inner_evals_used": 0},
+            )
+        # Once inner execution begins, failed/crashing candidates MUST still be charged for compute.
+        try:
             report = evaluate_optimiser(
                 factory,
                 frozen_tasks,
@@ -1107,13 +1813,13 @@ def make_meta_optimiser_task(
             mean_nauc = float(report["aggregate"]["mean_nauc"])
             inner_used = int(report["aggregate"]["total_evals_consumed"])
         except Exception as exc:
+            charged_inner = min(remaining, est_cost)
             return EvaluationFeedback(
                 objective=math.inf,
                 valid=False,
                 cost_charged=1,
-                metadata={"error": f"{type(exc).__name__}: {exc}", "inner_evals_used": 0},
+                metadata={"error": f"{type(exc).__name__}: {exc}", "inner_evals_used": charged_inner},
             )
-        nested_counter["used"] += inner_used
         return EvaluationFeedback(
             objective=max(0.0, min(1.0, 1.0 - mean_nauc)),
             valid=True,
@@ -1132,6 +1838,8 @@ def make_meta_optimiser_task(
         direction="minimize",
         is_proxy=has_proxy,
         proxy_disclaimer=disclaimer,
+        max_nested_evals=int(max_nested_evals),
+        _accepts_nested_budget=True,
         _evaluator=_eval,
     )
 
@@ -1148,9 +1856,11 @@ __all__ = [
     "RSI_RACE_IDS",
     "VALID_CATEGORIES",
     "VALID_SPLITS",
+    "get_a01_causal_band_task",
     "get_benchmark_suite",
     "get_m03_optimiser_task",
     "get_n03_optimiser_task",
+    "get_o02_topk_network_task",
     "get_race_suite",
     "make_meta_optimiser_task",
     "suite_digest",
