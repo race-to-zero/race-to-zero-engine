@@ -611,12 +611,35 @@ def _meta_search_with_optimiser(
 
     def _meta_sample(r: random.Random) -> str:
         base = seen_texts[r.randrange(len(seen_texts))] if seen_texts else outer_opt_text
-        return obean_mod.mutate_sbean_opt(base, r, parent_id=parent_id, race="OPT-05")
+        return obean_mod.mutate_sbean_opt_guided(base, r, parent_id=parent_id, race="OPT-05")
+
+    def _meta_mut(
+        cand: Any,
+        r: random.Random,
+        *,
+        scale: float = 0.15,
+        rate: float = 0.5,
+        swap_count: int = 1,
+        op_kind: str = "gaussian",
+    ) -> str:
+        return obean_mod.mutate_sbean_opt_guided(
+            str(cand), r, scale=scale, rate=rate, swap_count=swap_count, op_kind=op_kind, parent_id=parent_id, race="OPT-05"
+        )
+
+    def _meta_xover(a: Any, b: Any, r: random.Random, *, mode: str = "uniform", blend_alpha: float = 0.5) -> str:
+        return obean_mod.crossover_sbean_opt(str(a), str(b), r, mode=mode, blend_alpha=blend_alpha, parent_id=parent_id, race="OPT-05")
 
     meta_space = iface.SearchSpace(
         space_type="program",
         dimension=1,
-        metadata={"family": "meta_sbean_opt", "generation": generation_label},
+        metadata={
+            "family": "meta_sbean_opt",
+            "generation": generation_label,
+            "mutator": _meta_mut,
+            "crossover": _meta_xover,
+            "descriptor": lambda c: obean_mod.sbean_opt_behavior_descriptor(str(c), bins=4),
+            "features": lambda c: obean_mod.sbean_opt_feature_vector(str(c)),
+        },
         sampler=_meta_sample,
     )
     opt = obean_mod.SbeanOptimiser(
@@ -724,6 +747,95 @@ def _cohens_d_paired(deltas: Sequence[float]) -> float:
     return mean_d / sd
 
 
+def measure_rsi_diagnostics(
+    seed_texts: Sequence[str],
+    probe_tasks: Sequence[Any],
+    *,
+    budget_evals: int = 16,
+    n_mutations_per_seed: int = 6,
+    rng_seed: int = 20261230,
+) -> dict[str, Any]:
+    """Measure behavioral neutrality, effective vs nominal diversity, and surrogate rank calibration."""
+    from . import evaluator as evaluator_mod
+    from . import obean as obean_mod
+
+    rng = random.Random(rng_seed)
+    n_total = 0
+    n_syntactic_distinct = 0
+    n_neutral = 0
+    all_syn_hashes: set[str] = set()
+    all_beh_hashes: set[str] = set()
+    feat_rows: list[tuple[list[float], float]] = []
+
+    def _behavior_sig(text: str) -> tuple[str, float]:
+        rep = evaluator_mod.evaluate_optimiser(
+            lambda sp, *, seed=0, b=budget_evals, _t=text: obean_mod.SbeanOptimiser(
+                _t, sp, seed=seed, budget_evals=b, allow_legacy_obean=True
+            ),
+            probe_tasks,
+            budget_evals=budget_evals,
+            wall_budget_s=10.0,
+            seeds=(0,),
+            optimiser_name="diag",
+        )
+        traj = tuple(
+            (r["task_id"], r["nauc"], r["final_norm_score"])
+            for r in rep["runs"]
+        )
+        return _sha256_text(json.dumps(traj, separators=(",", ":"))), float(rep["aggregate"]["mean_nauc"])
+
+    for base_text in seed_texts:
+        base_prog = obean_mod.parse_optimiser_source(base_text, allow_legacy_obean=True)
+        base_sig, base_nauc = _behavior_sig(base_prog.canonical_text)
+        all_syn_hashes.add(base_prog.sha256)
+        all_beh_hashes.add(base_sig)
+        feat_rows.append((obean_mod.sbean_opt_feature_vector(base_prog.canonical_text), base_nauc))
+        for _ in range(n_mutations_per_seed):
+            n_total += 1
+            child = obean_mod.mutate_sbean_opt_guided(base_prog.canonical_text, rng, race="OPT-05")
+            c_prog = obean_mod.parse_optimiser_source(child, allow_legacy_obean=True)
+            all_syn_hashes.add(c_prog.sha256)
+            if c_prog.sha256 != base_prog.sha256:
+                n_syntactic_distinct += 1
+            c_sig, c_nauc = _behavior_sig(c_prog.canonical_text)
+            all_beh_hashes.add(c_sig)
+            feat_rows.append((obean_mod.sbean_opt_feature_vector(c_prog.canonical_text), c_nauc))
+            if c_prog.sha256 != base_prog.sha256 and c_sig == base_sig:
+                n_neutral += 1
+
+    # Leave-one-out RBF surrogate rank calibration (Spearman correlation).
+    preds: list[float] = []
+    trues: list[float] = []
+    if len(feat_rows) >= 6:
+        ys = [y for _, y in feat_rows]
+        ym = sum(ys) / len(ys)
+        ysd = max(1e-9, math.sqrt(sum((y - ym) ** 2 for y in ys) / len(ys)))
+        for idx, (xv, ytrue) in enumerate(feat_rows):
+            num = 0.0
+            den = 0.0
+            for jdx, (xj, yj) in enumerate(feat_rows):
+                if jdx == idx:
+                    continue
+                dsq = sum((a - b) ** 2 for a, b in zip(xv, xj))
+                w = math.exp(-dsq / 4.0) + 1e-12
+                num += w * ((yj - ym) / ysd)
+                den += w
+            preds.append(num / max(1e-12, den))
+            trues.append(ytrue)
+    surr_spearman = evaluator_mod._spearman_corr(preds, trues)
+    return {
+        "n_mutations_tested": n_total,
+        "n_syntactic_distinct_mutations": n_syntactic_distinct,
+        "n_behaviorally_neutral_mutations": n_neutral,
+        "neutral_mutation_rate": round(n_neutral / max(1, n_syntactic_distinct), 4),
+        "nominal_unique_strategies": len(all_syn_hashes),
+        "effective_unique_behaviors": len(all_beh_hashes),
+        "effective_to_nominal_diversity_ratio": round(len(all_beh_hashes) / max(1, len(all_syn_hashes)), 4),
+        "surrogate_loo_spearman": round(surr_spearman, 4) if surr_spearman is not None else None,
+        "n_surrogate_samples": len(feat_rows),
+    }
+
+
 def run_recursive_rsi_experiment(
     gen0_sbean_text: str,
     *,
@@ -736,6 +848,7 @@ def run_recursive_rsi_experiment(
     rng_seed: int = 20261230,
     wall_budget_s: float = 120.0,
     include_transfer: bool = False,
+    n_reps: int = 1,
 ) -> dict[str, Any]:
     """Genuine bounded recursive experiment: Gen 0 -> Gen 1 -> ... -> Gen N vs matched controls.
 
@@ -992,15 +1105,59 @@ def run_recursive_rsi_experiment(
             "per_task_gen_final": {k: v["mean_nauc"] for k, v in tr_gf["per_family_results"].items()},
         }
 
+    # Same-seed-pool meta-searcher head-to-head: does Gen N actually search OPT-05 better than Gen 0?
+    rep_deltas_vs_ctrl: list[float] = []
+    rep_deltas_vs_g0: list[float] = []
+    rep_summaries: list[dict[str, Any]] = []
+    if n_reps >= 2:
+        for r_idx in range(n_reps):
+            r_seed = rng_seed + 1000 * (r_idx + 1)
+            r_rec = _meta_search_with_optimiser(
+                cur_opt, [gen0_canon], meta_task, outer_budget=outer_budget,
+                rng_seed=r_seed, parent_id="gen0_h2h_final", generation_label=n_generations, wall_budget_s=per_phase_wall,
+            )
+            r_g0 = _meta_search_with_optimiser(
+                gen0_canon, [gen0_canon], meta_task, outer_budget=outer_budget,
+                rng_seed=r_seed, parent_id="gen0_h2h_base", generation_label=1, wall_budget_s=per_phase_wall,
+            )
+            r_rand = _random_meta_search(
+                gen0_canon, meta_task, outer_budget=outer_budget, rng_seed=r_seed + 50, wall_budget_s=per_phase_wall,
+            )
+            c_rec = _eval_conf(f"rep{r_idx}_final", r_rec["best_text"])
+            c_g0 = _eval_conf(f"rep{r_idx}_gen0", r_g0["best_text"])
+            c_rand = _eval_conf(f"rep{r_idx}_rand", r_rand["best_text"])
+            d_g0 = float(c_rec["aggregate"]["mean_nauc"]) - float(c_g0["aggregate"]["mean_nauc"])
+            d_rand = float(c_rec["aggregate"]["mean_nauc"]) - float(c_rand["aggregate"]["mean_nauc"])
+            rep_deltas_vs_g0.append(round(d_g0, 6))
+            rep_deltas_vs_ctrl.append(round(d_rand, 6))
+            rep_summaries.append({
+                "rep": r_idx,
+                "final_searcher_confirm_nauc": c_rec["aggregate"]["mean_nauc"],
+                "gen0_searcher_confirm_nauc": c_g0["aggregate"]["mean_nauc"],
+                "random_searcher_confirm_nauc": c_rand["aggregate"]["mean_nauc"],
+                "delta_final_vs_gen0": round(d_g0, 6),
+                "delta_final_vs_random": round(d_rand, 6),
+            })
+
+    diagnostics = measure_rsi_diagnostics(
+        [gen0_canon, cur_opt], dev_inner, budget_evals=inner_budget, n_mutations_per_seed=5, rng_seed=rng_seed + 77
+    )
+    diagnostics["dev_to_confirm_gap"] = (
+        round(float(gen_records[-1]["dev_nauc"]) - gf_n, 6)
+        if isinstance(gen_records[-1].get("dev_nauc"), (int, float))
+        else None
+    )
+
     return {
-        "schema_version": "rtz-rsi-recursive-experiment-v1",
-        "recursion_mechanism": "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05",
+        "schema_version": "rtz-rsi-recursive-experiment-v2",
+        "recursion_mechanism": "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05_guided",
         "verdict": verdict,
         "confirmation_salt_sha256": hashlib.sha256(confirmation_salt.encode("utf-8")).hexdigest(),
         "dev_inner_suite_digest": evaluator_mod.suite_digest(dev_inner),
         "confirmation_suite_digest": evaluator_mod.suite_digest(conf_suite),
         "budgets": {
             "n_generations": int(n_generations),
+            "n_reps": int(n_reps),
             "outer_budget_per_phase": int(outer_budget),
             "control_total_outer_budget": int(total_outer_ctrl),
             "inner_budget_evals": int(inner_budget),
@@ -1039,6 +1196,13 @@ def run_recursive_rsi_experiment(
         "final_vs_random_confirmation": vs_rand,
         "final_vs_gen0_confirmation": vs_g0,
         "gen2_vs_gen0_delta": round(gf_n - g0_n, 6),
+        "head_to_head_reps": rep_summaries,
+        "head_to_head_summary": {
+            "n_reps": len(rep_summaries),
+            "mean_delta_final_vs_gen0": round(sum(rep_deltas_vs_g0) / len(rep_deltas_vs_g0), 6) if rep_deltas_vs_g0 else None,
+            "mean_delta_final_vs_random": round(sum(rep_deltas_vs_ctrl) / len(rep_deltas_vs_ctrl), 6) if rep_deltas_vs_ctrl else None,
+        },
+        "diagnostics": diagnostics,
         "real_rtz_transfer": transfer,
         "total_compute_expenditure": {
             "outer_evals": total_rec_outer + ctrl_search["outer_evals_used"] + rand_search["outer_evals_used"],

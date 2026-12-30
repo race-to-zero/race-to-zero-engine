@@ -146,6 +146,18 @@ class ObeanValidationResult:
         }
 
 
+def _safe_opt_name(raw: str, max_len: int = 48) -> str:
+    """Collapse repeated underscores and trim edge underscores so `_OPT_FORBIDDEN_RE` never trips on `__`."""
+    cleaned = re.sub(r"_+", "_", raw.strip()).strip("_")
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", cleaned)
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_.-")
+    if not cleaned:
+        cleaned = "opt_cand"
+    if len(cleaned) > max_len:
+        cleaned = cleaned[:max_len].rstrip("_.-")
+    return cleaned or "opt_cand"
+
+
 def _strip_legacy_meta(spec: Mapping[str, Any]) -> dict[str, Any]:
     out = copy.deepcopy(dict(spec))
     out.pop("schema_version", None)
@@ -768,7 +780,7 @@ def mutate_obean_program(
         spec["restart"]["stale_steps"] = max(4, min(200, int(spec["restart"]["stale_steps"]) + rng.choice((-8, -4, 4, 8))))
         spec["restart"]["keep_best"] = rng.choice((True, True, False))
 
-    new_name = f"{parent_prog.header.name[:40]}_m{rng.randint(100, 999)}"
+    new_name = _safe_opt_name(f"{parent_prog.header.name[:40].rstrip('_')}_m{rng.randint(100, 999)}")
     ref_parent = parent_id if parent_id is not None else parent_prog.sha256[:16]
     eff_race = race if race is not None else parent_prog.header.race
     return _format_sbean_opt(
@@ -790,6 +802,272 @@ def mutate_sbean_opt(
 ) -> str:
     return mutate_obean_program(
         source_text, rng, mutation_kind=mutation_kind, parent_id=parent_id, race=race
+    )
+
+
+def sbean_opt_feature_vector(source_text: str) -> list[float]:
+    """Bounded 16-dim normalized structural feature vector for `.sbean` v2 `#@kind opt` surrogates."""
+    try:
+        prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
+    except Exception:
+        return [0.0] * 16
+    s = prog.spec
+    acc_map = {"greedy": 0.0, "metropolis": 0.25, "threshold": 0.5, "boltzmann": 0.75, "archive": 1.0}
+    sch_map = {"constant": 0.0, "linear": 0.25, "exponential": 0.5, "cosine": 0.75, "adaptive": 1.0}
+    kw = s["mutation"]["kind_weights"]
+    kw_sum = max(1e-6, sum(float(kw.get(k, 0.0)) for k in _MUT_KINDS))
+    return [
+        min(1.0, float(s["population_size"]) / 32.0),
+        min(1.0, float(s["elite_count"]) / max(1.0, float(s["population_size"]))),
+        min(1.0, float(s["num_islands"]) / 4.0),
+        min(1.0, float(s["mutation"]["scale"]) / 0.6),
+        min(1.0, float(s["mutation"]["rate"])),
+        float(kw.get("gaussian", 0.0)) / kw_sum,
+        float(kw.get("coordinate", 0.0)) / kw_sum,
+        acc_map.get(str(s["acceptance"]["kind"]), 0.25),
+        sch_map.get(str(s["schedule"]["kind"]), 0.0),
+        min(1.0, math.log1p(max(0.0, float(s["schedule"]["temp_start"]))) / math.log1p(20.0)),
+        min(1.0, float(s["memory"]["momentum"])),
+        1.0 if bool(s["memory"]["covariance_adapt"]) else 0.0,
+        min(1.0, float(s["diversity"]["novelty_weight"])),
+        1.0 if bool(s["surrogate"]["enabled"]) else 0.0,
+        min(1.0, float(s["exploration_split"]["explore_fraction"])),
+        min(1.0, float(s["restart"]["stale_steps"]) / 200.0),
+    ]
+
+
+def sbean_opt_behavior_descriptor(source_text: str, bins: int = 4) -> tuple[int, int]:
+    """2D MAP-Elites niche descriptor capturing `(population/island regime, acceptance/surrogate regime)`."""
+    try:
+        prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
+    except Exception:
+        return (0, 0)
+    s = prog.spec
+    pop_frac = min(0.999, (float(s["population_size"]) + 4.0 * (float(s["num_islands"]) - 1.0)) / 44.0)
+    acc_idx = {"greedy": 0.0, "threshold": 0.2, "archive": 0.4, "metropolis": 0.65, "boltzmann": 0.85}.get(
+        str(s["acceptance"]["kind"]), 0.5
+    )
+    if bool(s["surrogate"]["enabled"]):
+        acc_idx = min(0.999, acc_idx + 0.14)
+    return (int(pop_frac * bins), int(acc_idx * bins))
+
+
+def mutate_sbean_opt_guided(
+    source_text: str,
+    rng: random.Random,
+    *,
+    scale: float = 0.15,
+    rate: float = 0.5,
+    swap_count: int = 1,
+    op_kind: str = "gaussian",
+    parent_id: str | None = None,
+    race: str | None = None,
+) -> str:
+    """Behavior-aware mutation operator honoring outer search scale/rate/op_kind.
+
+    Skips behaviorally neutral edits (e.g., never edits `migration_*` when `num_islands==1`,
+    `blend_alpha` when `recombination.enabled==False`, `surrogate.blend_weight` when disabled,
+    or `acceptance.threshold` when `kind != 'threshold'`).
+    """
+    parent_prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
+    spec = copy.deepcopy(parent_prog.spec)
+    eff_scale = max(0.05, min(1.0, float(scale)))
+    eff_rate = max(0.1, min(1.0, float(rate)))
+
+    active_kinds = [
+        "mutation_scale",
+        "kind_weights",
+        "schedule",
+        "acceptance",
+        "population",
+        "islands",
+        "memory",
+        "diversity",
+        "recombination",
+        "surrogate",
+        "exploration_split",
+        "budget_split",
+        "expr_clauses",
+        "restart",
+    ]
+    n_edits = 1 if op_kind == "coordinate" else max(1, min(4, int(swap_count) + (1 if op_kind == "scramble" else 0)))
+    chosen = rng.sample(active_kinds, k=min(n_edits, len(active_kinds)))
+    for choice in chosen:
+        if choice == "mutation_scale":
+            cur = float(spec["mutation"]["scale"])
+            span = 0.45 * eff_scale + 0.08
+            delta = rng.gauss(0.0, span)
+            spec["mutation"]["scale"] = round(max(0.01, min(0.6, cur * math.exp(delta))), 4)
+            spec["mutation"]["rate"] = round(max(0.1, min(1.0, float(spec["mutation"]["rate"]) + rng.gauss(0.0, 0.25 * eff_rate))), 4)
+            spec["mutation"]["adaptive_step"] = rng.choice((True, False)) if op_kind == "scramble" else bool(spec["mutation"]["adaptive_step"])
+            spec["mutation"]["swap_count"] = rng.choice((1, 2, 3))
+        elif choice == "kind_weights":
+            kw = spec["mutation"]["kind_weights"]
+            target = rng.choice(_MUT_KINDS)
+            kw[target] = round(max(0.0, min(4.0, float(kw[target]) * math.exp(rng.gauss(0.0, 0.5 * eff_scale + 0.2)))), 4)
+        elif choice == "schedule":
+            spec["schedule"]["kind"] = rng.choice(("constant", "linear", "exponential", "cosine", "adaptive"))
+            spec["schedule"]["temp_start"] = round(max(0.05, min(20.0, float(spec["schedule"]["temp_start"]) * math.exp(rng.gauss(0.0, 0.6)))), 4)
+            spec["schedule"]["temp_end"] = round(max(0.01, min(float(spec["schedule"]["temp_start"]), float(spec["schedule"]["temp_end"]) * math.exp(rng.gauss(0.0, 0.4)))), 4)
+            spec["schedule"]["decay"] = round(max(0.75, min(0.995, float(spec["schedule"]["decay"]) + rng.gauss(0.0, 0.04))), 4)
+            if spec["schedule"]["kind"] == "adaptive":
+                spec["schedule"]["cooldown_expr"] = rng.choice(_SAFE_COOLDOWN_EXPRS)
+            else:
+                spec["schedule"].pop("cooldown_expr", None)
+        elif choice == "acceptance":
+            new_acc = rng.choice(("greedy", "metropolis", "threshold", "boltzmann", "archive"))
+            spec["acceptance"]["kind"] = new_acc
+            if new_acc == "threshold":
+                spec["acceptance"]["threshold"] = round(rng.uniform(0.02, 2.0), 4)
+                spec["acceptance"].pop("expr", None)
+            elif new_acc == "boltzmann":
+                spec["acceptance"]["threshold"] = 0.0
+                spec["acceptance"]["expr"] = rng.choice(_SAFE_ACCEPT_EXPRS)
+            else:
+                spec["acceptance"]["threshold"] = 0.0
+                spec["acceptance"].pop("expr", None)
+        elif choice == "population":
+            cur_pop = int(spec["population_size"])
+            step = rng.choice((-6, -4, -2, 2, 4, 6)) if op_kind == "scramble" else rng.choice((-2, 2, 4))
+            pop = max(1, min(32, cur_pop + step))
+            if pop == cur_pop:
+                pop = 2 if cur_pop == 1 else cur_pop - 1
+            spec["population_size"] = pop
+            spec["elite_count"] = max(1, min(pop, int(spec["elite_count"])))
+            if int(spec["num_islands"]) > 1 and pop < int(spec["num_islands"]) * 2:
+                spec["num_islands"] = max(1, pop // 2)
+                if spec["num_islands"] == 1:
+                    spec["migration_rate"] = 0.0
+        elif choice == "islands":
+            cur_isl = int(spec["num_islands"])
+            isl = rng.choice([i for i in (1, 2, 3, 4) if i != cur_isl])
+            spec["num_islands"] = isl
+            if isl > 1:
+                spec["migration_interval"] = rng.choice((4, 6, 8, 12, 16))
+                spec["migration_rate"] = round(rng.uniform(0.15, 0.6), 4)
+                if int(spec["population_size"]) < isl * 2:
+                    spec["population_size"] = isl * 2
+                    spec["elite_count"] = max(1, min(spec["population_size"], int(spec["elite_count"])))
+            else:
+                spec["migration_rate"] = 0.0
+        elif choice == "memory":
+            spec["memory"]["momentum"] = round(max(0.0, min(0.85, float(spec["memory"]["momentum"]) + rng.gauss(0.0, 0.2))), 4)
+            spec["memory"]["covariance_adapt"] = not bool(spec["memory"]["covariance_adapt"])
+            spec["memory"]["step_adapt_rate"] = round(max(0.01, min(0.3, float(spec["memory"]["step_adapt_rate"]) + rng.gauss(0.0, 0.06))), 4)
+            spec["memory"]["target_accept_rate"] = round(max(0.1, min(0.6, float(spec["memory"]["target_accept_rate"]) + rng.gauss(0.0, 0.08))), 4)
+        elif choice == "diversity":
+            nw = float(spec["diversity"]["novelty_weight"])
+            spec["diversity"]["novelty_weight"] = round(max(0.0, min(0.8, (0.2 if nw == 0.0 else nw + rng.gauss(0.0, 0.18)))), 4)
+            spec["diversity"]["archive_bins"] = rng.choice((2, 4, 6, 8))
+        elif choice == "recombination":
+            if int(spec["population_size"]) < 2:
+                spec["population_size"] = 6
+                spec["elite_count"] = min(2, 6)
+            enabled = not bool(spec["recombination"]["enabled"])
+            spec["recombination"]["enabled"] = enabled
+            if enabled:
+                spec["recombination"]["rate"] = round(rng.uniform(0.25, 0.9), 4)
+                spec["recombination"]["blend_alpha"] = round(rng.uniform(0.2, 0.8), 4)
+                spec["recombination"]["mode"] = rng.choice(("arithmetic", "uniform", "order"))
+            else:
+                spec["recombination"]["rate"] = 0.0
+                spec["recombination"]["mode"] = "none"
+        elif choice == "surrogate":
+            enabled = not bool(spec["surrogate"]["enabled"])
+            spec["surrogate"]["enabled"] = enabled
+            spec["surrogate"]["blend_weight"] = round(rng.uniform(0.3, 0.9), 4) if enabled else 0.0
+            spec["surrogate"]["min_samples"] = rng.choice((4, 6, 8, 12)) if enabled else 8
+        elif choice == "exploration_split":
+            ef = round(rng.uniform(0.0, 0.5), 4)
+            spec["exploration_split"]["explore_fraction"] = ef
+            spec["exploration_split"]["exploit_fraction"] = round(1.0 - ef, 4)
+            spec["exploration_split"]["dynamic_shift"] = round(rng.uniform(-0.3, 0.2), 4)
+        elif choice == "budget_split":
+            w = round(rng.uniform(0.02, 0.2), 4)
+            r = round(rng.uniform(0.05, 0.35), 4)
+            spec["budget_split"]["warmup_fraction"] = w
+            spec["budget_split"]["search_fraction"] = round(max(0.1, 1.0 - w - r), 4)
+            spec["budget_split"]["refine_fraction"] = r
+        elif choice == "expr_clauses":
+            clauses = dict(spec.get("expr_clauses") or {})
+            clauses["step_mod"] = rng.choice(_SAFE_STEP_MOD_EXPRS)
+            spec["expr_clauses"] = clauses
+        elif choice == "restart":
+            cur_st = int(spec["restart"]["stale_steps"])
+            spec["restart"]["stale_steps"] = max(4, min(200, cur_st + rng.choice((-16, -8, 8, 16, 24))))
+            spec["restart"]["keep_best"] = rng.choice((True, True, False))
+
+    new_name = _safe_opt_name(f"{parent_prog.header.name[:36].rstrip('_')}_g{rng.randint(100, 999)}")
+    ref_parent = parent_id if parent_id is not None else parent_prog.sha256[:16]
+    eff_race = race if race is not None else parent_prog.header.race
+    return _format_sbean_opt(
+        name=new_name,
+        parent=ref_parent,
+        spec=spec,
+        race=eff_race,
+        spec_version=parent_prog.header.spec_version,
+    )
+
+
+def crossover_sbean_opt(
+    parent_a: str,
+    parent_b: str,
+    rng: random.Random,
+    *,
+    mode: str = "uniform",
+    blend_alpha: float = 0.5,
+    parent_id: str | None = None,
+    race: str | None = None,
+) -> str:
+    """Valid block/numeric crossover between two `.sbean` v2 `#@kind opt` programs."""
+    pa = parse_optimiser_source(parent_a, allow_legacy_obean=True)
+    pb = parse_optimiser_source(parent_b, allow_legacy_obean=True)
+    spec = copy.deepcopy(pa.spec)
+    w = max(0.0, min(1.0, float(blend_alpha)))
+    for block in (
+        "population_size",
+        "elite_count",
+        "num_islands",
+        "migration_interval",
+        "migration_rate",
+        "mutation",
+        "recombination",
+        "acceptance",
+        "schedule",
+        "memory",
+        "diversity",
+        "surrogate",
+        "exploration_split",
+        "restart",
+        "budget_split",
+    ):
+        if rng.random() < (1.0 - w if mode == "arithmetic" else 0.5):
+            spec[block] = copy.deepcopy(pb.spec[block])
+    # Repair cross-field invariants.
+    spec["population_size"] = max(1, min(32, int(spec["population_size"])))
+    spec["elite_count"] = max(1, min(int(spec["population_size"]), int(spec["elite_count"])))
+    if int(spec["num_islands"]) > 1 and int(spec["population_size"]) < int(spec["num_islands"]) * 2:
+        spec["num_islands"] = max(1, int(spec["population_size"]) // 2)
+    if int(spec["num_islands"]) == 1:
+        spec["migration_rate"] = 0.0
+    if not bool(spec["recombination"]["enabled"]):
+        spec["recombination"]["rate"] = 0.0
+        spec["recombination"]["mode"] = "none"
+    if not bool(spec["surrogate"]["enabled"]):
+        spec["surrogate"]["blend_weight"] = 0.0
+    if spec["acceptance"]["kind"] != "threshold":
+        spec["acceptance"]["threshold"] = 0.0
+    if spec["acceptance"]["kind"] != "boltzmann":
+        spec["acceptance"].pop("expr", None)
+    if spec["schedule"]["kind"] != "adaptive":
+        spec["schedule"].pop("cooldown_expr", None)
+    new_name = _safe_opt_name(f"{pa.header.name[:24].rstrip('_')}_x_{pb.header.name[:12].strip('_')}_{rng.randint(10, 99)}")
+    return _format_sbean_opt(
+        name=new_name,
+        parent=parent_id if parent_id is not None else pa.sha256[:16],
+        spec=spec,
+        race=race if race is not None else pa.header.race,
+        spec_version=pa.header.spec_version,
     )
 
 
@@ -931,25 +1209,58 @@ class SbeanOptimiser(Optimiser):
                 return k
         return _MUT_KINDS[-1]
 
-    def _surrogate_predict(self, cand: Sequence[float]) -> float:
-        spans = _continuous_spans(self.space)
+    def _extract_surrogate_vec(self, cand: Any) -> list[float] | None:
+        custom = self.space.metadata.get("features")
+        if callable(custom):
+            try:
+                return [float(x) for x in custom(cand)]
+            except Exception:
+                return None
+        if self.space.space_type == "continuous":
+            spans = _continuous_spans(self.space)
+            return [
+                (float(c) - lo) / max(1e-9, s)
+                for c, (lo, _hi), s in zip(cand, self.space.bounds, spans)
+            ]
+        return None
+
+    def _surrogate_enabled_for_space(self) -> bool:
+        return bool(self._spec["surrogate"]["enabled"]) and (
+            self.space.space_type == "continuous" or callable(self.space.metadata.get("features"))
+        )
+
+    def _surrogate_predict(self, cand: Any) -> float:
+        vec = self._extract_surrogate_vec(cand)
+        if vec is None or not self._surrogate_hist:
+            return 0.0
+        ys = [y for _, y in self._surrogate_hist]
+        y_mean = sum(ys) / len(ys)
+        y_var = sum((y - y_mean) ** 2 for y in ys) / len(ys)
+        y_sd = max(1e-9, math.sqrt(y_var))
         num = 0.0
         den = 0.0
         min_d = 1e9
-        objs: list[float] = []
+        norm_objs: list[float] = []
         ws: list[float] = []
+        dim = max(1, len(vec))
+        bw_len = 0.25 * dim
         for x, y in self._surrogate_hist:
-            dsq = sum(((float(c) - float(xi)) / max(1e-9, s)) ** 2 for c, xi, s in zip(cand, x, spans))
+            if len(x) != len(vec):
+                continue
+            dsq = sum((float(c) - float(xi)) ** 2 for c, xi in zip(vec, x))
             d = math.sqrt(dsq)
             if d < min_d:
                 min_d = d
-            w = math.exp(-dsq / 0.3) + 1e-12
-            num += w * y
+            w = math.exp(-dsq / max(0.15, bw_len)) + 1e-12
+            yn = max(-4.0, min(4.0, (y - y_mean) / y_sd))
+            num += w * yn
             den += w
-            objs.append(y)
+            norm_objs.append(yn)
             ws.append(w)
+        if den <= 1e-15:
+            return 0.0
         mean = num / den
-        var = sum(w * (y - mean) ** 2 for w, y in zip(ws, objs)) / den
+        var = sum(w * (yn - mean) ** 2 for w, yn in zip(ws, norm_objs)) / den
         bw = float(self._spec["surrogate"]["blend_weight"])
         return bw * mean - (1.0 - bw) * (0.4 * math.sqrt(max(0.0, var)) + 0.1 * min_d)
 
@@ -999,14 +1310,24 @@ class SbeanOptimiser(Optimiser):
                 mate_pool = self._islands[other_idx] if self._islands[other_idx] else isl_pop
                 if mate_pool:
                     mate = mate_pool[self._rng.randrange(len(mate_pool))][1]
-                    parent = _crossover_by_mode(
-                        self.space,
-                        parent,
-                        mate,
-                        self._rng,
-                        mode=str(rec["mode"]),
-                        blend_alpha=float(rec["blend_alpha"]),
-                    )
+                    custom_x = self.space.metadata.get("crossover")
+                    if callable(custom_x):
+                        try:
+                            parent = self.space.clip_or_repair(
+                                custom_x(parent, mate, self._rng, mode=str(rec["mode"]), blend_alpha=float(rec["blend_alpha"])),
+                                self._rng,
+                            )
+                        except TypeError:
+                            parent = self.space.clip_or_repair(custom_x(parent, mate, self._rng), self._rng)
+                    else:
+                        parent = _crossover_by_mode(
+                            self.space,
+                            parent,
+                            mate,
+                            self._rng,
+                            mode=str(rec["mode"]),
+                            blend_alpha=float(rec["blend_alpha"]),
+                        )
         elif (
             float(self._spec["diversity"]["novelty_weight"]) > 0
             and self._archive
@@ -1020,16 +1341,31 @@ class SbeanOptimiser(Optimiser):
         op_kind = self._choose_mut_kind()
         eff_scale = self._effective_scale(island_idx)
         coord_s = self._coord_scales if self._spec["memory"]["covariance_adapt"] else None
-        cand = _mutate_by_kind(
-            self.space,
-            parent,
-            self._rng,
-            kind=op_kind,
-            scale=eff_scale,
-            coord_scales=coord_s,
-            rate=float(mut["rate"]),
-            swap_count=int(mut["swap_count"]),
-        )
+        custom_mut = self.space.metadata.get("mutator")
+        if self.space.space_type in ("program", "graph") and callable(custom_mut):
+            try:
+                cand = custom_mut(
+                    parent,
+                    self._rng,
+                    scale=eff_scale,
+                    rate=float(mut["rate"]),
+                    swap_count=int(mut["swap_count"]),
+                    op_kind=op_kind,
+                )
+            except TypeError:
+                cand = custom_mut(parent, self._rng)
+            cand = self.space.clip_or_repair(cand, self._rng)
+        else:
+            cand = _mutate_by_kind(
+                self.space,
+                parent,
+                self._rng,
+                kind=op_kind,
+                scale=eff_scale,
+                coord_scales=coord_s,
+                rate=float(mut["rate"]),
+                swap_count=int(mut["swap_count"]),
+            )
         if self.space.space_type == "continuous" and float(self._spec["memory"]["momentum"]) > 0:
             mom = float(self._spec["memory"]["momentum"])
             spans = _continuous_spans(self.space)
@@ -1042,8 +1378,7 @@ class SbeanOptimiser(Optimiser):
         num_islands = len(self._islands)
         sur_cfg = self._spec["surrogate"]
         use_surrogate = (
-            bool(sur_cfg["enabled"])
-            and self.space.space_type == "continuous"
+            self._surrogate_enabled_for_space()
             and len(self._surrogate_hist) >= int(sur_cfg["min_samples"])
         )
         reqs: list[EvaluationRequest] = []
@@ -1112,13 +1447,15 @@ class SbeanOptimiser(Optimiser):
                 self._accept_history.append(0)
             else:
                 obj = float(fb.objective)
-                if self.space.space_type == "continuous" and bool(self._spec["surrogate"]["enabled"]):
-                    if len(self._surrogate_hist) >= int(self._spec["surrogate"]["min_samples"]):
-                        pred = self._surrogate_predict(req.candidate)
-                        self._surrogate_err = 0.8 * self._surrogate_err + 0.2 * min(10.0, abs(obj - pred))
-                    self._surrogate_hist.append(([float(x) for x in req.candidate], obj))
-                    if len(self._surrogate_hist) > sur_cap:
-                        self._surrogate_hist = self._surrogate_hist[-sur_cap:]
+                if self._surrogate_enabled_for_space():
+                    vec = self._extract_surrogate_vec(req.candidate)
+                    if vec is not None:
+                        if len(self._surrogate_hist) >= int(self._spec["surrogate"]["min_samples"]):
+                            pred = self._surrogate_predict(req.candidate)
+                            self._surrogate_err = 0.8 * self._surrogate_err + 0.2 * min(10.0, abs(obj - pred))
+                        self._surrogate_hist.append((vec, obj))
+                        if len(self._surrogate_hist) > sur_cap:
+                            self._surrogate_hist = self._surrogate_hist[-sur_cap:]
 
                 # Update MAP-Elites diversity archive.
                 key = ",".join(str(x) for x in _behavior_descriptor(self.space, req.candidate, max(2, bins)))

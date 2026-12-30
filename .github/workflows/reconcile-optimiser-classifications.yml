@@ -1,0 +1,173 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Idempotent append-only reconciliation of historical RSI@home archive entries
+# (#1759, #1762) under `rtz-rsi-acceptance-v1`, preserving original receipts and
+# attribution untouched.
+
+name: Reconcile RSI@home optimiser classifications
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-optimiser-data-reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Append Alpha-r3 classification reconciliations and rebuild snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Assert immutable engineering repository ID (fail-closed)
+        env:
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          if [ "$REPO_ID" != "1515109377" ]; then
+            echo "ERROR: unexpected github.repository_id=$REPO_ID" >&2
+            exit 1
+          fi
+
+      - name: Checkout race-to-zero-engine
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Check site dispatch App credential availability
+        id: site_app
+        env:
+          APP_ID: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "${APP_ID:-}" ] && [ -n "${APP_PRIVATE_KEY:-}" ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived App token for site snapshot dispatch
+        id: site_token
+        if: steps.site_app.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: race-to-zero.github.io
+          permission-actions: write
+
+      - name: Append reconciliations, rebuild snapshot, and push competition-data
+        id: push_data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BASE_COMMIT="$(git rev-parse HEAD)"
+          MAX_ATTEMPTS=5
+          DELAYS=(2 4 6 8)
+          PUSHED=false
+          for ATTEMPT in $(seq 1 "$MAX_ATTEMPTS"); do
+            git reset --hard "$BASE_COMMIT"
+            git clean -fd -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
+            git fetch origin competition-data
+            REMOTE_SHA="$(git rev-parse origin/competition-data)"
+            git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+            python3 -m tools.reconcile_optimiser_classifications --ledger events/ledger.jsonl
+
+            COMM_ARGS=""
+            mkdir -p /tmp/rtz_community
+            if git ls-remote --exit-code --heads origin discussions-snapshot >/dev/null 2>&1; then
+              git fetch --depth=1 origin discussions-snapshot || true
+              git show origin/discussions-snapshot:community/discussions_snapshot.json > /tmp/rtz_community/discussions_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/discussions_snapshot.json
+              git show origin/discussions-snapshot:community/research_issues_snapshot.json > /tmp/rtz_community/research_issues_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/research_issues_snapshot.json
+              git show origin/discussions-snapshot:community/live_activity_snapshot.json > /tmp/rtz_community/live_activity_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/live_activity_snapshot.json
+            fi
+            curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" -o /tmp/rtz_community/quarantine_index.json || rm -f /tmp/rtz_community/quarantine_index.json
+            curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" -o /tmp/rtz_community/clearance_index.json || rm -f /tmp/rtz_community/clearance_index.json
+            [ -s /tmp/rtz_community/discussions_snapshot.json ] && COMM_ARGS="$COMM_ARGS --discussions-snapshot /tmp/rtz_community/discussions_snapshot.json"
+            [ -s /tmp/rtz_community/research_issues_snapshot.json ] && COMM_ARGS="$COMM_ARGS --research-issues-snapshot /tmp/rtz_community/research_issues_snapshot.json"
+            [ -s /tmp/rtz_community/live_activity_snapshot.json ] && COMM_ARGS="$COMM_ARGS --live-activity-snapshot /tmp/rtz_community/live_activity_snapshot.json"
+            [ -s /tmp/rtz_community/quarantine_index.json ] && COMM_ARGS="$COMM_ARGS --quarantine-index /tmp/rtz_community/quarantine_index.json"
+            [ -s /tmp/rtz_community/clearance_index.json ] && COMM_ARGS="$COMM_ARGS --clearance-index /tmp/rtz_community/clearance_index.json"
+            python3 -m tools.export_snapshot --sync-now $COMM_ARGS
+            rm -rf /tmp/rtz_community
+            git checkout -- snapshots/dev-fixtures/
+            python3 - <<'PY'
+          import datetime, hashlib, json
+          from pathlib import Path
+          cm_path = Path("transparency/continuity_manifest.json")
+          cm = json.loads(cm_path.read_text(encoding="utf-8"))
+          cm["updated_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          cm["policies"]["snapshot_manifest"]["sha256"] = hashlib.sha256(
+              Path("snapshots/public/manifest.sha256").read_bytes()
+          ).hexdigest()
+          cm_path.write_text(json.dumps(cm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          PY
+            python3 -m transparency.cli continuity verify
+            if git diff --quiet -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json; then
+              SNAP_SHA="$(git show "${REMOTE_SHA}:snapshots/public/manifest.sha256" | awk '$2=="snapshot.json"{print $1}')"
+              echo "data_sha=${REMOTE_SHA}" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=${SNAP_SHA}" >> "$GITHUB_OUTPUT"
+              PUSHED=true
+              break
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
+            git commit -m "data(rsi): reconcile Alpha-r3 classifications for #1759 and #1762"
+            if git push --force-with-lease="refs/heads/competition-data:${REMOTE_SHA}" origin HEAD:refs/heads/competition-data; then
+              SNAP_SHA="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+              echo "data_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "snapshot_sha256=${SNAP_SHA}" >> "$GITHUB_OUTPUT"
+              PUSHED=true
+              break
+            fi
+            sleep "${DELAYS[$((ATTEMPT - 1))]}"
+          done
+          if [ "$PUSHED" != "true" ]; then
+            echo "ERROR: exhausted push retries" >&2
+            exit 1
+          fi
+
+      - name: Dispatch website snapshot publish
+        if: steps.site_app.outputs.has_app == 'true'
+        env:
+          GH_TOKEN: ${{ steps.site_token.outputs.token }}
+          DATA_SHA: ${{ steps.push_data.outputs.data_sha }}
+          SNAP_SHA: ${{ steps.push_data.outputs.snapshot_sha256 }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          payload = json.dumps({
+              "ref": "main",
+              "inputs": {
+                  "eng_data_commit_sha": os.environ["DATA_SHA"],
+                  "snapshot_sha256": os.environ["SNAP_SHA"],
+              },
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              "https://api.github.com/repos/race-to-zero/race-to-zero.github.io/actions/workflows/publish-competition-snapshot.yml/dispatches",
+              data=payload,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Content-Type": "application/json",
+                  "User-Agent": "rtz-opt-reconcile/1.0",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print("Dispatched website snapshot publish: HTTP", resp.status)
+          PY

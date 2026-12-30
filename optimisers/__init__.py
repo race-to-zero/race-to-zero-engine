@@ -48,9 +48,23 @@ _EXPORTS: dict[str, str] = {
     "migrate_obean_to_sbean_opt": "obean",
     "mutate_obean_program": "obean",
     "mutate_sbean_opt": "obean",
+    "mutate_sbean_opt_guided": "obean",
+    "crossover_sbean_opt": "obean",
+    "sbean_opt_behavior_descriptor": "obean",
+    "sbean_opt_feature_vector": "obean",
     "parse_obean": "obean",
     "parse_optimiser_source": "obean",
     "validate_obean": "obean",
+    # optimisers.acceptance (canonical alpha-r3 contracts, stats, incumbent & lineage)
+    "classify_evaluation": "acceptance",
+    "compute_paired_statistics": "acceptance",
+    "compute_receipt_sha256": "acceptance",
+    "derive_and_validate_lineage": "acceptance",
+    "load_rsi_contracts": "acceptance",
+    "resolve_race_incumbent": "acceptance",
+    # optimisers.cubeans_adapter
+    "CuBeansPTEMCOptimiser": "cubeans_adapter",
+    "probe_cubeans_pt_emc_runtime": "cubeans_adapter",
 }
 
 __all__ = sorted(_EXPORTS.keys())

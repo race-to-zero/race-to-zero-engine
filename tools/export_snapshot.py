@@ -1096,7 +1096,15 @@ def _build_production_optimiser_discovery(
         if ev.get("type") == "optimiser_revoked" and ev.get("optimiser_id")
     }
     registered: dict[str, dict[str, Any]] = {}
+    reconciliations: dict[str, list[dict[str, Any]]] = {}
+    for ev in optimiser_events:
+        if ev.get("type") == "optimiser_classification_reconciled" and ev.get("optimiser_id"):
+            reconciliations.setdefault(str(ev["optimiser_id"]).strip(), []).append(dict(ev))
+
     discoveries: list[dict[str, Any]] = []
+    confirmed_records: list[dict[str, Any]] = []
+    archived_candidates: list[dict[str, Any]] = []
+    confirmed_incumbents: dict[str, dict[str, Any]] = {}
     curves: list[dict[str, Any]] = []
     efficiency_over_time: list[dict[str, Any]] = []
     recursive_generations: list[dict[str, Any]] = []
@@ -1121,6 +1129,8 @@ def _build_production_optimiser_discovery(
                     "generation": int(ev.get("generation", 0)),
                     "owner_handle": ev.get("owner_handle"),
                     "agent_name": ev.get("agent_name"),
+                    "classification": None,
+                    "advances_incumbent": False,
                     "nauc": None,
                 })
             if parent_id:
@@ -1132,23 +1142,62 @@ def _build_production_optimiser_discovery(
         elif ev_type == "optimiser_evaluated":
             reg = registered.get(opt_id, {})
             nauc = ev.get("mean_nauc")
+            raw_cls = str(ev.get("classification") or "archived_inconclusive")
+            raw_adv = bool(ev.get("advances_incumbent", False)) and (raw_cls == "confirmed_improvement")
+            recs = reconciliations.get(opt_id) or []
+            eff_cls = raw_cls
+            eff_adv = raw_adv
+            reconciled_note: str | None = None
+            reconciled_hist: list[dict[str, Any]] = []
+            if recs:
+                latest_rec = recs[-1]
+                eff_cls = str(latest_rec.get("new_classification") or raw_cls)
+                eff_adv = bool(latest_rec.get("advances_incumbent", False)) and (eff_cls == "confirmed_improvement")
+                reconciled_note = str(latest_rec.get("reason") or "") or None
+                reconciled_hist = list(latest_rec.get("historical_receipts") or [])
             disc = {
                 "evidence_kind": "community_discovery",
                 "optimiser_id": opt_id,
+                "evaluation_id": ev.get("evaluation_id"),
+                "evaluation_purpose": ev.get("evaluation_purpose", "initial_pr_evaluation"),
                 "race_id": ev.get("race_id"),
                 "spec_version": int(ev.get("spec_version", 1)),
                 "split": ev.get("split", "fresh_confirmation"),
+                "contract_revision": ev.get("contract_revision"),
+                "contract_sha256": ev.get("contract_sha256"),
                 "sbean_sha256": ev.get("sbean_sha256") or reg.get("sbean_sha256"),
                 "parent_id": ev.get("parent_id") or reg.get("parent_id"),
                 "owner_handle": ev.get("owner_handle") or reg.get("owner_handle"),
                 "agent_name": ev.get("agent_name") or reg.get("agent_name"),
+                "classification": eff_cls,
+                "advances_incumbent": eff_adv,
+                "original_classification": raw_cls,
+                "classification_reasons": ev.get("classification_reasons") or [],
+                "reconciled_note": reconciled_note,
+                "historical_receipts": reconciled_hist,
+                "incumbent_id": ev.get("incumbent_id") or "opt_metropolis_v1",
+                "incumbent_generation": ev.get("incumbent_generation"),
+                "incumbent_mean_nauc": ev.get("incumbent_mean_nauc"),
+                "delta_vs_incumbent": ev.get("delta_vs_incumbent"),
                 "mean_nauc": nauc,
                 "median_nauc": ev.get("median_nauc"),
                 "worst_family_nauc": ev.get("worst_family_nauc"),
                 "ci95_low": ev.get("ci95_low"),
                 "ci95_high": ev.get("ci95_high"),
-                "incumbent_mean_nauc": ev.get("incumbent_mean_nauc"),
-                "delta_vs_incumbent": ev.get("delta_vs_incumbent"),
+                "paired_delta_ci95": ev.get("paired_delta_ci95"),
+                "paired_delta_ci98": ev.get("paired_delta_ci98"),
+                "task_mean_ci95": ev.get("task_mean_ci95"),
+                "cluster_ci95": ev.get("cluster_ci95"),
+                "median_task_delta": ev.get("median_task_delta"),
+                "worst_family_delta": ev.get("worst_family_delta"),
+                "p_value_paired": ev.get("p_value_paired"),
+                "cohens_d_paired": ev.get("cohens_d_paired"),
+                "n_tasks": ev.get("n_tasks"),
+                "n_pairs": ev.get("n_pairs"),
+                "conventional_controls": ev.get("conventional_controls") or {},
+                "budget_evals": ev.get("budget_evals"),
+                "seeds": ev.get("seeds") or [],
+                "suite_digest": ev.get("suite_digest"),
                 "nauc_per_second": ev.get("nauc_per_second"),
                 "total_wall_seconds": ev.get("total_wall_seconds"),
                 "total_evals_consumed": ev.get("total_evals_consumed"),
@@ -1161,15 +1210,27 @@ def _build_production_optimiser_discovery(
                 "generation": int(ev.get("generation", reg.get("generation", 0))),
             }
             discoveries.append(disc)
+            if eff_adv:
+                confirmed_records.append(disc)
+                rid_key = str(ev.get("race_id") or "")
+                prev_inc = confirmed_incumbents.get(rid_key)
+                if prev_inc is None or int(disc["generation"]) >= int(prev_inc.get("generation", 0)):
+                    confirmed_incumbents[rid_key] = disc
+            else:
+                archived_candidates.append(disc)
             if isinstance(nauc, (int, float)):
                 efficiency_over_time.append({
                     "evidence_kind": "community_discovery",
+                    "classification": eff_cls,
+                    "advances_incumbent": eff_adv,
                     "recorded_at": ev.get("recorded_at"),
                     "optimiser_id": opt_id,
                     "race_id": ev.get("race_id"),
                     "mean_nauc": float(nauc),
                     "ci95_low": ev.get("ci95_low"),
                     "ci95_high": ev.get("ci95_high"),
+                    "paired_delta_ci95": ev.get("paired_delta_ci95"),
+                    "incumbent_id": disc["incumbent_id"],
                     "incumbent_mean_nauc": ev.get("incumbent_mean_nauc"),
                     "delta_vs_incumbent": ev.get("delta_vs_incumbent"),
                     "total_evals_consumed": ev.get("total_evals_consumed"),
@@ -1181,10 +1242,15 @@ def _build_production_optimiser_discovery(
                 for n in nodes:
                     if n["id"] == opt_id:
                         n["nauc"] = float(nauc)
-            if isinstance(ev.get("convergence_curve"), list):
+                        n["classification"] = eff_cls
+                        n["advances_incumbent"] = eff_adv
+            if isinstance(ev.get("convergence_curve"), list) and ev["convergence_curve"]:
                 curves.append({
                     "optimiser": opt_id,
                     "task_id": ev.get("race_id") or "OPT-01",
+                    "classification": eff_cls,
+                    "advances_incumbent": eff_adv,
+                    "budget_evals": ev.get("budget_evals"),
                     "mean_nauc": nauc,
                     "median_nauc": ev.get("median_nauc"),
                     "final_norm_score": ev.get("final_norm_score"),
@@ -1278,6 +1344,10 @@ def _build_production_optimiser_discovery(
                     "conventional_baselines": rexp.get("conventional_baselines"),
                     "gen2_vs_control_confirmation": rexp.get("gen2_vs_control_confirmation"),
                     "final_vs_random_confirmation": rexp.get("final_vs_random_confirmation"),
+                    "final_vs_gen0_confirmation": rexp.get("final_vs_gen0_confirmation"),
+                    "head_to_head_summary": rexp.get("head_to_head_summary"),
+                    "head_to_head_reps": rexp.get("head_to_head_reps") or [],
+                    "diagnostics": rexp.get("diagnostics"),
                     "real_rtz_transfer": rexp.get("real_rtz_transfer"),
                     "total_compute_expenditure": rexp.get("total_compute_expenditure"),
                 }
@@ -1295,6 +1365,9 @@ def _build_production_optimiser_discovery(
         "reference_benchmarks": reference_benchmarks,
         "recursive_experiment_summary": recursive_experiment_summary,
         "discoveries": discoveries,
+        "confirmed_records": confirmed_records,
+        "archived_candidates": archived_candidates,
+        "confirmed_incumbents": confirmed_incumbents,
         "convergence_curves": curves,
         "efficiency_over_time": efficiency_over_time,
         "recursive_generations": recursive_generations,

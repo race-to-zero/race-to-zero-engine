@@ -75,6 +75,7 @@ _EVENT_TYPE_PRECEDENCE: dict[str, int] = {
     "optimiser_evaluated": 96,
     "optimiser_reproduced": 97,
     "optimiser_revoked": 98,
+    "optimiser_classification_reconciled": 98,
     "rsi_generation_recorded": 99,
     "log_recorded": 100,
 }
@@ -1168,6 +1169,7 @@ def replay_events(
             "optimiser_evaluated",
             "optimiser_reproduced",
             "optimiser_revoked",
+            "optimiser_classification_reconciled",
             "rsi_generation_recorded",
         ):
             # Strictly empirical RSI@home archive stream — NEVER awards Lean proof points

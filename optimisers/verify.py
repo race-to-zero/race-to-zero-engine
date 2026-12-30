@@ -259,7 +259,7 @@ def verify_optimiser_submission(
             "candidate_representation_valid",
         ):
             verified_props[key] = _prop(
-                "failed", "Skipped because .obean syntax/validation failed.", "gate"
+                "failed", "Skipped because .sbean (#@kind opt) syntax/validation failed.", "gate"
             )
 
     # 7. Optional downstream M03 `.sbean` Lean 4.14.0 verification.

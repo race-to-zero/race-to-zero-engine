@@ -35,12 +35,20 @@ if str(REPO_ROOT) not in sys.path:
 
 from optimisers import benchmarks, evaluator, library, meta_evolve, obean
 
-DEFAULT_SALT = "rsi-alpha-r2-2026-12-30"
+DEFAULT_SALT = "rsi-alpha-r3-2026-12-30"
 CONTRACTS_PATH = REPO_ROOT / "challenges" / "rsi_at_home" / "contracts.json"
 
 
-def _probe_cubeans_pt_emc(cubeans_python: str | None) -> dict[str, Any]:
-    """Probe real upstream Chokyotager/CuBeans (570a9ce2) PTEMCSurrogateOptimizer honestly."""
+def _probe_and_bench_cubeans_pt_emc(
+    cubeans_python: str | None,
+    *,
+    salt: str,
+    budget: int,
+    opt05_outer: int,
+    opt05_inner: int,
+    seeds: tuple[int, ...],
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Probe and benchmark genuine upstream CuBeans (570a9ce2) PTEMCSurrogateOptimizer via adapter."""
     py = cubeans_python
     if not py:
         for cand in ("/home/hilbert/miniconda3/envs/cubeans/bin/python3", sys.executable):
@@ -48,44 +56,99 @@ def _probe_cubeans_pt_emc(cubeans_python: str | None) -> dict[str, Any]:
                 py = cand
                 break
     if not py:
-        return {"available": False, "reason": "no_python_with_cubeans_found"}
-    probe_code = r"""
-import json, sys
+        return {"available": False, "reason": "no_python_with_cubeans_found"}, {}
+    worker_code = f"""
+import json, sys, warnings
+warnings.filterwarnings("ignore")
+sys.path.insert(0, {str(REPO_ROOT)!r})
 try:
-    import numpy, sklearn
-    from cubeans.evolve.optimizers import PTEMCSurrogateOptimizer
+    from optimisers import benchmarks, cubeans_adapter, evaluator
+    info = cubeans_adapter.probe_cubeans_pt_emc_runtime()
+    if not info.get("available"):
+        print(json.dumps({{"info": info, "rows": {{}}}}))
+        raise SystemExit(0)
+    # One-time warm import already completed by probe above; keep wall-clock fair.
+    salt = {salt!r}
+    budget = {int(budget)!r}
+    opt05_outer = {int(opt05_outer)!r}
+    opt05_inner = {int(opt05_inner)!r}
+    seeds = {list(seeds)!r}
+    rows = {{}}
+    for rid in benchmarks.RSI_RACE_IDS:
+        eff_budget = opt05_outer if rid == "OPT-05" else budget
+        eff_seeds = tuple(seeds[:3]) if rid == "OPT-05" else tuple(seeds)
+        kw = {{}}
+        if rid == "OPT-05":
+            kw = {{
+                "inner_budget_evals": opt05_inner,
+                "inner_seeds": (0, 1),
+                "max_nested_evals": max(4800, opt05_outer * opt05_inner * 5 * 2 * 2),
+            }}
+        suite = benchmarks.get_race_suite(rid, "fresh_confirmation", confirmation_salt=salt, **kw)
+        per_task_reports = []
+        all_runs = []
+        for task in suite:
+            rep = evaluator.evaluate_optimiser(
+                lambda sp, *, seed=0, _t=task: cubeans_adapter.CuBeansPTEMCOptimiser(
+                    sp, seed=seed, f_baseline=_t.f_baseline, f_target=_t.f_target,
+                    n_replicas=4, warmup_evals=min(6, max(2, eff_budget // 4)), pool_size=12, refit_every=4,
+                ),
+                [task],
+                budget_evals=eff_budget,
+                wall_budget_s=20.0,
+                seeds=eff_seeds,
+                optimiser_name="cubeans_pt_emc",
+            )
+            per_task_reports.append(rep)
+            all_runs.extend(rep["runs"])
+        naucs = [r["nauc"] for r in all_runs]
+        mean_n = sum(naucs) / len(naucs)
+        lo, hi = evaluator._bootstrap_ci95(naucs, statistic="mean")
+        tot_wall = sum(r["wall_seconds"] for r in all_runs)
+        tot_evals = sum(r["evals_consumed"] for r in all_runs)
+        tot_inner = sum(r.get("inner_evals_used", 0) for r in all_runs)
+        tot_inv = sum(r["invalid_proposals"] for r in all_runs)
+        div = sum(r["search_diversity"] for r in all_runs) / len(all_runs)
+        ov = sum(r["optimiser_overhead_s"] for r in all_runs) / len(all_runs)
+        by_fam = {{}}
+        for r in all_runs:
+            by_fam.setdefault(r["task_id"], []).append(r["nauc"])
+        fam_means = {{k: round(sum(v)/len(v), 6) for k, v in by_fam.items()}}
+        rows[rid] = {{
+            "optimiser": "cubeans_pt_emc",
+            "kind": "cubeans_pt_emc_adapter",
+            "sbean_sha256": None,
+            "mean_nauc": round(mean_n, 6),
+            "median_nauc": round(sorted(naucs)[len(naucs)//2], 6),
+            "worst_family_nauc": round(min(fam_means.values()), 6),
+            "ci95": [round(lo, 6), round(hi, 6)],
+            "total_wall_seconds": round(tot_wall, 6),
+            "nauc_per_second": round(mean_n / tot_wall, 6) if tot_wall > 1e-9 else 0.0,
+            "mean_opt_overhead_s": round(ov, 6),
+            "total_evals": tot_evals,
+            "total_inner_evals": tot_inner,
+            "total_invalid": tot_inv,
+            "diversity": round(div, 6),
+            "per_family_nauc": fam_means,
+        }}
+    info["direct_vector_space_compatible"] = False
+    info["adapter_used"] = "optimisers.cubeans_adapter.CuBeansPTEMCOptimiser"
+    info["python"] = sys.executable
+    print(json.dumps({{"info": info, "rows": rows}}))
 except Exception as exc:
-    print(json.dumps({"available": False, "reason": f"{type(exc).__name__}: {exc}"}))
-    raise SystemExit(0)
-# Check whether PTEMCSurrogateOptimizer accepts Race to Zero continuous/discrete SearchSpace directly
-# (upstream expects a Bean genome spec + bind() adapter, not a generic vector SearchSpace).
-import inspect
-sig = str(inspect.signature(PTEMCSurrogateOptimizer.__init__))
-print(json.dumps({
-    "available": True,
-    "upstream_commit": "570a9ce2",
-    "python": sys.executable,
-    "numpy": numpy.__version__,
-    "sklearn": sklearn.__version__,
-    "init_signature": sig,
-    "direct_vector_space_compatible": False,
-    "compatibility_note": (
-        "PTEMCSurrogateOptimizer is installed and importable, but binds specifically to "
-        "CuBeans Bean genome/mutation spaces via .bind(space) rather than generic RtZ "
-        "SearchSpace vectors/permutations. Left out of synthetic continuous NAUC table "
-        "rather than wrapping a non-equivalent surrogate approximation."
-    ),
-}))
+    import traceback
+    print(json.dumps({{"info": {{"available": False, "reason": f"{{type(exc).__name__}}: {{exc}}", "trace": traceback.format_exc()[-600:]}}, "rows": {{}}}}))
 """
-    proc = subprocess.run([py, "-c", probe_code], capture_output=True, text=True, timeout=60, check=False)
+    proc = subprocess.run([py, "-c", worker_code], capture_output=True, text=True, timeout=180, check=False)
     for line in reversed(proc.stdout.strip().splitlines()):
         line = line.strip()
         if line.startswith("{") and line.endswith("}"):
             try:
-                return json.loads(line)
+                parsed = json.loads(line)
+                return parsed.get("info") or {"available": False}, parsed.get("rows") or {}
             except json.JSONDecodeError:
                 pass
-    return {"available": False, "reason": (proc.stderr or proc.stdout or "probe_failed")[:240]}
+    return {"available": False, "reason": (proc.stderr or proc.stdout or "worker_failed")[:240]}, {}
 
 
 def _run_suite_benchmarks(
@@ -234,20 +297,20 @@ def _run_suite_benchmarks(
 
 def _render_markdown(doc: dict[str, Any]) -> str:
     lines = [
-        "# RSI@home Alpha — `alpha-r2` Benchmark & Recursive Experiment Report",
+        "# RSI@home Alpha — `alpha-r3` Benchmark & Recursive Experiment Report",
         "",
-        f"- **Suite revision:** `{doc['suite_revision']}` *(supersedes `alpha-r1` at commit `1a04960`)*",
+        f"- **Suite revision:** `{doc['suite_revision']}` *(supersedes `alpha-r1` at `1a04960` and `alpha-r2` at `673442e`)*",
         f"- **Contracts SHA-256 (`challenges/rsi_at_home/contracts.json`):** `{doc['contracts_sha256']}`",
         f"- **Confirmation salt:** `{doc['confirmation_salt']}` (`sha256={doc['confirmation_salt_sha256']}`)",
         f"- **Total runtime:** `{doc['elapsed_seconds']}s` (pure-stdlib Python CPU)",
         f"- **Order-invariance verified (reused task objects):** `{doc['order_invariance_verified']}`",
-        f"- **CuBeans PT-EMC (`570a9ce2`):** `available={doc['cubeans_pt_emc']['available']}` — {doc['cubeans_pt_emc'].get('compatibility_note') or doc['cubeans_pt_emc'].get('reason')}",
+        f"- **CuBeans PT-EMC (`570a9ce2`):** `available={doc['cubeans_pt_emc']['available']}` — adapter `{doc['cubeans_pt_emc'].get('adapter_used') or 'unavailable'}` ({doc['cubeans_pt_emc'].get('reason') or 'benchmarked natively across OPT-01..OPT-05'})",
         "",
         "## 1. Superseded Historical Results (`alpha-r1`, commit `1a04960`)",
         "",
         "> **SUPERSEDED:** KESTREL independently identified a shared mutable `nested_counter` bug in `OPT-05` (`open-algorithm-agents#290#issuecomment-8222906961`). Under `alpha-r1`, reusing one `OPT-05` task object starved successive competitors (`1728, 1728, 480, 0, 0` inner evals). `alpha-r1` `OPT-05` results are superseded and retained only for audit transparency. The `alpha-r1` recursive experiment used separate `make_meta_optimiser_task(...)` instances per phase so its verdict (`inconclusive`, paired delta `+0.0062`, CI95 `[-0.0112, +0.0234]`) was unaffected by cross-competitor starvation, though its fixed-search control previously peeked at `[gen0, gen1]` and only ran 1 phase budget — fixed in `alpha-r2` below.",
         "",
-        "## 2. Benchmark Discrimination Audit (`OPT-01`..`OPT-05`, `alpha-r2`)",
+        "## 2. Benchmark Discrimination Audit (`OPT-01`..`OPT-05`, `alpha-r3`)",
         "",
         "| Race | Tasks | Difficulty (mean NAUC) | Min | Max | Spread | Std | Ceiling (>0.95) | Dev→Confirm Gap | Inter-task Spearman |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -313,6 +376,21 @@ def _render_markdown(doc: dict[str, Any]) -> str:
         f"{rc['confirmation_nauc']:.4f} | [{rc['confirmation_ci95'][0]:.4f}, {rc['confirmation_ci95'][1]:.4f}] | "
         f"{rc['outer_evals_used']} | {rc['inner_evals_used']} |"
     )
+    if rec.get("diagnostics"):
+        dg = rec["diagnostics"]
+        lines.extend([
+            "",
+            "### RSI Diagnostics (Neutrality, Effective Diversity & Surrogate Calibration)",
+            f"- **Behaviourally neutral mutation rate:** `{dg['neutral_mutation_rate']:.2%}` ({dg['n_behaviorally_neutral_mutations']}/{dg['n_syntactic_distinct_mutations']} syntactically distinct mutations)",
+            f"- **Effective vs nominal diversity:** `{dg['effective_unique_behaviors']}/{dg['nominal_unique_strategies']}` (ratio `{dg['effective_to_nominal_diversity_ratio']:.4f}`)",
+            f"- **Surrogate LOO Spearman calibration:** `{dg['surrogate_loo_spearman']}` (n={dg['n_surrogate_samples']})",
+            f"- **Dev→Confirm overfitting gap:** `{dg.get('dev_to_confirm_gap')}`",
+        ])
+    if rec.get("head_to_head_summary", {}).get("n_reps", 0) > 0:
+        h2h = rec["head_to_head_summary"]
+        lines.extend([
+            f"- **Same-seed-pool meta-searcher head-to-head ({h2h['n_reps']} reps):** Final vs Gen 0 mean delta `{h2h['mean_delta_final_vs_gen0']:+.4f}`, Final vs Random mean delta `{h2h['mean_delta_final_vs_random']:+.4f}`",
+        ])
     if rec.get("real_rtz_transfer"):
         tr = rec["real_rtz_transfer"]
         lines.extend([
@@ -333,8 +411,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--opt05-outer", type=int, default=8)
     parser.add_argument("--opt05-inner", type=int, default=16)
     parser.add_argument("--rec-gens", type=int, default=3)
-    parser.add_argument("--rec-outer", type=int, default=8)
+    parser.add_argument("--rec-outer", type=int, default=10)
     parser.add_argument("--rec-inner", type=int, default=16)
+    parser.add_argument("--rec-reps", type=int, default=3)
     parser.add_argument("--cubeans-python", default=None)
     parser.add_argument("--json-out", type=Path, default=REPO_ROOT / "docs" / "rsi_alpha_benchmark_results.json")
     parser.add_argument("--md-out", type=Path, default=REPO_ROOT / "docs" / "RSI_ALPHA_BENCHMARK_REPORT.md")
@@ -347,7 +426,14 @@ def main(argv: list[str] | None = None) -> int:
     contracts_sha = hashlib.sha256(CONTRACTS_PATH.read_bytes()).hexdigest()
     salt_sha = hashlib.sha256(args.salt.encode("utf-8")).hexdigest()
 
-    cubeans_info = _probe_cubeans_pt_emc(args.cubeans_python)
+    cubeans_info, cubeans_rows = _probe_and_bench_cubeans_pt_emc(
+        args.cubeans_python,
+        salt=args.salt,
+        budget=args.budget,
+        opt05_outer=args.opt05_outer,
+        opt05_inner=args.opt05_inner,
+        seeds=seeds,
+    )
     race_benchmarks, order_ok = _run_suite_benchmarks(
         salt=args.salt,
         budget=args.budget,
@@ -355,6 +441,13 @@ def main(argv: list[str] | None = None) -> int:
         opt05_inner=args.opt05_inner,
         seeds=seeds,
     )
+    # Merge genuine CuBeans PT-EMC rows into the benchmark comparison table honestly.
+    for rid, crow in cubeans_rows.items():
+        if rid in race_benchmarks:
+            rows = list(race_benchmarks[rid]["results"]) + [crow]
+            rows.sort(key=lambda r: r["mean_nauc"], reverse=True)
+            race_benchmarks[rid]["results"] = rows
+            race_benchmarks[rid]["discrimination"] = evaluator.audit_benchmark_discrimination(rows)
     if not all(order_ok.values()):
         raise RuntimeError(f"Order-invariance FAILED: {order_ok}")
 
@@ -366,8 +459,9 @@ def main(argv: list[str] | None = None) -> int:
         inner_budget=args.rec_inner,
         inner_seeds=(0, 1),
         confirmation_seeds=confirm_seeds,
-        wall_budget_s=180.0,
+        wall_budget_s=240.0,
         include_transfer=True,
+        n_reps=args.rec_reps,
     )
     best_evolved_text = rec.pop("best_evolved_sbean_text", None)
     if args.candidate_out and best_evolved_text:
@@ -375,8 +469,8 @@ def main(argv: list[str] | None = None) -> int:
         args.candidate_out.write_text(best_evolved_text, encoding="utf-8")
 
     doc = {
-        "schema_version": "rtz-rsi-alpha-benchmark-results-v2",
-        "suite_revision": "alpha-r2",
+        "schema_version": "rtz-rsi-alpha-benchmark-results-v3",
+        "suite_revision": "alpha-r3",
         "superseded_revisions": [
             {
                 "suite_revision": "alpha-r1",
@@ -384,7 +478,14 @@ def main(argv: list[str] | None = None) -> int:
                 "reason": "OPT-05 shared mutable nested_counter starved competitors (1728, 1728, 480, 0, 0); identified by KESTREL on #290#issuecomment-8222906961.",
                 "prior_recursive_verdict": "inconclusive",
                 "prior_recursive_delta": 0.006211,
-            }
+            },
+            {
+                "suite_revision": "alpha-r2",
+                "commit": "673442e03e377a28f609dac08c3f9730377e12ed",
+                "reason": "Superseded by alpha-r3 statistical acceptance policy (rtz-rsi-acceptance-v1), guided OPT-05 mutation/crossover/surrogate hooks, genuine CuBeans PT-EMC EvolutionSpace adapter benchmarks, and multi-rep RSI diagnostics.",
+                "prior_recursive_verdict": "inconclusive",
+                "prior_recursive_delta": 0.013781,
+            },
         ],
         "contracts_sha256": contracts_sha,
         "confirmation_salt": args.salt,

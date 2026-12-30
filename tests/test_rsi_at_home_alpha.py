@@ -193,8 +193,8 @@ class TestExpressiveInterpreterAndFairEvaluator(unittest.TestCase):
             rng_seed=123,
             wall_budget_s=60.0,
         )
-        self.assertEqual(exp["schema_version"], "rtz-rsi-recursive-experiment-v1")
-        self.assertEqual(exp["recursion_mechanism"], "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05")
+        self.assertEqual(exp["schema_version"], "rtz-rsi-recursive-experiment-v2")
+        self.assertEqual(exp["recursion_mechanism"], "gen_k_instantiated_as_outer_meta_optimiser_on_stateless_OPT-05_guided")
         self.assertIn(exp["verdict"], {"positive", "inconclusive", "negative"})
         self.assertEqual(len(exp["generations"]), 3)
         self.assertEqual(exp["generations"][2]["discovered_by"], "gen1_searching_OPT-05")
@@ -446,6 +446,258 @@ class TestScoringAndSnapshotOptimiserWiring(unittest.TestCase):
         self.assertEqual(empty_proj["verified_discoveries_enabled"], [])
         self.assertEqual(empty_proj["lineage"], {"nodes": [], "edges": []})
         self.assertEqual(len(empty_proj["races"]), 5)
+
+
+class TestAlphaR3Integrity(unittest.TestCase):
+    def test_statistical_acceptance_classification_rules(self) -> None:
+        from optimisers import acceptance
+
+        # Strong positive across tasks & seeds -> confirmed_improvement.
+        strong = {
+            "n_tasks": 5,
+            "n_pairs": 25,
+            "mean_delta": 0.08,
+            "median_task_delta": 0.07,
+            "worst_family_delta": -0.01,
+            "pair_ci95": [0.05, 0.11],
+            "pair_ci98": [0.04, 0.12],
+            "task_mean_ci95": [0.03, 0.10],
+        }
+        c_ok = acceptance.classify_evaluation(
+            strong, structural_ok=True, is_duplicate=False, lineage_ok=True, min_nauc_delta=0.01
+        )
+        self.assertEqual(c_ok["classification"], "confirmed_improvement")
+        self.assertTrue(c_ok["advances_incumbent"])
+        self.assertTrue(c_ok["eligible_for_research_archive"])
+
+        # Positive mean but CI crosses zero (like #1759 and #1762) -> archived_inconclusive.
+        inc_pr = {
+            "n_tasks": 9,
+            "n_pairs": 27,
+            "mean_delta": 0.037298,
+            "median_task_delta": 0.02,
+            "worst_family_delta": -0.02,
+            "pair_ci95": [-0.014221, 0.09095],
+            "pair_ci98": [-0.025, 0.102],
+            "task_mean_ci95": [-0.01, 0.08],
+        }
+        c_inc = acceptance.classify_evaluation(
+            inc_pr, structural_ok=True, is_duplicate=False, lineage_ok=True, min_nauc_delta=0.01
+        )
+        self.assertEqual(c_inc["classification"], "archived_inconclusive")
+        self.assertFalse(c_inc["advances_incumbent"])
+        self.assertTrue(c_inc["eligible_for_research_archive"])
+
+        # Non-positive mean -> rejected_non_improving.
+        bad = {**strong, "mean_delta": 0.0, "pair_ci95": [-0.01, 0.01], "pair_ci98": [-0.02, 0.02]}
+        c_bad = acceptance.classify_evaluation(
+            bad, structural_ok=True, is_duplicate=False, lineage_ok=True, min_nauc_delta=0.01
+        )
+        self.assertEqual(c_bad["classification"], "rejected_non_improving")
+        self.assertFalse(c_bad["eligible_for_research_archive"])
+
+        # Duplicate SHA-256 -> rejected_non_improving.
+        c_dup = acceptance.classify_evaluation(
+            strong, structural_ok=True, is_duplicate=True, lineage_ok=True, min_nauc_delta=0.01, duplicate_of="opt-01-a"
+        )
+        self.assertEqual(c_dup["classification"], "rejected_non_improving")
+        self.assertFalse(c_dup["eligible_for_research_archive"])
+
+        # Circular lineage -> rejected_invalid.
+        c_cyc = acceptance.classify_evaluation(
+            strong, structural_ok=True, is_duplicate=False, lineage_ok=False, min_nauc_delta=0.01, lineage_error="circular_lineage:self_parent"
+        )
+        self.assertEqual(c_cyc["classification"], "rejected_invalid")
+
+        # Paired statistics refuse mismatched confirmation suites.
+        with self.assertRaises(ValueError):
+            acceptance.compute_paired_statistics(
+                {"suite_digest": "aaa", "budget_evals": 80, "seeds": [100], "runs": []},
+                {"suite_digest": "bbb", "budget_evals": 80, "seeds": [100], "runs": []},
+            )
+
+    def test_dynamic_incumbent_progression_lineage_and_reconciliation(self) -> None:
+        import hashlib, tempfile
+        from pathlib import Path
+        from optimisers import acceptance, obean
+        from tools import reconcile_optimiser_classifications as rec_mod
+
+        contracts, _ = acceptance.load_rsi_contracts()
+        with tempfile.TemporaryDirectory() as td:
+            sub_root = Path(td)
+            g1_src = obean.BUILTIN_SBEAN_OPT_PROGRAMS["opt_es_momentum_v1"].replace(
+                "opt_es_momentum_v1", "opt01_gen1_cand"
+            )
+            g1_src = g1_src.replace("#@parent none", "#@parent opt_metropolis_v1")
+            g1_prog = obean.parse_optimiser_source(g1_src, allow_legacy_obean=False)
+            g1_dir = sub_root / "submissions" / "OPT-01" / "v1" / "gen1-cand"
+            g1_dir.mkdir(parents=True)
+            (g1_dir / "candidate.sbean").write_text(g1_src, encoding="utf-8")
+
+            g2_src = obean.BUILTIN_SBEAN_OPT_PROGRAMS["opt_surrogate_qd_v1"].replace(
+                "opt_surrogate_qd_v1", "opt01_gen2_cand"
+            )
+            g2_src = g2_src.replace("#@parent none", "#@parent opt-01-gen1-cand")
+            g2_prog = obean.parse_optimiser_source(g2_src, allow_legacy_obean=False)
+            g2_dir = sub_root / "submissions" / "OPT-01" / "v1" / "gen2-cand"
+            g2_dir.mkdir(parents=True)
+            (g2_dir / "candidate.sbean").write_text(g2_src, encoding="utf-8")
+
+            # Empty ledger bootstraps to opt_metropolis_v1 (gen 0).
+            boot = acceptance.resolve_race_incumbent([], "OPT-01", 1, submissions_root=sub_root, contracts=contracts)
+            self.assertEqual(boot["incumbent_id"], "opt_metropolis_v1")
+            self.assertEqual(boot["incumbent_source"], "bootstrap_reference")
+            self.assertEqual(boot["generation"], 0)
+
+            events = [
+                {
+                    "event_id": "opt-reg-1",
+                    "type": "optimiser_registered",
+                    "optimiser_id": "opt-01-gen1-cand",
+                    "parent_id": "opt_metropolis_v1",
+                    "generation": 1,
+                    "sbean_sha256": g1_prog.sha256,
+                    "recorded_at": "2026-12-30T15:00:00Z",
+                },
+                {
+                    "event_id": "opt-eval-1",
+                    "type": "optimiser_evaluated",
+                    "optimiser_id": "opt-01-gen1-cand",
+                    "race_id": "OPT-01",
+                    "spec_version": 1,
+                    "generation": 1,
+                    "classification": "confirmed_improvement",
+                    "advances_incumbent": True,
+                    "sbean_sha256": g1_prog.sha256,
+                    "recorded_at": "2026-12-30T15:00:01Z",
+                },
+            ]
+            inc1 = acceptance.resolve_race_incumbent(events, "OPT-01", 1, submissions_root=sub_root, contracts=contracts)
+            self.assertEqual(inc1["incumbent_id"], "opt-01-gen1-cand")
+            self.assertEqual(inc1["generation"], 1)
+
+            # Lineage derives gen 2 from gen 1 and rejects duplicate sha & self-parent.
+            lin2 = acceptance.derive_and_validate_lineage(
+                events,
+                race_id="OPT-01",
+                spec_version=1,
+                parent_id="opt-01-gen1-cand",
+                candidate_sbean_sha256=g2_prog.sha256,
+                candidate_optimiser_id="opt-01-gen2-cand",
+            )
+            self.assertTrue(lin2["lineage_ok"])
+            self.assertEqual(lin2["generation"], 2)
+            self.assertFalse(lin2["is_duplicate"])
+
+            dup = acceptance.derive_and_validate_lineage(
+                events,
+                race_id="OPT-01",
+                spec_version=1,
+                parent_id="opt_metropolis_v1",
+                candidate_sbean_sha256=g1_prog.sha256,
+                candidate_optimiser_id="opt-01-dup",
+            )
+            self.assertTrue(dup["is_duplicate"])
+            self.assertEqual(dup["duplicate_of"], "opt-01-gen1-cand")
+
+            cyc = acceptance.derive_and_validate_lineage(
+                events,
+                race_id="OPT-01",
+                spec_version=1,
+                parent_id="opt-01-self",
+                candidate_sbean_sha256=g2_prog.sha256,
+                candidate_optimiser_id="opt-01-self",
+            )
+            self.assertFalse(cyc["lineage_ok"])
+
+            # Gen 2 confirmed advances incumbent to gen 2.
+            events.extend([
+                {
+                    "event_id": "opt-reg-2",
+                    "type": "optimiser_registered",
+                    "optimiser_id": "opt-01-gen2-cand",
+                    "parent_id": "opt-01-gen1-cand",
+                    "generation": 2,
+                    "sbean_sha256": g2_prog.sha256,
+                    "recorded_at": "2026-12-30T15:05:00Z",
+                },
+                {
+                    "event_id": "opt-eval-2",
+                    "type": "optimiser_evaluated",
+                    "optimiser_id": "opt-01-gen2-cand",
+                    "race_id": "OPT-01",
+                    "spec_version": 1,
+                    "generation": 2,
+                    "classification": "confirmed_improvement",
+                    "advances_incumbent": True,
+                    "sbean_sha256": g2_prog.sha256,
+                    "recorded_at": "2026-12-30T15:05:01Z",
+                },
+            ])
+            inc2 = acceptance.resolve_race_incumbent(events, "OPT-01", 1, submissions_root=sub_root, contracts=contracts)
+            self.assertEqual(inc2["incumbent_id"], "opt-01-gen2-cand")
+            self.assertEqual(inc2["generation"], 2)
+
+            # Reconciliation event demotes archived legacy entry cleanly without deleting history.
+            ledger_p = sub_root / "ledger.jsonl"
+            ledger_p.write_text(
+                json.dumps({
+                    "event_id": "opt-eval-pr1759-b22a392b5d9b",
+                    "type": "optimiser_evaluated",
+                    "optimiser_id": "opt-01-opt01-small-scale-gauss-v1",
+                    "race_id": "OPT-01",
+                    "spec_version": 1,
+                    "generation": 1,
+                    "mean_nauc": 0.454976,
+                    "recorded_at": "2026-12-30T14:49:33Z",
+                }) + "\n",
+                encoding="utf-8",
+            )
+            r1 = rec_mod.append_alpha_r3_reconciliations(ledger_p)
+            self.assertEqual(r1["appended_event_ids"], ["opt-reconcile-alpha-r3-pr1759"])
+            r2 = rec_mod.append_alpha_r3_reconciliations(ledger_p)
+            self.assertEqual(r2["appended_event_ids"], [])
+            # Scoring replay accepts optimiser_classification_reconciled cleanly and awards 0 points.
+            evs = acceptance.load_ledger_events(ledger_p)
+            rep_s = scoring.replay_events(evs, mode="development")
+            self.assertEqual(rep_s.awards, [])
+            proj = export_snapshot._build_production_optimiser_discovery(rep_s.optimiser_events, rep_s.entries)
+            self.assertEqual(proj["confirmed_records"], [])
+            self.assertEqual(len(proj["archived_candidates"]), 1)
+            self.assertEqual(proj["archived_candidates"][0]["classification"], "archived_inconclusive")
+
+    def test_receipt_sha256_tamper_and_guided_mutation_crossover_diagnostics(self) -> None:
+        import random
+        from optimisers import acceptance, benchmarks, meta_evolve, obean
+
+        rec = {"schema_version": "rtz-optimiser-eval-receipt-v1", "race_id": "OPT-01", "mean_nauc": 0.42}
+        rec["receipt_sha256"] = acceptance.compute_receipt_sha256(rec)
+        rec["signature"] = {"algorithm": "hybrid-ed25519-ml-dsa-65"}
+        self.assertEqual(acceptance.compute_receipt_sha256(rec), rec["receipt_sha256"])
+        tampered = {**rec, "mean_nauc": 0.99}
+        self.assertNotEqual(acceptance.compute_receipt_sha256(tampered), rec["receipt_sha256"])
+
+        rng = random.Random(42)
+        a = obean.BUILTIN_SBEAN_OPT_PROGRAMS["opt_metropolis_v1"]
+        b = obean.BUILTIN_SBEAN_OPT_PROGRAMS["opt_es_momentum_v1"]
+        m = obean.mutate_sbean_opt_guided(a, rng, scale=0.4, op_kind="scramble", race="OPT-05")
+        self.assertTrue(obean.validate_obean(m, allow_legacy_obean=False).valid)
+        # Regression: slice boundary ending in '_' must never yield '__' forbidden token.
+        tricky = a.replace("opt_metropolis_v1", "a" * 35 + "_tail")
+        for _ in range(10):
+            tm = obean.mutate_sbean_opt_guided(tricky, rng, scale=0.4, race="OPT-05")
+            self.assertNotIn("__", tm)
+            self.assertTrue(obean.validate_obean(tm, allow_legacy_obean=False).valid)
+        x = obean.crossover_sbean_opt(a, b, rng, mode="uniform", race="OPT-05")
+        self.assertTrue(obean.validate_obean(x, allow_legacy_obean=False).valid)
+        fv = obean.sbean_opt_feature_vector(m)
+        self.assertEqual(len(fv), 16)
+        self.assertEqual(len(obean.sbean_opt_behavior_descriptor(m, bins=4)), 2)
+
+        probe = [benchmarks.get_n03_optimiser_task(seed=0, split="dev")]
+        diag = meta_evolve.measure_rsi_diagnostics([a, b], probe, budget_evals=12, n_mutations_per_seed=2, rng_seed=7)
+        self.assertIn("neutral_mutation_rate", diag)
+        self.assertIn("effective_to_nominal_diversity_ratio", diag)
 
 
 if __name__ == "__main__":

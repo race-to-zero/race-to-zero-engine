@@ -1749,13 +1749,50 @@ def make_meta_optimiser_task(
     builder = candidate_to_optimiser or _default_factory_builder
 
     def _default_sampler(rng: random.Random) -> Any:
-        from optimisers.obean import BUILTIN_SBEAN_OPT_PROGRAMS, mutate_sbean_opt
+        from optimisers.obean import BUILTIN_SBEAN_OPT_PROGRAMS, mutate_sbean_opt_guided
 
         keys = sorted(BUILTIN_SBEAN_OPT_PROGRAMS.keys())
         base = BUILTIN_SBEAN_OPT_PROGRAMS[rng.choice(keys)]
         if rng.random() < 0.7:
-            return mutate_sbean_opt(base, rng, race="OPT-05")
+            return mutate_sbean_opt_guided(base, rng, race="OPT-05")
         return base
+
+    def _meta_mutator(
+        cand: Any,
+        rng: random.Random,
+        *,
+        scale: float = 0.15,
+        rate: float = 0.5,
+        swap_count: int = 1,
+        op_kind: str = "gaussian",
+    ) -> Any:
+        from optimisers.obean import mutate_sbean_opt_guided
+
+        return mutate_sbean_opt_guided(
+            str(cand), rng, scale=scale, rate=rate, swap_count=swap_count, op_kind=op_kind, race="OPT-05"
+        )
+
+    def _meta_crossover(
+        a: Any,
+        b: Any,
+        rng: random.Random,
+        *,
+        mode: str = "uniform",
+        blend_alpha: float = 0.5,
+    ) -> Any:
+        from optimisers.obean import crossover_sbean_opt
+
+        return crossover_sbean_opt(str(a), str(b), rng, mode=mode, blend_alpha=blend_alpha, race="OPT-05")
+
+    def _meta_descriptor(cand: Any) -> tuple[int, int]:
+        from optimisers.obean import sbean_opt_behavior_descriptor
+
+        return sbean_opt_behavior_descriptor(str(cand), bins=4)
+
+    def _meta_features(cand: Any) -> list[float]:
+        from optimisers.obean import sbean_opt_feature_vector
+
+        return sbean_opt_feature_vector(str(cand))
 
     space = SearchSpace(
         space_type="program",
@@ -1766,6 +1803,10 @@ def make_meta_optimiser_task(
             "n_sub_tasks": len(frozen_tasks),
             "inner_seeds": list(paired_seeds),
             "max_nested_evals": int(max_nested_evals),
+            "mutator": _meta_mutator,
+            "crossover": _meta_crossover,
+            "descriptor": _meta_descriptor,
+            "features": _meta_features,
         },
         sampler=_default_sampler,
     )
