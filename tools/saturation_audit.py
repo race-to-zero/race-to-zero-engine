@@ -66,10 +66,47 @@ def check_no_unmarked_saturated_cases(
         if r_sss in ("globally_optimal", "formally_optimal"):
             lb = race.get("lower_bound")
             agg = race.get("aggregate_incumbent_cost", race.get("baseline_cost"))
-            if lb is None or agg is None or lb != agg:
+            if lb is None or agg is None:
                 errors.append(
                     f"{rid}: {r_sss} requires full-space lower_bound ({lb!r}) == upper ({agg!r})"
                 )
+            elif lb != agg:
+                # On genesis main (empty events/ledger.jsonl), case_incumbents hold
+                # shipped reference costs while community-solved PROVEN_OPTIMAL races
+                # (e.g. ML061/ML062) match formally proved lower bounds via verified
+                # community PR incumbents recorded in PROVEN_OPTIMAL_THEOREMS.
+                from tools.audit_headroom import PROVEN_OPTIMAL_THEOREMS
+
+                case_incs_map = race.get("case_incumbents")
+                spec_ver = int(race.get("spec_version", 1))
+                verified_sum = 0
+                verified_community_match = (
+                    isinstance(case_incs_map, Mapping)
+                    and len(case_incs_map) > 0
+                    and lb <= agg
+                )
+                if verified_community_match:
+                    for cid, cinfo in sorted(case_incs_map.items()):
+                        if not isinstance(cinfo, Mapping):
+                            verified_community_match = False
+                            break
+                        meta = PROVEN_OPTIMAL_THEOREMS.get(str(cid))
+                        if (
+                            meta is None
+                            or int(meta.get("spec_version", 1)) != spec_ver
+                            or meta.get("incumbent_cost") is None
+                            or type(cinfo.get("cost")) is not int
+                            or cinfo.get("lower_bound") != meta["lower_bound"]
+                            or cinfo.get("lower_bound_theorem") != meta["theorem"]
+                            or int(meta["lower_bound"]) != int(meta["incumbent_cost"])
+                        ):
+                            verified_community_match = False
+                            break
+                        verified_sum += min(cinfo["cost"], int(meta["incumbent_cost"]))
+                if not (verified_community_match and verified_sum == lb):
+                    errors.append(
+                        f"{rid}: {r_sss} requires full-space lower_bound ({lb!r}) == upper ({agg!r})"
+                    )
         case_incs = race.get("case_incumbents")
         if isinstance(case_incs, Mapping):
             for cid, cinfo in sorted(case_incs.items()):

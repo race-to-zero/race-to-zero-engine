@@ -16,7 +16,7 @@
     "maturity_level (0..5) is strictly separate from operational activation_status (all 144 catalogue families remain 'draft').",
     "Level 2 requires validated on-disk reference.sbean + baseline.sbean; Level 3 requires on-disk contract.lean + checker.lean.",
     "backward_supported is true only when requires_backward is false or a verified package-level backward Lean proof exists (A01 stays false: tile_plan_only).",
-    "CuBeans pin 99bbba880dfc271e740c230f0dfe268a6eadc125 lists specs/attention/ (18) and specs/gemm/ (8); individual filenames need direct checkout verification."
+    "CuBeans pin 570a9ce2dcc81889913fdd00e5ddeadc2eee25cf lists specs/attention/ (18) and specs/gemm/ (8); individual filenames need direct checkout verification."
   ],
   "summary": {
     "by_maturity_level": {

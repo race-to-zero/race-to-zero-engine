@@ -120,6 +120,52 @@ class TestSaturationGate(unittest.TestCase):
         self.assertFalse(bad_opt["ok"])
         self.assertEqual(len(bad_opt["errors"]), 2)
 
+    def test_community_solved_proven_optimal_matches_theorems_and_fails_on_tamper(self) -> None:
+        ml061 = {
+            "id": "ML061",
+            "spec_version": 1,
+            "lifecycle_state": "optimal",
+            "search_space_status": "formally_optimal",
+            "lower_bound": 17,
+            "aggregate_incumbent_cost": 31,
+            "case_incumbents": {
+                "ML061-1": {
+                    "cost": 8,
+                    "lower_bound": 5,
+                    "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5",
+                    "search_space_status": "formally_optimal",
+                },
+                "ML061-2": {
+                    "cost": 11,
+                    "lower_bound": 5,
+                    "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5",
+                    "search_space_status": "formally_optimal",
+                },
+                "ML061-3": {
+                    "cost": 12,
+                    "lower_bound": 7,
+                    "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7",
+                    "search_space_status": "formally_optimal",
+                },
+            },
+        }
+        self.assertTrue(check_no_unmarked_saturated_cases([ml061])["ok"])
+
+        tampered_lb = {**ml061, "lower_bound": 16}
+        self.assertFalse(check_no_unmarked_saturated_cases([tampered_lb])["ok"])
+
+        tampered_thm = {
+            **ml061,
+            "case_incumbents": {
+                **ml061["case_incumbents"],
+                "ML061-1": {
+                    **ml061["case_incumbents"]["ML061-1"],
+                    "lower_bound_theorem": "RaceToZero.Fake.theorem",
+                },
+            },
+        }
+        self.assertFalse(check_no_unmarked_saturated_cases([tampered_thm])["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()
