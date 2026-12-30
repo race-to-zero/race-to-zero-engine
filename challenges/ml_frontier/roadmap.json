@@ -2,7 +2,7 @@
   "schema_version": "rtz-ml-frontier-roadmap-v1",
   "generated_by": "tools/ml_frontier_generator.py",
   "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
-  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). 68 families (12 Wave A + 20 Wave B + 36 Wave C) are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
+  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). 84 families (12 Wave A + 20 Wave B + 36 Wave C + 16 Wave D) are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
   "total_families": 100,
   "wave_a_open_count": 12,
   "wave_a_open_ids": [
@@ -81,7 +81,26 @@
     "ML093",
     "ML094"
   ],
-  "ml_frontier_open_count": 68,
+  "wave_d_open_count": 16,
+  "wave_d_open_ids": [
+    "ML013",
+    "ML029",
+    "ML038",
+    "ML063",
+    "ML064",
+    "ML083",
+    "ML084",
+    "ML087",
+    "ML089",
+    "ML090",
+    "ML091",
+    "ML095",
+    "ML096",
+    "ML097",
+    "ML098",
+    "ML099"
+  ],
+  "ml_frontier_open_count": 84,
   "ml_frontier_open_ids": [
     "ML001",
     "ML002",
@@ -95,6 +114,7 @@
     "ML010",
     "ML011",
     "ML012",
+    "ML013",
     "ML014",
     "ML015",
     "ML016",
@@ -110,10 +130,12 @@
     "ML026",
     "ML027",
     "ML028",
+    "ML029",
     "ML031",
     "ML032",
     "ML034",
     "ML035",
+    "ML038",
     "ML041",
     "ML042",
     "ML047",
@@ -131,6 +153,8 @@
     "ML059",
     "ML061",
     "ML062",
+    "ML063",
+    "ML064",
     "ML065",
     "ML066",
     "ML067",
@@ -147,15 +171,26 @@
     "ML080",
     "ML081",
     "ML082",
+    "ML083",
+    "ML084",
     "ML085",
     "ML086",
+    "ML087",
+    "ML089",
+    "ML090",
+    "ML091",
     "ML093",
-    "ML094"
+    "ML094",
+    "ML095",
+    "ML096",
+    "ML097",
+    "ML098",
+    "ML099"
   ],
   "counts_by_status": {
-    "open": 68,
-    "needs_new_verifier": 12,
-    "research_draft": 20
+    "open": 84,
+    "needs_new_verifier": 3,
+    "research_draft": 13
   },
   "counts_by_priority": {
     "A": 68,
@@ -163,23 +198,27 @@
   },
   "counts_by_wave": {
     "A": 12,
-    "B": 37,
-    "C": 51
+    "B": 25,
+    "C": 47,
+    "D": 16
   },
   "counts_by_verifier_family": {
     "ArithmeticCircuit": 5,
     "BilinearTensor": 10,
     "BitwiseCircuit": 4,
-    "CertifiedPolyApprox": 15,
-    "CommunicationSchedule": 12,
+    "CertifiedPolyApprox": 11,
+    "CommunicationSchedule": 8,
     "ComparatorNetwork": 1,
+    "CoupledHierarchySchedule": 6,
     "DynamicMaskCover": 2,
     "ExactTilingSchedule": 2,
     "FusionRematDAG": 11,
-    "MemorySchedule": 25,
+    "JointCommComputeSchedule": 4,
+    "MemorySchedule": 20,
     "PermutationCache": 3,
+    "PolyDAGApprox": 4,
     "QuantizedLinear": 8,
-    "TropicalCircuit": 2
+    "TropicalCircuit": 1
   },
   "impact_areas": [
     {
@@ -930,7 +969,7 @@
       "ml_id": "ML013",
       "number": 13,
       "priority": "A",
-      "wave": "C",
+      "wave": "D",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -939,10 +978,10 @@
       "title": "Low-rank matrix factorization under certified error bounds",
       "founder_item_text": "Low-rank matrix factorization under certified error bounds.",
       "why_it_matters": "Low-rank approximations of weight or gradient matrices trade exactness for large savings; a contract needs a pinned input domain, error metric and certified maximum error before opening.",
-      "status": "research_draft",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CertifiedPolyApprox",
-      "needed_verifier_semantics": "Certified matrix-approximation verifier (exact rational residual bound such as Frobenius or spectral over a frozen matrix) with rank and storage costs.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "PolyDAGApprox",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "Q01",
         "E04"
@@ -970,7 +1009,8 @@
           "Certified approximation error",
           "Rank"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML014",
@@ -1633,7 +1673,7 @@
       "ml_id": "ML029",
       "number": 29,
       "priority": "A",
-      "wave": "C",
+      "wave": "D",
       "domain_key": "attention_kv_cache",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [
@@ -1642,10 +1682,10 @@
       "title": "KV-cache compression with certified reconstruction bounds",
       "founder_item_text": "KV-cache compression with certified reconstruction bounds.",
       "why_it_matters": "Compressing the KV cache cuts memory traffic, but any lossy scheme needs a pinned error metric and certified reconstruction bound before it can be a race.",
-      "status": "research_draft",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CertifiedPolyApprox",
-      "needed_verifier_semantics": "Certified reconstruction-error verifier over a frozen KV tensor (exact rational per-element or norm bound) with encoded-size cost.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "PolyDAGApprox",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "Q02",
         "A05"
@@ -1670,7 +1710,8 @@
         "secondary": [
           "Certified reconstruction error"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML030",
@@ -2033,7 +2074,7 @@
       "ml_id": "ML038",
       "number": 38,
       "priority": "A",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "quantization_numrep",
       "impact_area": "better_numerical_representations",
       "secondary_impact_areas": [
@@ -2042,10 +2083,10 @@
       "title": "NVFP4 block-scaled arithmetic",
       "founder_item_text": "NVFP4 block-scaled arithmetic.",
       "why_it_matters": "NVFP4 pairs 4-bit E2M1 values with FP8 block scales; exact encode/decode and block arithmetic must be bit-exact to a pinned specification.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
+      "status": "open",
+      "existing_verifier_sufficient": true,
       "verifier_family": "BitwiseCircuit",
-      "needed_verifier_semantics": "Bit-exact NVFP4 encode/decode verifier for packed blocks wider than the current 8-input bitdag limit.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "Q02",
         "O04"
@@ -2069,7 +2110,8 @@
         "secondary": [
           "Circuit depth"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML039",
@@ -3122,7 +3164,7 @@
       "ml_id": "ML063",
       "number": 63,
       "priority": "A",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "optimizer_math",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3131,10 +3173,10 @@
       "title": "Adaptive polynomial/rational matrix orthogonalization",
       "founder_item_text": "Adaptive polynomial/rational matrix orthogonalization.",
       "why_it_matters": "Rational and adaptive polynomial iterations can orthogonalize faster than fixed odd polynomials if their error is certified.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CertifiedPolyApprox",
-      "needed_verifier_semantics": "Extension of CertifiedPolyApprox to rational steps (certified denominators bounded away from zero).",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "PolyDAGApprox",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "ML061",
         "ML062",
@@ -3161,13 +3203,14 @@
         "secondary": [
           "Certified error"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML064",
       "number": 64,
       "priority": "A",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "optimizer_math",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3176,10 +3219,10 @@
       "title": "Shampoo matrix preconditioning",
       "founder_item_text": "Shampoo matrix preconditioning.",
       "why_it_matters": "Shampoo needs matrix inverse roots of statistics; certified low-matmul iterations replace fragile eigendecompositions.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CertifiedPolyApprox",
-      "needed_verifier_semantics": "Coupled two-matrix iteration verifier for inverse p-th roots over a certified spectral interval.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "PolyDAGApprox",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "E04"
       ],
@@ -3204,7 +3247,8 @@
         "secondary": [
           "Certified spectral residual"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML065",
@@ -3973,7 +4017,7 @@
       "ml_id": "ML083",
       "number": 83,
       "priority": "B",
-      "wave": "C",
+      "wave": "D",
       "domain_key": "distributed_moe",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -3982,10 +4026,10 @@
       "title": "Grouped expert GEMM",
       "founder_item_text": "Grouped expert GEMM.",
       "why_it_matters": "Grouped GEMM over ragged expert batches determines MoE compute efficiency; the registry family M04 is licence-held, so this stays a draft.",
-      "status": "research_draft",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Blocked on licence review of registry family M04; a clean-room grouped-GEMM contract needs ragged-batch tile semantics.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "V07",
         "V08"
@@ -4011,23 +4055,24 @@
         "secondary": [
           "Padding"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML084",
       "number": 84,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "Joint MoE communication and compute scheduling",
       "founder_item_text": "Joint MoE communication and compute scheduling.",
       "why_it_matters": "Overlapping expert computation with dispatch/combine communication requires a joint compute-communication model.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CommunicationSchedule",
-      "needed_verifier_semantics": "Joint compute + communication schedule verifier with explicit overlap semantics.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "JointCommComputeSchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P05",
         "V07",
@@ -4054,7 +4099,8 @@
         "secondary": [
           "Buffer memory"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML085",
@@ -4145,7 +4191,7 @@
       "ml_id": "ML087",
       "number": 87,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -4154,10 +4200,10 @@
       "title": "Sequence and context parallelism",
       "founder_item_text": "Sequence and context parallelism.",
       "why_it_matters": "Ulysses all-to-all and ring attention distribute sequences; hybrid schedules balance intra- and inter-node links.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CommunicationSchedule",
-      "needed_verifier_semantics": "Hybrid all-to-all + ring collective verifier over multi-level meshes.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "JointCommComputeSchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P04",
         "P05"
@@ -4181,7 +4227,8 @@
         "secondary": [
           "Inter-node bytes"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML088",
@@ -4228,7 +4275,7 @@
       "ml_id": "ML089",
       "number": 89,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [
@@ -4237,10 +4284,10 @@
       "title": "Autoregressive transformer decode scheduling",
       "founder_item_text": "Autoregressive transformer decode scheduling.",
       "why_it_matters": "Single-token decode is weight-bandwidth bound; whole-step schedules decide what stays on chip.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Decode-step DAG verifier separating streamed weights from SRAM-resident activations.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "A05",
         "T05",
@@ -4266,23 +4313,24 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML090",
       "number": 90,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Speculative decoding verification",
       "founder_item_text": "Speculative decoding verification.",
       "why_it_matters": "Verifying draft tokens (chains or trees) in one forward pass amortizes decode cost when scoring is exact.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "TropicalCircuit",
-      "needed_verifier_semantics": "Overlaps open race T03 (speculative decoding verifier); reuse its checker for tree variants.",
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "T03"
       ],
@@ -4305,23 +4353,24 @@
         "secondary": [
           "Shared-prefix reuse"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML091",
       "number": 91,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Multi-token decoding",
       "founder_item_text": "Multi-token decoding.",
       "why_it_matters": "Predicting several tokens per step with auxiliary heads reuses backbone states; exact acceptance semantics must be pinned.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Shared-backbone multi-head DAG verifier with exact acceptance rule.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "T03",
         "F03"
@@ -4345,7 +4394,8 @@
         "secondary": [
           "Speculative horizon"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML092",
@@ -4474,17 +4524,17 @@
       "ml_id": "ML095",
       "number": 95,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Exact top-k and nucleus sampling primitives",
       "founder_item_text": "Exact top-k and nucleus sampling primitives.",
       "why_it_matters": "Top-k and nucleus sampling over large vocabularies should avoid full sorts while keeping exact tie semantics.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ComparatorNetwork",
-      "needed_verifier_semantics": "Existing checkers cover parts: O02 (top-k network) and T01 (nucleus sampling); unrestricted top-k for large N is VERIFIER_LIMITED today.",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "O02",
         "T01"
@@ -4509,23 +4559,24 @@
         "secondary": [
           "Depth"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML096",
       "number": 96,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Vocabulary projection and logit processing",
       "founder_item_text": "Vocabulary projection and logit processing.",
       "why_it_matters": "The final vocabulary projection plus penalties and temperature dominates small-batch decode.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Existing checkers cover parts: F03 (linear cross-entropy) and T04 (history-based logits penalties).",
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "T04",
         "F03"
@@ -4549,23 +4600,24 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML097",
       "number": 97,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Model loading and weight-transfer scheduling",
       "founder_item_text": "Model loading and weight-transfer scheduling.",
       "why_it_matters": "Loading weights from storage or host memory can be overlapped with compute if transfers are scheduled ahead.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CommunicationSchedule",
-      "needed_verifier_semantics": "Storage/host/device transfer schedule verifier with asymmetric bandwidths.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "JointCommComputeSchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P08"
       ],
@@ -4588,13 +4640,14 @@
         "secondary": [
           "Peak device memory"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML098",
       "number": 98,
       "priority": "B",
-      "wave": "B",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [
@@ -4603,10 +4656,10 @@
       "title": "Joint model partitioning under constrained device memory",
       "founder_item_text": "Joint model partitioning under constrained device memory.",
       "why_it_matters": "Splitting a model across memory-limited devices trades communication against per-device memory.",
-      "status": "needs_new_verifier",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "CommunicationSchedule",
-      "needed_verifier_semantics": "Partition-and-communication verifier with per-device memory caps.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "JointCommComputeSchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "P02",
         "P08"
@@ -4630,23 +4683,24 @@
         "secondary": [
           "Per-device memory"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML099",
       "number": 99,
       "priority": "B",
-      "wave": "C",
+      "wave": "D",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Sparse and conditional neural network execution",
       "founder_item_text": "Sparse and conditional neural network execution.",
       "why_it_matters": "Conditional computation (MoE, early exit, sparse activations) only counts as exact acceleration if output equivalence is formally established.",
-      "status": "research_draft",
-      "existing_verifier_sufficient": false,
-      "verifier_family": "MemorySchedule",
-      "needed_verifier_semantics": "Conditional-execution equivalence verifier for frozen gating decisions.",
+      "status": "open",
+      "existing_verifier_sufficient": true,
+      "verifier_family": "CoupledHierarchySchedule",
+      "needed_verifier_semantics": null,
       "existing_related_races": [
         "V07",
         "V08",
@@ -4671,7 +4725,8 @@
         "secondary": [
           "Equivalence proof"
         ]
-      }
+      },
+      "workstream": "D"
     },
     {
       "ml_id": "ML100",

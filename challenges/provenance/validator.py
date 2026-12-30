@@ -231,6 +231,15 @@ def validate_provenance(
             for f in ml_doc.get("families", [])
             if isinstance(f, Mapping) and f.get("status") == "open"
         }
+    wave_d_p1_ids: set[str] = set()
+    wave_d_manifest_path = DEFAULT_PROBLEMS_PATH.parent.parent / "wave_d" / "manifest.json"
+    if wave_d_manifest_path.is_file():
+        wd_doc = load_json_strict(wave_d_manifest_path)
+        wave_d_p1_ids = {
+            str(f["race_id"])
+            for f in wd_doc.get("families", [])
+            if isinstance(f, Mapping) and f.get("source") == "classical" and f.get("activation_status") == "open"
+        }
     for cr in data.get("clean_room_self_contained_specs", []):
         cr_key = (cr["race_id"], cr["spec_version"])
         if cr_key in seen_cr:
@@ -264,8 +273,14 @@ def validate_provenance(
                     f"clean_room_self_contained_specs ML Frontier entry {cr['race_id']!r} must be import-free with no gm hold"
                 )
             continue
+        if cr["race_id"] in wave_d_p1_ids:
+            if cr.get("gm_reciprocity_hold") is not False or cr.get("code_imported") or cr.get("test_data_imported"):
+                raise ValidationError(
+                    f"clean_room_self_contained_specs Wave D P1 entry {cr['race_id']!r} must be import-free with no gm hold"
+                )
+            continue
         raise ValidationError(
-            f"clean_room_self_contained_specs references unknown family, classical proposal, or ML Frontier race: {cr['race_id']!r}"
+            f"clean_room_self_contained_specs references unknown family, classical proposal, ML Frontier, or Wave D P1 race: {cr['race_id']!r}"
         )
 
     for ext in data["expansion_external_references"]:

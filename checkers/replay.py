@@ -4443,6 +4443,805 @@ def _build_open_race_snippet(
         snippet = "\n".join(snippet_lines)
         return ok, cost, (None if ok else (res.error or "Rejected by DynamicMaskCover checker.")), snippet, ["replay_check", thm], thm
 
+    if family == "PolyDAGApprox" and alg_block == "poly_dag_approx":
+        from math import isqrt
+
+        def _ceil_div(a: int, b: int) -> int:
+            return 0 if b == 0 else (a + b - 1) // b
+
+        dom_scale = _require_strict_int(spec["domain_scale"], 1, 10**9, "spec.domain_scale")
+        dom_lo = _require_strict_int(spec["domain_lo"], -(10**12), 10**12, "spec.domain_lo")
+        dom_hi = _require_strict_int(spec["domain_hi"], dom_lo, 10**12, "spec.domain_hi")
+        eps_num = _require_strict_int(spec["eps_num"], 0, 10**12, "spec.eps_num")
+        eps_den = _require_strict_int(spec["eps_den"], 1, 10**9, "spec.eps_den")
+        max_nodes = _require_strict_int(spec["max_nodes"], 1, 256, "spec.max_nodes")
+        max_muls = _require_strict_int(spec["max_muls"], 0, 256, "spec.max_muls")
+        max_terms = _require_strict_int(spec["max_terms"], 1, 64, "spec.max_terms")
+        max_coeff_abs = _require_strict_int(spec["max_coeff_abs"], 1, 10**12, "spec.max_coeff_abs")
+        max_denom = _require_strict_int(spec["max_denom"], 1, 10**12, "spec.max_denom")
+        work_scale = _require_strict_int(spec.get("work_scale", 1_000_000), 10, 10**9, "spec.work_scale")
+        max_intervals = _require_strict_int(spec.get("max_intervals", 256), 1, 1024, "spec.max_intervals")
+        raw_targets = spec["targets"]
+        if not isinstance(raw_targets, list) or not raw_targets or len(raw_targets) > 16:
+            raise ValidationError("spec.targets must be a non-empty list of 1..16 target specs.")
+        parsed_targets: list[tuple[str, int, int]] = []
+        lean_targets: list[str] = []
+        for ti, rt in enumerate(raw_targets):
+            if rt == "sign_one":
+                parsed_targets.append(("sign_one", 0, 1))
+                lean_targets.append("TargetKind.signOne")
+            elif rt == "inv_sqrt":
+                parsed_targets.append(("inv_sqrt", 0, 1))
+                lean_targets.append("TargetKind.invSqrt")
+            elif rt == "smooth_clip":
+                parsed_targets.append(("smooth_clip", 0, 1))
+                lean_targets.append("TargetKind.smoothClip")
+            elif isinstance(rt, dict) and rt.get("kind") == "spectral_filter":
+                pn = _require_strict_int(rt["param_num"], 1, 10**12, f"spec.targets[{ti}].param_num")
+                pd = _require_strict_int(rt["param_den"], 1, 10**12, f"spec.targets[{ti}].param_den")
+                parsed_targets.append(("spectral_filter", pn, pd))
+                lean_targets.append(f"TargetKind.spectralFilter {_fmt_int(pn)} {pd}")
+            else:
+                raise ValidationError(f"Unsupported PolyDAGApprox target spec at index {ti}: {rt!r}.")
+
+        raw_nodes = plan.get("nodes")
+        raw_outs = plan.get("outputs")
+        if not isinstance(raw_nodes, list) or not raw_nodes or len(raw_nodes) > 256:
+            raise ValidationError("poly_dag_approx plan.nodes must be a non-empty list (<= 256).")
+        if not isinstance(raw_outs, list) or len(raw_outs) > 16:
+            raise ValidationError("poly_dag_approx plan.outputs must be a list (<= 16).")
+        parsed_nodes: list[dict[str, Any]] = []
+        lean_pd_nodes: list[str] = []
+        mul_cost = 0
+        for ni, rn in enumerate(raw_nodes):
+            if not isinstance(rn, dict):
+                raise ValidationError(f"poly_dag_approx nodes[{ni}] must be an object.")
+            nk = rn.get("kind")
+            if nk == "var":
+                parsed_nodes.append({"kind": "var"})
+                lean_pd_nodes.append("PolyDAGNode.var")
+            elif nk == "const":
+                cn = _require_strict_int(rn["num"], -(10**12), 10**12, f"nodes[{ni}].num")
+                cd = _require_strict_int(rn["den"], 1, 10**12, f"nodes[{ni}].den")
+                parsed_nodes.append({"kind": "const", "num": cn, "den": cd})
+                lean_pd_nodes.append(f"PolyDAGNode.const {_fmt_int(cn)} {cd}")
+            elif nk == "mul":
+                ai = _require_strict_int(rn["a"], 0, 255, f"nodes[{ni}].a")
+                bi = _require_strict_int(rn["b"], 0, 255, f"nodes[{ni}].b")
+                parsed_nodes.append({"kind": "mul", "a": ai, "b": bi})
+                lean_pd_nodes.append(f"PolyDAGNode.mul {ai} {bi}")
+                mul_cost += 1
+            elif nk == "lincomb":
+                raw_ts = rn.get("terms")
+                if not isinstance(raw_ts, list) or not raw_ts or len(raw_ts) > 64:
+                    raise ValidationError(f"poly_dag_approx nodes[{ni}].terms must be a non-empty list (<= 64).")
+                ts_p: list[tuple[int, int, int]] = []
+                ts_l: list[str] = []
+                for tji, t_item in enumerate(raw_ts):
+                    if not isinstance(t_item, list) or len(t_item) != 3:
+                        raise ValidationError(f"nodes[{ni}].terms[{tji}] must be [idx, num, den].")
+                    ti_v = _require_strict_int(t_item[0], 0, 255, f"nodes[{ni}].terms[{tji}][0]")
+                    tn_v = _require_strict_int(t_item[1], -(10**12), 10**12, f"nodes[{ni}].terms[{tji}][1]")
+                    td_v = _require_strict_int(t_item[2], 1, 10**12, f"nodes[{ni}].terms[{tji}][2]")
+                    ts_p.append((ti_v, tn_v, td_v))
+                    ts_l.append(f"LinTerm.mk {ti_v} {_fmt_int(tn_v)} {td_v}")
+                parsed_nodes.append({"kind": "lincomb", "terms": ts_p})
+                lean_pd_nodes.append(f"PolyDAGNode.lincomb [{', '.join(ts_l)}]")
+            else:
+                raise ValidationError(f"Unsupported poly_dag_approx node kind {nk!r}.")
+        parsed_outs = [_require_strict_int(o, 0, 255, f"outputs[{oi}]") for oi, o in enumerate(raw_outs)]
+
+        def _valid_target(tk: tuple[str, int, int]) -> bool:
+            if tk[0] == "inv_sqrt":
+                return dom_lo > 0
+            if tk[0] == "spectral_filter":
+                return tk[1] > 0 and tk[2] > 0
+            return True
+
+        spec_ok = (
+            dom_scale > 0 and dom_lo <= dom_hi and eps_den > 0 and work_scale > 0
+            and len(parsed_targets) > 0 and all(_valid_target(tk) for tk in parsed_targets)
+        )
+        nodes_ok = (
+            len(parsed_nodes) <= max_nodes
+            and mul_cost <= max_muls
+            and len(parsed_outs) == len(parsed_targets)
+            and all(o < len(parsed_nodes) for o in parsed_outs)
+        )
+        if nodes_ok:
+            for ni, nd in enumerate(parsed_nodes):
+                nk = nd["kind"]
+                if nk == "const":
+                    if not (0 < nd["den"] <= max_denom and abs(nd["num"]) <= max_coeff_abs):
+                        nodes_ok = False
+                        break
+                elif nk == "mul":
+                    if not (nd["a"] < ni and nd["b"] < ni):
+                        nodes_ok = False
+                        break
+                elif nk == "lincomb":
+                    ts_p = nd["terms"]
+                    if not ts_p or len(ts_p) > max_terms:
+                        nodes_ok = False
+                        break
+                    for tji, (ti_v, tn_v, td_v) in enumerate(ts_p):
+                        if not (ti_v < ni and 0 < td_v <= max_denom and abs(tn_v) <= max_coeff_abs and tn_v != 0):
+                            nodes_ok = False
+                            break
+                        if tji > 0 and ts_p[tji - 1][0] >= ti_v:
+                            nodes_ok = False
+                            break
+                    if not nodes_ok:
+                        break
+        meta_ok = spec_ok and nodes_ok
+
+        def _target_enclosure(tk: tuple[str, int, int], lo: int, hi: int, m0: int, r0: int) -> tuple[int, int] | None:
+            kind, pn, pd = tk
+            S = work_scale
+            if kind == "sign_one":
+                if lo > 0:
+                    return (S, 0)
+                if hi < 0:
+                    return (-S, 0)
+                return (0, S)
+            if kind == "inv_sqrt":
+                if lo <= 0:
+                    return None
+                s3 = S * S * S
+                y_lo = isqrt(s3 // hi)
+                s_hi_in = _ceil_div(s3, lo)
+                y_hi_f = isqrt(s_hi_in)
+                y_hi = y_hi_f + 1 if y_hi_f * y_hi_f < s_hi_in else y_hi_f
+                if y_lo <= y_hi and hi * y_lo * y_lo <= s3 and s3 <= lo * y_hi * y_hi:
+                    return ((y_lo + y_hi) // 2, (y_hi - y_lo + 1) // 2)
+                return None
+            if kind == "spectral_filter":
+                if pn <= 0 or pd <= 0:
+                    return None
+                num_m = m0 * (S * S * pd)
+                den_m = abs(m0) * abs(m0) * pd + pn * S * S
+                t_m = num_m // den_m
+                rem_m = abs(num_m - t_m * den_m)
+                err_m = _ceil_div(rem_m, den_m)
+                min_sq = 0 if (lo <= 0 <= hi) else min(abs(lo) ** 2, abs(hi) ** 2)
+                d_min = min_sq * pd + pn * S * S
+                max_abs = max(abs(lo), abs(hi))
+                l_num = pn * S * S + max_abs * abs(m0) * pd
+                err_lip = _ceil_div(r0 * l_num * (S * S * pd), d_min * den_m)
+                return (t_m, err_m + err_lip)
+            # smooth_clip
+            num_m = m0 * S
+            den_m = S + abs(m0)
+            t_m = num_m // den_m
+            rem_m = abs(num_m - t_m * den_m)
+            err_m = _ceil_div(rem_m, den_m)
+            d_min = 0 if (lo <= 0 <= hi) else min(abs(lo), abs(hi))
+            err_lip = _ceil_div(r0 * S * S, (S + d_min) * (S + d_min))
+            return (t_m, err_m + err_lip)
+
+        def _check_iv(lo: int, hi: int) -> bool:
+            if hi < lo:
+                return False
+            S = work_scale
+            m0 = (lo + hi) // 2
+            r0 = (abs(hi - lo) + 1) // 2
+            if not (m0 - r0 <= lo and hi <= m0 + r0):
+                return False
+            envs: list[tuple[int, int, int, int]] = []  # (vM, vErr, lip, bound)
+            for nd in parsed_nodes:
+                nk = nd["kind"]
+                if nk == "var":
+                    envs.append((m0, 0, S, max(abs(lo), abs(hi))))
+                elif nk == "const":
+                    ns = nd["num"] * S
+                    vm = ns // nd["den"]
+                    rem = abs(ns - vm * nd["den"])
+                    ve = _ceil_div(rem, nd["den"])
+                    envs.append((vm, ve, 0, abs(vm) + ve))
+                elif nk == "lincomb":
+                    vm = ve = lip = bnd = 0
+                    for ti_v, tn_v, td_v in reversed(nd["terms"]):
+                        ev = envs[ti_v]
+                        pm = tn_v * ev[0]
+                        tm = pm // td_v
+                        rm = abs(pm - tm * td_v)
+                        vm = tm + vm
+                        ve = _ceil_div(abs(tn_v) * ev[1] + rm, td_v) + ve
+                        lip = _ceil_div(abs(tn_v) * ev[2], td_v) + lip
+                        bnd = _ceil_div(abs(tn_v) * ev[3], td_v) + bnd
+                    lip_b = abs(vm) + ve + _ceil_div(lip * r0, S)
+                    envs.append((vm, ve, lip, min(bnd, lip_b)))
+                else:
+                    ea, eb = envs[nd["a"]], envs[nd["b"]]
+                    pm = ea[0] * eb[0]
+                    vm = pm // S
+                    rm = abs(pm - vm * S)
+                    ve = _ceil_div(ea[1] * (abs(eb[0]) + eb[1]) + abs(ea[0]) * eb[1] + rm, S)
+                    lip = _ceil_div(ea[2] * eb[3] + (abs(ea[0]) + ea[1]) * eb[2], S)
+                    dir_b = _ceil_div(ea[3] * eb[3], S)
+                    lip_b = abs(vm) + ve + _ceil_div(lip * r0, S)
+                    envs.append((vm, ve, lip, min(dir_b, lip_b)))
+            for oi, tk in zip(parsed_outs, parsed_targets):
+                e = envs[oi]
+                te = _target_enclosure(tk, lo, hi, m0, r0)
+                if te is None:
+                    return False
+                f_rad = e[1] + _ceil_div(e[2] * r0, S)
+                total_err = f_rad + abs(e[0] - te[0]) + te[1]
+                if total_err * eps_den > eps_num * S:
+                    return False
+            return True
+
+        intervals_lean: list[tuple[int, int]] = []
+        ok = False
+        err_msg: str | None = None
+        if not meta_ok:
+            err_msg = "PolyDAGApprox specification or DAG structure invalid (or exceeded bounds)."
+        else:
+            lo_init = (dom_lo * work_scale) // dom_scale
+            hi_init = -((-(dom_hi * work_scale)) // dom_scale)
+            stack: list[tuple[int, int]] = [(lo_init, hi_init)]
+            accepted_ivs: list[tuple[int, int]] = []
+            while stack:
+                if len(accepted_ivs) + len(stack) > max_intervals:
+                    err_msg = f"PolyDAGApprox exceeded max_intervals={max_intervals} while proving error bound."
+                    break
+                cur_lo, cur_hi = stack.pop()
+                if _check_iv(cur_lo, cur_hi):
+                    accepted_ivs.append((cur_lo, cur_hi))
+                elif cur_lo >= cur_hi:
+                    err_msg = f"PolyDAGApprox failed error bound at grid point {cur_lo}/{work_scale}."
+                    break
+                else:
+                    mid = (cur_lo + cur_hi) // 2
+                    stack.append((mid, cur_hi))
+                    stack.append((cur_lo, mid))
+            else:
+                ok = True
+                intervals_lean = accepted_ivs
+            if not ok:
+                intervals_lean = [(lo_init, hi_init)]
+
+        cost = mul_cost if ok else 0
+        thm = "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound"
+        snippet_lines = [
+            "import RaceToZero.Families.PolyDAGApprox",
+            "open RaceToZero.Families.PolyDAGApprox",
+            "def replaySpec : PolyDAGSpec :=",
+            f"  {{ domainScale := {dom_scale}, domainLo := {_fmt_int(dom_lo)}, domainHi := {_fmt_int(dom_hi)}, "
+            f"epsNum := {eps_num}, epsDen := {eps_den}, targets := [{', '.join(lean_targets)}], "
+            f"maxNodes := {max_nodes}, maxMuls := {max_muls}, maxTerms := {max_terms}, "
+            f"maxCoeffAbs := {max_coeff_abs}, maxDenom := {max_denom}, "
+            f"workScale := {work_scale}, maxIntervals := {max_intervals} }}",
+            f"def replayDag : PolyDAG := {{ nodes := [{', '.join(lean_pd_nodes)}], outputs := {_fmt_nat_list(parsed_outs)} }}",
+        ]
+        if ok:
+            chunk_sz = 8
+            iv_chunks = [intervals_lean[i : i + chunk_sz] for i in range(0, len(intervals_lean), chunk_sz)]
+            for ci, chunk in enumerate(iv_chunks):
+                clit = "[" + ", ".join(f"({_fmt_int(lo)}, {_fmt_int(hi)})" for lo, hi in chunk) + "]"
+                snippet_lines.append(f"private def ivs_{ci} : List (Int × Int) := {clit}")
+            if len(iv_chunks) == 1:
+                snippet_lines.append("def replayIntervals : List (Int × Int) := ivs_0")
+            else:
+                snippet_lines.append("def replayIntervals : List (Int × Int) := " + " ++ ".join(f"ivs_{ci}" for ci in range(len(iv_chunks))))
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                f"private theorem replay_meta : checkPolyDAGMeta replaySpec replayDag replayIntervals {mul_cost} = true := rfl",
+            ])
+            for ci in range(len(iv_chunks)):
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_ivs_{ci} : checkSubintervalsList replaySpec replayDag ivs_{ci} = true := rfl",
+                ])
+            if len(iv_chunks) == 1:
+                comb_iv = "replay_ivs_0"
+            else:
+                tail_expr = f"ivs_{len(iv_chunks) - 1}"
+                comb_iv = f"replay_ivs_{len(iv_chunks) - 1}"
+                for ci in range(len(iv_chunks) - 2, -1, -1):
+                    comb_iv = f"(checkSubintervalsList_append replaySpec replayDag ivs_{ci} ({tail_expr}) replay_ivs_{ci} {comb_iv})"
+                    tail_expr = f"ivs_{ci} ++ ({tail_expr})"
+            snippet_lines.extend([
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
+                "private theorem replay_ivs : checkSubintervalsList replaySpec replayDag replayIntervals = true :=",
+                f"  {comb_iv}",
+                f"theorem replay_check : checkPolyDAGApprox replaySpec replayDag replayIntervals {mul_cost} = true :=",
+                f"  checkPolyDAGApprox_intro replaySpec replayDag replayIntervals {mul_cost} replay_meta replay_ivs",
+            ])
+        else:
+            iv_lit = "[" + ", ".join(f"({_fmt_int(lo)}, {_fmt_int(hi)})" for lo, hi in intervals_lean) + "]"
+            snippet_lines.append(f"def replayIntervals : List (Int × Int) := {iv_lit}")
+            if not meta_ok:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkPolyDAGApprox replaySpec replayDag replayIntervals {mul_cost} = false :=",
+                    f"  checkPolyDAGApprox_false_of_meta_false replaySpec replayDag replayIntervals {mul_cost} (by decide)",
+                ])
+            else:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkPolyDAGApprox replaySpec replayDag replayIntervals {mul_cost} = false := by decide",
+                ])
+        snippet_lines.extend([
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (err_msg or "Rejected by PolyDAGApprox checker.")), "\n".join(snippet_lines), ["replay_check", thm], thm
+
+    if family == "CoupledHierarchySchedule" and alg_block == "hier_schedule":
+        num_nodes = _require_strict_int(spec["num_nodes"], 1, 512, "spec.num_nodes")
+        reg_cap = _require_strict_int(spec["reg_capacity"], 1, 512, "spec.reg_capacity")
+        sram_cap = _require_strict_int(spec["sram_capacity"], reg_cap, 4096, "spec.sram_capacity")
+        allow_rec = spec["allow_recompute"]
+        if type(allow_rec) is not bool:
+            raise ValidationError("spec.allow_recompute must be a boolean.")
+        max_instrs = _require_strict_int(spec["max_instrs"], 1, 1024, "spec.max_instrs")
+        w_hbm = _require_strict_int(spec["w_hbm"], 0, 10**6, "spec.w_hbm")
+        w_sram = _require_strict_int(spec["w_sram"], 0, 10**6, "spec.w_sram")
+        w_remat = _require_strict_int(spec["w_remat"], 0, 10**6, "spec.w_remat")
+        raw_nodes_h = spec["nodes"]
+        if not isinstance(raw_nodes_h, list) or len(raw_nodes_h) != num_nodes:
+            raise ValidationError("spec.nodes length must equal spec.num_nodes.")
+        nodes_h: list[dict[str, Any]] = []
+        lean_nodes_h: list[str] = []
+        for idx, rn in enumerate(raw_nodes_h):
+            if not isinstance(rn, dict):
+                raise ValidationError(f"spec.nodes[{idx}] must be an object.")
+            nid = _require_strict_int(rn["id"], 0, 511, f"spec.nodes[{idx}].id")
+            if nid != idx:
+                raise ValidationError(f"spec.nodes[{idx}].id ({nid}) != {idx}.")
+            nsize = _require_strict_int(rn["size"], 1, sram_cap, f"spec.nodes[{idx}].size")
+            nrec = _require_strict_int(rn["recompute_cost"], 0, 10**6, f"spec.nodes[{idx}].recompute_cost")
+            deps_h = [_require_strict_int(d, 0, 511, f"spec.nodes[{idx}].deps") for d in rn["deps"]]
+            if any(d >= idx for d in deps_h):
+                raise ValidationError(f"spec.nodes[{idx}].deps must be strictly < {idx}.")
+            is_in = rn["is_input"]
+            is_out = rn["is_output"]
+            if type(is_in) is not bool or type(is_out) is not bool:
+                raise ValidationError(f"spec.nodes[{idx}] is_input/is_output must be booleans.")
+            nodes_h.append({
+                "id": nid, "deps": deps_h, "size": nsize,
+                "recompute_cost": nrec, "is_input": is_in, "is_output": is_out,
+            })
+            lean_nodes_h.append(
+                f"{{ id := {nid}, deps := {_fmt_nat_list(deps_h)}, size := {nsize}, "
+                f"recomputeCost := {nrec}, isInput := {'true' if is_in else 'false'}, "
+                f"isOutput := {'true' if is_out else 'false'} }}"
+            )
+        if "reg_capacity" in plan and plan["reg_capacity"] != reg_cap:
+            raise ValidationError(f"hier_schedule reg_capacity={plan['reg_capacity']} != spec {reg_cap}.")
+        if "sram_capacity" in plan and plan["sram_capacity"] != sram_cap:
+            raise ValidationError(f"hier_schedule sram_capacity={plan['sram_capacity']} != spec {sram_cap}.")
+        if "allow_recompute" in plan and plan["allow_recompute"] != allow_rec:
+            raise ValidationError(f"hier_schedule allow_recompute={plan['allow_recompute']!r} != spec {allow_rec!r}.")
+        raw_instrs_h = plan["instrs"]
+        if not isinstance(raw_instrs_h, list):
+            raise ValidationError("hier_schedule plan.instrs must be a list.")
+        allowed_h = ("hbm_load", "hbm_store", "sram_load", "sram_store", "compute", "recompute", "free_reg", "free_sram")
+        instrs_h: list[tuple[str, int]] = []
+        for idx, ins in enumerate(raw_instrs_h):
+            if not isinstance(ins, list) or len(ins) != 2 or ins[0] not in allowed_h:
+                raise ValidationError(f"hier_schedule instrs[{idx}] malformed.")
+            iid = _require_strict_int(ins[1], 0, 511, f"instrs[{idx}][1]")
+            instrs_h.append((str(ins[0]), iid))
+
+        # Mirror CoupledHierarchySchedule.lean `checkHierSchedule`
+        in_hbm: list[int] = [n["id"] for n in nodes_h if n["is_input"]]
+        in_sram: list[int] = []
+        in_reg: list[int] = []
+        computed: list[int] = []
+        stored_outs: list[int] = []
+        hbm_bytes = sram_bytes = recomp_ops = 0
+        ok = 1 <= len(instrs_h) <= max_instrs
+        err_msg = None if ok else f"hier_schedule length {len(instrs_h)} out of [1, {max_instrs}]."
+        def _tbytes(xs: list[int]) -> int:
+            return sum(nodes_h[i]["size"] for i in xs if 0 <= i < num_nodes)
+        if ok:
+            for step_i, (op, iid) in enumerate(instrs_h):
+                if iid >= num_nodes:
+                    ok, err_msg = False, f"Step {step_i} ({op} {iid}): node ID out of bounds."
+                    break
+                nd = nodes_h[iid]
+                if op == "hbm_load":
+                    if iid not in in_hbm or iid in in_sram or _tbytes(in_sram) + nd["size"] > sram_cap:
+                        ok, err_msg = False, f"Step {step_i} (hbm_load {iid}): precondition or SRAM capacity violated."
+                        break
+                    in_sram.insert(0, iid)
+                    hbm_bytes += nd["size"]
+                elif op == "hbm_store":
+                    if iid not in in_sram:
+                        ok, err_msg = False, f"Step {step_i} (hbm_store {iid}): node not in SRAM."
+                        break
+                    if iid not in in_hbm:
+                        in_hbm.insert(0, iid)
+                    if iid not in stored_outs:
+                        stored_outs.insert(0, iid)
+                    hbm_bytes += nd["size"]
+                elif op == "sram_load":
+                    if iid not in in_sram or iid in in_reg or _tbytes(in_reg) + nd["size"] > reg_cap:
+                        ok, err_msg = False, f"Step {step_i} (sram_load {iid}): precondition or Reg capacity violated."
+                        break
+                    in_reg.insert(0, iid)
+                    sram_bytes += nd["size"]
+                elif op == "sram_store":
+                    if iid not in in_reg or iid in in_sram or _tbytes(in_sram) + nd["size"] > sram_cap:
+                        ok, err_msg = False, f"Step {step_i} (sram_store {iid}): precondition or SRAM capacity violated."
+                        break
+                    in_sram.insert(0, iid)
+                    sram_bytes += nd["size"]
+                elif op == "compute":
+                    if (nd["is_input"] or iid in computed or iid in in_reg
+                            or _tbytes(in_reg) + nd["size"] > reg_cap
+                            or any(d not in in_reg for d in nd["deps"])):
+                        ok, err_msg = False, f"Step {step_i} (compute {iid}): dependency, uniqueness, or Reg capacity violated."
+                        break
+                    in_reg.insert(0, iid)
+                    computed.insert(0, iid)
+                elif op == "recompute":
+                    if (not allow_rec or nd["is_input"] or iid not in computed or iid in in_reg
+                            or _tbytes(in_reg) + nd["size"] > reg_cap
+                            or any(d not in in_reg for d in nd["deps"])):
+                        ok, err_msg = False, f"Step {step_i} (recompute {iid}): recompute disallowed, dep missing, or Reg capacity violated."
+                        break
+                    in_reg.insert(0, iid)
+                    recomp_ops += nd["recompute_cost"]
+                elif op == "free_reg":
+                    if iid not in in_reg:
+                        ok, err_msg = False, f"Step {step_i} (free_reg {iid}): node not in Registers."
+                        break
+                    in_reg.remove(iid)
+                elif op == "free_sram":
+                    if iid not in in_sram:
+                        ok, err_msg = False, f"Step {step_i} (free_sram {iid}): node not in SRAM."
+                        break
+                    in_sram.remove(iid)
+        if ok:
+            missing_outs = [n["id"] for n in nodes_h if n["is_output"] and n["id"] not in stored_outs]
+            if missing_outs:
+                ok, err_msg = False, f"Missing HBM output store(s): {missing_outs}."
+        cost = (w_hbm * hbm_bytes + w_sram * sram_bytes + w_remat * recomp_ops) if ok else 0
+        lean_instrs_h = [f"HierInstr.{op} {iid}" for op, iid in instrs_h]
+        thm = "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.CoupledHierarchySchedule",
+            "open RaceToZero.Families.CoupledHierarchySchedule",
+            "def replaySpec : HierDAGSpec :=",
+            f"  {{ numNodes := {num_nodes}, regCapacity := {reg_cap}, sramCapacity := {sram_cap}, "
+            f"allowRecompute := {'true' if allow_rec else 'false'}, maxInstrs := {max_instrs}, "
+            f"wHbm := {w_hbm}, wSram := {w_sram}, wRemat := {w_remat}, "
+            f"nodes := [{', '.join(lean_nodes_h)}] }}",
+            f"def replayInstrs : List HierInstr := [{', '.join(lean_instrs_h)}]",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 16384 in",
+            f"theorem replay_check : checkHierSchedule replaySpec replayInstrs {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (err_msg or "Rejected by CoupledHierarchySchedule checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "JointCommComputeSchedule" and alg_block == "comm_comp_schedule":
+        num_ranks = _require_strict_int(spec["num_ranks"], 1, 32, "spec.num_ranks")
+        num_chunks = _require_strict_int(spec["num_chunks"], 1, 64, "spec.num_chunks")
+        num_tasks = _require_strict_int(spec["num_tasks"], 0, 256, "spec.num_tasks")
+        port_limit = _require_strict_int(spec["port_limit"], 1, 16, "spec.port_limit")
+        compute_slots = _require_strict_int(spec["compute_slots"], 1, 64, "spec.compute_slots")
+        max_events = _require_strict_int(spec["max_events"], 0, 1024, "spec.max_events")
+        max_makespan = _require_strict_int(spec["max_makespan"], 0, 100_000, "spec.max_makespan")
+        raw_csizes = spec.get("chunk_sizes", [])
+        if not isinstance(raw_csizes, list) or (raw_csizes and len(raw_csizes) != num_chunks):
+            raise ValidationError("spec.chunk_sizes must be empty or length num_chunks.")
+        chunk_sizes = [_require_strict_int(s, 1, 10**6, f"spec.chunk_sizes[{i}]") for i, s in enumerate(raw_csizes)]
+        raw_edges_cc = spec.get("edges", [])
+        if not isinstance(raw_edges_cc, list):
+            raise ValidationError("spec.edges must be a list.")
+        edges_cc: list[tuple[int, int, int, int]] = []
+        edge_map_cc: dict[tuple[int, int], tuple[int, int]] = {}
+        for ei, e_item in enumerate(raw_edges_cc):
+            if not isinstance(e_item, list) or len(e_item) != 4:
+                raise ValidationError(f"spec.edges[{ei}] must be [src, dst, latency, bw_slots].")
+            u = _require_strict_int(e_item[0], 0, num_ranks - 1, f"spec.edges[{ei}][0]")
+            v = _require_strict_int(e_item[1], 0, num_ranks - 1, f"spec.edges[{ei}][1]")
+            lat = _require_strict_int(e_item[2], 0, 10**6, f"spec.edges[{ei}][2]")
+            bw = _require_strict_int(e_item[3], 0, 10**6, f"spec.edges[{ei}][3]")
+            if u == v:
+                raise ValidationError(f"spec.edges[{ei}] self-loop disallowed.")
+            edges_cc.append((u, v, lat, bw))
+            edge_map_cc.setdefault((u, v), (lat, bw))
+        raw_tasks_cc = spec.get("tasks", [])
+        if not isinstance(raw_tasks_cc, list) or len(raw_tasks_cc) != num_tasks:
+            raise ValidationError("spec.tasks length must equal spec.num_tasks.")
+        tasks_cc: list[dict[str, Any]] = []
+        lean_tasks_cc: list[str] = []
+        for ti, rt in enumerate(raw_tasks_cc):
+            if not isinstance(rt, dict):
+                raise ValidationError(f"spec.tasks[{ti}] must be an object.")
+            tid = _require_strict_int(rt["id"], 0, num_tasks - 1, f"spec.tasks[{ti}].id")
+            if tid != ti:
+                raise ValidationError(f"spec.tasks[{ti}].id ({tid}) != {ti}.")
+            trank = _require_strict_int(rt["rank"], 0, num_ranks - 1, f"spec.tasks[{ti}].rank")
+            dc = [_require_strict_int(c, 0, num_chunks - 1, f"tasks[{ti}].deps_chunks") for c in rt.get("deps_chunks", [])]
+            dt = [_require_strict_int(d, 0, num_tasks - 1, f"tasks[{ti}].deps_tasks") for d in rt.get("deps_tasks", [])]
+            md = _require_strict_int(rt["min_dur"], 1, 100_000, f"spec.tasks[{ti}].min_dur")
+            oc = [_require_strict_int(c, 0, num_chunks - 1, f"tasks[{ti}].out_chunks") for c in rt.get("out_chunks", [])]
+            cs = _require_strict_int(rt.get("compute_slots", 1), 1, compute_slots, f"spec.tasks[{ti}].compute_slots")
+            tasks_cc.append({
+                "id": tid, "rank": trank, "deps_chunks": dc, "deps_tasks": dt,
+                "min_dur": md, "out_chunks": oc, "compute_slots": cs,
+            })
+            lean_tasks_cc.append(
+                f"{{ id := {tid}, rank := {trank}, depsChunks := {_fmt_nat_list(dc)}, "
+                f"depsTasks := {_fmt_nat_list(dt)}, minDur := {md}, "
+                f"outChunks := {_fmt_nat_list(oc)}, computeSlots := {cs} }}"
+            )
+        def _parse_rc_pairs(raw_p: Any, label: str) -> list[tuple[int, int]]:
+            if not isinstance(raw_p, list):
+                raise ValidationError(f"{label} must be a list of [rank, chunk].")
+            out_p: list[tuple[int, int]] = []
+            for pi, item in enumerate(raw_p):
+                if not isinstance(item, list) or len(item) != 2:
+                    raise ValidationError(f"{label}[{pi}] must be [rank, chunk].")
+                out_p.append((
+                    _require_strict_int(item[0], 0, num_ranks - 1, f"{label}[{pi}][0]"),
+                    _require_strict_int(item[1], 0, num_chunks - 1, f"{label}[{pi}][1]"),
+                ))
+            return out_p
+        init_chunks_cc = _parse_rc_pairs(spec.get("init_chunks", []), "spec.init_chunks")
+        target_chunks_cc = _parse_rc_pairs(spec.get("target_chunks", []), "spec.target_chunks")
+        target_tasks_cc = [
+            _require_strict_int(t, 0, max(0, num_tasks - 1), f"spec.target_tasks[{i}]")
+            for i, t in enumerate(spec.get("target_tasks", []))
+        ] if num_tasks > 0 else []
+        if spec.get("target_tasks") and num_tasks == 0:
+            raise ValidationError("spec.target_tasks must be empty when num_tasks == 0.")
+
+        if "ranks" in plan and plan["ranks"] != num_ranks:
+            raise ValidationError(f"comm_comp_schedule ranks={plan['ranks']} != spec {num_ranks}.")
+        if "chunks" in plan and plan["chunks"] != num_chunks:
+            raise ValidationError(f"comm_comp_schedule chunks={plan['chunks']} != spec {num_chunks}.")
+        if "tasks" in plan and plan["tasks"] != num_tasks:
+            raise ValidationError(f"comm_comp_schedule tasks={plan['tasks']} != spec {num_tasks}.")
+        raw_evs = plan.get("events", [])
+        if not isinstance(raw_evs, list):
+            raise ValidationError("comm_comp_schedule plan.events must be a list.")
+        parsed_evs: list[dict[str, Any]] = []
+        lean_evs: list[str] = []
+        for ei, ev in enumerate(raw_evs):
+            if not isinstance(ev, dict):
+                raise ValidationError(f"events[{ei}] must be an object.")
+            ek = ev.get("kind")
+            ss = _require_strict_int(ev["start_slot"], 0, 100_000, f"events[{ei}].start_slot")
+            dur = _require_strict_int(ev["dur"], 1, 100_000, f"events[{ei}].dur")
+            if ek == "send":
+                su = _require_strict_int(ev["src"], 0, num_ranks - 1, f"events[{ei}].src")
+                dv = _require_strict_int(ev["dst"], 0, num_ranks - 1, f"events[{ei}].dst")
+                ch = _require_strict_int(ev["chunk"], 0, num_chunks - 1, f"events[{ei}].chunk")
+                parsed_evs.append({"kind": "send", "src": su, "dst": dv, "chunk": ch, "start_slot": ss, "dur": dur})
+                lean_evs.append(f"CCEvent.send {su} {dv} {ch} {ss} {dur}")
+            elif ek == "exec":
+                rk = _require_strict_int(ev["rank"], 0, num_ranks - 1, f"events[{ei}].rank")
+                tid = _require_strict_int(ev["task_id"], 0, max(0, num_tasks - 1), f"events[{ei}].task_id")
+                if num_tasks == 0:
+                    raise ValidationError(f"events[{ei}] exec event disallowed when num_tasks == 0.")
+                parsed_evs.append({"kind": "exec", "rank": rk, "task_id": tid, "start_slot": ss, "dur": dur})
+                lean_evs.append(f"CCEvent.exec {rk} {tid} {ss} {dur}")
+            else:
+                raise ValidationError(f"Unsupported comm_comp_schedule event kind {ek!r}.")
+
+        # Mirror JointCommComputeSchedule.lean `checkCommCompSchedule`
+        def _csize(c: int) -> int:
+            return chunk_sizes[c] if c < len(chunk_sizes) else 1
+        def _chunk_avail(r: int, c: int, t: int) -> bool:
+            if (r, c) in init_chunks_cc:
+                return True
+            for ev in parsed_evs:
+                end = ev["start_slot"] + ev["dur"]
+                if end > t:
+                    continue
+                if ev["kind"] == "send" and ev["dst"] == r and ev["chunk"] == c:
+                    return True
+                if ev["kind"] == "exec" and ev["rank"] == r:
+                    tk = tasks_cc[ev["task_id"]]
+                    if tk["rank"] == r and c in tk["out_chunks"]:
+                        return True
+            return False
+        def _task_avail(tid: int, t: int) -> bool:
+            return any(
+                ev["kind"] == "exec" and ev["task_id"] == tid and ev["start_slot"] + ev["dur"] <= t
+                for ev in parsed_evs
+            )
+        exec_tids = [ev["task_id"] for ev in parsed_evs if ev["kind"] == "exec"]
+        makespan = max((ev["start_slot"] + ev["dur"] for ev in parsed_evs), default=0)
+        ok = len(parsed_evs) <= max_events and len(exec_tids) == len(set(exec_tids)) and makespan <= max_makespan
+        err_msg = None if ok else "Exceeded max_events, max_makespan, or duplicate task execution."
+        if ok:
+            for ei, ev in enumerate(parsed_evs):
+                if ev["kind"] == "send":
+                    u, v, ch, ss, dur = ev["src"], ev["dst"], ev["chunk"], ev["start_slot"], ev["dur"]
+                    if u == v or (u, v) not in edge_map_cc:
+                        ok, err_msg = False, f"Event {ei} uses invalid link ({u} -> {v})."
+                        break
+                    lat, bw = edge_map_cc[(u, v)]
+                    raw_d = lat + bw * _csize(ch)
+                    min_d = 1 if raw_d == 0 else raw_d
+                    if dur < min_d:
+                        ok, err_msg = False, f"Event {ei} send dur {dur} < required {min_d}."
+                        break
+                    if not _chunk_avail(u, ch, ss):
+                        ok, err_msg = False, f"Event {ei} chunk ({u}, {ch}) unavailable at slot {ss}."
+                        break
+                else:
+                    rk, tid, ss, dur = ev["rank"], ev["task_id"], ev["start_slot"], ev["dur"]
+                    tk = tasks_cc[tid]
+                    if tk["rank"] != rk or dur < tk["min_dur"]:
+                        ok, err_msg = False, f"Event {ei} exec task {tid} rank/min_dur mismatch."
+                        break
+                    if any(not _chunk_avail(rk, c, ss) for c in tk["deps_chunks"]):
+                        ok, err_msg = False, f"Event {ei} exec task {tid} missing input chunk at slot {ss}."
+                        break
+                    if any(not _task_avail(dt, ss) for dt in tk["deps_tasks"]):
+                        ok, err_msg = False, f"Event {ei} exec task {tid} missing dep task at slot {ss}."
+                        break
+        if ok:
+            for ev in parsed_evs:
+                t = ev["start_slot"]
+                for r in range(num_ranks):
+                    sp = sum(1 for e2 in parsed_evs if e2["kind"] == "send" and e2["src"] == r and e2["start_slot"] <= t < e2["start_slot"] + e2["dur"])
+                    rp = sum(1 for e2 in parsed_evs if e2["kind"] == "send" and e2["dst"] == r and e2["start_slot"] <= t < e2["start_slot"] + e2["dur"])
+                    cp = sum(tasks_cc[e2["task_id"]]["compute_slots"] for e2 in parsed_evs if e2["kind"] == "exec" and e2["rank"] == r and e2["start_slot"] <= t < e2["start_slot"] + e2["dur"])
+                    if sp > port_limit or rp > port_limit or cp > compute_slots:
+                        ok, err_msg = False, f"Capacity violation on rank {r} at slot {t} (send={sp}, recv={rp}, compute={cp})."
+                        break
+                if not ok:
+                    break
+        if ok:
+            for r, c in target_chunks_cc:
+                if not _chunk_avail(r, c, makespan):
+                    ok, err_msg = False, f"Target chunk ({r}, {c}) not produced by makespan {makespan}."
+                    break
+        if ok:
+            for tid in target_tasks_cc:
+                if not _task_avail(tid, makespan):
+                    ok, err_msg = False, f"Target task {tid} not completed by makespan {makespan}."
+                    break
+
+        cost = makespan if ok else 0
+        edges_lit = "[" + ", ".join(f"TopoEdge.mk {u} {v} {lat} {bw}" for u, v, lat, bw in edges_cc) + "]"
+        init_lit = "[" + ", ".join(f"({r}, {c})" for r, c in init_chunks_cc) + "]"
+        tgt_c_lit = "[" + ", ".join(f"({r}, {c})" for r, c in target_chunks_cc) + "]"
+        thm = "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound"
+        exp_b = "true" if ok else "false"
+        snippet = "\n".join([
+            "import RaceToZero.Families.JointCommComputeSchedule",
+            "open RaceToZero.Families.JointCommComputeSchedule",
+            "def replaySpec : CommCompSpec :=",
+            f"  {{ numRanks := {num_ranks}, numChunks := {num_chunks}, numTasks := {num_tasks}, "
+            f"portLimit := {port_limit}, computeSlots := {compute_slots}, "
+            f"maxEvents := {max_events}, maxMakespan := {max_makespan}, "
+            f"chunkSizes := {_fmt_nat_list(chunk_sizes)}, edges := {edges_lit}, "
+            f"tasks := [{', '.join(lean_tasks_cc)}], initChunks := {init_lit}, "
+            f"targetChunks := {tgt_c_lit}, targetTasks := {_fmt_nat_list(target_tasks_cc)} }}",
+            f"def replayEvents : List CCEvent := [{', '.join(lean_evs)}]",
+            "set_option maxHeartbeats 16000000 in",
+            "set_option maxRecDepth 16384 in",
+            f"theorem replay_check : checkCommCompSchedule replaySpec replayEvents {cost} = {exp_b} := by decide",
+            "#print axioms replay_check",
+            f"#print axioms {thm}",
+            "",
+        ])
+        return ok, cost, (None if ok else (err_msg or "Rejected by JointCommComputeSchedule checker.")), snippet, ["replay_check", thm], thm
+
+    if family == "GraphElimination" and alg_block == "graph_elim":
+        mode = str(spec.get("mode") or submode or plan.get("mode") or "jacobian")
+        plan_mode = str(plan.get("mode") or "")
+        if plan_mode != mode:
+            raise ValidationError(f"graph_elim mode mismatch: plan={plan_mode!r}, spec={mode!r}.")
+        elim_order = [int(v) for v in (plan.get("order") or [])]
+        if not elim_order:
+            raise ValidationError("graph_elim order must be non-empty.")
+
+        if mode == "jacobian":
+            num_nodes = int(spec["num_nodes"])
+            inputs = [int(v) for v in spec["inputs"]]
+            outputs = [int(v) for v in spec["outputs"]]
+            intermediates = [int(v) for v in spec["intermediates"]]
+            raw_edges = [(int(e[0]), int(e[1]), int(e[2])) for e in spec["edges"]]
+            # Mirror GraphElimination.lean runJacobianElim exactly.
+            adj = list(raw_edges)
+            total_cost = 0
+            for v in elim_order:
+                in_e = [e for e in adj if e[1] == v]
+                out_e = [e for e in adj if e[0] == v]
+                base = [e for e in adj if e[0] != v and e[1] != v]
+                total_cost += len(in_e) * len(out_e)
+                for ei in in_e:
+                    for eo in out_e:
+                        u, t, d = ei[0], eo[1], ei[2] * eo[2]
+                        prev = next((e[2] for e in base if e[0] == u and e[1] == t), 0)
+                        base = [(u, t, prev + d)] + [e for e in base if not (e[0] == u and e[1] == t)]
+                adj = base
+            ok = (
+                len(elim_order) == len(intermediates)
+                and len(set(elim_order)) == len(elim_order)
+                and set(elim_order) == set(intermediates)
+            )
+            cost = total_cost if ok else 0
+            edges_lit = "[" + ", ".join(
+                f"WEdge.mk {u} {t} ({w})" if w < 0 else f"WEdge.mk {u} {t} {w}"
+                for u, t, w in raw_edges
+            ) + "]"
+            thm = "RaceToZero.Families.GraphElimination.checkJacobianElim_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphElimination",
+                "open RaceToZero.Families.GraphElimination",
+                "def replaySpec : JacobianDAGSpec :=",
+                f"  {{ numNodes := {num_nodes}, inputs := {_fmt_nat_list(inputs)}, "
+                f"outputs := {_fmt_nat_list(outputs)}, intermediates := {_fmt_nat_list(intermediates)}, "
+                f"edges := {edges_lit} }}",
+                f"def replayOrder : List Nat := {_fmt_nat_list(elim_order)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkJacobianElim replaySpec replayOrder {cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, cost, (None if ok else "Invalid intermediate permutation for GraphElimination jacobian mode."), snippet, ["replay_check", thm], thm
+
+        if mode == "fill_in":
+            num_vertices = int(spec["num_vertices"])
+            raw_uedges = [(min(int(e[0]), int(e[1])), max(int(e[0]), int(e[1]))) for e in spec["edges"]]
+            active = list(raw_uedges)
+            total_fill = 0
+            total_flops = 0
+            for v in elim_order:
+                nbrs = [e[1] if e[0] == v else e[0] for e in active if e[0] == v or e[1] == v]
+                d = len(nbrs)
+                total_flops += d * (d + 1)
+                active = [e for e in active if e[0] != v and e[1] != v]
+                for idx_i in range(len(nbrs)):
+                    for idx_j in range(idx_i + 1, len(nbrs)):
+                        pair = (min(nbrs[idx_i], nbrs[idx_j]), max(nbrs[idx_i], nbrs[idx_j]))
+                        if pair not in active:
+                            active.insert(0, pair)
+                            total_fill += 1
+            ok = (
+                len(elim_order) == num_vertices
+                and len(set(elim_order)) == num_vertices
+                and set(elim_order) == set(range(num_vertices))
+                and not active
+            )
+            fill_cost = total_fill if ok else 0
+            flop_cost = total_flops if ok else 0
+            edges_lit = "[" + ", ".join(f"UEdge.mk {u} {v}" for u, v in raw_uedges) + "]"
+            thm = "RaceToZero.Families.GraphElimination.checkFillInElim_sound"
+            exp_b = "true" if ok else "false"
+            snippet = "\n".join([
+                "import RaceToZero.Families.GraphElimination",
+                "open RaceToZero.Families.GraphElimination",
+                "def replaySpec : FillInGraphSpec :=",
+                f"  {{ numVertices := {num_vertices}, edges := {edges_lit} }}",
+                f"def replayOrder : List Nat := {_fmt_nat_list(elim_order)}",
+                "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 16384 in",
+                f"theorem replay_check : checkFillInElim replaySpec replayOrder {fill_cost} {flop_cost} = {exp_b} := by decide",
+                "#print axioms replay_check",
+                f"#print axioms {thm}",
+                "",
+            ])
+            return ok, fill_cost, (None if ok else "Invalid permutation for GraphElimination fill_in mode."), snippet, ["replay_check", thm], thm
+
+        raise ValidationError(f"Unsupported GraphElimination mode {mode!r}.")
+
     raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
 
 
@@ -4794,11 +5593,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.stdin:
-        raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
+        from checkers.bean import sbean as rtz_sbean
+
+        raw = sys.stdin.buffer.read(rtz_sbean.MAX_SBEAN_V2_BYTES + 1)
         is_sbean = raw.lstrip().startswith(b"#@sbean")
     else:
+        from checkers.bean import sbean as rtz_sbean
+
         with args.input.open("rb") as fh:
-            raw = fh.read(MAX_PAYLOAD_BYTES + 1)
+            raw = fh.read(rtz_sbean.MAX_SBEAN_V2_BYTES + 1)
         is_sbean = args.input.suffix.lower() == ".sbean" or raw.lstrip().startswith(b"#@sbean")
 
     verify_fn = verify_sbean_bytes if is_sbean else verify_payload_bytes

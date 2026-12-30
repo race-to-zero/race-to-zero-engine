@@ -4,7 +4,7 @@
   "version": "v1",
   "spec_version": 1,
   "activation_status": "review",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "difficulty": "EXPERT",
   "incumbent_provenance": "project_reference",
   "workstream": "B",
@@ -53,7 +53,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 112,
       "reference_cost": 52,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "verifier_family": "FusionRematDAG",
         "alg_block": "fusion_remat_dag",
@@ -245,13 +245,13 @@
         "capacity": 13,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 52 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 52; Exact mandatory transitive input/output HBM IO lower bound via checkMandatoryIOCert_sound. (shipped reference = 52; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 52,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound"
     },
     {
       "case_id": "ML065-2",
@@ -260,7 +260,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 168,
       "reference_cost": 78,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "verifier_family": "FusionRematDAG",
         "alg_block": "fusion_remat_dag",
@@ -539,13 +539,13 @@
         "capacity": 14,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 78 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 78; Exact mandatory transitive input/output HBM IO lower bound via checkMandatoryIOCert_sound. (shipped reference = 78; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 78,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound"
     },
     {
       "case_id": "ML065-3",
@@ -554,7 +554,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 224,
       "reference_cost": 104,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "verifier_family": "FusionRematDAG",
         "alg_block": "fusion_remat_dag",
@@ -920,22 +920,18 @@
         "capacity": 15,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 104 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 104; Exact mandatory transitive input/output HBM IO lower bound via checkMandatoryIOCert_sound. (shipped reference = 104; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 104,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound"
     }
   ],
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML065-1",
-    "ML065-2",
-    "ML065-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 234,
+  "lower_bound_status": "proved"
 }

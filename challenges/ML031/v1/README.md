@@ -3,20 +3,27 @@
 > **Discover however you want. Submit in Safe Bean. Everyone can verify.**
 
 - **Contract classification:** `scheduling_abstraction`
-- **Lifecycle / Headroom status:** `open` / `HEADROOM_UNKNOWN`
+- **Lifecycle / Headroom status:** `optimal` / `PROVEN_OPTIMAL`
 - **Executable scope:** Weighted-SRAM online softmax tree-reduction DAG contrasting size-1 running max/sum statistics against size-4 score/exp tiles across 3, 4, and 5 tiles.
-- **Headroom note:** Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.
+- **Headroom note:** All 3 cases formally proved optimal in pure core Lean 4.14.0 (upper = lower = 156). Shipped reference earns 0 pts; archived and excluded from bot search.
 - **Verifier theorem:** `RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound` (pure core Lean 4.14.0, standard axioms only)
 - **Scope disclaimer:** Discrete softmax reduction HBM-IO schedule abstraction only; does not verify floating-point exp stability.
+- **Lower-bound replay:** `cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py` (shipped reference earns `0` pts; archived and excluded from bot search)
 
 ## Frozen Executable Cases
 
 | Case | Executable Shape | Baseline (`Weighted HBM IO + rematerialization cost`) | Shipped Reference (`0` pts) | Lower Bound | Headroom Status | Bot Eligible |
 |---|---|---:|---:|---:|---|---|
-| `ML031-1` | `num_nodes=24, capacity=15, allow_recompute=true` | `176` | `40` | `Unproved` | `HEADROOM_UNKNOWN` | `yes` |
-| `ML031-2` | `num_nodes=32, capacity=16, allow_recompute=true` | `236` | `52` | `Unproved` | `HEADROOM_UNKNOWN` | `yes` |
-| `ML031-3` | `num_nodes=40, capacity=16, allow_recompute=true` | `296` | `64` | `Unproved` | `HEADROOM_UNKNOWN` | `yes` |
-| **Total** | | **`708`** | **`156`** | **`Unproved`** | **`HEADROOM_UNKNOWN`** | **`yes`** |
+| `ML031-1` | `num_nodes=24, capacity=15, allow_recompute=true` | `176` | `40` | `40` | `PROVEN_OPTIMAL` | `no` |
+| `ML031-2` | `num_nodes=32, capacity=16, allow_recompute=true` | `236` | `52` | `52` | `PROVEN_OPTIMAL` | `no` |
+| `ML031-3` | `num_nodes=40, capacity=16, allow_recompute=true` | `296` | `64` | `64` | `PROVEN_OPTIMAL` | `no` |
+| **Total** | | **`708`** | **`156`** | **`156`** | **`PROVEN_OPTIMAL`** | **`no`** |
+
+## Formally Verified Lower-Bound Theorems
+
+- `ML031-1` (`>= 40`): `RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound`
+- `ML031-2` (`>= 52`): `RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound`
+- `ML031-3` (`>= 64`): `RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound`
 
 ## Local Check & Replay
 

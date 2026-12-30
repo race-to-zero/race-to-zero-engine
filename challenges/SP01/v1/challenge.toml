@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "SP01"
+version = "v1"
+title = "Sparse Cholesky fill-in ordering (chordal completion)"
+domain = "general"
+family = "sparse_linear_algebra"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
+target_maturity_level = 5
+blockers = []
+
+[spec]
+task = "Direct sparse Cholesky factorization time and memory are dominated by fill-in edges introduced during symmetric elimination. Better vertex orderings directly shrink both fill-in storage and factorization FLOPs."
+required_result = "Exact Lean 4.14.0 verified GraphElimination artifact for Sparse Cholesky fill-in ordering (chordal completion)."
+contract_ref = "challenges/wave_d/manifest.json#SP01"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact symmetric sparse Cholesky chordal fill-in ordering on 3x3, 3x4, and 4x4 2D grids. Minimizes exact fill-in edge count (with Cholesky FLOPs sum d_v*(d_v+1) checked in Lean)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 Wave D / P1 specification verified in RaceToZero.Families.GraphElimination."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=graph_elim) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphElimination)."
+
+[cost_metric]
+unit = "Chordal fill-in edges"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Chordal fill-in edges verified by RaceToZero.Families.GraphElimination.checkFillInElim_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.GraphElimination"
+unproved_obligations = ["Symbolic fill-in edge count on unweighted grid graphs; excludes numerical pivoting and hardware latency.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

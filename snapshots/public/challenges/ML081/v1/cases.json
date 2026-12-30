@@ -4,7 +4,7 @@
   "version": "v1",
   "spec_version": 1,
   "activation_status": "review",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "difficulty": "FRONTIER",
   "incumbent_provenance": "project_reference",
   "workstream": "B",
@@ -53,7 +53,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 224,
       "reference_cost": 120,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "allowed_heights": [
           4,
@@ -76,13 +76,13 @@
         "total_items": 115,
         "allowed_heights": "4,8,16,32,64"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 120 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 120; Exact min-height aligned bucket-packing lower bound via bucketPacking_cost_ge_minHeightAligned. (shipped reference = 120; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 120,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned"
     },
     {
       "case_id": "ML081-2",
@@ -91,7 +91,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 352,
       "reference_cost": 220,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "allowed_heights": [
           4,
@@ -118,13 +118,13 @@
         "total_items": 206,
         "allowed_heights": "4,8,16,32,64"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 220 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 220; Exact min-height aligned bucket-packing lower bound via bucketPacking_cost_ge_minHeightAligned. (shipped reference = 220; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 220,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned"
     },
     {
       "case_id": "ML081-3",
@@ -133,7 +133,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 448,
       "reference_cost": 292,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "allowed_heights": [
           4,
@@ -162,22 +162,18 @@
         "total_items": 273,
         "allowed_heights": "4,8,16,32,64"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 292 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 292; Exact min-height aligned bucket-packing lower bound via bucketPacking_cost_ge_minHeightAligned. (shipped reference = 292; earns 0 pts).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 292,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned"
     }
   ],
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML081-1",
-    "ML081-2",
-    "ML081-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 632,
+  "lower_bound_status": "proved"
 }

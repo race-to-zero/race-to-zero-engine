@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race ML013
+#@spec_version 1
+#@case ML013-1
+#@parent none
+alg ml013_ml013_1_bad {
+  poly_dag_approx main(outputs: 1) {
+    n0 = var();
+    n1 = const(0, 1);
+    out[0] = n1;
+  }
+}

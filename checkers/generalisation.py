@@ -34,6 +34,8 @@ GEN_ALGO_SCHEMA_VERSION = "rtz-gen-algo-v1"
 PROOF_SCOPE_EMPIRICAL = "empirical_sampled_generalisation"
 AUTONOMOUS_PROMOTION_POLICY = "disabled_by_policy"
 SUPPORTED_TRACK_IDS: tuple[str, ...] = ("GEN01", "GEN02", "GEN03", "GEN04", "GEN05")
+PILOT_TRACK_IDS: tuple[str, ...] = ("GEN06",)
+ALL_TRACK_IDS: tuple[str, ...] = SUPPORTED_TRACK_IDS + PILOT_TRACK_IDS
 
 # Hard structural ceilings on declarative generator submissions.
 MAX_GEN_ALGO_BYTES = 16_384
@@ -59,7 +61,7 @@ _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _HEX_LIKE_KEY_RE = re.compile(r"^(?:0x)?[0-9a-fA-F]{12,}$")
 _INT_KEY_RE = re.compile(r"^-?[0-9]+$")
 _INSTANCE_ID_KEY_RE = re.compile(
-    r"^(?:gen0[1-5][-_]|case[-_]|inst[-_]|instance[-_]|seed[-_]|hash[-_]|task[-_])",
+    r"^(?:gen0[1-6][-_]|case[-_]|inst[-_]|instance[-_]|seed[-_]|hash[-_]|task[-_])",
     re.IGNORECASE,
 )
 
@@ -179,6 +181,7 @@ TRACK_EXPR_VARS: dict[str, frozenset[str]] = {
         {"bq", "bk", "seq_len", "head_dim", "window", "sram_budget", "overhead", "waste_est", "causal"}
     ),
     "GEN05": frozenset({"width", "top_k", "stage", "gap", "i", "j"}),
+    "GEN06": frozenset({"in_deg", "out_deg", "deg", "markowitz", "fill_added", "elim_step", "remaining", "n"}),
 }
 
 # Positive strategy allowlist per track.
@@ -191,6 +194,9 @@ TRACK_ALLOWED_STRATEGIES: dict[str, frozenset[str]] = {
     "GEN04": frozenset({"fixed_tile", "adaptive_max_tile", "diagonal_split", "dp_q_partition"}),
     "GEN05": frozenset(
         {"bubble_full", "selection_topk", "odd_even_merge", "bitonic_topk", "pairwise_tournament", "insertion_topk"}
+    ),
+    "GEN06": frozenset(
+        {"min_markowitz", "min_fill", "min_degree", "forward_order", "reverse_order", "weighted_priority"}
     ),
 }
 
@@ -913,6 +919,40 @@ def _validate_strategy(track_id: str, strategy: Any) -> dict[str, Any]:
                     "merge_strategy",
                     frozenset({"odd_even", "bitonic_cross"}),
                 ),
+            }
+
+    if track_id == "GEN06":
+        tie_allowed = frozenset({"lowest_id", "highest_id"})
+        if kind in ("forward_order", "reverse_order"):
+            _req_keys(strategy, frozenset({"kind"}), frozenset({"kind"}), "strategy")
+            return {"kind": kind}
+        if kind in ("min_markowitz", "min_fill", "min_degree"):
+            _req_keys(
+                strategy,
+                frozenset({"kind", "tie_break", "score_expr"}),
+                frozenset({"kind"}),
+                "strategy",
+            )
+            out = {
+                "kind": kind,
+                "tie_break": _req_enum(strategy.get("tie_break", "lowest_id"), "tie_break", tie_allowed),
+            }
+            if "score_expr" in strategy and strategy["score_expr"] is not None:
+                validate_safe_expr(strategy["score_expr"], track_id=track_id, context="strategy.score_expr")
+                out["score_expr"] = strategy["score_expr"]
+            return out
+        if kind == "weighted_priority":
+            _req_keys(
+                strategy,
+                frozenset({"kind", "weights", "tie_break"}),
+                frozenset({"kind", "weights"}),
+                "strategy",
+            )
+            return {
+                "kind": kind,
+                # Lower weighted score over [in_deg, out_deg, deg, markowitz, fill_added] is eliminated first.
+                "weights": _req_num_list(strategy["weights"], "weights", exact_len=5, lo=-100.0, hi=100.0),
+                "tie_break": _req_enum(strategy.get("tie_break", "lowest_id"), "tie_break", tie_allowed),
             }
 
     raise GeneralisationError(f"Unsupported track/strategy: {track_id}/{kind}")
@@ -2514,6 +2554,182 @@ def _run_gen05(strategy: Mapping[str, Any], instance: Mapping[str, Any], budget:
     raise GeneralisationError(f"Unsupported GEN05 strategy: {kind}")
 
 
+def _run_gen06(strategy: Mapping[str, Any], instance: Mapping[str, Any], budget: ExecutionBudget) -> dict[str, Any]:
+    """Bounded deterministic vertex elimination policy for AD Jacobian DAGs and sparse Cholesky fill-in."""
+    kind = strategy["kind"]
+    tie_break = str(strategy.get("tie_break", "lowest_id"))
+    score_tree = (
+        validate_safe_expr(strategy["score_expr"], track_id="GEN06", context="score_expr")
+        if strategy.get("score_expr")
+        else None
+    )
+    mode = str(instance.get("mode", "jacobian" if "intermediates" in instance else "fill_in"))
+    if mode not in ("jacobian", "fill_in"):
+        raise GeneralisationError(f"Unsupported GEN06 mode: {mode!r}")
+
+    def _tie_key(v: int) -> int:
+        return v if tie_break == "lowest_id" else -v
+
+    if mode == "jacobian":
+        candidates = sorted(int(v) for v in instance["intermediates"])
+        total_n = int(instance.get("num_nodes", len(candidates)))
+        adj: set[tuple[int, int]] = set()
+        for edge in instance["edges"]:
+            budget.charge(1)
+            adj.add((int(edge[0]), int(edge[1])))
+        budget.note_memory(len(candidates) + len(adj))
+
+        if kind == "forward_order":
+            budget.charge(len(candidates))
+            return {"elim_order": candidates}
+        if kind == "reverse_order":
+            budget.charge(len(candidates))
+            return {"elim_order": list(reversed(candidates))}
+
+        remaining = list(candidates)
+        elim_order: list[int] = []
+        for step_idx in range(len(candidates)):
+            best_v: int | None = None
+            best_key: tuple[float, int] | None = None
+            for v in remaining:
+                budget.charge(1)
+                ins = [u for (u, d) in adj if d == v]
+                outs = [t for (s, t) in adj if s == v]
+                in_deg = len(ins)
+                out_deg = len(outs)
+                deg = in_deg + out_deg
+                markowitz = in_deg * out_deg
+                fill_added = 0
+                for u in ins:
+                    for t in outs:
+                        budget.charge(1)
+                        if (u, t) not in adj:
+                            fill_added += 1
+                if kind == "weighted_priority":
+                    w = strategy["weights"]
+                    sc = (
+                        w[0] * float(in_deg)
+                        + w[1] * float(out_deg)
+                        + w[2] * float(deg)
+                        + w[3] * float(markowitz)
+                        + w[4] * float(fill_added)
+                    )
+                elif score_tree is not None:
+                    env = {
+                        "in_deg": float(in_deg),
+                        "out_deg": float(out_deg),
+                        "deg": float(deg),
+                        "markowitz": float(markowitz),
+                        "fill_added": float(fill_added),
+                        "elim_step": float(step_idx),
+                        "remaining": float(len(remaining)),
+                        "n": float(total_n),
+                    }
+                    sc = _eval_safe_expr(score_tree, env, budget)
+                elif kind == "min_markowitz":
+                    sc = float(markowitz)
+                elif kind == "min_fill":
+                    sc = float(fill_added)
+                else:  # min_degree
+                    sc = float(deg)
+                cand_key = (sc, _tie_key(v))
+                if best_key is None or cand_key < best_key:
+                    best_key = cand_key
+                    best_v = v
+            assert best_v is not None
+            elim_order.append(best_v)
+            remaining.remove(best_v)
+            ins = [u for (u, d) in adj if d == best_v]
+            outs = [t for (s, t) in adj if s == best_v]
+            adj = {(s, d) for (s, d) in adj if s != best_v and d != best_v}
+            for u in ins:
+                for t in outs:
+                    budget.charge(1)
+                    adj.add((u, t))
+            budget.note_memory(len(elim_order) + len(remaining) + len(adj))
+        return {"elim_order": elim_order}
+
+    # Sparse symmetric symbolic Cholesky fill-in mode.
+    num_v = int(instance["num_vertices"])
+    candidates = list(range(num_v))
+    u_edges: set[tuple[int, int]] = set()
+    for edge in instance["edges"]:
+        budget.charge(1)
+        a, b = int(edge[0]), int(edge[1])
+        u_edges.add((a, b) if a < b else (b, a))
+    budget.note_memory(num_v + len(u_edges))
+
+    if kind == "forward_order":
+        budget.charge(len(candidates))
+        return {"elim_order": candidates}
+    if kind == "reverse_order":
+        budget.charge(len(candidates))
+        return {"elim_order": list(reversed(candidates))}
+
+    remaining = list(candidates)
+    elim_order = []
+    for step_idx in range(num_v):
+        best_v = None
+        best_key = None
+        for v in remaining:
+            budget.charge(1)
+            nbrs = sorted({b if a == v else a for (a, b) in u_edges if a == v or b == v})
+            deg = len(nbrs)
+            markowitz = (deg * (deg - 1)) // 2
+            fill_added = 0
+            for i in range(deg):
+                ni = nbrs[i]
+                for j in range(i + 1, deg):
+                    budget.charge(1)
+                    nj = nbrs[j]
+                    e = (ni, nj) if ni < nj else (nj, ni)
+                    if e not in u_edges:
+                        fill_added += 1
+            if kind == "weighted_priority":
+                w = strategy["weights"]
+                sc = (
+                    w[0] * float(deg)
+                    + w[1] * float(deg)
+                    + w[2] * float(deg)
+                    + w[3] * float(markowitz)
+                    + w[4] * float(fill_added)
+                )
+            elif score_tree is not None:
+                env = {
+                    "in_deg": float(deg),
+                    "out_deg": float(deg),
+                    "deg": float(deg),
+                    "markowitz": float(markowitz),
+                    "fill_added": float(fill_added),
+                    "elim_step": float(step_idx),
+                    "remaining": float(len(remaining)),
+                    "n": float(num_v),
+                }
+                sc = _eval_safe_expr(score_tree, env, budget)
+            elif kind == "min_markowitz":
+                sc = float(markowitz)
+            elif kind == "min_fill":
+                sc = float(fill_added)
+            else:  # min_degree
+                sc = float(deg)
+            cand_key = (sc, _tie_key(v))
+            if best_key is None or cand_key < best_key:
+                best_key = cand_key
+                best_v = v
+        assert best_v is not None
+        elim_order.append(best_v)
+        remaining.remove(best_v)
+        nbrs = sorted({b if a == best_v else a for (a, b) in u_edges if a == best_v or b == best_v})
+        u_edges = {(a, b) for (a, b) in u_edges if a != best_v and b != best_v}
+        for i in range(len(nbrs)):
+            for j in range(i + 1, len(nbrs)):
+                budget.charge(1)
+                ni, nj = nbrs[i], nbrs[j]
+                u_edges.add((ni, nj) if ni < nj else (nj, ni))
+        budget.note_memory(len(elim_order) + len(remaining) + len(u_edges))
+    return {"elim_order": elim_order}
+
+
 def execute_generator(
     program: GenAlgoProgram,
     instance: Mapping[str, Any],
@@ -2545,6 +2761,8 @@ def execute_generator(
         sol = _run_gen04(strat, instance, budget)
     elif track == "GEN05":
         sol = _run_gen05(strat, instance, budget)
+    elif track == "GEN06":
+        sol = _run_gen06(strat, instance, budget)
     else:
         raise GeneralisationError(f"Unknown track: {track!r}")
 

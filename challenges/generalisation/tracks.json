@@ -201,5 +201,45 @@
       "description": "Constructs oblivious comparator networks placing the top-k smallest elements in sorted ascending order on wires 0..top_k-1.",
       "honest_scope_note": "Each generated network is proved exact over all 2^w binary inputs via the zero-one principle; cross-instance score is empirical_sampled_generalisation."
     }
+  ],
+  "pilot_tracks": [
+    {
+      "track_id": "GEN06",
+      "title": "General AD & sparse vertex elimination policy",
+      "domain": "graph_elimination",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_jacobian_muls_or_cholesky_fill_and_flops",
+      "gen_op_weight": 0.05,
+      "allowed_strategy_kinds": [
+        "min_markowitz",
+        "min_fill",
+        "min_degree",
+        "forward_order",
+        "reverse_order",
+        "weighted_priority"
+      ],
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Emits vertex elimination permutations for acyclic computational DAG cross-country Jacobian accumulation (structural Markowitz scalar mults) and undirected sparse symbolic Cholesky elimination (fill edges and sum d_v*(d_v+1) FLOPs).",
+      "honest_scope_note": "Staged pilot entry in pilot_tracks pending coordinator wiring into tools/generalisation_eval.py and reference descriptors. Per-instance permutations are verified by GraphElimination.lean; cross-instance ranking is empirical_sampled_generalisation only and never authorises autonomous production optimiser promotion."
+    }
   ]
 }

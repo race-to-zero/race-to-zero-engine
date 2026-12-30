@@ -1,0 +1,13 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML096",
+  "version": "v1",
+  "positive": [
+    "examples/reference_ML096-1.sbean",
+    "examples/reference_ML096-2.sbean",
+    "examples/reference_ML096-3.sbean"
+  ],
+  "negative": [
+    "tests/invalid_case1.sbean"
+  ]
+}

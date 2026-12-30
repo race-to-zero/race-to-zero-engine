@@ -14,7 +14,7 @@
       "case_id": "A06-1",
       "baseline_cost": 64,
       "reference_cost": 44,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 8,
         "cols": 8,
@@ -29,19 +29,19 @@
         "max_tiles": 16,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (44 -> 26) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 26; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #121 incumbent = 26).). Community contributor points preserved (PR #121).",
+      "bot_eligible": false,
+      "lower_bound": 26,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     },
     {
       "case_id": "A06-2",
       "baseline_cost": 144,
       "reference_cost": 84,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 12,
         "cols": 12,
@@ -56,19 +56,19 @@
         "max_tiles": 24,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (84 -> 57) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 57; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #122 incumbent = 57).). Community contributor points preserved (PR #122).",
+      "bot_eligible": false,
+      "lower_bound": 57,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     },
     {
       "case_id": "A06-3",
       "baseline_cost": 256,
       "reference_cost": 136,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 16,
         "cols": 16,
@@ -83,25 +83,21 @@
         "max_tiles": 32,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (136 -> 100) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 100; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #123 incumbent = 100).). Community contributor points preserved (PR #123).",
+      "bot_eligible": false,
+      "lower_bound": 100,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     }
   ],
-  "lifecycle_state": "open",
-  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "lifecycle_state": "optimal",
+  "headroom_status": "PROVEN_OPTIMAL",
   "contract_classification": "scheduling_abstraction",
   "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "A06-1",
-    "A06-2",
-    "A06-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 183,
+  "lower_bound_status": "proved"
 }

@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML098
+#@spec_version 1
+#@case ML098-1
+#@parent none
+alg ml098_ml098_1_bad {
+  comm_comp_schedule main(ranks: 3, chunks: 8, tasks: 6) {
+    send(0 -> 1, chunk: 0, start: 0, dur: 1);
+  }
+}

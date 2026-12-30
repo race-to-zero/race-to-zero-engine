@@ -68,8 +68,8 @@ ALLOWED_STRICT_AXIOMS: frozenset[str] = frozenset(
 # Conservative structural ceilings (overridden by challenges.contracts limits).
 MAX_SBEAN_BYTES = 32_768
 MAX_SBEAN_LINES = 400
-MAX_SBEAN_V2_BYTES = 65_536
-MAX_SBEAN_V2_LINES = 1_200
+MAX_SBEAN_V2_BYTES = 131_072
+MAX_SBEAN_V2_LINES = 2_400
 MAX_SBEAN_DEPTH = 16
 MAX_SBEAN_CAPSULE_STAGES = 16
 MAX_SBEAN_ARRAY_LEN = 256
@@ -110,14 +110,14 @@ MAX_ALG_MEMSCHED_CAPACITY = 64
 MAX_ALG_MEMSCHED_INSTRS = 512
 MAX_ALG_MEMSCHED_ID = 255
 MAX_ALG_FUSION_CAPACITY = 256
-MAX_ALG_FUSION_INSTRS = 512
+MAX_ALG_FUSION_INSTRS = 1024
 MAX_ALG_FUSION_ID = 255
-MAX_ALG_COMMSCHED_RANKS = 16
-MAX_ALG_COMMSCHED_CHUNKS = 32
+MAX_ALG_COMMSCHED_RANKS = 32
+MAX_ALG_COMMSCHED_CHUNKS = 64
 MAX_ALG_COMMSCHED_ROUNDS = 64
-MAX_ALG_COMMSCHED_TRANSFERS = 512
-MAX_ALG_BILIN_DIM = 64
-MAX_ALG_BILIN_RANK = 128
+MAX_ALG_COMMSCHED_TRANSFERS = 1024
+MAX_ALG_BILIN_DIM = 128
+MAX_ALG_BILIN_RANK = 256
 MAX_ALG_BILIN_DENOM = 1_000_000
 MAX_ALG_BILIN_COEFF_ABS = 1_000_000
 MAX_ALG_POLY_SCALE = 1_000_000_000
@@ -132,6 +132,36 @@ MAX_ALG_DYN_MASK_DIM = 64
 MAX_ALG_DYN_MASK_TILES = 512
 MAX_ALG_DYN_MASK_RESIDUAL = 4096
 MAX_ALG_DYN_MASK_COST = 1_000_000_000
+# Wave D expressive verifier ceilings.
+MAX_ALG_POLY_DAG_NODES = 256
+MAX_ALG_POLY_DAG_OUTPUTS = 16
+MAX_ALG_POLY_DAG_TERMS = 64
+MAX_ALG_POLY_DAG_COEFF_ABS = 10**12
+MAX_ALG_POLY_DAG_DENOM = 10**12
+MAX_ALG_HIER_REG_CAP = 512
+MAX_ALG_HIER_SRAM_CAP = 4096
+MAX_ALG_HIER_INSTRS = 1024
+MAX_ALG_HIER_ID = 511
+ALLOWED_HIER_OPS: frozenset[str] = frozenset(
+    {
+        "hbm_load",
+        "hbm_store",
+        "sram_load",
+        "sram_store",
+        "compute",
+        "recompute",
+        "free_reg",
+        "free_sram",
+    }
+)
+MAX_ALG_COMM_COMP_RANKS = 32
+MAX_ALG_COMM_COMP_CHUNKS = 64
+MAX_ALG_COMM_COMP_TASKS = 256
+MAX_ALG_COMM_COMP_EVENTS = 1024
+MAX_ALG_GRAPH_ELIM_LEN = 256
+ALLOWED_GRAPH_ELIM_MODES: frozenset[str] = frozenset({"jacobian", "fill_in"})
+MAX_ALG_COMM_COMP_SLOT = 100_000
+_POLY_DAG_NODE_RE = re.compile(r"^n(0|[1-9][0-9]*)$")
 ALLOWED_BITDAG_COST_MODES: frozenset[str] = frozenset({"total", "nonlinear"})
 ALLOWED_BITDAG_OPS: dict[str, int] = {
     "and": 2,
@@ -384,7 +414,7 @@ _CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 _HEADER_LINE_RE = re.compile(r"^#@([a-z_]+)\s+(.+?)\s*$")
-_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|ML[0-9]{3}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,5}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -1058,6 +1088,82 @@ class AlgDynMaskCoverDecl:
     col: int
 
 
+@dataclass(frozen=True)
+class AlgPolyDagNode:
+    index: int
+    kind: str  # "var" | "const" | "lincomb" | "mul"
+    num: int = 0
+    den: int = 1
+    terms: tuple[tuple[int, int, int], ...] = ()  # (idx, num, den)
+    a: int = 0
+    b: int = 0
+    line: int = 0
+    col: int = 0
+
+
+@dataclass(frozen=True)
+class AlgPolyDagApproxDecl:
+    name: str
+    outputs: int
+    nodes: tuple[AlgPolyDagNode, ...]
+    out_refs: tuple[int, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgHierInstr:
+    op: str
+    item_id: int
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgHierScheduleDecl:
+    name: str
+    reg_capacity: int
+    sram_capacity: int
+    allow_recompute: bool
+    instrs: tuple[AlgHierInstr, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgCommCompEvent:
+    kind: str  # "send" | "exec"
+    start_slot: int
+    dur: int
+    src: int = 0
+    dst: int = 0
+    chunk: int = 0
+    rank: int = 0
+    task_id: int = 0
+    line: int = 0
+    col: int = 0
+
+
+@dataclass(frozen=True)
+class AlgCommCompScheduleDecl:
+    name: str
+    ranks: int
+    chunks: int
+    tasks: int
+    events: tuple[AlgCommCompEvent, ...]
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class AlgGraphElimDecl:
+    name: str
+    mode: str  # "jacobian" | "fill_in"
+    order: tuple[int, ...]
+    line: int
+    col: int
+
+
 AlgDecl = (
     AlgPermDecl
     | AlgScheduleDecl
@@ -1077,6 +1183,10 @@ AlgDecl = (
     | AlgPolyApproxDecl
     | AlgQuantLinearDecl
     | AlgDynMaskCoverDecl
+    | AlgPolyDagApproxDecl
+    | AlgHierScheduleDecl
+    | AlgCommCompScheduleDecl
+    | AlgGraphElimDecl
 )
 
 
@@ -1216,7 +1326,7 @@ def _get_contract_for_race(
                         "max_ast_nodes": 8192,
                     },
                 }
-            if re.fullmatch(r"(?:CL[0-9]{2}|ML[0-9]{3})", race_id):
+            if re.fullmatch(r"(?:(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3})", race_id):
                 draft_cases = Path(__file__).resolve().parents[2] / "challenges" / race_id / "v1" / "cases.json"
                 if draft_cases.is_file():
                     return {
@@ -4820,6 +4930,442 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(ddecl)
             ast_nodes += 1 + len(dm_tiles) + dm_res_total
 
+        elif kw == "poly_dag_approx":
+            cur.advance()
+            ntok = cur.expect_ident("poly_dag_approx name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("outputs")
+            cur.expect_punct(":")
+            pd_out, po_tok = cur.expect_nat("poly_dag_approx outputs", max_val=MAX_ALG_POLY_DAG_OUTPUTS)
+            if pd_out < 1:
+                raise SBeanError("poly_dag_approx outputs must be >= 1", line=po_tok.line, col=po_tok.col)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+
+            def _parse_pd_ref(cur_count: int) -> int:
+                rt = cur.expect_ident("poly_dag_approx node ref")
+                mn = _POLY_DAG_NODE_RE.match(rt.text)
+                if not mn:
+                    raise SBeanError(
+                        f"poly_dag_approx {ntok.text} invalid node ref {rt.text!r}; expected n<k>",
+                        line=rt.line,
+                        col=rt.col,
+                    )
+                idx_v = int(mn.group(1))
+                if idx_v >= cur_count:
+                    raise SBeanError(
+                        f"poly_dag_approx {ntok.text} references undefined/forward node {rt.text}",
+                        line=rt.line,
+                        col=rt.col,
+                    )
+                return idx_v
+
+            pd_nodes: list[AlgPolyDagNode] = []
+            pd_outs: dict[int, int] = {}
+            pd_terms_total = 0
+            while cur.peek().text != "}":
+                st = cur.peek()
+                if st.kind == "EOF":
+                    raise SBeanError(f"Unterminated poly_dag_approx {ntok.text}", line=st.line, col=st.col)
+                if st.kind == "IDENT" and st.text == "out":
+                    cur.advance()
+                    cur.expect_punct("[")
+                    oj, oj_tok = cur.expect_nat("poly_dag_approx output index", max_val=pd_out - 1)
+                    cur.expect_punct("]")
+                    if oj in pd_outs:
+                        raise SBeanError(
+                            f"poly_dag_approx {ntok.text} duplicate output assignment out[{oj}]",
+                            line=oj_tok.line,
+                            col=oj_tok.col,
+                        )
+                    cur.expect_punct("=")
+                    ref_v = _parse_pd_ref(len(pd_nodes))
+                    cur.expect_punct(";")
+                    pd_outs[oj] = ref_v
+                else:
+                    if pd_outs:
+                        raise SBeanError(
+                            f"poly_dag_approx {ntok.text} nodes cannot appear after out[...] assignments",
+                            line=st.line,
+                            col=st.col,
+                        )
+                    lhs_tok = cur.expect_ident("poly_dag_approx node name")
+                    mn = _POLY_DAG_NODE_RE.match(lhs_tok.text)
+                    if not mn or int(mn.group(1)) != len(pd_nodes):
+                        raise SBeanError(
+                            f"poly_dag_approx {ntok.text} requires strictly sequential node n{len(pd_nodes)}, got {lhs_tok.text!r}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                        )
+                    if len(pd_nodes) >= MAX_ALG_POLY_DAG_NODES:
+                        raise SBeanError(
+                            f"poly_dag_approx {ntok.text} node count exceeds limit {MAX_ALG_POLY_DAG_NODES}",
+                            line=lhs_tok.line,
+                            col=lhs_tok.col,
+                            rejection_category="resource_limit_exceeded",
+                        )
+                    cur.expect_punct("=")
+                    op_tok = cur.expect_ident("poly_dag_approx node kind")
+                    cur.expect_punct("(")
+                    if op_tok.text == "var":
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        pd_nodes.append(AlgPolyDagNode(len(pd_nodes), "var", line=st.line, col=st.col))
+                    elif op_tok.text == "const":
+                        c_num, _ = cur.expect_sint("poly_dag_approx const num", max_abs=MAX_ALG_POLY_DAG_COEFF_ABS)
+                        cur.expect_punct(",")
+                        c_den, cd_tok = cur.expect_nat("poly_dag_approx const den", max_val=MAX_ALG_POLY_DAG_DENOM)
+                        if c_den < 1:
+                            raise SBeanError(
+                                f"poly_dag_approx {ntok.text} const denominator must be >= 1",
+                                line=cd_tok.line,
+                                col=cd_tok.col,
+                            )
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        pd_nodes.append(AlgPolyDagNode(len(pd_nodes), "const", num=c_num, den=c_den, line=st.line, col=st.col))
+                    elif op_tok.text == "mul":
+                        a_ref = _parse_pd_ref(len(pd_nodes))
+                        cur.expect_punct(",")
+                        b_ref = _parse_pd_ref(len(pd_nodes))
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        pd_nodes.append(AlgPolyDagNode(len(pd_nodes), "mul", a=a_ref, b=b_ref, line=st.line, col=st.col))
+                    elif op_tok.text == "lincomb":
+                        cur.expect_punct("[")
+                        if cur.peek().text == "]":
+                            bt = cur.peek()
+                            raise SBeanError(
+                                f"poly_dag_approx {ntok.text} lincomb term list must be non-empty",
+                                line=bt.line,
+                                col=bt.col,
+                            )
+                        lc_terms: list[tuple[int, int, int]] = []
+                        prev_tidx = -1
+                        while True:
+                            cur.expect_punct("(")
+                            t_tok = cur.peek()
+                            t_idx = _parse_pd_ref(len(pd_nodes))
+                            if t_idx <= prev_tidx:
+                                raise SBeanError(
+                                    f"poly_dag_approx {ntok.text} lincomb node indices must be strictly increasing "
+                                    f"(got n{t_idx} after n{prev_tidx})",
+                                    line=t_tok.line,
+                                    col=t_tok.col,
+                                )
+                            prev_tidx = t_idx
+                            cur.expect_punct(",")
+                            t_num, tn_tok = cur.expect_sint(
+                                "poly_dag_approx lincomb num", max_abs=MAX_ALG_POLY_DAG_COEFF_ABS
+                            )
+                            if t_num == 0:
+                                raise SBeanError(
+                                    f"poly_dag_approx {ntok.text} lincomb numerator must be nonzero",
+                                    line=tn_tok.line,
+                                    col=tn_tok.col,
+                                )
+                            cur.expect_punct(",")
+                            t_den, td_tok = cur.expect_nat(
+                                "poly_dag_approx lincomb den", max_val=MAX_ALG_POLY_DAG_DENOM
+                            )
+                            if t_den < 1:
+                                raise SBeanError(
+                                    f"poly_dag_approx {ntok.text} lincomb denominator must be >= 1",
+                                    line=td_tok.line,
+                                    col=td_tok.col,
+                                )
+                            cur.expect_punct(")")
+                            lc_terms.append((t_idx, t_num, t_den))
+                            if len(lc_terms) > MAX_ALG_POLY_DAG_TERMS:
+                                raise SBeanError(
+                                    f"poly_dag_approx {ntok.text} lincomb term count exceeds limit {MAX_ALG_POLY_DAG_TERMS}",
+                                    line=t_tok.line,
+                                    col=t_tok.col,
+                                    rejection_category="resource_limit_exceeded",
+                                )
+                            if cur.peek().text == ",":
+                                cur.advance()
+                                continue
+                            break
+                        cur.expect_punct("]")
+                        cur.expect_punct(")")
+                        cur.expect_punct(";")
+                        pd_terms_total += len(lc_terms)
+                        pd_nodes.append(
+                            AlgPolyDagNode(len(pd_nodes), "lincomb", terms=tuple(lc_terms), line=st.line, col=st.col)
+                        )
+                    else:
+                        raise SBeanError(
+                            f"Unsupported poly_dag_approx node kind {op_tok.text!r}; allowed: ['const', 'lincomb', 'mul', 'var']",
+                            line=op_tok.line,
+                            col=op_tok.col,
+                        )
+            cur.expect_punct("}")
+            if not pd_nodes:
+                raise SBeanError(
+                    f"poly_dag_approx {ntok.text} must define at least 1 node",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            if len(pd_outs) != pd_out:
+                missing_po = [j for j in range(pd_out) if j not in pd_outs]
+                raise SBeanError(
+                    f"poly_dag_approx {ntok.text} missing required output assignment(s): {missing_po}",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            pd_decl = AlgPolyDagApproxDecl(
+                ntok.text,
+                pd_out,
+                tuple(pd_nodes),
+                tuple(pd_outs[j] for j in range(pd_out)),
+                tok.line,
+                tok.col,
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(pd_decl)
+            ast_nodes += 1 + len(pd_nodes) + pd_terms_total + pd_out
+
+        elif kw == "hier_schedule":
+            cur.advance()
+            ntok = cur.expect_ident("hier_schedule name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("reg_capacity")
+            cur.expect_punct(":")
+            reg_cap, rc_tok = cur.expect_nat("hier_schedule reg_capacity", max_val=MAX_ALG_HIER_REG_CAP)
+            if reg_cap < 1:
+                raise SBeanError("hier_schedule reg_capacity must be >= 1", line=rc_tok.line, col=rc_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("sram_capacity")
+            cur.expect_punct(":")
+            sram_cap, sc_tok = cur.expect_nat("hier_schedule sram_capacity", max_val=MAX_ALG_HIER_SRAM_CAP)
+            if sram_cap < reg_cap:
+                raise SBeanError(
+                    f"hier_schedule sram_capacity ({sram_cap}) must be >= reg_capacity ({reg_cap})",
+                    line=sc_tok.line,
+                    col=sc_tok.col,
+                )
+            cur.expect_punct(",")
+            cur.expect_kw("allow_recompute")
+            cur.expect_punct(":")
+            ar_tok = cur.expect_ident("hier_schedule allow_recompute")
+            if ar_tok.text == "true":
+                h_allow_rec = True
+            elif ar_tok.text == "false":
+                h_allow_rec = False
+            else:
+                raise SBeanError(
+                    f"hier_schedule allow_recompute must be 'true' or 'false', got {ar_tok.text!r}",
+                    line=ar_tok.line,
+                    col=ar_tok.col,
+                )
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            h_instrs: list[AlgHierInstr] = []
+            while cur.peek().text != "}":
+                it = cur.peek()
+                if it.kind == "EOF":
+                    raise SBeanError(f"Unterminated hier_schedule {ntok.text}", line=it.line, col=it.col)
+                op_tok = cur.expect_ident("hier_schedule instruction")
+                if op_tok.text not in ALLOWED_HIER_OPS:
+                    raise SBeanError(
+                        f"Unsupported hier_schedule instruction {op_tok.text!r}; allowed: {sorted(ALLOWED_HIER_OPS)}",
+                        line=op_tok.line,
+                        col=op_tok.col,
+                    )
+                cur.expect_punct("(")
+                item_id, _ = cur.expect_nat(f"hier_schedule {op_tok.text} id", max_val=MAX_ALG_HIER_ID)
+                cur.expect_punct(")")
+                cur.expect_punct(";")
+                h_instrs.append(AlgHierInstr(op_tok.text, item_id, it.line, it.col))
+                if len(h_instrs) > MAX_ALG_HIER_INSTRS:
+                    raise SBeanError(
+                        f"hier_schedule {ntok.text} instruction count exceeds limit {MAX_ALG_HIER_INSTRS}",
+                        line=it.line,
+                        col=it.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+            cur.expect_punct("}")
+            if not h_instrs:
+                raise SBeanError(
+                    f"hier_schedule {ntok.text} must contain at least 1 instruction",
+                    line=ntok.line,
+                    col=ntok.col,
+                )
+            h_decl = AlgHierScheduleDecl(
+                ntok.text, reg_cap, sram_cap, h_allow_rec, tuple(h_instrs), tok.line, tok.col
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(h_decl)
+            ast_nodes += 1 + len(h_instrs)
+
+        elif kw == "comm_comp_schedule":
+            cur.advance()
+            ntok = cur.expect_ident("comm_comp_schedule name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            cur.expect_kw("ranks")
+            cur.expect_punct(":")
+            cc_ranks, cr_tok = cur.expect_nat("comm_comp_schedule ranks", max_val=MAX_ALG_COMM_COMP_RANKS)
+            if cc_ranks < 1:
+                raise SBeanError("comm_comp_schedule ranks must be >= 1", line=cr_tok.line, col=cr_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("chunks")
+            cur.expect_punct(":")
+            cc_chunks, cc_tok = cur.expect_nat("comm_comp_schedule chunks", max_val=MAX_ALG_COMM_COMP_CHUNKS)
+            if cc_chunks < 1:
+                raise SBeanError("comm_comp_schedule chunks must be >= 1", line=cc_tok.line, col=cc_tok.col)
+            cur.expect_punct(",")
+            cur.expect_kw("tasks")
+            cur.expect_punct(":")
+            cc_tasks, _ = cur.expect_nat("comm_comp_schedule tasks", max_val=MAX_ALG_COMM_COMP_TASKS)
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            cc_events: list[AlgCommCompEvent] = []
+            while cur.peek().text != "}":
+                et = cur.peek()
+                if et.kind == "EOF":
+                    raise SBeanError(f"Unterminated comm_comp_schedule {ntok.text}", line=et.line, col=et.col)
+                ek_tok = cur.expect_ident("comm_comp_schedule event")
+                if len(cc_events) >= MAX_ALG_COMM_COMP_EVENTS:
+                    raise SBeanError(
+                        f"comm_comp_schedule {ntok.text} event count exceeds limit {MAX_ALG_COMM_COMP_EVENTS}",
+                        line=et.line,
+                        col=et.col,
+                        rejection_category="resource_limit_exceeded",
+                    )
+                cur.expect_punct("(")
+                if ek_tok.text == "send":
+                    src_r, _ = cur.expect_nat("comm_comp_schedule send src", max_val=cc_ranks - 1)
+                    cur.expect_punct("->")
+                    dst_r, dst_tok = cur.expect_nat("comm_comp_schedule send dst", max_val=cc_ranks - 1)
+                    if src_r == dst_r:
+                        raise SBeanError(
+                            f"comm_comp_schedule send src and dst must differ (got {src_r})",
+                            line=dst_tok.line,
+                            col=dst_tok.col,
+                        )
+                    cur.expect_punct(",")
+                    cur.expect_kw("chunk")
+                    cur.expect_punct(":")
+                    ch_id, _ = cur.expect_nat("comm_comp_schedule send chunk", max_val=cc_chunks - 1)
+                    cur.expect_punct(",")
+                    cur.expect_kw("start")
+                    cur.expect_punct(":")
+                    st_slot, _ = cur.expect_nat("comm_comp_schedule send start", max_val=MAX_ALG_COMM_COMP_SLOT)
+                    cur.expect_punct(",")
+                    cur.expect_kw("dur")
+                    cur.expect_punct(":")
+                    dur_v, dur_tok = cur.expect_nat("comm_comp_schedule send dur", max_val=MAX_ALG_COMM_COMP_SLOT)
+                    if dur_v < 1:
+                        raise SBeanError("comm_comp_schedule send dur must be >= 1", line=dur_tok.line, col=dur_tok.col)
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    cc_events.append(
+                        AlgCommCompEvent(
+                            kind="send", start_slot=st_slot, dur=dur_v,
+                            src=src_r, dst=dst_r, chunk=ch_id, line=et.line, col=et.col,
+                        )
+                    )
+                elif ek_tok.text == "exec":
+                    if cc_tasks < 1:
+                        raise SBeanError(
+                            f"comm_comp_schedule {ntok.text} exec event requires tasks >= 1",
+                            line=et.line,
+                            col=et.col,
+                        )
+                    cur.expect_kw("rank")
+                    cur.expect_punct(":")
+                    rk_v, _ = cur.expect_nat("comm_comp_schedule exec rank", max_val=cc_ranks - 1)
+                    cur.expect_punct(",")
+                    cur.expect_kw("task")
+                    cur.expect_punct(":")
+                    tid_v, _ = cur.expect_nat("comm_comp_schedule exec task", max_val=cc_tasks - 1)
+                    cur.expect_punct(",")
+                    cur.expect_kw("start")
+                    cur.expect_punct(":")
+                    st_slot, _ = cur.expect_nat("comm_comp_schedule exec start", max_val=MAX_ALG_COMM_COMP_SLOT)
+                    cur.expect_punct(",")
+                    cur.expect_kw("dur")
+                    cur.expect_punct(":")
+                    dur_v, dur_tok = cur.expect_nat("comm_comp_schedule exec dur", max_val=MAX_ALG_COMM_COMP_SLOT)
+                    if dur_v < 1:
+                        raise SBeanError("comm_comp_schedule exec dur must be >= 1", line=dur_tok.line, col=dur_tok.col)
+                    cur.expect_punct(")")
+                    cur.expect_punct(";")
+                    cc_events.append(
+                        AlgCommCompEvent(
+                            kind="exec", start_slot=st_slot, dur=dur_v,
+                            rank=rk_v, task_id=tid_v, line=et.line, col=et.col,
+                        )
+                    )
+                else:
+                    raise SBeanError(
+                        f"Unsupported comm_comp_schedule event {ek_tok.text!r}; allowed: ['exec', 'send']",
+                        line=ek_tok.line,
+                        col=ek_tok.col,
+                    )
+            cur.expect_punct("}")
+            cc_decl = AlgCommCompScheduleDecl(
+                ntok.text, cc_ranks, cc_chunks, cc_tasks, tuple(cc_events), tok.line, tok.col
+            )
+            seen_decl_names.add(ntok.text)
+            decls.append(cc_decl)
+            ast_nodes += 1 + len(cc_events)
+
+        elif kw == "graph_elim":
+            cur.advance()
+            ntok = cur.expect_ident("graph_elim name")
+            if ntok.text in seen_decl_names:
+                raise SBeanError(f"Duplicate declaration name {ntok.text!r}", line=ntok.line, col=ntok.col)
+            cur.expect_punct("(")
+            mk = cur.expect_ident("graph_elim mode param")
+            if mk.text != "mode":
+                raise SBeanError(f"Expected 'mode' param in graph_elim, got {mk.text!r}", line=mk.line, col=mk.col)
+            cur.expect_punct(":")
+            m_tok = cur.expect_ident("graph_elim mode value")
+            if m_tok.text not in ALLOWED_GRAPH_ELIM_MODES:
+                raise SBeanError(
+                    f"Unsupported graph_elim mode {m_tok.text!r}; allowed: {sorted(ALLOWED_GRAPH_ELIM_MODES)}",
+                    line=m_tok.line,
+                    col=m_tok.col,
+                )
+            cur.expect_punct(")")
+            cur.expect_punct("{")
+            ok_tok = cur.expect_ident("graph_elim order statement")
+            if ok_tok.text != "order":
+                raise SBeanError(f"Expected 'order' statement in graph_elim, got {ok_tok.text!r}", line=ok_tok.line, col=ok_tok.col)
+            cur.expect_punct("[")
+            ord_vals: list[int] = []
+            seen_ord: set[int] = set()
+            if cur.peek().text != "]":
+                while True:
+                    v, v_tok = cur.expect_nat("graph_elim vertex", max_val=MAX_ALG_GRAPH_ELIM_LEN - 1)
+                    if v in seen_ord:
+                        raise SBeanError(f"Duplicate vertex {v} in graph_elim order", line=v_tok.line, col=v_tok.col)
+                    if len(ord_vals) >= MAX_ALG_GRAPH_ELIM_LEN:
+                        raise SBeanError(f"graph_elim order exceeds limit {MAX_ALG_GRAPH_ELIM_LEN}", line=v_tok.line, col=v_tok.col)
+                    seen_ord.add(v)
+                    ord_vals.append(v)
+                    if cur.peek().text == ",":
+                        cur.advance()
+                        continue
+                    break
+            cur.expect_punct("]")
+            cur.expect_punct(";")
+            cur.expect_punct("}")
+            if not ord_vals:
+                raise SBeanError(f"graph_elim {ntok.text} order must be non-empty", line=tok.line, col=tok.col)
+            ge_decl = AlgGraphElimDecl(ntok.text, m_tok.text, tuple(ord_vals), tok.line, tok.col)
+            seen_decl_names.add(ntok.text)
+            decls.append(ge_decl)
+            ast_nodes += 1 + len(ord_vals)
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -5144,6 +5690,49 @@ def _format_alg_module(mod: AlgModule) -> str:
                 else:
                     rc_s = ", ".join(f"({q}, {k})" for q, k in t.residual)
                     lines.append(f"    partial({t.r0}, {t.c0}, {t.h}, {t.w}) [{rc_s}];")
+            lines.append("  }")
+        elif isinstance(d, AlgPolyDagApproxDecl):
+            lines.append(f"  poly_dag_approx {d.name}(outputs: {d.outputs}) {{")
+            for nd in d.nodes:
+                if nd.kind == "var":
+                    lines.append(f"    n{nd.index} = var();")
+                elif nd.kind == "const":
+                    lines.append(f"    n{nd.index} = const({nd.num}, {nd.den});")
+                elif nd.kind == "mul":
+                    lines.append(f"    n{nd.index} = mul(n{nd.a}, n{nd.b});")
+                elif nd.kind == "lincomb":
+                    ts = ", ".join(f"(n{idx}, {num}, {den})" for idx, num, den in nd.terms)
+                    lines.append(f"    n{nd.index} = lincomb([{ts}]);")
+            for j, ref in enumerate(d.out_refs):
+                lines.append(f"    out[{j}] = n{ref};")
+            lines.append("  }")
+        elif isinstance(d, AlgHierScheduleDecl):
+            ar_s = "true" if d.allow_recompute else "false"
+            lines.append(
+                f"  hier_schedule {d.name}(reg_capacity: {d.reg_capacity}, "
+                f"sram_capacity: {d.sram_capacity}, allow_recompute: {ar_s}) {{"
+            )
+            for instr in d.instrs:
+                lines.append(f"    {instr.op}({instr.item_id});")
+            lines.append("  }")
+        elif isinstance(d, AlgCommCompScheduleDecl):
+            lines.append(
+                f"  comm_comp_schedule {d.name}(ranks: {d.ranks}, chunks: {d.chunks}, tasks: {d.tasks}) {{"
+            )
+            for ev in d.events:
+                if ev.kind == "send":
+                    lines.append(
+                        f"    send({ev.src} -> {ev.dst}, chunk: {ev.chunk}, start: {ev.start_slot}, dur: {ev.dur});"
+                    )
+                else:
+                    lines.append(
+                        f"    exec(rank: {ev.rank}, task: {ev.task_id}, start: {ev.start_slot}, dur: {ev.dur});"
+                    )
+            lines.append("  }")
+        elif isinstance(d, AlgGraphElimDecl):
+            ord_s = ", ".join(str(v) for v in d.order)
+            lines.append(f"  graph_elim {d.name}(mode: {d.mode}) {{")
+            lines.append(f"    order [{ord_s}];")
             lines.append("  }")
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
@@ -5610,6 +6199,70 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
         if decl.claimed_cost is not None:
             ir_obj["claimed_cost"] = decl.claimed_cost
         return ir_obj
+    if isinstance(decl, AlgPolyDagApproxDecl):
+        ir_nodes: list[dict[str, Any]] = []
+        for nd in decl.nodes:
+            if nd.kind == "var":
+                ir_nodes.append({"kind": "var"})
+            elif nd.kind == "const":
+                ir_nodes.append({"kind": "const", "num": nd.num, "den": nd.den})
+            elif nd.kind == "mul":
+                ir_nodes.append({"kind": "mul", "a": nd.a, "b": nd.b})
+            else:
+                ir_nodes.append({
+                    "kind": "lincomb",
+                    "terms": [[idx, num, den] for idx, num, den in nd.terms],
+                })
+        return {
+            "decl": "poly_dag_approx",
+            "name": decl.name,
+            "outputs": list(decl.out_refs),
+            "nodes": ir_nodes,
+        }
+    if isinstance(decl, AlgHierScheduleDecl):
+        return {
+            "decl": "hier_schedule",
+            "name": decl.name,
+            "reg_capacity": decl.reg_capacity,
+            "sram_capacity": decl.sram_capacity,
+            "allow_recompute": decl.allow_recompute,
+            "instrs": [[instr.op, instr.item_id] for instr in decl.instrs],
+        }
+    if isinstance(decl, AlgCommCompScheduleDecl):
+        ir_events: list[dict[str, Any]] = []
+        for ev in decl.events:
+            if ev.kind == "send":
+                ir_events.append({
+                    "kind": "send",
+                    "src": ev.src,
+                    "dst": ev.dst,
+                    "chunk": ev.chunk,
+                    "start_slot": ev.start_slot,
+                    "dur": ev.dur,
+                })
+            else:
+                ir_events.append({
+                    "kind": "exec",
+                    "rank": ev.rank,
+                    "task_id": ev.task_id,
+                    "start_slot": ev.start_slot,
+                    "dur": ev.dur,
+                })
+        return {
+            "decl": "comm_comp_schedule",
+            "name": decl.name,
+            "ranks": decl.ranks,
+            "chunks": decl.chunks,
+            "tasks": decl.tasks,
+            "events": ir_events,
+        }
+    if isinstance(decl, AlgGraphElimDecl):
+        return {
+            "decl": "graph_elim",
+            "name": decl.name,
+            "mode": decl.mode,
+            "order": list(decl.order),
+        }
     return {
         "decl": "witness",
         "name": decl.name,
@@ -5920,6 +6573,54 @@ def _lower_open_race_alg(
         dm_ir.pop("decl", None)
         dm_ir.pop("name", None)
         plan = {"case_id": case_id, **dm_ir}
+    elif alg_block == "poly_dag_approx":
+        pdblocks = [d for d in mod.decls if isinstance(d, AlgPolyDagApproxDecl)]
+        if len(pdblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 poly_dag_approx declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        pd_ir = lower_alg_decl_to_ir(pdblocks[0])
+        pd_ir.pop("decl", None)
+        pd_ir.pop("name", None)
+        plan = {"case_id": case_id, **pd_ir}
+    elif alg_block == "hier_schedule":
+        hblocks = [d for d in mod.decls if isinstance(d, AlgHierScheduleDecl)]
+        if len(hblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 hier_schedule declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        h_ir = lower_alg_decl_to_ir(hblocks[0])
+        h_ir.pop("decl", None)
+        h_ir.pop("name", None)
+        plan = {"case_id": case_id, **h_ir}
+    elif alg_block == "comm_comp_schedule":
+        ccblocks = [d for d in mod.decls if isinstance(d, AlgCommCompScheduleDecl)]
+        if len(ccblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 comm_comp_schedule declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        cc_ir = lower_alg_decl_to_ir(ccblocks[0])
+        cc_ir.pop("decl", None)
+        cc_ir.pop("name", None)
+        plan = {"case_id": case_id, **cc_ir}
+    elif alg_block == "graph_elim":
+        geblocks = [d for d in mod.decls if isinstance(d, AlgGraphElimDecl)]
+        if len(geblocks) != 1 or len(mod.decls) != 1:
+            raise SBeanError(
+                f"{doc.header.race} requires exactly 1 graph_elim declaration",
+                line=mod.line,
+                col=mod.col,
+            )
+        ge_ir = lower_alg_decl_to_ir(geblocks[0])
+        ge_ir.pop("decl", None)
+        ge_ir.pop("name", None)
+        plan = {"case_id": case_id, **ge_ir}
     else:
         raise SBeanError(
             f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",
@@ -6420,6 +7121,13 @@ def analyze_sbean_resources(
             elif isinstance(d, AlgQuantLinearDecl):
                 dag_nodes += len(d.ops)
                 extra_items += len(d.out_refs)
+            elif isinstance(d, AlgPolyDagApproxDecl):
+                dag_nodes += len(d.nodes)
+                extra_items += sum(len(nd.terms) for nd in d.nodes) + len(d.out_refs)
+            elif isinstance(d, AlgHierScheduleDecl):
+                extra_items += len(d.instrs)
+            elif isinstance(d, AlgCommCompScheduleDecl):
+                extra_items += len(d.events)
         declared_tensor_elems = perm_elems
         estimated_expanded_ops = wire_count + dag_nodes + perm_elems + extra_items
         estimated_inter_bytes = (wire_count + dag_nodes + perm_elems + extra_items) * 8

@@ -72,8 +72,8 @@
     },
     {
       "path": "checkers/lean/check_axioms.py",
-      "sha256": "52bd45d75542f59ffa9b5921017690e58796b1ee3f5fa48c5fc96a1a33b83b9f",
-      "bytes": 10848,
+      "sha256": "648be227af09b9f4158005685563c66360c2674c4e7152beb533e871cc5a8ee8",
+      "bytes": 14124,
       "role": "Independent Lean theorem & axiom checker",
       "required": true
     },
@@ -86,8 +86,8 @@
     },
     {
       "path": "checkers/bean/sbean.py",
-      "sha256": "66d2e5c2947dc2d7443e621837dd39eb00d799ab3c89ccbbbd423444d95b5da7",
-      "bytes": 312386,
+      "sha256": "9c1682d5f83089a113377136bb4023529f6fd8567a5fd090a0d125a45483d23a",
+      "bytes": 344271,
       "role": "Positive AST allowlist & resource analyzer for .sbean",
       "required": true
     },

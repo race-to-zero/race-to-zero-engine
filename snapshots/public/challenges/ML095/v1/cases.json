@@ -1,0 +1,138 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML095",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "difficulty": "EXPERT",
+  "incumbent_provenance": "project_reference",
+  "workstream": "D",
+  "checker_family": "ComparatorNetwork",
+  "lean_module": "RaceToZero.Families.ComparatorNetwork",
+  "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+  "alg_block": "network",
+  "alg_submode": "topk",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Unrestricted oblivious top-3 selection comparator networks over widths 10, 12, and 14 verified by exact Hamming-weight <= 3 zero-one reduction (checkTopKHammingLeK_sound). No TopKCert topology restriction; distinct widths from O02 (16/32/64).",
+  "scope_disclaimer": "Oblivious compare-exchange count only; excludes data-dependent branching selection and GPU latency.",
+  "equivalence_audit_note": "Distinct widths (10/12/14, k=3) verified without TopKCert restrictions.",
+  "cases": [
+    {
+      "case_id": "ML095-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 24,
+      "reference_cost": 21,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 10,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "shape": {
+        "width": 10,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 21 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML095-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 30,
+      "reference_cost": 26,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 12,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "shape": {
+        "width": 12,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 26 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML095-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 36,
+      "reference_cost": 32,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 14,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "shape": {
+        "width": 14,
+        "top_k": 3,
+        "max_comparators": 128
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 32 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "ml_frontier": {
+    "ml_id": "ML095",
+    "priority": "B",
+    "wave": "D",
+    "workstream": "D",
+    "domain_key": "high_impact_inference",
+    "impact_area": "lower_cost_llm_inference",
+    "difficulty": "EXPERT",
+    "incumbent_provenance": "project_reference",
+    "difficulty_tiers": [
+      "Tier 3",
+      "Tier 4"
+    ],
+    "discovery_levels": [
+      "A",
+      "B",
+      "C"
+    ],
+    "multi_objective_metrics": {
+      "primary": "Compare-exchange operations",
+      "secondary": [
+        "Depth"
+      ]
+    },
+    "generator_id": "wave_d_frontier_generator",
+    "generator_version": "1.0.0",
+    "generator_digest": "fe96cfe8e8a81736a59dfb8741eea622ceec7d392c3d63cc06739f63a612f8eb",
+    "auto_activated": false
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML095-1",
+    "ML095-2",
+    "ML095-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

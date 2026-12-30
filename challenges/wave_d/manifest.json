@@ -1,0 +1,1076 @@
+{
+  "schema_version": "rtz-wave-d-manifest-v1",
+  "generator_id": "wave_d_frontier_generator",
+  "generator_version": "1.0.0",
+  "status": "activated",
+  "existing_non_wave_d_open_count": 211,
+  "wave_d_family_count": 18,
+  "wave_d_case_count": 54,
+  "positive_sbean_verified": 108,
+  "negative_sbean_rejected": 36,
+  "representative_lean_replays": [
+    {
+      "case_id": "ML013-1",
+      "race_id": "ML013",
+      "checker_family": "PolyDAGApprox",
+      "derived_cost": 3,
+      "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML029-1",
+      "race_id": "ML029",
+      "checker_family": "PolyDAGApprox",
+      "derived_cost": 3,
+      "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML063-1",
+      "race_id": "ML063",
+      "checker_family": "PolyDAGApprox",
+      "derived_cost": 4,
+      "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML064-1",
+      "race_id": "ML064",
+      "checker_family": "PolyDAGApprox",
+      "derived_cost": 3,
+      "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML083-1",
+      "race_id": "ML083",
+      "checker_family": "CoupledHierarchySchedule",
+      "derived_cost": 201,
+      "theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML084-1",
+      "race_id": "ML084",
+      "checker_family": "JointCommComputeSchedule",
+      "derived_cost": 7,
+      "theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML038-1",
+      "race_id": "ML038",
+      "checker_family": "BitwiseCircuit",
+      "derived_cost": 6,
+      "theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "ML095-1",
+      "race_id": "ML095",
+      "checker_family": "ComparatorNetwork",
+      "derived_cost": 21,
+      "theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "AD01-1",
+      "race_id": "AD01",
+      "checker_family": "GraphElimination",
+      "derived_cost": 15,
+      "theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    },
+    {
+      "case_id": "SP01-1",
+      "race_id": "SP01",
+      "checker_family": "GraphElimination",
+      "derived_cost": 5,
+      "theorem": "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+    }
+  ],
+  "counts_by_checker_family": {
+    "BitwiseCircuit": 1,
+    "ComparatorNetwork": 1,
+    "CoupledHierarchySchedule": 6,
+    "GraphElimination": 2,
+    "JointCommComputeSchedule": 4,
+    "PolyDAGApprox": 4
+  },
+  "counts_by_case_difficulty": {
+    "ADVANCED": 18,
+    "EXPERT": 15,
+    "FRONTIER": 5,
+    "INTERMEDIATE": 16
+  },
+  "families": [
+    {
+      "race_id": "ML013",
+      "title": "Low-rank matrix factorization under certified error bounds",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "PolyDAGApprox",
+      "lean_module": "RaceToZero.Families.PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "spectral_filter",
+      "package_path": "challenges/ML013/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating odd ridge-shrinkage spectral filters x/(x^2+lam) on [0,1] for lam in {1, 1/2, 7/20} under certified interval error bounds. Scalar mul count only; does not prove SVD truncation or GPU latency.",
+      "work_unit": "Scalar DAG multiplications (mul nodes)",
+      "generator_digest": "ffab1f8cd9d4d4966d5d63808faebc7de0141bc8a688e320ef84710d4c39c6a5",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML013-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "57e739ad33fbd6149709d3b73029380708ade243d7b409b93bce8967217b7e50",
+          "reference_sbean_sha256": "3d260536f3eada2896ff1d3ecb0f9a614824710f039a9a7dde1fac6e5af8230b"
+        },
+        {
+          "case_id": "ML013-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 6,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "36602432828adfbaca5f17d370e54c6eed12483d4dfbb5c875872900febd8414",
+          "reference_sbean_sha256": "f362cbdc1e89708568d90d027bce363b8739f9fb2ac25385e68c7202d055686c"
+        },
+        {
+          "case_id": "ML013-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 6,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "0a054cac386464a921947d9e2586741e95cb34cdcc86235dd6de2abc21e7b4b9",
+          "reference_sbean_sha256": "0fd822cece2d054c3ad901f190909f21d39bd93603327e1e19bae633e1f50239"
+        }
+      ]
+    },
+    {
+      "race_id": "ML029",
+      "title": "KV-cache compression with certified reconstruction bounds",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "PolyDAGApprox",
+      "lean_module": "RaceToZero.Families.PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "smooth_clip",
+      "package_path": "challenges/ML029/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating smooth dynamic-range compression x/(1+|x|) on [0,1], [-0.8,0.8], and [-1,1] for KV-cache compression/gating approximations. Scalar mul count only; does not prove full attention perplexity or GPU latency.",
+      "work_unit": "Scalar DAG multiplications (mul nodes)",
+      "generator_digest": "9c7e0fc966394c5fccf12ec7a3d1adaffb59fb4582a05889f5168b49d46b8016",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML029-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "ce99e010dd7e6be79d3d2278b2970e9ef3bfd24286b88325c03a98169a4e73c7",
+          "reference_sbean_sha256": "16e5a0d491f20ad4ae8301d15faa8a4685640880c1945cdee8d669a35e962a38"
+        },
+        {
+          "case_id": "ML029-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "8c79391c13cf0ea6a563aaf308ae55bc9e66f37c4e452f3c17074cd9e4b715db",
+          "reference_sbean_sha256": "ec8c781ea78c882d84023de7a29bca657f213e88ef4ccd3a1ba5bd047ff70a01"
+        },
+        {
+          "case_id": "ML029-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 6,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "ba2a62a26d49477262b5817bce906d2a47fd67c3043a9897359993d29c7bdc7e",
+          "reference_sbean_sha256": "b8087175b9021bfe437d149d1314c772e42e12b9136e5b552b032090ca7709f4"
+        }
+      ]
+    },
+    {
+      "race_id": "ML063",
+      "title": "Adaptive polynomial/rational matrix orthogonalization",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "PolyDAGApprox",
+      "lean_module": "RaceToZero.Families.PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "sign_one",
+      "package_path": "challenges/ML063/v1",
+      "activation_status": "open",
+      "difficulty": "FRONTIER",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted acyclic rational-coefficient polynomial DAGs approximating sign(x)=1 on [0.55,1], [0.45,1], and [0.42,1] with certified Taylor/Lipschitz interval enclosures. Removes the sequential degree<=9 cap of ML061/ML062 v1 (allowing Paterson-Stockmeyer, composed, and factored DAGs). Does not prove IEEE-754 rounding or GPU latency.",
+      "work_unit": "Scalar DAG multiplications (mul nodes)",
+      "generator_digest": "afbff9090d5d02c8f10532faa956628d1854f354f8d5984a5a2cb85339322892",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML063-1",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 8,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "8b941e51577db0f4f65585d4493f14cf383151d1df2651afb7867fd6466c155e",
+          "reference_sbean_sha256": "92026db3dc3931284f20f87aa2a7d6d1502d06c1656f17ab6e563e3bfd1c5606"
+        },
+        {
+          "case_id": "ML063-2",
+          "difficulty": "EXPERT",
+          "baseline_cost": 6,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "81544080e6f40d56a127fb6c601d9516f8d12f83ba4f1b691a69ab50223fbabf",
+          "reference_sbean_sha256": "fcba287508355bd698dc076efb823c0fef3dbd9e6f93f040be576d0ab59fc567"
+        },
+        {
+          "case_id": "ML063-3",
+          "difficulty": "FRONTIER",
+          "baseline_cost": 6,
+          "reference_cost": 4,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "93d12b704e516cadd9df9b8b01b3255c0dc9ba36ce47f0d27237a1e4543e982c",
+          "reference_sbean_sha256": "2aeefb39ef88f154c5da9baf0142af9c4386478924fcae5603fe488aefd9da63"
+        }
+      ]
+    },
+    {
+      "race_id": "ML064",
+      "title": "Shampoo matrix preconditioning",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "PolyDAGApprox",
+      "lean_module": "RaceToZero.Families.PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "inv_sqrt",
+      "package_path": "challenges/ML064/v1",
+      "activation_status": "open",
+      "difficulty": "FRONTIER",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating x^(-1/2) on positive spectral intervals [0.60,1], [0.55,1], and [0.50,1] for Shampoo-style matrix preconditioning. Scalar mul count only; does not prove matrix eigenspace drift or GPU latency.",
+      "work_unit": "Scalar DAG multiplications (mul nodes)",
+      "generator_digest": "2a823bc7eba9e7be14aaac250a4b518ecb3bfff22bace6230fd3e9ac22291d84",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML064-1",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "a38a2ab8be44f347328ca871967b08889a379962367665b23dabdc28b7d47960",
+          "reference_sbean_sha256": "e5ba786212dde5cc7bac30d7019b75f26d5fc22b563cedffbbd340f990be04a1"
+        },
+        {
+          "case_id": "ML064-2",
+          "difficulty": "EXPERT",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "bd87c559de4bdaaec416998a67d6682f4024a6681438d3a21903f72bac68dfb7",
+          "reference_sbean_sha256": "b92509e746c2c92b914f6fabb5e0bed3d5760847dbfafbd6ee1a647339b91a72"
+        },
+        {
+          "case_id": "ML064-3",
+          "difficulty": "FRONTIER",
+          "baseline_cost": 4,
+          "reference_cost": 3,
+          "trivial_lower_bound": 1,
+          "baseline_sbean_sha256": "5453359f6fab512e4892f5dbe6edc5d84994c04c8789a8e85b95e87e0dbcf6c9",
+          "reference_sbean_sha256": "7832e7093a5c2491bf2e49dae75e71aa7e97992a5788f9f4b92c025b53d75103"
+        }
+      ]
+    },
+    {
+      "race_id": "ML083",
+      "title": "Grouped expert GEMM",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "grouped_expert_gemm",
+      "package_path": "challenges/ML083/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling grouped MoE expert GEMM tile staging and accumulator reuse across tight register/SRAM budgets. Cost is weighted HBM+SRAM+remat units.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "8c5d7e43f2dc77d7e1e324fc22a1e8325d49fa4f4cd0c58bdcb34fb76c50aaca",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML083-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 720,
+          "reference_cost": 201,
+          "trivial_lower_bound": 132,
+          "baseline_sbean_sha256": "087e81201dabaf550917ceb89a54dfc8716fc80036c7fd9bf972c199351184d2",
+          "reference_sbean_sha256": "598ce19429be3d47e71986b90d4a1a154a37b0216afe59272d02233e9df0fcc8"
+        },
+        {
+          "case_id": "ML083-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 855,
+          "reference_cost": 273,
+          "trivial_lower_bound": 168,
+          "baseline_sbean_sha256": "c43ad9530654480ee9c7889dc5475e132bb00df9c7a338236b87ceca748abc98",
+          "reference_sbean_sha256": "e0d5de0062f81bc31732587d1c43e0fc93f786934000658879c75d345ffd1cf5"
+        },
+        {
+          "case_id": "ML083-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 1275,
+          "reference_cost": 364,
+          "trivial_lower_bound": 238,
+          "baseline_sbean_sha256": "91fc577c71ff612e939373d4ac71605e062154bd8a17c7007d651a7d1a1e3ece",
+          "reference_sbean_sha256": "48264deb4877106bd2ec292356a78a4ac505255f4d083c80b3935adc6f4a9de6"
+        }
+      ]
+    },
+    {
+      "race_id": "ML089",
+      "title": "Autoregressive transformer decode scheduling",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "autoregressive_decode",
+      "package_path": "challenges/ML089/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling autoregressive transformer decode step staging (KV projections, norms, MLP intermediates) under tight capacity limits.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "92fe7edc8955bb5f73cea6993259ab810caf6abff5899223555ab0aad1682273",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML089-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 708,
+          "reference_cost": 188,
+          "trivial_lower_bound": 120,
+          "baseline_sbean_sha256": "450c23f106e9da9ab9f3e2708b875ea652c587b68e5a20d9306951c11a0a0628",
+          "reference_sbean_sha256": "4b510302449261e4eaae049962a7eab34be6466b6c333932c8150eb0f80b199a"
+        },
+        {
+          "case_id": "ML089-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 1008,
+          "reference_cost": 348,
+          "trivial_lower_bound": 204,
+          "baseline_sbean_sha256": "705f2f885d3d88aacf00758fb993784efcbb53f46c7a7869bbf6e0d9c98a1628",
+          "reference_sbean_sha256": "5a42910d1ef7e786f84ee7cf99a730c91596f0979508823fdcceba70683e534c"
+        },
+        {
+          "case_id": "ML089-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 1320,
+          "reference_cost": 396,
+          "trivial_lower_bound": 228,
+          "baseline_sbean_sha256": "65b52a50dad02f9c45a76073a965137f08312a767f812ef1d1c6a159e2074dc8",
+          "reference_sbean_sha256": "5f48b6bd1efd1d694a3e2ee2b071294e7c8da61989c7c4e38fcc135580ad457e"
+        }
+      ]
+    },
+    {
+      "race_id": "ML090",
+      "title": "Speculative decoding verification",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "speculative_verify",
+      "package_path": "challenges/ML090/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling shared-prefix speculative decoding verification trees where branch intermediates compete for SRAM/register residency.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "8562ea3f09864231f6c6a3d71e7e718fb5dbcf6c1826ed1647bcd34f8efcd00b",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML090-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 854,
+          "reference_cost": 260,
+          "trivial_lower_bound": 176,
+          "baseline_sbean_sha256": "dde49a349b1832e3933d139b18c70a34b70aab9db1d4c509de63fe0ecb7ff450",
+          "reference_sbean_sha256": "b053b36d86745b34ff79302b768f768ba5dfc022a49d63e38c4f2b2efa3492f4"
+        },
+        {
+          "case_id": "ML090-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 1065,
+          "reference_cost": 315,
+          "trivial_lower_bound": 192,
+          "baseline_sbean_sha256": "ed019a6c9abb5c2cb873ff718aae2c36dd5f64938932eed8a0473c5498c1d014",
+          "reference_sbean_sha256": "63216cacbe8858c8883c9fbfd7d6bd8caa71dcf0e6c68df52dc48afedbaae149"
+        },
+        {
+          "case_id": "ML090-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 1377,
+          "reference_cost": 309,
+          "trivial_lower_bound": 210,
+          "baseline_sbean_sha256": "0a576be92c3793ef809966b1df0c6e8dacb22bad606d67f8980b71b5e177bff8",
+          "reference_sbean_sha256": "53c90ccbe41aba1dd8df4f5fe410de92a26e80efec832a17cf119923e9c21fba"
+        }
+      ]
+    },
+    {
+      "race_id": "ML091",
+      "title": "Multi-token decoding",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "multi_token_decode",
+      "package_path": "challenges/ML091/v1",
+      "activation_status": "open",
+      "difficulty": "FRONTIER",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling multi-token parallel prediction heads sharing a backbone hidden state across constrained register/SRAM tiers.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "eb0a5742f2c45469dd5e03fb0249a544902d7ebcd2614fa13ccd60727e6890ff",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML091-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 689,
+          "reference_cost": 179,
+          "trivial_lower_bound": 110,
+          "baseline_sbean_sha256": "54fa2aae3513353c4d3202923a148559de8c0766780b3dd71d19a670c35348a2",
+          "reference_sbean_sha256": "6dace9c1e8b36fb52039f6b65e36f3af8efed76af01996646296a50fe24785dc"
+        },
+        {
+          "case_id": "ML091-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 798,
+          "reference_cost": 228,
+          "trivial_lower_bound": 168,
+          "baseline_sbean_sha256": "80250428453cb467c0d02903dca520353daa718670911bdf07c94f8bae9042b9",
+          "reference_sbean_sha256": "0c666e3153685223e8afac16c16e964beebe2f2b95839e4ed7d39e5a82bec7e6"
+        },
+        {
+          "case_id": "ML091-3",
+          "difficulty": "FRONTIER",
+          "baseline_cost": 975,
+          "reference_cost": 339,
+          "trivial_lower_bound": 228,
+          "baseline_sbean_sha256": "384b053b94878f12b2de618ed1aaa40e92616e8a8e268850df4803b3df09810f",
+          "reference_sbean_sha256": "7d8acf1d6a09be451e427b0192052c309ee90a8799d37e9bc06ab6718eb4d095"
+        }
+      ]
+    },
+    {
+      "race_id": "ML096",
+      "title": "Vocabulary projection and logit processing",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "vocab_logit_stage",
+      "package_path": "challenges/ML096/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling chunked vocabulary projection and logit reduction staging under high HBM-to-SRAM bandwidth asymmetry.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "4abec3e0d97b9ecafdafc6d76ff027167a9ebc0a73338cefaab70d049160bd59",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML096-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 901,
+          "reference_cost": 247,
+          "trivial_lower_bound": 195,
+          "baseline_sbean_sha256": "fde66e7684669eb124c7b2e8ca5f406fdc3d4c220893030a0f9934475fa9c15c",
+          "reference_sbean_sha256": "0b196e823bf34be1d079ef98455ef85d558b89c59aed6d6833d77e95e228f2b2"
+        },
+        {
+          "case_id": "ML096-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 1044,
+          "reference_cost": 304,
+          "trivial_lower_bound": 240,
+          "baseline_sbean_sha256": "52697964d3d3a01987475e1809edac4b8882f2d6a0423362e18418be6237acfb",
+          "reference_sbean_sha256": "0a18d76e7f52b3086ea523fabde2883b5c1d687b84ec8ad8a68676aa7e57e46e"
+        },
+        {
+          "case_id": "ML096-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 1444,
+          "reference_cost": 410,
+          "trivial_lower_bound": 272,
+          "baseline_sbean_sha256": "0b1cbc473926a44e6eb15b247b8ee4c294068f1b781db9a803547c91f8a0bbc1",
+          "reference_sbean_sha256": "4c168e876274644b8dd94d5c391a68a97ce1a0843828b7b308ff4dacf212d78b"
+        }
+      ]
+    },
+    {
+      "race_id": "ML099",
+      "title": "Sparse and conditional neural network execution",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "alg_submode": "sparse_conditional_dag",
+      "package_path": "challenges/ML099/v1",
+      "activation_status": "open",
+      "difficulty": "FRONTIER",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling conditional sparse subgraphs with asymmetric fan-in and selective recomputation costs.",
+      "work_unit": "Weighted 3-tier HBM/SRAM/remat cost",
+      "generator_digest": "cb0e9221ef95913a74460dae3084d41b1f7431901b584bc135befe9045550c61",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML099-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 840,
+          "reference_cost": 252,
+          "trivial_lower_bound": 156,
+          "baseline_sbean_sha256": "12c508db2f1590d065c796baee06fdb12173657e746c941f039517d03b95cdc8",
+          "reference_sbean_sha256": "0c45c3e6323a3e5a23e1d5848a35241daa8e6b9a0c193aa6f393a84cd20c4ea0"
+        },
+        {
+          "case_id": "ML099-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 975,
+          "reference_cost": 303,
+          "trivial_lower_bound": 180,
+          "baseline_sbean_sha256": "3e1415435d5fc007e3590f42baa157480f655299e9d79448cbea47641f5e905f",
+          "reference_sbean_sha256": "5c28e1ab63bbc537f151fcdd7e7da58cb7ace63e2495caef918ca4ebbeafa7a9"
+        },
+        {
+          "case_id": "ML099-3",
+          "difficulty": "FRONTIER",
+          "baseline_cost": 1422,
+          "reference_cost": 321,
+          "trivial_lower_bound": 225,
+          "baseline_sbean_sha256": "f5dab4f409b33f2a04f2f9ea594fdf22292b4d4a357ad73079226ece9a108bfc",
+          "reference_sbean_sha256": "e273dffdde61b2874a13468e03f2677de17993cc8f97c27452a36fbee53bd33f"
+        }
+      ]
+    },
+    {
+      "race_id": "ML084",
+      "title": "Joint MoE communication and compute scheduling",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "moe_comm_compute",
+      "package_path": "challenges/ML084/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Joint MoE dispatch send and expert-GEMM/combine overlapped makespan scheduling over 3, 4, and 5 bidirectional-ring ranks with port_limit=1 and compute_slots=1.",
+      "work_unit": "Discrete-event schedule makespan (slots)",
+      "generator_digest": "26da20e3fbd129d2bda771b3ccd7a5dbdf3893d53468b2246b5cad55879921c5",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML084-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 30,
+          "reference_cost": 7,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "4bf60698668ed24d0fab6b1241120d375c8d1b80632455c7a6fbf7393b3e23b8",
+          "reference_sbean_sha256": "ddfa6d43ddadf911745f0fcd472ca7d14f358b3c5315abe792e4c3fb6562bd16"
+        },
+        {
+          "case_id": "ML084-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 48,
+          "reference_cost": 9,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "f8b706668e1c490b66e7f2eaec8aabc4f1b71855c2fc502797fe8b8e72a95c15",
+          "reference_sbean_sha256": "cf3138714d716c6c4689ec220694229e6bebf2a3a4d1291519131fcd42f88551"
+        },
+        {
+          "case_id": "ML084-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 75,
+          "reference_cost": 11,
+          "trivial_lower_bound": 6,
+          "baseline_sbean_sha256": "f887a2efeab1f9ec908750ef566641707332ca433b01f8a17f50062c99bb0dc2",
+          "reference_sbean_sha256": "06fd622ca95aca9b9a6daa34c1a55d933b5b94116c0fe0057b5a1f0aee9c352d"
+        }
+      ]
+    },
+    {
+      "race_id": "ML087",
+      "title": "Sequence and context parallelism",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "context_parallel_ring",
+      "package_path": "challenges/ML087/v1",
+      "activation_status": "open",
+      "difficulty": "FRONTIER",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Overlapped ring context-parallelism scheduling pairing asynchronous KV-chunk ring forwards with causal block-attention compute tasks across 3, 4, and 5 ranks.",
+      "work_unit": "Discrete-event schedule makespan (slots)",
+      "generator_digest": "4fc7a45625eed54258b9dcecd42dfff897614a51bdc8ff3216098948859470a2",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML087-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 33,
+          "reference_cost": 8,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "664baba82a75204331005bb9efaf0d4e276119fa4c9c7feec7c3d824476ed1d1",
+          "reference_sbean_sha256": "cfbc219985515b16d5f114e1f18163891f119598f897b442b1721ce5891564a6"
+        },
+        {
+          "case_id": "ML087-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 64,
+          "reference_cost": 10,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "f3b0d248ab33c8f576d23db8856b9da63b1f69b09c15d90b6a8d537df21c0924",
+          "reference_sbean_sha256": "8d5fc90ef08128a35e240a8a148521011f8be3647104c0cb6c364d1a9656a78f"
+        },
+        {
+          "case_id": "ML087-3",
+          "difficulty": "FRONTIER",
+          "baseline_cost": 100,
+          "reference_cost": 12,
+          "trivial_lower_bound": 6,
+          "baseline_sbean_sha256": "4b87c5b5349d75097600601ccf2d17cf62bd3a39ea5f5d798a5b3f6e1fc92565",
+          "reference_sbean_sha256": "8a65508a1d4cf4be5a24aff668e33888dbcdc047f421caeb5bed31d793a59756"
+        }
+      ]
+    },
+    {
+      "race_id": "ML097",
+      "title": "Model loading and weight-transfer scheduling",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "weight_prefetch",
+      "package_path": "challenges/ML097/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Overlapped model-weight prefetching from host rank 0 to worker ranks interleaved with sequential layer-forward execution under single-port egress bounds.",
+      "work_unit": "Discrete-event schedule makespan (slots)",
+      "generator_digest": "421140b69d20d751aa1b58208f6ce26383c2d37b569e3dbf4aa418baec440824",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML097-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 42,
+          "reference_cost": 22,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "63c9aa263c57bb0754c3ff10e37bfc159c31c38dcde006a25c9908bc1e5ede67",
+          "reference_sbean_sha256": "acedc62e0c3ad50de635e993308b79323b42e570de9242766ec0fc6573f5f395"
+        },
+        {
+          "case_id": "ML097-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 72,
+          "reference_cost": 32,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "dfee15e3ec634ea062d2f745ac6f876413a80618b9bc87525b223679c91bcfbe",
+          "reference_sbean_sha256": "c4307e1117e620f9b454cd4771366939b3b4bcb3c0dd48d769686a0c86073438"
+        },
+        {
+          "case_id": "ML097-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 108,
+          "reference_cost": 42,
+          "trivial_lower_bound": 6,
+          "baseline_sbean_sha256": "0960573503e26153d46cf72e5d390cf095f791b05ab288995e1b1d3246573ff3",
+          "reference_sbean_sha256": "283e51a73d33d47bb5d366290aa0acaed959cb5391f3c49ce5e450ac3632c388"
+        }
+      ]
+    },
+    {
+      "race_id": "ML098",
+      "title": "Joint model partitioning under constrained device memory",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "pipeline_partition",
+      "package_path": "challenges/ML098/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Pipeline-parallel microbatch execution across 3 and 4 partitioned model stages with overlapped inter-stage activation transfers and single-slot stage compute limits.",
+      "work_unit": "Discrete-event schedule makespan (slots)",
+      "generator_digest": "3b89d0d938f1c0c9d710e99a8088b76802f77e78c651cac56e1d4280309fb579",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML098-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 28,
+          "reference_cost": 18,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "b2674911217e1aac727ba6cdd92a2f8cfe919f2ff4721140f2644c347e32a49a",
+          "reference_sbean_sha256": "bf850363a3017a37a2ef6432b5855bd891b4c334aa272eac2e5afc4c5ade85d6"
+        },
+        {
+          "case_id": "ML098-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 51,
+          "reference_cost": 27,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "08e88114b018f61ea3feeb266d821929a62910947bcae459bcc0d97f53ee3906",
+          "reference_sbean_sha256": "8a5ae5d6bef447cd7dd88324ca2e6707660373e034f2031eb3dcd145ca95bd41"
+        },
+        {
+          "case_id": "ML098-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 72,
+          "reference_cost": 34,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "bd2ef3e0f3a610664078489291fb77346d583e058efb1f86bf1e5a48b599d720",
+          "reference_sbean_sha256": "6dac6a2edb86afddf5f819e557c43089161593d600b6cc4b8972efc25dd8d75f"
+        }
+      ]
+    },
+    {
+      "race_id": "ML038",
+      "title": "NVFP4 block-scaled arithmetic",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "BitwiseCircuit",
+      "lean_module": "RaceToZero.Families.BitwiseCircuit",
+      "lean_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "package_path": "challenges/ML038/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact Boolean arithmetic circuits (multiplicative complexity: AND/OR count) for NVFP4-style 2x2 mantissa multiply, scale-gated multiply, and dual-lane dot-accumulate over 4, 5, and 6 inputs. Strictly above Boyar-Peralta GF(2) ANF degree-1 lower bound.",
+      "work_unit": "Nonlinear gates (AND + OR)",
+      "generator_digest": "0e2b04c875b000d14cd10c6bc2a791e1251016bff6d06ec07fbf7e274bc078b8",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML038-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 9,
+          "reference_cost": 6,
+          "trivial_lower_bound": 3,
+          "baseline_sbean_sha256": "c41c5b0468b32cb948a49a1fd32dff9eff23370d2ff2428a0f2fe40dd4131f00",
+          "reference_sbean_sha256": "69d1451e546eede8f85693af983aeddc914a2c0ed2b4be8822d59e71af847a21"
+        },
+        {
+          "case_id": "ML038-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 14,
+          "reference_cost": 10,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "148e49c08c2db85aa5ce4c1f4a5be024d224ab8f102c39740851efdfe3c33164",
+          "reference_sbean_sha256": "e6a893ba38ffa942cf4822c88e7fe8e71577999f08499e6541eb2fc79cf026d1"
+        },
+        {
+          "case_id": "ML038-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 13,
+          "reference_cost": 10,
+          "trivial_lower_bound": 4,
+          "baseline_sbean_sha256": "10b382f80c51fbaa61d4c3fa06b7ec8ef8734b78383f3f87211d927a901dd6d4",
+          "reference_sbean_sha256": "611f107e79d1fffd252c77b48686079eaeb9ab238bff57a0b66651dfb6f672e9"
+        }
+      ]
+    },
+    {
+      "race_id": "ML095",
+      "title": "Exact top-k and nucleus sampling primitives",
+      "source": "ml_frontier",
+      "workstream": "D",
+      "checker_family": "ComparatorNetwork",
+      "lean_module": "RaceToZero.Families.ComparatorNetwork",
+      "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+      "alg_block": "network",
+      "alg_submode": "topk",
+      "package_path": "challenges/ML095/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted oblivious top-3 selection comparator networks over widths 10, 12, and 14 verified by exact Hamming-weight <= 3 zero-one reduction (checkTopKHammingLeK_sound). No TopKCert topology restriction; distinct widths from O02 (16/32/64).",
+      "work_unit": "Compare-exchanges",
+      "generator_digest": "fe96cfe8e8a81736a59dfb8741eea622ceec7d392c3d63cc06739f63a612f8eb",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "ML095-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 24,
+          "reference_cost": 21,
+          "trivial_lower_bound": 9,
+          "baseline_sbean_sha256": "37976370cbfc66439b0bf9231050c25b3c29089fc2a81c7bb5b6a78ed9c83121",
+          "reference_sbean_sha256": "31f1ef5e2fe752cc2d7a3aa6cb1eae689abe30762721dca5f15f273a215a9c64"
+        },
+        {
+          "case_id": "ML095-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 30,
+          "reference_cost": 26,
+          "trivial_lower_bound": 11,
+          "baseline_sbean_sha256": "c01a26743376b989d9d4342a202a2082cace9dea661943816c205b90c4611e48",
+          "reference_sbean_sha256": "e2fea5f4833d946a1709394f1a5f7db14a58b4cceb14f4c465b17d565035a744"
+        },
+        {
+          "case_id": "ML095-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 36,
+          "reference_cost": 32,
+          "trivial_lower_bound": 13,
+          "baseline_sbean_sha256": "13b444f83c52b3bfb53af120b97c5099051624547040450afdf9368a382bd533",
+          "reference_sbean_sha256": "a19c6eaa6b1be424810ec6e2a87162e626036c969b889d472d9a851e9e611c81"
+        }
+      ]
+    },
+    {
+      "race_id": "AD01",
+      "title": "Cross-country Jacobian accumulation (vertex elimination)",
+      "source": "classical",
+      "workstream": "P1",
+      "checker_family": "GraphElimination",
+      "lean_module": "RaceToZero.Families.GraphElimination",
+      "lean_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+      "alg_block": "graph_elim",
+      "alg_submode": "jacobian",
+      "package_path": "challenges/AD01/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact cross-country vertex elimination for Jacobian accumulation on computational DAGs. Strong baseline is min(forward-mode, reverse-mode); reference strictly beats both modes under exact path-sum Jacobian preservation (checkJacobianElim_sound).",
+      "work_unit": "Structural Markowitz multiplications",
+      "generator_digest": "547aa3b25dab804a2f4c4efff9dc54d65eb97a92bc265c346e26ed20dd2c78f4",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "AD01-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 27,
+          "reference_cost": 15,
+          "trivial_lower_bound": 5,
+          "baseline_sbean_sha256": "08d8083063ba8a25269b71159fd5a8e7b123976106bb378df5b60e95050d552e",
+          "reference_sbean_sha256": "3dd6bfa98ebcd5bffd19a04b4a07d7857889ad93561dfc8b8d1f897997b97e03"
+        },
+        {
+          "case_id": "AD01-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 36,
+          "reference_cost": 19,
+          "trivial_lower_bound": 6,
+          "baseline_sbean_sha256": "b184b3478068a21f743a1d470872ee8e888ea21c7b8bc94a2075c4137d442392",
+          "reference_sbean_sha256": "897b1a5d206e07e4f41428900c1b28fd23387afc54685980131686977ce38468"
+        },
+        {
+          "case_id": "AD01-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 56,
+          "reference_cost": 25,
+          "trivial_lower_bound": 7,
+          "baseline_sbean_sha256": "a7e5cf2f93e6a22d9f95eccf7c4d7648f2058aa895a2fd39f72ea300b6811fc0",
+          "reference_sbean_sha256": "1922ee3ab89c2f0c7c7ace18ea456c6343ed8b63f17aa814dde203980f983055"
+        }
+      ]
+    },
+    {
+      "race_id": "SP01",
+      "title": "Sparse Cholesky fill-in ordering (chordal completion)",
+      "source": "classical",
+      "workstream": "P1",
+      "checker_family": "GraphElimination",
+      "lean_module": "RaceToZero.Families.GraphElimination",
+      "lean_theorem": "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
+      "alg_block": "graph_elim",
+      "alg_submode": "fill_in",
+      "package_path": "challenges/SP01/v1",
+      "activation_status": "open",
+      "difficulty": "EXPERT",
+      "incumbent_provenance": "project_reference",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact symmetric sparse Cholesky chordal fill-in ordering on 3x3, 3x4, and 4x4 2D grids. Minimizes exact fill-in edge count (with Cholesky FLOPs sum d_v*(d_v+1) checked in Lean).",
+      "work_unit": "Chordal fill-in edges",
+      "generator_digest": "cdc32fb30fc38e1723fbb06a69365ee19320a1b5c475b9d2e4181699560f79e1",
+      "sbean_verified": true,
+      "replay_snippet_verified": true,
+      "negative_and_mutated_rejected": true,
+      "cases": [
+        {
+          "case_id": "SP01-1",
+          "difficulty": "INTERMEDIATE",
+          "baseline_cost": 8,
+          "reference_cost": 5,
+          "trivial_lower_bound": 0,
+          "baseline_sbean_sha256": "a6386490f09e0f7efffca6f3347ace1523966eda389e3201aceca509dc9a948b",
+          "reference_sbean_sha256": "0f7ad27dc013dcfddd77818b3698c4216b379321a1b2dac0cbd1f00da6150851"
+        },
+        {
+          "case_id": "SP01-2",
+          "difficulty": "ADVANCED",
+          "baseline_cost": 18,
+          "reference_cost": 9,
+          "trivial_lower_bound": 0,
+          "baseline_sbean_sha256": "3e527c36ce813e160bb4916ce281599faed2bf5e6637ea4736befdceab6b9e63",
+          "reference_sbean_sha256": "46e066b7c679261db816a2f3d153881374f20a44685e0ca38de8a058f7f73e39"
+        },
+        {
+          "case_id": "SP01-3",
+          "difficulty": "EXPERT",
+          "baseline_cost": 27,
+          "reference_cost": 18,
+          "trivial_lower_bound": 0,
+          "baseline_sbean_sha256": "f58b76726b8e09bc5553e45b339bfbc5448217b3bc650bea1b2901011ba3631c",
+          "reference_sbean_sha256": "61e75f3d9e9cef7985547dbf38a0c3065baff9e728438584ea8387aa08c128bd"
+        }
+      ]
+    }
+  ]
+}

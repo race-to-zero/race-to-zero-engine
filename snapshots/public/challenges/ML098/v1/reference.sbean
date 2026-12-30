@@ -1,0 +1,20 @@
+#@sbean version=2
+#@kind alg
+#@race ML098
+#@spec_version 1
+#@case ML098-1
+#@parent baseline
+alg ml098_ml098_1_ref {
+  comm_comp_schedule main(ranks: 3, chunks: 8, tasks: 6) {
+    exec(rank: 0, task: 0, start: 0, dur: 3);
+    send(0 -> 1, chunk: 2, start: 3, dur: 2);
+    exec(rank: 1, task: 1, start: 5, dur: 4);
+    send(1 -> 2, chunk: 3, start: 9, dur: 2);
+    exec(rank: 2, task: 2, start: 11, dur: 3);
+    exec(rank: 0, task: 3, start: 3, dur: 3);
+    send(0 -> 1, chunk: 5, start: 6, dur: 2);
+    exec(rank: 1, task: 4, start: 9, dur: 4);
+    send(1 -> 2, chunk: 6, start: 13, dur: 2);
+    exec(rank: 2, task: 5, start: 15, dur: 3);
+  }
+}

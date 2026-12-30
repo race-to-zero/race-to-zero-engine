@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML099
+#@spec_version 1
+#@case ML099-1
+#@parent none
+alg ml099_ml099_1_bad {
+  hier_schedule main(reg_capacity: 11, sram_capacity: 16, allow_recompute: true) {
+    hbm_load(0);
+  }
+}

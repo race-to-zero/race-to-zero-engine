@@ -1,0 +1,26 @@
+#@sbean version=2
+#@kind alg
+#@race ML038
+#@spec_version 1
+#@case ML038-2
+#@parent baseline
+alg ml038_ml038_2_ref {
+  bitdag main(inputs: 5, outputs: 4, cost_mode: nonlinear) {
+    t0 = and(x0, x2);
+    t1 = and(x0, x3);
+    t2 = and(x1, x2);
+    t3 = and(x1, x3);
+    t4 = xor(t1, t2);
+    t5 = and(t1, t2);
+    t6 = xor(t3, t5);
+    t7 = and(t3, t5);
+    t8 = and(t0, x4);
+    t9 = and(t4, x4);
+    t10 = and(t6, x4);
+    t11 = and(t7, x4);
+    out[0] = t8;
+    out[1] = t9;
+    out[2] = t10;
+    out[3] = t11;
+  }
+}

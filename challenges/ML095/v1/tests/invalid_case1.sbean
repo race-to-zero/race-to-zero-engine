@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML095
+#@spec_version 1
+#@case ML095-1
+#@parent none
+alg ml095_1_bad {
+  network topk_net(width: 10, top_k: 3) {
+    cmp(0, 1); cmp(0, 2); cmp(0, 3); cmp(0, 4); cmp(0, 5);
+  }
+}

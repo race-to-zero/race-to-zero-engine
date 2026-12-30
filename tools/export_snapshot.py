@@ -1742,8 +1742,18 @@ def _compute_counts(
     ml_frontier_open = sum(1 for r in active_races if r.get("source") == "ml_frontier")
     primary_optimal = sum(1 for r in optimal_races if r.get("source", "primary") == "primary")
     draft_count = sum(1 for f in families if f.get("publication") == "draft")
-    classical_total = len((classical_backlog or {}).get("proposals", []))
-    classical_draft = max(0, classical_total - classical_open)
+    classical_proposals = (classical_backlog or {}).get("proposals", [])
+    classical_backlog_ids = {
+        str(p["id"]).replace("-", "")
+        for p in classical_proposals
+        if isinstance(p, dict) and p.get("id")
+    }
+    classical_backlog_open = sum(
+        1 for r in active_races
+        if r.get("source") == "classical" and str(r.get("id")) in classical_backlog_ids
+    )
+    classical_total = len(classical_proposals)
+    classical_draft = max(0, classical_total - classical_backlog_open)
     formally_optimal_cases = 0
     verifier_limited_cases = 0
     potentially_verifier_limited_cases = 0
@@ -2307,6 +2317,15 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             1 for r in optimal_races if r.get("source", "primary") == "primary"
         )
         classical_open_count = sum(1 for r in active_races if r.get("source") == "classical")
+        classical_backlog_ids = {
+            str(p["id"]).replace("-", "")
+            for p in (snapshot.get("classical_backlog") or {}).get("proposals", [])
+            if isinstance(p, dict) and p.get("id")
+        }
+        classical_backlog_open_count = sum(
+            1 for r in active_races
+            if r.get("source") == "classical" and str(r.get("id")) in classical_backlog_ids
+        )
         ml_frontier_open_count = sum(1 for r in active_races if r.get("source") == "ml_frontier")
         if primary_open_count + classical_open_count + ml_frontier_open_count != open_count:
             raise RuntimeError(
@@ -2322,6 +2341,7 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         if snapshot["activation_matrix_summary"]["activated_count"] not in (
             total_activated,
             primary_open_count + primary_optimal_count,
+            primary_open_count + primary_optimal_count + classical_backlog_open_count,
             open_count,
             primary_open_count,
             open_count - ml_frontier_open_count,
@@ -2339,7 +2359,7 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             or counts["draft_families"] != (144 - primary_open_count - primary_optimal_count)
             or counts["classical_proposals_total"] != 42
             or counts["classical_open_families"] != classical_open_count
-            or counts["classical_draft_proposals"] != (42 - classical_open_count)
+            or counts["classical_draft_proposals"] != (42 - classical_backlog_open_count)
             or counts["open_competitive_cases"] != expected_non_optimal_cases
             or counts["solved_challenges"] != len(snapshot["solved_archive"])
             or counts["total_cases"] != 433

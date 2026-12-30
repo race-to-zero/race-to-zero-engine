@@ -3,7 +3,7 @@
   "race_id": "C05",
   "version": "v1",
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "checker_family": "BitwiseCircuit",
   "lean_module": "RaceToZero.Families.BitwiseCircuit",
   "lean_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
@@ -17,7 +17,7 @@
       "case_id": "C05-1",
       "baseline_cost": 9,
       "reference_cost": 7,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 4,
         "max_ops": 64,
@@ -121,19 +121,19 @@
         "cost_mode": "nonlinear",
         "num_outputs": 5
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 7 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 3; Exact Boyar-Peralta GF(2) ANF algebraic degree minus 1 lower bound via bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one. (community discovery PR #246 incumbent = 3).). Community contributor points preserved (PR #246).",
+      "bot_eligible": false,
+      "lower_bound": 3,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one"
     },
     {
       "case_id": "C05-2",
       "baseline_cost": 14,
       "reference_cost": 9,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 5,
         "max_ops": 64,
@@ -351,19 +351,19 @@
         "cost_mode": "nonlinear",
         "num_outputs": 6
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 9 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 4; Exact Boyar-Peralta GF(2) ANF algebraic degree minus 1 lower bound via bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one. (community discovery PR #250 incumbent = 4).). Community contributor points preserved (PR #250).",
+      "bot_eligible": false,
+      "lower_bound": 4,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one"
     },
     {
       "case_id": "C05-3",
       "baseline_cost": 20,
       "reference_cost": 11,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_inputs": 6,
         "max_ops": 64,
@@ -839,22 +839,18 @@
         "cost_mode": "nonlinear",
         "num_outputs": 7
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 11 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 5; Exact Boyar-Peralta GF(2) ANF algebraic degree minus 1 lower bound via bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one. (community discovery PR #251 incumbent = 5).). Community contributor points preserved (PR #251).",
+      "bot_eligible": false,
+      "lower_bound": 5,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one"
     }
   ],
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "C05-1",
-    "C05-2",
-    "C05-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 12,
+  "lower_bound_status": "proved"
 }

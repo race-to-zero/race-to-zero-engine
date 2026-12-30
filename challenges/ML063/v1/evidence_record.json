@@ -1,0 +1,67 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML063",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.PolyDAGApprox",
+    "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "representative_kernel_replays": [
+      {
+        "case_id": "ML063-1",
+        "race_id": "ML063",
+        "checker_family": "PolyDAGApprox",
+        "derived_cost": 4,
+        "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)"
+      }
+    ],
+    "verified_cases": [
+      {
+        "case_id": "ML063-1",
+        "baseline_cost": 8,
+        "baseline_sbean_sha256": "8b941e51577db0f4f65585d4493f14cf383151d1df2651afb7867fd6466c155e",
+        "reference_cost": 4,
+        "reference_sbean_sha256": "92026db3dc3931284f20f87aa2a7d6d1502d06c1656f17ab6e563e3bfd1c5606"
+      },
+      {
+        "case_id": "ML063-2",
+        "baseline_cost": 6,
+        "baseline_sbean_sha256": "81544080e6f40d56a127fb6c601d9516f8d12f83ba4f1b691a69ab50223fbabf",
+        "reference_cost": 4,
+        "reference_sbean_sha256": "fcba287508355bd698dc076efb823c0fef3dbd9e6f93f040be576d0ab59fc567"
+      },
+      {
+        "case_id": "ML063-3",
+        "baseline_cost": 6,
+        "baseline_sbean_sha256": "93d12b704e516cadd9df9b8b01b3255c0dc9ba36ce47f0d27237a1e4543e982c",
+        "reference_cost": 4,
+        "reference_sbean_sha256": "2aeefb39ef88f154c5da9baf0142af9c4386478924fcae5603fe488aefd9da63"
+      }
+    ]
+  },
+  "founder_activation": {
+    "policy_mode": "bootstrap_founder_governed",
+    "founder_github_user_id": 39216971,
+    "activated_utc": "2026-12-30T09:15:00Z"
+  }
+}

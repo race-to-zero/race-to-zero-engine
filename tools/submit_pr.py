@@ -48,7 +48,7 @@ DEFAULT_SUBMISSIONS_REPO_ID = 1515721584
 DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
 METADATA_SCHEMA_VERSION = "rtz-submission-metadata-v1"
 
-ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|CL[0-9]{2}|ML[0-9]{3})$")
+ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3})$")
 _CLOSING_KEYWORD_RE = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*"
     r"(?:https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/|"

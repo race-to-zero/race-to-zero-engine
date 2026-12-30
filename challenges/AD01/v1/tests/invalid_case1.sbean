@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race AD01
+#@spec_version 1
+#@case AD01-1
+#@parent none
+alg ad01_1_bad {
+  graph_elim main(mode: jacobian) {
+    order [3, 4, 5, 6];
+  }
+}

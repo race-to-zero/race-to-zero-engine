@@ -1,0 +1,321 @@
+{
+  "schema_version": "rtz-grand-challenges-v1",
+  "generated_by": "tools/reconcile_research_expansion.py",
+  "title": "Race to Zero Grand Challenges (GC01-GC05)",
+  "epistemic_invariant": "Published literature bounds are strictly separated from bounds formally Lean-certified inside Race to Zero. Never report a literature claim or local Python check as RtZ-Lean-certified.",
+  "grand_challenge_count": 5,
+  "challenges": [
+    {
+      "gc_id": "GC01",
+      "title": "Exact <4,4,4> Matrix Multiplication Bilinear Rank over Q",
+      "linked_canonical_ids": [
+        "TC01"
+      ],
+      "existing_related_race_ids": [
+        "ML001",
+        "H05"
+      ],
+      "field_or_domain": "Exact rational tensor decompositions (Q, cleared to Z via denom >= 1; rings containing 1/2)",
+      "proposed_verifier_family": "BilinearTensor",
+      "published_bounds": {
+        "naive_upper_bound": 64,
+        "strassen_1969_upper_bound_over_z_q": 49,
+        "alphaevolve_2025_upper_bound_over_c": 48,
+        "moran_schwartz_yuan_2026_upper_bound_over_q": 48,
+        "blaser_1999_lower_bound_any_field": 28,
+        "landsberg_2014_border_rank_note": "Geometric flattening / border-rank lower-bound methods apply; exact integer not asserted here without page-level verification.",
+        "status_note": "Exact rank of <4,4,4> over Q remains an open mathematical problem (published gap 28..48; higher geometric bounds in literature require primary-source check before formal import)."
+      },
+      "rtz_lean_certification": {
+        "rtz_lean_certified": false,
+        "rtz_lean_certified_upper_bound": null,
+        "rtz_lean_certified_lower_bound": null,
+        "rtz_lean_certified_optimal": false,
+        "not_yet_certified_in_rtz": [
+          "Neither Strassen 49 nor AlphaEvolve/Moran-Schwartz-Yuan rank-48 <4,4,4> scheme is yet checked by Race to Zero Lean 4.14.0.",
+          "No <4,4,4> lower bound (including Blaser 1999 >= 28) is yet formalized in Race to Zero Lean 4.14.0.",
+          "Chunked Lean replay timing/RSS for n_a=n_b=n_c=16, R=48..49 has not yet been benchmarked against the < 8s / 8 GiB budget."
+        ]
+      },
+      "why_it_matters": "Every rank reduction on small matrix-multiplication tiles recursively lowers asymptotic FLOPs for large dense linear algebra and neural-network training/inference.",
+      "literature_citations": [
+        {
+          "key": "strassen_1969",
+          "authors_or_project": "Volker Strassen",
+          "title": "Gaussian elimination is not optimal",
+          "ref": "Numerische Mathematik 13:354-356 (1969)",
+          "verified_scope": "<2,2,2> rank 7 and recursive <4,4,4> rank 49 over Z/Q."
+        },
+        {
+          "key": "blaser_1999",
+          "authors_or_project": "Markus Blaser",
+          "title": "A 5/2 n^2 - 3n lower bound for the rank of n x n matrix multiplication over arbitrary fields",
+          "ref": "FOCS 1999, pp. 45-50",
+          "verified_scope": "General lower bound giving R(<4,4,4>) >= 28 over any field."
+        },
+        {
+          "key": "alphaevolve_2025",
+          "authors_or_project": "Google DeepMind (AlphaEvolve)",
+          "title": "AlphaEvolve: A coding agent for scientific and algorithmic discovery (<4,4,4> rank 48 over C)",
+          "ref": "Technical report / arXiv:2506.13131 (2025)",
+          "verified_scope": "Rank-48 <4,4,4> discovery initially using complex coefficients; NOT yet Lean-certified in RtZ."
+        },
+        {
+          "key": "moran_schwartz_yuan_2026",
+          "authors_or_project": "Moran, Schwartz, & Yuan (and Dumas, Pernet, & Sedoglavic)",
+          "title": "Transforming complex rank-48 <4,4,4> decompositions to rational coefficients via De Groot isotropies",
+          "ref": "Preprint (2025-2026; verify exact DOI before citing as record bound)",
+          "verified_scope": "Field descent from C to Q (rings with 1/2) for rank-48 <4,4,4>; NOT yet imported or Lean-certified in RtZ."
+        },
+        {
+          "key": "landsberg_2014",
+          "authors_or_project": "J. M. Landsberg",
+          "title": "New lower bounds for the rank of matrix multiplication",
+          "ref": "SIAM J. Comput. 43(1):144-151 (2014)",
+          "verified_scope": "Geometric flattening / border-rank lower-bound methodology (qualitative reference; no unverified exact integer asserted)."
+        }
+      ],
+      "status": "RESEARCHED"
+    },
+    {
+      "gc_id": "GC02",
+      "title": "Exact <3,3,3> Matrix Multiplication Bilinear Rank over Q",
+      "linked_canonical_ids": [
+        "TC02"
+      ],
+      "existing_related_race_ids": [
+        "ML001"
+      ],
+      "field_or_domain": "Exact rational tensor decompositions (Q); explicitly distinguished from Z / F_2",
+      "proposed_verifier_family": "BilinearTensor",
+      "published_bounds": {
+        "naive_upper_bound": 27,
+        "laderman_1976_upper_bound_over_z_q": 23,
+        "blaser_2003_lower_bound_any_field": 19,
+        "f2_and_z_lower_bound_claim_arXiv_2610_11823": 23,
+        "field_distinction_note": "Mod-2 reduction implies R_Z >= R_{F_2}, but does NOT rule out rational Q schemes whose denominators are divisible by 2.",
+        "status_note": "Over Q, gap between Blaser 2003 (>= 19) and Laderman 1976 (<= 23) remains open unless even-denominator Q schemes are separately ruled out."
+      },
+      "rtz_lean_certification": {
+        "rtz_lean_certified": true,
+        "rtz_lean_certified_upper_bound": 23,
+        "rtz_lean_certified_upper_bound_source": "ML001-3 shipped BilinearTensor reference (Laderman 23; baseline 27)",
+        "rtz_lean_certified_lower_bound": null,
+        "rtz_lean_certified_optimal": false,
+        "not_yet_certified_in_rtz": [
+          "Blaser 2003 lower bound (>= 19) is NOT yet Lean-certified inside Race to Zero.",
+          "Tomar arXiv:2610.11823 F_2 rank-23 Lean proof is NOT yet imported or audited inside Race to Zero.",
+          "ML001-3 remains open with headroom_status=HEADROOM_UNKNOWN and verified_lean_lower_bound=null."
+        ]
+      },
+      "why_it_matters": "Iconic 50-year benchmark separating automated rank search, field-descent subtleties (F_2 vs Z vs Q), and machine-checked lower-bound proofs.",
+      "literature_citations": [
+        {
+          "key": "laderman_1976",
+          "authors_or_project": "Julian D. Laderman",
+          "title": "A noncommutative algorithm for multiplying 3x3 matrices using 23 multiplications",
+          "ref": "Bull. AMS 82(1):126-128 (1976)",
+          "verified_scope": "<3,3,3> upper bound 23 over Z/Q."
+        },
+        {
+          "key": "blaser_2003",
+          "authors_or_project": "Markus Blaser",
+          "title": "On the complexity of the multiplication of matrices of small formats",
+          "ref": "J. Complexity 19(1):43-60 (2003)",
+          "verified_scope": "Published lower bound R(<3,3,3>) >= 19 over arbitrary fields."
+        },
+        {
+          "key": "tomar_2026",
+          "authors_or_project": "Tejasvi Singh Tomar",
+          "title": "Formal verification of <3,3,3> matrix multiplication rank 23 over F_2 in Lean 4",
+          "ref": "arXiv:2610.11823",
+          "verified_scope": "Published F_2 lower-bound claim (implies Z via mod-2 reduction; NOT yet imported in RtZ Lean, and does not cover Q schemes with even denominators)."
+        }
+      ],
+      "status": "LIVE"
+    },
+    {
+      "gc_id": "GC03",
+      "title": "Unrestricted Top-k Comparator Networks (O02-2 N=32,k=5 and O02-3 N=64,k=8)",
+      "linked_canonical_ids": [
+        "ML095",
+        "SR02"
+      ],
+      "existing_related_race_ids": [
+        "O02"
+      ],
+      "field_or_domain": "Oblivious stable compare-exchange networks outside restricted TopKCert (leaf <= 8)",
+      "proposed_verifier_family": "ComparatorNetwork (+ wider-leaf / SAT-LRAT / BDD verifier extension)",
+      "published_bounds": {
+        "o02_2_n32_k5_extract_max_baseline": 145,
+        "o02_2_n32_k5_restricted_topkcert_w4": 102,
+        "o02_2_n32_k5_local_dev_upper_bound_python_only": 96,
+        "o02_3_n64_k8_extract_max_baseline": 476,
+        "o02_3_n64_k8_restricted_topkcert_w4": 292,
+        "o02_3_n64_k8_local_dev_upper_bound_python_only": 276,
+        "o02_1_context": "For reference, O02-1 (N=16,k=3) improved 35 -> 31 in local dev and verified via Lean checkTopKHammingLeK_sound (receipt 190b53980220...), non-competitive."
+      },
+      "rtz_lean_certification": {
+        "rtz_lean_certified": false,
+        "rtz_lean_certified_upper_bound_o02_2": 102,
+        "rtz_lean_certified_upper_bound_o02_3": 292,
+        "rtz_lean_certified_unrestricted_96_276": false,
+        "rtz_lean_certified_lower_bound_o02_2": null,
+        "rtz_lean_certified_lower_bound_o02_3": null,
+        "rtz_lean_certified_optimal": false,
+        "not_yet_certified_in_rtz": [
+          "O02-2 = 96 (43+43+10) and O02-3 = 276 (4*54+3*20) are Python-verified local dev discoveries ONLY; lowering in RtZ Lean rejects them as unsupported_proof_strategy.",
+          "O02-2 is classified VERIFIER_LIMITED and O02-3 POTENTIALLY_VERIFIER_LIMITED in open_races.json.",
+          "O02RestrictedBound.lean proves lower bounds strictly inside restricted w<=4 splitMerge trees, NOT over unrestricted comparator networks."
+        ]
+      },
+      "why_it_matters": "Concrete demonstration that verifier grammar limits must never be mistaken for computational limits; unlocking wider proofs advances GPU/hardware top-k selection networks.",
+      "literature_citations": [
+        {
+          "key": "rtz_o02_report_2026",
+          "authors_or_project": "Race to Zero internal evidence",
+          "title": "O02 Restricted Minima & Unrestricted Discovery Report",
+          "ref": "docs/O02_UNRESTRICTED_DISCOVERY_REPORT.md",
+          "verified_scope": "Exact restricted w<=4 Bellman DP (35/102/292) and local non-competitive unrestricted upper bounds (31/96/276)."
+        }
+      ],
+      "status": "NEEDS_VERIFIER"
+    },
+    {
+      "gc_id": "GC04",
+      "title": "Optimal Cross-Country Jacobian Accumulation (AlphaGrad / GraphElimination)",
+      "linked_canonical_ids": [
+        "AD01",
+        "AD04"
+      ],
+      "existing_related_race_ids": [
+        "F01",
+        "F02",
+        "ML014"
+      ],
+      "field_or_domain": "Exact symbolic vertex/edge elimination on sparse linearized computational DAGs",
+      "proposed_verifier_family": "GraphElimination",
+      "published_bounds": {
+        "complexity": "NP-complete (Naumann 2008)",
+        "alphagrad_2024_note": "AlphaGrad / Graphax (arXiv:2406.05027) demonstrates RL-discovered cross-country orders beating forward/reverse/Markowitz heuristics on robotics, CFD, and finance DAGs.",
+        "status_note": "Open RtZ DAG benchmark corpus has not yet been frozen."
+      },
+      "rtz_lean_certification": {
+        "rtz_lean_certified": false,
+        "verifier_standalone_lean_exists": true,
+        "verifier_wired_in_sbean_and_replay": true,
+        "verifier_in_race_to_zero_lean": true,
+        "rtz_lean_certified_upper_bound": null,
+        "rtz_lean_certified_lower_bound": null,
+        "rtz_lean_certified_optimal": false,
+        "not_yet_certified_in_rtz": [
+          "GraphElimination.lean exists standalone with checkJacobianElim_sound and checkFillInElim_sound, but is NOT yet imported in RaceToZero.lean / AxiomCheck.lean.",
+          "No `graph_elim` .sbean v2 parser, semantic validator, or replay path exists yet.",
+          "No frozen open DAG instances or competitive records exist inside Race to Zero."
+        ]
+      },
+      "why_it_matters": "Exact derivative accumulation powers scientific simulation, robotics control, physics-informed ML, and second-order optimization with zero approximation error.",
+      "literature_citations": [
+        {
+          "key": "alphagrad_2024",
+          "authors_or_project": "Lohoff & Neftci",
+          "title": "Optimizing Automatic Differentiation with Deep Reinforcement Learning (AlphaGrad / Graphax)",
+          "ref": "arXiv:2406.05027",
+          "verified_scope": "Cross-country Jacobian vertex elimination formulation and benchmark motivation."
+        },
+        {
+          "key": "naumann_2008",
+          "authors_or_project": "Uwe Naumann",
+          "title": "Optimal Jacobian accumulation is NP-complete",
+          "ref": "Mathematical Programming 112(2):427-441 (2008)",
+          "verified_scope": "Complexity classification of optimal Jacobian accumulation."
+        }
+      ],
+      "status": "IMPLEMENTED"
+    },
+    {
+      "gc_id": "GC05",
+      "title": "Matrix Polynomial DAG Orthogonalization (PolyDAGApprox generalizing ML061/ML062)",
+      "linked_canonical_ids": [
+        "ML063",
+        "ML064"
+      ],
+      "existing_related_race_ids": [
+        "ML061",
+        "ML062"
+      ],
+      "field_or_domain": "Arbitrary 3-sort odd matrix-polynomial DAGs (rect, gram_l, gram_r) over multi-interval/bimodal spectra down to 10^-4",
+      "proposed_verifier_family": "PolyDAGApprox",
+      "published_bounds": {
+        "v1_ml061_proven_optimal_costs": {
+          "ML061-1": 8,
+          "ML061-2": 11,
+          "ML061-3": 12
+        },
+        "v1_ml062_proven_optimal_costs": {
+          "ML062-1": 10,
+          "ML062-2": 11,
+          "ML062-3": 14
+        },
+        "v1_proven_optimal_in_health_report": [
+          "ML061-1",
+          "ML061-2",
+          "ML061-3",
+          "ML062-1",
+          "ML062-2",
+          "ML062-3"
+        ],
+        "v1_vs_v2_note": "v1 PROVEN_OPTIMAL status applies STRICTLY to sequential deg<=9 odd compositions priced at (deg+1)/2 (e.g., 5/5/7 on ML061, 6/7/8 on ML062). Shared-intermediate DAGs strictly beat that cost model (e.g., deg-9 Paterson-Stockmeyer uses 4 matmuls vs 5; deg-15 uses 6 vs 8).",
+        "literature_note": "Polar Express (arXiv:2505.16932), CANS (arXiv:2506.10935), and Polar Switch (arXiv:2610.26742) advance polynomial circuits and half-precision orthogonalization."
+      },
+      "rtz_lean_certification": {
+        "rtz_lean_certified": false,
+        "v1_certified_poly_approx_optimal_cases": 6,
+        "verifier_standalone_lean_exists": true,
+        "verifier_in_race_to_zero_lean": true,
+        "verifier_in_axiom_check": true,
+        "rtz_lean_certified_upper_bound_v2": null,
+        "rtz_lean_certified_lower_bound_v2": null,
+        "rtz_lean_certified_optimal_v2": false,
+        "not_yet_certified_in_rtz": [
+          "PolyDAGApprox.lean exists and passes isolated temp .olean tests (tests/test_wave_d_verifiers.py), but is NOT yet imported in RaceToZero.lean / AxiomCheck.lean.",
+          "ML061-v2 and ML062-v2 competitive cases remain staged proposals with unfrozen baseline/reference costs.",
+          "No v2 lower bound exists yet; v1 optimality proofs do NOT transfer to arbitrary DAGs.",
+          "Bit-exact IEEE-754 BF16/FP16 matrix-multiply rounding and non-commuting eigenbasis drift remain unverified."
+        ]
+      },
+      "why_it_matters": "Muon and Shampoo orthogonalization steps consume substantial matmul FLOPs and VRAM during modern LLM pretraining; shared-intermediate rectangular-aware DAGs unlock savings invisible to sequential polynomial search.",
+      "literature_citations": [
+        {
+          "key": "polar_express_2025",
+          "authors_or_project": "Amsel, Persson, Musco, & Gower",
+          "title": "The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm",
+          "ref": "arXiv:2505.16932",
+          "verified_scope": "Minimax odd-polynomial compositions for Muon orthogonalization."
+        },
+        {
+          "key": "cans_2025",
+          "authors_or_project": "Grishina, Smirnov, & Rakhuba",
+          "title": "Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials",
+          "ref": "arXiv:2506.10935",
+          "verified_scope": "Chebyshev/Remez optimal odd polynomials for orthogonalization."
+        },
+        {
+          "key": "polar_switch_2026",
+          "authors_or_project": "Du & Su",
+          "title": "Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits",
+          "ref": "arXiv:2610.26742",
+          "verified_scope": "Non-uniform shared-intermediate polynomial circuits generalizing (deg+1)/2 cost."
+        },
+        {
+          "key": "rtz_discovery_audit_2026",
+          "authors_or_project": "Race to Zero internal evidence",
+          "title": "Discovery Novelty, Prior-Art, and Mathematical Audit (P1)",
+          "ref": "docs/DISCOVERY_NOVELTY_AND_PRIOR_ART_AUDIT.md",
+          "verified_scope": "Causal-leak audit of ML014-2/3, Paley H12/H20 circuits, quantized CSE baselines, and scheduling abstractions."
+        }
+      ],
+      "status": "IMPLEMENTED"
+    }
+  ]
+}

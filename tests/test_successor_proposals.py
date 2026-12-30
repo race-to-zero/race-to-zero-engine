@@ -663,11 +663,11 @@ class TestSuccessorProposalsManifest(unittest.TestCase):
         wave_c = json.loads(gs.WAVE_C_MANIFEST_PATH.read_text(encoding="utf-8"))
         open_rv = {(r["race_id"], r["version"]) for r in open_races["races"]}
         open_cases = {c["case_id"] for r in open_races["races"] for c in r["cases"]}
-        wc_ids = {f["race_id"] for f in wave_c["families"]}
+        wc_versions = {(f["race_id"], "v1") for f in wave_c["families"]}
         wc_cases = {c["case_id"] for f in wave_c["families"] for c in f["cases"]}
         for p in doc["proposals"]:
             self.assertNotIn((p["race_id"], p["version"]), open_rv)
-            self.assertNotIn(p["race_id"], wc_ids)
+            self.assertNotIn((p["race_id"], p["version"]), wc_versions)
             for c in p["cases"]:
                 self.assertNotIn(c["case_id"], open_cases)
                 self.assertNotIn(c["case_id"], wc_cases)

@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race SP01
+#@spec_version 1
+#@case SP01-2
+#@parent baseline
+alg sp01_2_ref {
+  graph_elim main(mode: fill_in) {
+    order [0, 3, 8, 11, 1, 4, 5, 2, 6, 7, 9, 10];
+  }
+}

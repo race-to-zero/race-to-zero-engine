@@ -1,13 +1,13 @@
 {
   "schema_version": "rtz-readiness-matrix-v1",
-  "audited_race_count": 211,
-  "open_race_count": 211,
+  "audited_race_count": 229,
+  "open_race_count": 229,
   "open_primary_count": 135,
-  "open_classical_count": 8,
-  "open_competitive_cases": 633,
+  "open_classical_count": 10,
+  "open_competitive_cases": 687,
   "demoted_race_count": 0,
   "demoted_by_reason": {},
-  "lean_verified_open_races": 211,
+  "lean_verified_open_races": 229,
   "races": [
     {
       "race_id": "A01",
@@ -77,18 +77,14 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule for prefix-plus-window causal masks (8x8, 12x12, 16x16; max_tiles = 16, 24, 32). Does not verify FP32 attention forward/backward.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "A03-1",
-        "A03-2",
-        "A03-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 157,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "A04",
@@ -104,18 +100,14 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8, 12x12, and 16x16 explicit document-block masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "A04-1",
-        "A04-2",
-        "A04-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 90,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "A05",
@@ -158,15 +150,38 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete 2D exact mask-cover tiling schedule over frozen 8x8 (band 4), 12x12 (band 6), and 16x16 (band 8) lower-band masks (max_tiles = 16, 24, 32). Minimizes total tile slots; does not verify floating-point attention kernel equivalence.",
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 183,
+      "lower_bound_status": "proved"
+    },
+    {
+      "race_id": "AD01",
+      "spec_version": 1,
+      "title": "Cross-country Jacobian accumulation (vertex elimination)",
+      "source": "classical",
+      "domain": "general",
+      "checker_family": "GraphElimination",
+      "lean_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Structural scalar Markowitz multiplication count on DAGs; excludes memory-bandwidth and GPU kernel latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact cross-country vertex elimination for Jacobian accumulation on computational DAGs. Strong baseline is min(forward-mode, reverse-mode); reference strictly beats both modes under exact path-sum Jacobian preservation (checkJacobianElim_sound).",
       "bot_eligible": true,
       "assignable_case_ids": [
-        "A06-1",
-        "A06-2",
-        "A06-3"
+        "AD01-1",
+        "AD01-2",
+        "AD01-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -509,18 +524,14 @@
       "scope_disclaimer": "Discrete Boolean circuit subproblem verified in pure core Lean 4.14.0; does not verify floating-point forward/backward training kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Discrete Boolean priority-winner (first-argmax one-hot gradient routing mask + pooled OR) circuits over all 2^N inputs (N = 4, 5, 6; outputs = N+1; cost = nonlinear AND/OR gates). Does not verify floating-point max-pooling backward kernels.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "C05-1",
-        "C05-2",
-        "C05-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 12,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "C06",
@@ -2626,6 +2637,33 @@
       "lower_bound_status": "unknown"
     },
     {
+      "race_id": "ML013",
+      "spec_version": 1,
+      "title": "Low-rank matrix factorization under certified error bounds",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating odd ridge-shrinkage spectral filters x/(x^2+lam) on [0,1] for lam in {1, 1/2, 7/20} under certified interval error bounds. Scalar mul count only; does not prove SVD truncation or GPU latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML013-1",
+        "ML013-2",
+        "ML013-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML014",
       "spec_version": 1,
       "title": "Joint forward+backward linear-layer bilinear computation (Y=XW, dX, dW)",
@@ -2909,18 +2947,14 @@
       "scope_disclaimer": "Discrete tile-area cover plan only (tile_plan_only); does not verify floating-point softmax or GPU kernel latency.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Exact lower-band sliding-window attention mask tiling for 14x14 (bw=4), 18x18 (bw=5), and 22x22 (bw=6) contrasting fixed 4x4 block tiling against tight bounded-tile covers.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML024-1",
-        "ML024-2",
-        "ML024-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 247,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML025",
@@ -3031,6 +3065,33 @@
       "lower_bound_status": "unknown"
     },
     {
+      "race_id": "ML029",
+      "spec_version": 1,
+      "title": "KV-cache compression with certified reconstruction bounds",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating smooth dynamic-range compression x/(1+|x|) on [0,1], [-0.8,0.8], and [-1,1] for KV-cache compression/gating approximations. Scalar mul count only; does not prove full attention perplexity or GPU latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML029-1",
+        "ML029-2",
+        "ML029-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML031",
       "spec_version": 1,
       "title": "Online softmax and parallel softmax reductions",
@@ -3044,18 +3105,14 @@
       "scope_disclaimer": "Discrete softmax reduction HBM-IO schedule abstraction only; does not verify floating-point exp stability.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Weighted-SRAM online softmax tree-reduction DAG contrasting size-1 running max/sum statistics against size-4 score/exp tiles across 3, 4, and 5 tiles.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML031-1",
-        "ML031-2",
-        "ML031-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 156,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML032",
@@ -3071,18 +3128,14 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Exact BSP Ring-Attention KV-chunk AllGather schedule across 4, 6, and 8 ranks (chunks=4/6/8, latency alpha=8/10/12).",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML032-1",
-        "ML032-2",
-        "ML032-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 354,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML034",
@@ -3134,6 +3187,33 @@
         "ML035-1",
         "ML035-2",
         "ML035-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML038",
+      "spec_version": 1,
+      "title": "NVFP4 block-scaled arithmetic",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "BitwiseCircuit",
+      "lean_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact discrete Boolean gate multiplicative complexity only; does not cover full hardware tensor-core FP4 accumulator timing or rounding.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact Boolean arithmetic circuits (multiplicative complexity: AND/OR count) for NVFP4-style 2x2 mantissa multiply, scale-gated multiply, and dual-lane dot-accumulate over 4, 5, and 6 inputs. Strictly above Boyar-Peralta GF(2) ANF degree-1 lower bound.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML038-1",
+        "ML038-2",
+        "ML038-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -3314,18 +3394,14 @@
       "scope_disclaimer": "Discrete residual+RMSNorm fwd+bwd HBM-IO schedule abstraction only; does not verify floating-point reduction accuracy.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Weighted-SRAM fused residual+RMSNorm forward+backward DAG across 3, 4, and 5 token tiles sharing gamma and accumulating dgamma.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML051-1",
-        "ML051-2",
-        "ML051-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 252,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML052",
@@ -3368,18 +3444,14 @@
       "scope_disclaimer": "Discrete attention+O-proj HBM-IO schedule abstraction only; does not verify floating-point GEMM or softmax arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Weighted-SRAM fused attention + W_o output projection fwd+bwd DAG across 3, 4, and 5 tiles eliminating intermediate O HBM materialization.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML053-1",
-        "ML053-2",
-        "ML053-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 312,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML054",
@@ -3590,6 +3662,60 @@
       "lower_bound_status": "proved"
     },
     {
+      "race_id": "ML063",
+      "spec_version": 1,
+      "title": "Adaptive polynomial/rational matrix orthogonalization",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted acyclic rational-coefficient polynomial DAGs approximating sign(x)=1 on [0.55,1], [0.45,1], and [0.42,1] with certified Taylor/Lipschitz interval enclosures. Removes the sequential degree<=9 cap of ML061/ML062 v1 (allowing Paterson-Stockmeyer, composed, and factored DAGs). Does not prove IEEE-754 rounding or GPU latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML063-1",
+        "ML063-2",
+        "ML063-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML064",
+      "spec_version": 1,
+      "title": "Shampoo matrix preconditioning",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating x^(-1/2) on positive spectral intervals [0.60,1], [0.55,1], and [0.50,1] for Shampoo-style matrix preconditioning. Scalar mul count only; does not prove matrix eigenspace drift or GPU latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML064-1",
+        "ML064-2",
+        "ML064-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML065",
       "spec_version": 1,
       "title": "Adafactor factored second moments",
@@ -3603,18 +3729,14 @@
       "scope_disclaimer": "Discrete optimizer state-traffic schedule abstraction only; does not verify floating-point Adafactor arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Weighted-SRAM Adafactor update DAG with size-1 row/col factor accumulators vs size-3 parameter/gradient matrices across 2, 3, and 4 shards.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML065-1",
-        "ML065-2",
-        "ML065-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 234,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML066",
@@ -3630,18 +3752,14 @@
       "scope_disclaimer": "Discrete optimizer state-traffic schedule abstraction only; does not verify floating-point sign-momentum arithmetic.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Weighted-SRAM Lion sign-momentum dual-beta update DAG fusing moment/sign/parameter steps across 3, 4, and 5 parameter shards.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML066-1",
-        "ML066-2",
-        "ML066-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 360,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML067",
@@ -3981,18 +4099,14 @@
       "scope_disclaimer": "Discrete padded-row packing plan only (tile_plan_only); excludes GEMM arithmetic and GPU all-to-all dispatch latency.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Grouped MoE expert token tile-packing schedule across 6, 10, and 12 skewed experts with allowed tile heights [4, 8, 16, 32, 64] minimizing padded rows.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML081-1",
-        "ML081-2",
-        "ML081-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 632,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML082",
@@ -4022,6 +4136,60 @@
       "lower_bound_status": "unknown"
     },
     {
+      "race_id": "ML083",
+      "spec_version": 1,
+      "title": "Grouped expert GEMM",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling grouped MoE expert GEMM tile staging and accumulator reuse across tight register/SRAM budgets. Cost is weighted HBM+SRAM+remat units.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML083-1",
+        "ML083-2",
+        "ML083-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML084",
+      "spec_version": 1,
+      "title": "Joint MoE communication and compute scheduling",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Joint MoE dispatch send and expert-GEMM/combine overlapped makespan scheduling over 3, 4, and 5 bidirectional-ring ranks with port_limit=1 and compute_slots=1.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML084-1",
+        "ML084-2",
+        "ML084-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML085",
       "spec_version": 1,
       "title": "Tensor-parallel transformer execution",
@@ -4035,18 +4203,14 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Exact BSP dual-phase tensor-parallel ring AllGather (column+row TP shards, 2x chunk count) across 4, 6, and 8 ranks with port_limit=2.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML085-1",
-        "ML085-2",
-        "ML085-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 369,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML086",
@@ -4071,6 +4235,114 @@
         "ML086-1",
         "ML086-2",
         "ML086-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML087",
+      "spec_version": 1,
+      "title": "Sequence and context parallelism",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Overlapped ring context-parallelism scheduling pairing asynchronous KV-chunk ring forwards with causal block-attention compute tasks across 3, 4, and 5 ranks.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML087-1",
+        "ML087-2",
+        "ML087-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML089",
+      "spec_version": 1,
+      "title": "Autoregressive transformer decode scheduling",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling autoregressive transformer decode step staging (KV projections, norms, MLP intermediates) under tight capacity limits.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML089-1",
+        "ML089-2",
+        "ML089-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML090",
+      "spec_version": 1,
+      "title": "Speculative decoding verification",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling shared-prefix speculative decoding verification trees where branch intermediates compete for SRAM/register residency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML090-1",
+        "ML090-2",
+        "ML090-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML091",
+      "spec_version": 1,
+      "title": "Multi-token decoding",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling multi-token parallel prediction heads sharing a backbone hidden state across constrained register/SRAM tiers.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML091-1",
+        "ML091-2",
+        "ML091-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -4125,6 +4397,141 @@
         "ML094-1",
         "ML094-2",
         "ML094-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML095",
+      "spec_version": 1,
+      "title": "Exact top-k and nucleus sampling primitives",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "ComparatorNetwork",
+      "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKHammingLeK_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Oblivious compare-exchange count only; excludes data-dependent branching selection and GPU latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Unrestricted oblivious top-3 selection comparator networks over widths 10, 12, and 14 verified by exact Hamming-weight <= 3 zero-one reduction (checkTopKHammingLeK_sound). No TopKCert topology restriction; distinct widths from O02 (16/32/64).",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML095-1",
+        "ML095-2",
+        "ML095-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML096",
+      "spec_version": 1,
+      "title": "Vocabulary projection and logit processing",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling chunked vocabulary projection and logit reduction staging under high HBM-to-SRAM bandwidth asymmetry.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML096-1",
+        "ML096-2",
+        "ML096-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML097",
+      "spec_version": 1,
+      "title": "Model loading and weight-transfer scheduling",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Overlapped model-weight prefetching from host rank 0 to worker ranks interleaved with sequential layer-forward execution under single-port egress bounds.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML097-1",
+        "ML097-2",
+        "ML097-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML098",
+      "spec_version": 1,
+      "title": "Joint model partitioning under constrained device memory",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Pipeline-parallel microbatch execution across 3 and 4 partitioned model stages with overlapped inter-stage activation transfers and single-slot stage compute limits.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML098-1",
+        "ML098-2",
+        "ML098-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML099",
+      "spec_version": 1,
+      "title": "Sparse and conditional neural network execution",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete 3-tier HBM/SRAM/register abstract-machine scheduling metric only; does not prove floating-point kernel semantics or measured GPU wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete 3-tier HBM/SRAM/register scheduling DAG modeling conditional sparse subgraphs with asymmetric fan-in and selective recomputation costs.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML099-1",
+        "ML099-2",
+        "ML099-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -4492,18 +4899,14 @@
       "scope_disclaimer": "Discrete collective communication schedule contract only; does not verify floating-point kernel arithmetic, autograd, or hardware NCCL lowering.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete collective communication scheduling abstraction for sharded-input AllGather on bidirectional chordal rings (P = 6, 8, 10 ranks; port_limit = 2; cost = alpha*rounds + directed link bytes). Does not verify floating-point GEMM arithmetic.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "P02-1",
-        "P02-2",
-        "P02-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 248,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "P03",
@@ -4519,18 +4922,14 @@
       "scope_disclaimer": "Discrete collective communication schedule contract only; does not verify floating-point kernel arithmetic, autograd, or hardware NCCL lowering.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete collective communication scheduling abstraction for row-parallel ReduceScatter on bidirectional chordal rings (P = 6, 8, 10 ranks; port_limit = 2; cost = alpha*rounds + directed link bytes). Does not verify floating-point GEMM arithmetic.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "P03-1",
-        "P03-2",
-        "P03-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 248,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "P04",
@@ -4573,18 +4972,14 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete grouped tile-height bucket packing schedule for skewed expert all-to-all transfers (4, 6, 8 ranks; allowed_heights = [2, 4, 8, 16, 32]); does not verify NCCL transport.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "P05-1",
-        "P05-2",
-        "P05-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 242,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "P06",
@@ -4789,18 +5184,14 @@
       "scope_disclaimer": null,
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Exact Boolean fixed-point stochastic-rounding bit-circuits (N = 4, 5, 6 inputs combining value and PRNG threshold bits; M = 2, 3, 4 rounded outputs; cost = nonlinear AND/OR gates).",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "Q05-1",
-        "Q05-2",
-        "Q05-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 7,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "Q06",
@@ -5194,18 +5585,14 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete 2D exact lower-band tiling schedule for short causal convolution windows (8x8 bw=3, 12x12 bw=4, 16x16 bw=5; max_tiles = 16, 24, 32). Does not verify FP32 conv forward/backward.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "S04-1",
-        "S04-2",
-        "S04-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 133,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "S05",
@@ -5257,6 +5644,33 @@
         "S06-1",
         "S06-2",
         "S06-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "SP01",
+      "spec_version": 1,
+      "title": "Sparse Cholesky fill-in ordering (chordal completion)",
+      "source": "classical",
+      "domain": "general",
+      "checker_family": "GraphElimination",
+      "lean_theorem": "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Symbolic fill-in edge count on unweighted grid graphs; excludes numerical pivoting and hardware latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact symmetric sparse Cholesky chordal fill-in ordering on 3x3, 3x4, and 4x4 2D grids. Minimizes exact fill-in edge count (with Cholesky FLOPs sum d_v*(d_v+1) checked in Lean).",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "SP01-1",
+        "SP01-2",
+        "SP01-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -5653,18 +6067,14 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete grouped tile-height packing schedule across 4, 6, and 8 expert groups (allowed_heights = [2, 4, 8, 16, 32]), minimizing padded tile-row slots; does not verify floating-point MoE routing or GEMM kernel equivalence.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "V07-1",
-        "V07-2",
-        "V07-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 228,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "V08",
@@ -5680,23 +6090,19 @@
       "scope_disclaimer": "Exact discrete work-slot/tile-schedule contract only; does not prove floating-point kernel numerical equivalence.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete grouped tile-height packing schedule for expert output recombination (4, 6, 8 groups; allowed_heights = [2, 4, 8, 16, 32]); does not verify FP32 GEMM.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "V08-1",
-        "V08-2",
-        "V08-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 258,
+      "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 209,
-  "solved_optimal_race_count": 2,
-  "formally_optimal_case_count": 8,
-  "assignable_case_count": 622,
-  "open_ml_frontier_count": 68
+  "active_open_race_count": 207,
+  "solved_optimal_race_count": 22,
+  "formally_optimal_case_count": 68,
+  "assignable_case_count": 616,
+  "open_ml_frontier_count": 84
 }

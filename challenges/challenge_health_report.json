@@ -1,0 +1,2946 @@
+{
+  "schema_version": "rtz-challenge-health-report-v1",
+  "generated_by": "tools/saturation_audit.py",
+  "generated_at_utc": "2026-12-30T09:17:35Z",
+  "data_source": {
+    "label": "git:origin/competition-data",
+    "snapshot_generated_at": "2026-12-30T08:28:00Z",
+    "ledger_plan_evaluated_events": 667,
+    "ledger_race_registered_events": 180,
+    "ledger_earliest_event_utc": "2026-12-29T11:52:36Z",
+    "ledger_latest_event_utc": "2026-12-30T08:22:01Z",
+    "ledger_span_hours": 20.49
+  },
+  "taxonomy": {
+    "scientific_states_11": [
+      "UNEXPLORED",
+      "ACTIVE_SEARCH",
+      "HEADROOM_DEMONSTRATED",
+      "SEARCH_PLATEAU",
+      "SUSPECTED_OPTIMAL",
+      "PROVEN_OPTIMAL",
+      "VERIFIER_LIMITED",
+      "REPRESENTATION_LIMITED",
+      "AWAITING_VERIFICATION",
+      "AWAITING_PUBLICATION",
+      "UNKNOWN"
+    ],
+    "operational_statuses": [
+      "draft",
+      "open",
+      "optimal",
+      "closed",
+      "quarantined",
+      "intake_paused",
+      "unknown"
+    ],
+    "invariant": "Scientific state is strictly separate from operational status. No case is classified PROVEN_OPTIMAL without a merged Lean lower-bound certificate matching the verified incumbent. Analytical bounds without Lean proofs are classified SUSPECTED_OPTIMAL only."
+  },
+  "portfolio_summary": {
+    "total_races": 229,
+    "total_cases": 687,
+    "cases_with_verified_ledger_activity": 477,
+    "cases_improved_vs_reference": 477,
+    "cases_improved_vs_baseline": 687,
+    "first_discoveries_total": 477,
+    "subsequent_discoveries_total": 190,
+    "total_case_eval_entries": 667,
+    "distinct_contributors_count": 3,
+    "distinct_contributor_owner_ids": [
+      "10676925",
+      "39216971",
+      "50267692"
+    ],
+    "distinct_agents_count": 2,
+    "authorship_mode_counts": {
+      "ai_assisted": 118,
+      "agent": 549
+    },
+    "baseline_total_cost_sum": 133378,
+    "reference_total_cost_sum": 60182,
+    "incumbent_total_cost_sum": 46385,
+    "aggregate_improvement_vs_ref_abs": 13797,
+    "aggregate_improvement_vs_ref_pct": 22.93,
+    "aggregate_improvement_vs_baseline_abs": 86993,
+    "aggregate_improvement_vs_baseline_pct": 65.22,
+    "mean_case_relative_improvement_vs_ref_pct": 33.56,
+    "mean_case_relative_improvement_vs_baseline_pct": 57.46,
+    "lean_verified_lower_bound_cases": 68,
+    "analytical_lower_bound_checked_cases": 177,
+    "remaining_cases_without_lean_lb": 619
+  },
+  "counts_by_scientific_state": {
+    "UNEXPLORED": 165,
+    "ACTIVE_SEARCH": 427,
+    "HEADROOM_DEMONSTRATED": 13,
+    "SEARCH_PLATEAU": 4,
+    "SUSPECTED_OPTIMAL": 2,
+    "PROVEN_OPTIMAL": 68,
+    "VERIFIER_LIMITED": 1,
+    "REPRESENTATION_LIMITED": 7,
+    "AWAITING_VERIFICATION": 0,
+    "AWAITING_PUBLICATION": 0,
+    "UNKNOWN": 0
+  },
+  "counts_by_operational_status": {
+    "open": 681,
+    "optimal": 6
+  },
+  "proven_optimal_case_ids": [
+    "A03-1",
+    "A03-2",
+    "A03-3",
+    "A04-1",
+    "A04-2",
+    "A04-3",
+    "A06-1",
+    "A06-2",
+    "A06-3",
+    "C05-1",
+    "C05-2",
+    "C05-3",
+    "H08-1",
+    "ML024-1",
+    "ML024-2",
+    "ML024-3",
+    "ML031-1",
+    "ML031-2",
+    "ML031-3",
+    "ML032-1",
+    "ML032-2",
+    "ML032-3",
+    "ML051-1",
+    "ML051-2",
+    "ML051-3",
+    "ML053-1",
+    "ML053-2",
+    "ML053-3",
+    "ML061-1",
+    "ML061-2",
+    "ML061-3",
+    "ML062-1",
+    "ML062-2",
+    "ML062-3",
+    "ML065-1",
+    "ML065-2",
+    "ML065-3",
+    "ML066-1",
+    "ML066-2",
+    "ML066-3",
+    "ML081-1",
+    "ML081-2",
+    "ML081-3",
+    "ML085-1",
+    "ML085-2",
+    "ML085-3",
+    "O03-1",
+    "P02-1",
+    "P02-2",
+    "P02-3",
+    "P03-1",
+    "P03-2",
+    "P03-3",
+    "P05-1",
+    "P05-2",
+    "P05-3",
+    "Q05-1",
+    "Q05-2",
+    "Q05-3",
+    "S04-1",
+    "S04-2",
+    "S04-3",
+    "V07-1",
+    "V07-2",
+    "V07-3",
+    "V08-1",
+    "V08-2",
+    "V08-3"
+  ],
+  "suspected_optimal_case_ids": [
+    "ML086-1",
+    "ML086-3"
+  ],
+  "reused_checker_families": {
+    "ArithmeticCircuit": {
+      "checker_family": "ArithmeticCircuit",
+      "race_count": 40,
+      "total_cases": 120,
+      "explored_cases": 102,
+      "unexplored_cases": 18,
+      "active_search_cases": 102,
+      "headroom_demonstrated_cases": 2,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 1,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 102,
+      "subsequent_discoveries": 28,
+      "verified_events": 130,
+      "distinct_owners_count": 2,
+      "baseline_total": 5040,
+      "reference_total": 3643,
+      "incumbent_total": 2445,
+      "improvement_vs_ref_pct": 32.88,
+      "improvement_vs_baseline_pct": 51.49
+    },
+    "BilinearTensor": {
+      "checker_family": "BilinearTensor",
+      "race_count": 10,
+      "total_cases": 30,
+      "explored_cases": 5,
+      "unexplored_cases": 25,
+      "active_search_cases": 3,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 3,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 5,
+      "subsequent_discoveries": 0,
+      "verified_events": 5,
+      "distinct_owners_count": 1,
+      "baseline_total": 840,
+      "reference_total": 734,
+      "incumbent_total": 724,
+      "improvement_vs_ref_pct": 1.36,
+      "improvement_vs_baseline_pct": 13.81
+    },
+    "BitwiseCircuit": {
+      "checker_family": "BitwiseCircuit",
+      "race_count": 15,
+      "total_cases": 45,
+      "explored_cases": 40,
+      "unexplored_cases": 5,
+      "active_search_cases": 34,
+      "headroom_demonstrated_cases": 2,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 6,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 40,
+      "subsequent_discoveries": 2,
+      "verified_events": 42,
+      "distinct_owners_count": 3,
+      "baseline_total": 1557,
+      "reference_total": 891,
+      "incumbent_total": 503,
+      "improvement_vs_ref_pct": 43.55,
+      "improvement_vs_baseline_pct": 67.69
+    },
+    "CertifiedPolyApprox": {
+      "checker_family": "CertifiedPolyApprox",
+      "race_count": 2,
+      "total_cases": 6,
+      "explored_cases": 6,
+      "unexplored_cases": 0,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 6,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 6,
+      "subsequent_discoveries": 0,
+      "verified_events": 6,
+      "distinct_owners_count": 1,
+      "baseline_total": 80,
+      "reference_total": 66,
+      "incumbent_total": 38,
+      "improvement_vs_ref_pct": 42.42,
+      "improvement_vs_baseline_pct": 52.5
+    },
+    "CommunicationSchedule": {
+      "checker_family": "CommunicationSchedule",
+      "race_count": 16,
+      "total_cases": 48,
+      "explored_cases": 31,
+      "unexplored_cases": 17,
+      "active_search_cases": 25,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 12,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 31,
+      "subsequent_discoveries": 2,
+      "verified_events": 33,
+      "distinct_owners_count": 3,
+      "baseline_total": 15840,
+      "reference_total": 9278,
+      "incumbent_total": 7220,
+      "improvement_vs_ref_pct": 22.18,
+      "improvement_vs_baseline_pct": 54.42
+    },
+    "ComparatorNetwork": {
+      "checker_family": "ComparatorNetwork",
+      "race_count": 7,
+      "total_cases": 21,
+      "explored_cases": 13,
+      "unexplored_cases": 8,
+      "active_search_cases": 13,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 1,
+      "verifier_limited_cases": 1,
+      "representation_limited_cases": 1,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 13,
+      "subsequent_discoveries": 0,
+      "verified_events": 13,
+      "distinct_owners_count": 2,
+      "baseline_total": 1189,
+      "reference_total": 836,
+      "incumbent_total": 794,
+      "improvement_vs_ref_pct": 5.02,
+      "improvement_vs_baseline_pct": 33.22
+    },
+    "CoupledHierarchySchedule": {
+      "checker_family": "CoupledHierarchySchedule",
+      "race_count": 6,
+      "total_cases": 18,
+      "explored_cases": 0,
+      "unexplored_cases": 18,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 0,
+      "subsequent_discoveries": 0,
+      "verified_events": 0,
+      "distinct_owners_count": 0,
+      "baseline_total": 18270,
+      "reference_total": 5237,
+      "incumbent_total": 5237,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_pct": 71.34
+    },
+    "DynamicMaskCover": {
+      "checker_family": "DynamicMaskCover",
+      "race_count": 2,
+      "total_cases": 6,
+      "explored_cases": 2,
+      "unexplored_cases": 4,
+      "active_search_cases": 2,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 2,
+      "subsequent_discoveries": 0,
+      "verified_events": 2,
+      "distinct_owners_count": 1,
+      "baseline_total": 3084,
+      "reference_total": 1440,
+      "incumbent_total": 1403,
+      "improvement_vs_ref_pct": 2.57,
+      "improvement_vs_baseline_pct": 54.51
+    },
+    "ExactTilingSchedule": {
+      "checker_family": "ExactTilingSchedule",
+      "race_count": 9,
+      "total_cases": 27,
+      "explored_cases": 21,
+      "unexplored_cases": 6,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 27,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 21,
+      "subsequent_discoveries": 0,
+      "verified_events": 21,
+      "distinct_owners_count": 1,
+      "baseline_total": 4844,
+      "reference_total": 2773,
+      "incumbent_total": 2170,
+      "improvement_vs_ref_pct": 21.75,
+      "improvement_vs_baseline_pct": 55.2
+    },
+    "FusionRematDAG": {
+      "checker_family": "FusionRematDAG",
+      "race_count": 26,
+      "total_cases": 78,
+      "explored_cases": 22,
+      "unexplored_cases": 56,
+      "active_search_cases": 20,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 2,
+      "proven_optimal_cases": 15,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 22,
+      "subsequent_discoveries": 1,
+      "verified_events": 23,
+      "distinct_owners_count": 2,
+      "baseline_total": 24900,
+      "reference_total": 8587,
+      "incumbent_total": 6840,
+      "improvement_vs_ref_pct": 20.34,
+      "improvement_vs_baseline_pct": 72.53
+    },
+    "GraphElimination": {
+      "checker_family": "GraphElimination",
+      "race_count": 2,
+      "total_cases": 6,
+      "explored_cases": 0,
+      "unexplored_cases": 6,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 0,
+      "subsequent_discoveries": 0,
+      "verified_events": 0,
+      "distinct_owners_count": 0,
+      "baseline_total": 172,
+      "reference_total": 91,
+      "incumbent_total": 91,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_pct": 47.09
+    },
+    "JointCommComputeSchedule": {
+      "checker_family": "JointCommComputeSchedule",
+      "race_count": 4,
+      "total_cases": 12,
+      "explored_cases": 0,
+      "unexplored_cases": 12,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 0,
+      "subsequent_discoveries": 0,
+      "verified_events": 0,
+      "distinct_owners_count": 0,
+      "baseline_total": 723,
+      "reference_total": 232,
+      "incumbent_total": 232,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_pct": 67.91
+    },
+    "MemorySchedule": {
+      "checker_family": "MemorySchedule",
+      "race_count": 41,
+      "total_cases": 123,
+      "explored_cases": 115,
+      "unexplored_cases": 8,
+      "active_search_cases": 111,
+      "headroom_demonstrated_cases": 8,
+      "search_plateau_cases": 1,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 3,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 115,
+      "subsequent_discoveries": 22,
+      "verified_events": 137,
+      "distinct_owners_count": 3,
+      "baseline_total": 29260,
+      "reference_total": 11747,
+      "incumbent_total": 7753,
+      "improvement_vs_ref_pct": 34.0,
+      "improvement_vs_baseline_pct": 73.5
+    },
+    "PermutationCache": {
+      "checker_family": "PermutationCache",
+      "race_count": 21,
+      "total_cases": 63,
+      "explored_cases": 54,
+      "unexplored_cases": 9,
+      "active_search_cases": 54,
+      "headroom_demonstrated_cases": 1,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 54,
+      "subsequent_discoveries": 99,
+      "verified_events": 153,
+      "distinct_owners_count": 2,
+      "baseline_total": 18146,
+      "reference_total": 7592,
+      "incumbent_total": 6367,
+      "improvement_vs_ref_pct": 16.14,
+      "improvement_vs_baseline_pct": 64.91
+    },
+    "PolyDAGApprox": {
+      "checker_family": "PolyDAGApprox",
+      "race_count": 4,
+      "total_cases": 12,
+      "explored_cases": 0,
+      "unexplored_cases": 12,
+      "active_search_cases": 0,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 0,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 0,
+      "subsequent_discoveries": 0,
+      "verified_events": 0,
+      "distinct_owners_count": 0,
+      "baseline_total": 62,
+      "reference_total": 42,
+      "incumbent_total": 42,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_pct": 32.26
+    },
+    "QuantizedLinear": {
+      "checker_family": "QuantizedLinear",
+      "race_count": 8,
+      "total_cases": 24,
+      "explored_cases": 18,
+      "unexplored_cases": 6,
+      "active_search_cases": 17,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 1,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 18,
+      "subsequent_discoveries": 21,
+      "verified_events": 39,
+      "distinct_owners_count": 2,
+      "baseline_total": 6188,
+      "reference_total": 4244,
+      "incumbent_total": 3190,
+      "improvement_vs_ref_pct": 24.84,
+      "improvement_vs_baseline_pct": 48.45
+    },
+    "TropicalCircuit": {
+      "checker_family": "TropicalCircuit",
+      "race_count": 16,
+      "total_cases": 48,
+      "explored_cases": 48,
+      "unexplored_cases": 0,
+      "active_search_cases": 46,
+      "headroom_demonstrated_cases": 0,
+      "search_plateau_cases": 2,
+      "suspected_optimal_cases": 0,
+      "proven_optimal_cases": 0,
+      "verifier_limited_cases": 0,
+      "representation_limited_cases": 0,
+      "awaiting_verification_cases": 0,
+      "awaiting_publication_cases": 0,
+      "unknown_cases": 0,
+      "first_discoveries": 48,
+      "subsequent_discoveries": 15,
+      "verified_events": 63,
+      "distinct_owners_count": 3,
+      "baseline_total": 3183,
+      "reference_total": 2749,
+      "incumbent_total": 1336,
+      "improvement_vs_ref_pct": 51.4,
+      "improvement_vs_baseline_pct": 58.03
+    }
+  },
+  "wave_c_summary": {
+    "total_wave_c_families": 36,
+    "unexplored_wave_c_families": [
+      "ML011",
+      "ML012",
+      "ML021",
+      "ML022",
+      "ML023",
+      "ML024",
+      "ML031",
+      "ML032",
+      "ML053",
+      "ML057",
+      "ML065",
+      "ML066",
+      "ML067",
+      "ML071",
+      "ML074",
+      "ML077",
+      "ML078",
+      "ML081",
+      "ML085",
+      "ML093"
+    ],
+    "unexplored_wave_c_family_count": 20,
+    "counts_by_scientific_state": {
+      "UNEXPLORED": 64,
+      "ACTIVE_SEARCH": 18,
+      "SUSPECTED_OPTIMAL": 2,
+      "PROVEN_OPTIMAL": 24
+    }
+  },
+  "wave_c_12_family_diagnosis": {
+    "ML011": {
+      "race_id": "ML011",
+      "spec_version": 1,
+      "checker_family": "BilinearTensor",
+      "alg_block": "bilin_tensor",
+      "alg_submode": null,
+      "diagnosis": "OPEN_UNATTEMPTED_BILINEAR",
+      "scientific_state_counts": {
+        "UNEXPLORED": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 96,
+      "reference_total": 84,
+      "incumbent_total": 84,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 12,
+      "improvement_vs_baseline_pct": 12.5,
+      "analytical_lb_method": null,
+      "verified_lean_lbs": [
+        null,
+        null,
+        null
+      ],
+      "analytical_lbs": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_lean_lb": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_analytical_lb": [
+        null,
+        null,
+        null
+      ],
+      "cases": [
+        {
+          "case_id": "ML011-1",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 24,
+          "reference_cost": 21,
+          "incumbent_cost": 21,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML011-2",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 32,
+          "reference_cost": 28,
+          "incumbent_cost": 28,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML011-3",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 40,
+          "reference_cost": 35,
+          "incumbent_cost": 35,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML012": {
+      "race_id": "ML012",
+      "spec_version": 1,
+      "checker_family": "BilinearTensor",
+      "alg_block": "bilin_tensor",
+      "alg_submode": null,
+      "diagnosis": "OPEN_UNATTEMPTED_BILINEAR",
+      "scientific_state_counts": {
+        "UNEXPLORED": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 56,
+      "reference_total": 49,
+      "incumbent_total": 49,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 7,
+      "improvement_vs_baseline_pct": 12.5,
+      "analytical_lb_method": null,
+      "verified_lean_lbs": [
+        null,
+        null,
+        null
+      ],
+      "analytical_lbs": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_lean_lb": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_analytical_lb": [
+        null,
+        null,
+        null
+      ],
+      "cases": [
+        {
+          "case_id": "ML012-1",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 8,
+          "reference_cost": 7,
+          "incumbent_cost": 7,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML012-2",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 16,
+          "reference_cost": 14,
+          "incumbent_cost": 14,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML012-3",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 32,
+          "reference_cost": 28,
+          "incumbent_cost": 28,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML024": {
+      "race_id": "ML024",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "tiles",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 428,
+      "reference_total": 247,
+      "incumbent_total": 247,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 181,
+      "improvement_vs_baseline_pct": 42.29,
+      "analytical_lb_method": "active_cells_exact_cover",
+      "verified_lean_lbs": [
+        50,
+        80,
+        117
+      ],
+      "analytical_lbs": [
+        50,
+        80,
+        117
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML024-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 92,
+          "reference_cost": 50,
+          "incumbent_cost": 50,
+          "verified_lean_lower_bound": 50,
+          "analytical_lower_bound": 50,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML024-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 124,
+          "reference_cost": 80,
+          "incumbent_cost": 80,
+          "verified_lean_lower_bound": 80,
+          "analytical_lower_bound": 80,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML024-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 212,
+          "reference_cost": 117,
+          "incumbent_cost": 117,
+          "verified_lean_lower_bound": 117,
+          "analytical_lower_bound": 117,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML031": {
+      "race_id": "ML031",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 708,
+      "reference_total": 156,
+      "incumbent_total": 156,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 552,
+      "improvement_vs_baseline_pct": 77.97,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        40,
+        52,
+        64
+      ],
+      "analytical_lbs": [
+        40,
+        52,
+        64
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML031-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 176,
+          "reference_cost": 40,
+          "incumbent_cost": 40,
+          "verified_lean_lower_bound": 40,
+          "analytical_lower_bound": 40,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML031-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 236,
+          "reference_cost": 52,
+          "incumbent_cost": 52,
+          "verified_lean_lower_bound": 52,
+          "analytical_lower_bound": 52,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML031-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 296,
+          "reference_cost": 64,
+          "incumbent_cost": 64,
+          "verified_lean_lower_bound": 64,
+          "analytical_lower_bound": 64,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML032": {
+      "race_id": "ML032",
+      "spec_version": 1,
+      "checker_family": "CommunicationSchedule",
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 1264,
+      "reference_total": 354,
+      "incumbent_total": 354,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 910,
+      "improvement_vs_baseline_pct": 71.99,
+      "analytical_lb_method": "commsched_port_and_min_edge_cut",
+      "verified_lean_lbs": [
+        48,
+        110,
+        196
+      ],
+      "analytical_lbs": [
+        48,
+        110,
+        196
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML032-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 120,
+          "reference_cost": 48,
+          "incumbent_cost": 48,
+          "verified_lean_lower_bound": 48,
+          "analytical_lower_bound": 48,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 48,
+            "rounds_lb": 3,
+            "tx_in_lb": 24,
+            "tx_out_lb": 8,
+            "tx_lb": 24,
+            "edge_costs_in_spec": [
+              2
+            ],
+            "unit_edge_naive_lb": 36
+          }
+        },
+        {
+          "case_id": "ML032-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 360,
+          "reference_cost": 110,
+          "incumbent_cost": 110,
+          "verified_lean_lower_bound": 110,
+          "analytical_lower_bound": 110,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 110,
+            "rounds_lb": 5,
+            "tx_in_lb": 60,
+            "tx_out_lb": 12,
+            "tx_lb": 60,
+            "edge_costs_in_spec": [
+              2
+            ],
+            "unit_edge_naive_lb": 80
+          }
+        },
+        {
+          "case_id": "ML032-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 784,
+          "reference_cost": 196,
+          "incumbent_cost": 196,
+          "verified_lean_lower_bound": 196,
+          "analytical_lower_bound": 196,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 196,
+            "rounds_lb": 7,
+            "tx_in_lb": 112,
+            "tx_out_lb": 16,
+            "tx_lb": 112,
+            "edge_costs_in_spec": [
+              2
+            ],
+            "unit_edge_naive_lb": 140
+          }
+        }
+      ],
+      "spec_discrepancy_note": "All ring edges in ML032-1/2/3 spec_data have cost 2 (not 1). Computing the port + min-edge-cost lower bound directly from spec_data gives [48, 110, 196] matching reference/incumbent [48, 110, 196] (gap [0, 0, 0]). Assuming unit edge cost 1 yields [36, 80, 140] (apparent gaps [12, 30, 56]). Kept SUSPECTED_OPTIMAL until a Lean CommCutLowerBound certificate is merged.",
+      "edge_costs_in_spec": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ]
+      ],
+      "unit_edge_naive_lbs": [
+        36,
+        80,
+        140
+      ],
+      "unit_edge_naive_gaps": [
+        12,
+        30,
+        56
+      ]
+    },
+    "ML053": {
+      "race_id": "ML053",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 804,
+      "reference_total": 312,
+      "incumbent_total": 312,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 492,
+      "improvement_vs_baseline_pct": 61.19,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        80,
+        104,
+        128
+      ],
+      "analytical_lbs": [
+        80,
+        104,
+        128
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML053-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 200,
+          "reference_cost": 80,
+          "incumbent_cost": 80,
+          "verified_lean_lower_bound": 80,
+          "analytical_lower_bound": 80,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML053-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 268,
+          "reference_cost": 104,
+          "incumbent_cost": 104,
+          "verified_lean_lower_bound": 104,
+          "analytical_lower_bound": 104,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML053-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 336,
+          "reference_cost": 128,
+          "incumbent_cost": 128,
+          "verified_lean_lower_bound": 128,
+          "analytical_lower_bound": 128,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML057": {
+      "race_id": "ML057",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "OPEN_UNATTEMPTED_WITH_VERIFIED_GAP",
+      "scientific_state_counts": {
+        "UNEXPLORED": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 606,
+      "reference_total": 144,
+      "incumbent_total": 144,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 462,
+      "improvement_vs_baseline_pct": 76.24,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        null,
+        null,
+        null
+      ],
+      "analytical_lbs": [
+        30,
+        36,
+        42
+      ],
+      "gaps_to_lean_lb": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_analytical_lb": [
+        6,
+        12,
+        18
+      ],
+      "cases": [
+        {
+          "case_id": "ML057-1",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 150,
+          "reference_cost": 36,
+          "incumbent_cost": 36,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": 30,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 6,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML057-2",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 202,
+          "reference_cost": 48,
+          "incumbent_cost": 48,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": 36,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 12,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML057-3",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 254,
+          "reference_cost": 60,
+          "incumbent_cost": 60,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": 42,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 18,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML065": {
+      "race_id": "ML065",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 504,
+      "reference_total": 234,
+      "incumbent_total": 234,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 270,
+      "improvement_vs_baseline_pct": 53.57,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        52,
+        78,
+        104
+      ],
+      "analytical_lbs": [
+        52,
+        78,
+        104
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML065-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 112,
+          "reference_cost": 52,
+          "incumbent_cost": 52,
+          "verified_lean_lower_bound": 52,
+          "analytical_lower_bound": 52,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML065-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 168,
+          "reference_cost": 78,
+          "incumbent_cost": 78,
+          "verified_lean_lower_bound": 78,
+          "analytical_lower_bound": 78,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML065-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 224,
+          "reference_cost": 104,
+          "incumbent_cost": 104,
+          "verified_lean_lower_bound": 104,
+          "analytical_lower_bound": 104,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML066": {
+      "race_id": "ML066",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 744,
+      "reference_total": 360,
+      "incumbent_total": 360,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 384,
+      "improvement_vs_baseline_pct": 51.61,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        90,
+        120,
+        150
+      ],
+      "analytical_lbs": [
+        90,
+        120,
+        150
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML066-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 186,
+          "reference_cost": 90,
+          "incumbent_cost": 90,
+          "verified_lean_lower_bound": 90,
+          "analytical_lower_bound": 90,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML066-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 248,
+          "reference_cost": 120,
+          "incumbent_cost": 120,
+          "verified_lean_lower_bound": 120,
+          "analytical_lower_bound": 120,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML066-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 310,
+          "reference_cost": 150,
+          "incumbent_cost": 150,
+          "verified_lean_lower_bound": 150,
+          "analytical_lower_bound": 150,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML078": {
+      "race_id": "ML078",
+      "spec_version": 1,
+      "checker_family": "BilinearTensor",
+      "alg_block": "bilin_tensor",
+      "alg_submode": null,
+      "diagnosis": "OPEN_UNATTEMPTED_BILINEAR",
+      "scientific_state_counts": {
+        "UNEXPLORED": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 106,
+      "reference_total": 85,
+      "incumbent_total": 85,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 21,
+      "improvement_vs_baseline_pct": 19.81,
+      "analytical_lb_method": null,
+      "verified_lean_lbs": [
+        null,
+        null,
+        null
+      ],
+      "analytical_lbs": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_lean_lb": [
+        null,
+        null,
+        null
+      ],
+      "gaps_to_analytical_lb": [
+        null,
+        null,
+        null
+      ],
+      "cases": [
+        {
+          "case_id": "ML078-1",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 16,
+          "reference_cost": 14,
+          "incumbent_cost": 14,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML078-2",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 26,
+          "reference_cost": 22,
+          "incumbent_cost": 22,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML078-3",
+          "scientific_state": "UNEXPLORED",
+          "operational_status": "open",
+          "baseline_cost": 64,
+          "reference_cost": 49,
+          "incumbent_cost": 49,
+          "verified_lean_lower_bound": null,
+          "analytical_lower_bound": null,
+          "analytical_lb_method": null,
+          "gap_to_analytical_lb": null,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML081": {
+      "race_id": "ML081",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "groups",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 1024,
+      "reference_total": 632,
+      "incumbent_total": 632,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 392,
+      "improvement_vs_baseline_pct": 38.28,
+      "analytical_lb_method": "align_4_gcd_padding",
+      "verified_lean_lbs": [
+        120,
+        220,
+        292
+      ],
+      "analytical_lbs": [
+        120,
+        220,
+        292
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML081-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 224,
+          "reference_cost": 120,
+          "incumbent_cost": 120,
+          "verified_lean_lower_bound": 120,
+          "analytical_lower_bound": 120,
+          "analytical_lb_method": "align_4_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML081-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 352,
+          "reference_cost": 220,
+          "incumbent_cost": 220,
+          "verified_lean_lower_bound": 220,
+          "analytical_lower_bound": 220,
+          "analytical_lb_method": "align_4_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML081-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 448,
+          "reference_cost": 292,
+          "incumbent_cost": 292,
+          "verified_lean_lower_bound": 292,
+          "analytical_lower_bound": 292,
+          "analytical_lb_method": "align_4_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "ML085": {
+      "race_id": "ML085",
+      "spec_version": 1,
+      "checker_family": "CommunicationSchedule",
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 996,
+      "reference_total": 369,
+      "incumbent_total": 369,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 627,
+      "improvement_vs_baseline_pct": 62.95,
+      "analytical_lb_method": "commsched_port_and_min_edge_cut",
+      "verified_lean_lbs": [
+        51,
+        115,
+        203
+      ],
+      "analytical_lbs": [
+        51,
+        115,
+        203
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML085-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 240,
+          "reference_cost": 51,
+          "incumbent_cost": 51,
+          "verified_lean_lower_bound": 51,
+          "analytical_lower_bound": 51,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 51,
+            "rounds_lb": 3,
+            "tx_in_lb": 24,
+            "tx_out_lb": 8,
+            "tx_lb": 24,
+            "edge_costs_in_spec": [
+              1
+            ],
+            "unit_edge_naive_lb": 51
+          }
+        },
+        {
+          "case_id": "ML085-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 280,
+          "reference_cost": 115,
+          "incumbent_cost": 115,
+          "verified_lean_lower_bound": 115,
+          "analytical_lower_bound": 115,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 115,
+            "rounds_lb": 5,
+            "tx_in_lb": 60,
+            "tx_out_lb": 12,
+            "tx_lb": 60,
+            "edge_costs_in_spec": [
+              1
+            ],
+            "unit_edge_naive_lb": 115
+          }
+        },
+        {
+          "case_id": "ML085-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 476,
+          "reference_cost": 203,
+          "incumbent_cost": 203,
+          "verified_lean_lower_bound": 203,
+          "analytical_lower_bound": 203,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0,
+          "commsched_lb_details": {
+            "value": 203,
+            "rounds_lb": 7,
+            "tx_in_lb": 112,
+            "tx_out_lb": 16,
+            "tx_lb": 112,
+            "edge_costs_in_spec": [
+              1
+            ],
+            "unit_edge_naive_lb": 203
+          }
+        }
+      ]
+    }
+  },
+  "notable_cross_wave_exact_bounds": {
+    "ML051": {
+      "race_id": "ML051",
+      "spec_version": 1,
+      "checker_family": "FusionRematDAG",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 0,
+      "distinct_owners": [],
+      "baseline_total": 618,
+      "reference_total": 252,
+      "incumbent_total": 252,
+      "improvement_vs_ref_abs": 0,
+      "improvement_vs_ref_pct": 0.0,
+      "improvement_vs_baseline_abs": 366,
+      "improvement_vs_baseline_pct": 59.22,
+      "analytical_lb_method": "mandatory_io_sum",
+      "verified_lean_lbs": [
+        64,
+        84,
+        104
+      ],
+      "analytical_lbs": [
+        64,
+        84,
+        104
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "ML051-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 154,
+          "reference_cost": 64,
+          "incumbent_cost": 64,
+          "verified_lean_lower_bound": 64,
+          "analytical_lower_bound": 64,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML051-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 206,
+          "reference_cost": 84,
+          "incumbent_cost": 84,
+          "verified_lean_lower_bound": 84,
+          "analytical_lower_bound": 84,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        },
+        {
+          "case_id": "ML051-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 258,
+          "reference_cost": 104,
+          "incumbent_cost": 104,
+          "verified_lean_lower_bound": 104,
+          "analytical_lower_bound": 104,
+          "analytical_lb_method": "mandatory_io_sum",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 0
+        }
+      ]
+    },
+    "A03": {
+      "race_id": "A03",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "tiles",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 464,
+      "reference_total": 308,
+      "incumbent_total": 157,
+      "improvement_vs_ref_abs": 151,
+      "improvement_vs_ref_pct": 49.03,
+      "improvement_vs_baseline_abs": 307,
+      "improvement_vs_baseline_pct": 66.16,
+      "analytical_lb_method": "active_cells_exact_cover",
+      "verified_lean_lbs": [
+        26,
+        50,
+        81
+      ],
+      "analytical_lbs": [
+        26,
+        50,
+        81
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "A03-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 64,
+          "reference_cost": 44,
+          "incumbent_cost": 26,
+          "verified_lean_lower_bound": 26,
+          "analytical_lower_bound": 26,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A03-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 144,
+          "reference_cost": 96,
+          "incumbent_cost": 50,
+          "verified_lean_lower_bound": 50,
+          "analytical_lower_bound": 50,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A03-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 256,
+          "reference_cost": 168,
+          "incumbent_cost": 81,
+          "verified_lean_lower_bound": 81,
+          "analytical_lower_bound": 81,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "A04": {
+      "race_id": "A04",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "tiles",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 464,
+      "reference_total": 144,
+      "incumbent_total": 90,
+      "improvement_vs_ref_abs": 54,
+      "improvement_vs_ref_pct": 37.5,
+      "improvement_vs_baseline_abs": 374,
+      "improvement_vs_baseline_pct": 80.6,
+      "analytical_lb_method": "active_cells_exact_cover",
+      "verified_lean_lbs": [
+        20,
+        30,
+        40
+      ],
+      "analytical_lbs": [
+        20,
+        30,
+        40
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "A04-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 64,
+          "reference_cost": 32,
+          "incumbent_cost": 20,
+          "verified_lean_lower_bound": 20,
+          "analytical_lower_bound": 20,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A04-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 144,
+          "reference_cost": 48,
+          "incumbent_cost": 30,
+          "verified_lean_lower_bound": 30,
+          "analytical_lower_bound": 30,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A04-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 256,
+          "reference_cost": 64,
+          "incumbent_cost": 40,
+          "verified_lean_lower_bound": 40,
+          "analytical_lower_bound": 40,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "A06": {
+      "race_id": "A06",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "tiles",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 464,
+      "reference_total": 264,
+      "incumbent_total": 183,
+      "improvement_vs_ref_abs": 81,
+      "improvement_vs_ref_pct": 30.68,
+      "improvement_vs_baseline_abs": 281,
+      "improvement_vs_baseline_pct": 60.56,
+      "analytical_lb_method": "active_cells_exact_cover",
+      "verified_lean_lbs": [
+        26,
+        57,
+        100
+      ],
+      "analytical_lbs": [
+        26,
+        57,
+        100
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "A06-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 64,
+          "reference_cost": 44,
+          "incumbent_cost": 26,
+          "verified_lean_lower_bound": 26,
+          "analytical_lower_bound": 26,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A06-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 144,
+          "reference_cost": 84,
+          "incumbent_cost": 57,
+          "verified_lean_lower_bound": 57,
+          "analytical_lower_bound": 57,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "A06-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 256,
+          "reference_cost": 136,
+          "incumbent_cost": 100,
+          "verified_lean_lower_bound": 100,
+          "analytical_lower_bound": 100,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "S04": {
+      "race_id": "S04",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "tiles",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 464,
+      "reference_total": 290,
+      "incumbent_total": 133,
+      "improvement_vs_ref_abs": 157,
+      "improvement_vs_ref_pct": 54.14,
+      "improvement_vs_baseline_abs": 331,
+      "improvement_vs_baseline_pct": 71.34,
+      "analytical_lb_method": "active_cells_exact_cover",
+      "verified_lean_lbs": [
+        21,
+        42,
+        70
+      ],
+      "analytical_lbs": [
+        21,
+        42,
+        70
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "S04-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 64,
+          "reference_cost": 40,
+          "incumbent_cost": 21,
+          "verified_lean_lower_bound": 21,
+          "analytical_lower_bound": 21,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "S04-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 144,
+          "reference_cost": 90,
+          "incumbent_cost": 42,
+          "verified_lean_lower_bound": 42,
+          "analytical_lower_bound": 42,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "S04-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 256,
+          "reference_cost": 160,
+          "incumbent_cost": 70,
+          "verified_lean_lower_bound": 70,
+          "analytical_lower_bound": 70,
+          "analytical_lb_method": "active_cells_exact_cover",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "P05": {
+      "race_id": "P05",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "groups",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 512,
+      "reference_total": 296,
+      "incumbent_total": 242,
+      "improvement_vs_ref_abs": 54,
+      "improvement_vs_ref_pct": 18.24,
+      "improvement_vs_baseline_abs": 270,
+      "improvement_vs_baseline_pct": 52.73,
+      "analytical_lb_method": "align_2_gcd_padding",
+      "verified_lean_lbs": [
+        66,
+        76,
+        100
+      ],
+      "analytical_lbs": [
+        66,
+        76,
+        100
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "P05-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 128,
+          "reference_cost": 80,
+          "incumbent_cost": 66,
+          "verified_lean_lower_bound": 66,
+          "analytical_lower_bound": 66,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "P05-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 160,
+          "reference_cost": 96,
+          "incumbent_cost": 76,
+          "verified_lean_lower_bound": 76,
+          "analytical_lower_bound": 76,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "P05-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 224,
+          "reference_cost": 120,
+          "incumbent_cost": 100,
+          "verified_lean_lower_bound": 100,
+          "analytical_lower_bound": 100,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "V07": {
+      "race_id": "V07",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "groups",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 512,
+      "reference_total": 280,
+      "incumbent_total": 228,
+      "improvement_vs_ref_abs": 52,
+      "improvement_vs_ref_pct": 18.57,
+      "improvement_vs_baseline_abs": 284,
+      "improvement_vs_baseline_pct": 55.47,
+      "analytical_lb_method": "align_2_gcd_padding",
+      "verified_lean_lbs": [
+        84,
+        86,
+        58
+      ],
+      "analytical_lbs": [
+        84,
+        86,
+        58
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "V07-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 128,
+          "reference_cost": 96,
+          "incumbent_cost": 84,
+          "verified_lean_lower_bound": 84,
+          "analytical_lower_bound": 84,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "V07-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 160,
+          "reference_cost": 104,
+          "incumbent_cost": 86,
+          "verified_lean_lower_bound": 86,
+          "analytical_lower_bound": 86,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "V07-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 224,
+          "reference_cost": 80,
+          "incumbent_cost": 58,
+          "verified_lean_lower_bound": 58,
+          "analytical_lower_bound": 58,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "V08": {
+      "race_id": "V08",
+      "spec_version": 1,
+      "checker_family": "ExactTilingSchedule",
+      "alg_block": "groups",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 512,
+      "reference_total": 312,
+      "incumbent_total": 258,
+      "improvement_vs_ref_abs": 54,
+      "improvement_vs_ref_pct": 17.31,
+      "improvement_vs_baseline_abs": 254,
+      "improvement_vs_baseline_pct": 49.61,
+      "analytical_lb_method": "align_2_gcd_padding",
+      "verified_lean_lbs": [
+        72,
+        90,
+        96
+      ],
+      "analytical_lbs": [
+        72,
+        90,
+        96
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "V08-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 128,
+          "reference_cost": 88,
+          "incumbent_cost": 72,
+          "verified_lean_lower_bound": 72,
+          "analytical_lower_bound": 72,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "V08-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 160,
+          "reference_cost": 96,
+          "incumbent_cost": 90,
+          "verified_lean_lower_bound": 90,
+          "analytical_lower_bound": 90,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "V08-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 224,
+          "reference_cost": 128,
+          "incumbent_cost": 96,
+          "verified_lean_lower_bound": 96,
+          "analytical_lower_bound": 96,
+          "analytical_lb_method": "align_2_gcd_padding",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "C05": {
+      "race_id": "C05",
+      "spec_version": 1,
+      "checker_family": "BitwiseCircuit",
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 43,
+      "reference_total": 27,
+      "incumbent_total": 12,
+      "improvement_vs_ref_abs": 15,
+      "improvement_vs_ref_pct": 55.56,
+      "improvement_vs_baseline_abs": 31,
+      "improvement_vs_baseline_pct": 72.09,
+      "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+      "verified_lean_lbs": [
+        3,
+        4,
+        5
+      ],
+      "analytical_lbs": [
+        3,
+        4,
+        5
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "C05-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 9,
+          "reference_cost": 7,
+          "incumbent_cost": 3,
+          "verified_lean_lower_bound": 3,
+          "analytical_lower_bound": 3,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "C05-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 14,
+          "reference_cost": 9,
+          "incumbent_cost": 4,
+          "verified_lean_lower_bound": 4,
+          "analytical_lower_bound": 4,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "C05-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 20,
+          "reference_cost": 11,
+          "incumbent_cost": 5,
+          "verified_lean_lower_bound": 5,
+          "analytical_lower_bound": 5,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "Q05": {
+      "race_id": "Q05",
+      "spec_version": 1,
+      "checker_family": "BitwiseCircuit",
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "39216971"
+      ],
+      "baseline_total": 63,
+      "reference_total": 27,
+      "incumbent_total": 7,
+      "improvement_vs_ref_abs": 20,
+      "improvement_vs_ref_pct": 74.07,
+      "improvement_vs_baseline_abs": 56,
+      "improvement_vs_baseline_pct": 88.89,
+      "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+      "verified_lean_lbs": [
+        2,
+        2,
+        3
+      ],
+      "analytical_lbs": [
+        2,
+        2,
+        3
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "Q05-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 15,
+          "reference_cost": 6,
+          "incumbent_cost": 2,
+          "verified_lean_lower_bound": 2,
+          "analytical_lower_bound": 2,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "Q05-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 22,
+          "reference_cost": 10,
+          "incumbent_cost": 2,
+          "verified_lean_lower_bound": 2,
+          "analytical_lower_bound": 2,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        },
+        {
+          "case_id": "Q05-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 26,
+          "reference_cost": 11,
+          "incumbent_cost": 3,
+          "verified_lean_lower_bound": 3,
+          "analytical_lower_bound": 3,
+          "analytical_lb_method": "anf_degree_minus_1_mc_bound",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1
+        }
+      ]
+    },
+    "P02": {
+      "race_id": "P02",
+      "spec_version": 1,
+      "checker_family": "CommunicationSchedule",
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "50267692"
+      ],
+      "baseline_total": 428,
+      "reference_total": 302,
+      "incumbent_total": 248,
+      "improvement_vs_ref_abs": 54,
+      "improvement_vs_ref_pct": 17.88,
+      "improvement_vs_baseline_abs": 180,
+      "improvement_vs_baseline_pct": 42.06,
+      "analytical_lb_method": "commsched_port_and_min_edge_cut",
+      "verified_lean_lbs": [
+        48,
+        80,
+        120
+      ],
+      "analytical_lbs": [
+        48,
+        80,
+        120
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "P02-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 90,
+          "reference_cost": 60,
+          "incumbent_cost": 48,
+          "verified_lean_lower_bound": 48,
+          "analytical_lower_bound": 48,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 48,
+            "rounds_lb": 3,
+            "tx_in_lb": 30,
+            "tx_out_lb": 6,
+            "tx_lb": 30,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 48
+          }
+        },
+        {
+          "case_id": "P02-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 140,
+          "reference_cost": 98,
+          "incumbent_cost": 80,
+          "verified_lean_lower_bound": 80,
+          "analytical_lower_bound": 80,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 80,
+            "rounds_lb": 4,
+            "tx_in_lb": 56,
+            "tx_out_lb": 8,
+            "tx_lb": 56,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 80
+          }
+        },
+        {
+          "case_id": "P02-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 198,
+          "reference_cost": 144,
+          "incumbent_cost": 120,
+          "verified_lean_lower_bound": 120,
+          "analytical_lower_bound": 120,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 120,
+            "rounds_lb": 5,
+            "tx_in_lb": 90,
+            "tx_out_lb": 10,
+            "tx_lb": 90,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 120
+          }
+        }
+      ]
+    },
+    "P03": {
+      "race_id": "P03",
+      "spec_version": 1,
+      "checker_family": "CommunicationSchedule",
+      "alg_block": "commsched",
+      "alg_submode": null,
+      "diagnosis": "PROVEN_OPTIMAL",
+      "scientific_state_counts": {
+        "PROVEN_OPTIMAL": 3
+      },
+      "operational_status_counts": {
+        "open": 3
+      },
+      "verified_event_count": 3,
+      "distinct_owners": [
+        "50267692"
+      ],
+      "baseline_total": 428,
+      "reference_total": 302,
+      "incumbent_total": 248,
+      "improvement_vs_ref_abs": 54,
+      "improvement_vs_ref_pct": 17.88,
+      "improvement_vs_baseline_abs": 180,
+      "improvement_vs_baseline_pct": 42.06,
+      "analytical_lb_method": "commsched_port_and_min_edge_cut",
+      "verified_lean_lbs": [
+        48,
+        80,
+        120
+      ],
+      "analytical_lbs": [
+        48,
+        80,
+        120
+      ],
+      "gaps_to_lean_lb": [
+        0,
+        0,
+        0
+      ],
+      "gaps_to_analytical_lb": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "case_id": "P03-1",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 90,
+          "reference_cost": 60,
+          "incumbent_cost": 48,
+          "verified_lean_lower_bound": 48,
+          "analytical_lower_bound": 48,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 48,
+            "rounds_lb": 3,
+            "tx_in_lb": 6,
+            "tx_out_lb": 30,
+            "tx_lb": 30,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 48
+          }
+        },
+        {
+          "case_id": "P03-2",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 140,
+          "reference_cost": 98,
+          "incumbent_cost": 80,
+          "verified_lean_lower_bound": 80,
+          "analytical_lower_bound": 80,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 80,
+            "rounds_lb": 4,
+            "tx_in_lb": 8,
+            "tx_out_lb": 56,
+            "tx_lb": 56,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 80
+          }
+        },
+        {
+          "case_id": "P03-3",
+          "scientific_state": "PROVEN_OPTIMAL",
+          "operational_status": "open",
+          "baseline_cost": 198,
+          "reference_cost": 144,
+          "incumbent_cost": 120,
+          "verified_lean_lower_bound": 120,
+          "analytical_lower_bound": 120,
+          "analytical_lb_method": "commsched_port_and_min_edge_cut",
+          "gap_to_analytical_lb": 0,
+          "verified_event_count": 1,
+          "commsched_lb_details": {
+            "value": 120,
+            "rounds_lb": 5,
+            "tx_in_lb": 10,
+            "tx_out_lb": 90,
+            "tx_lb": 90,
+            "edge_costs_in_spec": [
+              1,
+              2
+            ],
+            "unit_edge_naive_lb": 120
+          }
+        }
+      ]
+    }
+  },
+  "representation_limited_races": {
+    "ML014": "Unrestricted 3-tensor allows non-causal dY-in-forward mixing; staged ML014 v2 CausalJointBilinear addresses it.",
+    "ML061": "Sequential odd-poly composition (deg <= 9, naive step cost) blocks shared-intermediate DAGs; staged PolyDAGApprox addresses it.",
+    "ML062": "Sequential odd-poly composition (deg <= 9, naive step cost) blocks shared-intermediate DAGs; staged PolyDAGApprox addresses it.",
+    "A01": "Unit-slot MemorySchedule abstraction omits heterogeneous byte-weighted live ranges; staged A01 v2 FusionRematDAG addresses it."
+  },
+  "wave_release_thresholds": {
+    "thresholds": {
+      "stage_when": {
+        "max_unexplored_case_ratio_pct": 30.0,
+        "min_suspected_or_proven_optimal_ratio_pct": 10.0,
+        "min_saturated_checker_family_ratio_pct": 25.0,
+        "min_actionable_cases_floor": 200
+      },
+      "review_when": {
+        "max_unexplored_case_ratio_pct": 20.0,
+        "min_actionable_cases_floor": 120,
+        "min_distinct_active_contributors": 2,
+        "max_pending_verification_ratio_pct": 15.0
+      },
+      "release_when": {
+        "max_unexplored_case_ratio_pct": 12.0,
+        "max_actionable_cases_floor": 80,
+        "min_lean_formalized_new_representations": 1,
+        "require_greedy_nontriviality_check": true,
+        "require_zero_duplicate_equiv_collisions": true
+      }
+    },
+    "observed": {
+      "total_cases": 687,
+      "unexplored_or_unattempted_cases": 178,
+      "unexplored_ratio_pct": 25.91,
+      "suspected_or_proven_optimal_cases": 70,
+      "optimal_ratio_pct": 10.19,
+      "actionable_cases": 616,
+      "checker_families_at_least_50pct_saturated": 2,
+      "total_checker_families": 17,
+      "saturated_checker_ratio_pct": 11.76,
+      "distinct_active_contributors": 3,
+      "pending_verification_ratio_pct": null
+    },
+    "stage_wave_d": {
+      "recommended": true,
+      "triggers": {
+        "unexplored_ratio_below_threshold": true,
+        "suspected_or_proven_ratio_above_threshold": true,
+        "saturated_checker_ratio_above_threshold": false,
+        "actionable_below_floor": false
+      }
+    },
+    "review_wave_d": {
+      "recommended": false,
+      "triggers": {
+        "unexplored_ratio_below_threshold": false,
+        "actionable_below_floor": false,
+        "contributor_diversity_met": true,
+        "pending_ratio_acceptable": true
+      }
+    },
+    "release_wave_d": {
+      "recommended": false,
+      "triggers": {
+        "unexplored_ratio_below_threshold": false,
+        "actionable_below_floor": false,
+        "lean_formalization_gate_required": 1,
+        "greedy_nontriviality_required": true,
+        "zero_duplicate_collisions_required": true
+      }
+    },
+    "recommended_action": "stage_wave_d_candidates_now_while_wave_c_stays_active"
+  },
+  "saturation_gate_check": {
+    "ok": true,
+    "audited_races": 211,
+    "audited_cases": 633,
+    "errors": [],
+    "warnings": [
+      "O02/O02-2: verifier_limited -- Every solution our current verifier can recognise has reached its limit. Help us discover a new way to prove better solutions.",
+      "O02/O02-3: potentially_verifier_limited -- verify beyond current certificate family"
+    ]
+  }
+}

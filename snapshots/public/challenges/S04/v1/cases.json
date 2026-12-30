@@ -3,7 +3,7 @@
   "race_id": "S04",
   "version": "v1",
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "checker_family": "ExactTilingSchedule",
   "lean_module": "RaceToZero.Families.ExactTilingSchedule",
   "lean_theorem": "RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound",
@@ -17,7 +17,7 @@
       "case_id": "S04-1",
       "baseline_cost": 64,
       "reference_cost": 40,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 8,
         "cols": 8,
@@ -32,19 +32,19 @@
         "max_tiles": 16,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (40 -> 21) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 21; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #156 incumbent = 21).). Community contributor points preserved (PR #156).",
+      "bot_eligible": false,
+      "lower_bound": 21,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     },
     {
       "case_id": "S04-2",
       "baseline_cost": 144,
       "reference_cost": 90,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 12,
         "cols": 12,
@@ -59,19 +59,19 @@
         "max_tiles": 24,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (90 -> 42) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 42; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #157 incumbent = 42).). Community contributor points preserved (PR #157).",
+      "bot_eligible": false,
+      "lower_bound": 42,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     },
     {
       "case_id": "S04-3",
       "baseline_cost": 256,
       "reference_cost": 160,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "rows": 16,
         "cols": 16,
@@ -86,22 +86,18 @@
         "max_tiles": 32,
         "mask_mode": "lower_band"
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (160 -> 70) verified locally (Row-strip exact lower-band cover achieving exact nnz tile-slot lower bound.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 70; Exact active-cell area lower bound for lower-band mask cover via exactTiling_lowerBand_cost_ge_activeCells. (community discovery PR #159 incumbent = 70).). Community contributor points preserved (PR #159).",
+      "bot_eligible": false,
+      "lower_bound": 70,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells"
     }
   ],
-  "headroom_status": "HEADROOM_DEMONSTRATED",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "S04-1",
-    "S04-2",
-    "S04-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 133,
+  "lower_bound_status": "proved"
 }

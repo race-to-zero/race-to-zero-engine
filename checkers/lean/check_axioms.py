@@ -113,6 +113,39 @@ EXPANSION_PILOT_THEOREMS: frozenset[str] = frozenset({
     "RaceToZero.ExpansionPilots.ml39_empty_expert_valid",
 })
 
+WAVE_D_AND_LB_THEOREMS: dict[str, frozenset[str]] = {
+    "RaceToZero.Families.ExactTilingLowerBound": frozenset({
+        "RaceToZero.Families.ExactTilingLowerBound.exactTiling_cost_ge_activeCells",
+        "RaceToZero.Families.ExactTilingLowerBound.exactTiling_explicit_cost_ge_activeCells",
+        "RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells",
+        "RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned",
+    }),
+    "RaceToZero.Families.FusionRematLowerBound": frozenset({
+        "RaceToZero.Families.FusionRematLowerBound.fusionRemat_cost_ge_mandatoryIO",
+        "RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound",
+    }),
+    "RaceToZero.Families.BitwiseDegreeLowerBound": frozenset({
+        "RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_anfDegree_sub_one",
+        "RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one",
+    }),
+    "RaceToZero.Families.CommPortLowerBound": frozenset({
+        "RaceToZero.Families.CommPortLowerBound.commSchedule_cost_ge_portLowerBound",
+    }),
+    "RaceToZero.Families.PolyDAGApprox": frozenset({
+        "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+    }),
+    "RaceToZero.Families.CoupledHierarchySchedule": frozenset({
+        "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+    }),
+    "RaceToZero.Families.JointCommComputeSchedule": frozenset({
+        "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+    }),
+    "RaceToZero.Families.GraphElimination": frozenset({
+        "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
+    }),
+}
+
 _DEPENDS_RE = re.compile(
     r"^'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]\s*$"
 )
@@ -145,7 +178,9 @@ def verify_axioms_output(
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Validate parsed `#print axioms` output. Returns `(parsed, errors)`."""
     # Lean 4 wraps long `#print axioms` lists across multiple lines.
-    normalized = re.sub(r",\s*\n\s*", ", ", text)
+    normalized = re.sub(r"\[\s*\n\s*", "[", text)
+    normalized = re.sub(r",\s*\n\s*", ", ", normalized)
+    normalized = re.sub(r"\s*\n\s*\]", "]", normalized)
     parsed = parse_axioms_output(normalized)
     errors: list[str] = []
 
@@ -282,11 +317,43 @@ def main() -> int:
         return 1
 
     merged = {**parsed, **parsed_cp, **parsed_ep}
+    wd_count = 0
+    for mod_name, mod_thms in WAVE_D_AND_LB_THEOREMS.items():
+        wd_snippet = f"import {mod_name}\n" + "\n".join(
+            f"#print axioms {thm}" for thm in sorted(mod_thms)
+        ) + "\n"
+        try:
+            proc_wd = subprocess.run(
+                [lake, "env", "lean", "--stdin"],
+                input=wd_snippet,
+                cwd=lean_dir,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"ERROR: lake env lean ({mod_name}) timed out after 120s.", file=sys.stderr)
+            return 1
+        combined_wd = "\n".join(part for part in (proc_wd.stdout, proc_wd.stderr) if part)
+        if proc_wd.returncode != 0:
+            print(f"ERROR: lake env lean ({mod_name}) failed with exit code {proc_wd.returncode}:", file=sys.stderr)
+            print(combined_wd, file=sys.stderr)
+            return 1
+        parsed_wd, errors_wd = verify_axioms_output(combined_wd, mod_thms)
+        if errors_wd:
+            print(f"AXIOM CHECK FAILED ({mod_name}):", file=sys.stderr)
+            for err in errors_wd:
+                print(f"  - {err}", file=sys.stderr)
+            return 1
+        merged.update(parsed_wd)
+        wd_count += len(parsed_wd)
+
     all_used = sorted({ax for axs in merged.values() for ax in axs})
     print(
         f"AXIOM CHECK PASSED: {len(merged)} theorems verified "
         f"({len(parsed)} core + {len(parsed_cp)} ClassicalPilots "
-        f"+ {len(parsed_ep)} ExpansionPilots)."
+        f"+ {len(parsed_ep)} ExpansionPilots + {wd_count} WaveD/LowerBounds)."
     )
     print(f"Allowed axioms observed: {all_used}")
     return 0

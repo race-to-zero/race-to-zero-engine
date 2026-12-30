@@ -48,8 +48,8 @@ def audit_parity(
     dup_entry_ids = sorted(k for k, v in Counter(entry_ids).items() if v > 1)
     snap_prs = {int(e["issue_number"]) for e in entries if isinstance(e.get("issue_number"), int)}
     contributors = {
-        c.get("github_handle") or c.get("handle"): {
-            "records": c.get("records") or c.get("accepted_steps") or 0,
+        c.get("owner_handle") or c.get("github_handle") or c.get("handle"): {
+            "records": c.get("accepted_steps") or c.get("records") or 0,
             "points": c.get("points") or 0,
         }
         for c in (snap.get("contributors") or [])

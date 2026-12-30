@@ -1,0 +1,15 @@
+#@sbean version=2
+#@kind alg
+#@race ML038
+#@spec_version 1
+#@case ML038-1
+#@parent none
+alg ml038_ml038_1_bad {
+  bitdag main(inputs: 4, outputs: 4, cost_mode: nonlinear) {
+    t0 = const(0);
+    out[0] = t0;
+    out[1] = t0;
+    out[2] = t0;
+    out[3] = t0;
+  }
+}

@@ -872,24 +872,24 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         optimal_primary_count = sum(
             1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
         )
-        self.assertEqual(len(open_all_ids), 211)
+        self.assertEqual(len(open_all_ids), 229)
         self.assertEqual(len(open_primary_ids), 135)
-        self.assertEqual(active_primary_count, 135)
-        self.assertEqual(optimal_primary_count, 0)
+        self.assertEqual(active_primary_count, 124)
+        self.assertEqual(optimal_primary_count, 11)
         self.assertEqual(prod["counts"], {
-            "open_races": 209,
+            "open_races": 207,
             "primary_families_total": 144,
-            "primary_open_families": 135,
+            "primary_open_families": 124,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
-            "classical_open_families": 8,
+            "classical_open_families": 10,
             "classical_draft_proposals": 34,
-            "ml_frontier_open_count": 66,
+            "ml_frontier_open_count": 73,
             "ml_frontier_total_families": 100,
-            "open_competitive_cases": 625,
-            "assignable_cases": 622,
-            "formally_optimal_cases": 8,
-            "solved_challenges": 10,
+            "open_competitive_cases": 619,
+            "assignable_cases": 616,
+            "formally_optimal_cases": 68,
+            "solved_challenges": 30,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
             "aliases": len(prod["family_aliases"]["aliases"]),
@@ -904,7 +904,15 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
         self.assertEqual(sorted(r["id"] for r in prod["open_races"]), open_all_ids)
         optimal_primary_ids = {s["race_id"] for s in prod["solved_archive"]}
-        self.assertEqual(optimal_primary_ids, {"H05", "H07", "I05", "I06", "K04", "ML061", "ML062", "N06", "S02", "S03"})
+        self.assertEqual(
+            optimal_primary_ids,
+            {
+                "A03", "A04", "A06", "C05", "H05", "H07", "I05", "I06", "K04",
+                "ML024", "ML031", "ML032", "ML051", "ML053", "ML061", "ML062",
+                "ML065", "ML066", "ML081", "ML085", "N06", "P02", "P03", "P05",
+                "Q05", "S02", "S03", "S04", "V07", "V08",
+            },
+        )
         active_open_primary_ids = {
             r["id"] for r in prod["open_races"] if r.get("lifecycle_state") == "open" and r["id"] in open_primary_ids
         }
@@ -985,7 +993,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 622)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 616)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])

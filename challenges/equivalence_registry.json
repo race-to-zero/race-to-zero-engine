@@ -114,9 +114,9 @@
     "S05-3": "EQ-b193336b3b"
   },
   "constraint_variant_groups": 8,
-  "constraint_variant_percentage": 7.53,
-  "duplicate_percentage": 0.65,
-  "duplicate_percentage_incl_subgroups": 3.87,
+  "constraint_variant_percentage": 5.09,
+  "duplicate_percentage": 0.44,
+  "duplicate_percentage_incl_subgroups": 2.62,
   "equivalence_groups": [
     {
       "alg_block": "tiles",
@@ -1314,25 +1314,52 @@
       "relationship": "constraint_variant"
     }
   ],
-  "equivalent_or_variant_percentage": 8.17,
-  "generated_at_utc": "2026-12-29T19:14:10Z",
+  "equivalent_or_variant_percentage": 5.53,
+  "generated_at_utc": "2026-12-30T09:17:19Z",
   "generated_by": "tools/equivalence_audit.py",
-  "heuristic_similar_groups": 70,
+  "heuristic_similar_groups": 97,
   "heuristic_similar_groups_detail": [
     {
       "alg_block": "bitdag",
       "alg_submode": "nonlinear",
       "checker_family": "BitwiseCircuit",
-      "distinct_core_count": 2,
+      "distinct_core_count": 3,
       "group_id": "SIM-04581be789",
       "member_case_ids": [
         "I04-1",
+        "ML038-3",
         "Q05-3"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
         "num_inputs": 6,
         "num_outputs": 4
+      }
+    },
+    {
+      "alg_block": "hier_schedule",
+      "alg_submode": "sparse_conditional_dag",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-055ada1259",
+      "member_case_ids": [
+        "ML099-1",
+        "ML099-2",
+        "ML099-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
       }
     },
     {
@@ -1353,6 +1380,36 @@
       "shape_hint": {
         "num_inputs": 8,
         "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "spectral_filter",
+      "checker_family": "PolyDAGApprox",
+      "distinct_core_count": 3,
+      "group_id": "SIM-08ea123db3",
+      "member_case_ids": [
+        "ML013-1",
+        "ML013-2",
+        "ML013-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "domain_hi",
+          "domain_lo",
+          "domain_scale",
+          "eps_den",
+          "eps_num",
+          "max_coeff_abs",
+          "max_denom",
+          "max_intervals",
+          "max_muls",
+          "max_nodes",
+          "max_terms",
+          "targets",
+          "work_scale"
+        ]
       }
     },
     {
@@ -1385,6 +1442,55 @@
       "shape_hint": {
         "num_inputs": 20,
         "num_polys": 6
+      }
+    },
+    {
+      "alg_block": "dyn_mask_cover",
+      "alg_submode": "",
+      "checker_family": "DynamicMaskCover",
+      "distinct_core_count": 6,
+      "group_id": "SIM-131d4958c7",
+      "member_case_ids": [
+        "ML025-1",
+        "ML025-2",
+        "ML025-3",
+        "ML026-1",
+        "ML026-2",
+        "ML026-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allowed_tiles",
+          "build_cost_per_tile",
+          "causal",
+          "doc_ids_k",
+          "doc_ids_q",
+          "global_k",
+          "max_cost",
+          "max_tiles",
+          "meta_read_cost",
+          "num_k",
+          "num_q",
+          "partial_pred_overhead",
+          "window_radius"
+        ]
+      }
+    },
+    {
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "checker_family": "ArithmeticCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-16ac54ca8f",
+      "member_case_ids": [
+        "ML042-1",
+        "S01-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 8,
+        "num_outputs": 8
       }
     },
     {
@@ -1488,6 +1594,22 @@
       }
     },
     {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-1f8058fc14",
+      "member_case_ids": [
+        "ML082-3",
+        "ML085-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 16,
+        "num_ranks": 8
+      }
+    },
+    {
       "alg_block": "tropdag",
       "alg_submode": "max_plus",
       "checker_family": "TropicalCircuit",
@@ -1513,9 +1635,12 @@
       "alg_block": "dag",
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 2,
+      "distinct_core_count": 5,
       "group_id": "SIM-284a17439b",
       "member_case_ids": [
+        "ML069-1",
+        "ML074-1",
+        "ML075-1",
         "Q01-1",
         "S01-3"
       ],
@@ -1526,10 +1651,111 @@
       }
     },
     {
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": "",
+      "checker_family": "FusionRematDAG",
+      "distinct_core_count": 78,
+      "group_id": "SIM-2a4a8d7510",
+      "member_case_ids": [
+        "ML017-1",
+        "ML017-2",
+        "ML017-3",
+        "ML018-1",
+        "ML018-2",
+        "ML018-3",
+        "ML019-1",
+        "ML019-2",
+        "ML019-3",
+        "ML020-1",
+        "ML020-2",
+        "ML020-3",
+        "ML021-1",
+        "ML021-2",
+        "ML021-3",
+        "ML022-1",
+        "ML022-2",
+        "ML022-3",
+        "ML023-1",
+        "ML023-2",
+        "ML023-3",
+        "ML027-1",
+        "ML027-2",
+        "ML027-3",
+        "ML031-1",
+        "ML031-2",
+        "ML031-3",
+        "ML049-1",
+        "ML049-2",
+        "ML049-3",
+        "ML050-1",
+        "ML050-2",
+        "ML050-3",
+        "ML051-1",
+        "ML051-2",
+        "ML051-3",
+        "ML052-1",
+        "ML052-2",
+        "ML052-3",
+        "ML053-1",
+        "ML053-2",
+        "ML053-3",
+        "ML054-1",
+        "ML054-2",
+        "ML054-3",
+        "ML056-1",
+        "ML056-2",
+        "ML056-3",
+        "ML057-1",
+        "ML057-2",
+        "ML057-3",
+        "ML058-1",
+        "ML058-2",
+        "ML058-3",
+        "ML059-1",
+        "ML059-2",
+        "ML059-3",
+        "ML065-1",
+        "ML065-2",
+        "ML065-3",
+        "ML066-1",
+        "ML066-2",
+        "ML066-3",
+        "ML071-1",
+        "ML071-2",
+        "ML071-3",
+        "ML073-1",
+        "ML073-2",
+        "ML073-3",
+        "ML076-1",
+        "ML076-2",
+        "ML076-3",
+        "ML077-1",
+        "ML077-2",
+        "ML077-3",
+        "ML086-1",
+        "ML086-2",
+        "ML086-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "alg_block",
+          "allow_recompute",
+          "capacity",
+          "load_unit_cost",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "store_unit_cost",
+          "verifier_family"
+        ]
+      }
+    },
+    {
       "alg_block": "quant_linear",
       "alg_submode": "",
       "checker_family": "QuantizedLinear",
-      "distinct_core_count": 12,
+      "distinct_core_count": 24,
       "group_id": "SIM-2a6c85f809",
       "member_case_ids": [
         "ML005-1",
@@ -1541,9 +1767,21 @@
         "ML007-1",
         "ML007-2",
         "ML007-3",
+        "ML008-1",
+        "ML008-2",
+        "ML008-3",
+        "ML010-1",
+        "ML010-2",
+        "ML010-3",
         "ML034-1",
         "ML034-2",
-        "ML034-3"
+        "ML034-3",
+        "ML035-1",
+        "ML035-2",
+        "ML035-3",
+        "ML041-1",
+        "ML041-2",
+        "ML041-3"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
@@ -1600,6 +1838,48 @@
       "alg_block": "bitdag",
       "alg_submode": "nonlinear",
       "checker_family": "BitwiseCircuit",
+      "distinct_core_count": 2,
+      "group_id": "SIM-345735c812",
+      "member_case_ids": [
+        "ML038-1",
+        "Q03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_inputs": 4,
+        "num_outputs": 4
+      }
+    },
+    {
+      "alg_block": "hier_schedule",
+      "alg_submode": "grouped_expert_gemm",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-3a1092702a",
+      "member_case_ids": [
+        "ML083-1",
+        "ML083-2",
+        "ML083-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
+      }
+    },
+    {
+      "alg_block": "bitdag",
+      "alg_submode": "nonlinear",
+      "checker_family": "BitwiseCircuit",
       "distinct_core_count": 3,
       "group_id": "SIM-3da75b9c63",
       "member_case_ids": [
@@ -1630,6 +1910,36 @@
       }
     },
     {
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "inv_sqrt",
+      "checker_family": "PolyDAGApprox",
+      "distinct_core_count": 3,
+      "group_id": "SIM-40d588486a",
+      "member_case_ids": [
+        "ML064-1",
+        "ML064-2",
+        "ML064-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "domain_hi",
+          "domain_lo",
+          "domain_scale",
+          "eps_den",
+          "eps_num",
+          "max_coeff_abs",
+          "max_denom",
+          "max_intervals",
+          "max_muls",
+          "max_nodes",
+          "max_terms",
+          "targets",
+          "work_scale"
+        ]
+      }
+    },
+    {
       "alg_block": "dag",
       "alg_submode": "arith",
       "checker_family": "ArithmeticCircuit",
@@ -1646,6 +1956,49 @@
       "shape_hint": {
         "num_inputs": 16,
         "num_polys": 12
+      }
+    },
+    {
+      "alg_block": "graph_elim",
+      "alg_submode": "fill_in",
+      "checker_family": "GraphElimination",
+      "distinct_core_count": 3,
+      "group_id": "SIM-4593930c9b",
+      "member_case_ids": [
+        "SP01-1",
+        "SP01-2",
+        "SP01-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "edges",
+          "mode",
+          "num_vertices"
+        ]
+      }
+    },
+    {
+      "alg_block": "graph_elim",
+      "alg_submode": "jacobian",
+      "checker_family": "GraphElimination",
+      "distinct_core_count": 3,
+      "group_id": "SIM-45c07eb946",
+      "member_case_ids": [
+        "AD01-1",
+        "AD01-2",
+        "AD01-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "edges",
+          "inputs",
+          "intermediates",
+          "mode",
+          "num_nodes",
+          "outputs"
+        ]
       }
     },
     {
@@ -1708,6 +2061,36 @@
       "shape_hint": {
         "num_inputs": 8,
         "num_outputs": 5
+      }
+    },
+    {
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "weight_prefetch",
+      "checker_family": "JointCommComputeSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-4d69bb5f21",
+      "member_case_ids": [
+        "ML097-1",
+        "ML097-2",
+        "ML097-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "chunk_sizes",
+          "compute_slots",
+          "edges",
+          "init_chunks",
+          "max_events",
+          "max_makespan",
+          "num_chunks",
+          "num_ranks",
+          "num_tasks",
+          "port_limit",
+          "target_chunks",
+          "target_tasks",
+          "tasks"
+        ]
       }
     },
     {
@@ -1791,6 +2174,36 @@
       }
     },
     {
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "context_parallel_ring",
+      "checker_family": "JointCommComputeSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-58f1062ab7",
+      "member_case_ids": [
+        "ML087-1",
+        "ML087-2",
+        "ML087-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "chunk_sizes",
+          "compute_slots",
+          "edges",
+          "init_chunks",
+          "max_events",
+          "max_makespan",
+          "num_chunks",
+          "num_ranks",
+          "num_tasks",
+          "port_limit",
+          "target_chunks",
+          "target_tasks",
+          "tasks"
+        ]
+      }
+    },
+    {
       "alg_block": "poly_approx",
       "alg_submode": "",
       "checker_family": "CertifiedPolyApprox",
@@ -1827,6 +2240,32 @@
       }
     },
     {
+      "alg_block": "hier_schedule",
+      "alg_submode": "vocab_logit_stage",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-6a2e03d683",
+      "member_case_ids": [
+        "ML096-1",
+        "ML096-2",
+        "ML096-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
+      }
+    },
+    {
       "alg_block": "bitdag",
       "alg_submode": "total",
       "checker_family": "BitwiseCircuit",
@@ -1846,10 +2285,11 @@
       "alg_block": "dag",
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 5,
+      "distinct_core_count": 6,
       "group_id": "SIM-6d08764e08",
       "member_case_ids": [
         "B02-2",
+        "ML069-3",
         "Q01-3",
         "Q04-2",
         "S02-2",
@@ -1940,9 +2380,10 @@
       "alg_block": "commsched",
       "alg_submode": "",
       "checker_family": "CommunicationSchedule",
-      "distinct_core_count": 2,
+      "distinct_core_count": 3,
       "group_id": "SIM-8633302e8f",
       "member_case_ids": [
+        "ML048-3",
         "P01-2",
         "P06-2"
       ],
@@ -1991,6 +2432,32 @@
         "submode": "merge_depth",
         "top_k": null,
         "width": null
+      }
+    },
+    {
+      "alg_block": "hier_schedule",
+      "alg_submode": "multi_token_decode",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-875f6501f3",
+      "member_case_ids": [
+        "ML091-1",
+        "ML091-2",
+        "ML091-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
       }
     },
     {
@@ -2112,6 +2579,108 @@
       }
     },
     {
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "sign_one",
+      "checker_family": "PolyDAGApprox",
+      "distinct_core_count": 3,
+      "group_id": "SIM-9f95220bc7",
+      "member_case_ids": [
+        "ML063-1",
+        "ML063-2",
+        "ML063-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "domain_hi",
+          "domain_lo",
+          "domain_scale",
+          "eps_den",
+          "eps_num",
+          "max_coeff_abs",
+          "max_denom",
+          "max_intervals",
+          "max_muls",
+          "max_nodes",
+          "max_terms",
+          "targets",
+          "work_scale"
+        ]
+      }
+    },
+    {
+      "alg_block": "hier_schedule",
+      "alg_submode": "autoregressive_decode",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-9fc83abe3d",
+      "member_case_ids": [
+        "ML089-1",
+        "ML089-2",
+        "ML089-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-a653b1d1a7",
+      "member_case_ids": [
+        "ML028-2",
+        "ML094-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 6,
+        "num_rows": 24
+      }
+    },
+    {
+      "alg_block": "poly_dag_approx",
+      "alg_submode": "smooth_clip",
+      "checker_family": "PolyDAGApprox",
+      "distinct_core_count": 3,
+      "group_id": "SIM-aa2a1163d6",
+      "member_case_ids": [
+        "ML029-1",
+        "ML029-2",
+        "ML029-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "domain_hi",
+          "domain_lo",
+          "domain_scale",
+          "eps_den",
+          "eps_num",
+          "max_coeff_abs",
+          "max_denom",
+          "max_intervals",
+          "max_muls",
+          "max_nodes",
+          "max_terms",
+          "targets",
+          "work_scale"
+        ]
+      }
+    },
+    {
       "alg_block": "perm_schedule",
       "alg_submode": "",
       "checker_family": "PermutationCache",
@@ -2129,6 +2698,32 @@
       "shape_hint": {
         "cache_capacity": 7,
         "num_rows": 128
+      }
+    },
+    {
+      "alg_block": "hier_schedule",
+      "alg_submode": "speculative_verify",
+      "checker_family": "CoupledHierarchySchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-aef9f0ded8",
+      "member_case_ids": [
+        "ML090-1",
+        "ML090-2",
+        "ML090-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "allow_recompute",
+          "max_instrs",
+          "nodes",
+          "num_nodes",
+          "reg_capacity",
+          "sram_capacity",
+          "w_hbm",
+          "w_remat",
+          "w_sram"
+        ]
       }
     },
     {
@@ -2154,10 +2749,11 @@
       "alg_block": "dag",
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 4,
+      "distinct_core_count": 5,
       "group_id": "SIM-b077cce470",
       "member_case_ids": [
         "B02-3",
+        "ML074-3",
         "Q04-3",
         "S02-3",
         "S03-3"
@@ -2166,6 +2762,36 @@
       "shape_hint": {
         "num_inputs": 16,
         "num_outputs": 16
+      }
+    },
+    {
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "moe_comm_compute",
+      "checker_family": "JointCommComputeSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-b0ff0de03b",
+      "member_case_ids": [
+        "ML084-1",
+        "ML084-2",
+        "ML084-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "chunk_sizes",
+          "compute_slots",
+          "edges",
+          "init_chunks",
+          "max_events",
+          "max_makespan",
+          "num_chunks",
+          "num_ranks",
+          "num_tasks",
+          "port_limit",
+          "target_chunks",
+          "target_tasks",
+          "tasks"
+        ]
       }
     },
     {
@@ -2182,6 +2808,36 @@
       "shape_hint": {
         "num_inputs": 16,
         "num_polys": 4
+      }
+    },
+    {
+      "alg_block": "comm_comp_schedule",
+      "alg_submode": "pipeline_partition",
+      "checker_family": "JointCommComputeSchedule",
+      "distinct_core_count": 3,
+      "group_id": "SIM-b3c016a165",
+      "member_case_ids": [
+        "ML098-1",
+        "ML098-2",
+        "ML098-3"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "keys": [
+          "chunk_sizes",
+          "compute_slots",
+          "edges",
+          "init_chunks",
+          "max_events",
+          "max_makespan",
+          "num_chunks",
+          "num_ranks",
+          "num_tasks",
+          "port_limit",
+          "target_chunks",
+          "target_tasks",
+          "tasks"
+        ]
       }
     },
     {
@@ -2270,10 +2926,14 @@
       "alg_block": "dag",
       "alg_submode": "linear",
       "checker_family": "ArithmeticCircuit",
-      "distinct_core_count": 5,
+      "distinct_core_count": 9,
       "group_id": "SIM-c0efa5374a",
       "member_case_ids": [
         "B02-1",
+        "ML042-2",
+        "ML069-2",
+        "ML074-2",
+        "ML075-2",
         "Q01-2",
         "Q04-1",
         "S02-1",
@@ -2301,6 +2961,38 @@
       "shape_hint": {
         "num_inputs": 8,
         "num_outputs": 8
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-c91cc0a971",
+      "member_case_ids": [
+        "ML028-3",
+        "N03-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 6,
+        "num_rows": 32
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-c9464a994a",
+      "member_case_ids": [
+        "ML082-1",
+        "ML085-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 8,
+        "num_ranks": 4
       }
     },
     {
@@ -2372,9 +3064,12 @@
       "alg_block": "commsched",
       "alg_submode": "",
       "checker_family": "CommunicationSchedule",
-      "distinct_core_count": 3,
+      "distinct_core_count": 6,
       "group_id": "SIM-d0915b83b1",
       "member_case_ids": [
+        "ML032-3",
+        "ML079-3",
+        "ML080-3",
         "P02-2",
         "P03-2",
         "P04-2"
@@ -2389,9 +3084,28 @@
       "alg_block": "commsched",
       "alg_submode": "",
       "checker_family": "CommunicationSchedule",
-      "distinct_core_count": 2,
+      "distinct_core_count": 4,
+      "group_id": "SIM-d0b09a7bde",
+      "member_case_ids": [
+        "ML032-1",
+        "ML048-1",
+        "ML079-1",
+        "ML080-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 4,
+        "num_ranks": 4
+      }
+    },
+    {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 3,
       "group_id": "SIM-d498ddc5bf",
       "member_case_ids": [
+        "ML048-2",
         "P06-1",
         "P07-1"
       ],
@@ -2472,9 +3186,12 @@
       "alg_block": "commsched",
       "alg_submode": "",
       "checker_family": "CommunicationSchedule",
-      "distinct_core_count": 3,
+      "distinct_core_count": 6,
       "group_id": "SIM-dcd8aa8f77",
       "member_case_ids": [
+        "ML032-2",
+        "ML079-2",
+        "ML080-2",
         "P02-1",
         "P03-1",
         "P04-1"
@@ -2483,6 +3200,22 @@
       "shape_hint": {
         "num_chunks": 6,
         "num_ranks": 6
+      }
+    },
+    {
+      "alg_block": "perm_schedule",
+      "alg_submode": "",
+      "checker_family": "PermutationCache",
+      "distinct_core_count": 2,
+      "group_id": "SIM-dd31852349",
+      "member_case_ids": [
+        "ML028-1",
+        "N03-1"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "cache_capacity": 5,
+        "num_rows": 16
       }
     },
     {
@@ -2562,7 +3295,7 @@
       "alg_block": "bilin_tensor",
       "alg_submode": "",
       "checker_family": "BilinearTensor",
-      "distinct_core_count": 9,
+      "distinct_core_count": 30,
       "group_id": "SIM-f51d6f3a81",
       "member_case_ids": [
         "ML001-1",
@@ -2571,9 +3304,30 @@
         "ML002-1",
         "ML002-2",
         "ML002-3",
+        "ML003-1",
+        "ML003-2",
+        "ML003-3",
+        "ML004-1",
+        "ML004-2",
+        "ML004-3",
+        "ML009-1",
+        "ML009-2",
+        "ML009-3",
+        "ML011-1",
+        "ML011-2",
+        "ML011-3",
+        "ML012-1",
+        "ML012-2",
+        "ML012-3",
         "ML014-1",
         "ML014-2",
-        "ML014-3"
+        "ML014-3",
+        "ML015-1",
+        "ML015-2",
+        "ML015-3",
+        "ML078-1",
+        "ML078-2",
+        "ML078-3"
       ],
       "relationship": "heuristic_similar",
       "shape_hint": {
@@ -2592,12 +3346,29 @@
       }
     },
     {
+      "alg_block": "commsched",
+      "alg_submode": "",
+      "checker_family": "CommunicationSchedule",
+      "distinct_core_count": 2,
+      "group_id": "SIM-f7c5e50411",
+      "member_case_ids": [
+        "ML082-2",
+        "ML085-2"
+      ],
+      "relationship": "heuristic_similar",
+      "shape_hint": {
+        "num_chunks": 12,
+        "num_ranks": 6
+      }
+    },
+    {
       "alg_block": "groups",
       "alg_submode": "",
       "checker_family": "ExactTilingSchedule",
-      "distinct_core_count": 3,
+      "distinct_core_count": 4,
       "group_id": "SIM-f8842845a3",
       "member_case_ids": [
+        "ML081-1",
         "P05-2",
         "V07-2",
         "V08-2"
@@ -2679,6 +3450,6 @@
   "redundant_exact_cases_incl_subgroups": 18,
   "redundant_variant_cases": 35,
   "schema_version": "rtz-equivalence-registry-v1",
-  "total_cases_audited": 465,
-  "total_races_audited": 155
+  "total_cases_audited": 687,
+  "total_races_audited": 229
 }

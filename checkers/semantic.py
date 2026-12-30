@@ -1452,6 +1452,240 @@ def verify_o02_topk_semantics(
     )
 
 
+def _verify_wave_d_open_race_semantics(
+    sbean_text: str | bytes,
+    *,
+    expected_alg_block: str,
+    expected_theorem: str,
+    cost_metric: str,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
+) -> SemanticResult:
+    """Shared semantic verification path for Wave D Safe Bean v2 open-race families."""
+    if type(replay_lean) is not bool:
+        return SemanticResult(
+            race_id="",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric=cost_metric,
+            derived_cost=None,
+            theorem=expected_theorem,
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            rejection_category="invalid_syntax",
+            detail=f"replay_lean must be a strict bool (got {type(replay_lean).__name__}).",
+        )
+    try:
+        doc = sbean.parse_sbean(sbean_text)
+        sbean.validate_sbean(
+            sbean_text,
+            contracts_path=contracts_path,
+            open_races_path=open_races_path,
+        )
+        lowered = sbean.lower_sbean_to_race_ir(doc, open_races_path=open_races_path)
+    except sbean.SBeanError as exc:
+        return SemanticResult(
+            race_id="",
+            spec_version=1,
+            status="failed",
+            math_ok=False,
+            cost_metric=cost_metric,
+            derived_cost=None,
+            theorem=expected_theorem,
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            rejection_category=exc.rejection_category,
+            detail=str(exc),
+        )
+
+    open_reg = lean_replay._load_open_race_registry(open_races_path)
+    entry = open_reg.get(lowered.header_race)
+    if entry is None or str(entry.get("alg_block", "")) != expected_alg_block:
+        return SemanticResult(
+            race_id=lowered.race_id,
+            spec_version=lowered.spec_version,
+            status="failed",
+            math_ok=False,
+            cost_metric=cost_metric,
+            derived_cost=None,
+            theorem=expected_theorem,
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category="invalid_syntax",
+            detail=f"Race {lowered.header_race!r} is not configured for alg_block={expected_alg_block!r}.",
+        )
+
+    if replay_lean:
+        receipt = lean_replay.replay_open_race(
+            lowered,
+            isolation_policy=isolation_policy,
+            open_races_path=open_races_path,
+        )
+        accepted = receipt.get("accepted") is True
+        axioms = tuple(receipt.get("axioms", ()))
+        bad_axioms = [a for a in axioms if a not in ALLOWED_LEAN_AXIOMS]
+        ok = accepted and not bad_axioms
+        return SemanticResult(
+            race_id=lowered.race_id,
+            spec_version=lowered.spec_version,
+            status="proved" if ok else "failed",
+            math_ok=ok,
+            cost_metric=cost_metric,
+            derived_cost=receipt.get("cost") if ok else None,
+            theorem=expected_theorem,
+            lean_version=receipt.get("lean_version"),
+            axioms=axioms,
+            parser_mode="sbean_v2_alg",
+            numerical_status="exact" if expected_alg_block != "poly_dag_approx" else "proved",
+            replay_receipt=receipt,
+            detail="" if ok else (
+                f"Disallowed axioms: {bad_axioms}" if bad_axioms else str(receipt.get("error") or "Lean replay rejected.")
+            ),
+            isolation_receipt=receipt.get("isolation_receipt"),
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category=None if ok else (receipt.get("rejection_category") or "mathematically_incorrect"),
+        )
+
+    try:
+        ok, cost, err, _, _, _ = lean_replay._build_open_race_snippet(entry, lowered.ir_dict["plan"])
+    except Exception as exc:
+        return SemanticResult(
+            race_id=lowered.race_id,
+            spec_version=lowered.spec_version,
+            status="failed",
+            math_ok=False,
+            cost_metric=cost_metric,
+            derived_cost=None,
+            theorem=expected_theorem,
+            lean_version=None,
+            parser_mode="sbean_v2_alg",
+            canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+            lowered_ir_sha256=lowered.lowered_ir_sha256,
+            case_id=lowered.case_id,
+            rejection_category="invalid_syntax",
+            detail=str(exc),
+        )
+    return SemanticResult(
+        race_id=lowered.race_id,
+        spec_version=lowered.spec_version,
+        status="passed" if ok else "failed",
+        math_ok=ok,
+        cost_metric=cost_metric,
+        derived_cost=cost if ok else None,
+        theorem=expected_theorem,
+        lean_version=None,
+        parser_mode="sbean_v2_alg",
+        numerical_status="pending" if ok else "failed",
+        detail="" if ok else str(err),
+        canonical_sbean_sha256=lowered.canonical_sbean_sha256,
+        lowered_ir_sha256=lowered.lowered_ir_sha256,
+        case_id=lowered.case_id,
+        rejection_category=None if ok else "mathematically_incorrect",
+    )
+
+
+def verify_poly_dag_approx_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
+) -> SemanticResult:
+    """Verify a Safe Bean v2 `poly_dag_approx` submission via `PolyDAGApprox`."""
+    return _verify_wave_d_open_race_semantics(
+        sbean_text,
+        expected_alg_block="poly_dag_approx",
+        expected_theorem="RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        cost_metric="dag_mul_gates",
+        replay_lean=replay_lean,
+        isolation_policy=isolation_policy,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
+
+
+def verify_hier_schedule_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
+) -> SemanticResult:
+    """Verify a Safe Bean v2 `hier_schedule` submission via `CoupledHierarchySchedule`."""
+    return _verify_wave_d_open_race_semantics(
+        sbean_text,
+        expected_alg_block="hier_schedule",
+        expected_theorem="RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        cost_metric="weighted_hierarchy_cost",
+        replay_lean=replay_lean,
+        isolation_policy=isolation_policy,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
+
+
+def verify_graph_elim_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
+) -> SemanticResult:
+    """Verify a Safe Bean v2 `graph_elim` submission via `GraphElimination`."""
+    open_reg = lean_replay._load_open_race_registry(open_races_path)
+    doc_peek = sbean.parse_sbean(sbean_text)  # type: ignore[arg-type]
+    entry = open_reg.get(doc_peek.header.race) or {}
+    submode = str(entry.get("alg_submode") or "jacobian")
+    if submode == "fill_in":
+        thm = "RaceToZero.Families.GraphElimination.checkFillInElim_sound"
+        metric = "fill_in_edges"
+    else:
+        thm = "RaceToZero.Families.GraphElimination.checkJacobianElim_sound"
+        metric = "scalar_multiplications"
+    return _verify_wave_d_open_race_semantics(
+        sbean_text,
+        expected_alg_block="graph_elim",
+        expected_theorem=thm,
+        cost_metric=metric,
+        replay_lean=replay_lean,
+        isolation_policy=isolation_policy,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
+
+
+def verify_comm_comp_schedule_semantics(
+    sbean_text: str | bytes,
+    *,
+    replay_lean: bool = True,
+    isolation_policy: Any | None = None,
+    contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
+) -> SemanticResult:
+    """Verify a Safe Bean v2 `comm_comp_schedule` submission via `JointCommComputeSchedule`."""
+    return _verify_wave_d_open_race_semantics(
+        sbean_text,
+        expected_alg_block="comm_comp_schedule",
+        expected_theorem="RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        cost_metric="coupled_makespan_slots",
+        replay_lean=replay_lean,
+        isolation_policy=isolation_policy,
+        contracts_path=contracts_path,
+        open_races_path=open_races_path,
+    )
+
+
 def verify_race_semantics(
     race_id: str,
     sbean_or_submission: str | bytes | dict[str, Any] | list[int],
@@ -1461,6 +1695,7 @@ def verify_race_semantics(
     isolation_policy: Any | None = None,
     allow_legacy_json: bool = False,
     contracts_path: Any | None = None,
+    open_races_path: Any | None = None,
 ) -> SemanticResult:
     """Dispatch to race-specific semantic verifier; fail closed for all other families."""
     norm = str(race_id).strip()
@@ -1492,6 +1727,43 @@ def verify_race_semantics(
                     allow_legacy_json=allow_legacy_json,
                     contracts_path=contracts_path,
                 )
+            if doc_peek.header.kind == "alg":
+                open_reg = lean_replay._load_open_race_registry(open_races_path)
+                open_entry = open_reg.get(doc_peek.header.race)
+                if open_entry is not None:
+                    ab = str(open_entry.get("alg_block", ""))
+                    if ab == "poly_dag_approx":
+                        return verify_poly_dag_approx_semantics(
+                            sbean_or_submission,  # type: ignore[arg-type]
+                            replay_lean=replay_lean,
+                            isolation_policy=isolation_policy,
+                            contracts_path=contracts_path,
+                            open_races_path=open_races_path,
+                        )
+                    if ab == "hier_schedule":
+                        return verify_hier_schedule_semantics(
+                            sbean_or_submission,  # type: ignore[arg-type]
+                            replay_lean=replay_lean,
+                            isolation_policy=isolation_policy,
+                            contracts_path=contracts_path,
+                            open_races_path=open_races_path,
+                        )
+                    if ab == "comm_comp_schedule":
+                        return verify_comm_comp_schedule_semantics(
+                            sbean_or_submission,  # type: ignore[arg-type]
+                            replay_lean=replay_lean,
+                            isolation_policy=isolation_policy,
+                            contracts_path=contracts_path,
+                            open_races_path=open_races_path,
+                        )
+                    if ab == "graph_elim":
+                        return verify_graph_elim_semantics(
+                            sbean_or_submission,  # type: ignore[arg-type]
+                            replay_lean=replay_lean,
+                            isolation_policy=isolation_policy,
+                            contracts_path=contracts_path,
+                            open_races_path=open_races_path,
+                        )
         except sbean.SBeanError:
             pass
 

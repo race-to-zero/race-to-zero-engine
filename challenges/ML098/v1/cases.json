@@ -1,0 +1,637 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML098",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "difficulty": "EXPERT",
+  "incumbent_provenance": "project_reference",
+  "workstream": "D",
+  "checker_family": "JointCommComputeSchedule",
+  "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+  "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+  "alg_block": "comm_comp_schedule",
+  "alg_submode": "pipeline_partition",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Pipeline-parallel microbatch execution across 3 and 4 partitioned model stages with overlapped inter-stage activation transfers and single-slot stage compute limits.",
+  "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
+  "equivalence_audit_note": "Overlapped asynchronous send/exec makespan model strictly generalizing BSP CommunicationSchedule (supports concurrent compute and communication overlap).",
+  "cases": [
+    {
+      "case_id": "ML098-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 28,
+      "reference_cost": 18,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 3,
+        "num_chunks": 8,
+        "num_tasks": 6,
+        "port_limit": 1,
+        "compute_slots": 1,
+        "max_events": 80,
+        "max_makespan": 240,
+        "chunk_sizes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [
+              2
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              3
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 0,
+            "deps_chunks": [
+              1
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [
+              5
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 1,
+            "deps_chunks": [
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              6
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 5,
+            "rank": 2,
+            "deps_chunks": [
+              6
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "target_chunks": [],
+        "target_tasks": [
+          2,
+          5
+        ]
+      },
+      "shape": {
+        "num_ranks": 3,
+        "num_chunks": 8,
+        "port_limit": 1,
+        "num_edges": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 18 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML098-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 51,
+      "reference_cost": 27,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 3,
+        "num_chunks": 12,
+        "num_tasks": 9,
+        "port_limit": 1,
+        "compute_slots": 1,
+        "max_events": 80,
+        "max_makespan": 240,
+        "chunk_sizes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              3
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              4
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              4
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 0,
+            "deps_chunks": [
+              1
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              6
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 1,
+            "deps_chunks": [
+              6
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              7
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 5,
+            "rank": 2,
+            "deps_chunks": [
+              7
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 6,
+            "rank": 0,
+            "deps_chunks": [
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              9
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 7,
+            "rank": 1,
+            "deps_chunks": [
+              9
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              10
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 8,
+            "rank": 2,
+            "deps_chunks": [
+              10
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "target_chunks": [],
+        "target_tasks": [
+          2,
+          5,
+          8
+        ]
+      },
+      "shape": {
+        "num_ranks": 3,
+        "num_chunks": 12,
+        "port_limit": 1,
+        "num_edges": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 27 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML098-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 72,
+      "reference_cost": 34,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 4,
+        "num_chunks": 15,
+        "num_tasks": 12,
+        "port_limit": 1,
+        "compute_slots": 1,
+        "max_events": 80,
+        "max_makespan": 240,
+        "chunk_sizes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            1,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              3
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              4
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              4
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              5
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 3,
+            "deps_chunks": [
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 0,
+            "deps_chunks": [
+              1
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              7
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 5,
+            "rank": 1,
+            "deps_chunks": [
+              7
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              8
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 6,
+            "rank": 2,
+            "deps_chunks": [
+              8
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              9
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 7,
+            "rank": 3,
+            "deps_chunks": [
+              9
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 8,
+            "rank": 0,
+            "deps_chunks": [
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              11
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 9,
+            "rank": 1,
+            "deps_chunks": [
+              11
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [
+              12
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 10,
+            "rank": 2,
+            "deps_chunks": [
+              12
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [
+              13
+            ],
+            "compute_slots": 1
+          },
+          {
+            "id": 11,
+            "rank": 3,
+            "deps_chunks": [
+              13
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "target_chunks": [],
+        "target_tasks": [
+          3,
+          7,
+          11
+        ]
+      },
+      "shape": {
+        "num_ranks": 4,
+        "num_chunks": 15,
+        "port_limit": 1,
+        "num_edges": 3
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 34 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "ml_frontier": {
+    "ml_id": "ML098",
+    "priority": "B",
+    "wave": "D",
+    "workstream": "D",
+    "domain_key": "high_impact_inference",
+    "impact_area": "lower_cost_llm_inference",
+    "difficulty": "EXPERT",
+    "incumbent_provenance": "project_reference",
+    "difficulty_tiers": [
+      "Tier 4",
+      "Tier 5"
+    ],
+    "discovery_levels": [
+      "A",
+      "B"
+    ],
+    "multi_objective_metrics": {
+      "primary": "Communication bytes",
+      "secondary": [
+        "Per-device memory"
+      ]
+    },
+    "generator_id": "wave_d_frontier_generator",
+    "generator_version": "1.0.0",
+    "generator_digest": "3b89d0d938f1c0c9d710e99a8088b76802f77e78c651cac56e1d4280309fb579",
+    "auto_activated": false
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML098-1",
+    "ML098-2",
+    "ML098-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

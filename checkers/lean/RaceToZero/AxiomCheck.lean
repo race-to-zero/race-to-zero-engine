@@ -25,6 +25,14 @@ import RaceToZero.Families.QuantizedLinear
 import RaceToZero.Families.DynamicMaskCover
 import RaceToZero.Families.PebblingLowerBound
 import RaceToZero.Families.CommCutLowerBound
+import RaceToZero.Families.ExactTilingLowerBound
+import RaceToZero.Families.FusionRematLowerBound
+import RaceToZero.Families.BitwiseDegreeLowerBound
+import RaceToZero.Families.CommPortLowerBound
+import RaceToZero.Families.PolyDAGApprox
+import RaceToZero.Families.CoupledHierarchySchedule
+import RaceToZero.Families.JointCommComputeSchedule
+import RaceToZero.Families.GraphElimination
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -302,3 +310,21 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6
 #print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7
 #print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8
+
+-- Wave D Lower-Bound Theorems (60 cases, pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.ExactTilingLowerBound.exactTiling_cost_ge_activeCells
+#print axioms RaceToZero.Families.ExactTilingLowerBound.exactTiling_explicit_cost_ge_activeCells
+#print axioms RaceToZero.Families.ExactTilingLowerBound.exactTiling_lowerBand_cost_ge_activeCells
+#print axioms RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned
+#print axioms RaceToZero.Families.FusionRematLowerBound.fusionRemat_cost_ge_mandatoryIO
+#print axioms RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound
+#print axioms RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_anfDegree_sub_one
+#print axioms RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one
+#print axioms RaceToZero.Families.CommPortLowerBound.commSchedule_cost_ge_portLowerBound
+
+-- Wave D & P1 Verifier Soundness Theorems (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound
+#print axioms RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound
+#print axioms RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
+#print axioms RaceToZero.Families.GraphElimination.checkJacobianElim_sound
+#print axioms RaceToZero.Families.GraphElimination.checkFillInElim_sound

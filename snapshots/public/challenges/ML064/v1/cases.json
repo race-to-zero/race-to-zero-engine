@@ -1,0 +1,187 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML064",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "difficulty": "FRONTIER",
+  "incumbent_provenance": "project_reference",
+  "workstream": "D",
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "alg_submode": "inv_sqrt",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating x^(-1/2) on positive spectral intervals [0.60,1], [0.55,1], and [0.50,1] for Shampoo-style matrix preconditioning. Scalar mul count only; does not prove matrix eigenspace drift or GPU latency.",
+  "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+  "equivalence_audit_note": "Distinct target function and spectral domain contract under PolyDAGApprox (general acyclic DAGs beyond sequential odd degree<=9 CertifiedPolyApprox).",
+  "cases": [
+    {
+      "case_id": "ML064-1",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 60,
+        "domain_hi": 100,
+        "eps_num": 12,
+        "eps_den": 100,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 48,
+        "max_muls": 32,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 32,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 60,
+        "domain_hi": 100,
+        "eps_num": 12,
+        "eps_den": 100
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 3 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML064-2",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 55,
+        "domain_hi": 100,
+        "eps_num": 18,
+        "eps_den": 100,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 48,
+        "max_muls": 32,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 32,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 55,
+        "domain_hi": 100,
+        "eps_num": 18,
+        "eps_den": 100
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 3 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML064-3",
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 50,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 100,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 48,
+        "max_muls": 32,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 32,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 50,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 100
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 3 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "ml_frontier": {
+    "ml_id": "ML064",
+    "priority": "A",
+    "wave": "D",
+    "workstream": "D",
+    "domain_key": "optimizer_math",
+    "impact_area": "cheaper_transformer_training",
+    "difficulty": "FRONTIER",
+    "incumbent_provenance": "project_reference",
+    "difficulty_tiers": [
+      "Tier 4",
+      "Tier 5",
+      "Frontier"
+    ],
+    "discovery_levels": [
+      "A",
+      "B",
+      "C"
+    ],
+    "multi_objective_metrics": {
+      "primary": "Matrix multiplications",
+      "secondary": [
+        "Certified spectral residual"
+      ]
+    },
+    "generator_id": "wave_d_frontier_generator",
+    "generator_version": "1.0.0",
+    "generator_digest": "2a823bc7eba9e7be14aaac250a4b518ecb3bfff22bace6230fd3e9ac22291d84",
+    "auto_activated": false
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML064-1",
+    "ML064-2",
+    "ML064-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

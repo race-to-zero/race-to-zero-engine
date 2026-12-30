@@ -6,13 +6,13 @@
   "active": false,
   "auto_activate": false,
   "note": "All entries are strictly staged v2 successor proposals. No frozen v1 challenge, open_races.json, registry/problems.json, or wave_c/manifest.json has been modified or activated. Promotion requires founder review, completed Lean 4.14.0 proofs, independent baseline checks, and explicit versioned release.",
-  "reference_open_race_count": 211,
+  "reference_open_race_count": 229,
   "reference_wave_c_family_count": 36,
-  "proposal_count": 9,
-  "total_proposed_case_count": 29,
+  "proposal_count": 17,
+  "total_proposed_case_count": 53,
   "counts_by_readiness_status": {
     "design_stage": 6,
-    "ready_for_lean_formalization": 3
+    "ready_for_lean_formalization": 11
   },
   "proposals": [
     {
@@ -1402,6 +1402,702 @@
         ],
         "v1_baseline_total_cost": 45,
         "v1_reference_total_cost": 27
+      }
+    },
+    {
+      "proposal_id": "ML024-v2-coupled-tiling-overlap",
+      "race_id": "ML024",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Coupled register/SRAM block-sparse tiling with tile-header overhead",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML024/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor introducing tile-metadata HBM reads and SRAM/register reuse beyond ML024 v1 pure active-cell area cover (PROVEN_OPTIMAL at [50, 80, 117]).",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML024 v1 ExactTilingSchedule area cover equals activeCells with zero overlap or alignment penalty.",
+      "key_distinctions_vs_v1": [
+        "Coupled HBM/SRAM/register hierarchy",
+        "Includes tile-metadata reload overhead and capacity spills"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Block-sparse attention tile DAG",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML024-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML024-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML024-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML024/v1",
+        "v1_cases_sha256": "e1b7e296e2486479e3b07e32abef7481e417b3e6ae30b2c4c4e7f49af4a00e92",
+        "v1_spec_version": 1,
+        "v1_checker_family": "ExactTilingSchedule",
+        "v1_alg_block": "tiles",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML024-1",
+          "ML024-2",
+          "ML024-3"
+        ],
+        "v1_baseline_total_cost": 428,
+        "v1_reference_total_cost": 247
+      }
+    },
+    {
+      "proposal_id": "ML031-v2-coupled-kv-hierarchy",
+      "race_id": "ML031",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Coupled 3-tier KV-cache paging and rematerialization schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML031/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML031 v1 mandatory-IO-tight FusionRematDAG (PROVEN_OPTIMAL at [40, 52, 64]) with capacity-constrained 3-tier register/SRAM/HBM paging.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML031 v1 SRAM capacity allowed keeping all live intermediates resident, collapsing cost to mandatory transitive IO.",
+      "key_distinctions_vs_v1": [
+        "Tight register and SRAM capacity caps forcing genuine spill/remat tradeoffs",
+        "Separate w_hbm, w_sram, w_remat weights"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "KV-cache decode DAG with tight SRAM/reg caps",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML031-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML031-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML031-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML031/v1",
+        "v1_cases_sha256": "157493073608d2cd25550f7ecd8f10cb0657e2d64ac76eb694261fabf58965d2",
+        "v1_spec_version": 1,
+        "v1_checker_family": "FusionRematDAG",
+        "v1_alg_block": "fusion_remat_dag",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML031-1",
+          "ML031-2",
+          "ML031-3"
+        ],
+        "v1_baseline_total_cost": 708,
+        "v1_reference_total_cost": 156
+      }
+    },
+    {
+      "proposal_id": "ML032-v2-overlapped-ring-compute",
+      "race_id": "ML032",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Overlapped ring-attention communication and compute makespan",
+      "checker_family": "JointCommComputeSchedule",
+      "proposed_lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML032/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML032 v1 BSP port-bound ring (PROVEN_OPTIMAL at [48, 110, 196], minEdgeCost=2) with concurrent async send/exec overlap and makespan scoring.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML032 v1 BSP cost equaled the exact weighted ingress/egress port lower bound.",
+      "key_distinctions_vs_v1": [
+        "Asynchronous overlapped send/exec discrete-event makespan",
+        "Coupled tile-attention compute durations and link latencies"
+      ],
+      "cost_model": {
+        "primary_metric": "schedule_makespan",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Multi-rank ring-attention DAG with link latencies",
+        "output": "comm_comp_schedule event trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "comm_comp_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 JointCommComputeSchedule.checkCommCompSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML032-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML032-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML032-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML032/v1",
+        "v1_cases_sha256": "133efdff16ceed6c4dfffd2d46a8c1fa8244dc8030e58baea585eddff0f491cd",
+        "v1_spec_version": 1,
+        "v1_checker_family": "CommunicationSchedule",
+        "v1_alg_block": "commsched",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML032-1",
+          "ML032-2",
+          "ML032-3"
+        ],
+        "v1_baseline_total_cost": 1264,
+        "v1_reference_total_cost": 354
+      }
+    },
+    {
+      "proposal_id": "ML053-v2-coupled-norm-gemm-remat",
+      "race_id": "ML053",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Capacity-constrained 3-tier fused RMSNorm/GEMM/SwiGLU rematerialization",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML053/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML053 v1 mandatory-IO-tight FusionRematDAG (PROVEN_OPTIMAL at [80, 104, 128]) with tight SRAM/register capacity caps requiring selective recomputation.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML053 v1 shipped reference achieved the exact mandatory transitive IO lower bound.",
+      "key_distinctions_vs_v1": [
+        "Strict register/SRAM capacity bottleneck",
+        "Non-trivial rematerialization vs HBM spill Pareto surface"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Transformer MLP block DAG",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML053-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML053-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML053-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML053/v1",
+        "v1_cases_sha256": "a1a61c936dbba586302e639fe4fb353850ef80dda1535faef9e3ba700bd6fa2c",
+        "v1_spec_version": 1,
+        "v1_checker_family": "FusionRematDAG",
+        "v1_alg_block": "fusion_remat_dag",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML053-1",
+          "ML053-2",
+          "ML053-3"
+        ],
+        "v1_baseline_total_cost": 804,
+        "v1_reference_total_cost": 312
+      }
+    },
+    {
+      "proposal_id": "ML065-v2-coupled-adam-state-hierarchy",
+      "race_id": "ML065",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Capacity-constrained 3-tier AdamW state-update memory schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML065/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML065 v1 mandatory-IO-tight FusionRematDAG (PROVEN_OPTIMAL at [52, 78, 104]) with tight 3-tier paging across weights, grads, m, and v tensors.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML065 v1 cost matched mandatory input+output bytes with no capacity-induced spills.",
+      "key_distinctions_vs_v1": [
+        "3-tier HBM/SRAM/register pressure across optimizer states",
+        "Models intermediate register reuse across elementwise updates"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Optimizer update DAG",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML065-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML065-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML065-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML065/v1",
+        "v1_cases_sha256": "70688738bfb6f25166c7ce330cf0bb88d167500bc1ecde1529c4f5e9f49b77a7",
+        "v1_spec_version": 1,
+        "v1_checker_family": "FusionRematDAG",
+        "v1_alg_block": "fusion_remat_dag",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML065-1",
+          "ML065-2",
+          "ML065-3"
+        ],
+        "v1_baseline_total_cost": 504,
+        "v1_reference_total_cost": 234
+      }
+    },
+    {
+      "proposal_id": "ML066-v2-coupled-muon-state-hierarchy",
+      "race_id": "ML066",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Capacity-constrained 3-tier Muon momentum/Newton-Schulz staging schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML066/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML066 v1 mandatory-IO-tight FusionRematDAG (PROVEN_OPTIMAL at [90, 120, 150]) with tight 3-tier SRAM/register staging and Gram-matrix recompute tradeoffs.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML066 v1 cost matched mandatory transitive IO.",
+      "key_distinctions_vs_v1": [
+        "Tight SRAM capacity requiring Gram-matrix spill vs recompute",
+        "Coupled 3-tier bandwidth weights"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Muon optimizer step DAG",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML066-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML066-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML066-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML066/v1",
+        "v1_cases_sha256": "0808c7e7efff3ea76aecd970ced1a781c2ad7c6a6b148dba33d799ee059c6c66",
+        "v1_spec_version": 1,
+        "v1_checker_family": "FusionRematDAG",
+        "v1_alg_block": "fusion_remat_dag",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML066-1",
+          "ML066-2",
+          "ML066-3"
+        ],
+        "v1_baseline_total_cost": 744,
+        "v1_reference_total_cost": 360
+      }
+    },
+    {
+      "proposal_id": "ML081-v2-coupled-moe-dispatch-hierarchy",
+      "race_id": "ML081",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Coupled MoE token-dispatch buffer packing and SRAM staging",
+      "checker_family": "CoupledHierarchySchedule",
+      "proposed_lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML081/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML081 v1 aligned bucket-packing (PROVEN_OPTIMAL at [120, 220, 292]) with coupled dispatch/expert-compute/combine 3-tier memory scheduling.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML081 v1 bucket packing achieved the exact minHeightAligned lower bound.",
+      "key_distinctions_vs_v1": [
+        "Coupled dispatch/compute/combine DAG under tight SRAM/reg limits",
+        "Penalizes unaligned padding via real HBM/SRAM transfers"
+      ],
+      "cost_model": {
+        "primary_metric": "weighted_hbm_sram_remat_cost",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Grouped MoE dispatch-compute DAG",
+        "output": "3-tier hier_schedule trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "hier_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 CoupledHierarchySchedule.checkHierSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML081-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML081-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML081-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML081/v1",
+        "v1_cases_sha256": "edde6477c04af0b8f3da6a13969cc5190ec4671d299db448628a6f7d4d23230d",
+        "v1_spec_version": 1,
+        "v1_checker_family": "ExactTilingSchedule",
+        "v1_alg_block": "groups",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML081-1",
+          "ML081-2",
+          "ML081-3"
+        ],
+        "v1_baseline_total_cost": 1024,
+        "v1_reference_total_cost": 632
+      }
+    },
+    {
+      "proposal_id": "ML085-v2-overlapped-allgather-compute",
+      "race_id": "ML085",
+      "version": "v2",
+      "spec_version": 2,
+      "title": "Overlapped tensor-parallel AllGather/ReduceScatter and GEMM makespan",
+      "checker_family": "JointCommComputeSchedule",
+      "proposed_lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "proposed_lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "status": "staged_proposal",
+      "active": false,
+      "auto_activate": false,
+      "preserves_v1_immutable": true,
+      "supersedes_ref": "challenges/ML085/v1",
+      "readiness_status": "ready_for_lean_formalization",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Staged v2 successor replacing ML085 v1 BSP port-bound collective (PROVEN_OPTIMAL at [51, 115, 203]) with asynchronous overlapped communication-compute makespan scheduling.",
+      "honest_scope_disclaimer": "Discrete abstract-machine scheduling/packing metric only; does not establish floating-point equivalence or measured GPU wall-clock latency speedup.",
+      "why_v1_is_insufficient": "ML085 v1 BSP cost equaled the exact ingress/egress port lower bound.",
+      "key_distinctions_vs_v1": [
+        "Concurrent send/exec scheduling with port limits and compute slots",
+        "Captures real overlap latency savings unavailable in BSP"
+      ],
+      "cost_model": {
+        "primary_metric": "schedule_makespan",
+        "direction": "minimize"
+      },
+      "io_semantics": {
+        "input": "Multi-rank TP collective+GEMM DAG",
+        "output": "comm_comp_schedule event trace"
+      },
+      "sbean_representation": {
+        "sbean_version": 2,
+        "header_kind": "alg",
+        "alg_block": "comm_comp_schedule"
+      },
+      "verification_strategy": {
+        "lean_version": "4.14.0",
+        "method": "Pure core Lean 4.14.0 JointCommComputeSchedule.checkCommCompSchedule_sound."
+      },
+      "security_invariants": {
+        "submission_format": "sbean_v2_only",
+        "arbitrary_code_execution": false,
+        "allow_external_imports_or_hooks": false,
+        "allow_executable_uploads": false,
+        "verification_backend": "pure_core_lean_4_14_0_cpu",
+        "cpu_first_no_gpu_required": true,
+        "claims_gpu_speedup_from_proxy_metric": false,
+        "requires_signed_operator_approval_to_open": true
+      },
+      "cases": [
+        {
+          "case_id": "ML085-v2-1",
+          "difficulty_tier": "Tier 4"
+        },
+        {
+          "case_id": "ML085-v2-2",
+          "difficulty_tier": "Tier 5"
+        },
+        {
+          "case_id": "ML085-v2-3",
+          "difficulty_tier": "Frontier"
+        }
+      ],
+      "baseline_and_reference_plan": {
+        "baseline_strategy": "Unoptimized naive v2 schedule",
+        "reference_strategy": "Coupled heuristic reference strictly above trivial lower bound",
+        "numeric_costs_status": "design_stage_uncomputed"
+      },
+      "v1_snapshot": {
+        "v1_package_path": "challenges/ML085/v1",
+        "v1_cases_sha256": "7d687ac7d0ccd7db93d7713249b4a25920fee9dd70f5e8e6745fc43b79db7b4f",
+        "v1_spec_version": 1,
+        "v1_checker_family": "CommunicationSchedule",
+        "v1_alg_block": "commsched",
+        "v1_activation_status": "review",
+        "v1_headroom_status": "PROVEN_OPTIMAL",
+        "v1_case_ids": [
+          "ML085-1",
+          "ML085-2",
+          "ML085-3"
+        ],
+        "v1_baseline_total_cost": 996,
+        "v1_reference_total_cost": 369
       }
     }
   ]

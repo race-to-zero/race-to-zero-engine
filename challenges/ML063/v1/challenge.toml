@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML063"
+version = "v1"
+title = "Adaptive polynomial/rational matrix orthogonalization"
+domain = "ml"
+family = "optimizer_math"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 4
+maturity_label = "COMPETITION_READY"
+target_maturity_level = 5
+blockers = []
+
+[spec]
+task = "Rational and adaptive polynomial iterations can orthogonalize faster than fixed odd polynomials if their error is certified."
+required_result = "Exact Lean 4.14.0 verified PolyDAGApprox artifact for Adaptive polynomial/rational matrix orthogonalization."
+contract_ref = "challenges/wave_d/manifest.json#ML063"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Unrestricted acyclic rational-coefficient polynomial DAGs approximating sign(x)=1 on [0.55,1], [0.45,1], and [0.42,1] with certified Taylor/Lipschitz interval enclosures. Removes the sequential degree<=9 cap of ML061/ML062 v1 (allowing Paterson-Stockmeyer, composed, and factored DAGs). Does not prove IEEE-754 rounding or GPU latency."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 Wave D / P1 specification verified in RaceToZero.Families.PolyDAGApprox."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=poly_dag_approx) verified in pure core Lean 4.14.0 (RaceToZero.Families.PolyDAGApprox)."
+
+[cost_metric]
+unit = "Scalar DAG multiplications (mul nodes)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Scalar DAG multiplications (mul nodes) verified by RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.PolyDAGApprox"
+unproved_obligations = ["Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"
