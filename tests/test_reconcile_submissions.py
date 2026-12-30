@@ -48,9 +48,11 @@ class TestReconcileWorkflowSafety(unittest.TestCase):
         wf = REPO_ROOT / ".github" / "workflows" / "reconcile-submissions.yml"
         self.assertTrue(wf.is_file())
         text = wf.read_text(encoding="utf-8")
-        self.assertIn('cron: "*/15 * * * *"', text)
+        self.assertIn('cron: "10,40 * * * *"', text)
+        self.assertIn("--max-pages 30", text)
+        self.assertIn("--per-page 100", text)
         self.assertIn("workflow_dispatch:", text)
-        self.assertIn("group: publish-competition-data", text)
+        self.assertIn("group: reconcile-submissions", text)
         self.assertIn(
             "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e", text
         )
@@ -64,6 +66,45 @@ class TestReconcileWorkflowSafety(unittest.TestCase):
         self.assertEqual(len(blocks), 1)
         self.assertEqual(json.loads(blocks[0])["cost"], 31)
         self.assertEqual(extract_receipt_blocks("No receipt here."), [])
+
+    def test_paginates_beyond_150_closed_prs(self) -> None:
+        seen_pages: list[int] = []
+
+        def transport(method: str, url: str, payload, headers):
+            if url.endswith("/repos/race-to-zero/open-algorithm-agents"):
+                return 200, {}, {"id": 1515721584, "full_name": "race-to-zero/open-algorithm-agents"}
+            if "/pulls?state=closed" in url:
+                import re as _re
+                m = _re.search(r"[?&]page=(\d+)", url)
+                page = int(m.group(1))
+                seen_pages.append(page)
+                if page in (1, 2):
+                    return 200, {}, [
+                        {"number": 1000 + page * 100 + i, "merged_at": None, "base": {"ref": "main"}}
+                        for i in range(100)
+                    ]
+                return 200, {}, [
+                    {
+                        "number": 318,
+                        "merged_at": "2026-12-29T16:59:06Z",
+                        "base": {"ref": "main"},
+                        "head": {"sha": "a" * 40},
+                        "merge_commit_sha": "b" * 40,
+                        "user": {"id": 39216971, "login": "Chokyotager"},
+                    }
+                ]
+            if "/issues/318/comments" in url:
+                return 200, {}, []
+            return 404, {}, {}
+
+        with tempfile.TemporaryDirectory() as td:
+            summary = reconcile_merged_prs(
+                ledger_path=Path(td) / "ledger.jsonl",
+                transport=transport,
+            )
+        self.assertEqual(seen_pages, [1, 2, 3])
+        self.assertEqual(summary["scanned_merged_prs"], 1)
+        self.assertEqual(summary["no_receipt"], [318])
 
 
 @unittest.skipUnless(supports_ml_dsa_65(), "OpenSSL >= 3.5 required for hybrid ML-DSA-65 tests")

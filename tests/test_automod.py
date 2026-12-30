@@ -924,7 +924,7 @@ class TestAutoModPositiveClearanceAndWatchdog(unittest.TestCase):
             am_raw = automod_wf.read_text(encoding="utf-8")
             self.assertIn("clearance_index.json", am_raw)
             self.assertIn("--clearance automod_out/clearance_index.json", am_raw)
-            self.assertIn("7,22,37,52 * * * *", am_raw)
+            self.assertIn("12,42 * * * *", am_raw)
 
     def test_incremental_scan_skips_zero_comment_and_unchanged_issues(self) -> None:
         fetched_comment_issues: list[int] = []

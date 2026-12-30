@@ -11,8 +11,14 @@ name: Reconcile merged submissions
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
-  workflow_dispatch: {}
+    - cron: "10,40 * * * *"
+  workflow_dispatch:
+    inputs:
+      full_scan:
+        description: "Scan up to 5,000 closed PRs (default true)."
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -107,6 +113,8 @@ jobs:
             --ledger events/ledger.jsonl \
             --keyring transparency/keyring.json \
             --snapshot snapshots/public/snapshot.json \
+            --max-pages 30 \
+            --per-page 100 \
             --summary-out /tmp/reconcile_summary.json
           APPENDED="$(python3 -c 'import json; print(json.load(open("/tmp/reconcile_summary.json"))["appended_count"])')"
           echo "appended_count=${APPENDED}" >> "$GITHUB_OUTPUT"

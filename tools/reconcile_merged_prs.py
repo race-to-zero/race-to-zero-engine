@@ -114,8 +114,8 @@ def reconcile_merged_prs(
     keyring_path: Path = DEFAULT_KEYRING_PATH,
     ledger_path: Path = DEFAULT_LEDGER_PATH,
     snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
-    max_pages: int = 3,
-    per_page: int = 50,
+    max_pages: int = 30,
+    per_page: int = 100,
     github_token: str | None = None,
     transport: HttpTransportFn | None = None,
 ) -> dict[str, Any]:
@@ -272,17 +272,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keyring", type=Path, default=DEFAULT_KEYRING_PATH)
     parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER_PATH)
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT_PATH)
-    parser.add_argument("--max-pages", type=int, default=3)
+    parser.add_argument("--max-pages", type=int, default=30)
+    parser.add_argument("--per-page", type=int, default=100)
+    parser.add_argument("--full-scan", action="store_true", help="Scan up to 50 pages (5,000 closed PRs).")
     parser.add_argument("--summary-out", type=Path, default=None)
     args = parser.parse_args(argv)
 
+    eff_max_pages = max(args.max_pages, 50) if args.full_scan else args.max_pages
+    eff_per_page = max(1, min(100, int(args.per_page)))
     try:
         summary = reconcile_merged_prs(
             submissions_repo=args.submissions_repo,
             keyring_path=args.keyring,
             ledger_path=args.ledger,
             snapshot_path=args.snapshot,
-            max_pages=args.max_pages,
+            max_pages=eff_max_pages,
+            per_page=eff_per_page,
         )
     except ReconcileMergedError as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)
