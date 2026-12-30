@@ -908,4 +908,773 @@ theorem checkBilinearTensor_sound
   intro b hb
   rw [hCoeff a b ha hb, Int.mul_assoc]
 
+/-! ## Row-Wise Filtered Sparse Accumulator & Exact Slice Composition
+
+Verifies each output slice `c` row-by-row over `a ∈ [0, nA)` with pre-filtered
+term/entry lists so each sorted accumulator has length at most `nB` (instead of
+`nA * nB`). Bridges directly back to `checkSlice` and `checkBilinearTensor`
+via `checkSlice_of_checkSliceFast` and `checkBilinearTensor_of_fast`, keeping
+`checkBilinearTensor_sound` unchanged as the single master theorem.
+-/
+
+def allNonZero : List (Nat × Int) → Bool
+  | [] => true
+  | (_, v) :: rest => (v != 0) && allNonZero rest
+
+def allKeysLt (bound : Nat) : List (Nat × Int) → Bool
+  | [] => true
+  | (k, _) :: rest => decide (k < bound) && allKeysLt bound rest
+
+theorem allNonZero_addKeyVal {acc : List (Nat × Int)} {k : Nat} {v : Int}
+    (hnz : allNonZero acc = true) :
+    allNonZero (addKeyVal acc k v) = true := by
+  induction acc with
+  | nil =>
+    unfold addKeyVal
+    by_cases hv : (v == 0) = true
+    · simp [hv, allNonZero]
+    · have hne : (v != 0) = true := by
+        cases h : (v == 0)
+        · simp [bne, h]
+        · exact absurd h hv
+      simp [hv, allNonZero, hne]
+  | cons hd rest ih =>
+    rcases hd with ⟨k', v'⟩
+    simp only [allNonZero, Bool.and_eq_true] at hnz
+    unfold addKeyVal
+    by_cases hv : (v == 0) = true
+    · simp [hv, allNonZero, hnz.1, hnz.2]
+    · simp only [hv, ↓reduceIte]
+      by_cases hlt : k < k'
+      · have hne : (v != 0) = true := by
+          cases h : (v == 0)
+          · simp [bne, h]
+          · exact absurd h hv
+        simp [hlt, allNonZero, hne, hnz.1, hnz.2]
+      · simp only [hlt, ↓reduceIte]
+        by_cases heq : (k == k') = true
+        · simp only [heq, ↓reduceIte]
+          by_cases hsum : (v' + v == 0) = true
+          · simp [hsum, hnz.2]
+          · have hne : (v' + v != 0) = true := by
+              cases h : (v' + v == 0)
+              · simp [bne, h]
+              · exact absurd h hsum
+            simp [hsum, allNonZero, hne, hnz.2]
+        · simp only [heq, ↓reduceIte, allNonZero, Bool.and_eq_true]
+          exact ⟨hnz.1, ih hnz.2⟩
+
+theorem allKeysLt_addKeyVal {bound k : Nat} {v : Int} {acc : List (Nat × Int)}
+    (hkl : allKeysLt bound acc = true) (hk : k < bound) :
+    allKeysLt bound (addKeyVal acc k v) = true := by
+  induction acc with
+  | nil =>
+    unfold addKeyVal
+    by_cases hv : (v == 0) = true
+    · simp [hv, allKeysLt]
+    · simp [hv, allKeysLt, hk]
+  | cons hd rest ih =>
+    rcases hd with ⟨k', v'⟩
+    simp only [allKeysLt, Bool.and_eq_true, decide_eq_true_eq] at hkl
+    unfold addKeyVal
+    by_cases hv : (v == 0) = true
+    · simp [hv, allKeysLt, hkl.1, hkl.2]
+    · simp only [hv, ↓reduceIte]
+      by_cases hlt : k < k'
+      · simp [hlt, allKeysLt, hk, hkl.1, hkl.2]
+      · simp only [hlt, ↓reduceIte]
+        by_cases heq : (k == k') = true
+        · simp only [heq, ↓reduceIte]
+          by_cases hsum : (v' + v == 0) = true
+          · simp [hsum, hkl.2]
+          · simp [hsum, allKeysLt, hkl.1, hkl.2]
+        · simp only [heq, ↓reduceIte, allKeysLt, Bool.and_eq_true, decide_eq_true_eq]
+          exact ⟨hkl.1, ih hkl.2⟩
+
+theorem allNonZero_accSparseMul (nB a : Nat) (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accSparseMul nB a scale v acc) = true := by
+  induction v generalizing acc with
+  | nil => exact hnz
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    exact ih _ (allNonZero_addKeyVal hnz)
+
+theorem allKeysLt_accSparseMul (nA nB a : Nat) (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (ha : a < nA) (hv : sparseIndicesLt nB v = true)
+    (hkl : allKeysLt (nA * nB) acc = true) :
+    allKeysLt (nA * nB) (accSparseMul nB a scale v acc) = true := by
+  induction v generalizing acc with
+  | nil => exact hkl
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    simp only [sparseIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hv
+    have hkey : a * nB + b < nA * nB := by
+      have h1 : a + 1 ≤ nA := ha
+      have h2 : (a + 1) * nB ≤ nA * nB := Nat.mul_le_mul_right nB h1
+      rw [Nat.add_mul, Nat.one_mul] at h2
+      omega
+    exact ih _ hv.2 (allKeysLt_addKeyVal hkl hkey)
+
+theorem allNonZero_accOuterProd (nB : Nat) (wc : Int) (u v : SparseVec) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accOuterProd nB wc u v acc) = true := by
+  induction u generalizing acc with
+  | nil => exact hnz
+  | cons hd rest ih =>
+    rcases hd with ⟨a, ua⟩
+    exact ih _ (allNonZero_accSparseMul nB a (wc * ua) v acc hnz)
+
+theorem allKeysLt_accOuterProd (nA nB : Nat) (wc : Int) (u v : SparseVec) (acc : List (Nat × Int))
+    (hu : sparseIndicesLt nA u = true) (hv : sparseIndicesLt nB v = true)
+    (hkl : allKeysLt (nA * nB) acc = true) :
+    allKeysLt (nA * nB) (accOuterProd nB wc u v acc) = true := by
+  induction u generalizing acc with
+  | nil => exact hkl
+  | cons hd rest ih =>
+    rcases hd with ⟨a, ua⟩
+    simp only [sparseIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hu
+    exact ih _ hu.2 (allKeysLt_accSparseMul nA nB a (wc * ua) v acc hu.1 hv hkl)
+
+theorem allNonZero_accTermsSlice (nB c : Nat) (terms : List BilinTerm) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accTermsSlice nB c terms acc) = true := by
+  induction terms generalizing acc with
+  | nil => exact hnz
+  | cons t rest ih =>
+    simp only [accTermsSlice]
+    by_cases hwc : (coeffSparse t.w c == 0) = true
+    · simp only [hwc, ↓reduceIte]
+      exact ih acc hnz
+    · simp only [hwc, ↓reduceIte]
+      exact ih _ (allNonZero_accOuterProd nB (coeffSparse t.w c) t.u t.v acc hnz)
+
+theorem allKeysLt_accTermsSlice (nA nB c : Nat) (terms : List BilinTerm) (acc : List (Nat × Int))
+    (hlt : termsIndicesLt nA nB terms = true)
+    (hkl : allKeysLt (nA * nB) acc = true) :
+    allKeysLt (nA * nB) (accTermsSlice nB c terms acc) = true := by
+  induction terms generalizing acc with
+  | nil => exact hkl
+  | cons t rest ih =>
+    simp only [termsIndicesLt, Bool.and_eq_true] at hlt
+    rcases hlt with ⟨⟨hu, hv⟩, hrest⟩
+    simp only [accTermsSlice]
+    by_cases hwc : (coeffSparse t.w c == 0) = true
+    · simp only [hwc, ↓reduceIte]
+      exact ih acc hrest hkl
+    · simp only [hwc, ↓reduceIte]
+      exact ih _ hrest (allKeysLt_accOuterProd nA nB (coeffSparse t.w c) t.u t.v acc hu hv hkl)
+
+theorem allNonZero_accTargetSlice (nB c denom : Nat) (entries : List TensorEntry) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accTargetSlice nB c denom entries acc) = true := by
+  induction entries generalizing acc with
+  | nil => exact hnz
+  | cons e rest ih =>
+    simp only [accTargetSlice]
+    by_cases hc : (e.c == c) = true
+    · simp only [hc, ↓reduceIte]
+      exact ih _ (allNonZero_addKeyVal hnz)
+    · simp only [hc, ↓reduceIte]
+      exact ih acc hnz
+
+theorem allKeysLt_accTargetSlice (nA nB nC c denom : Nat) (entries : List TensorEntry)
+    (acc : List (Nat × Int))
+    (hlt : entriesIndicesLt nA nB nC entries = true)
+    (hkl : allKeysLt (nA * nB) acc = true) :
+    allKeysLt (nA * nB) (accTargetSlice nB c denom entries acc) = true := by
+  induction entries generalizing acc with
+  | nil => exact hkl
+  | cons e rest ih =>
+    simp only [entriesIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hlt
+    rcases hlt with ⟨⟨⟨ha, hb⟩, _⟩, hrest⟩
+    simp only [accTargetSlice]
+    by_cases hc : (e.c == c) = true
+    · simp only [hc, ↓reduceIte]
+      have hkey : e.a * nB + e.b < nA * nB := by
+        have h1 : e.a + 1 ≤ nA := ha
+        have h2 : (e.a + 1) * nB ≤ nA * nB := Nat.mul_le_mul_right nB h1
+        rw [Nat.add_mul, Nat.one_mul] at h2
+        omega
+      exact ih _ hrest (allKeysLt_addKeyVal hkl hkey)
+    · simp only [hc, ↓reduceIte]
+      exact ih acc hrest hkl
+
+theorem eq_nil_of_lookup_zero_pairs {nA nB : Nat} {acc : List (Nat × Int)}
+    (hpos : 0 < nB)
+    (hnz : allNonZero acc = true)
+    (hkl : allKeysLt (nA * nB) acc = true)
+    (hz : ∀ a b, a < nA → b < nB → lookupKey acc (a * nB + b) = 0) :
+    acc = [] := by
+  cases acc with
+  | nil => rfl
+  | cons hd rest =>
+    rcases hd with ⟨k, v⟩
+    simp only [allNonZero, allKeysLt, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hnz hkl
+    have ha : k / nB < nA := by
+      have hk' : k < nB * nA := by rw [Nat.mul_comm]; exact hkl.1
+      exact Nat.div_lt_of_lt_mul hk'
+    have hb : k % nB < nB := Nat.mod_lt k hpos
+    have heq : (k / nB) * nB + k % nB = k := by
+      rw [Nat.mul_comm, Nat.div_add_mod]
+    have h0 := hz (k / nB) (k % nB) ha hb
+    rw [heq] at h0
+    simp only [lookupKey, beq_self_eq_true, ↓reduceIte] at h0
+    exact absurd h0 hnz.1
+
+theorem eq_nil_of_lookup_zero_bound {bound : Nat} {acc : List (Nat × Int)}
+    (hnz : allNonZero acc = true)
+    (hkl : allKeysLt bound acc = true)
+    (hz : ∀ b, b < bound → lookupKey acc b = 0) :
+    acc = [] := by
+  cases acc with
+  | nil => rfl
+  | cons hd rest =>
+    rcases hd with ⟨k, v⟩
+    simp only [allNonZero, allKeysLt, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hnz hkl
+    have h0 := hz k hkl.1
+    simp only [lookupKey, beq_self_eq_true, ↓reduceIte] at h0
+    exact absurd h0 hnz.1
+
+abbrev SliceTerm := Int × SparseVec × SparseVec
+abbrev SliceEntry := Nat × Nat × Int
+
+def filterSliceTerms (c : Nat) : List BilinTerm → List SliceTerm
+  | [] => []
+  | t :: rest =>
+    let wc := coeffSparse t.w c
+    if wc == 0 then filterSliceTerms c rest
+    else (wc, t.u, t.v) :: filterSliceTerms c rest
+
+def sliceTermsCoeff (ft : List SliceTerm) (a b : Nat) : Int :=
+  match ft with
+  | [] => 0
+  | (wc, u, v) :: rest =>
+    wc * (coeffSparse u a * coeffSparse v b) + sliceTermsCoeff rest a b
+
+theorem sliceTermsCoeff_filter (c : Nat) (terms : List BilinTerm) (a b : Nat) :
+    sliceTermsCoeff (filterSliceTerms c terms) a b = termsCoeff terms a b c := by
+  induction terms with
+  | nil => rfl
+  | cons t rest ih =>
+    simp only [filterSliceTerms, termsCoeff]
+    by_cases hwc : (coeffSparse t.w c == 0) = true
+    · have h0 : coeffSparse t.w c = 0 := eq_of_beq hwc
+      simp only [hwc, ↓reduceIte, h0, Int.zero_mul, Int.zero_add]
+      exact ih
+    · simp only [hwc, ↓reduceIte, sliceTermsCoeff]
+      rw [ih]
+
+def sliceTermsIndicesLt (nB : Nat) : List SliceTerm → Bool
+  | [] => true
+  | (_, _, v) :: rest => sparseIndicesLt nB v && sliceTermsIndicesLt nB rest
+
+theorem sliceTermsIndicesLt_filter {nA nB c : Nat} {terms : List BilinTerm}
+    (hlt : termsIndicesLt nA nB terms = true) :
+    sliceTermsIndicesLt nB (filterSliceTerms c terms) = true := by
+  induction terms with
+  | nil => rfl
+  | cons t rest ih =>
+    simp only [termsIndicesLt, Bool.and_eq_true] at hlt
+    simp only [filterSliceTerms]
+    by_cases hwc : (coeffSparse t.w c == 0) = true
+    · simp only [hwc, ↓reduceIte]
+      exact ih hlt.2
+    · simp only [hwc, ↓reduceIte, sliceTermsIndicesLt, Bool.and_eq_true]
+      exact ⟨hlt.1.2, ih hlt.2⟩
+
+def filterSliceEntries (c : Nat) : List TensorEntry → List SliceEntry
+  | [] => []
+  | e :: rest =>
+    if e.c == c then (e.a, e.b, e.coeff) :: filterSliceEntries c rest
+    else filterSliceEntries c rest
+
+def sliceEntriesCoeff (fe : List SliceEntry) (a b : Nat) : Int :=
+  match fe with
+  | [] => 0
+  | (ea, eb, coeff) :: rest =>
+    (if ea == a && eb == b then coeff else 0) + sliceEntriesCoeff rest a b
+
+theorem sliceEntriesCoeff_filter (c : Nat) (entries : List TensorEntry) (a b : Nat) :
+    sliceEntriesCoeff (filterSliceEntries c entries) a b = targetCoeff entries a b c := by
+  induction entries with
+  | nil => rfl
+  | cons e rest ih =>
+    simp only [filterSliceEntries, targetCoeff]
+    by_cases hc : (e.c == c) = true
+    · simp only [hc, ↓reduceIte, Bool.and_true, sliceEntriesCoeff]
+      rw [ih]
+    · have hcf : (e.c == c) = false := by
+        cases h : (e.c == c)
+        · rfl
+        · exact absurd h hc
+      simp only [hcf, Bool.false_eq_true, ↓reduceIte, Bool.and_false, Int.zero_add]
+      exact ih
+
+def sliceEntriesIndicesLt (nB : Nat) : List SliceEntry → Bool
+  | [] => true
+  | (_, eb, _) :: rest => decide (eb < nB) && sliceEntriesIndicesLt nB rest
+
+theorem sliceEntriesIndicesLt_filter {nA nB nC c : Nat} {entries : List TensorEntry}
+    (hlt : entriesIndicesLt nA nB nC entries = true) :
+    sliceEntriesIndicesLt nB (filterSliceEntries c entries) = true := by
+  induction entries with
+  | nil => rfl
+  | cons e rest ih =>
+    simp only [entriesIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hlt
+    simp only [filterSliceEntries]
+    by_cases hc : (e.c == c) = true
+    · simp only [hc, ↓reduceIte, sliceEntriesIndicesLt, Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨hlt.1.1.2, ih hlt.2⟩
+    · simp only [hc, ↓reduceIte]
+      exact ih hlt.2
+
+def accRowVec (scale : Int) : SparseVec → List (Nat × Int) → List (Nat × Int)
+  | [], acc => acc
+  | (b, vb) :: rest, acc =>
+    accRowVec scale rest (addKeyVal acc b (scale * vb))
+
+theorem isSortedFrom_accRowVec (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) :
+    isSortedFrom 0 (accRowVec scale v acc) = true := by
+  induction v generalizing acc with
+  | nil => exact hs
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    exact ih _ (isSortedFrom_addKeyVal hs (Nat.zero_le _))
+
+theorem allNonZero_accRowVec (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accRowVec scale v acc) = true := by
+  induction v generalizing acc with
+  | nil => exact hnz
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    exact ih _ (allNonZero_addKeyVal hnz)
+
+theorem allKeysLt_accRowVec (nB : Nat) (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (hv : sparseIndicesLt nB v = true) (hkl : allKeysLt nB acc = true) :
+    allKeysLt nB (accRowVec scale v acc) = true := by
+  induction v generalizing acc with
+  | nil => exact hkl
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    simp only [sparseIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hv
+    exact ih _ hv.2 (allKeysLt_addKeyVal hkl hv.1)
+
+theorem lookupKey_accRowVec (scale : Int) (v : SparseVec) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) (qb : Nat) :
+    lookupKey (accRowVec scale v acc) qb = scale * coeffSparse v qb + lookupKey acc qb := by
+  induction v generalizing acc with
+  | nil => simp [accRowVec, coeffSparse]
+  | cons hd rest ih =>
+    rcases hd with ⟨b, vb⟩
+    simp only [accRowVec, coeffSparse]
+    have hs1 : isSortedFrom 0 (addKeyVal acc b (scale * vb)) = true :=
+      isSortedFrom_addKeyVal hs (Nat.zero_le _)
+    rw [ih _ hs1, lookupKey_addKeyVal hs qb]
+    by_cases hB : b = qb
+    · subst hB
+      simp only [beq_self_eq_true, ↓reduceIte, Int.mul_add]
+      omega
+    · have h1 : (qb == b) = false := by
+        cases h : (qb == b)
+        · rfl
+        · exact absurd (eq_of_beq h).symm hB
+      have h2 : (b == qb) = false := by
+        cases h : (b == qb)
+        · rfl
+        · exact absurd (eq_of_beq h) hB
+      simp [h1, h2]
+
+def accSliceRowTerms (a : Nat) : List SliceTerm → List (Nat × Int) → List (Nat × Int)
+  | [], acc => acc
+  | (wc, u, v) :: rest, acc =>
+    let ua := coeffSparse u a
+    if ua == 0 then accSliceRowTerms a rest acc
+    else accSliceRowTerms a rest (accRowVec (wc * ua) v acc)
+
+theorem isSortedFrom_accSliceRowTerms (a : Nat) (ft : List SliceTerm) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) :
+    isSortedFrom 0 (accSliceRowTerms a ft acc) = true := by
+  induction ft generalizing acc with
+  | nil => exact hs
+  | cons hd rest ih =>
+    rcases hd with ⟨wc, u, v⟩
+    simp only [accSliceRowTerms]
+    by_cases hua : (coeffSparse u a == 0) = true
+    · simp only [hua, ↓reduceIte]
+      exact ih acc hs
+    · simp only [hua, ↓reduceIte]
+      exact ih _ (isSortedFrom_accRowVec (wc * coeffSparse u a) v acc hs)
+
+theorem allNonZero_accSliceRowTerms (a : Nat) (ft : List SliceTerm) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accSliceRowTerms a ft acc) = true := by
+  induction ft generalizing acc with
+  | nil => exact hnz
+  | cons hd rest ih =>
+    rcases hd with ⟨wc, u, v⟩
+    simp only [accSliceRowTerms]
+    by_cases hua : (coeffSparse u a == 0) = true
+    · simp only [hua, ↓reduceIte]
+      exact ih acc hnz
+    · simp only [hua, ↓reduceIte]
+      exact ih _ (allNonZero_accRowVec (wc * coeffSparse u a) v acc hnz)
+
+theorem allKeysLt_accSliceRowTerms (nB a : Nat) (ft : List SliceTerm) (acc : List (Nat × Int))
+    (hft : sliceTermsIndicesLt nB ft = true) (hkl : allKeysLt nB acc = true) :
+    allKeysLt nB (accSliceRowTerms a ft acc) = true := by
+  induction ft generalizing acc with
+  | nil => exact hkl
+  | cons hd rest ih =>
+    rcases hd with ⟨wc, u, v⟩
+    simp only [sliceTermsIndicesLt, Bool.and_eq_true] at hft
+    simp only [accSliceRowTerms]
+    by_cases hua : (coeffSparse u a == 0) = true
+    · simp only [hua, ↓reduceIte]
+      exact ih acc hft.2 hkl
+    · simp only [hua, ↓reduceIte]
+      exact ih _ hft.2 (allKeysLt_accRowVec nB (wc * coeffSparse u a) v acc hft.1 hkl)
+
+theorem lookupKey_accSliceRowTerms (a : Nat) (ft : List SliceTerm) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) (qb : Nat) :
+    lookupKey (accSliceRowTerms a ft acc) qb = sliceTermsCoeff ft a qb + lookupKey acc qb := by
+  induction ft generalizing acc with
+  | nil => simp [accSliceRowTerms, sliceTermsCoeff]
+  | cons hd rest ih =>
+    rcases hd with ⟨wc, u, v⟩
+    simp only [accSliceRowTerms, sliceTermsCoeff]
+    by_cases hua : (coeffSparse u a == 0) = true
+    · have h0 : coeffSparse u a = 0 := eq_of_beq hua
+      simp only [hua, ↓reduceIte, h0, Int.zero_mul, Int.mul_zero, Int.zero_add]
+      exact ih acc hs
+    · have huaf : (coeffSparse u a == 0) = false := by
+        cases h : (coeffSparse u a == 0)
+        · rfl
+        · exact absurd h hua
+      simp only [huaf, Bool.false_eq_true, ↓reduceIte]
+      have hs1 : isSortedFrom 0 (accRowVec (wc * coeffSparse u a) v acc) = true :=
+        isSortedFrom_accRowVec (wc * coeffSparse u a) v acc hs
+      rw [ih _ hs1, lookupKey_accRowVec (wc * coeffSparse u a) v acc hs qb]
+      rw [Int.mul_assoc]
+      omega
+
+def accSliceRowEntries (a denom : Nat) : List SliceEntry → List (Nat × Int) → List (Nat × Int)
+  | [], acc => acc
+  | (ea, eb, coeff) :: rest, acc =>
+    if ea == a then
+      accSliceRowEntries a denom rest (addKeyVal acc eb (-(Int.ofNat denom * coeff)))
+    else
+      accSliceRowEntries a denom rest acc
+
+theorem isSortedFrom_accSliceRowEntries (a denom : Nat) (fe : List SliceEntry) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) :
+    isSortedFrom 0 (accSliceRowEntries a denom fe acc) = true := by
+  induction fe generalizing acc with
+  | nil => exact hs
+  | cons hd rest ih =>
+    rcases hd with ⟨ea, eb, coeff⟩
+    simp only [accSliceRowEntries]
+    by_cases ha : (ea == a) = true
+    · simp only [ha, ↓reduceIte]
+      exact ih _ (isSortedFrom_addKeyVal hs (Nat.zero_le _))
+    · simp only [ha, ↓reduceIte]
+      exact ih acc hs
+
+theorem allNonZero_accSliceRowEntries (a denom : Nat) (fe : List SliceEntry) (acc : List (Nat × Int))
+    (hnz : allNonZero acc = true) :
+    allNonZero (accSliceRowEntries a denom fe acc) = true := by
+  induction fe generalizing acc with
+  | nil => exact hnz
+  | cons hd rest ih =>
+    rcases hd with ⟨ea, eb, coeff⟩
+    simp only [accSliceRowEntries]
+    by_cases ha : (ea == a) = true
+    · simp only [ha, ↓reduceIte]
+      exact ih _ (allNonZero_addKeyVal hnz)
+    · simp only [ha, ↓reduceIte]
+      exact ih acc hnz
+
+theorem allKeysLt_accSliceRowEntries (nB a denom : Nat) (fe : List SliceEntry) (acc : List (Nat × Int))
+    (hfe : sliceEntriesIndicesLt nB fe = true) (hkl : allKeysLt nB acc = true) :
+    allKeysLt nB (accSliceRowEntries a denom fe acc) = true := by
+  induction fe generalizing acc with
+  | nil => exact hkl
+  | cons hd rest ih =>
+    rcases hd with ⟨ea, eb, coeff⟩
+    simp only [sliceEntriesIndicesLt, Bool.and_eq_true, decide_eq_true_eq] at hfe
+    simp only [accSliceRowEntries]
+    by_cases ha : (ea == a) = true
+    · simp only [ha, ↓reduceIte]
+      exact ih _ hfe.2 (allKeysLt_addKeyVal hkl hfe.1)
+    · simp only [ha, ↓reduceIte]
+      exact ih acc hfe.2 hkl
+
+theorem lookupKey_accSliceRowEntries (a denom : Nat) (fe : List SliceEntry) (acc : List (Nat × Int))
+    (hs : isSortedFrom 0 acc = true) (qb : Nat) :
+    lookupKey (accSliceRowEntries a denom fe acc) qb =
+      -(Int.ofNat denom * sliceEntriesCoeff fe a qb) + lookupKey acc qb := by
+  induction fe generalizing acc with
+  | nil => simp [accSliceRowEntries, sliceEntriesCoeff]
+  | cons hd rest ih =>
+    rcases hd with ⟨ea, eb, coeff⟩
+    simp only [accSliceRowEntries, sliceEntriesCoeff]
+    by_cases ha : (ea == a) = true
+    · simp only [ha, ↓reduceIte, Bool.true_and]
+      have hs1 : isSortedFrom 0 (addKeyVal acc eb (-(Int.ofNat denom * coeff))) = true :=
+        isSortedFrom_addKeyVal hs (Nat.zero_le _)
+      rw [ih _ hs1, lookupKey_addKeyVal hs qb]
+      by_cases hB : eb = qb
+      · subst hB
+        simp only [beq_self_eq_true, ↓reduceIte, Int.mul_add]
+        omega
+      · have h1 : (qb == eb) = false := by
+          cases h : (qb == eb)
+          · rfl
+          · exact absurd (eq_of_beq h).symm hB
+        have h2 : (eb == qb) = false := by
+          cases h : (eb == qb)
+          · rfl
+          · exact absurd (eq_of_beq h) hB
+        simp [h1, h2]
+    · have haf : (ea == a) = false := by
+        cases h : (ea == a)
+        · rfl
+        · exact absurd h ha
+      simp only [haf, Bool.false_eq_true, ↓reduceIte, Bool.false_and, Int.zero_add]
+      exact ih acc hs
+
+def checkRowFast (fe : List SliceEntry) (ft : List SliceTerm) (denom a : Nat) : Bool :=
+  (accSliceRowEntries a denom fe (accSliceRowTerms a ft [])).isEmpty
+
+def checkRowsList (fe : List SliceEntry) (ft : List SliceTerm) (denom : Nat) : List Nat → Bool
+  | [] => true
+  | a :: rest => checkRowFast fe ft denom a && checkRowsList fe ft denom rest
+
+theorem checkRowsList_mem {fe : List SliceEntry} {ft : List SliceTerm} {denom : Nat}
+    {as : List Nat} {a : Nat}
+    (h : checkRowsList fe ft denom as = true) (hmem : a ∈ as) :
+    checkRowFast fe ft denom a = true := by
+  induction as with
+  | nil => cases hmem
+  | cons hd rest ih =>
+    simp only [checkRowsList, Bool.and_eq_true] at h
+    cases hmem with
+    | head => exact h.1
+    | tail _ htl => exact ih h.2 htl
+
+theorem checkRowFast_sound (fe : List SliceEntry) (ft : List SliceTerm) (denom a : Nat)
+    (hRow : checkRowFast fe ft denom a = true) :
+    ∀ b, sliceTermsCoeff ft a b = Int.ofNat denom * sliceEntriesCoeff fe a b := by
+  intro b
+  unfold checkRowFast at hRow
+  have hEmpty : accSliceRowEntries a denom fe (accSliceRowTerms a ft []) = [] := by
+    cases hacc : accSliceRowEntries a denom fe (accSliceRowTerms a ft []) with
+    | nil => rfl
+    | cons _ _ => simp [hacc] at hRow
+  have hs0 : isSortedFrom 0 ([] : List (Nat × Int)) = true := rfl
+  have hs1 : isSortedFrom 0 (accSliceRowTerms a ft []) = true :=
+    isSortedFrom_accSliceRowTerms a ft [] hs0
+  have hlook := lookupKey_accSliceRowEntries a denom fe (accSliceRowTerms a ft []) hs1 b
+  rw [hEmpty, lookupKey_accSliceRowTerms a ft [] hs0 b] at hlook
+  simp only [lookupKey] at hlook
+  omega
+
+/-- Row-wise filtered slice checker; keeps each accumulator bounded by `nB`. -/
+def checkSliceFast (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm) (c : Nat) : Bool :=
+  let ft := filterSliceTerms c terms
+  let fe := filterSliceEntries c spec.entries
+  checkRowsList fe ft denom (List.range spec.nA)
+
+def checkSlicesFastList (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm) : List Nat → Bool
+  | [] => true
+  | c :: rest => checkSliceFast spec denom terms c && checkSlicesFastList spec denom terms rest
+
+theorem checkSlicesFastList_append (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm)
+    (l1 l2 : List Nat)
+    (h1 : checkSlicesFastList spec denom terms l1 = true)
+    (h2 : checkSlicesFastList spec denom terms l2 = true) :
+    checkSlicesFastList spec denom terms (l1 ++ l2) = true := by
+  induction l1 with
+  | nil => exact h2
+  | cons c rest ih =>
+    simp only [List.cons_append, checkSlicesFastList, Bool.and_eq_true] at h1 ⊢
+    exact ⟨h1.1, ih h1.2⟩
+
+theorem checkSlicesFastList_mem {spec : BilinSpec} {denom : Nat} {terms : List BilinTerm}
+    {cs : List Nat} {c : Nat}
+    (h : checkSlicesFastList spec denom terms cs = true) (hmem : c ∈ cs) :
+    checkSliceFast spec denom terms c = true := by
+  induction cs with
+  | nil => cases hmem
+  | cons hd rest ih =>
+    simp only [checkSlicesFastList, Bool.and_eq_true] at h
+    cases hmem with
+    | head => exact h.1
+    | tail _ htl => exact ih h.2 htl
+
+theorem checkSliceFast_sound (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm) (c : Nat)
+    (hFast : checkSliceFast spec denom terms c = true) :
+    ∀ a b, a < spec.nA → b < spec.nB →
+      termsCoeff terms a b c = Int.ofNat denom * targetCoeff spec.entries a b c := by
+  intro a b ha _
+  unfold checkSliceFast at hFast
+  have hRow : checkRowFast (filterSliceEntries c spec.entries) (filterSliceTerms c terms) denom a = true :=
+    checkRowsList_mem hFast (List.mem_range.mpr ha)
+  have hEq := checkRowFast_sound _ _ denom a hRow b
+  rw [sliceTermsCoeff_filter, sliceEntriesCoeff_filter] at hEq
+  exact hEq
+
+theorem checkSlice_of_checkSliceFast (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm) (c : Nat)
+    (hBpos : 0 < spec.nB)
+    (hTerms : termsIndicesLt spec.nA spec.nB terms = true)
+    (hEntries : entriesIndicesLt spec.nA spec.nB spec.nC spec.entries = true)
+    (hFast : checkSliceFast spec denom terms c = true) :
+    checkSlice spec denom terms c = true := by
+  have hCoeff := checkSliceFast_sound spec denom terms c hFast
+  unfold checkSlice
+  have hs0 : isSortedFrom 0 ([] : List (Nat × Int)) = true := rfl
+  have hnz0 : allNonZero ([] : List (Nat × Int)) = true := rfl
+  have hkl0 : allKeysLt (spec.nA * spec.nB) ([] : List (Nat × Int)) = true := rfl
+  have hs1 : isSortedFrom 0 (accTermsSlice spec.nB c terms []) = true :=
+    isSortedFrom_accTermsSlice spec.nB c terms [] hs0
+  have hnz1 : allNonZero (accTermsSlice spec.nB c terms []) = true :=
+    allNonZero_accTermsSlice spec.nB c terms [] hnz0
+  have hkl1 : allKeysLt (spec.nA * spec.nB) (accTermsSlice spec.nB c terms []) = true :=
+    allKeysLt_accTermsSlice spec.nA spec.nB c terms [] hTerms hkl0
+  have hnz2 : allNonZero (accTargetSlice spec.nB c denom spec.entries (accTermsSlice spec.nB c terms [])) = true :=
+    allNonZero_accTargetSlice spec.nB c denom spec.entries _ hnz1
+  have hkl2 : allKeysLt (spec.nA * spec.nB) (accTargetSlice spec.nB c denom spec.entries (accTermsSlice spec.nB c terms [])) = true :=
+    allKeysLt_accTargetSlice spec.nA spec.nB spec.nC c denom spec.entries _ hEntries hkl1
+  have hEmpty := eq_nil_of_lookup_zero_pairs hBpos hnz2 hkl2 (fun a b ha hb => by
+    rw [lookupKey_accTargetSlice spec.nA spec.nB spec.nC c denom spec.entries _ hs1 hEntries a b hb]
+    rw [lookupKey_accTermsSlice spec.nA spec.nB c terms [] hs0 hTerms a b hb]
+    simp only [lookupKey]
+    have hEq := hCoeff a b ha hb
+    omega)
+  dsimp only
+  rw [hEmpty]
+  rfl
+
+theorem checkSliceFast_of_checkSlice (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm) (c : Nat)
+    (hTerms : termsIndicesLt spec.nA spec.nB terms = true)
+    (hEntries : entriesIndicesLt spec.nA spec.nB spec.nC spec.entries = true)
+    (hSlice : checkSlice spec denom terms c = true) :
+    checkSliceFast spec denom terms c = true := by
+  have hCoeff := checkSlice_sound spec denom terms c hTerms hEntries hSlice
+  unfold checkSliceFast
+  have hft : sliceTermsIndicesLt spec.nB (filterSliceTerms c terms) = true :=
+    sliceTermsIndicesLt_filter hTerms
+  have hfe : sliceEntriesIndicesLt spec.nB (filterSliceEntries c spec.entries) = true :=
+    sliceEntriesIndicesLt_filter hEntries
+  have hAllRows : ∀ as : List Nat, (∀ a, a ∈ as → a < spec.nA) →
+      checkRowsList (filterSliceEntries c spec.entries) (filterSliceTerms c terms) denom as = true := by
+    intro as hlt
+    induction as with
+    | nil => rfl
+    | cons a rest ih =>
+      simp only [checkRowsList, Bool.and_eq_true]
+      refine ⟨?_, ih (fun x hx => hlt x (List.mem_cons_of_mem a hx))⟩
+      have ha : a < spec.nA := hlt a (List.mem_cons_self a rest)
+      unfold checkRowFast
+      have hs0 : isSortedFrom 0 ([] : List (Nat × Int)) = true := rfl
+      have hnz0 : allNonZero ([] : List (Nat × Int)) = true := rfl
+      have hkl0 : allKeysLt spec.nB ([] : List (Nat × Int)) = true := rfl
+      have hs1 := isSortedFrom_accSliceRowTerms a (filterSliceTerms c terms) [] hs0
+      have hnz1 := allNonZero_accSliceRowTerms a (filterSliceTerms c terms) [] hnz0
+      have hkl1 := allKeysLt_accSliceRowTerms spec.nB a (filterSliceTerms c terms) [] hft hkl0
+      have hnz2 := allNonZero_accSliceRowEntries a denom (filterSliceEntries c spec.entries) _ hnz1
+      have hkl2 := allKeysLt_accSliceRowEntries spec.nB a denom (filterSliceEntries c spec.entries) _ hfe hkl1
+      have hEmpty := eq_nil_of_lookup_zero_bound hnz2 hkl2 (fun b hb => by
+        rw [lookupKey_accSliceRowEntries a denom (filterSliceEntries c spec.entries) _ hs1 b]
+        rw [lookupKey_accSliceRowTerms a (filterSliceTerms c terms) [] hs0 b]
+        simp only [lookupKey, sliceTermsCoeff_filter, sliceEntriesCoeff_filter]
+        have hEq := hCoeff a b ha hb
+        omega)
+      rw [hEmpty]
+      rfl
+  exact hAllRows (List.range spec.nA) (fun a ha => List.mem_range.mp ha)
+
+theorem checkSlicesList_of_checkSlicesFastList (spec : BilinSpec) (denom : Nat)
+    (terms : List BilinTerm) (cs : List Nat)
+    (hBpos : 0 < spec.nB)
+    (hTerms : termsIndicesLt spec.nA spec.nB terms = true)
+    (hEntries : entriesIndicesLt spec.nA spec.nB spec.nC spec.entries = true)
+    (hFast : checkSlicesFastList spec denom terms cs = true) :
+    checkSlicesList spec denom terms cs = true := by
+  induction cs with
+  | nil => rfl
+  | cons c rest ih =>
+    simp only [checkSlicesFastList, checkSlicesList, Bool.and_eq_true] at hFast ⊢
+    exact ⟨checkSlice_of_checkSliceFast spec denom terms c hBpos hTerms hEntries hFast.1, ih hFast.2⟩
+
+/-- Exact coverage composition: any duplicate-free list covering `0..nC-1` proves all `List.range nC` slices. -/
+theorem checkSlicesFastList_of_cover (spec : BilinSpec) (denom : Nat)
+    (terms : List BilinTerm) (cs : List Nat)
+    (hCover : ∀ c, c < spec.nC → c ∈ cs)
+    (hOk : checkSlicesFastList spec denom terms cs = true) :
+    checkSlicesFastList spec denom terms (List.range spec.nC) = true := by
+  have hGen : ∀ rs : List Nat, (∀ c, c ∈ rs → c ∈ cs) →
+      checkSlicesFastList spec denom terms rs = true := by
+    intro rs hsub
+    induction rs with
+    | nil => rfl
+    | cons r rest ih =>
+      simp only [checkSlicesFastList, Bool.and_eq_true]
+      exact ⟨checkSlicesFastList_mem hOk (hsub r (List.mem_cons_self r rest)),
+             ih (fun x hx => hsub x (List.mem_cons_of_mem r hx))⟩
+  exact hGen (List.range spec.nC) (fun c hc => hCover c (List.mem_range.mp hc))
+
+/-- Exact composition theorem: global meta constraints + all row-wise slices prove `checkBilinearTensor = true`. -/
+theorem checkBilinearTensor_of_fast (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm)
+    (expectedRank expectedAddOps : Nat)
+    (hMeta : checkBilinMeta spec denom terms expectedRank expectedAddOps = true)
+    (hSlices : checkSlicesFastList spec denom terms (List.range spec.nC) = true) :
+    checkBilinearTensor spec denom terms expectedRank expectedAddOps = true := by
+  have hMeta' := hMeta
+  simp only [checkBilinMeta, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hMeta'
+  rcases hMeta' with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, hBpos⟩, _⟩, _⟩, _⟩, hEnt⟩, hTval⟩, _⟩, _⟩, _⟩, _⟩
+  have hTlt : termsIndicesLt spec.nA spec.nB terms = true := allTermsValid_implies_lt hTval
+  exact checkBilinearTensor_intro spec denom terms expectedRank expectedAddOps hMeta
+    (checkSlicesList_of_checkSlicesFastList spec denom terms (List.range spec.nC) hBpos hTlt hEnt hSlices)
+
+/-- Fail-closed composition theorem: a single failing slice `c < nC` refutes `checkBilinearTensor`. -/
+theorem checkBilinearTensor_false_of_sliceFast_false (spec : BilinSpec) (denom : Nat)
+    (terms : List BilinTerm) (expectedRank expectedAddOps c : Nat)
+    (hMeta : checkBilinMeta spec denom terms expectedRank expectedAddOps = true)
+    (hc : c < spec.nC)
+    (hBad : checkSliceFast spec denom terms c = false) :
+    checkBilinearTensor spec denom terms expectedRank expectedAddOps = false := by
+  cases h : checkBilinearTensor spec denom terms expectedRank expectedAddOps with
+  | false => rfl
+  | true =>
+    exfalso
+    simp only [checkBilinearTensor, Bool.and_eq_true] at h
+    simp only [checkBilinMeta, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hMeta
+    rcases hMeta with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, hEnt⟩, hTval⟩, _⟩, _⟩, _⟩, _⟩
+    have hTlt : termsIndicesLt spec.nA spec.nB terms = true := allTermsValid_implies_lt hTval
+    have hSc : checkSlice spec denom terms c = true :=
+      checkSlicesList_mem h.2 (List.mem_range.mpr hc)
+    have hFastTrue : checkSliceFast spec denom terms c = true :=
+      checkSliceFast_of_checkSlice spec denom terms c hTlt hEnt hSc
+    rw [hFastTrue] at hBad
+    cases hBad
+
+/-- Exact composition soundness theorem covering EVERY output coordinate and ALL global constraints. -/
+theorem checkBilinearTensor_sound_of_fast (spec : BilinSpec) (denom : Nat) (terms : List BilinTerm)
+    (expectedRank expectedAddOps : Nat)
+    (hMeta : checkBilinMeta spec denom terms expectedRank expectedAddOps = true)
+    (hSlices : checkSlicesFastList spec denom terms (List.range spec.nC) = true) :
+    1 ≤ denom ∧
+    denom ≤ spec.maxDenom ∧
+    terms.length = expectedRank ∧
+    expectedRank ≤ spec.maxRank ∧
+    totalAddOps spec.nC terms = expectedAddOps ∧
+    expectedAddOps ≤ spec.maxAddOps ∧
+    (∀ (xA xB : Nat → Int) (c : Nat), c < spec.nC →
+      evalBilinTerms terms xA xB c = Int.ofNat denom * evalTensorSpec spec.entries xA xB c) :=
+  checkBilinearTensor_sound spec denom terms expectedRank expectedAddOps
+    (checkBilinearTensor_of_fast spec denom terms expectedRank expectedAddOps hMeta hSlices)
+
 end RaceToZero.Families.BilinearTensor

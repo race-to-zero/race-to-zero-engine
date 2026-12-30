@@ -598,10 +598,20 @@ def _meta_search_with_optimiser(
     parent_id: str,
     generation_label: int,
     wall_budget_s: float = 30.0,
+    use_outer_surrogate: bool = False,
+    surrogate_pool_size: int = 6,
+    surrogate_min_samples: int = 6,
+    surrogate_blend_weight: float = 0.7,
+    surrogate_archive: list[tuple[list[float], float]] | None = None,
 ) -> dict[str, Any]:
     """Run an `.sbean` v2 `#@kind opt` optimizer AS the outer meta-searcher over `OPT-05`.
 
-    Tracks every outer and nested inner evaluation deterministically.
+    Tracks every outer and nested inner evaluation deterministically. Does NOT
+    suppress mutation classes solely from aggregate-score ties; only prunes
+    genuinely budget-infeasible kinds (`restart` when `stale_steps >= budget`,
+    `islands` when `budget < 4`). When `use_outer_surrogate=True` (or when the
+    outer `.sbean` itself enables `surrogate`), ranks candidate proposals via
+    the fold-safe NW-RBF surrogate and records prospective predictions.
     """
     from . import interface as iface
     from . import obean as obean_mod
@@ -614,12 +624,15 @@ def _meta_search_with_optimiser(
         if isinstance(task_meta, dict) and isinstance(task_meta.get("budget_evals"), int)
         else None
     )
-    neutral_counts: dict[str, list[int]] = {}
+    aggregate_tie_counts: dict[str, list[int]] = {}
+    behavioral_neutral_counts: dict[str, list[int]] = {}
     cand_lineage: dict[str, tuple[str, tuple[str, ...]]] = {}
     nauc_by_text: dict[str, float] = {}
-
-    def _nc_snapshot() -> dict[str, tuple[int, int]]:
-        return {k: (v[0], v[1]) for k, v in neutral_counts.items()}
+    behavior_sig_by_text: dict[str, str] = {}
+    outer_archive: list[tuple[list[float], float]] = list(surrogate_archive or [])
+    prospective_outer_pairs: list[tuple[float, float]] = []
+    outer_surrogate_selections = 0
+    outer_surrogate_changed = 0
 
     def _meta_sample(r: random.Random) -> str:
         base = seen_texts[r.randrange(len(seen_texts))] if seen_texts else outer_opt_text
@@ -630,7 +643,7 @@ def _meta_search_with_optimiser(
             parent_id=parent_id,
             race="OPT-05",
             active_budget=inner_budget_hint,
-            neutral_counts=_nc_snapshot(),
+            neutral_counts=None,
             chosen_kinds_out=chosen,
         )
         cand_lineage[child] = (base, tuple(chosen))
@@ -657,7 +670,7 @@ def _meta_search_with_optimiser(
             parent_id=parent_id,
             race="OPT-05",
             active_budget=inner_budget_hint,
-            neutral_counts=_nc_snapshot(),
+            neutral_counts=None,
             chosen_kinds_out=chosen,
         )
         cand_lineage[child] = (base, tuple(chosen))
@@ -691,12 +704,43 @@ def _meta_search_with_optimiser(
 
     step = 0
     while not tracker.over_budget():
-        reqs = opt.ask(1)
-        if not reqs:
-            break
-        req = reqs[0]
+        outer_sur_info: dict[str, Any] | None = None
+        if use_outer_surrogate and len(outer_archive) >= int(surrogate_min_samples):
+            pool_reqs = [opt.ask(1)[0] for _ in range(max(2, int(surrogate_pool_size)))]
+            pool_feats = [
+                (r.candidate, obean_mod.sbean_opt_feature_vector(str(r.candidate)))
+                for r in pool_reqs
+            ]
+            chosen_idx, outer_sur_info = obean_mod.surrogate_select_candidate(
+                pool_feats,
+                outer_archive,
+                min_samples=surrogate_min_samples,
+                blend_weight=surrogate_blend_weight,
+                maximize=True,
+            )
+            req = pool_reqs[chosen_idx]
+            if outer_sur_info["used"]:
+                outer_surrogate_selections += 1
+                if outer_sur_info["changed_from_first"]:
+                    outer_surrogate_changed += 1
+        else:
+            reqs = opt.ask(1)
+            if not reqs:
+                break
+            req = reqs[0]
         step += 1
         cand_text = str(req.candidate)
+        cand_sha = _sha256_text(cand_text)
+        cand_mut_rate = None
+        cand_mut_scale = None
+        try:
+            cp = obean_mod.parse_optimiser_source(cand_text, allow_legacy_obean=True)
+            cand_mut_rate = float(cp.spec["mutation"]["rate"])
+            cand_mut_scale = float(cp.spec["mutation"]["scale"])
+            cand_sha = cp.sha256
+        except Exception:
+            pass
+        sur_info = outer_sur_info if outer_sur_info is not None else dict(opt._last_surrogate_info)
         nested_rem = (
             None if max_nested is None else max(0, int(max_nested) - total_inner_evals)
         )
@@ -709,26 +753,79 @@ def _meta_search_with_optimiser(
         total_inner_evals += inner_used
         if fb.valid and math.isfinite(float(fb.objective)):
             nauc = float(fb.metadata.get("mean_nauc", max(0.0, 1.0 - float(fb.objective))))
+            if sur_info.get("used") and sur_info.get("pred_chosen") is not None:
+                if outer_sur_info is not None:
+                    prospective_outer_pairs.append((float(sur_info["pred_chosen"]), nauc))
+            outer_archive.append((obean_mod.sbean_opt_feature_vector(cand_text), nauc))
             nauc_by_text[cand_text] = nauc
+            beh_sig = None
+            if "per_task_scores" in fb.metadata or "per_task_nauc" in fb.metadata:
+                beh_sig = _sha256_text(
+                    _canonical_json(fb.metadata.get("per_task_scores") or fb.metadata.get("per_task_nauc"))
+                )
+                behavior_sig_by_text[cand_text] = beh_sig
             lin = cand_lineage.pop(cand_text, None)
+            p_sha = None
+            kinds_used: tuple[str, ...] = ()
             if lin is not None:
                 p_text, kinds_used = lin
+                p_sha = _sha256_text(p_text)[:16]
                 p_nauc = nauc_by_text.get(p_text)
                 if p_nauc is not None:
-                    is_neutral = abs(nauc - p_nauc) <= 1e-9
+                    is_agg_tie = abs(nauc - p_nauc) <= 1e-9
+                    p_bsig = behavior_sig_by_text.get(p_text)
+                    is_beh_neutral = (
+                        beh_sig is not None and p_bsig is not None and beh_sig == p_bsig
+                    )
                     for mk in kinds_used:
-                        entry = neutral_counts.setdefault(mk, [0, 0])
-                        if is_neutral:
-                            entry[0] += 1
-                        entry[1] += 1
-            trace.append({"step": step, "nauc": round(nauc, 6), "inner_evals_used": inner_used})
-            if nauc > best_nauc:
+                        t_entry = aggregate_tie_counts.setdefault(mk, [0, 0])
+                        if is_agg_tie:
+                            t_entry[0] += 1
+                        t_entry[1] += 1
+                        b_entry = behavioral_neutral_counts.setdefault(mk, [0, 0])
+                        if is_beh_neutral:
+                            b_entry[0] += 1
+                        b_entry[1] += 1
+            is_new_best = nauc > best_nauc
+            trace.append({
+                "step": step,
+                "candidate_sha256": cand_sha[:16],
+                "parent_sha256": p_sha,
+                "tag": req.tag,
+                "op_kind": opt._last_op,
+                "mutation_kinds": list(kinds_used),
+                "mutation_rate": cand_mut_rate,
+                "mutation_scale": cand_mut_scale,
+                "surrogate_used": bool(sur_info.get("used")),
+                "surrogate_chosen_index": int(sur_info.get("chosen_index", 0)),
+                "surrogate_changed_from_first": bool(sur_info.get("changed_from_first", False)),
+                "surrogate_pred_before_eval": sur_info.get("pred_chosen"),
+                "nauc": round(nauc, 6),
+                "inner_evals_used": inner_used,
+                "is_new_best": is_new_best,
+            })
+            if is_new_best:
                 best_nauc = nauc
                 best_text = cand_text
                 seen_texts.append(cand_text)
     if best_text is None:
         best_text = outer_opt_text
         best_nauc = 0.0
+    opt_sur_diag = opt.surrogate_diagnostics()
+    if use_outer_surrogate:
+        p_preds = [p for p, _y in prospective_outer_pairs]
+        p_trues = [y for _p, y in prospective_outer_pairs]
+        p_rho = obean_mod.spearman_tie_aware(p_preds, p_trues)
+        p_pw = obean_mod.pairwise_ranking_accuracy(p_preds, p_trues)
+        opt_sur_diag = {
+            **opt_sur_diag,
+            "outer_surrogate_enabled": True,
+            "outer_surrogate_selections": outer_surrogate_selections,
+            "outer_surrogate_changed_from_first": outer_surrogate_changed,
+            "outer_n_prospective": len(prospective_outer_pairs),
+            "outer_prospective_spearman_tie_aware": round(p_rho, 4) if p_rho is not None else None,
+            "outer_prospective_pairwise_accuracy": round(p_pw, 4) if p_pw is not None else None,
+        }
     return {
         "best_text": best_text,
         "best_sha256": _sha256_text(best_text),
@@ -736,6 +833,10 @@ def _meta_search_with_optimiser(
         "outer_evals_used": int(tracker.evals_used),
         "inner_evals_used": int(total_inner_evals),
         "trace": trace,
+        "opt_surrogate_diagnostics": opt_sur_diag,
+        "aggregate_tie_counts": {k: {"ties": v[0], "trials": v[1]} for k, v in sorted(aggregate_tie_counts.items())},
+        "behavioral_neutral_counts": {k: {"neutral": v[0], "trials": v[1]} for k, v in sorted(behavioral_neutral_counts.items())},
+        "outer_archive": outer_archive,
     }
 
 
@@ -812,10 +913,12 @@ def measure_rsi_diagnostics(
     n_total = 0
     n_syntactic_distinct = 0
     n_neutral = 0
+    n_agg_ties = 0
     all_syn_hashes: set[str] = set()
     all_beh_hashes: set[str] = set()
     feat_rows: list[tuple[list[float], float]] = []
     neutral_counts: dict[str, list[int]] = {}
+    agg_tie_counts: dict[str, list[int]] = {}
 
     def _behavior_sig(text: str) -> tuple[str, float]:
         rep = evaluator_mod.evaluate_optimiser(
@@ -828,8 +931,9 @@ def measure_rsi_diagnostics(
             seeds=(0,),
             optimiser_name="diag",
         )
+        # Full per-task curve/score trajectory (distinguishes behavioral equivalence from aggregate ties).
         traj = tuple(
-            (r["task_id"], r["nauc"], r["final_norm_score"])
+            (r["task_id"], r["nauc"], r["final_norm_score"], tuple(r.get("best_so_far_curve", ())))
             for r in rep["runs"]
         )
         return _sha256_text(json.dumps(traj, separators=(",", ":"))), float(rep["aggregate"]["mean_nauc"])
@@ -843,13 +947,13 @@ def measure_rsi_diagnostics(
         for _ in range(n_mutations_per_seed):
             n_total += 1
             chosen_kinds: list[str] = []
-            nc_snap = {k: (v[0], v[1]) for k, v in neutral_counts.items()}
+            # Do NOT suppress mutation kinds solely because of equal aggregate fitness.
             child = obean_mod.mutate_sbean_opt_guided(
                 base_prog.canonical_text,
                 rng,
                 race="OPT-05",
                 active_budget=budget_evals,
-                neutral_counts=nc_snap,
+                neutral_counts=None,
                 chosen_kinds_out=chosen_kinds,
             )
             c_prog = obean_mod.parse_optimiser_source(child, allow_legacy_obean=True)
@@ -859,17 +963,24 @@ def measure_rsi_diagnostics(
             c_sig, c_nauc = _behavior_sig(c_prog.canonical_text)
             all_beh_hashes.add(c_sig)
             feat_rows.append((obean_mod.sbean_opt_feature_vector(c_prog.canonical_text), c_nauc))
+            is_agg_tie = c_prog.sha256 != base_prog.sha256 and abs(c_nauc - base_nauc) <= 1e-9
             is_neutral = c_prog.sha256 != base_prog.sha256 and c_sig == base_sig
+            if is_agg_tie:
+                n_agg_ties += 1
             if is_neutral:
                 n_neutral += 1
             if c_prog.sha256 != base_prog.sha256:
                 for mk in chosen_kinds:
+                    t_entry = agg_tie_counts.setdefault(mk, [0, 0])
+                    if is_agg_tie:
+                        t_entry[0] += 1
+                    t_entry[1] += 1
                     entry = neutral_counts.setdefault(mk, [0, 0])
                     if is_neutral:
                         entry[0] += 1
                     entry[1] += 1
 
-    # Leave-one-out RBF surrogate rank calibration (fold-local mean/std + median-distance bandwidth).
+    # Leave-one-out AND prospective (walk-forward out-of-sample) RBF surrogate rank calibration.
     preds: list[float] = []
     trues: list[float] = []
     if len(feat_rows) >= 6:
@@ -877,7 +988,19 @@ def measure_rsi_diagnostics(
             pred_mean, _var, _min_d = obean_mod.nw_rbf_predict(feat_rows, xv, exclude_index=idx)
             preds.append(pred_mean)
             trues.append(ytrue)
-    surr_spearman = evaluator_mod._spearman_corr(preds, trues)
+    surr_spearman = obean_mod.spearman_tie_aware(preds, trues)
+
+    prosp_preds: list[float] = []
+    prosp_trues: list[float] = []
+    if len(feat_rows) >= 8:
+        for idx in range(6, len(feat_rows)):
+            xv, ytrue = feat_rows[idx]
+            pred_mean, _var, _min_d = obean_mod.nw_rbf_predict(feat_rows[:idx], xv)
+            prosp_preds.append(pred_mean)
+            prosp_trues.append(ytrue)
+    prosp_spearman = obean_mod.spearman_tie_aware(prosp_preds, prosp_trues)
+    prosp_pw_acc = obean_mod.pairwise_ranking_accuracy(prosp_preds, prosp_trues)
+
     suppressed_kinds = sorted(
         k for k, (nn, nt) in neutral_counts.items() if nt >= 3 and (nn / nt) >= 0.9
     )
@@ -885,13 +1008,19 @@ def measure_rsi_diagnostics(
         "n_mutations_tested": n_total,
         "n_syntactic_distinct_mutations": n_syntactic_distinct,
         "n_behaviorally_neutral_mutations": n_neutral,
+        "n_aggregate_tie_mutations": n_agg_ties,
         "neutral_mutation_rate": round(n_neutral / max(1, n_syntactic_distinct), 4),
+        "aggregate_tie_rate": round(n_agg_ties / max(1, n_syntactic_distinct), 4),
         "nominal_unique_strategies": len(all_syn_hashes),
         "effective_unique_behaviors": len(all_beh_hashes),
         "effective_to_nominal_diversity_ratio": round(len(all_beh_hashes) / max(1, len(all_syn_hashes)), 4),
         "surrogate_loo_spearman": round(surr_spearman, 4) if surr_spearman is not None else None,
+        "surrogate_prospective_spearman": round(prosp_spearman, 4) if prosp_spearman is not None else None,
+        "surrogate_prospective_pairwise_accuracy": round(prosp_pw_acc, 4) if prosp_pw_acc is not None else None,
         "n_surrogate_samples": len(feat_rows),
+        "n_prospective_samples": len(prosp_preds),
         "neutral_counts_by_kind": {k: {"neutral": v[0], "trials": v[1]} for k, v in sorted(neutral_counts.items())},
+        "aggregate_tie_counts_by_kind": {k: {"ties": v[0], "trials": v[1]} for k, v in sorted(agg_tie_counts.items())},
         "suppressed_kinds": suppressed_kinds,
     }
 

@@ -3742,48 +3742,78 @@ def _build_open_race_snippet(
                 "set_option maxRecDepth 32768 in",
                 f"private theorem replay_meta : checkBilinMeta replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = true := rfl",
             ])
-            chunk_sz = 4
-            slice_chunks = [list(range(i, min(n_c, i + chunk_sz))) for i in range(0, n_c, chunk_sz)]
-            for ci, sc in enumerate(slice_chunks):
+            for c_idx in range(n_c):
                 snippet_lines.extend([
                     "set_option maxHeartbeats 16000000 in",
                     "set_option maxRecDepth 32768 in",
-                    f"private theorem replay_slices_{ci} : checkSlicesList replaySpec {denom_v} replayTerms {_fmt_nat_list(sc)} = true := rfl",
+                    f"private theorem replay_slice_{c_idx} : checkSliceFast replaySpec {denom_v} replayTerms {c_idx} = true := rfl",
                 ])
-            if len(slice_chunks) == 1:
-                comb_expr = "replay_slices_0"
-            else:
-                comb_expr = "replay_slices_0"
-                for ci in range(1, len(slice_chunks)):
-                    comb_expr = f"(checkSlicesList_append replaySpec {denom_v} replayTerms _ _ {comb_expr} replay_slices_{ci})"
+            slice_list_lit = _fmt_nat_list(list(range(n_c)))
+            slice_proof_tuple = ", ".join(f"replay_slice_{c_idx}" for c_idx in range(n_c))
             snippet_lines.extend([
                 "set_option maxHeartbeats 16000000 in",
                 "set_option maxRecDepth 32768 in",
-                f"private theorem replay_slices : checkSlicesList replaySpec {denom_v} replayTerms (List.range {n_c}) = true := by",
-                f"  have h := {comb_expr}",
-                "  exact h",
+                f"private theorem replay_slices : checkSlicesFastList replaySpec {denom_v} replayTerms (List.range {n_c}) = true := by",
+                f"  have hrange : List.range {n_c} = {slice_list_lit} := rfl",
+                "  rw [hrange]",
+                "  simp only [checkSlicesFastList, Bool.and_eq_true, and_true]",
+                (
+                    f"  exact replay_slice_0"
+                    if n_c == 1
+                    else f"  exact ⟨{slice_proof_tuple}⟩"
+                ),
                 "set_option maxHeartbeats 16000000 in",
                 "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = true :=",
-                f"  checkBilinearTensor_intro replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} replay_meta replay_slices",
+                f"  checkBilinearTensor_of_fast replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} replay_meta replay_slices",
             ])
         else:
+            def _vec_valid(vec: tuple[tuple[int, int], ...], dim_lim: int) -> bool:
+                if not vec:
+                    return False
+                prev = -1
+                for idx, coeff in vec:
+                    if idx <= prev or idx < 0 or idx >= dim_lim:
+                        return False
+                    if coeff == 0 or abs(coeff) > max_coeff_abs:
+                        return False
+                    prev = idx
+                return True
+
             meta_ok = (
                 1 <= denom_v <= max_denom
                 and 1 <= rank_v <= max_rank
                 and add_ops_v <= max_add_ops
                 and all(
-                    all(abs(c) <= max_coeff_abs and c != 0 for _, c in vec)
+                    _vec_valid(tm.u, n_a) and _vec_valid(tm.v, n_b) and _vec_valid(tm.w, n_c)
                     for tm in parsed_terms
-                    for vec in (tm.u, tm.v, tm.w)
                 )
             )
+            mismatch = (res.details or {}).get("mismatch") if isinstance(res.details, dict) else None
+            bad_c: int | None = None
+            if (
+                isinstance(mismatch, list)
+                and len(mismatch) == 4
+                and type(mismatch[2]) is int
+                and 0 <= mismatch[2] < n_c
+            ):
+                bad_c = mismatch[2]
             if not meta_ok:
                 snippet_lines.extend([
                     "set_option maxHeartbeats 16000000 in",
                     "set_option maxRecDepth 32768 in",
                     f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = false :=",
                     f"  checkBilinearTensor_false_of_meta_false replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} (by decide)",
+                ])
+            elif bad_c is not None:
+                snippet_lines.extend([
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"private theorem replay_meta : checkBilinMeta replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = true := rfl",
+                    "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
+                    f"theorem replay_check : checkBilinearTensor replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} = false :=",
+                    f"  checkBilinearTensor_false_of_sliceFast_false replaySpec {denom_v} replayTerms {rank_v} {add_ops_v} {bad_c} replay_meta (by decide) rfl",
                 ])
             else:
                 snippet_lines.extend([
