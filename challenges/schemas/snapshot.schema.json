@@ -3839,6 +3839,37 @@
           "minLength": 1,
           "maxLength": 600
         },
+        "submission_format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "races": {
+          "type": "array"
+        },
+        "reference_benchmarks": {
+          "type": "object"
+        },
+        "recursive_experiment_summary": {
+          "type": "object"
+        },
+        "confirmed_records": {
+          "type": "array"
+        },
+        "archived_candidates": {
+          "type": "array"
+        },
+        "confirmed_incumbents": {
+          "type": "object"
+        },
+        "efficiency_over_time": {
+          "type": "array"
+        },
+        "recursive_generations": {
+          "type": "array"
+        },
+        "verified_discoveries_enabled": {
+          "type": "array"
+        },
         "levels": {
           "type": "array",
           "minItems": 3,

@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML101",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml101_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML101-1",
+      "expected_valid": false,
+      "reason": "Dropped last bilinear term (rank 29 < 30); exact tensor mismatch must be rejected by Lean."
+    }
+  ]
+}

@@ -1,0 +1,1009 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML103",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "BilinearTensor",
+  "lean_module": "RaceToZero.Families.BilinearTensor",
+  "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+  "alg_block": "bilin_tensor",
+  "alg_submode": null,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "IMPORTANT SEMANTIC NOTE: RaceToZero.Families.BilinearTensor quantifies over ALL distinct operand vectors (xA, xB) and cannot constrain xA = xB. ML103 therefore encodes the exact symmetric bilinear polarization tensor S(A,B) upper triangle: S_{i,i} = sum_k A_{i,k} B_{i,k} and S_{i,j} = sum_k (A_{i,k} B_{j,k} + A_{j,k} B_{i,k}) for i < j, which evaluates to diag(A*A^T) and 2*upper(A*A^T) when B = A. Baseline is the naive m^2*k bilinear expansion (27, 48, 64); shipped reference is the polarized m(m+1)/2*k decomposition (18, 30, 40) exploiting symmetry.",
+  "scope_disclaimer": "Encodes the polarized symmetric bilinear form S(A,B) over distinct inputs A, B rather than a quadratic A=B-restricted form, because BilinearTensor.checkBilinearTensor_sound proves identity for all xA, xB.",
+  "equivalence_audit_note": "Distinct from ML001 (asymmetric dense GEMM) and K04 (ArithmeticCircuit covariance): ML103 measures exact distinct-operand bilinear rank of the symmetric Gram polarization tensor.",
+  "ml_frontier": {
+    "ml_id": "ML103",
+    "generation": "gen2_batch1",
+    "priority": "A",
+    "wave": "G2-1",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_matrix_multiplication",
+    "generator_id": "ml_gen2_batch1_builder",
+    "generator_version": "1.0.0",
+    "generator_digest": "fec159d5ae8ac0c732deeefbe9fbd39a34ddf86ac90f6cd114815ecc2768417e",
+    "auto_activated": false
+  },
+  "cases": [
+    {
+      "case_id": "ML103-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 27,
+      "reference_cost": 18,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 9,
+        "n_b": 9,
+        "n_c": 6,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            3,
+            1,
+            1
+          ],
+          [
+            0,
+            6,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            4,
+            1,
+            1
+          ],
+          [
+            1,
+            7,
+            2,
+            1
+          ],
+          [
+            2,
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            5,
+            1,
+            1
+          ],
+          [
+            2,
+            8,
+            2,
+            1
+          ],
+          [
+            3,
+            0,
+            1,
+            1
+          ],
+          [
+            3,
+            3,
+            3,
+            1
+          ],
+          [
+            3,
+            6,
+            4,
+            1
+          ],
+          [
+            4,
+            1,
+            1,
+            1
+          ],
+          [
+            4,
+            4,
+            3,
+            1
+          ],
+          [
+            4,
+            7,
+            4,
+            1
+          ],
+          [
+            5,
+            2,
+            1,
+            1
+          ],
+          [
+            5,
+            5,
+            3,
+            1
+          ],
+          [
+            5,
+            8,
+            4,
+            1
+          ],
+          [
+            6,
+            0,
+            2,
+            1
+          ],
+          [
+            6,
+            3,
+            4,
+            1
+          ],
+          [
+            6,
+            6,
+            5,
+            1
+          ],
+          [
+            7,
+            1,
+            2,
+            1
+          ],
+          [
+            7,
+            4,
+            4,
+            1
+          ],
+          [
+            7,
+            7,
+            5,
+            1
+          ],
+          [
+            8,
+            2,
+            2,
+            1
+          ],
+          [
+            8,
+            5,
+            4,
+            1
+          ],
+          [
+            8,
+            8,
+            5,
+            1
+          ]
+        ],
+        "max_rank": 27,
+        "max_add_ops": 176,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 9,
+        "n_b": 9,
+        "n_c": 6,
+        "max_rank": 27,
+        "max_add_ops": 176,
+        "max_denom": 1000,
+        "num_entries": 27
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 18 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "literature_rank_lower_bound": null,
+        "source": "Polarized symmetric bilinear form S(A,B) for 3x3 rows (naive m^2*k=27 -> polarized m(m+1)/2*k=18 over distinct A,B).",
+        "expected_headroom": "open (<=18 over distinct operands A,B)",
+        "lean_lower_bound": null,
+        "recommended_bot_eligible": true
+      }
+    },
+    {
+      "case_id": "ML103-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 48,
+      "reference_cost": 30,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 12,
+        "n_b": 12,
+        "n_c": 10,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            3,
+            1,
+            1
+          ],
+          [
+            0,
+            6,
+            2,
+            1
+          ],
+          [
+            0,
+            9,
+            3,
+            1
+          ],
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            4,
+            1,
+            1
+          ],
+          [
+            1,
+            7,
+            2,
+            1
+          ],
+          [
+            1,
+            10,
+            3,
+            1
+          ],
+          [
+            2,
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            5,
+            1,
+            1
+          ],
+          [
+            2,
+            8,
+            2,
+            1
+          ],
+          [
+            2,
+            11,
+            3,
+            1
+          ],
+          [
+            3,
+            0,
+            1,
+            1
+          ],
+          [
+            3,
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            6,
+            5,
+            1
+          ],
+          [
+            3,
+            9,
+            6,
+            1
+          ],
+          [
+            4,
+            1,
+            1,
+            1
+          ],
+          [
+            4,
+            4,
+            4,
+            1
+          ],
+          [
+            4,
+            7,
+            5,
+            1
+          ],
+          [
+            4,
+            10,
+            6,
+            1
+          ],
+          [
+            5,
+            2,
+            1,
+            1
+          ],
+          [
+            5,
+            5,
+            4,
+            1
+          ],
+          [
+            5,
+            8,
+            5,
+            1
+          ],
+          [
+            5,
+            11,
+            6,
+            1
+          ],
+          [
+            6,
+            0,
+            2,
+            1
+          ],
+          [
+            6,
+            3,
+            5,
+            1
+          ],
+          [
+            6,
+            6,
+            7,
+            1
+          ],
+          [
+            6,
+            9,
+            8,
+            1
+          ],
+          [
+            7,
+            1,
+            2,
+            1
+          ],
+          [
+            7,
+            4,
+            5,
+            1
+          ],
+          [
+            7,
+            7,
+            7,
+            1
+          ],
+          [
+            7,
+            10,
+            8,
+            1
+          ],
+          [
+            8,
+            2,
+            2,
+            1
+          ],
+          [
+            8,
+            5,
+            5,
+            1
+          ],
+          [
+            8,
+            8,
+            7,
+            1
+          ],
+          [
+            8,
+            11,
+            8,
+            1
+          ],
+          [
+            9,
+            0,
+            3,
+            1
+          ],
+          [
+            9,
+            3,
+            6,
+            1
+          ],
+          [
+            9,
+            6,
+            8,
+            1
+          ],
+          [
+            9,
+            9,
+            9,
+            1
+          ],
+          [
+            10,
+            1,
+            3,
+            1
+          ],
+          [
+            10,
+            4,
+            6,
+            1
+          ],
+          [
+            10,
+            7,
+            8,
+            1
+          ],
+          [
+            10,
+            10,
+            9,
+            1
+          ],
+          [
+            11,
+            2,
+            3,
+            1
+          ],
+          [
+            11,
+            5,
+            6,
+            1
+          ],
+          [
+            11,
+            8,
+            8,
+            1
+          ],
+          [
+            11,
+            11,
+            9,
+            1
+          ]
+        ],
+        "max_rank": 48,
+        "max_add_ops": 220,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 12,
+        "n_b": 12,
+        "n_c": 10,
+        "max_rank": 48,
+        "max_add_ops": 220,
+        "max_denom": 1000,
+        "num_entries": 48
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 30 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "literature_rank_lower_bound": null,
+        "source": "Polarized symmetric bilinear form S(A,B) for 4x3 rows (naive m^2*k=48 -> polarized m(m+1)/2*k=30 over distinct A,B).",
+        "expected_headroom": "open (<=30 over distinct operands A,B)",
+        "lean_lower_bound": null,
+        "recommended_bot_eligible": true
+      }
+    },
+    {
+      "case_id": "ML103-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 64,
+      "reference_cost": 40,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 16,
+        "n_b": 16,
+        "n_c": 10,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            4,
+            1,
+            1
+          ],
+          [
+            0,
+            8,
+            2,
+            1
+          ],
+          [
+            0,
+            12,
+            3,
+            1
+          ],
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            5,
+            1,
+            1
+          ],
+          [
+            1,
+            9,
+            2,
+            1
+          ],
+          [
+            1,
+            13,
+            3,
+            1
+          ],
+          [
+            2,
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            6,
+            1,
+            1
+          ],
+          [
+            2,
+            10,
+            2,
+            1
+          ],
+          [
+            2,
+            14,
+            3,
+            1
+          ],
+          [
+            3,
+            3,
+            0,
+            1
+          ],
+          [
+            3,
+            7,
+            1,
+            1
+          ],
+          [
+            3,
+            11,
+            2,
+            1
+          ],
+          [
+            3,
+            15,
+            3,
+            1
+          ],
+          [
+            4,
+            0,
+            1,
+            1
+          ],
+          [
+            4,
+            4,
+            4,
+            1
+          ],
+          [
+            4,
+            8,
+            5,
+            1
+          ],
+          [
+            4,
+            12,
+            6,
+            1
+          ],
+          [
+            5,
+            1,
+            1,
+            1
+          ],
+          [
+            5,
+            5,
+            4,
+            1
+          ],
+          [
+            5,
+            9,
+            5,
+            1
+          ],
+          [
+            5,
+            13,
+            6,
+            1
+          ],
+          [
+            6,
+            2,
+            1,
+            1
+          ],
+          [
+            6,
+            6,
+            4,
+            1
+          ],
+          [
+            6,
+            10,
+            5,
+            1
+          ],
+          [
+            6,
+            14,
+            6,
+            1
+          ],
+          [
+            7,
+            3,
+            1,
+            1
+          ],
+          [
+            7,
+            7,
+            4,
+            1
+          ],
+          [
+            7,
+            11,
+            5,
+            1
+          ],
+          [
+            7,
+            15,
+            6,
+            1
+          ],
+          [
+            8,
+            0,
+            2,
+            1
+          ],
+          [
+            8,
+            4,
+            5,
+            1
+          ],
+          [
+            8,
+            8,
+            7,
+            1
+          ],
+          [
+            8,
+            12,
+            8,
+            1
+          ],
+          [
+            9,
+            1,
+            2,
+            1
+          ],
+          [
+            9,
+            5,
+            5,
+            1
+          ],
+          [
+            9,
+            9,
+            7,
+            1
+          ],
+          [
+            9,
+            13,
+            8,
+            1
+          ],
+          [
+            10,
+            2,
+            2,
+            1
+          ],
+          [
+            10,
+            6,
+            5,
+            1
+          ],
+          [
+            10,
+            10,
+            7,
+            1
+          ],
+          [
+            10,
+            14,
+            8,
+            1
+          ],
+          [
+            11,
+            3,
+            2,
+            1
+          ],
+          [
+            11,
+            7,
+            5,
+            1
+          ],
+          [
+            11,
+            11,
+            7,
+            1
+          ],
+          [
+            11,
+            15,
+            8,
+            1
+          ],
+          [
+            12,
+            0,
+            3,
+            1
+          ],
+          [
+            12,
+            4,
+            6,
+            1
+          ],
+          [
+            12,
+            8,
+            8,
+            1
+          ],
+          [
+            12,
+            12,
+            9,
+            1
+          ],
+          [
+            13,
+            1,
+            3,
+            1
+          ],
+          [
+            13,
+            5,
+            6,
+            1
+          ],
+          [
+            13,
+            9,
+            8,
+            1
+          ],
+          [
+            13,
+            13,
+            9,
+            1
+          ],
+          [
+            14,
+            2,
+            3,
+            1
+          ],
+          [
+            14,
+            6,
+            6,
+            1
+          ],
+          [
+            14,
+            10,
+            8,
+            1
+          ],
+          [
+            14,
+            14,
+            9,
+            1
+          ],
+          [
+            15,
+            3,
+            3,
+            1
+          ],
+          [
+            15,
+            7,
+            6,
+            1
+          ],
+          [
+            15,
+            11,
+            8,
+            1
+          ],
+          [
+            15,
+            15,
+            9,
+            1
+          ]
+        ],
+        "max_rank": 64,
+        "max_add_ops": 254,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 16,
+        "n_b": 16,
+        "n_c": 10,
+        "max_rank": 64,
+        "max_add_ops": 254,
+        "max_denom": 1000,
+        "num_entries": 64
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 40 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "literature_rank_lower_bound": null,
+        "source": "Polarized symmetric bilinear form S(A,B) for 4x4 rows (naive m^2*k=64 -> polarized m(m+1)/2*k=40 over distinct A,B).",
+        "expected_headroom": "open (<=40 over distinct operands A,B)",
+        "lean_lower_bound": null,
+        "recommended_bot_eligible": true
+      }
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML103-1",
+    "ML103-2",
+    "ML103-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

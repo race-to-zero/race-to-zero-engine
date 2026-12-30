@@ -173,6 +173,12 @@
     "ML097",
     "ML098",
     "ML099",
+    "ML101",
+    "ML102",
+    "ML103",
+    "ML105",
+    "ML108",
+    "ML111",
     "N01",
     "N02",
     "N03",
@@ -233,7 +239,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-30T12:00:41Z",
+  "updated_utc": "2026-12-30T16:22:45Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -8924,6 +8930,294 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABt_rZ1g",
       "issue_number": 1621,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1621",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML101",
+      "spec_version": 1,
+      "case_id": "ML101-1",
+      "title": "[ML101-1 v1] Larger rectangular GEMM exact bilinear rank (<3,4,3>, <3,3,4>, <4,4,2>) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqADA",
+      "issue_number": 1789,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1789",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML101",
+      "spec_version": 1,
+      "case_id": "ML101-2",
+      "title": "[ML101-2 v1] Larger rectangular GEMM exact bilinear rank (<3,4,3>, <3,3,4>, <4,4,2>) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqDoA",
+      "issue_number": 1790,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1790",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML101",
+      "spec_version": 1,
+      "case_id": "ML101-3",
+      "title": "[ML101-3 v1] Larger rectangular GEMM exact bilinear rank (<3,4,3>, <3,3,4>, <4,4,2>) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqHoQ",
+      "issue_number": 1791,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1791",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML102",
+      "spec_version": 1,
+      "case_id": "ML102-1",
+      "title": "[ML102-1 v1] Direct-sum matrix-product tensor rank (2x<2,2,2>, <2,3,2>+<2,2,3>, 3x<2,2,2>) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqMCQ",
+      "issue_number": 1792,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1792",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML102",
+      "spec_version": 1,
+      "case_id": "ML102-2",
+      "title": "[ML102-2 v1] Direct-sum matrix-product tensor rank (2x<2,2,2>, <2,3,2>+<2,2,3>, 3x<2,2,2>) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqQgg",
+      "issue_number": 1793,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1793",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML102",
+      "spec_version": 1,
+      "case_id": "ML102-3",
+      "title": "[ML102-3 v1] Direct-sum matrix-product tensor rank (2x<2,2,2>, <2,3,2>+<2,2,3>, 3x<2,2,2>) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqUGw",
+      "issue_number": 1794,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1794",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML103",
+      "spec_version": 1,
+      "case_id": "ML103-1",
+      "title": "[ML103-1 v1] Symmetric Gram/SYRK polarized bilinear form (3x3, 4x3, 4x4) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqYoA",
+      "issue_number": 1795,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1795",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML103",
+      "spec_version": 1,
+      "case_id": "ML103-2",
+      "title": "[ML103-2 v1] Symmetric Gram/SYRK polarized bilinear form (3x3, 4x3, 4x4) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqdmQ",
+      "issue_number": 1796,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1796",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML103",
+      "spec_version": 1,
+      "case_id": "ML103-3",
+      "title": "[ML103-3 v1] Symmetric Gram/SYRK polarized bilinear form (3x3, 4x3, 4x4) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqh-g",
+      "issue_number": 1797,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1797",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML105",
+      "spec_version": 1,
+      "case_id": "ML105-1",
+      "title": "[ML105-1 v1] Multi-branch causal prefix-tree attention forest mask cover (16, 32, 48) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqmpQ",
+      "issue_number": 1798,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1798",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML105",
+      "spec_version": 1,
+      "case_id": "ML105-2",
+      "title": "[ML105-2 v1] Multi-branch causal prefix-tree attention forest mask cover (16, 32, 48) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqriw",
+      "issue_number": 1799,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1799",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML105",
+      "spec_version": 1,
+      "case_id": "ML105-3",
+      "title": "[ML105-3 v1] Multi-branch causal prefix-tree attention forest mask cover (16, 32, 48) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHqv-w",
+      "issue_number": 1800,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1800",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML108",
+      "spec_version": 1,
+      "case_id": "ML108-1",
+      "title": "[ML108-1 v1] W4A8 / W2A16 asymmetric bit-plane linear circuits (8x8, 12x12, 16x16) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHq0Cw",
+      "issue_number": 1801,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1801",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML108",
+      "spec_version": 1,
+      "case_id": "ML108-2",
+      "title": "[ML108-2 v1] W4A8 / W2A16 asymmetric bit-plane linear circuits (8x8, 12x12, 16x16) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHq5BQ",
+      "issue_number": 1802,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1802",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML108",
+      "spec_version": 1,
+      "case_id": "ML108-3",
+      "title": "[ML108-3 v1] W4A8 / W2A16 asymmetric bit-plane linear circuits (8x8, 12x12, 16x16) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHq9gg",
+      "issue_number": 1803,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1803",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 1,
+      "case_id": "ML111-1",
+      "title": "[ML111-1 v1] Mixed-mode AD Jacobian elimination on transformer block DAGs (RMSNorm, SwiGLU, GQA+SwiGLU) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHrCbw",
+      "issue_number": 1804,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1804",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 1,
+      "case_id": "ML111-2",
+      "title": "[ML111-2 v1] Mixed-mode AD Jacobian elimination on transformer block DAGs (RMSNorm, SwiGLU, GQA+SwiGLU) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHrG5g",
+      "issue_number": 1805,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1805",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 1,
+      "case_id": "ML111-3",
+      "title": "[ML111-3 v1] Mixed-mode AD Jacobian elimination on transformer block DAGs (RMSNorm, SwiGLU, GQA+SwiGLU) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuHrMDQ",
+      "issue_number": 1806,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1806",
       "status": "open"
     },
     {

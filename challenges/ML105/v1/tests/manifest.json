@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML105",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml105_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML105-1",
+      "expected_valid": false,
+      "reason": "Dropped last cover tile; incomplete active-cell coverage must be rejected by Lean."
+    }
+  ]
+}

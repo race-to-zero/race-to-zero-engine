@@ -15,6 +15,7 @@ from tools.check_pipeline_freshness import (
     AUTOMOD_QUARANTINE_URL,
     ENGINE_REPO,
     FLAGSHIP_REPO,
+    LEDGER_URL,
     LIVE_ACTIVITY_URL,
     check_pipeline_freshness,
 )
@@ -172,6 +173,49 @@ class TestPipelineFreshness(unittest.TestCase):
             http_fn=fake_http_cd,
         )
         self.assertEqual(rep_cd["moderation_freshness"]["recovery"]["action"], "skipped_cooldown")
+
+    def test_detects_merged_opt_pr_missing_ledger_event(self) -> None:
+        now = datetime(2026, 12, 30, 16, 30, 0, tzinfo=timezone.utc)
+
+        def fake_http(method: str, url: str, payload, headers):
+            if url == AUTOMOD_CLEARANCE_URL:
+                return 200, {"last_scan_utc": "2026-12-30T16:25:00Z", "coverage_complete": True}
+            if url == LIVE_ACTIVITY_URL:
+                return 200, {"synced_utc": "2026-12-30T16:25:00Z"}
+            if "/pulls?state=open" in url:
+                return 200, []
+            if "/pulls?state=closed" in url:
+                return 200, [
+                    {
+                        "number": 1786,
+                        "title": "[OPT-01 v1] confirmed",
+                        "merged_at": "2026-12-30T16:00:00Z",
+                        "merge_commit_sha": "aaa111",
+                    },
+                    {
+                        "number": 1790,
+                        "title": "[OPT-02 v1] missing-ledger",
+                        "merged_at": "2026-12-30T16:05:00Z",
+                        "merge_commit_sha": "bbb222",
+                    },
+                    {
+                        "number": 1791,
+                        "title": "[OPT-03 v1] inside-grace",
+                        "merged_at": "2026-12-30T16:28:00Z",
+                        "merge_commit_sha": "ccc333",
+                    },
+                ]
+            if url == LEDGER_URL:
+                return 200, '{"type":"optimiser_evaluated","pr_number":1786,"merge_commit_sha":"aaa111"}\n'
+            if "/contents/queue/pending" in url:
+                return 200, []
+            return 200, {"workflow_runs": []}
+
+        rep = check_pipeline_freshness(now=now, http_fn=fake_http, dry_run=True)
+        rsi = rep["rsi_publication_freshness"]
+        self.assertFalse(rsi["ok"])
+        self.assertEqual(rsi["reason"], "missing_optimiser_ledger_events:1")
+        self.assertEqual([x["pr_number"] for x in rsi["missing_ledger_prs"]], [1790])
 
 
 if __name__ == "__main__":

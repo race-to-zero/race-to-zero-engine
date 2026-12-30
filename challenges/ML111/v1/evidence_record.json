@@ -1,0 +1,60 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML111",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.GraphElimination",
+    "theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.053,
+    "verified_cases": [
+      {
+        "case_id": "ML111-1",
+        "baseline_cost": 44,
+        "baseline_replay_s": 0.711,
+        "baseline_sbean_sha256": "d44065eaaa648d422ad580254e812d4e4dac3fc691d7847191756650210a746d",
+        "reference_cost": 24,
+        "reference_replay_s": 0.636,
+        "reference_sbean_sha256": "a4e50f405cc3fd71bba81bd9fd988f3bfe17b7217c4b17d38cc12e10689c2e21"
+      },
+      {
+        "case_id": "ML111-2",
+        "baseline_cost": 68,
+        "baseline_replay_s": 0.997,
+        "baseline_sbean_sha256": "e6bb54077ae380c9ace369106e806fec1325ea814aa12d01716f7525b915e6d4",
+        "reference_cost": 34,
+        "reference_replay_s": 0.826,
+        "reference_sbean_sha256": "2f25d19bbcb97b0212f69826610cb54892800530f755e11cef4737722dd00142"
+      },
+      {
+        "case_id": "ML111-3",
+        "baseline_cost": 76,
+        "baseline_replay_s": 1.104,
+        "baseline_sbean_sha256": "7212edc680c473f2f48aa0e6024aac68f68e672396513c0a857490ddc876e7d8",
+        "reference_cost": 35,
+        "reference_replay_s": 0.898,
+        "reference_sbean_sha256": "6ab419db5e107ed04b83c7e7cc366262d53a42bd3effd1cbd89207dca5046419"
+      }
+    ]
+  },
+  "founder_activation": {
+    "policy_mode": "bootstrap_founder_governed",
+    "founder_github_user_id": 39216971,
+    "activated_utc": "2026-12-30T16:20:00Z"
+  }
+}

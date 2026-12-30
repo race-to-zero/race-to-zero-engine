@@ -26,40 +26,65 @@
       "id": "ML101",
       "category": "A_matrix_computation",
       "title": "Larger rectangular GEMM exact bilinear tensor rank",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "BilinearTensor",
       "alg_block": "bilin_tensor",
-      "regimes": {"accessible": "<3,4,3>", "advanced": "<3,3,4>", "frontier": "<4,4,2>"},
+      "regimes": {
+        "accessible": "<3,4,3>",
+        "advanced": "<3,3,4>",
+        "frontier": "<4,4,2>"
+      },
       "cost_metric": "exact bilinear multiplications (rank R) under denom & add_ops caps",
       "non_duplicate_distinction": "Strictly larger tensor formats than ML001/ML002 (<= <3,3,3>/<2,4,4>); fits MAX_ALG_BILIN_DIM=128, MAX_ALG_BILIN_RANK=256.",
-      "reward_hacking_checks": ["No hardcoded output entries", "Exact integer polynomial identity verified by checkBilinearTensor_sound", "Bounded coefficient and denominator magnitudes"],
-      "lower_bound_notes": "Trivial lower bound via flattening rank / substitution method; frontier ranks remain open."
+      "reward_hacking_checks": [
+        "No hardcoded output entries",
+        "Exact integer polynomial identity verified by checkBilinearTensor_sound",
+        "Bounded coefficient and denominator magnitudes"
+      ],
+      "lower_bound_notes": "Trivial lower bound via flattening rank / substitution method; frontier ranks remain open.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML102",
       "category": "A_matrix_computation",
       "title": "Direct-sum and Kronecker matrix-product tensor rank",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "BilinearTensor",
       "alg_block": "bilin_tensor",
-      "regimes": {"accessible": "<2,2,2> ⊕ <2,2,2>", "advanced": "<2,3,2> ⊕ <2,2,3>", "frontier": "(2x2)⊗(2x2) Kronecker factored GEMM"},
+      "regimes": {
+        "accessible": "<2,2,2> ⊕ <2,2,2>",
+        "advanced": "<2,3,2> ⊕ <2,2,3>",
+        "frontier": "(2x2)⊗(2x2) Kronecker factored GEMM"
+      },
       "cost_metric": "exact bilinear rank R",
       "non_duplicate_distinction": "Directly targets Strassen direct-sum non-additivity and Kronecker structure; distinct from ML003 (batched shared operand) and ML004 (multi-output).",
-      "reward_hacking_checks": ["Disjoint operand indices in direct sum", "Full exact polynomial identity checked in Lean"],
-      "lower_bound_notes": "Additive baseline sums component ranks (e.g. 7+7=14 for <2,2,2>⊕<2,2,2>); any strict drop would establish non-additivity on small instances."
+      "reward_hacking_checks": [
+        "Disjoint operand indices in direct sum",
+        "Full exact polynomial identity checked in Lean"
+      ],
+      "lower_bound_notes": "Additive baseline sums component ranks (e.g. 7+7=14 for <2,2,2>⊕<2,2,2>); any strict drop would establish non-additivity on small instances.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML103",
       "category": "A_matrix_computation",
       "title": "Gram / SYRK symmetric matrix multiplication (A·Aᵀ)",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "BilinearTensor",
       "alg_block": "bilin_tensor",
-      "regimes": {"accessible": "3x3 upper triangle", "advanced": "4x3 upper triangle", "frontier": "4x4 upper triangle"},
+      "regimes": {
+        "accessible": "3x3 upper triangle",
+        "advanced": "4x3 upper triangle",
+        "frontier": "4x4 upper triangle"
+      },
       "cost_metric": "exact bilinear multiplications for symmetric upper-triangle outputs",
       "non_duplicate_distinction": "Exploits input/output symmetry in bilinear rank space; distinct from ML001 (asymmetric GEMM) and K04 (ArithmeticCircuit covariance).",
-      "reward_hacking_checks": ["All upper-triangle entries checked exactly", "Cross-terms cannot be dropped"],
-      "lower_bound_notes": "Requires at least m(m+1)/2 independent quadratic outputs over arbitrary inputs."
+      "reward_hacking_checks": [
+        "All upper-triangle entries checked exactly",
+        "Cross-terms cannot be dropped"
+      ],
+      "lower_bound_notes": "Requires at least m(m+1)/2 independent quadratic outputs over arbitrary inputs.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML104",
@@ -68,24 +93,40 @@
       "status": "ready_gen2_wave",
       "checker_family": "ArithmeticCircuit",
       "alg_block": "dag",
-      "regimes": {"accessible": "2x2x2x2 chain", "advanced": "3x2x3x2 chain", "frontier": "3x3x2x3 chain"},
+      "regimes": {
+        "accessible": "2x2x2x2 chain",
+        "advanced": "3x2x3x2 chain",
+        "frontier": "3x3x2x3 chain"
+      },
       "cost_metric": "total exact multiply/add operations in DAG",
       "non_duplicate_distinction": "Extends exact arithmetic discovery to joint 3-matrix contractions with shared intermediates beyond 2-operand GEMM and H05–H08.",
-      "reward_hacking_checks": ["Exact integer polynomial equivalence", "No precomputed input-dependent tables"],
+      "reward_hacking_checks": [
+        "Exact integer polynomial equivalence",
+        "No precomputed input-dependent tables"
+      ],
       "lower_bound_notes": "Associative parenthesization gives strong baseline; joint CSE beats naive order."
     },
     {
       "id": "ML105",
       "category": "B_attention_long_context",
       "title": "Prefix-tree / radix attention dynamic mask tile cover",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "DynamicMaskCover",
       "alg_block": "dyn_mask_cover",
-      "regimes": {"accessible": "2-branch 16-token tree", "advanced": "4-branch 32-token radix tree", "frontier": "irregular 6-branch 48-token prefix tree"},
+      "regimes": {
+        "accessible": "2-branch 16-token tree",
+        "advanced": "4-branch 32-token radix tree",
+        "frontier": "irregular 6-branch 48-token prefix tree"
+      },
       "cost_metric": "tile work + metadata + predicate overhead with exact multiplicity-1 cover",
       "non_duplicate_distinction": "Distinct from ML025 (block-sparse), ML026 (packed var-len), ML027 (FusionRematDAG IO), and ML094 (LRU eviction).",
-      "reward_hacking_checks": ["Exact multiplicity-1 coverage of all allowed (q,k) pairs", "Zero masked-out entries covered", "Metadata & predicate bytes charged"],
-      "lower_bound_notes": "Area / max-tile-area provides a sound structural lower bound."
+      "reward_hacking_checks": [
+        "Exact multiplicity-1 coverage of all allowed (q,k) pairs",
+        "Zero masked-out entries covered",
+        "Metadata & predicate bytes charged"
+      ],
+      "lower_bound_notes": "Area / max-tile-area provides a sound structural lower bound.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML106",
@@ -94,10 +135,17 @@
       "status": "ready_gen2_wave",
       "checker_family": "CoupledHierarchySchedule",
       "alg_block": "hier_schedule",
-      "regimes": {"accessible": "2-split small SRAM", "advanced": "4-split decoupled RoPE/NoPE", "frontier": "8-split heterogeneous SRAM/HBM merge"},
+      "regimes": {
+        "accessible": "2-split small SRAM",
+        "advanced": "4-split decoupled RoPE/NoPE",
+        "frontier": "8-split heterogeneous SRAM/HBM merge"
+      },
       "cost_metric": "coupled 3-tier register/SRAM/HBM bytes + recompute cost",
       "non_duplicate_distinction": "Models partial (m, l, O) merge across split-KV plus decoupled RoPE/NoPE sharing; distinct from ML022/023 (FusionRematDAG MLA) and ML031 v2 (online softmax).",
-      "reward_hacking_checks": ["Strict reg/SRAM capacity limits", "All partial outputs required at merge boundary"],
+      "reward_hacking_checks": [
+        "Strict reg/SRAM capacity limits",
+        "All partial outputs required at merge boundary"
+      ],
       "lower_bound_notes": "Minimum HBM reads of unique KV/Q/O blocks establish capacity-independent floor."
     },
     {
@@ -107,24 +155,39 @@
       "status": "ready_gen2_wave",
       "checker_family": "PermutationCache",
       "alg_block": "perm_schedule",
-      "regimes": {"accessible": "16 fragmented blocks", "advanced": "32 multi-request blocks", "frontier": "64 skewed-lifetime blocks"},
+      "regimes": {
+        "accessible": "16 fragmented blocks",
+        "advanced": "32 multi-request blocks",
+        "frontier": "64 skewed-lifetime blocks"
+      },
       "cost_metric": "LRU cache misses + explicit reorder/compaction overhead",
       "non_duplicate_distinction": "Models explicit block compaction/defragmentation cost; distinct from ML028 (access order), ML093 (dynamic batching), and ML094 (prefix eviction).",
-      "reward_hacking_checks": ["Bijection permutation enforced by Lean", "All block accesses preserved"],
+      "reward_hacking_checks": [
+        "Bijection permutation enforced by Lean",
+        "All block accesses preserved"
+      ],
       "lower_bound_notes": "Unique block count establishes cold-miss lower bound."
     },
     {
       "id": "ML108",
       "category": "C_low_precision_quantized",
       "title": "W4A8 / W2A16 asymmetric bit-plane linear arithmetic circuits",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "QuantizedLinear",
       "alg_block": "quant_linear",
-      "regimes": {"accessible": "8x8 W2A16 structured", "advanced": "12x12 W4A8 correlated", "frontier": "16x16 mixed W2/W4A8"},
+      "regimes": {
+        "accessible": "8x8 W2A16 structured",
+        "advanced": "12x12 W4A8 correlated",
+        "frontier": "16x16 mixed W2/W4A8"
+      },
       "cost_metric": "exact shift-add operations (add/sub/neg/shl) under depth & shift caps",
       "non_duplicate_distinction": "Covers asymmetric multi-bit-plane linear circuits distinct from ML005/006/007 (ternary/binary), ML034 (INT4), ML035 (INT2), and ML041 (outlier split).",
-      "reward_hacking_checks": ["Exact shift-add identity across all input lanes", "Bounded shift <= 12 and op depth cap"],
-      "lower_bound_notes": "Unique non-zero row/column differences bound minimum additions."
+      "reward_hacking_checks": [
+        "Exact shift-add identity across all input lanes",
+        "Bounded shift <= 12 and op depth cap"
+      ],
+      "lower_bound_notes": "Unique non-zero row/column differences bound minimum additions.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML109",
@@ -133,10 +196,17 @@
       "status": "ready_gen2_wave",
       "checker_family": "ArithmeticCircuit",
       "alg_block": "dag",
-      "regimes": {"accessible": "N=8 fused rotation+proj", "advanced": "N=16 fused rotation+proj", "frontier": "N=32 fused rotation+proj"},
+      "regimes": {
+        "accessible": "N=8 fused rotation+proj",
+        "advanced": "N=16 fused rotation+proj",
+        "frontier": "N=32 fused rotation+proj"
+      },
       "cost_metric": "exact DAG add/sub/scale operations",
       "non_duplicate_distinction": "Co-optimizes orthogonal pre-rotation with downstream quantized projection rather than standalone Hadamard (ML042).",
-      "reward_hacking_checks": ["Exact integer matrix identity", "No dropped rotation signs"],
+      "reward_hacking_checks": [
+        "Exact integer matrix identity",
+        "No dropped rotation signs"
+      ],
       "lower_bound_notes": "FWHT gives strong O(N log N) reference; joint fusion exploits cancellations with projection."
     },
     {
@@ -146,24 +216,39 @@
       "status": "ready_gen2_wave",
       "checker_family": "FusionRematDAG",
       "alg_block": "fusion_remat_dag",
-      "regimes": {"accessible": "rank-1 frozen W", "advanced": "rank-2 multi-layer", "frontier": "rank-4 multi-adapter shared base"},
+      "regimes": {
+        "accessible": "rank-1 frozen W",
+        "advanced": "rank-2 multi-layer",
+        "frontier": "rank-4 multi-adapter shared base"
+      },
       "cost_metric": "byte-weighted SRAM traffic + recomputation cost under SRAM cap",
       "non_duplicate_distinction": "Freezes base W and optimizes coupled LoRA adapter intermediates across fwd+dX+dA+dB; distinct from ML014/ML015 (dense linear) and closed M05 draft.",
-      "reward_hacking_checks": ["All fwd and bwd outputs materialized", "SRAM capacity strictly enforced"],
+      "reward_hacking_checks": [
+        "All fwd and bwd outputs materialized",
+        "SRAM capacity strictly enforced"
+      ],
       "lower_bound_notes": "Sum of irreducible input/grad reads establishes I/O floor."
     },
     {
       "id": "ML111",
       "category": "D_transformer_training",
       "title": "Mixed-mode AD Jacobian elimination on transformer blocks (GQA/SwiGLU/RMSNorm)",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch1",
       "checker_family": "GraphElimination",
       "alg_block": "graph_elim",
-      "regimes": {"accessible": "RMSNorm+linear DAG", "advanced": "SwiGLU block DAG", "frontier": "coupled GQA+SwiGLU block DAG"},
+      "regimes": {
+        "accessible": "RMSNorm+linear DAG",
+        "advanced": "SwiGLU block DAG",
+        "frontier": "coupled GQA+SwiGLU block DAG"
+      },
       "cost_metric": "exact scalar multiplications in Griewank–Naumann vertex elimination",
       "non_duplicate_distinction": "First ML Frontier application of AD01's checkJacobianElim_sound (cross-country mixed forward/reverse AD); only 2 races currently use GraphElimination.",
-      "reward_hacking_checks": ["Exact Jacobian elimination sequence verified by Lean", "No omitted intermediate edges"],
-      "lower_bound_notes": "Pure forward and pure reverse modes provide strong conventional baselines."
+      "reward_hacking_checks": [
+        "Exact Jacobian elimination sequence verified by Lean",
+        "No omitted intermediate edges"
+      ],
+      "lower_bound_notes": "Pure forward and pure reverse modes provide strong conventional baselines.",
+      "activated_utc": "2026-12-30T16:20:00Z"
     },
     {
       "id": "ML112",
@@ -172,10 +257,18 @@
       "status": "ready_gen2_wave",
       "checker_family": "JointCommComputeSchedule",
       "alg_block": "comm_comp_schedule",
-      "regimes": {"accessible": "4-rank TP+ZeRO", "advanced": "8-rank TP+EP+ZeRO", "frontier": "16-rank heterogeneous TP+EP+PP+ZeRO"},
+      "regimes": {
+        "accessible": "4-rank TP+ZeRO",
+        "advanced": "8-rank TP+EP+ZeRO",
+        "frontier": "16-rank heterogeneous TP+EP+PP+ZeRO"
+      },
       "cost_metric": "exact multi-rank event-timeline makespan with overlap & link costs",
       "non_duplicate_distinction": "Jointly overlaps ZeRO gather, expert A2A, and MLP/attention compute; distinct from ML084 (MoE only), ML085 v2 (TP only), ML086 (PP FusionRematDAG), and ML087 (SP/CP).",
-      "reward_hacking_checks": ["Strict causal dependencies", "Per-link serialization and bandwidth limits", "All shards delivered before dependent compute"],
+      "reward_hacking_checks": [
+        "Strict causal dependencies",
+        "Per-link serialization and bandwidth limits",
+        "All shards delivered before dependent compute"
+      ],
       "lower_bound_notes": "Critical path and bottleneck-link cut bound makespan from below."
     },
     {
@@ -185,7 +278,11 @@
       "status": "verifier_extension_needed",
       "checker_family": "FusionRematDAG",
       "blocker": "Keep within <=256 nodes for zero Lean changes, or raise MAX_ALG_FUSION_ID=255 for 12-layer deep graphs.",
-      "regimes": {"accessible": "4-layer heterogeneous", "advanced": "8-layer heterogeneous", "frontier": "12-layer hybrid attn+MLP"},
+      "regimes": {
+        "accessible": "4-layer heterogeneous",
+        "advanced": "8-layer heterogeneous",
+        "frontier": "12-layer hybrid attn+MLP"
+      },
       "non_duplicate_distinction": "Extends ML056/ML058 into tight peak-byte Pareto frontiers with heterogeneous activation sizes."
     },
     {
@@ -195,7 +292,11 @@
       "status": "verifier_extension_needed",
       "checker_family": "PolyDAGApprox",
       "blocker": "Extend PolyDAGApprox.lean targetRel predicates beyond signOne/invSqrt/spectralFilter/smoothClip with rational/Taylor enclosures for gelu, silu, exp, log.",
-      "regimes": {"accessible": "GELU/SiLU single", "advanced": "exp+log joint", "frontier": "GELU+SiLU+rsqrt shared baby-step/giant-step DAG"}
+      "regimes": {
+        "accessible": "GELU/SiLU single",
+        "advanced": "exp+log joint",
+        "frontier": "GELU+SiLU+rsqrt shared baby-step/giant-step DAG"
+      }
     },
     {
       "id": "ML115",
@@ -204,7 +305,11 @@
       "status": "verifier_extension_needed",
       "checker_family": "OddPolyDAGApprox",
       "blocker": "Wave F item #1: add structural odd-parity tag, symmetric interval enclosure, and rectangular gram_l/gram_r cost to close const(1,1) loophole.",
-      "regimes": {"accessible": "ML061 v2", "advanced": "ML062 v2", "frontier": "ML063 v2 multi-interval"}
+      "regimes": {
+        "accessible": "ML061 v2",
+        "advanced": "ML062 v2",
+        "frontier": "ML063 v2 multi-interval"
+      }
     },
     {
       "id": "ML116",

@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML111
+#@spec_version 1
+#@case ML111-2
+#@parent baseline
+alg ml111_2 {
+  graph_elim main(mode: jacobian) {
+    order [6, 7, 8, 9, 10, 4, 5, 11];
+  }
+}

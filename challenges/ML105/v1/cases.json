@@ -1,0 +1,480 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML105",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "DynamicMaskCover",
+  "lean_module": "RaceToZero.Families.DynamicMaskCover",
+  "lean_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+  "alg_block": "dyn_mask_cover",
+  "alg_submode": null,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Causal multi-branch prefix-conditioned attention masks scaling to 16x16 (2 branches), 32x32 (4 branches), and 48x48 (6 irregular branches [6,10,7,9,8,8]) with multi-token per-branch global prefixes, causal sliding window radius 2, and full+partial rectangular tiles up to 4x8/8x4. HONEST MODEL LIMITATION: DynamicMaskCover's docQ[q]==docK[k] check partitions tokens into disjoint equivalence classes, so each branch carries its own pinned KV-prefix replica (strict zero cross-branch leakage) rather than a single shared-root ancestor DAG edge across distinct doc_ids.",
+  "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels. Models disjoint per-branch KV-prefix replicas because docQ==docK enforces equivalence classes.",
+  "equivalence_audit_note": "Distinct from ML025 (single-doc non-causal up to 24x24) and ML026 (packed 1-anchor var-len up to 24x24): ML105 scales to 16/32/48 tokens with multi-token per-branch prefixes, 4x8/8x4 tiles, and full+partial cover.",
+  "ml_frontier": {
+    "ml_id": "ML105",
+    "generation": "gen2_batch1",
+    "priority": "A",
+    "wave": "G2-1",
+    "domain_key": "attention_kv_cache",
+    "impact_area": "more_efficient_attention",
+    "generator_id": "ml_gen2_batch1_builder",
+    "generator_version": "1.0.0",
+    "generator_digest": "e3a9a076ec6e6d859762243d24394429ba6ddb7d4aae5d7954a50d09ac642f91",
+    "auto_activated": false
+  },
+  "cases": [
+    {
+      "case_id": "ML105-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 186,
+      "reference_cost": 132,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 16,
+        "num_k": 16,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "causal": true,
+        "window_radius": 2,
+        "global_k": [
+          0,
+          1,
+          8,
+          9
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 1024
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 132 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML105-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 372,
+      "reference_cost": 264,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 32,
+        "num_k": 32,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "causal": true,
+        "window_radius": 2,
+        "global_k": [
+          0,
+          1,
+          8,
+          9,
+          16,
+          17,
+          24,
+          25
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 1024
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 264 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML105-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 594,
+      "reference_cost": 392,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 48,
+        "num_k": 48,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "causal": true,
+        "window_radius": 2,
+        "global_k": [
+          0,
+          1,
+          6,
+          7,
+          8,
+          16,
+          17,
+          23,
+          24,
+          25,
+          32,
+          33,
+          40,
+          41
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 1024
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Neither a universal Lean lower bound matching 392 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML105-1",
+    "ML105-2",
+    "ML105-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}
