@@ -20,6 +20,7 @@ import math
 from typing import Any
 
 from checkers import pipeline
+from checkers.bean import sbean as rtz_sbean
 
 ALLOWED_OPT_DIMS: frozenset[str] = frozenset({
     "obean_syntax_valid",
@@ -37,12 +38,12 @@ EMPIRICAL_DISCLAIMER = (
     "optimality, formal work reduction, or GPU wall-clock speedup."
 )
 
-_MAX_BYTES = 16_384
-_MAX_LINES = 256
-_MAX_STATE_BYTES = 32_768
-_MAX_HISTORY_ENTRIES = 64
-_MAX_POP_SIZE = 128
-_MAX_ISLANDS = 16
+_MAX_BYTES = rtz_sbean.MAX_SBEAN_OPT_BYTES
+_MAX_LINES = rtz_sbean.MAX_SBEAN_OPT_LINES
+_MAX_STATE_BYTES = rtz_sbean.MAX_SBEAN_OPT_STATE_BYTES
+_MAX_HISTORY_ENTRIES = rtz_sbean.MAX_SBEAN_OPT_HISTORY_ENTRIES
+_MAX_POP_SIZE = rtz_sbean.MAX_SBEAN_OPT_POP_SIZE
+_MAX_ISLANDS = rtz_sbean.MAX_SBEAN_OPT_ISLANDS
 _PROBE_BUDGET = 12
 _PROBE_DIM = 4
 

@@ -88,8 +88,17 @@ _ALLOWED_EXPR_FUNCS: dict[str, Any] = {
     "cos": math.cos,
     "sin": math.sin,
     "sqrt": lambda x: math.sqrt(max(0.0, float(x))),
+    "if_lt": lambda a, b, t, f: float(t) if float(a) < float(b) else float(f),
 }
-_MUT_KINDS: tuple[str, ...] = ("gaussian", "swap", "scramble", "coordinate")
+_BASE_MUT_KINDS: tuple[str, ...] = ("gaussian", "swap", "scramble", "coordinate")
+_MUT_KINDS: tuple[str, ...] = ("gaussian", "swap", "scramble", "coordinate", "reverse_2opt")
+SBEAN_OPT_FEATURE_DIM = 25
+_RECOMB_MODE_MAP: dict[str, float] = {
+    "none": 0.0,
+    "arithmetic": 0.33,
+    "uniform": 0.67,
+    "order": 1.0,
+}
 
 
 class ObeanError(ValueError):
@@ -416,6 +425,10 @@ def _eval_safe_expr(tree: ast.Expression, env: Mapping[str, float]) -> float:
                     return math.pow(0.0, max(0.0, b_clamped))
                 return math.pow(max(-1e3, min(1e3, a)), b_clamped)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "if_lt" and len(node.args) == 4:
+                a_v = _eval(node.args[0])
+                b_v = _eval(node.args[1])
+                return _eval(node.args[2]) if a_v < b_v else _eval(node.args[3])
             fn = _ALLOWED_EXPR_FUNCS[node.func.id]
             args = [_eval(a) for a in node.args]
             return float(fn(*args))
@@ -632,14 +645,22 @@ def _mutate_by_kind(
     coord_scales: Sequence[float] | None,
     rate: float,
     swap_count: int,
+    coord_index: int | None = None,
 ) -> Any:
     if space.space_type == "continuous":
         spans = _continuous_spans(space)
         out = [float(x) for x in cand]
         if kind == "coordinate":
-            i = rng.randrange(len(out))
+            i = (coord_index % len(out)) if (coord_index is not None and len(out) > 0) else rng.randrange(len(out))
             step_s = scale * (coord_scales[i] if coord_scales else 1.0)
             out[i] += rng.gauss(0.0, step_s * spans[i])
+            return space.clip_or_repair(out, rng)
+        if kind == "reverse_2opt" and len(out) >= 2:
+            lo, hi = sorted(rng.sample(range(len(out)), 2))
+            seg = list(reversed(out[lo : hi + 1]))
+            for idx, val in enumerate(seg, start=lo):
+                cs = coord_scales[idx] if coord_scales else 1.0
+                out[idx] = val + rng.gauss(0.0, 0.35 * scale * cs * spans[idx])
             return space.clip_or_repair(out, rng)
         eff_scale = scale * (1.8 if kind == "scramble" else 1.0)
         for i in range(len(out)):
@@ -649,6 +670,15 @@ def _mutate_by_kind(
         return space.clip_or_repair(out, rng)
     if space.space_type == "permutation":
         out_p = list(cand)
+        if kind == "coordinate" and coord_index is not None and len(out_p) >= 2:
+            i = coord_index % len(out_p)
+            j = (i + 1) % len(out_p)
+            out_p[i], out_p[j] = out_p[j], out_p[i]
+            return out_p
+        if kind == "reverse_2opt" and len(out_p) >= 2:
+            lo, hi = sorted(rng.sample(range(len(out_p)), 2))
+            out_p[lo : hi + 1] = reversed(out_p[lo : hi + 1])
+            return out_p
         if kind == "scramble" and len(out_p) >= 3:
             lo = rng.randrange(len(out_p) - 1)
             hi = rng.randint(lo + 1, min(len(out_p) - 1, lo + max(2, swap_count + 1)))
@@ -657,6 +687,22 @@ def _mutate_by_kind(
             out_p[lo : hi + 1] = seg
             return out_p
         return _mutate_candidate(space, cand, rng, scale=scale, rate=rate, swap_count=swap_count)
+    if space.space_type == "discrete":
+        out_d = list(cand)
+        if kind == "coordinate" and coord_index is not None and len(out_d) > 0:
+            i = coord_index % len(out_d)
+            ch = space.choices[i]
+            if len(ch) > 1:
+                alts = [c for c in ch if c != out_d[i]]
+                out_d[i] = rng.choice(alts)
+            return out_d
+        if kind == "reverse_2opt" and len(out_d) > 0:
+            k = max(1, min(len(out_d), max(2, swap_count)))
+            for i in rng.sample(range(len(out_d)), k):
+                ch = space.choices[i]
+                if len(ch) > 1:
+                    out_d[i] = rng.choice([c for c in ch if c != out_d[i]])
+            return out_d
     return _mutate_candidate(space, cand, rng, scale=scale, rate=rate, swap_count=swap_count)
 
 
@@ -677,6 +723,92 @@ _SAFE_STEP_MOD_EXPRS: tuple[str, ...] = (
     "max(0.01, min(1.0, scale * (1.0 - 0.7 * progress + 0.15 * diversity)))",
     "max(0.005, min(1.0, scale * (0.8 + 0.4 * cos(progress * pi))))",
 )
+_SAFE_TEMP_MOD_EXPRS: tuple[str, ...] = (
+    "if_lt(stale, 8, 1.0, 1.35)",
+    "max(0.25, 1.2 - 0.6 * progress)",
+)
+_SAFE_ACCEPT_MOD_EXPRS: tuple[str, ...] = (
+    "max(0.1, min(1.0, 1.0 - 0.4 * progress))",
+    "if_lt(accept_rate, 0.2, 1.0, 0.75)",
+)
+_SAFE_EXPLORE_MOD_EXPRS: tuple[str, ...] = (
+    "if_lt(progress, 0.5, 0.35, 0.05)",
+    "max(0.0, min(1.0, 0.3 * (1.0 - progress) + 0.1 * diversity))",
+)
+
+
+def _median_pairwise_dsq(xs: Sequence[Sequence[float]]) -> float:
+    """Pure-stdlib median squared Euclidean distance across vectors (clamped > 0)."""
+    n = len(xs)
+    if n < 2:
+        return 1.0
+    dists: list[float] = []
+    for i in range(n):
+        xi = xs[i]
+        for j in range(i + 1, n):
+            xj = xs[j]
+            if len(xi) != len(xj):
+                continue
+            dists.append(sum((float(a) - float(b)) ** 2 for a, b in zip(xi, xj)))
+    if not dists:
+        return 1.0
+    dists.sort()
+    mid = len(dists) // 2
+    med = dists[mid] if (len(dists) % 2 == 1) else 0.5 * (dists[mid - 1] + dists[mid])
+    return max(1e-6, float(med))
+
+
+def nw_rbf_predict(
+    samples: Sequence[tuple[Sequence[float], float]],
+    query_vec: Sequence[float],
+    *,
+    exclude_index: int | None = None,
+) -> tuple[float, float, float]:
+    """Fold-safe Nadaraya-Watson RBF prediction with scale-adaptive bandwidth.
+
+    Computes `y_mean`, `y_sd`, and median-pairwise-distance bandwidth strictly
+    over the held-in fold (excluding `exclude_index` when supplied), preventing
+    the full-sample-centering negative LOO rank-correlation artifact.
+    Returns `(pred_norm_mean, weighted_norm_var, min_dist)`.
+    """
+    fold_xs: list[Sequence[float]] = []
+    fold_ys: list[float] = []
+    q_len = len(query_vec)
+    for idx, (x, y) in enumerate(samples):
+        if exclude_index is not None and idx == exclude_index:
+            continue
+        if len(x) != q_len:
+            continue
+        fold_xs.append(x)
+        fold_ys.append(float(y))
+    if not fold_ys:
+        return 0.0, 0.0, 0.0
+    n = len(fold_ys)
+    y_mean = sum(fold_ys) / n
+    y_var = sum((y - y_mean) ** 2 for y in fold_ys) / n
+    y_sd = max(1e-9, math.sqrt(y_var))
+    bw = _median_pairwise_dsq(fold_xs)
+    num = 0.0
+    den = 0.0
+    min_d = 1e9
+    norm_objs: list[float] = []
+    ws: list[float] = []
+    for x, y in zip(fold_xs, fold_ys):
+        dsq = sum((float(c) - float(xi)) ** 2 for c, xi in zip(query_vec, x))
+        d = math.sqrt(dsq)
+        if d < min_d:
+            min_d = d
+        w = math.exp(-dsq / bw) + 1e-12
+        yn = max(-4.0, min(4.0, (y - y_mean) / y_sd))
+        num += w * yn
+        den += w
+        norm_objs.append(yn)
+        ws.append(w)
+    if den <= 1e-15:
+        return 0.0, 0.0, 0.0
+    mean = num / den
+    var = sum(w * (yn - mean) ** 2 for w, yn in zip(ws, norm_objs)) / den
+    return mean, max(0.0, var), (0.0 if min_d >= 1e9 else min_d)
 
 
 def mutate_obean_program(
@@ -716,7 +848,7 @@ def mutate_obean_program(
     elif choice == "kind_weights":
         kw = spec["mutation"]["kind_weights"]
         target = rng.choice(_MUT_KINDS)
-        kw[target] = round(max(0.05, min(4.0, float(kw[target]) * rng.uniform(0.5, 1.8))), 4)
+        kw[target] = round(max(0.05, min(4.0, float(kw.get(target, 0.3)) * rng.uniform(0.5, 1.8))), 4)
     elif choice == "schedule":
         spec["schedule"]["kind"] = rng.choice(("constant", "linear", "exponential", "cosine", "adaptive"))
         spec["schedule"]["temp_start"] = round(max(0.1, min(20.0, float(spec["schedule"]["temp_start"]) * rng.uniform(0.6, 1.6))), 4)
@@ -806,16 +938,34 @@ def mutate_sbean_opt(
 
 
 def sbean_opt_feature_vector(source_text: str) -> list[float]:
-    """Bounded 16-dim normalized structural feature vector for `.sbean` v2 `#@kind opt` surrogates."""
+    """Bounded 25-dim normalized structural feature vector for `.sbean` v2 `#@kind opt` surrogates.
+
+    Indices 0..15 preserve the original structural features. Indices 16..24 capture
+    `recombination`, `migration_rate`, `budget_split`, and a compact deterministic
+    `expr_clauses` active-slot/weight summary (backward-compatible if omitted).
+    """
     try:
         prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
     except Exception:
-        return [0.0] * 16
+        return [0.0] * SBEAN_OPT_FEATURE_DIM
     s = prog.spec
     acc_map = {"greedy": 0.0, "metropolis": 0.25, "threshold": 0.5, "boltzmann": 0.75, "archive": 1.0}
     sch_map = {"constant": 0.0, "linear": 0.25, "exponential": 0.5, "cosine": 0.75, "adaptive": 1.0}
-    kw = s["mutation"]["kind_weights"]
+    kw = (s.get("mutation") or {}).get("kind_weights") or {}
     kw_sum = max(1e-6, sum(float(kw.get(k, 0.0)) for k in _MUT_KINDS))
+    rec = s.get("recombination") or {}
+    rec_on = bool(rec.get("enabled", False))
+    bs = s.get("budget_split") or {}
+    clauses = s.get("expr_clauses") or {}
+    if isinstance(clauses, Mapping) and clauses:
+        clauses_active_frac = min(1.0, len(clauses) / 4.0)
+        clauses_digest = sha256_hex(
+            json.dumps(sorted((str(k), str(v)) for k, v in clauses.items()), separators=(",", ":")).encode("utf-8")
+        )
+        clauses_weight_summary = (int(clauses_digest[:8], 16) + 1) / float(0xFFFFFFFF + 1)
+    else:
+        clauses_active_frac = 0.0
+        clauses_weight_summary = 0.0
     return [
         min(1.0, float(s["population_size"]) / 32.0),
         min(1.0, float(s["elite_count"]) / max(1.0, float(s["population_size"]))),
@@ -833,6 +983,15 @@ def sbean_opt_feature_vector(source_text: str) -> list[float]:
         1.0 if bool(s["surrogate"]["enabled"]) else 0.0,
         min(1.0, float(s["exploration_split"]["explore_fraction"])),
         min(1.0, float(s["restart"]["stale_steps"]) / 200.0),
+        max(0.0, min(1.0, float(rec.get("rate", 0.0)))) if rec_on else 0.0,
+        max(0.0, min(1.0, float(rec.get("blend_alpha", 0.5)))) if rec_on else 0.0,
+        _RECOMB_MODE_MAP.get(str(rec.get("mode", "none")), 0.0) if rec_on else 0.0,
+        max(0.0, min(1.0, float(s.get("migration_rate", 0.0)))),
+        max(0.0, min(1.0, float(bs.get("warmup_fraction", 0.1)))),
+        max(0.0, min(1.0, float(bs.get("search_fraction", 0.7)))),
+        max(0.0, min(1.0, float(bs.get("refine_fraction", 0.2)))),
+        clauses_active_frac,
+        clauses_weight_summary,
     ]
 
 
@@ -852,6 +1011,61 @@ def sbean_opt_behavior_descriptor(source_text: str, bins: int = 4) -> tuple[int,
     return (int(pop_frac * bins), int(acc_idx * bins))
 
 
+_GUIDED_MUTATION_KINDS: tuple[str, ...] = (
+    "mutation_scale",
+    "kind_weights",
+    "schedule",
+    "acceptance",
+    "population",
+    "islands",
+    "memory",
+    "diversity",
+    "recombination",
+    "surrogate",
+    "exploration_split",
+    "budget_split",
+    "expr_clauses",
+    "restart",
+)
+
+
+def eligible_sbean_opt_mutation_kinds(
+    spec: Mapping[str, Any],
+    *,
+    active_budget: int | None = None,
+    neutral_counts: Mapping[str, tuple[int, int]] | None = None,
+    neutral_rate_threshold: float = 0.9,
+    min_trials: int = 3,
+) -> list[str]:
+    """Return mutation kinds that are reachable under `active_budget` and not empirically neutral.
+
+    Always falls back cleanly (first to budget-reachable kinds, then to all kinds)
+    so search can never deadlock.
+    """
+    budget_ok: list[str] = []
+    stale_steps = int((spec.get("restart") or {}).get("stale_steps", 0))
+    for k in _GUIDED_MUTATION_KINDS:
+        if active_budget is not None and active_budget > 0:
+            if k == "restart" and stale_steps >= active_budget:
+                continue
+            if k == "islands" and active_budget < 4:
+                continue
+        budget_ok.append(k)
+    if not budget_ok:
+        budget_ok = list(_GUIDED_MUTATION_KINDS)
+    if not neutral_counts:
+        return budget_ok
+    filtered: list[str] = []
+    for k in budget_ok:
+        stats = neutral_counts.get(k)
+        if stats is not None:
+            n_neutral, n_trials = int(stats[0]), int(stats[1])
+            if n_trials >= min_trials and (n_neutral / n_trials) >= neutral_rate_threshold:
+                continue
+        filtered.append(k)
+    return filtered if filtered else budget_ok
+
+
 def mutate_sbean_opt_guided(
     source_text: str,
     rng: random.Random,
@@ -862,36 +1076,31 @@ def mutate_sbean_opt_guided(
     op_kind: str = "gaussian",
     parent_id: str | None = None,
     race: str | None = None,
+    active_budget: int | None = None,
+    neutral_counts: Mapping[str, tuple[int, int]] | None = None,
+    chosen_kinds_out: list[str] | None = None,
 ) -> str:
     """Behavior-aware mutation operator honoring outer search scale/rate/op_kind.
 
-    Skips behaviorally neutral edits (e.g., never edits `migration_*` when `num_islands==1`,
-    `blend_alpha` when `recombination.enabled==False`, `surrogate.blend_weight` when disabled,
-    or `acceptance.threshold` when `kind != 'threshold'`).
+    Dynamically prunes mutation kinds that cannot fire inside `active_budget`
+    (e.g., `restart` when `stale_steps >= active_budget`) or repeatedly yield
+    identical behavior (`neutral_rate >= 0.9` after `>= 3` trials), with a
+    non-empty `eligible_kinds` fallback so search never deadlocks.
     """
     parent_prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
     spec = copy.deepcopy(parent_prog.spec)
     eff_scale = max(0.05, min(1.0, float(scale)))
     eff_rate = max(0.1, min(1.0, float(rate)))
 
-    active_kinds = [
-        "mutation_scale",
-        "kind_weights",
-        "schedule",
-        "acceptance",
-        "population",
-        "islands",
-        "memory",
-        "diversity",
-        "recombination",
-        "surrogate",
-        "exploration_split",
-        "budget_split",
-        "expr_clauses",
-        "restart",
-    ]
+    active_kinds = eligible_sbean_opt_mutation_kinds(
+        spec,
+        active_budget=active_budget,
+        neutral_counts=neutral_counts,
+    )
     n_edits = 1 if op_kind == "coordinate" else max(1, min(4, int(swap_count) + (1 if op_kind == "scramble" else 0)))
     chosen = rng.sample(active_kinds, k=min(n_edits, len(active_kinds)))
+    if chosen_kinds_out is not None:
+        chosen_kinds_out.extend(chosen)
     for choice in chosen:
         if choice == "mutation_scale":
             cur = float(spec["mutation"]["scale"])
@@ -901,10 +1110,13 @@ def mutate_sbean_opt_guided(
             spec["mutation"]["rate"] = round(max(0.1, min(1.0, float(spec["mutation"]["rate"]) + rng.gauss(0.0, 0.25 * eff_rate))), 4)
             spec["mutation"]["adaptive_step"] = rng.choice((True, False)) if op_kind == "scramble" else bool(spec["mutation"]["adaptive_step"])
             spec["mutation"]["swap_count"] = rng.choice((1, 2, 3))
+            if rng.random() < 0.35:
+                spec["mutation"]["coord_cursor"] = not bool(spec["mutation"].get("coord_cursor", False))
         elif choice == "kind_weights":
             kw = spec["mutation"]["kind_weights"]
             target = rng.choice(_MUT_KINDS)
-            kw[target] = round(max(0.0, min(4.0, float(kw[target]) * math.exp(rng.gauss(0.0, 0.5 * eff_scale + 0.2)))), 4)
+            cur_w = float(kw.get(target, 0.3))
+            kw[target] = round(max(0.0, min(4.0, cur_w * math.exp(rng.gauss(0.0, 0.5 * eff_scale + 0.2)))), 4)
         elif choice == "schedule":
             spec["schedule"]["kind"] = rng.choice(("constant", "linear", "exponential", "cosine", "adaptive"))
             spec["schedule"]["temp_start"] = round(max(0.05, min(20.0, float(spec["schedule"]["temp_start"]) * math.exp(rng.gauss(0.0, 0.6)))), 4)
@@ -990,7 +1202,15 @@ def mutate_sbean_opt_guided(
             spec["budget_split"]["refine_fraction"] = r
         elif choice == "expr_clauses":
             clauses = dict(spec.get("expr_clauses") or {})
-            clauses["step_mod"] = rng.choice(_SAFE_STEP_MOD_EXPRS)
+            slot = rng.choice(("step_mod", "temp_mod", "accept_mod", "explore_mod"))
+            if slot == "step_mod":
+                clauses[slot] = rng.choice(_SAFE_STEP_MOD_EXPRS)
+            elif slot == "temp_mod":
+                clauses[slot] = rng.choice(_SAFE_TEMP_MOD_EXPRS)
+            elif slot == "accept_mod":
+                clauses[slot] = rng.choice(_SAFE_ACCEPT_MOD_EXPRS)
+            else:
+                clauses[slot] = rng.choice(_SAFE_EXPLORE_MOD_EXPRS)
             spec["expr_clauses"] = clauses
         elif choice == "restart":
             cur_st = int(spec["restart"]["stale_steps"])
@@ -1122,6 +1342,7 @@ class SbeanOptimiser(Optimiser):
         self._coord_scales = [1.0] * self.space.dimension
         self._accept_history: list[int] = []
         self._stale = 0
+        self._coord_cursor = 0
         self._archive: dict[str, tuple[float, Any]] = {}
         self._surrogate_hist: list[tuple[list[float], float]] = []
         self._surrogate_err = 0.0
@@ -1176,8 +1397,8 @@ class SbeanOptimiser(Optimiser):
         progress = self._progress()
         cur_t = self._island_temps[island_idx]
         if kind == "constant":
-            return cur_t
-        if kind == "linear":
+            base = cur_t
+        elif kind == "linear":
             base = max(t1, t0 + (t1 - t0) * progress)
         elif kind == "cosine":
             base = max(t1, t1 + 0.5 * (t0 - t1) * (1.0 + math.cos(math.pi * progress)))
@@ -1186,6 +1407,11 @@ class SbeanOptimiser(Optimiser):
             base = max(1e-6, min(10_000.0, _eval_safe_expr(self._cool_expr, env)))
         else:
             base = max(t1, t0 * (decay ** self._step))
+        if "temp_mod" in self._expr_clauses:
+            t_mult = max(0.05, min(20.0, _eval_safe_expr(self._expr_clauses["temp_mod"], self._expr_env(temp=base))))
+            base = max(1e-6, min(10_000.0, base * t_mult))
+        if kind == "constant":
+            return max(1e-6, min(10_000.0, base))
         num_islands = len(self._island_temps)
         if num_islands == 1:
             return base
@@ -1194,20 +1420,23 @@ class SbeanOptimiser(Optimiser):
 
     def _choose_mut_kind(self) -> str:
         kw = self._spec["mutation"]["kind_weights"]
+        active_ops = list(_BASE_MUT_KINDS)
+        if float(kw.get("reverse_2opt", 0.0)) > 0.0:
+            active_ops.append("reverse_2opt")
         weights: list[float] = []
-        total_pulls = sum(v[0] for v in self._op_stats.values())
-        for k in _MUT_KINDS:
-            base_w = float(kw[k])
-            pulls, rew = self._op_stats[k]
+        total_pulls = sum(self._op_stats.get(k, [1.0, 0.5])[0] for k in active_ops)
+        for k in active_ops:
+            base_w = float(kw.get(k, 0.0))
+            pulls, rew = self._op_stats.get(k, [1.0, 0.5])
             ucb = (rew / pulls) + 0.35 * math.sqrt(math.log(total_pulls + 1.0) / pulls)
             weights.append(max(1e-4, base_w * (0.5 + ucb)))
         r = self._rng.random() * sum(weights)
         acc = 0.0
-        for k, w in zip(_MUT_KINDS, weights):
+        for k, w in zip(active_ops, weights):
             acc += w
             if r <= acc:
                 return k
-        return _MUT_KINDS[-1]
+        return active_ops[-1]
 
     def _extract_surrogate_vec(self, cand: Any) -> list[float] | None:
         custom = self.space.metadata.get("features")
@@ -1229,49 +1458,32 @@ class SbeanOptimiser(Optimiser):
             self.space.space_type == "continuous" or callable(self.space.metadata.get("features"))
         )
 
-    def _surrogate_predict(self, cand: Any) -> float:
+    def _surrogate_predict(self, cand: Any, *, exclude_index: int | None = None) -> float:
         vec = self._extract_surrogate_vec(cand)
         if vec is None or not self._surrogate_hist:
             return 0.0
-        ys = [y for _, y in self._surrogate_hist]
-        y_mean = sum(ys) / len(ys)
-        y_var = sum((y - y_mean) ** 2 for y in ys) / len(ys)
-        y_sd = max(1e-9, math.sqrt(y_var))
-        num = 0.0
-        den = 0.0
-        min_d = 1e9
-        norm_objs: list[float] = []
-        ws: list[float] = []
-        dim = max(1, len(vec))
-        bw_len = 0.25 * dim
-        for x, y in self._surrogate_hist:
-            if len(x) != len(vec):
-                continue
-            dsq = sum((float(c) - float(xi)) ** 2 for c, xi in zip(vec, x))
-            d = math.sqrt(dsq)
-            if d < min_d:
-                min_d = d
-            w = math.exp(-dsq / max(0.15, bw_len)) + 1e-12
-            yn = max(-4.0, min(4.0, (y - y_mean) / y_sd))
-            num += w * yn
-            den += w
-            norm_objs.append(yn)
-            ws.append(w)
-        if den <= 1e-15:
-            return 0.0
-        mean = num / den
-        var = sum(w * (yn - mean) ** 2 for w, yn in zip(ws, norm_objs)) / den
+        mean, var, min_d = nw_rbf_predict(self._surrogate_hist, vec, exclude_index=exclude_index)
         bw = float(self._spec["surrogate"]["blend_weight"])
         return bw * mean - (1.0 - bw) * (0.4 * math.sqrt(max(0.0, var)) + 0.1 * min_d)
+
+    def _budget_boundaries(self) -> tuple[float, float]:
+        """Return normalized `(warmup_end, search_end)` phase boundaries in `[0, 1]`."""
+        bs = self._spec["budget_split"]
+        w = max(0.0, float(bs["warmup_fraction"]))
+        s_f = max(0.0, float(bs["search_fraction"]))
+        r = max(0.0, float(bs["refine_fraction"]))
+        tot = w + s_f + r
+        if tot <= 1e-9:
+            return 0.1, 0.8
+        return w / tot, (w + s_f) / tot
 
     def _effective_scale(self, island_idx: int) -> float:
         base = self._scale
         if "step_mod" in self._expr_clauses:
             env = self._expr_env(temp=self._island_temps[island_idx])
             base = max(0.005, min(1.0, _eval_safe_expr(self._expr_clauses["step_mod"], env)))
-        bs = self._spec["budget_split"]
-        prog = self._progress()
-        if prog > 1.0 - float(bs["refine_fraction"]):
+        _warmup_end, search_end = self._budget_boundaries()
+        if self._progress() >= search_end:
             base *= 0.6
         return max(0.005, min(1.0, base))
 
@@ -1280,14 +1492,14 @@ class SbeanOptimiser(Optimiser):
         rec = self._spec["recombination"]
         mut = self._spec["mutation"]
         rst_stale = int(self._spec["restart"]["stale_steps"])
-        bs = self._spec["budget_split"]
         es = self._spec["exploration_split"]
         prog = self._progress()
+        warmup_end, search_end = self._budget_boundaries()
         isl_pop = self._islands[island_idx]
         cur = self._island_cur[island_idx]
 
         # Warmup phase / initial population / restart on stagnation.
-        in_warmup = prog < float(bs["warmup_fraction"]) and len(isl_pop) < max(2, pop_target // len(self._islands))
+        in_warmup = prog < warmup_end and len(isl_pop) < max(2, pop_target // len(self._islands))
         if cur is None or in_warmup or self._stale >= rst_stale:
             tag = "restart" if self._stale >= rst_stale else "init"
             if tag == "restart":
@@ -1296,8 +1508,12 @@ class SbeanOptimiser(Optimiser):
                     return copy.deepcopy(self._best_candidate), "restart_elite", _MUT_KINDS[0]
             return self.space.sample(self._rng), tag, _MUT_KINDS[0]
 
-        # Exploration vs exploitation split (dynamically shifted across progress).
+        # Exploration vs exploitation split (honoring search_fraction / refine boundary and explore_mod).
         explore_p = max(0.0, min(1.0, float(es["explore_fraction"]) + float(es["dynamic_shift"]) * prog))
+        if "explore_mod" in self._expr_clauses:
+            explore_p = max(0.0, min(1.0, _eval_safe_expr(self._expr_clauses["explore_mod"], self._expr_env(temp=self._island_temps[island_idx]))))
+        if prog >= search_end:
+            explore_p *= 0.25
         if self._rng.random() < explore_p * 0.5:
             return self.space.sample(self._rng), "explore", _MUT_KINDS[0]
 
@@ -1341,6 +1557,10 @@ class SbeanOptimiser(Optimiser):
         op_kind = self._choose_mut_kind()
         eff_scale = self._effective_scale(island_idx)
         coord_s = self._coord_scales if self._spec["memory"]["covariance_adapt"] else None
+        coord_idx: int | None = None
+        if op_kind == "coordinate" and bool(mut.get("coord_cursor", False)):
+            coord_idx = self._coord_cursor
+            self._coord_cursor = (self._coord_cursor + 1) % max(1, self.space.dimension)
         custom_mut = self.space.metadata.get("mutator")
         if self.space.space_type in ("program", "graph") and callable(custom_mut):
             try:
@@ -1365,6 +1585,7 @@ class SbeanOptimiser(Optimiser):
                 coord_scales=coord_s,
                 rate=float(mut["rate"]),
                 swap_count=int(mut["swap_count"]),
+                coord_index=coord_idx,
             )
         if self.space.space_type == "continuous" and float(self._spec["memory"]["momentum"]) > 0:
             mom = float(self._spec["memory"]["momentum"])
@@ -1484,10 +1705,17 @@ class SbeanOptimiser(Optimiser):
                     elif acc_kind == "archive":
                         accepted = prev_arch is None or obj < prev_arch[0]
                     elif acc_kind == "boltzmann" and self._acc_expr is not None:
-                        prob = max(0.0, min(1.0, _eval_safe_expr(self._acc_expr, self._expr_env(temp=cur_t, delta=delta))))
+                        env = self._expr_env(temp=cur_t, delta=delta)
+                        prob = max(0.0, min(1.0, _eval_safe_expr(self._acc_expr, env)))
+                        if "accept_mod" in self._expr_clauses:
+                            prob = max(0.0, min(1.0, prob * max(0.0, min(1.0, _eval_safe_expr(self._expr_clauses["accept_mod"], env)))))
                         accepted = self._rng.random() < prob
                     else:
-                        accepted = self._rng.random() < math.exp(-min(700.0, delta / max(1e-6, cur_t)))
+                        prob = math.exp(-min(700.0, delta / max(1e-6, cur_t)))
+                        if "accept_mod" in self._expr_clauses:
+                            env = self._expr_env(temp=cur_t, delta=delta)
+                            prob = max(0.0, min(1.0, prob * max(0.0, min(1.0, _eval_safe_expr(self._expr_clauses["accept_mod"], env)))))
+                        accepted = self._rng.random() < prob
 
                 if accepted:
                     prev_cur = self._island_cur[isl]
@@ -1550,6 +1778,7 @@ class SbeanOptimiser(Optimiser):
             "coord_scales": self._coord_scales,
             "accept_history": self._accept_history,
             "stale": self._stale,
+            "coord_cursor": self._coord_cursor,
             "islands": [[[f, c] for f, c in pop] for pop in self._islands],
             "archive": {k: [f, c] for k, (f, c) in self._archive.items()},
             "op_stats": self._op_stats,
@@ -1589,6 +1818,7 @@ class SbeanOptimiser(Optimiser):
         self._coord_scales = [float(v) for v in p["coord_scales"]]
         self._accept_history = [int(x) for x in p["accept_history"]]
         self._stale = int(p["stale"])
+        self._coord_cursor = int(p.get("coord_cursor", 0))
         self._islands = [[(float(f), copy.deepcopy(c)) for f, c in pop] for pop in p["islands"]]
         self._archive = {k: (float(v[0]), copy.deepcopy(v[1])) for k, v in p["archive"].items()}
         self._op_stats = {k: [float(v[0]), float(v[1])] for k, v in p["op_stats"].items()}

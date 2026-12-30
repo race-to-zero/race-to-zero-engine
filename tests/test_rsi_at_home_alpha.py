@@ -691,7 +691,7 @@ class TestAlphaR3Integrity(unittest.TestCase):
         x = obean.crossover_sbean_opt(a, b, rng, mode="uniform", race="OPT-05")
         self.assertTrue(obean.validate_obean(x, allow_legacy_obean=False).valid)
         fv = obean.sbean_opt_feature_vector(m)
-        self.assertEqual(len(fv), 16)
+        self.assertEqual(len(fv), obean.SBEAN_OPT_FEATURE_DIM)
         self.assertEqual(len(obean.sbean_opt_behavior_descriptor(m, bins=4)), 2)
 
         probe = [benchmarks.get_n03_optimiser_task(seed=0, split="dev")]

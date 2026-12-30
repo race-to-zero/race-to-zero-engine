@@ -420,7 +420,12 @@ MAX_SBEAN_OPT_BYTES = 16_384
 MAX_SBEAN_OPT_LINES = 256
 MAX_SBEAN_OPT_DEPTH = 4
 MAX_SBEAN_OPT_EXPR_LEN = 160
-MAX_SBEAN_OPT_EXPR_NODES = 32
+MAX_SBEAN_OPT_EXPR_NODES = 48
+MAX_SBEAN_OPT_POP_SIZE = 64
+MAX_SBEAN_OPT_ELITE_COUNT = 16
+MAX_SBEAN_OPT_ISLANDS = 8
+MAX_SBEAN_OPT_STATE_BYTES = 65_536
+MAX_SBEAN_OPT_HISTORY_ENTRIES = 64
 _OPT_IDENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _OPT_FORBIDDEN_RE = re.compile(
     r"(?:\b(?:exec|eval|import|open|subprocess|socket|callback|hook|oracle|assume|extern|"
@@ -432,7 +437,7 @@ _OPT_ALLOWED_EXPR_VARS: frozenset[str] = frozenset(
     {"step", "progress", "temp", "delta", "accept_rate", "scale", "stale", "diversity", "surrogate_err", "pi", "e"}
 )
 _OPT_ALLOWED_EXPR_FUNCS: frozenset[str] = frozenset(
-    {"min", "max", "abs", "exp", "log", "cos", "sin", "sqrt"}
+    {"min", "max", "abs", "exp", "log", "cos", "sin", "sqrt", "if_lt"}
 )
 _OPT_CONTRACTS_PATH = (
     Path(__file__).resolve().parent.parent.parent / "challenges" / "rsi_at_home" / "contracts.json"
@@ -7879,6 +7884,8 @@ def _opt_validate_expr(expr: str, *, context: str) -> None:
                 or node.keywords
             ):
                 raise SBeanError(f"Disallowed call in {context}")
+            if node.func.id == "if_lt" and len(node.args) != 4:
+                raise SBeanError(f"if_lt() requires exactly 4 arguments in {context}")
             continue
         raise SBeanError(f"Disallowed AST node {type(node).__name__} in {context}")
 
@@ -8061,27 +8068,32 @@ def _validate_opt_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
     _opt_req_keys(spec, allowed_top, req_top, "opt")
     if spec["capabilities"] != "eval_objective":
         raise SBeanError(f"Only capabilities eval_objective is allowed, got {spec['capabilities']!r}")
-    pop_size = _opt_req_int(spec["population_size"], "population_size", 1, 64)
-    elite_count = _opt_req_int(spec["elite_count"], "elite_count", 1, 16)
+    pop_size = _opt_req_int(spec["population_size"], "population_size", 1, MAX_SBEAN_OPT_POP_SIZE)
+    elite_count = _opt_req_int(spec["elite_count"], "elite_count", 1, MAX_SBEAN_OPT_ELITE_COUNT)
     if elite_count > pop_size:
         raise SBeanError("elite_count cannot exceed population_size")
-    _opt_req_int(spec["num_islands"], "num_islands", 1, 8)
+    _opt_req_int(spec["num_islands"], "num_islands", 1, MAX_SBEAN_OPT_ISLANDS)
     _opt_req_int(spec["migration_interval"], "migration_interval", 1, 100)
     _opt_req_num(spec["migration_rate"], "migration_rate", 0.0, 1.0)
 
+    mut_req = frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"})
+    mut_allowed = mut_req | {"coord_cursor"}
     mut = _opt_req_keys(
         spec["mutation"],
-        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
-        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
+        mut_allowed,
+        mut_req,
         "mutation",
     )
     _opt_req_num(mut["scale"], "mutation.scale", 0.0, 1.0, strict_lo=True)
     _opt_req_num(mut["rate"], "mutation.rate", 0.0, 1.0)
     _opt_req_int(mut["swap_count"], "mutation.swap_count", 1, 8)
     _opt_req_bool(mut["adaptive_step"], "mutation.adaptive_step")
-    kw_keys = frozenset({"gaussian", "swap", "scramble", "coordinate"})
-    kw = _opt_req_keys(mut["kind_weights"], kw_keys, kw_keys, "mutation.kind_weights")
-    for k in kw_keys:
+    if "coord_cursor" in mut:
+        _opt_req_bool(mut["coord_cursor"], "mutation.coord_cursor")
+    kw_req = frozenset({"gaussian", "swap", "scramble", "coordinate"})
+    kw_allowed = kw_req | {"reverse_2opt"}
+    kw = _opt_req_keys(mut["kind_weights"], kw_allowed, kw_req, "mutation.kind_weights")
+    for k in kw:
         _opt_req_num(kw[k], f"mutation.kind_weights.{k}", 0.0, 10.0)
 
     rec = _opt_req_keys(
@@ -8158,8 +8170,8 @@ def _validate_opt_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
     _opt_req_num(bs["refine_fraction"], "budget_split.refine_fraction", 0.0, 1.0)
 
     sb = _opt_req_keys(spec["state_budget"], frozenset({"max_state_bytes", "max_history_entries"}), frozenset({"max_state_bytes", "max_history_entries"}), "state_budget")
-    max_sb = _opt_req_int(sb["max_state_bytes"], "state_budget.max_state_bytes", 256, 65_536)
-    max_he = _opt_req_int(sb["max_history_entries"], "state_budget.max_history_entries", 1, 64)
+    max_sb = _opt_req_int(sb["max_state_bytes"], "state_budget.max_state_bytes", 256, MAX_SBEAN_OPT_STATE_BYTES)
+    max_he = _opt_req_int(sb["max_history_entries"], "state_budget.max_history_entries", 1, MAX_SBEAN_OPT_HISTORY_ENTRIES)
 
     if "expr_clauses" in spec:
         clauses = spec["expr_clauses"]

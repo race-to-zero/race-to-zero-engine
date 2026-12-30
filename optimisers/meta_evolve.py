@@ -608,10 +608,33 @@ def _meta_search_with_optimiser(
 
     rng = random.Random(rng_seed)
     seen_texts: list[str] = list(seed_pool)
+    task_meta = getattr(getattr(meta_task, "space", None), "metadata", None)
+    inner_budget_hint = (
+        int(task_meta["budget_evals"])
+        if isinstance(task_meta, dict) and isinstance(task_meta.get("budget_evals"), int)
+        else None
+    )
+    neutral_counts: dict[str, list[int]] = {}
+    cand_lineage: dict[str, tuple[str, tuple[str, ...]]] = {}
+    nauc_by_text: dict[str, float] = {}
+
+    def _nc_snapshot() -> dict[str, tuple[int, int]]:
+        return {k: (v[0], v[1]) for k, v in neutral_counts.items()}
 
     def _meta_sample(r: random.Random) -> str:
         base = seen_texts[r.randrange(len(seen_texts))] if seen_texts else outer_opt_text
-        return obean_mod.mutate_sbean_opt_guided(base, r, parent_id=parent_id, race="OPT-05")
+        chosen: list[str] = []
+        child = obean_mod.mutate_sbean_opt_guided(
+            base,
+            r,
+            parent_id=parent_id,
+            race="OPT-05",
+            active_budget=inner_budget_hint,
+            neutral_counts=_nc_snapshot(),
+            chosen_kinds_out=chosen,
+        )
+        cand_lineage[child] = (base, tuple(chosen))
+        return child
 
     def _meta_mut(
         cand: Any,
@@ -622,9 +645,23 @@ def _meta_search_with_optimiser(
         swap_count: int = 1,
         op_kind: str = "gaussian",
     ) -> str:
-        return obean_mod.mutate_sbean_opt_guided(
-            str(cand), r, scale=scale, rate=rate, swap_count=swap_count, op_kind=op_kind, parent_id=parent_id, race="OPT-05"
+        base = str(cand)
+        chosen: list[str] = []
+        child = obean_mod.mutate_sbean_opt_guided(
+            base,
+            r,
+            scale=scale,
+            rate=rate,
+            swap_count=swap_count,
+            op_kind=op_kind,
+            parent_id=parent_id,
+            race="OPT-05",
+            active_budget=inner_budget_hint,
+            neutral_counts=_nc_snapshot(),
+            chosen_kinds_out=chosen,
         )
+        cand_lineage[child] = (base, tuple(chosen))
+        return child
 
     def _meta_xover(a: Any, b: Any, r: random.Random, *, mode: str = "uniform", blend_alpha: float = 0.5) -> str:
         return obean_mod.crossover_sbean_opt(str(a), str(b), r, mode=mode, blend_alpha=blend_alpha, parent_id=parent_id, race="OPT-05")
@@ -672,6 +709,18 @@ def _meta_search_with_optimiser(
         total_inner_evals += inner_used
         if fb.valid and math.isfinite(float(fb.objective)):
             nauc = float(fb.metadata.get("mean_nauc", max(0.0, 1.0 - float(fb.objective))))
+            nauc_by_text[cand_text] = nauc
+            lin = cand_lineage.pop(cand_text, None)
+            if lin is not None:
+                p_text, kinds_used = lin
+                p_nauc = nauc_by_text.get(p_text)
+                if p_nauc is not None:
+                    is_neutral = abs(nauc - p_nauc) <= 1e-9
+                    for mk in kinds_used:
+                        entry = neutral_counts.setdefault(mk, [0, 0])
+                        if is_neutral:
+                            entry[0] += 1
+                        entry[1] += 1
             trace.append({"step": step, "nauc": round(nauc, 6), "inner_evals_used": inner_used})
             if nauc > best_nauc:
                 best_nauc = nauc
@@ -766,6 +815,7 @@ def measure_rsi_diagnostics(
     all_syn_hashes: set[str] = set()
     all_beh_hashes: set[str] = set()
     feat_rows: list[tuple[list[float], float]] = []
+    neutral_counts: dict[str, list[int]] = {}
 
     def _behavior_sig(text: str) -> tuple[str, float]:
         rep = evaluator_mod.evaluate_optimiser(
@@ -792,7 +842,16 @@ def measure_rsi_diagnostics(
         feat_rows.append((obean_mod.sbean_opt_feature_vector(base_prog.canonical_text), base_nauc))
         for _ in range(n_mutations_per_seed):
             n_total += 1
-            child = obean_mod.mutate_sbean_opt_guided(base_prog.canonical_text, rng, race="OPT-05")
+            chosen_kinds: list[str] = []
+            nc_snap = {k: (v[0], v[1]) for k, v in neutral_counts.items()}
+            child = obean_mod.mutate_sbean_opt_guided(
+                base_prog.canonical_text,
+                rng,
+                race="OPT-05",
+                active_budget=budget_evals,
+                neutral_counts=nc_snap,
+                chosen_kinds_out=chosen_kinds,
+            )
             c_prog = obean_mod.parse_optimiser_source(child, allow_legacy_obean=True)
             all_syn_hashes.add(c_prog.sha256)
             if c_prog.sha256 != base_prog.sha256:
@@ -800,29 +859,28 @@ def measure_rsi_diagnostics(
             c_sig, c_nauc = _behavior_sig(c_prog.canonical_text)
             all_beh_hashes.add(c_sig)
             feat_rows.append((obean_mod.sbean_opt_feature_vector(c_prog.canonical_text), c_nauc))
-            if c_prog.sha256 != base_prog.sha256 and c_sig == base_sig:
+            is_neutral = c_prog.sha256 != base_prog.sha256 and c_sig == base_sig
+            if is_neutral:
                 n_neutral += 1
+            if c_prog.sha256 != base_prog.sha256:
+                for mk in chosen_kinds:
+                    entry = neutral_counts.setdefault(mk, [0, 0])
+                    if is_neutral:
+                        entry[0] += 1
+                    entry[1] += 1
 
-    # Leave-one-out RBF surrogate rank calibration (Spearman correlation).
+    # Leave-one-out RBF surrogate rank calibration (fold-local mean/std + median-distance bandwidth).
     preds: list[float] = []
     trues: list[float] = []
     if len(feat_rows) >= 6:
-        ys = [y for _, y in feat_rows]
-        ym = sum(ys) / len(ys)
-        ysd = max(1e-9, math.sqrt(sum((y - ym) ** 2 for y in ys) / len(ys)))
         for idx, (xv, ytrue) in enumerate(feat_rows):
-            num = 0.0
-            den = 0.0
-            for jdx, (xj, yj) in enumerate(feat_rows):
-                if jdx == idx:
-                    continue
-                dsq = sum((a - b) ** 2 for a, b in zip(xv, xj))
-                w = math.exp(-dsq / 4.0) + 1e-12
-                num += w * ((yj - ym) / ysd)
-                den += w
-            preds.append(num / max(1e-12, den))
+            pred_mean, _var, _min_d = obean_mod.nw_rbf_predict(feat_rows, xv, exclude_index=idx)
+            preds.append(pred_mean)
             trues.append(ytrue)
     surr_spearman = evaluator_mod._spearman_corr(preds, trues)
+    suppressed_kinds = sorted(
+        k for k, (nn, nt) in neutral_counts.items() if nt >= 3 and (nn / nt) >= 0.9
+    )
     return {
         "n_mutations_tested": n_total,
         "n_syntactic_distinct_mutations": n_syntactic_distinct,
@@ -833,6 +891,8 @@ def measure_rsi_diagnostics(
         "effective_to_nominal_diversity_ratio": round(len(all_beh_hashes) / max(1, len(all_syn_hashes)), 4),
         "surrogate_loo_spearman": round(surr_spearman, 4) if surr_spearman is not None else None,
         "n_surrogate_samples": len(feat_rows),
+        "neutral_counts_by_kind": {k: {"neutral": v[0], "trials": v[1]} for k, v in sorted(neutral_counts.items())},
+        "suppressed_kinds": suppressed_kinds,
     }
 
 
