@@ -87,12 +87,15 @@ class TestWaveCFrontier(unittest.TestCase):
         cls.temp_open_path = Path(cls.temp_dir.name) / "open_races.json"
         cls.wave_c_entries: dict[str, dict] = {}
         extra_entries = []
+        superseded_v1_ids: set[str] = set()
         for fam in cls.manifest["families"]:
             rid = fam["race_id"]
-            if rid in cls.open_by_id:
+            if rid in cls.open_by_id and int(cls.open_by_id[rid]["spec_version"]) == 1:
                 entry = cls.open_by_id[rid]
                 cls.wave_c_entries[rid] = entry
             else:
+                if rid in cls.open_by_id:
+                    superseded_v1_ids.add(rid)
                 pkg_dir = REPO_ROOT / fam["package_path"]
                 cases_doc = json.loads((pkg_dir / "cases.json").read_text(encoding="utf-8"))
                 pkg_meta = {**fam, "cases": cases_doc["cases"]}
@@ -100,7 +103,9 @@ class TestWaveCFrontier(unittest.TestCase):
                 cls.wave_c_entries[rid] = entry
                 extra_entries.append(entry)
         merged = dict(cls.open_doc)
-        merged["races"] = list(cls.open_doc["races"]) + extra_entries
+        merged["races"] = [
+            r for r in cls.open_doc["races"] if r["race_id"] not in superseded_v1_ids
+        ] + extra_entries
         cls.temp_open_path.write_text(json.dumps(merged), encoding="utf-8")
 
     @classmethod

@@ -150,8 +150,15 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(counts["tutorials"], 3)
         self.assertEqual(counts["aliases"], len(self.snap["family_aliases"]["aliases"]))
 
-        # License provenance clean-room specs match open_races.json 1-to-1
-        lic_ids = sorted(s["race_id"] for s in self.lic_doc["clean_room_self_contained_specs"])
+        # License provenance clean-room specs cover every open (race_id, spec_version)
+        # while retaining historical archived v1 provenance rows.
+        lic_pairs = {
+            (s["race_id"], int(s["spec_version"]))
+            for s in self.lic_doc["clean_room_self_contained_specs"]
+        }
+        open_pairs = {(r["race_id"], int(r["spec_version"])) for r in open_races}
+        self.assertTrue(open_pairs.issubset(lic_pairs), sorted(open_pairs - lic_pairs))
+        lic_ids = sorted({s["race_id"] for s in self.lic_doc["clean_room_self_contained_specs"]})
         self.assertEqual(lic_ids, open_ids)
 
         # Coverage matrix Level 4 primary count == 21 (original Wave 1/B primary open families)
