@@ -659,7 +659,9 @@ def _build_draft_families(
         for entry in list_challenge_packages():
             rid = str(entry["race_id"])
             prev = packages_by_id.get(rid)
-            if prev is None or str(entry["version"]) > str(prev["version"]):
+            e_open = entry.get("activation_status") == "open"
+            p_open = prev is not None and prev.get("activation_status") == "open"
+            if prev is None or (e_open and not p_open) or (e_open == p_open and str(entry["version"]) > str(prev["version"])):
                 packages_by_id[rid] = entry
 
     eff_open_ids = open_ids or set()
@@ -3447,6 +3449,9 @@ def build_production_snapshot(
     packages_by_id: dict[str, dict[str, Any]] = {}
     for entry in list_challenge_packages():
         rid_p = str(entry["race_id"])
+        # Never let a staged review/draft v2 package (e.g. ML111/v2) shadow an open v1 package.
+        if rid_p in open_versions and str(entry["version"]) != f"v{open_versions[rid_p]}":
+            continue
         prev_p = packages_by_id.get(rid_p)
         if prev_p is None or str(entry["version"]) > str(prev_p["version"]):
             packages_by_id[rid_p] = entry
