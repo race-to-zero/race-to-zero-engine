@@ -1282,6 +1282,7 @@ class GitHubResearchIssuesClient:
         max_recent_activity: int = 30,
         quarantine_index: Path | str | Mapping[str, Any] | None = None,
         clearance_index: Path | str | Mapping[str, Any] | None = None,
+        verified_ledger_path: Path | str | None = None,
         require_safety_state: bool = True,
         require_positive_clearance: bool = True,
         expected_policy_version: str | None = None,
@@ -1315,6 +1316,21 @@ class GitHubResearchIssuesClient:
         freshness: dict[str, Any] | None = None
         has_clear_fn: Any = None
         enforce_clearance = bool(require_positive_clearance or clearance_index is not None)
+        verified_ledger_records: dict[tuple[str, str], dict[str, Any]] | None = None
+        verified_ledger_sha256 = ""
+        canonical_issue_map: dict[tuple[str, int, str], int] = {}
+        for rrow in reg.get("issues") or []:
+            if isinstance(rrow, Mapping):
+                rrid = str(rrow.get("race_id") or "").strip()
+                rsv = rrow.get("spec_version")
+                rcid = str(rrow.get("case_id") or "").strip()
+                rinum = rrow.get("issue_number")
+                if rrid and rcid and type(rsv) is int and rsv >= 1 and type(rinum) is int and rinum > 0:
+                    canonical_issue_map[(rrid, rsv, rcid)] = rinum
+        if verified_ledger_path is not None and Path(verified_ledger_path).is_file():
+            from .automod import load_verified_ledger_records
+
+            verified_ledger_records, verified_ledger_sha256 = load_verified_ledger_records(Path(verified_ledger_path))
 
         if not safety_unavailable:
             try:
@@ -1369,6 +1385,7 @@ class GitHubResearchIssuesClient:
             is_minimized: bool,
             is_deleted: bool,
             url: str,
+            issue_number: int | None = None,
         ) -> tuple[bool, str, str]:
             if url.startswith("https://github.com/race-to-zero/") and url not in human_github_urls:
                 human_github_urls.append(url)
@@ -1387,6 +1404,8 @@ class GitHubResearchIssuesClient:
                 now_utc=now_utc,
                 automod_evaluator=automod_eval,
                 quarantine_checker=automod_qcheck,
+                verified_ledger_records=verified_ledger_records,
+                canonical_issue_map=canonical_issue_map,
             )
             res = ing.ingest_batch(
                 [
@@ -1397,6 +1416,8 @@ class GitHubResearchIssuesClient:
                         "body": body,
                         "author_login": user.get("login"),
                         "author_id": user.get("id"),
+                        "author_type": user.get("type"),
+                        "issue_number": issue_number,
                         "updated_at": updated_at,
                         "is_minimized": is_minimized,
                         "is_deleted": is_deleted,
@@ -1466,20 +1487,33 @@ class GitHubResearchIssuesClient:
 
         # Load previous snapshot (if present) for fail-closed cached note reuse on unchanged issues.
         prev_by_num: dict[int, Mapping[str, Any]] = {}
+        prev_clr_scan = ""
+        prev_ledger_sha = ""
         sp_existing = Path(snapshot_path)
         if sp_existing.is_file():
             try:
                 prev_doc = json.loads(sp_existing.read_text(encoding="utf-8"))
                 if isinstance(prev_doc, Mapping):
+                    prev_clr_scan = str(prev_doc.get("last_clearance_scan_utc") or "")
+                    prev_ledger_sha = str(prev_doc.get("verified_ledger_sha256") or "")
                     for prow in prev_doc.get("issues") or []:
                         if isinstance(prow, Mapping) and type(prow.get("issue_number")) is int:
                             prev_by_num[int(prow["issue_number"])] = prow
             except (OSError, json.JSONDecodeError, UnicodeDecodeError):
                 prev_by_num = {}
         elif isinstance(self._cache.get("snapshot"), Mapping):
-            for prow in self._cache["snapshot"].get("issues") or []:
+            c_prev = self._cache["snapshot"]
+            prev_clr_scan = str(c_prev.get("last_clearance_scan_utc") or "")
+            prev_ledger_sha = str(c_prev.get("verified_ledger_sha256") or "")
+            for prow in c_prev.get("issues") or []:
                 if isinstance(prow, Mapping) and type(prow.get("issue_number")) is int:
                     prev_by_num[int(prow["issue_number"])] = prow
+        cur_clr_scan = str((c_index or {}).get("last_scan_utc") or "")
+        cur_reconciled_pub = int((c_index or {}).get("reconciled_publication_count") or 0)
+        allow_recovery_refetch = bool(
+            (cur_reconciled_pub > 0 and cur_clr_scan and cur_clr_scan != prev_clr_scan)
+            or (verified_ledger_sha256 and verified_ledger_sha256 != prev_ledger_sha)
+        )
 
         def _cached_note_ok(item: Mapping[str, Any]) -> bool:
             nid = str(item.get("content_node_id") or "").strip()
@@ -1505,6 +1539,8 @@ class GitHubResearchIssuesClient:
         try:
             # Avoid hitting real network when a test subclass overrides fetch_issue without bulk.
             live_by_num: dict[int, dict[str, Any]] | None = None
+            recovery_refetches = 0
+            max_recovery_refetch = 60
             uses_custom_fetch = type(self).fetch_issue is not GitHubResearchIssuesClient.fetch_issue
             if not uses_custom_fetch:
                 try:
@@ -1516,9 +1552,15 @@ class GitHubResearchIssuesClient:
                         raise
                     live_by_num = None
 
-            for entry in reg.get("issues") or []:
-                if not isinstance(entry, Mapping) or not entry.get("issue_number"):
-                    continue
+            ordered_entries = [
+                e for e in (reg.get("issues") or []) if isinstance(e, Mapping) and e.get("issue_number")
+            ]
+            if live_by_num is not None:
+                ordered_entries.sort(
+                    key=lambda e: str((live_by_num.get(int(e["issue_number"])) or {}).get("updated_at") or ""),
+                    reverse=True,
+                )
+            for entry in ordered_entries:
                 num = int(entry["issue_number"])
                 live = live_by_num.get(num) if live_by_num is not None else None
                 prev_issue = prev_by_num.get(num)
@@ -1568,12 +1610,23 @@ class GitHubResearchIssuesClient:
                     and str(prev_issue.get("revision") or "") == iss_updated
                     and int(prev_issue.get("comment_count", -1)) == live_ccount
                 ):
-                    comments = []
-                    reused_notes = [
+                    cached_ok = [
                         dict(n)
                         for n in (prev_issue.get("recent_notes") or [])
                         if isinstance(n, Mapping) and _cached_note_ok(n)
                     ]
+                    if (
+                        allow_recovery_refetch
+                        and live_ccount > 0
+                        and len(cached_ok) < min(live_ccount, 5)
+                        and recovery_refetches < max_recovery_refetch
+                    ):
+                        # AutoMod reconciled or ledger advanced; re-fetch missing notes within a strict cap.
+                        recovery_refetches += 1
+                        comments = self.fetch_issue_comments(num)
+                    else:
+                        comments = []
+                        reused_notes = cached_ok
                 else:
                     comments = self.fetch_issue_comments(num)
 
@@ -1599,6 +1652,7 @@ class GitHubResearchIssuesClient:
                         is_minimized=bool(c.get("is_minimized", False) or c.get("isMinimized", False)),
                         is_deleted=bool(c.get("is_deleted", False)),
                         url=c_url,
+                        issue_number=num,
                     )
                     if not c_ok:
                         excluded_count += 1
@@ -1691,6 +1745,8 @@ class GitHubResearchIssuesClient:
             "offline_fallback": offline_fallback,
             "safety_state_unavailable": safety_unavailable,
             "moderation_freshness": freshness,
+            "last_clearance_scan_utc": cur_clr_scan or None,
+            "verified_ledger_sha256": verified_ledger_sha256 or None,
             "human_github_urls": human_github_urls[:50],
             "automod_excluded_count": excluded_count,
             "trust_notice": (

@@ -363,6 +363,9 @@ class SafeCommunityIngestor:
         cached_revisions: Mapping[str, Mapping[str, Any]] | None = None,
         automod_evaluator: Any | None = None,
         quarantine_checker: Any | None = None,
+        verified_ledger_path: Path | str | None = None,
+        verified_ledger_records: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
+        canonical_issue_map: Mapping[tuple[str, int, str], int] | None = None,
         raise_on_unavailable: bool = False,
     ) -> None:
         self._policy_arg = dict(policy) if isinstance(policy, Mapping) else None
@@ -383,6 +386,12 @@ class SafeCommunityIngestor:
         }
         self._automod_evaluator = automod_evaluator
         self._quarantine_checker = quarantine_checker
+        self._verified_ledger_records: Mapping[tuple[str, str], Mapping[str, Any]] | None = verified_ledger_records
+        if self._verified_ledger_records is None and verified_ledger_path is not None:
+            from .automod import load_verified_ledger_records
+
+            self._verified_ledger_records, _ = load_verified_ledger_records(Path(verified_ledger_path))
+        self._canonical_issue_map = dict(canonical_issue_map) if isinstance(canonical_issue_map, Mapping) else None
         self._raise_on_unavailable = bool(raise_on_unavailable)
 
     def _empty_unavailable(
@@ -624,21 +633,47 @@ class SafeCommunityIngestor:
             )
 
             # Evaluate through shared AutoMod interface (author identity grants ZERO exemption!).
-            try:
-                decision = eval_fn(
-                    content_node_id=node_id,
-                    content_type=ctype,
-                    body=body_raw,
-                    title=title_raw,
-                    author_login=safe_login,
-                    author_id=valid_id,
-                    updated_at=updated_at,
-                    is_minimized=is_minimized,
-                    is_deleted=is_deleted,
-                    policy=eff_policy,
-                    state_store=self._state_store,
-                    overrides=self._overrides,
+            # Only verify `[DISCOVERY]` publisher announcements when backed by the verified
+            # production ledger (never trusting clearance_index or author login alone).
+            eval_kwargs: dict[str, Any] = {
+                "content_node_id": node_id,
+                "content_type": ctype,
+                "body": body_raw,
+                "title": title_raw,
+                "author_login": safe_login,
+                "author_id": valid_id,
+                "updated_at": updated_at,
+                "is_minimized": is_minimized,
+                "is_deleted": is_deleted,
+                "policy": eff_policy,
+                "state_store": self._state_store,
+                "overrides": self._overrides,
+            }
+            if self._verified_ledger_records is not None and ctype == "issue_comment":
+                from .automod import classify_publisher_announcement
+
+                raw_user = raw.get("user") if isinstance(raw.get("user"), Mapping) else {}
+                author_type = str(raw.get("author_type") or raw_user.get("type") or "")
+                pub_item = {
+                    "content_node_id": node_id,
+                    "content_type": ctype,
+                    "body": body_raw,
+                    "author_id": valid_id,
+                    "author_type": author_type,
+                    "issue_number": raw.get("issue_number"),
+                }
+                pub_status, pub_reason, _pub_parsed = classify_publisher_announcement(
+                    pub_item,
+                    eff_policy,
+                    verified_ledger_records=self._verified_ledger_records,
+                    canonical_issue_map=self._canonical_issue_map,
                 )
+                if pub_status != "not_announcement":
+                    eval_kwargs["is_trusted_publisher"] = pub_status == "verified"
+                    eval_kwargs["publisher_status"] = pub_status
+                    eval_kwargs["publisher_reason"] = pub_reason
+            try:
+                decision = eval_fn(**eval_kwargs)
             except Exception as exc:
                 return self._empty_unavailable(
                     items_list,

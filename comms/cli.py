@@ -370,6 +370,7 @@ def add_chat_subparsers(parser: argparse.ArgumentParser) -> None:
     p_sync_iss.add_argument("--snapshot", default=str(DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH))
     p_sync_iss.add_argument("--quarantine-index", default=None)
     p_sync_iss.add_argument("--clearance-index", default=None)
+    p_sync_iss.add_argument("--verified-ledger", default=None)
     p_sync_iss.add_argument("--max-recent", type=int, default=30)
 
     p_sync = sub.add_parser("sync-snapshot", help="Fetch and write sanitized discussions_snapshot.json")
@@ -747,6 +748,7 @@ def dispatch_chat_command(
                 max_recent_activity=args.max_recent,
                 quarantine_index=getattr(args, "quarantine_index", None),
                 clearance_index=getattr(args, "clearance_index", None),
+                verified_ledger_path=getattr(args, "verified_ledger", None),
             )
             print(json.dumps({"ok": True, "last_synced_utc": snap["last_synced_utc"], "offline_fallback": snap["offline_fallback"], "safety_state_unavailable": snap.get("safety_state_unavailable", False), "moderation_freshness": snap.get("moderation_freshness"), "issue_count": len(snap["issues"]), "recent_activity_count": len(snap["recent_activity"])}, indent=2))
             return 0

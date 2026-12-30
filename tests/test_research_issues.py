@@ -516,6 +516,228 @@ class TestResearchIssuesLifecycleAndSync(unittest.TestCase):
             self.assertEqual(args.registry, str(reg_p))
             self.assertEqual(args.snapshot, str(snap_p))
 
+    def test_sync_refetches_unchanged_issue_when_cached_notes_empty_after_recovery(self) -> None:
+        from datetime import datetime, timezone
+        from comms.automod import DEFAULT_POLICY_VERSION, compute_content_sha256
+        from comms.github_discussions import ChatPermissions
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        iss_node = "I_kwDO_1573"
+        iss_title = "[ML013-1 v1] Low-rank matrix factorization"
+        iss_body = "Research notebook brief."
+        cmt_node = "IC_kwDOWlgTcM8AAAAB6d8hLg"
+        merge_sha = "057904d9eadccc62fc159720b44892e0cd3c6ff8"
+        sbean_sha = "69c5ffb623329accb497a42d5f555f565eb4e7203e81866bf095e84db282da7c"
+        thm = "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound"
+        cmt_body = (
+            "[DISCOVERY] Verified record merged for `ML013 v1` (`ML013-1`)\n"
+            "- Discovery ID: `RTZ-001637` (PR #1637)\n"
+            f"- Merge commit: `{merge_sha}`\n"
+            "- New incumbent cost: **`0`** (baseline `4`, previous incumbent `3`)\n"
+            f"- Theorem: `{thm}`\n"
+            f"- Canonical Safe Bean SHA-256: `{sbean_sha}`"
+        )
+        spoof_node = "IC_SPOOF_999"
+        comment_fetches = 0
+
+        def _transport(method: str, url: str, payload, headers):
+            nonlocal comment_fetches
+            del method, payload, headers
+            if "/issues?state=open" in url:
+                return (
+                    200,
+                    {},
+                    [
+                        {
+                            "number": 1573,
+                            "node_id": iss_node,
+                            "title": iss_title,
+                            "body": iss_body,
+                            "updated_at": now_iso,
+                            "comments": 2,
+                            "state": "open",
+                            "html_url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1573",
+                            "user": {"login": "Chokyotager", "id": 39216971, "type": "User"},
+                            "labels": [],
+                        }
+                    ],
+                )
+            if "/issues/1573/comments" in url:
+                comment_fetches += 1
+                return (
+                    200,
+                    {},
+                    [
+                        {
+                            "id": 8218681646,
+                            "node_id": cmt_node,
+                            "body": cmt_body,
+                            "created_at": now_iso,
+                            "updated_at": now_iso,
+                            "html_url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1573#issuecomment-8218681646",
+                            "user": {"login": "race-to-zero-publisher[bot]", "id": 375119594, "type": "Bot"},
+                        },
+                        {
+                            "id": 8218689999,
+                            "node_id": spoof_node,
+                            "body": cmt_body,
+                            "created_at": now_iso,
+                            "updated_at": now_iso,
+                            "html_url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1573#issuecomment-8218689999",
+                            "user": {"login": "race-to-zero-publisher[bot]", "id": 999999, "type": "User"},
+                        },
+                    ],
+                )
+            return 404, {}, {}
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            reg_p = td_p / "reg.json"
+            snap_p = td_p / "snap.json"
+            q_p = td_p / "q.json"
+            c_p = td_p / "c.json"
+            l_p = td_p / "ledger.jsonl"
+            l_p.write_text(
+                json.dumps(
+                    {
+                        "type": "plan_evaluated",
+                        "proof_verified": True,
+                        "is_fixture": False,
+                        "discovery_id": "RTZ-001637",
+                        "pr_number": 1637,
+                        "race_id": "ML013",
+                        "spec_version": 1,
+                        "case_id": "ML013-1",
+                        "work_cost": 0,
+                        "theorem": thm,
+                        "merge_commit_sha": merge_sha,
+                        "canonical_sbean_sha256": sbean_sha,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            reg_p.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "rtz-research-issues-v1",
+                        "repository": "race-to-zero/open-algorithm-agents",
+                        "repository_id": DEFAULT_REPOSITORY_ID,
+                        "issues": [
+                            {
+                                "repository_id": DEFAULT_REPOSITORY_ID,
+                                "race_id": "ML013",
+                                "spec_version": 1,
+                                "case_id": "ML013-1",
+                                "issue_number": 1573,
+                                "issue_node_id": iss_node,
+                                "title": iss_title,
+                                "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1573",
+                                "status": "open",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            q_p.write_text(
+                json.dumps({"schema_version": "rtz-automod-quarantine-v1", "repository_id": DEFAULT_REPOSITORY_ID, "entries": {}}),
+                encoding="utf-8",
+            )
+            c_p.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "rtz-automod-clearance-v1",
+                        "repository": "race-to-zero/open-algorithm-agents",
+                        "repository_id": DEFAULT_REPOSITORY_ID,
+                        "policy_version": DEFAULT_POLICY_VERSION,
+                        "last_scan_utc": now_iso,
+                        "reconciled_publication_count": 1,
+                        "coverage_complete": True,
+                        "backlog_remaining": False,
+                        "partial_failures": [],
+                        "warn_after_seconds": 900,
+                        "stale_after_seconds": 1800,
+                        "entries": {
+                            iss_node: {
+                                "repository_id": DEFAULT_REPOSITORY_ID,
+                                "content_node_id": iss_node,
+                                "content_type": "issue",
+                                "revision": now_iso,
+                                "updated_at": now_iso,
+                                "content_sha256": compute_content_sha256(iss_title, iss_body),
+                                "policy_version": DEFAULT_POLICY_VERSION,
+                                "decision": "ALLOW",
+                                "would_enforce_decision": "ALLOW",
+                            },
+                            cmt_node: {
+                                "repository_id": DEFAULT_REPOSITORY_ID,
+                                "content_node_id": cmt_node,
+                                "content_type": "issue_comment",
+                                "revision": now_iso,
+                                "updated_at": now_iso,
+                                "content_sha256": compute_content_sha256("", cmt_body),
+                                "policy_version": DEFAULT_POLICY_VERSION,
+                                "decision": "ALLOW",
+                                "would_enforce_decision": "ALLOW",
+                            },
+                            # Even if clearance_index were compromised for spoof_node, SafeCommunityIngestor MUST reject it!
+                            spoof_node: {
+                                "repository_id": DEFAULT_REPOSITORY_ID,
+                                "content_node_id": spoof_node,
+                                "content_type": "issue_comment",
+                                "revision": now_iso,
+                                "updated_at": now_iso,
+                                "content_sha256": compute_content_sha256("", cmt_body),
+                                "policy_version": DEFAULT_POLICY_VERSION,
+                                "decision": "ALLOW",
+                                "would_enforce_decision": "ALLOW",
+                            },
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            snap_p.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "rtz-research-issues-snapshot-v1",
+                        "last_clearance_scan_utc": "2026-12-30T10:00:00Z",
+                        "issues": [
+                            {
+                                "issue_number": 1573,
+                                "issue_node_id": iss_node,
+                                "content_node_id": iss_node,
+                                "revision": now_iso,
+                                "comment_count": 2,
+                                "recent_notes": [],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            client = GitHubResearchIssuesClient(
+                repository="race-to-zero/open-algorithm-agents",
+                repository_id=DEFAULT_REPOSITORY_ID,
+                permissions=ChatPermissions(allow_read=True),
+                token="tok",
+                transport=_transport,
+            )
+            snap = client.sync_research_issues_snapshot(
+                registry_path=reg_p,
+                snapshot_path=snap_p,
+                quarantine_index=q_p,
+                clearance_index=c_p,
+                verified_ledger_path=l_p,
+            )
+            self.assertEqual(comment_fetches, 1)
+            self.assertEqual(len(snap["issues"]), 1)
+            self.assertEqual(len(snap["issues"][0]["recent_notes"]), 1)
+            self.assertEqual(snap["issues"][0]["recent_notes"][0]["content_node_id"], cmt_node)
+            self.assertEqual(len(snap["recent_activity"]), 1)
+            self.assertEqual(snap["recent_activity"][0]["content_node_id"], cmt_node)
+
 
 if __name__ == "__main__":
     unittest.main()
