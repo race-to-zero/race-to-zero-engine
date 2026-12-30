@@ -3,15 +3,15 @@
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "issues_url": "https://github.com/race-to-zero/open-algorithm-agents/issues",
-  "last_synced_utc": "2026-12-30T16:34:36Z",
+  "last_synced_utc": "2026-12-30T16:45:58Z",
   "offline_fallback": false,
   "safety_state_unavailable": false,
   "moderation_freshness": {
     "ok": true,
     "state": "warn",
-    "reason": "clearance_aging:987s>900s",
+    "reason": "clearance_aging:1670s>900s",
     "last_scan_utc": "2026-12-30T16:17:53Z",
-    "age_seconds": 987.789,
+    "age_seconds": 1670.919,
     "is_stale": false,
     "is_warning": true,
     "warn_after_seconds": 900,
@@ -23509,28 +23509,6 @@
     },
     {
       "repository_id": 1515721584,
-      "race_id": "O04",
-      "spec_version": 1,
-      "case_id": "O04-1",
-      "content_node_id": "I_kwDOWlgTcM8AAAABtva-DA",
-      "content_sha256": "f800c12d3da8659ac943950f8ec3612c3a427d6c594079e66a3e92aa4209ac54",
-      "issue_node_id": "I_kwDOWlgTcM8AAAABtva-DA",
-      "issue_number": 595,
-      "title": "[O04-1 v1] Integer bit packing -- Case 1",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/595",
-      "state": "open",
-      "labels": [
-        "research-problem",
-        "open",
-        "domain:general"
-      ],
-      "comment_count": 0,
-      "revision": "2026-12-29T17:11:36Z",
-      "updated_utc": "2026-12-29T17:11:36Z",
-      "recent_notes": []
-    },
-    {
-      "repository_id": 1515721584,
       "race_id": "L03",
       "spec_version": 1,
       "case_id": "L03-3",
@@ -26959,6 +26937,28 @@
           "automod_status": "ALLOW"
         }
       ]
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "O04",
+      "spec_version": 1,
+      "case_id": "O04-1",
+      "content_node_id": "I_kwDOWlgTcM8AAAABtva-DA",
+      "content_sha256": "f800c12d3da8659ac943950f8ec3612c3a427d6c594079e66a3e92aa4209ac54",
+      "issue_node_id": "I_kwDOWlgTcM8AAAABtva-DA",
+      "issue_number": 595,
+      "title": "[O04-1 v1] Integer bit packing -- Case 1",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/595",
+      "state": "open",
+      "labels": [
+        "research-problem",
+        "open",
+        "domain:general"
+      ],
+      "comment_count": 0,
+      "revision": "2026-12-29T17:11:36Z",
+      "updated_utc": "2026-12-29T17:11:36Z",
+      "recent_notes": []
     }
   ],
   "recent_activity": [
