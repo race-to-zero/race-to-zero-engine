@@ -519,7 +519,14 @@ def fetch_and_build_live_activity(
     _sha, load_clear, _eval_fresh, _chk = _load_clearance_helpers()
     c_index, c_state = load_clear(clearance_index_path)
     base = f"https://api.github.com/repos/{repository}"
-    prs_payload = get_json(f"{base}/pulls?state=open&per_page=100", token)
+    prs_payload: list[Any] = []
+    for page in range(1, 51):
+        batch = get_json(f"{base}/pulls?state=open&per_page=100&page={page}", token)
+        if not isinstance(batch, list):
+            break
+        prs_payload.extend(batch)
+        if len(batch) < 100:
+            break
     chat_payload = get_json(f"{base}/issues/{GENERAL_CHAT_ISSUE_NUMBER}/comments?per_page=30", token)
     comments_payload = get_json(f"{base}/issues/comments?sort=updated&direction=desc&per_page=30", token)
     runs_payload = get_json(f"{base}/actions/runs?per_page=10", token)

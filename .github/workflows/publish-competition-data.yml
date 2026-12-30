@@ -255,7 +255,7 @@ jobs:
           from pathlib import Path
           tok = os.environ.get("GH_TOKEN", "")
           prs = []
-          for page in range(1, 6):
+          for page in range(1, 51):
               url = f"https://api.github.com/repos/race-to-zero/open-algorithm-agents/pulls?state=open&per_page=100&page={page}"
               req = urllib.request.Request(
                   url,
@@ -279,14 +279,29 @@ jobs:
               if len(batch) < 100:
                   break
           if prs is not None:
-              Path("/tmp/rtz_open_prs.json").write_text(json.dumps({"open_prs": prs}), encoding="utf-8")
+              Path("/tmp/rtz_open_prs.json").write_text(json.dumps(prs), encoding="utf-8")
               print(f"Fetched {len(prs)} live open PR(s) for saturation telemetry.")
           PY
             if [ -f /tmp/rtz_open_prs.json ]; then
               OPEN_PRS_ARG="--open-prs-json /tmp/rtz_open_prs.json"
             fi
-            python3 -m tools.export_snapshot --sync-now $OPEN_PRS_ARG
-            rm -f /tmp/rtz_open_prs.json
+            COMM_ARGS=""
+            mkdir -p /tmp/rtz_community
+            if git ls-remote --exit-code --heads origin discussions-snapshot >/dev/null 2>&1; then
+              git fetch --depth=1 origin discussions-snapshot || true
+              git show origin/discussions-snapshot:community/discussions_snapshot.json > /tmp/rtz_community/discussions_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/discussions_snapshot.json
+              git show origin/discussions-snapshot:community/research_issues_snapshot.json > /tmp/rtz_community/research_issues_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/research_issues_snapshot.json
+              git show origin/discussions-snapshot:community/live_activity_snapshot.json > /tmp/rtz_community/live_activity_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/live_activity_snapshot.json
+            fi
+            curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" -o /tmp/rtz_community/quarantine_index.json || rm -f /tmp/rtz_community/quarantine_index.json
+            curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" -o /tmp/rtz_community/clearance_index.json || rm -f /tmp/rtz_community/clearance_index.json
+            [ -s /tmp/rtz_community/discussions_snapshot.json ] && COMM_ARGS="$COMM_ARGS --discussions-snapshot /tmp/rtz_community/discussions_snapshot.json"
+            [ -s /tmp/rtz_community/research_issues_snapshot.json ] && COMM_ARGS="$COMM_ARGS --research-issues-snapshot /tmp/rtz_community/research_issues_snapshot.json"
+            [ -s /tmp/rtz_community/live_activity_snapshot.json ] && COMM_ARGS="$COMM_ARGS --live-activity-snapshot /tmp/rtz_community/live_activity_snapshot.json"
+            [ -s /tmp/rtz_community/quarantine_index.json ] && COMM_ARGS="$COMM_ARGS --quarantine-index /tmp/rtz_community/quarantine_index.json"
+            [ -s /tmp/rtz_community/clearance_index.json ] && COMM_ARGS="$COMM_ARGS --clearance-index /tmp/rtz_community/clearance_index.json"
+            python3 -m tools.export_snapshot --sync-now $OPEN_PRS_ARG $COMM_ARGS
+            rm -rf /tmp/rtz_open_prs.json /tmp/rtz_community
             git checkout -- snapshots/dev-fixtures/
             python3 - <<'PY'
           import datetime, hashlib, json
@@ -473,3 +488,13 @@ jobs:
               detail = exc.read().decode("utf-8", errors="replace")[:300]
               raise SystemExit(f"Failed to dispatch website snapshot workflow: HTTP {exc.code}: {detail}") from exc
           PY
+
+      - name: Cooldown-guarded freshness recovery check (non-blocking, isolated)
+        if: always() && steps.dispatch-auth-check.outputs.has_app == 'true'
+        continue-on-error: true
+        env:
+          FLAGSHIP_ACTIONS_TOKEN: ${{ steps.flagship-read-token.outputs.token }}
+          ENGINE_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m tools.check_pipeline_freshness --dry-run || true

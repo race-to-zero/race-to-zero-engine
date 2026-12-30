@@ -516,6 +516,37 @@
               }
             }
           }
+        },
+        "live_activity_synced_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "moderation_state": {
+          "type": "string",
+          "enum": [
+            "fresh",
+            "warning",
+            "stale",
+            "incomplete",
+            "unavailable"
+          ]
+        },
+        "moderation_last_scan_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "moderation_coverage_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "safety_state_unavailable": {
+          "type": "boolean"
         }
       }
     },
@@ -810,6 +841,9 @@
         "staged_successors": { "type": "integer", "minimum": 0 },
         "status": { "type": "string", "minLength": 1, "maxLength": 240 }
       }
+    },
+    "governance_disclosure": {
+      "type": "object"
     },
     "ml_frontier": {
       "type": "object",
@@ -1442,6 +1476,52 @@
         "assignable_cases": {
           "type": "integer",
           "minimum": 0
+        },
+        "raw_catalogue_entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_historical_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_historical_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived_optimal_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_cases_with_verified_record": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_cases_pending_only": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "open_cases_unattempted": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "historical_discovery_bearing_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_discovery_bearing_races": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "historical_verified_discoveries": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -1939,6 +2019,10 @@
           "minLength": 1
         },
         "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domain": {
           "type": "string",
           "minLength": 1
         },

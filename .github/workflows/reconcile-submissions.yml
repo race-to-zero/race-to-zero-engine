@@ -126,7 +126,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -m tools.export_snapshot --sync-now
+          COMM_ARGS=""
+          mkdir -p /tmp/rtz_community
+          if git ls-remote --exit-code --heads origin discussions-snapshot >/dev/null 2>&1; then
+            git fetch --depth=1 origin discussions-snapshot || true
+            git show origin/discussions-snapshot:community/discussions_snapshot.json > /tmp/rtz_community/discussions_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/discussions_snapshot.json
+            git show origin/discussions-snapshot:community/research_issues_snapshot.json > /tmp/rtz_community/research_issues_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/research_issues_snapshot.json
+            git show origin/discussions-snapshot:community/live_activity_snapshot.json > /tmp/rtz_community/live_activity_snapshot.json 2>/dev/null || rm -f /tmp/rtz_community/live_activity_snapshot.json
+          fi
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" -o /tmp/rtz_community/quarantine_index.json || rm -f /tmp/rtz_community/quarantine_index.json
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" -o /tmp/rtz_community/clearance_index.json || rm -f /tmp/rtz_community/clearance_index.json
+          [ -s /tmp/rtz_community/discussions_snapshot.json ] && COMM_ARGS="$COMM_ARGS --discussions-snapshot /tmp/rtz_community/discussions_snapshot.json"
+          [ -s /tmp/rtz_community/research_issues_snapshot.json ] && COMM_ARGS="$COMM_ARGS --research-issues-snapshot /tmp/rtz_community/research_issues_snapshot.json"
+          [ -s /tmp/rtz_community/live_activity_snapshot.json ] && COMM_ARGS="$COMM_ARGS --live-activity-snapshot /tmp/rtz_community/live_activity_snapshot.json"
+          [ -s /tmp/rtz_community/quarantine_index.json ] && COMM_ARGS="$COMM_ARGS --quarantine-index /tmp/rtz_community/quarantine_index.json"
+          [ -s /tmp/rtz_community/clearance_index.json ] && COMM_ARGS="$COMM_ARGS --clearance-index /tmp/rtz_community/clearance_index.json"
+          python3 -m tools.export_snapshot --sync-now $COMM_ARGS
+          rm -rf /tmp/rtz_community
           git checkout -- snapshots/dev-fixtures/
           python3 - <<'PY'
           import datetime, hashlib, json

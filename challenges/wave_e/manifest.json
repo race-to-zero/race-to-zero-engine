@@ -1,0 +1,443 @@
+{
+  "schema_version": "rtz-wave-e-manifest-v1",
+  "wave": "E",
+  "status": "staged_not_activated",
+  "auto_activated": false,
+  "philosophy": "SPECIFY THE MATHEMATICS. MAXIMISE THE SEARCH SPACE. VERIFY THE RESULT. MINIMISE THE COMPUTATIONAL COST.",
+  "discovery_policy": "Allow any discovery method (including CuBeans PT-EMC with surrogate modeling and MAP-Elites where locally permitted by the operator, Bean, SAT/SMT/ILP, or analytical constructions). Never prescribe solution strategies unnecessarily.",
+  "baseline_open_package_count": 229,
+  "deduplication_summary": {
+    "existing_open_packages_audited": 229,
+    "roadmap_candidates_reconciled": 70,
+    "duplicates_skipped": 3,
+    "zero_overlap_with_open_versions": true
+  },
+  "activation_gates": [
+    "All 18 previously blocked Wave D PRs dispositioned and >=1 Wave D record published end-to-end.",
+    "tools.audit_activation_parity --origin https://racetozero.dev reports ok=true (zero cross-repo drift).",
+    "Pure core Lean 4.14.0 verifier modules pass lake build + check_axioms.py (standard axioms only).",
+    "Positive and negative .sbean fixtures and negative test manifests pass CI.",
+    "Canonical Research Issues, approved production verifier pin, and website downloads synchronized atomically.",
+    "Founder approval before changing status from staged_not_activated to open."
+  ],
+  "staged_v2_successors": [
+    {
+      "race_id": "ML061",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Muon expressive matrix polynomial orthogonalization DAGs (PolyDAGApprox)",
+      "checker_family": "PolyDAGApprox",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML062",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Tight-spectrum and extreme-condition Newton-Schulz DAG discovery (PolyDAGApprox)",
+      "checker_family": "PolyDAGApprox",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML014",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Causally constrained joint forward+backward linear-layer bilinear DAG (CausalJointBilinear)",
+      "checker_family": "CausalJointBilinear",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML042",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "General-order Hadamard and conference matrix circuits (chunked ArithmeticCircuit)",
+      "checker_family": "ArithmeticCircuit",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML005",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Structured ternary linear circuits over held-out unseen matrices",
+      "checker_family": "QuantizedLinear",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML034",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Structured INT4 linear circuits over held-out unseen matrices",
+      "checker_family": "QuantizedLinear",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "A01",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Capacity-constrained live-range causal attention fwd+bwd scheduling (FusionRematDAG)",
+      "checker_family": "FusionRematDAG",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "O02",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Unrestricted oblivious top-k comparator network verification (lifting VERIFIER_LIMITED)",
+      "checker_family": "ComparatorNetworkExt",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "H08",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Scaled DAG pebbling beyond solved H08-1 (PROVEN_OPTIMAL successor)",
+      "checker_family": "MemorySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML024",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Coupled register/SRAM block-sparse tiling with tile-header overhead",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML031",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Coupled 3-tier KV-cache paging and rematerialization schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML032",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Overlapped ring-attention communication and compute makespan",
+      "checker_family": "JointCommComputeSchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML053",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Capacity-constrained 3-tier fused RMSNorm/GEMM/SwiGLU rematerialization",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML065",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Capacity-constrained 3-tier AdamW state-update memory schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML066",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Capacity-constrained 3-tier Muon momentum/Newton-Schulz staging schedule",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML081",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Coupled MoE token-dispatch buffer packing and SRAM staging",
+      "checker_family": "CoupledHierarchySchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    },
+    {
+      "race_id": "ML085",
+      "spec_version": 2,
+      "status": "staged_not_activated",
+      "title": "Overlapped tensor-parallel AllGather/ReduceScatter and GEMM makespan",
+      "checker_family": "JointCommComputeSchedule",
+      "reason": "Supersedes saturated/optimal v1 contract."
+    }
+  ],
+  "parametric_generalisation_tracks": [
+    {
+      "track_id": "GEN01",
+      "status": "staged_not_activated",
+      "title": "General matrix-chain / tensor contraction optimiser",
+      "evaluation_mode": "multi_size_parametric",
+      "verifier_family": null
+    },
+    {
+      "track_id": "GEN02",
+      "status": "staged_not_activated",
+      "title": "General memory-aware DAG scheduler",
+      "evaluation_mode": "multi_size_parametric",
+      "verifier_family": null
+    },
+    {
+      "track_id": "GEN03",
+      "status": "staged_not_activated",
+      "title": "General sparse GEMV CSE circuit generator",
+      "evaluation_mode": "multi_size_parametric",
+      "verifier_family": null
+    },
+    {
+      "track_id": "GEN04",
+      "status": "staged_not_activated",
+      "title": "General causal/windowed attention tiling algorithm",
+      "evaluation_mode": "multi_size_parametric",
+      "verifier_family": null
+    },
+    {
+      "track_id": "GEN05",
+      "status": "staged_not_activated",
+      "title": "General comparator network (Top-k / sorting) generator",
+      "evaluation_mode": "multi_size_parametric",
+      "verifier_family": null
+    }
+  ],
+  "remaining_ml_frontier_families": [
+    {
+      "ml_id": "ML030",
+      "status": "research_draft",
+      "title": "Quantized attention score computation",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified error propagation from quantized scores through softmax over a bounded logit domain."
+    },
+    {
+      "ml_id": "ML033",
+      "status": "research_draft",
+      "title": "INT8 mixed-precision accumulation",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Exact integer overflow-freedom and accumulation-schedule verifier over frozen value ranges."
+    },
+    {
+      "ml_id": "ML036",
+      "status": "research_draft",
+      "title": "FP8 scaling and accumulation",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned FP8 (E4M3/E5M2) rounding model with certified accumulation error."
+    },
+    {
+      "ml_id": "ML037",
+      "status": "research_draft",
+      "title": "FP4 scaling and accumulation",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned E2M1 rounding model with certified accumulation and scaling error."
+    },
+    {
+      "ml_id": "ML039",
+      "status": "needs_new_verifier",
+      "title": "MXFP4 block-scaled arithmetic",
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Bit-exact MXFP4 encode/decode verifier with shared-exponent alignment for 32-element blocks."
+    },
+    {
+      "ml_id": "ML040",
+      "status": "needs_new_verifier",
+      "title": "Exact low-precision operand packing into wider arithmetic units",
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Exact packed-operand arithmetic verifier proving no carry interference for frozen operand ranges."
+    },
+    {
+      "ml_id": "ML043",
+      "status": "research_draft",
+      "title": "Certified approximate matrix products",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified matrix-product error verifier over a bounded input box (exact rational worst-case bound)."
+    },
+    {
+      "ml_id": "ML044",
+      "status": "research_draft",
+      "title": "Optimal accumulation order under rounding-error bounds",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Pinned floating-point rounding model with certified worst-case error for an accumulation tree."
+    },
+    {
+      "ml_id": "ML045",
+      "status": "research_draft",
+      "title": "Stochastic rounding with formally established properties",
+      "verifier_family": "BitwiseCircuit",
+      "needed_verifier_semantics": "Existing BitwiseCircuit checker verifies bit-exact rounding for explicit random inputs; overlaps open race Q05 (stochastic rounding). Unbiasedness proofs need a separate probability certificate."
+    },
+    {
+      "ml_id": "ML046",
+      "status": "research_draft",
+      "title": "Mixed-precision allocation under certified error budgets",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Compositional certified error-propagation verifier over a frozen computation graph."
+    },
+    {
+      "ml_id": "ML060",
+      "status": "research_draft",
+      "title": "Low-memory AdamW under specified approximation bounds",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified per-step update-error verifier for compressed moment states."
+    },
+    {
+      "ml_id": "ML068",
+      "status": "research_draft",
+      "title": "Quantized optimizer-state updates",
+      "verifier_family": "CertifiedPolyApprox",
+      "needed_verifier_semantics": "Certified quantized state-update error verifier with stochastic or deterministic rounding semantics pinned."
+    },
+    {
+      "ml_id": "ML070",
+      "status": "research_draft",
+      "title": "Selective state-space scan",
+      "verifier_family": "TropicalCircuit",
+      "needed_verifier_semantics": "Overlaps open race R05 (selective state-space scan); reuse its checker or define a memory-schedule successor."
+    },
+    {
+      "ml_id": "ML088",
+      "status": "research_draft",
+      "title": "Gradient compression with certified error-feedback properties",
+      "verifier_family": "CommunicationSchedule",
+      "needed_verifier_semantics": "Collective verifier plus a certified error-feedback residual bound; overlaps open race Q08 (gradient compression with residuals)."
+    },
+    {
+      "ml_id": "ML092",
+      "status": "needs_new_verifier",
+      "title": "Batched decoding with heterogeneous sequence lengths",
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Heterogeneous-length split-KV schedule verifier with ordered reductions."
+    },
+    {
+      "ml_id": "ML100",
+      "status": "research_draft",
+      "title": "Whole-model inference graph optimization",
+      "verifier_family": "MemorySchedule",
+      "needed_verifier_semantics": "Compositional whole-graph verification beyond current Lean replay envelopes."
+    }
+  ],
+  "declarative_sbean_extensions": [
+    {
+      "extension_id": "SBEAN-EXT-01",
+      "capability_ref": "P-CAP-04",
+      "name": "CertifiedErrorBudgetDAG",
+      "alg_block": "err_dag",
+      "status": "design_staged",
+      "focus_areas": [
+        "certified floating-point/rounding error budgets",
+        "mixed-precision accumulation order",
+        "quantized inference and optimizer arithmetic"
+      ],
+      "target_ml_ids": [
+        "ML030",
+        "ML033",
+        "ML036",
+        "ML037",
+        "ML043",
+        "ML044",
+        "ML046"
+      ],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    },
+    {
+      "extension_id": "SBEAN-EXT-02",
+      "capability_ref": "P-CAP-08",
+      "name": "OnlineCausalSchedule",
+      "alg_block": "online_sched",
+      "status": "design_staged",
+      "focus_areas": [
+        "online future-blind KV cache eviction and batching",
+        "heterogeneous dynamic sequence lengths"
+      ],
+      "target_ml_ids": [
+        "ML092"
+      ],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    },
+    {
+      "extension_id": "SBEAN-EXT-03",
+      "capability_ref": "P-CAP-03",
+      "name": "BlockScaledFloatDAG",
+      "alg_block": "scaled_fp_dag",
+      "status": "design_staged",
+      "focus_areas": [
+        "MXFP4/FP4/FP8 block-scaled pack/unpack and MAC arithmetic",
+        "low-precision operand packing into wider units"
+      ],
+      "target_ml_ids": [
+        "ML039",
+        "ML040"
+      ],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    },
+    {
+      "extension_id": "SBEAN-EXT-04",
+      "capability_ref": "P-CAP-02",
+      "name": "AssociativeScanCircuit",
+      "alg_block": "assoc_scan",
+      "status": "design_staged",
+      "focus_areas": [
+        "parallel prefix and selective state-space scan circuits",
+        "depth vs work Pareto optimality across input sizes"
+      ],
+      "target_ml_ids": [
+        "ML070"
+      ],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    },
+    {
+      "extension_id": "SBEAN-EXT-05",
+      "capability_ref": "P-CAP-12",
+      "name": "LowerBoundCertificateV1",
+      "alg_block": "bound_cert",
+      "status": "design_staged",
+      "focus_areas": [
+        "first-class #@kind bound certificates over full admissible spaces",
+        "bilinear flattening, rank, and communication port lower bounds"
+      ],
+      "target_ml_ids": [],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    },
+    {
+      "extension_id": "SBEAN-EXT-06",
+      "capability_ref": "P-CAP-10",
+      "name": "ErrorFeedbackCommDAG",
+      "alg_block": "ef_comm_dag",
+      "status": "design_staged",
+      "focus_areas": [
+        "joint communication, computation, and memory scheduling with certified error feedback"
+      ],
+      "target_ml_ids": [
+        "ML088",
+        "ML100"
+      ],
+      "executable_contributor_code": false,
+      "lean_proof_required": true
+    }
+  ],
+  "grand_challenges": [
+    {
+      "id": "",
+      "title": "Exact <4,4,4> Matrix Multiplication Bilinear Rank over Q",
+      "status": "staged_preview"
+    },
+    {
+      "id": "",
+      "title": "Exact <3,3,3> Matrix Multiplication Bilinear Rank over Q",
+      "status": "staged_preview"
+    },
+    {
+      "id": "",
+      "title": "Unrestricted Top-k Comparator Networks (O02-2 N=32,k=5 and O02-3 N=64,k=8)",
+      "status": "staged_preview"
+    },
+    {
+      "id": "",
+      "title": "Optimal Cross-Country Jacobian Accumulation (AlphaGrad / GraphElimination)",
+      "status": "staged_preview"
+    },
+    {
+      "id": "",
+      "title": "Matrix Polynomial DAG Orthogonalization (PolyDAGApprox generalizing ML061/ML062)",
+      "status": "staged_preview"
+    }
+  ]
+}

@@ -157,6 +157,7 @@ OPTIONAL_TOP_KEYS: frozenset[str] = frozenset(
         "inventory_health",
         "equivalence_groups",
         "ml_frontier",
+        "governance_disclosure",
     }
 )
 
@@ -245,6 +246,16 @@ OPTIONAL_COUNT_KEYS: frozenset[str] = frozenset(
     {
         "ml_frontier_open_count",
         "ml_frontier_total_families",
+        "raw_catalogue_entries",
+        "total_historical_races",
+        "total_historical_cases",
+        "archived_optimal_races",
+        "open_cases_with_verified_record",
+        "open_cases_pending_only",
+        "open_cases_unattempted",
+        "historical_discovery_bearing_races",
+        "active_discovery_bearing_races",
+        "historical_verified_discoveries",
     }
 )
 
@@ -881,11 +892,20 @@ def _build_open_races_from_packages(
         if scope_disc:
             exclusions.append(str(scope_disc))
         family_name = str(entry.get("family") or (fam_by_id[rid]["family"] if rid in fam_by_id else "Classical algorithms"))
+        if source == "ml_frontier" or re.fullmatch(r"ML\d{3}", rid):
+            domain_label = "Machine learning"
+        elif source == "classical":
+            domain_label = "General computing"
+        elif rid in fam_by_id and fam_by_id[rid].get("domain"):
+            domain_label = str(fam_by_id[rid]["domain"])
+        else:
+            domain_label = "General computing"
         race_obj: dict[str, Any] = {
             "id": rid,
             "spec_version": spec_ver,
             "title": title,
             "family": family_name,
+            "domain": domain_label,
             "status": "open",
             "summary": summary,
             "work_unit": work_unit,
@@ -1392,7 +1412,13 @@ def _attach_task_index(
         rid = str(race["id"])
         spec_ver = int(race.get("spec_version") or 1)
         family = str(race.get("family") or "General")[:128]
-        domain = fam_domain_by_id.get(rid, "General computing")[:64]
+        raw_domain = race.get("domain")
+        if isinstance(raw_domain, str) and raw_domain.strip():
+            domain = raw_domain.strip()[:64]
+        elif race.get("source") == "ml_frontier" or re.fullmatch(r"ML\d{3}", rid):
+            domain = "Machine learning"
+        else:
+            domain = fam_domain_by_id.get(rid, "General computing")[:64]
         v_class = str(race.get("checker_family") or verifier_class_by_race.get(rid) or "unknown")
         work_unit = str(race["work_unit"])[:256] if isinstance(race.get("work_unit"), str) else None
         has_adapter = rid in SUPPORTED_SEARCH_ADAPTERS
@@ -1567,6 +1593,85 @@ def _attach_task_index(
         "gpu_benchmarking_enabled": gpu_enabled,
     }
     snapshot["saturation_summary"] = sat_sum
+
+    # Enrich snapshot.counts with authoritative lifecycle & saturation counters (unknown stays None, never 0).
+    all_open_arr = [r for r in (snapshot.get("open_races") or []) if isinstance(r, dict)]
+    active_open_arr = [
+        r for r in all_open_arr
+        if str(r.get("lifecycle_state") or "open") == "open" and r.get("headroom_status") != "PROVEN_OPTIMAL"
+    ]
+    solved_arr = [a for a in (snapshot.get("solved_archive") or []) if isinstance(a, dict)]
+    hist_race_keys = {(str(r["id"]), int(r.get("spec_version") or 1)) for r in all_open_arr} | {
+        (str(a["race_id"]), int(a.get("spec_version") or 1)) for a in solved_arr
+    }
+    active_race_keys = {(str(r["id"]), int(r.get("spec_version") or 1)) for r in active_open_arr}
+    hist_case_keys: set[tuple[str, int, str]] = set()
+    active_open_case_keys: set[tuple[str, int, str]] = set()
+    for r in all_open_arr:
+        rid_r = str(r["id"])
+        sv_r = int(r.get("spec_version") or 1)
+        is_act = (rid_r, sv_r) in active_race_keys
+        cincs_r = r.get("case_incumbents") or {}
+        for cs in (r.get("cases") or []):
+            if not isinstance(cs, dict) or not cs.get("case_id"):
+                continue
+            cid_r = str(cs["case_id"])
+            hist_case_keys.add((rid_r, sv_r, cid_r))
+            if is_act:
+                ci_r = cincs_r.get(cid_r) or {}
+                hr_r = str(ci_r.get("headroom_status") or cs.get("headroom_status") or "")
+                ss_r = str(ci_r.get("search_space_status") or cs.get("search_space_status") or "open").lower()
+                if hr_r != "PROVEN_OPTIMAL" and ss_r not in ("formally_optimal", "globally_optimal"):
+                    active_open_case_keys.add((rid_r, sv_r, cid_r))
+    for a in solved_arr:
+        ar_id = str(a["race_id"])
+        ar_sv = int(a.get("spec_version") or 1)
+        for ac in (a.get("cases") or []):
+            if isinstance(ac, dict) and ac.get("case_id"):
+                hist_case_keys.add((ar_id, ar_sv, str(ac["case_id"])))
+    verified_entries_all = [
+        e for e in (snapshot.get("entries") or [])
+        if isinstance(e, dict)
+        and e.get("decision") == "accepted_record"
+        and e.get("status") == "verified"
+        and not e.get("is_fixture")
+        and not e.get("withdrawn_reason")
+    ]
+    hist_disc_races = {
+        (str(e["race_id"]), int(e.get("spec_version") or 1))
+        for e in verified_entries_all
+        if e.get("race_id")
+    }
+    act_disc_races = hist_disc_races & active_race_keys
+    verified_case_keys: set[tuple[str, int, str]] = set()
+    for e in verified_entries_all:
+        rid_e = str(e.get("race_id") or "")
+        sv_e = int(e.get("spec_version") or 1)
+        cid_e = str(e.get("case_id") or "")
+        if not cid_e and isinstance(e.get("case_costs"), dict):
+            for ck in e["case_costs"]:
+                verified_case_keys.add((rid_e, sv_e, str(ck)))
+        elif rid_e and cid_e:
+            verified_case_keys.add((rid_e, sv_e, cid_e))
+    open_with_rec = active_open_case_keys & verified_case_keys
+    open_pending_only: int | None = None
+    open_unattempted: int | None = None
+    if has_open_prs:
+        pending_case_keys = {k for k, v in pending_by_case.items() if v > 0 and k in active_open_case_keys}
+        open_pending_only = len(pending_case_keys - open_with_rec)
+        open_unattempted = len(active_open_case_keys - open_with_rec - pending_case_keys)
+    counts_ref = snapshot.get("counts")
+    if isinstance(counts_ref, dict):
+        counts_ref["raw_catalogue_entries"] = len(all_open_arr)
+        counts_ref["total_historical_races"] = len(hist_race_keys)
+        counts_ref["total_historical_cases"] = len(hist_case_keys)
+        counts_ref["archived_optimal_races"] = len(solved_arr)
+        counts_ref["open_cases_with_verified_record"] = len(open_with_rec)
+        counts_ref["open_cases_pending_only"] = open_pending_only
+        counts_ref["open_cases_unattempted"] = open_unattempted
+        counts_ref["historical_discovery_bearing_races"] = len(hist_disc_races)
+        counts_ref["active_discovery_bearing_races"] = len(act_disc_races)
+        counts_ref["historical_verified_discoveries"] = len(verified_entries_all)
 
     # Diversity interleaving within each headroom priority tier (round-robin across families).
     tasks: list[dict[str, Any]] = []
@@ -1982,6 +2087,44 @@ def _compact_research_issue_rows(raw: Any) -> list[dict[str, Any]]:
     return rows
 
 
+def _build_governance_disclosure() -> dict[str, Any]:
+    """Build honest governance & pending reviewer onboarding disclosure without fabricating consent."""
+    reg_path = REPO_ROOT / "security" / "reviewers.json"
+    active_indep = 0
+    if reg_path.is_file():
+        try:
+            reg_doc = json.loads(reg_path.read_text(encoding="utf-8"))
+            for rev in reg_doc.get("reviewers") or []:
+                if (
+                    isinstance(rev, dict)
+                    and rev.get("status") == "active"
+                    and "security_reviewer" in (rev.get("roles") or [])
+                    and rev.get("github_login") != "Chokyotager"
+                ):
+                    active_indep += 1
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {
+        "active_independent_security_reviewers": active_indep,
+        "pending_appointments": [
+            {
+                "github_login": "riatzukiza",
+                "github_user_id": 10676925,
+                "role": "security_reviewer",
+                "status": "pending_independent_human_confirmation_and_mfa",
+                "associated_agent_alias": "MERLIN",
+                "agent_inherits_review_authority": False,
+                "tracking_issue": "https://github.com/race-to-zero/race-to-zero-engine/issues/5",
+                "pending_prs": [
+                    "https://github.com/race-to-zero/race-to-zero-engine/pull/1",
+                    "https://github.com/race-to-zero/open-algorithm-agents/pull/1162",
+                    "https://github.com/race-to-zero/race-to-zero.github.io/pull/14",
+                ],
+            }
+        ],
+    }
+
+
 def _build_community_block(
     *,
     discussions_config_path: Path = DEFAULT_DISCUSSIONS_CONFIG_PATH,
@@ -1989,7 +2132,10 @@ def _build_community_block(
     discussions_snapshot_path: Path = DEFAULT_DISCUSSIONS_SNAPSHOT_PATH,
     research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
     research_issues_snapshot_path: Path = DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
+    live_activity_snapshot_path: Path | None = None,
     quarantine_index_path: Path | None = None,
+    clearance_index_path: Path | None = None,
+    generated_at: str | None = None,
 ) -> dict[str, Any]:
     from comms.discussions import model_moderation_capacity
     from comms.ingestion import load_quarantine_index
@@ -1999,6 +2145,63 @@ def _build_community_block(
         DEFAULT_AUTOMOD_QUARANTINE_PATH if DEFAULT_AUTOMOD_QUARANTINE_PATH.exists() else None
     )
     q_index, q_unavail = load_quarantine_index(q_src)
+
+    # Evaluate explicit AutoMod clearance freshness fail-closed (never weaken expiry).
+    moderation_state = "unavailable"
+    moderation_last_scan_utc: str | None = None
+    moderation_coverage_complete: bool | None = None
+    clearance_unavail = True
+    if clearance_index_path is not None and clearance_index_path.is_file():
+        try:
+            c_doc = json.loads(clearance_index_path.read_text(encoding="utf-8"))
+            if isinstance(c_doc, dict) and c_doc.get("schema_version") == "rtz-automod-clearance-v1":
+                clearance_unavail = False
+                raw_scan = c_doc.get("last_scan_utc")
+                moderation_last_scan_utc = str(raw_scan) if isinstance(raw_scan, str) and raw_scan else None
+                cov = c_doc.get("coverage_complete")
+                moderation_coverage_complete = cov if isinstance(cov, bool) else False
+                scan_dt = _parse_iso_utc_dt(moderation_last_scan_utc)
+                now_dt = _parse_iso_utc_dt(generated_at) or datetime.now(timezone.utc)
+                if scan_dt is None:
+                    moderation_state = "unavailable"
+                elif not moderation_coverage_complete:
+                    moderation_state = "incomplete"
+                else:
+                    age_s = max(0.0, (now_dt - scan_dt).total_seconds())
+                    warn_s = float(c_doc.get("warn_after_seconds") or 900)
+                    stale_s = float(c_doc.get("stale_after_seconds") or 1800)
+                    if age_s > stale_s:
+                        moderation_state = "stale"
+                    elif age_s > warn_s:
+                        moderation_state = "warning"
+                    else:
+                        moderation_state = "fresh"
+        except (OSError, json.JSONDecodeError, ValueError):
+            moderation_state = "unavailable"
+            clearance_unavail = True
+
+    live_activity_synced_utc: str | None = None
+    if live_activity_snapshot_path is not None and live_activity_snapshot_path.is_file():
+        try:
+            la_doc = json.loads(live_activity_snapshot_path.read_text(encoding="utf-8"))
+            if isinstance(la_doc, dict):
+                raw_ls = la_doc.get("synced_utc")
+                live_activity_synced_utc = str(raw_ls) if isinstance(raw_ls, str) and raw_ls else None
+                mf = la_doc.get("moderation_freshness")
+                if clearance_unavail and isinstance(mf, dict):
+                    ms = str(mf.get("state") or "")
+                    if ms in ("fresh", "warning", "stale", "incomplete", "unavailable"):
+                        moderation_state = ms
+                    if isinstance(mf.get("last_scan_utc"), str):
+                        moderation_last_scan_utc = mf["last_scan_utc"]
+                    if isinstance(mf.get("coverage_complete"), bool):
+                        moderation_coverage_complete = mf["coverage_complete"]
+                    if ms in ("fresh", "warning"):
+                        clearance_unavail = False
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
+    safety_unavailable = bool(q_unavail or clearance_unavail or moderation_state in ("stale", "incomplete", "unavailable"))
 
     cfg = json.loads(discussions_config_path.read_text(encoding="utf-8"))
     categories = [
@@ -2115,6 +2318,11 @@ def _build_community_block(
             "issues": ri_issues,
             "recent_activity": ri_activity,
         },
+        "live_activity_synced_utc": live_activity_synced_utc,
+        "moderation_state": moderation_state,
+        "moderation_last_scan_utc": moderation_last_scan_utc,
+        "moderation_coverage_complete": moderation_coverage_complete,
+        "safety_state_unavailable": safety_unavailable,
     }
 
 
@@ -2857,7 +3065,12 @@ def build_production_snapshot(
     manifest_info: dict[tuple[str, str], dict[str, str]] | None = None,
     headroom_report_path: Path = DEFAULT_HEADROOM_REPORT_PATH,
     open_prs_json_path: Path | None = None,
+    discussions_snapshot_path: Path | None = None,
     research_issues_snapshot_path: Path | None = None,
+    live_activity_snapshot_path: Path | None = None,
+    quarantine_index_path: Path | None = None,
+    clearance_index_path: Path | None = None,
+    approved_verifier_races_path: Path | None = None,
 ) -> dict[str, Any]:
     from challenges.packages import list_challenge_packages
 
@@ -2882,6 +3095,14 @@ def build_production_snapshot(
     assert_replay_invariants(prod_replay)
     fam_ids = {str(f["id"]) for f in reg["families"]}
     solved_archive: list[dict[str, Any]] = []
+    approved_verifier_keys: set[tuple[str, int]] | None = None
+    if approved_verifier_races_path is not None and approved_verifier_races_path.is_file():
+        av_doc = json.loads(approved_verifier_races_path.read_text(encoding="utf-8"))
+        approved_verifier_keys = {
+            (str(r["race_id"]), int(r["spec_version"]))
+            for r in (av_doc.get("races") or [])
+            if isinstance(r, dict) and r.get("race_id") and r.get("spec_version") is not None
+        }
     for race_obj in open_races:
         c_baselines = race_obj.get("case_baselines") or {}
         if not c_baselines:
@@ -3053,6 +3274,27 @@ def build_production_snapshot(
         race_obj["search_space_note"] = race_ss_note
         race_obj["assignable_case_ids"] = assignable_case_ids
         race_obj["bot_eligible"] = race_lifecycle == "open" and len(assignable_case_ids) > 0
+        # Fail-closed drift guard: exclude any race missing from the approved production verifier pin
+        # without disrupting unrelated open races.
+        if (
+            approved_verifier_keys is not None
+            and race_lifecycle == "open"
+            and (rid, spec_ver) not in approved_verifier_keys
+        ):
+            for cinfo in race_obj["case_incumbents"].values():
+                cinfo["bot_eligible"] = False
+                cinfo["search_space_note"] = (
+                    "verifier_pin_pending: excluded from active task assignment until approved "
+                    "production verifier supports this exact contract."
+                )
+            for case_spec in race_obj.get("cases", []):
+                case_spec["bot_eligible"] = False
+            race_obj["assignable_case_ids"] = []
+            race_obj["bot_eligible"] = False
+            race_obj["search_space_note"] = (
+                "verifier_pin_pending: excluded from active task assignment until approved "
+                "production verifier supports this exact contract."
+            )
 
         if race_lifecycle == "optimal":
             solved_archive.append(
@@ -3187,10 +3429,18 @@ def build_production_snapshot(
         "family_aliases": family_aliases,
         "classical_backlog": classical_backlog,
         "expansion_summary": exp_summary,
-        "community": _build_community_block(),
+        "community": _build_community_block(
+            discussions_snapshot_path=discussions_snapshot_path or DEFAULT_DISCUSSIONS_SNAPSHOT_PATH,
+            research_issues_snapshot_path=research_issues_snapshot_path or DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH,
+            live_activity_snapshot_path=live_activity_snapshot_path,
+            quarantine_index_path=quarantine_index_path,
+            clearance_index_path=clearance_index_path,
+            generated_at=generated_at,
+        ),
         "continuity": _build_continuity_block(),
         "governance_mode": str(capabilities_doc["governance_mode"]),
         "target_governance_mode": str(capabilities_doc["target_governance_mode"]),
+        "governance_disclosure": _build_governance_disclosure(),
         "submissions_repo_url": SUBMISSIONS_REPO_URL,
         "activation_matrix_summary": activation_matrix_summary,
         "authorship_summary": _build_authorship_summary(
@@ -3203,20 +3453,23 @@ def build_production_snapshot(
     if ml_frontier_doc is not None:
         snapshot["ml_frontier"] = ml_frontier_doc
     _enforce_publication_licence_gate(reg, open_races, open_race_versions=open_versions)
-    open_prs_data = (
-        json.loads(open_prs_json_path.read_text(encoding="utf-8"))
-        if (open_prs_json_path is not None and open_prs_json_path.is_file())
-        else None
-    )
+    open_prs_list: list[dict[str, Any]] | None = None
+    if open_prs_json_path is not None and open_prs_json_path.is_file():
+        raw_prs = json.loads(open_prs_json_path.read_text(encoding="utf-8"))
+        if isinstance(raw_prs, list):
+            open_prs_list = raw_prs
+        elif isinstance(raw_prs, dict) and isinstance(raw_prs.get("open_prs"), list):
+            open_prs_list = raw_prs["open_prs"]
+    eff_ri_path = research_issues_snapshot_path or DEFAULT_RESEARCH_ISSUES_SNAPSHOT_PATH
     ri_snap_data = (
-        json.loads(research_issues_snapshot_path.read_text(encoding="utf-8"))
-        if (research_issues_snapshot_path is not None and research_issues_snapshot_path.is_file())
+        json.loads(eff_ri_path.read_text(encoding="utf-8"))
+        if eff_ri_path.is_file()
         else None
     )
     _attach_task_index(
         snapshot,
         events=events,
-        open_prs=open_prs_data if isinstance(open_prs_data, list) else None,
+        open_prs=open_prs_list,
         research_issues_snapshot=ri_snap_data if isinstance(ri_snap_data, dict) else None,
     )
     _validate_snapshot(snapshot, expected_mode="production")
@@ -3527,7 +3780,12 @@ def export_all(
     prod_generated_at: str = DEFAULT_PRODUCTION_GENERATED_AT,
     dev_generated_at: str = DEFAULT_DEV_GENERATED_AT,
     open_prs_json_path: Path | None = None,
+    discussions_snapshot_path: Path | None = None,
     research_issues_snapshot_path: Path | None = None,
+    live_activity_snapshot_path: Path | None = None,
+    quarantine_index_path: Path | None = None,
+    clearance_index_path: Path | None = None,
+    approved_verifier_races_path: Path | None = None,
 ) -> tuple[str, str]:
     from challenges.packages import list_challenge_packages
 
@@ -3571,7 +3829,12 @@ def export_all(
         expansion_summary=exp_summary,
         manifest_info=manifest_info,
         open_prs_json_path=open_prs_json_path,
+        discussions_snapshot_path=discussions_snapshot_path,
         research_issues_snapshot_path=research_issues_snapshot_path,
+        live_activity_snapshot_path=live_activity_snapshot_path,
+        quarantine_index_path=quarantine_index_path,
+        clearance_index_path=clearance_index_path,
+        approved_verifier_races_path=approved_verifier_races_path,
     )
     extra_public: dict[str, bytes] = {"expansion-catalogue.json": catalogue_bytes}
     extra_public.update(challenge_artifacts)
@@ -3606,7 +3869,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Stamp production last_synced_utc / generated_at with current UTC wall-clock time.",
     )
     parser.add_argument("--open-prs-json", type=Path, default=None)
+    parser.add_argument("--discussions-snapshot", type=Path, default=None)
     parser.add_argument("--research-issues-snapshot", type=Path, default=None)
+    parser.add_argument("--live-activity-snapshot", type=Path, default=None)
+    parser.add_argument("--quarantine-index", type=Path, default=None)
+    parser.add_argument("--clearance-index", type=Path, default=None)
+    parser.add_argument("--approved-verifier-races", type=Path, default=None)
     args = parser.parse_args(argv)
 
     prod_generated_at = (
@@ -3620,7 +3888,12 @@ def main(argv: list[str] | None = None) -> int:
         prod_generated_at=prod_generated_at,
         dev_generated_at=args.dev_generated_at,
         open_prs_json_path=args.open_prs_json,
+        discussions_snapshot_path=args.discussions_snapshot,
         research_issues_snapshot_path=args.research_issues_snapshot,
+        live_activity_snapshot_path=args.live_activity_snapshot,
+        quarantine_index_path=args.quarantine_index,
+        clearance_index_path=args.clearance_index,
+        approved_verifier_races_path=args.approved_verifier_races,
     )
     print(f"[export_snapshot] public:       {args.public_dir / 'snapshot.json'}  sha256={prod_sha}")
     print(f"[export_snapshot] dev-fixtures: {args.dev_dir / 'snapshot.json'}  sha256={dev_sha}")

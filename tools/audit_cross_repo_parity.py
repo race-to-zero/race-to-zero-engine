@@ -49,8 +49,10 @@ def audit_parity(
     snap_prs = {int(e["issue_number"]) for e in entries if isinstance(e.get("issue_number"), int)}
     contributors = {
         c.get("owner_handle") or c.get("github_handle") or c.get("handle"): {
-            "records": c.get("accepted_steps") or c.get("records") or 0,
-            "points": c.get("points") or 0,
+            "records": int(c.get("proved_steps") or 0) + int(c.get("lower_bound_steps") or 0),
+            "proved_steps": int(c.get("proved_steps") or 0),
+            "lower_bound_steps": int(c.get("lower_bound_steps") or 0),
+            "points": int(c.get("total_points") if c.get("total_points") is not None else (c.get("points") or 0)),
         }
         for c in (snap.get("contributors") or [])
     }
