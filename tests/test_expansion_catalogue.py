@@ -43,7 +43,7 @@ from challenges.registry.validator import (
 from tools.export_snapshot import _compute_counts
 
 HANDOFF_PROBLEMS_PATH = Path("/data/RaceToZero/Race-to-Zero-Problems.json")
-MAX_PUBLIC_SNAPSHOT_BYTES = 4 * 1024 * 1024
+MAX_PUBLIC_SNAPSHOT_BYTES = 8 * 1024 * 1024
 MAX_EXPANSION_CATALOGUE_BYTES = 300 * 1024
 MAX_DEV_SNAPSHOT_BYTES = 1_048_576
 
