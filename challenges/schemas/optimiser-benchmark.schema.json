@@ -223,6 +223,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "inner_evals_used": {
+          "type": "integer",
+          "minimum": 0
+        },
         "evals_to_first_improvement": {
           "type": [
             "integer",

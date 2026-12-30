@@ -1,13 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Safe `.obean` v1 optimizer-strategy profile, validator, interpreter, and mutator.
+"""Safe Bean v2 optimizer profile (`.sbean` `#@kind opt`), interpreter, migrator, and mutator.
 
-`.obean` v1 is a compatible restricted Bean profile (`#@obean version=1` /
-`#@kind obean`) separating expressive meta-optimization mathematics (population
-dynamics, mutation/recombination, adaptive acceptance, annealing schedules,
-momentum/memory, covariance/step adaptation, islands/migration, novelty weight,
-surrogate blending, restart policy, and dynamic budget split) from execution
-authority (project-owned `eval_objective` budget ONLY — zero callbacks, zero
-evaluator access, zero FS/network/exec/imports).
+Consolidates the retired `.obean` v1 format into canonical `.sbean` v2 (`#@kind opt`)
+reusing `checkers.bean.sbean` for parsing, validation, AST checks, and canonicalization.
+A minimal compatibility reader (`migrate_obean_to_sbean_opt` / `parse_optimiser_source`)
+preserves reproducibility for legacy `.obean` v1 documents without admitting `.obean`
+on new competitive submissions.
+
+Expressive search capabilities executed deterministically within strict bounds:
+  - Multi-island Parallel Tempering + Evolutionary Monte Carlo (replica ladder & MH swaps)
+  - Adaptive mutation operator weights (`gaussian`, `swap`, `scramble`, `coordinate`)
+  - Recombination modes (`arithmetic` with `blend_alpha`, `uniform`, `order`)
+  - Diagonal covariance/step adaptation + momentum velocity
+  - MAP-Elites behavioral archive + novelty-weighted parent selection
+  - Pure-stdlib bounded RBF/IDW surrogate pre-screening (timed into `optimiser_overhead_s`)
+  - Exploration/exploitation budget split & adaptive phase transitions
+  - Live bounded math expressions (`acceptance.expr`, `schedule.cooldown_expr`, `expr_clauses`)
+    using true `progress = evals_used / budget_evals`
+  - Hard `state_budget.max_state_bytes` enforcement & deterministic checkpointing
 """
 
 from __future__ import annotations
@@ -20,6 +30,8 @@ import math
 import random
 import re
 from typing import Any, Mapping, Sequence
+
+from checkers.bean import sbean as rtz_sbean
 
 from .interface import (
     EvaluationFeedback,
@@ -43,11 +55,14 @@ from .library import (
 
 OBEAN_VERSION = 1
 OBEAN_SCHEMA_VERSION = "rtz-obean-v1"
-MAX_OBEAN_BYTES = 16_384
-MAX_OBEAN_LINES = 256
+SBEAN_OPT_VERSION = 2
+SBEAN_OPT_KIND = "opt"
+DEFAULT_OPT_RACE = "OPT-01"
+MAX_OBEAN_BYTES = rtz_sbean.MAX_SBEAN_OPT_BYTES
+MAX_OBEAN_LINES = rtz_sbean.MAX_SBEAN_OPT_LINES
 MAX_OBEAN_DEPTH = 12
-MAX_OBEAN_EXPR_LEN = 160
-MAX_OBEAN_EXPR_NODES = 32
+MAX_OBEAN_EXPR_LEN = rtz_sbean.MAX_SBEAN_OPT_EXPR_LEN
+MAX_OBEAN_EXPR_NODES = rtz_sbean.MAX_SBEAN_OPT_EXPR_NODES
 REQUIRED_OBEAN_HEADERS: tuple[str, ...] = (
     "obean",
     "kind",
@@ -64,34 +79,6 @@ _FORBIDDEN_TEXT_RE = re.compile(
     r"(?:https?|file|ftp|ssh)://|\.\.|__|(?<![A-Za-z0-9_])(?:NaN|-?Infinity)(?![A-Za-z0-9_]))",
     re.IGNORECASE,
 )
-
-_ALLOWED_TOP_KEYS: frozenset[str] = frozenset(
-    {
-        "schema_version",
-        "strategy_id",
-        "description",
-        "population_size",
-        "elite_count",
-        "num_islands",
-        "migration_interval",
-        "migration_rate",
-        "mutation",
-        "recombination",
-        "acceptance",
-        "schedule",
-        "memory",
-        "diversity",
-        "surrogate",
-        "exploration_split",
-        "restart",
-        "budget_split",
-        "state_budget",
-        "bean_expr_clauses",
-    }
-)
-_ALLOWED_EXPR_VARS: frozenset[str] = frozenset(
-    {"step", "progress", "temp", "delta", "accept_rate", "scale", "stale", "pi", "e"}
-)
 _ALLOWED_EXPR_FUNCS: dict[str, Any] = {
     "min": min,
     "max": max,
@@ -102,10 +89,11 @@ _ALLOWED_EXPR_FUNCS: dict[str, Any] = {
     "sin": math.sin,
     "sqrt": lambda x: math.sqrt(max(0.0, float(x))),
 }
+_MUT_KINDS: tuple[str, ...] = ("gaussian", "swap", "scramble", "coordinate")
 
 
 class ObeanError(ValueError):
-    """Raised when an `.obean` v1 document fails format, safety, or bound validation."""
+    """Raised when an optimizer `.sbean` (`#@kind opt`) or legacy `.obean` fails validation."""
 
 
 @dataclass(frozen=True)
@@ -115,6 +103,8 @@ class ObeanHeader:
     name: str
     parent: str | None
     capabilities: str
+    race: str = DEFAULT_OPT_RACE
+    spec_version: int = 1
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -123,6 +113,8 @@ class ObeanHeader:
             "name": self.name,
             "parent": self.parent,
             "capabilities": self.capabilities,
+            "race": self.race,
+            "spec_version": self.spec_version,
         }
 
 
@@ -141,6 +133,7 @@ class ObeanValidationResult:
     errors: tuple[str, ...]
     ast_checked: bool
     bounds: dict[str, Any]
+    profile: str = "sbean_v2_opt"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -149,31 +142,45 @@ class ObeanValidationResult:
             "errors": list(self.errors),
             "ast_checked": self.ast_checked,
             "bounds": self.bounds,
+            "profile": self.profile,
         }
 
 
-def _format_obean(
+def _strip_legacy_meta(spec: Mapping[str, Any]) -> dict[str, Any]:
+    out = copy.deepcopy(dict(spec))
+    out.pop("schema_version", None)
+    out.pop("strategy_id", None)
+    out.pop("description", None)
+    clauses = out.pop("bean_expr_clauses", None)
+    if clauses is not None and "expr_clauses" not in out:
+        out["expr_clauses"] = clauses
+    out.setdefault("capabilities", "eval_objective")
+    return out
+
+
+def _format_sbean_opt(
     *,
     name: str,
     parent: str | None,
     spec: Mapping[str, Any],
+    race: str = DEFAULT_OPT_RACE,
+    spec_version: int = 1,
 ) -> str:
-    body = json.dumps(spec, indent=2, sort_keys=True, ensure_ascii=True, allow_nan=False)
+    clean_spec = _strip_legacy_meta(spec)
+    body = rtz_sbean.format_sbean_opt_body(name, clean_spec)
     return (
-        f"#@obean version={OBEAN_VERSION}\n"
-        "#@kind obean\n"
-        f"#@name {name}\n"
+        f"#@sbean version={SBEAN_OPT_VERSION}\n"
+        f"#@kind {SBEAN_OPT_KIND}\n"
+        f"#@race {race}\n"
+        f"#@spec_version {spec_version}\n"
         f"#@parent {parent if parent else 'none'}\n"
-        "#@capabilities eval_objective\n"
-        f"{body}\n"
+        f"{body}"
     )
 
 
-def _base_spec(strategy_id: str, description: str, **overrides: Any) -> dict[str, Any]:
+def _base_spec(**overrides: Any) -> dict[str, Any]:
     spec: dict[str, Any] = {
-        "schema_version": OBEAN_SCHEMA_VERSION,
-        "strategy_id": strategy_id,
-        "description": description,
+        "capabilities": "eval_objective",
         "population_size": 1,
         "elite_count": 1,
         "num_islands": 1,
@@ -211,24 +218,20 @@ def _base_spec(strategy_id: str, description: str, **overrides: Any) -> dict[str
     return spec
 
 
-BUILTIN_OBEAN_PROGRAMS: dict[str, str] = {
-    "obean_metropolis_v1": _format_obean(
-        name="obean_metropolis_v1",
+BUILTIN_SBEAN_OPT_PROGRAMS: dict[str, str] = {
+    "opt_metropolis_v1": _format_sbean_opt(
+        name="opt_metropolis_v1",
         parent=None,
         spec=_base_spec(
-            "obean_metropolis_v1",
-            "Single-chain Metropolis with bounded acceptance history and mild step adaptation.",
             acceptance={"kind": "metropolis", "threshold": 0.0},
             schedule={"kind": "constant", "temp_start": 0.8, "temp_end": 0.8, "decay": 1.0},
             mutation={"scale": 0.1, "rate": 0.5, "swap_count": 1, "adaptive_step": True},
         ),
     ),
-    "obean_sa_adaptive_v1": _format_obean(
-        name="obean_sa_adaptive_v1",
+    "opt_sa_adaptive_v1": _format_sbean_opt(
+        name="opt_sa_adaptive_v1",
         parent=None,
         spec=_base_spec(
-            "obean_sa_adaptive_v1",
-            "Adaptive simulated annealing with cosine/exp cooling, restart policy, and archive diversity.",
             acceptance={"kind": "boltzmann", "threshold": 0.0, "expr": "exp(-delta / max(temp, 0.001))"},
             schedule={
                 "kind": "adaptive",
@@ -240,15 +243,13 @@ BUILTIN_OBEAN_PROGRAMS: dict[str, str] = {
             mutation={"scale": 0.14, "rate": 0.6, "swap_count": 1, "adaptive_step": True},
             diversity={"novelty_weight": 0.15, "archive_bins": 4},
             restart={"stale_steps": 24, "keep_best": True},
-            bean_expr_clauses={"step_mod": "max(0.01, min(1.0, scale * (1.0 - 0.5 * progress)))"},
+            expr_clauses={"step_mod": "max(0.01, min(1.0, scale * (1.0 - 0.5 * progress)))"},
         ),
     ),
-    "obean_es_momentum_v1": _format_obean(
-        name="obean_es_momentum_v1",
+    "opt_es_momentum_v1": _format_sbean_opt(
+        name="opt_es_momentum_v1",
         parent=None,
         spec=_base_spec(
-            "obean_es_momentum_v1",
-            "Multi-island momentum evolution strategy with recombination, step adaptation, and novelty weighting.",
             population_size=12,
             elite_count=4,
             num_islands=2,
@@ -270,6 +271,88 @@ BUILTIN_OBEAN_PROGRAMS: dict[str, str] = {
             restart={"stale_steps": 32, "keep_best": True},
         ),
     ),
+    "opt_pt_emc_archive_v1": _format_sbean_opt(
+        name="opt_pt_emc_archive_v1",
+        parent=None,
+        race="OPT-02",
+        spec=_base_spec(
+            population_size=16,
+            elite_count=4,
+            num_islands=4,
+            migration_interval=6,
+            migration_rate=0.5,
+            mutation={
+                "scale": 0.16,
+                "rate": 0.55,
+                "swap_count": 2,
+                "adaptive_step": True,
+                "kind_weights": {"gaussian": 1.2, "swap": 1.5, "scramble": 0.4, "coordinate": 0.8},
+            },
+            recombination={"enabled": True, "rate": 0.5, "blend_alpha": 0.4, "mode": "order"},
+            acceptance={"kind": "metropolis", "threshold": 0.0},
+            schedule={"kind": "exponential", "temp_start": 3.0, "temp_end": 0.05, "decay": 0.96},
+            memory={
+                "momentum": 0.2,
+                "history_window": 32,
+                "covariance_adapt": True,
+                "step_adapt_rate": 0.08,
+                "target_accept_rate": 0.3,
+            },
+            diversity={"novelty_weight": 0.35, "archive_bins": 6},
+            exploration_split={"explore_fraction": 0.35, "exploit_fraction": 0.65, "dynamic_shift": -0.25},
+            restart={"stale_steps": 28, "keep_best": True},
+            budget_split={"warmup_fraction": 0.12, "search_fraction": 0.68, "refine_fraction": 0.2},
+            expr_clauses={"step_mod": "max(0.015, scale * (1.0 - 0.65 * progress + 0.15 * diversity))"},
+        ),
+    ),
+    "opt_surrogate_qd_v1": _format_sbean_opt(
+        name="opt_surrogate_qd_v1",
+        parent=None,
+        race="OPT-01",
+        spec=_base_spec(
+            population_size=10,
+            elite_count=4,
+            num_islands=2,
+            migration_interval=8,
+            migration_rate=0.3,
+            mutation={
+                "scale": 0.14,
+                "rate": 0.5,
+                "swap_count": 1,
+                "adaptive_step": True,
+                "kind_weights": {"gaussian": 1.5, "swap": 0.8, "scramble": 0.2, "coordinate": 1.0},
+            },
+            recombination={"enabled": True, "rate": 0.5, "blend_alpha": 0.35, "mode": "uniform"},
+            acceptance={"kind": "boltzmann", "threshold": 0.0, "expr": "exp(-delta / max(temp, 0.005))"},
+            schedule={
+                "kind": "adaptive",
+                "temp_start": 2.0,
+                "temp_end": 0.04,
+                "decay": 0.95,
+                "cooldown_expr": "max(0.04, temp * (0.93 + 0.05 * (1 - accept_rate)))",
+            },
+            memory={
+                "momentum": 0.3,
+                "history_window": 24,
+                "covariance_adapt": True,
+                "step_adapt_rate": 0.1,
+                "target_accept_rate": 0.25,
+            },
+            diversity={"novelty_weight": 0.25, "archive_bins": 5},
+            surrogate={"enabled": True, "blend_weight": 0.7, "min_samples": 6},
+            exploration_split={"explore_fraction": 0.25, "exploit_fraction": 0.75, "dynamic_shift": -0.2},
+            restart={"stale_steps": 24, "keep_best": True},
+            budget_split={"warmup_fraction": 0.15, "search_fraction": 0.6, "refine_fraction": 0.25},
+            expr_clauses={"step_mod": "max(0.01, scale * (1.0 - 0.55 * progress + 0.1 * surrogate_err))"},
+        ),
+    ),
+}
+
+# Compatibility aliases pointing to canonical `.sbean` v2 `#@kind opt` strings.
+BUILTIN_OBEAN_PROGRAMS: dict[str, str] = {
+    "obean_metropolis_v1": BUILTIN_SBEAN_OPT_PROGRAMS["opt_metropolis_v1"],
+    "obean_sa_adaptive_v1": BUILTIN_SBEAN_OPT_PROGRAMS["opt_sa_adaptive_v1"],
+    "obean_es_momentum_v1": BUILTIN_SBEAN_OPT_PROGRAMS["opt_es_momentum_v1"],
 }
 
 
@@ -277,73 +360,21 @@ def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, val in pairs:
         if key in out:
-            raise ObeanError(f"Duplicate JSON key rejected in .obean: {key!r}")
+            raise ObeanError(f"Duplicate JSON key rejected in legacy .obean: {key!r}")
         out[key] = val
     return out
 
 
 def _reject_non_finite(token: str) -> Any:
-    raise ObeanError(f"Non-finite JSON constant rejected in .obean: {token!r}")
+    raise ObeanError(f"Non-finite JSON constant rejected in legacy .obean: {token!r}")
 
 
 def _validate_safe_expr(expr: str, *, context: str) -> ast.Expression:
-    if not isinstance(expr, str) or not expr.strip():
-        raise ObeanError(f"{context} must be a non-empty string")
-    if len(expr) > MAX_OBEAN_EXPR_LEN:
-        raise ObeanError(f"{context} length exceeds {MAX_OBEAN_EXPR_LEN}")
-    if _FORBIDDEN_TEXT_RE.search(expr):
-        raise ObeanError(f"Forbidden token in {context}: {expr!r}")
     try:
-        tree = ast.parse(expr, mode="eval")
-    except SyntaxError as exc:
-        raise ObeanError(f"Invalid expression syntax in {context}: {exc}") from exc
-
-    node_count = 0
-    for node in ast.walk(tree):
-        node_count += 1
-        if node_count > MAX_OBEAN_EXPR_NODES:
-            raise ObeanError(f"{context} exceeds {MAX_OBEAN_EXPR_NODES} AST nodes")
-        if isinstance(
-            node,
-            (
-                ast.Expression,
-                ast.Load,
-                ast.Add,
-                ast.Sub,
-                ast.Mult,
-                ast.Div,
-                ast.Pow,
-                ast.UAdd,
-                ast.USub,
-            ),
-        ):
-            continue
-        if isinstance(node, ast.BinOp):
-            if not isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)):
-                raise ObeanError(f"Disallowed binary op in {context}: {type(node.op).__name__}")
-            continue
-        if isinstance(node, ast.UnaryOp):
-            if not isinstance(node.op, (ast.UAdd, ast.USub)):
-                raise ObeanError(f"Disallowed unary op in {context}: {type(node.op).__name__}")
-            continue
-        if isinstance(node, ast.Constant):
-            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
-                raise ObeanError(f"Disallowed constant type in {context}: {type(node.value).__name__}")
-            if not math.isfinite(float(node.value)):
-                raise ObeanError(f"Non-finite constant in {context}")
-            continue
-        if isinstance(node, ast.Name):
-            if node.id not in _ALLOWED_EXPR_VARS and node.id not in _ALLOWED_EXPR_FUNCS:
-                raise ObeanError(f"Disallowed identifier {node.id!r} in {context}")
-            continue
-        if isinstance(node, ast.Call):
-            if not isinstance(node.func, ast.Name) or node.func.id not in _ALLOWED_EXPR_FUNCS:
-                raise ObeanError(f"Disallowed call in {context}")
-            if node.keywords:
-                raise ObeanError(f"Keyword arguments disallowed in {context}")
-            continue
-        raise ObeanError(f"Disallowed AST node {type(node).__name__} in {context}")
-    return tree
+        rtz_sbean._opt_validate_expr(expr, context=context)
+    except rtz_sbean.SBeanError as exc:
+        raise ObeanError(str(exc)) from exc
+    return ast.parse(expr, mode="eval")
 
 
 def _eval_safe_expr(tree: ast.Expression, env: Mapping[str, float]) -> float:
@@ -369,7 +400,9 @@ def _eval_safe_expr(tree: ast.Expression, env: Mapping[str, float]) -> float:
                 return a / (b if abs(b) > 1e-12 else (1e-12 if b >= 0 else -1e-12))
             if isinstance(node.op, ast.Pow):
                 b_clamped = max(-4.0, min(4.0, b))
-                return math.pow(max(0.0, a), b_clamped) if a < 0 and not b_clamped.is_integer() else math.pow(max(-1e3, min(1e3, a)), b_clamped)
+                if a < 0 and not b_clamped.is_integer():
+                    return math.pow(0.0, max(0.0, b_clamped))
+                return math.pow(max(-1e3, min(1e3, a)), b_clamped)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             fn = _ALLOWED_EXPR_FUNCS[node.func.id]
             args = [_eval(a) for a in node.args]
@@ -382,7 +415,7 @@ def _eval_safe_expr(tree: ast.Expression, env: Mapping[str, float]) -> float:
 
 def _json_depth(obj: Any, cur: int = 0) -> int:
     if cur > MAX_OBEAN_DEPTH:
-        raise ObeanError(f".obean JSON depth exceeds {MAX_OBEAN_DEPTH}")
+        raise ObeanError(f"Legacy .obean JSON depth exceeds {MAX_OBEAN_DEPTH}")
     if isinstance(obj, dict):
         return max((_json_depth(v, cur + 1) for v in obj.values()), default=cur)
     if isinstance(obj, list):
@@ -390,198 +423,35 @@ def _json_depth(obj: Any, cur: int = 0) -> int:
     return cur
 
 
-def _req_keys(obj: Any, allowed: frozenset[str], required: frozenset[str], ctx: str) -> Mapping[str, Any]:
-    if not isinstance(obj, Mapping):
-        raise ObeanError(f"{ctx} must be an object")
-    keys = set(obj.keys())
-    unknown = sorted(keys - allowed)
-    if unknown:
-        raise ObeanError(f"Unknown key(s) in {ctx}: {unknown}")
-    missing = sorted(required - keys)
-    if missing:
-        raise ObeanError(f"Missing key(s) in {ctx}: {missing}")
-    return obj
-
-
-def _req_num(v: Any, name: str, lo: float, hi: float, *, strict_lo: bool = False, strict_hi: bool = False) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-        raise ObeanError(f"{name} must be a finite number")
-    fv = float(v)
-    if (fv <= lo if strict_lo else fv < lo) or (fv >= hi if strict_hi else fv > hi):
-        raise ObeanError(f"{name}={fv} out of bounds")
-    return fv
-
-
-def _req_int(v: Any, name: str, lo: int, hi: int) -> int:
-    if isinstance(v, bool) or not isinstance(v, int):
-        raise ObeanError(f"{name} must be an integer")
-    if v < lo or v > hi:
-        raise ObeanError(f"{name}={v} out of bounds [{lo}, {hi}]")
-    return v
-
-
-def _req_bool(v: Any, name: str) -> bool:
-    if not isinstance(v, bool):
-        raise ObeanError(f"{name} must be a boolean")
-    return v
-
-
-def _validate_spec_dict(spec: Mapping[str, Any]) -> dict[str, Any]:
-    req_top = _ALLOWED_TOP_KEYS - {"description", "bean_expr_clauses"}
-    _req_keys(spec, _ALLOWED_TOP_KEYS, req_top, "obean_spec")
-    if spec["schema_version"] != OBEAN_SCHEMA_VERSION:
-        raise ObeanError(f"Unsupported schema_version: {spec['schema_version']!r}")
-    if not isinstance(spec["strategy_id"], str) or not _IDENT_RE.match(spec["strategy_id"]):
-        raise ObeanError(f"Invalid strategy_id: {spec['strategy_id']!r}")
-    if "description" in spec and (not isinstance(spec["description"], str) or len(spec["description"]) > 240):
-        raise ObeanError("description must be a string <= 240 chars")
-
-    pop_size = _req_int(spec["population_size"], "population_size", 1, 64)
-    elite_count = _req_int(spec["elite_count"], "elite_count", 1, 16)
-    if elite_count > pop_size:
-        raise ObeanError("elite_count cannot exceed population_size")
-    _req_int(spec["num_islands"], "num_islands", 1, 8)
-    _req_int(spec["migration_interval"], "migration_interval", 1, 100)
-    _req_num(spec["migration_rate"], "migration_rate", 0.0, 1.0)
-
-    mut = _req_keys(
-        spec["mutation"],
-        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
-        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
-        "mutation",
-    )
-    _req_num(mut["scale"], "mutation.scale", 0.0, 1.0, strict_lo=True)
-    _req_num(mut["rate"], "mutation.rate", 0.0, 1.0)
-    _req_int(mut["swap_count"], "mutation.swap_count", 1, 8)
-    _req_bool(mut["adaptive_step"], "mutation.adaptive_step")
-    kw_keys = frozenset({"gaussian", "swap", "scramble", "coordinate"})
-    kw = _req_keys(mut["kind_weights"], kw_keys, kw_keys, "mutation.kind_weights")
-    for k in kw_keys:
-        _req_num(kw[k], f"mutation.kind_weights.{k}", 0.0, 10.0)
-
-    rec = _req_keys(
-        spec["recombination"],
-        frozenset({"enabled", "rate", "blend_alpha", "mode"}),
-        frozenset({"enabled", "rate", "blend_alpha", "mode"}),
-        "recombination",
-    )
-    _req_bool(rec["enabled"], "recombination.enabled")
-    _req_num(rec["rate"], "recombination.rate", 0.0, 1.0)
-    _req_num(rec["blend_alpha"], "recombination.blend_alpha", 0.0, 1.0)
-    if rec["mode"] not in ("none", "arithmetic", "uniform", "order"):
-        raise ObeanError(f"Invalid recombination.mode: {rec['mode']!r}")
-
-    acc = _req_keys(
-        spec["acceptance"],
-        frozenset({"kind", "threshold", "expr"}),
-        frozenset({"kind", "threshold"}),
-        "acceptance",
-    )
-    if acc["kind"] not in ("greedy", "metropolis", "threshold", "boltzmann", "archive"):
-        raise ObeanError(f"Invalid acceptance.kind: {acc['kind']!r}")
-    _req_num(acc["threshold"], "acceptance.threshold", 0.0, 1000.0)
-    if "expr" in acc:
-        _validate_safe_expr(acc["expr"], context="acceptance.expr")
-
-    sch = _req_keys(
-        spec["schedule"],
-        frozenset({"kind", "temp_start", "temp_end", "decay", "cooldown_expr"}),
-        frozenset({"kind", "temp_start", "temp_end", "decay"}),
-        "schedule",
-    )
-    if sch["kind"] not in ("constant", "linear", "exponential", "cosine", "adaptive"):
-        raise ObeanError(f"Invalid schedule.kind: {sch['kind']!r}")
-    _req_num(sch["temp_start"], "schedule.temp_start", 0.0, 10_000.0, strict_lo=True)
-    _req_num(sch["temp_end"], "schedule.temp_end", 0.0, 10_000.0, strict_lo=True)
-    _req_num(sch["decay"], "schedule.decay", 0.0, 1.0, strict_lo=True)
-    if "cooldown_expr" in sch:
-        _validate_safe_expr(sch["cooldown_expr"], context="schedule.cooldown_expr")
-
-    mem = _req_keys(
-        spec["memory"],
-        frozenset({"momentum", "history_window", "covariance_adapt", "step_adapt_rate", "target_accept_rate"}),
-        frozenset({"momentum", "history_window", "covariance_adapt", "step_adapt_rate", "target_accept_rate"}),
-        "memory",
-    )
-    _req_num(mem["momentum"], "memory.momentum", 0.0, 0.99)
-    _req_int(mem["history_window"], "memory.history_window", 1, 64)
-    _req_bool(mem["covariance_adapt"], "memory.covariance_adapt")
-    _req_num(mem["step_adapt_rate"], "memory.step_adapt_rate", 0.0, 0.5)
-    _req_num(mem["target_accept_rate"], "memory.target_accept_rate", 0.0, 1.0, strict_lo=True, strict_hi=True)
-
-    div = _req_keys(spec["diversity"], frozenset({"novelty_weight", "archive_bins"}), frozenset({"novelty_weight", "archive_bins"}), "diversity")
-    _req_num(div["novelty_weight"], "diversity.novelty_weight", 0.0, 1.0)
-    _req_int(div["archive_bins"], "diversity.archive_bins", 1, 64)
-
-    sur = _req_keys(spec["surrogate"], frozenset({"enabled", "blend_weight", "min_samples"}), frozenset({"enabled", "blend_weight", "min_samples"}), "surrogate")
-    _req_bool(sur["enabled"], "surrogate.enabled")
-    _req_num(sur["blend_weight"], "surrogate.blend_weight", 0.0, 1.0)
-    _req_int(sur["min_samples"], "surrogate.min_samples", 2, 64)
-
-    exp_s = _req_keys(spec["exploration_split"], frozenset({"explore_fraction", "exploit_fraction", "dynamic_shift"}), frozenset({"explore_fraction", "exploit_fraction", "dynamic_shift"}), "exploration_split")
-    _req_num(exp_s["explore_fraction"], "exploration_split.explore_fraction", 0.0, 1.0)
-    _req_num(exp_s["exploit_fraction"], "exploration_split.exploit_fraction", 0.0, 1.0)
-    _req_num(exp_s["dynamic_shift"], "exploration_split.dynamic_shift", -1.0, 1.0)
-
-    rst = _req_keys(spec["restart"], frozenset({"stale_steps", "keep_best"}), frozenset({"stale_steps", "keep_best"}), "restart")
-    _req_int(rst["stale_steps"], "restart.stale_steps", 1, 1000)
-    _req_bool(rst["keep_best"], "restart.keep_best")
-
-    bs = _req_keys(spec["budget_split"], frozenset({"warmup_fraction", "search_fraction", "refine_fraction"}), frozenset({"warmup_fraction", "search_fraction", "refine_fraction"}), "budget_split")
-    _req_num(bs["warmup_fraction"], "budget_split.warmup_fraction", 0.0, 1.0)
-    _req_num(bs["search_fraction"], "budget_split.search_fraction", 0.0, 1.0)
-    _req_num(bs["refine_fraction"], "budget_split.refine_fraction", 0.0, 1.0)
-
-    sb = _req_keys(spec["state_budget"], frozenset({"max_state_bytes", "max_history_entries"}), frozenset({"max_state_bytes", "max_history_entries"}), "state_budget")
-    max_sb = _req_int(sb["max_state_bytes"], "state_budget.max_state_bytes", 256, 65_536)
-    max_he = _req_int(sb["max_history_entries"], "state_budget.max_history_entries", 1, 64)
-
-    if "bean_expr_clauses" in spec:
-        clauses = spec["bean_expr_clauses"]
-        if not isinstance(clauses, Mapping) or len(clauses) > 16:
-            raise ObeanError("bean_expr_clauses must be a mapping of <= 16 expressions")
-        for ck, cv in clauses.items():
-            if not isinstance(ck, str) or not _IDENT_RE.match(ck):
-                raise ObeanError(f"Invalid bean_expr_clauses key: {ck!r}")
-            _validate_safe_expr(cv, context=f"bean_expr_clauses.{ck}")
-
-    return {
-        "max_bytes": MAX_OBEAN_BYTES,
-        "max_lines": MAX_OBEAN_LINES,
-        "max_state_bytes": max_sb,
-        "max_history_entries": max_he,
-        "population_size": pop_size,
-    }
-
-
-def parse_obean(text: str | bytes) -> ObeanProgram:
-    """Parse and validate a `.obean` v1 document into canonical form."""
+def _parse_legacy_obean_to_program(
+    text: str | bytes,
+    *,
+    race: str = DEFAULT_OPT_RACE,
+    spec_version: int = 1,
+) -> ObeanProgram:
+    """Compatibility reader for historical `.obean` v1 documents."""
     if isinstance(text, (bytes, bytearray)):
         raw_bytes = bytes(text)
-        if raw_bytes.startswith(b"\xef\xbb\xbf"):
-            raise ObeanError("UTF-8 BOM forbidden in .obean")
-        if b"\x00" in raw_bytes:
-            raise ObeanError("NUL byte forbidden in .obean")
+        if raw_bytes.startswith(b"\xef\xbb\xbf") or b"\x00" in raw_bytes:
+            raise ObeanError("BOM/NUL byte forbidden in legacy .obean")
         if len(raw_bytes) > MAX_OBEAN_BYTES:
-            raise ObeanError(f".obean size {len(raw_bytes)} exceeds {MAX_OBEAN_BYTES}")
+            raise ObeanError(f"Legacy .obean size {len(raw_bytes)} exceeds {MAX_OBEAN_BYTES}")
         decoded = raw_bytes.decode("utf-8")
     elif isinstance(text, str):
         if text.startswith("\ufeff") or "\x00" in text:
-            raise ObeanError("BOM/NUL byte forbidden in .obean")
+            raise ObeanError("BOM/NUL byte forbidden in legacy .obean")
         if len(text.encode("utf-8")) > MAX_OBEAN_BYTES:
-            raise ObeanError(f".obean size exceeds {MAX_OBEAN_BYTES}")
+            raise ObeanError(f"Legacy .obean size exceeds {MAX_OBEAN_BYTES}")
         decoded = text
     else:
-        raise ObeanError(f"Expected str or bytes for .obean, got {type(text).__name__}")
+        raise ObeanError(f"Expected str or bytes, got {type(text).__name__}")
 
     norm = decoded.replace("\r\n", "\n").replace("\r", "\n")
     lines = norm.split("\n")
     if lines and lines[-1] == "":
         lines = lines[:-1]
-    if len(lines) > MAX_OBEAN_LINES:
-        raise ObeanError(f".obean line count {len(lines)} exceeds {MAX_OBEAN_LINES}")
-    if len(lines) < len(REQUIRED_OBEAN_HEADERS) + 1:
-        raise ObeanError(".obean must include all 5 #@ header lines plus JSON body")
+    if len(lines) > MAX_OBEAN_LINES or len(lines) < len(REQUIRED_OBEAN_HEADERS) + 1:
+        raise ObeanError("Invalid legacy .obean line count")
 
     seen: dict[str, str] = {}
     for i in range(len(REQUIRED_OBEAN_HEADERS)):
@@ -593,25 +463,21 @@ def parse_obean(text: str | bytes) -> ObeanProgram:
             raise ObeanError(f"Unknown or duplicate header directive: {k!r}")
         seen[k] = v
 
-    if seen["obean"] != f"version={OBEAN_VERSION}":
-        raise ObeanError(f"Unsupported #@obean directive: {seen['obean']!r}")
-    if seen["kind"] != "obean":
-        raise ObeanError(f"Invalid #@kind: {seen['kind']!r}")
+    if seen["obean"] != f"version={OBEAN_VERSION}" or seen["kind"] != "obean":
+        raise ObeanError("Unsupported legacy .obean header")
     if not _IDENT_RE.match(seen["name"]):
         raise ObeanError(f"Invalid #@name: {seen['name']!r}")
     parent = None if seen["parent"] == "none" else seen["parent"]
     if parent is not None and (".." in parent or not _IDENT_RE.match(parent)):
         raise ObeanError(f"Invalid #@parent: {parent!r}")
     if seen["capabilities"] != "eval_objective":
-        raise ObeanError(
-            f"Only #@capabilities eval_objective is allowed, got {seen['capabilities']!r}"
-        )
+        raise ObeanError("Only #@capabilities eval_objective is allowed")
 
     body_text = "\n".join(lines[len(REQUIRED_OBEAN_HEADERS) :])
     if _FORBIDDEN_TEXT_RE.search(body_text):
-        raise ObeanError("Forbidden token rejected in .obean body")
+        raise ObeanError("Forbidden token rejected in legacy .obean body")
     try:
-        spec = json.loads(
+        raw_spec = json.loads(
             body_text,
             object_pairs_hook=_reject_dup_keys,
             parse_constant=_reject_non_finite,
@@ -619,25 +485,83 @@ def parse_obean(text: str | bytes) -> ObeanProgram:
     except ObeanError:
         raise
     except json.JSONDecodeError as exc:
-        raise ObeanError(f"Invalid JSON in .obean body: {exc}") from exc
-
-    _json_depth(spec, 0)
-    _validate_spec_dict(spec)
-    header = ObeanHeader(OBEAN_VERSION, "obean", seen["name"], parent, "eval_objective")
-    canonical = _format_obean(name=header.name, parent=header.parent, spec=spec)
+        raise ObeanError(f"Invalid JSON in legacy .obean body: {exc}") from exc
+    _json_depth(raw_spec, 0)
+    if not isinstance(raw_spec, Mapping) or raw_spec.get("schema_version") != OBEAN_SCHEMA_VERSION:
+        raise ObeanError("Unsupported legacy .obean schema_version")
+    clean_spec = _strip_legacy_meta(raw_spec)
+    try:
+        rtz_sbean._validate_opt_spec(clean_spec)
+        canonical = _format_sbean_opt(
+            name=seen["name"], parent=parent, spec=clean_spec, race=race, spec_version=spec_version
+        )
+    except rtz_sbean.SBeanError as exc:
+        raise ObeanError(str(exc)) from exc
+    header = ObeanHeader(SBEAN_OPT_VERSION, SBEAN_OPT_KIND, seen["name"], parent, "eval_objective", race, spec_version)
     return ObeanProgram(
         header=header,
-        spec=spec,
+        spec=clean_spec,
         canonical_text=canonical,
         sha256=sha256_hex(canonical.encode("utf-8")),
     )
 
 
-def validate_obean(text: str | bytes) -> ObeanValidationResult:
-    """Validate an `.obean` v1 document without raising on untrusted input."""
+def migrate_obean_to_sbean_opt(
+    text: str | bytes,
+    *,
+    race: str = DEFAULT_OPT_RACE,
+    spec_version: int = 1,
+) -> str:
+    """Convert a historical `.obean` v1 document into canonical `.sbean` v2 (`#@kind opt`)."""
+    return _parse_legacy_obean_to_program(text, race=race, spec_version=spec_version).canonical_text
+
+
+def parse_optimiser_source(
+    text: str | bytes,
+    *,
+    allow_legacy_obean: bool = False,
+) -> ObeanProgram:
+    """Parse canonical `.sbean` v2 (`#@kind opt`), optionally migrating legacy `.obean` v1."""
+    decoded = text.decode("utf-8") if isinstance(text, (bytes, bytearray)) else text
+    if not isinstance(decoded, str):
+        raise ObeanError(f"Expected str or bytes, got {type(text).__name__}")
+    first = decoded.lstrip().splitlines()[0].strip() if decoded.strip() else ""
+    if first.startswith("#@obean "):
+        if not allow_legacy_obean:
+            raise ObeanError(
+                "Legacy .obean format is retired; submit .sbean version=2 with #@kind opt "
+                "(or use migrate_obean_to_sbean_opt for historical migration)."
+            )
+        return _parse_legacy_obean_to_program(text)
     try:
-        prog = parse_obean(text)
-    except (ObeanError, UnicodeDecodeError, ValueError) as exc:
+        doc = rtz_sbean.parse_sbean(text)
+        name, spec = rtz_sbean.parse_sbean_opt(doc)
+        canonical, canon_sha = rtz_sbean.canonicalize_sbean(doc)
+    except (rtz_sbean.SBeanError, UnicodeDecodeError, ValueError) as exc:
+        raise ObeanError(str(exc)) from exc
+    header = ObeanHeader(
+        version=doc.header.version,
+        kind=doc.header.kind,
+        name=name,
+        parent=doc.header.parent,
+        capabilities=str(spec["capabilities"]),
+        race=doc.header.race,
+        spec_version=doc.header.spec_version,
+    )
+    return ObeanProgram(header=header, spec=spec, canonical_text=canonical, sha256=canon_sha)
+
+
+def parse_obean(text: str | bytes, *, allow_legacy_obean: bool = True) -> ObeanProgram:
+    """Parse canonical `.sbean` v2 (`#@kind opt`) or legacy `.obean` v1 (compat helper)."""
+    return parse_optimiser_source(text, allow_legacy_obean=allow_legacy_obean)
+
+
+def validate_obean(text: str | bytes, *, allow_legacy_obean: bool = True) -> ObeanValidationResult:
+    """Validate an optimizer `.sbean` v2 (`#@kind opt`) document without raising."""
+    try:
+        prog = parse_optimiser_source(text, allow_legacy_obean=allow_legacy_obean)
+        bounds = rtz_sbean._validate_opt_spec(prog.spec)
+    except (ObeanError, rtz_sbean.SBeanError, UnicodeDecodeError, ValueError) as exc:
         raw_b = text if isinstance(text, bytes) else str(text).encode("utf-8", errors="replace")
         return ObeanValidationResult(
             valid=False,
@@ -645,35 +569,129 @@ def validate_obean(text: str | bytes) -> ObeanValidationResult:
             errors=(str(exc),),
             ast_checked=False,
             bounds={},
+            profile="invalid",
         )
-    bounds = _validate_spec_dict(prog.spec)
+    decoded = text.decode("utf-8", errors="replace") if isinstance(text, (bytes, bytearray)) else str(text)
+    is_legacy = decoded.lstrip().startswith("#@obean ")
     return ObeanValidationResult(
         valid=True,
         sha256=prog.sha256,
         errors=(),
         ast_checked=True,
         bounds=bounds,
+        profile="legacy_obean_v1_migrated" if is_legacy else "sbean_v2_opt",
     )
 
 
+def _crossover_by_mode(
+    space: SearchSpace,
+    a: Any,
+    b: Any,
+    rng: random.Random,
+    *,
+    mode: str,
+    blend_alpha: float,
+) -> Any:
+    if mode == "none":
+        return copy.deepcopy(a)
+    if space.space_type == "continuous":
+        if mode == "arithmetic":
+            w = max(0.0, min(1.0, blend_alpha))
+            child = [w * float(x) + (1.0 - w) * float(y) for x, y in zip(a, b)]
+            return space.clip_or_repair(child, rng)
+        if mode == "uniform":
+            child = [float(x) if rng.random() < blend_alpha else float(y) for x, y in zip(a, b)]
+            return space.clip_or_repair(child, rng)
+    if space.space_type == "permutation" and mode == "order":
+        return _crossover_candidates(space, a, b, rng)
+    if space.space_type == "discrete" and mode in ("uniform", "arithmetic"):
+        child = [x if rng.random() < blend_alpha else y for x, y in zip(a, b)]
+        return space.clip_or_repair(child, rng)
+    return _crossover_candidates(space, a, b, rng)
+
+
+def _mutate_by_kind(
+    space: SearchSpace,
+    cand: Any,
+    rng: random.Random,
+    *,
+    kind: str,
+    scale: float,
+    coord_scales: Sequence[float] | None,
+    rate: float,
+    swap_count: int,
+) -> Any:
+    if space.space_type == "continuous":
+        spans = _continuous_spans(space)
+        out = [float(x) for x in cand]
+        if kind == "coordinate":
+            i = rng.randrange(len(out))
+            step_s = scale * (coord_scales[i] if coord_scales else 1.0)
+            out[i] += rng.gauss(0.0, step_s * spans[i])
+            return space.clip_or_repair(out, rng)
+        eff_scale = scale * (1.8 if kind == "scramble" else 1.0)
+        for i in range(len(out)):
+            if rng.random() < max(rate, 1.0 / max(1, len(out))):
+                cs = coord_scales[i] if coord_scales else 1.0
+                out[i] += rng.gauss(0.0, eff_scale * cs * spans[i])
+        return space.clip_or_repair(out, rng)
+    if space.space_type == "permutation":
+        out_p = list(cand)
+        if kind == "scramble" and len(out_p) >= 3:
+            lo = rng.randrange(len(out_p) - 1)
+            hi = rng.randint(lo + 1, min(len(out_p) - 1, lo + max(2, swap_count + 1)))
+            seg = out_p[lo : hi + 1]
+            rng.shuffle(seg)
+            out_p[lo : hi + 1] = seg
+            return out_p
+        return _mutate_candidate(space, cand, rng, scale=scale, rate=rate, swap_count=swap_count)
+    return _mutate_candidate(space, cand, rng, scale=scale, rate=rate, swap_count=swap_count)
+
+
+_SAFE_ACCEPT_EXPRS: tuple[str, ...] = (
+    "exp(-delta / max(temp, 0.001))",
+    "exp(-1.5 * delta / max(temp, 0.005))",
+    "exp(-0.7 * delta / max(temp, 0.005))",
+    "min(1.0, exp(-delta / max(temp, 0.002)) + 0.05 * diversity)",
+)
+_SAFE_COOLDOWN_EXPRS: tuple[str, ...] = (
+    "max(0.05, temp * (0.94 + 0.03 * (1 - accept_rate)))",
+    "max(0.02, temp * (0.90 + 0.06 * (1 - accept_rate)))",
+    "max(0.01, temp * (1.0 - 0.5 * progress))",
+    "max(0.03, temp * (0.95 - 0.04 * (accept_rate - 0.25)))",
+)
+_SAFE_STEP_MOD_EXPRS: tuple[str, ...] = (
+    "max(0.01, min(1.0, scale * (1.0 - 0.5 * progress)))",
+    "max(0.01, min(1.0, scale * (1.0 - 0.7 * progress + 0.15 * diversity)))",
+    "max(0.005, min(1.0, scale * (0.8 + 0.4 * cos(progress * pi))))",
+)
+
+
 def mutate_obean_program(
-    obean_text: str,
+    source_text: str,
     rng: random.Random,
     *,
     mutation_kind: str | None = None,
     parent_id: str | None = None,
+    race: str | None = None,
 ) -> str:
-    """Produce a valid canonical `.obean` v1 successor referencing immutable parent SHA-256."""
-    parent_prog = parse_obean(obean_text)
+    """Produce a valid canonical `.sbean` v2 (`#@kind opt`) successor referencing immutable parent SHA-256."""
+    parent_prog = parse_optimiser_source(source_text, allow_legacy_obean=True)
     spec = copy.deepcopy(parent_prog.spec)
     kinds = (
         "mutation_scale",
+        "kind_weights",
         "schedule",
         "acceptance",
         "population",
+        "islands",
         "memory",
         "diversity",
         "recombination",
+        "surrogate",
+        "exploration_split",
+        "budget_split",
+        "expr_clauses",
         "restart",
     )
     choice = mutation_kind if mutation_kind in kinds else rng.choice(kinds)
@@ -681,51 +699,115 @@ def mutate_obean_program(
     if choice == "mutation_scale":
         cur = float(spec["mutation"]["scale"])
         spec["mutation"]["scale"] = round(max(0.01, min(0.6, cur * rng.uniform(0.6, 1.5))), 4)
+        spec["mutation"]["rate"] = round(max(0.1, min(1.0, float(spec["mutation"]["rate"]) + rng.uniform(-0.15, 0.15))), 4)
         spec["mutation"]["swap_count"] = rng.choice((1, 2, 3))
+    elif choice == "kind_weights":
+        kw = spec["mutation"]["kind_weights"]
+        target = rng.choice(_MUT_KINDS)
+        kw[target] = round(max(0.05, min(4.0, float(kw[target]) * rng.uniform(0.5, 1.8))), 4)
     elif choice == "schedule":
         spec["schedule"]["kind"] = rng.choice(("constant", "linear", "exponential", "cosine", "adaptive"))
         spec["schedule"]["temp_start"] = round(max(0.1, min(20.0, float(spec["schedule"]["temp_start"]) * rng.uniform(0.6, 1.6))), 4)
         spec["schedule"]["decay"] = round(max(0.75, min(0.995, float(spec["schedule"]["decay"]) + rng.uniform(-0.04, 0.04))), 4)
+        if spec["schedule"]["kind"] == "adaptive":
+            spec["schedule"]["cooldown_expr"] = rng.choice(_SAFE_COOLDOWN_EXPRS)
     elif choice == "acceptance":
         spec["acceptance"]["kind"] = rng.choice(("greedy", "metropolis", "threshold", "boltzmann", "archive"))
         if spec["acceptance"]["kind"] == "threshold":
             spec["acceptance"]["threshold"] = round(rng.uniform(0.01, 2.0), 4)
         else:
             spec["acceptance"]["threshold"] = 0.0
+        if spec["acceptance"]["kind"] == "boltzmann":
+            spec["acceptance"]["expr"] = rng.choice(_SAFE_ACCEPT_EXPRS)
     elif choice == "population":
         pop = max(1, min(32, int(spec["population_size"]) + rng.choice((-4, -2, 2, 4))))
         spec["population_size"] = pop
         spec["elite_count"] = max(1, min(pop, int(spec["elite_count"])))
+    elif choice == "islands":
+        isl = rng.choice((1, 2, 3, 4))
+        spec["num_islands"] = isl
+        spec["migration_interval"] = rng.choice((4, 6, 8, 12, 16))
+        spec["migration_rate"] = round(rng.uniform(0.15, 0.6), 4) if isl > 1 else 0.0
+        if isl > 1 and int(spec["population_size"]) < isl * 2:
+            spec["population_size"] = isl * 2
+            spec["elite_count"] = max(1, min(spec["population_size"], int(spec["elite_count"])))
     elif choice == "memory":
         spec["memory"]["momentum"] = round(max(0.0, min(0.9, float(spec["memory"]["momentum"]) + rng.uniform(-0.15, 0.15))), 4)
         spec["memory"]["covariance_adapt"] = not bool(spec["memory"]["covariance_adapt"])
+        spec["memory"]["step_adapt_rate"] = round(max(0.01, min(0.3, float(spec["memory"]["step_adapt_rate"]) + rng.uniform(-0.04, 0.04))), 4)
     elif choice == "diversity":
         spec["diversity"]["novelty_weight"] = round(max(0.0, min(0.8, float(spec["diversity"]["novelty_weight"]) + rng.uniform(-0.1, 0.15))), 4)
-        spec["diversity"]["archive_bins"] = rng.choice((2, 4, 8))
+        spec["diversity"]["archive_bins"] = rng.choice((2, 4, 6, 8))
     elif choice == "recombination":
         enabled = not bool(spec["recombination"]["enabled"])
         spec["recombination"]["enabled"] = enabled
         spec["recombination"]["rate"] = round(rng.uniform(0.2, 0.9), 4) if enabled else 0.0
+        spec["recombination"]["blend_alpha"] = round(rng.uniform(0.2, 0.8), 4)
         spec["recombination"]["mode"] = rng.choice(("arithmetic", "uniform", "order")) if enabled else "none"
+    elif choice == "surrogate":
+        enabled = not bool(spec["surrogate"]["enabled"])
+        spec["surrogate"]["enabled"] = enabled
+        spec["surrogate"]["blend_weight"] = round(rng.uniform(0.2, 0.9), 4) if enabled else 0.0
+        spec["surrogate"]["min_samples"] = rng.choice((4, 6, 8, 12))
+    elif choice == "exploration_split":
+        ef = round(rng.uniform(0.1, 0.6), 4)
+        spec["exploration_split"]["explore_fraction"] = ef
+        spec["exploration_split"]["exploit_fraction"] = round(1.0 - ef, 4)
+        spec["exploration_split"]["dynamic_shift"] = round(rng.uniform(-0.3, 0.2), 4)
+    elif choice == "budget_split":
+        w = round(rng.uniform(0.05, 0.25), 4)
+        r = round(rng.uniform(0.1, 0.35), 4)
+        spec["budget_split"]["warmup_fraction"] = w
+        spec["budget_split"]["search_fraction"] = round(max(0.1, 1.0 - w - r), 4)
+        spec["budget_split"]["refine_fraction"] = r
+    elif choice == "expr_clauses":
+        clauses = dict(spec.get("expr_clauses") or {})
+        clauses["step_mod"] = rng.choice(_SAFE_STEP_MOD_EXPRS)
+        spec["expr_clauses"] = clauses
     elif choice == "restart":
         spec["restart"]["stale_steps"] = max(4, min(200, int(spec["restart"]["stale_steps"]) + rng.choice((-8, -4, 4, 8))))
+        spec["restart"]["keep_best"] = rng.choice((True, True, False))
 
     new_name = f"{parent_prog.header.name[:40]}_m{rng.randint(100, 999)}"
-    spec["strategy_id"] = new_name
     ref_parent = parent_id if parent_id is not None else parent_prog.sha256[:16]
-    candidate = _format_obean(name=new_name, parent=ref_parent, spec=spec)
-    return parse_obean(candidate).canonical_text
+    eff_race = race if race is not None else parent_prog.header.race
+    return _format_sbean_opt(
+        name=new_name,
+        parent=ref_parent,
+        spec=spec,
+        race=eff_race,
+        spec_version=parent_prog.header.spec_version,
+    )
 
 
-class ObeanOptimiser(Optimiser):
-    """Deterministic interpreter executing a validated Safe `.obean` v1 strategy."""
+def mutate_sbean_opt(
+    source_text: str,
+    rng: random.Random,
+    *,
+    mutation_kind: str | None = None,
+    parent_id: str | None = None,
+    race: str | None = None,
+) -> str:
+    return mutate_obean_program(
+        source_text, rng, mutation_kind=mutation_kind, parent_id=parent_id, race=race
+    )
 
-    def __init__(self, obean_text: str, space: SearchSpace, *, seed: int = 0) -> None:
+
+class SbeanOptimiser(Optimiser):
+    """Deterministic interpreter executing a validated `.sbean` v2 (`#@kind opt`) strategy."""
+
+    def __init__(
+        self,
+        source_text: str,
+        space: SearchSpace,
+        *,
+        seed: int = 0,
+        budget_evals: int | None = None,
+        allow_legacy_obean: bool = True,
+    ) -> None:
         super().__init__(space, seed=seed)
-        res = validate_obean(obean_text)
-        if not res.valid:
-            raise ObeanError("Invalid .obean program: " + "; ".join(res.errors))
-        self.program = parse_obean(obean_text)
+        self._budget_evals = int(budget_evals) if (isinstance(budget_evals, int) and budget_evals > 0) else 100
+        self.program = parse_optimiser_source(source_text, allow_legacy_obean=allow_legacy_obean)
         self._spec = self.program.spec
         self._acc_expr = (
             _validate_safe_expr(self._spec["acceptance"]["expr"], context="acceptance.expr")
@@ -737,18 +819,36 @@ class ObeanOptimiser(Optimiser):
             if "cooldown_expr" in self._spec["schedule"]
             else None
         )
+        self._expr_clauses: dict[str, ast.Expression] = {
+            k: _validate_safe_expr(v, context=f"expr_clauses.{k}")
+            for k, v in (self._spec.get("expr_clauses") or {}).items()
+        }
         self._init_runtime_state()
 
     def _init_runtime_state(self) -> None:
-        self._pop: list[tuple[float, Any]] = []
-        self._cur: Any = None
-        self._cur_obj: float | None = None
-        self._temp = float(self._spec["schedule"]["temp_start"])
+        num_islands = max(1, int(self._spec["num_islands"]))
+        t_start = float(self._spec["schedule"]["temp_start"])
+        t_end = float(self._spec["schedule"]["temp_end"])
+        if num_islands == 1:
+            self._island_temps = [t_start]
+        else:
+            ratio = (max(1e-4, t_start) / max(1e-4, min(t_end, t_start * 0.99))) ** (1.0 / max(1, num_islands - 1))
+            self._island_temps = [max(1e-4, min(t_end, t_start)) * (ratio ** i) for i in range(num_islands)]
+        self._islands: list[list[tuple[float, Any]]] = [[] for _ in range(num_islands)]
+        self._island_cur: list[Any] = [None] * num_islands
+        self._island_cur_obj: list[float | None] = [None] * num_islands
+        self._last_island = 0
+        self._last_op = _MUT_KINDS[0]
         self._scale = float(self._spec["mutation"]["scale"])
         self._momentum_vec = [0.0] * self.space.dimension
+        self._coord_scales = [1.0] * self.space.dimension
         self._accept_history: list[int] = []
         self._stale = 0
         self._archive: dict[str, tuple[float, Any]] = {}
+        self._surrogate_hist: list[tuple[list[float], float]] = []
+        self._surrogate_err = 0.0
+        self._op_stats: dict[str, list[float]] = {k: [1.0, 0.5] for k in _MUT_KINDS}  # [pulls, reward]
+        self._pending_meta: dict[int, tuple[int, str]] = {}
 
     def reset(self, seed: int) -> None:
         super().reset(seed)
@@ -757,101 +857,245 @@ class ObeanOptimiser(Optimiser):
     @property
     def capabilities(self) -> OptimiserCapabilities:
         return OptimiserCapabilities(
-            name=f"obean:{self.program.header.name}",
-            family="obean_meta",
+            name=f"sbean_opt:{self.program.header.name}",
+            family="sbean_opt",
             supported_spaces=ALL_SPACES,
             requires_population=int(self._spec["population_size"]) > 1,
             requires_gradients=False,
             supports_batch=True,
             supports_checkpoint=True,
             availability="available",
-            compute_notes=f"Safe .obean v1 sha256={self.program.sha256[:12]} (CPU-only stdlib)",
+            compute_notes=(
+                f"Safe .sbean v2 #@kind opt sha256={self.program.sha256[:12]} "
+                f"(islands={self._spec['num_islands']}, surrogate={self._spec['surrogate']['enabled']}, CPU-only stdlib)"
+            ),
             is_fallback=False,
         )
 
-    def _current_temp(self) -> float:
+    def _progress(self) -> float:
+        return max(0.0, min(1.0, self._step / max(1, self._budget_evals)))
+
+    def _expr_env(self, *, temp: float, delta: float = 0.0) -> dict[str, float]:
+        acc_rate = (sum(self._accept_history) / len(self._accept_history)) if self._accept_history else 0.5
+        return {
+            "step": float(self._step),
+            "progress": self._progress(),
+            "temp": max(1e-6, temp),
+            "delta": delta,
+            "accept_rate": acc_rate,
+            "scale": self._scale,
+            "stale": float(self._stale),
+            "diversity": min(1.0, len(self._archive) / 32.0),
+            "surrogate_err": min(10.0, self._surrogate_err),
+            "pi": math.pi,
+            "e": math.e,
+        }
+
+    def _current_temp(self, island_idx: int) -> float:
         sch = self._spec["schedule"]
         kind = sch["kind"]
         t0, t1, decay = float(sch["temp_start"]), float(sch["temp_end"]), float(sch["decay"])
-        progress = min(1.0, self._step / 100.0)
+        progress = self._progress()
+        cur_t = self._island_temps[island_idx]
         if kind == "constant":
-            return t0
+            return cur_t
         if kind == "linear":
-            return max(t1, t0 + (t1 - t0) * progress)
-        if kind == "cosine":
-            return max(t1, t1 + 0.5 * (t0 - t1) * (1.0 + math.cos(math.pi * progress)))
-        if kind == "adaptive" and self._cool_expr is not None:
-            acc_rate = (sum(self._accept_history) / len(self._accept_history)) if self._accept_history else 0.5
-            env = {
-                "step": float(self._step),
-                "progress": progress,
-                "temp": self._temp,
-                "accept_rate": acc_rate,
-                "scale": self._scale,
-                "stale": float(self._stale),
-                "pi": math.pi,
-                "e": math.e,
-            }
-            return max(1e-6, min(10_000.0, _eval_safe_expr(self._cool_expr, env)))
-        return max(t1, t0 * (decay ** self._step))
+            base = max(t1, t0 + (t1 - t0) * progress)
+        elif kind == "cosine":
+            base = max(t1, t1 + 0.5 * (t0 - t1) * (1.0 + math.cos(math.pi * progress)))
+        elif kind == "adaptive" and self._cool_expr is not None:
+            env = self._expr_env(temp=cur_t)
+            base = max(1e-6, min(10_000.0, _eval_safe_expr(self._cool_expr, env)))
+        else:
+            base = max(t1, t0 * (decay ** self._step))
+        num_islands = len(self._island_temps)
+        if num_islands == 1:
+            return base
+        ladder_factor = 1.0 + 2.5 * (island_idx / max(1, num_islands - 1))
+        return max(1e-6, min(10_000.0, base * ladder_factor))
 
-    def ask(self, n: int = 1) -> list[EvaluationRequest]:
-        self._ensure_space_supported()
+    def _choose_mut_kind(self) -> str:
+        kw = self._spec["mutation"]["kind_weights"]
+        weights: list[float] = []
+        total_pulls = sum(v[0] for v in self._op_stats.values())
+        for k in _MUT_KINDS:
+            base_w = float(kw[k])
+            pulls, rew = self._op_stats[k]
+            ucb = (rew / pulls) + 0.35 * math.sqrt(math.log(total_pulls + 1.0) / pulls)
+            weights.append(max(1e-4, base_w * (0.5 + ucb)))
+        r = self._rng.random() * sum(weights)
+        acc = 0.0
+        for k, w in zip(_MUT_KINDS, weights):
+            acc += w
+            if r <= acc:
+                return k
+        return _MUT_KINDS[-1]
+
+    def _surrogate_predict(self, cand: Sequence[float]) -> float:
+        spans = _continuous_spans(self.space)
+        num = 0.0
+        den = 0.0
+        min_d = 1e9
+        objs: list[float] = []
+        ws: list[float] = []
+        for x, y in self._surrogate_hist:
+            dsq = sum(((float(c) - float(xi)) / max(1e-9, s)) ** 2 for c, xi, s in zip(cand, x, spans))
+            d = math.sqrt(dsq)
+            if d < min_d:
+                min_d = d
+            w = math.exp(-dsq / 0.3) + 1e-12
+            num += w * y
+            den += w
+            objs.append(y)
+            ws.append(w)
+        mean = num / den
+        var = sum(w * (y - mean) ** 2 for w, y in zip(ws, objs)) / den
+        bw = float(self._spec["surrogate"]["blend_weight"])
+        return bw * mean - (1.0 - bw) * (0.4 * math.sqrt(max(0.0, var)) + 0.1 * min_d)
+
+    def _effective_scale(self, island_idx: int) -> float:
+        base = self._scale
+        if "step_mod" in self._expr_clauses:
+            env = self._expr_env(temp=self._island_temps[island_idx])
+            base = max(0.005, min(1.0, _eval_safe_expr(self._expr_clauses["step_mod"], env)))
+        bs = self._spec["budget_split"]
+        prog = self._progress()
+        if prog > 1.0 - float(bs["refine_fraction"]):
+            base *= 0.6
+        return max(0.005, min(1.0, base))
+
+    def _propose_one(self, island_idx: int) -> tuple[Any, str, str]:
         pop_target = int(self._spec["population_size"])
         rec = self._spec["recombination"]
         mut = self._spec["mutation"]
         rst_stale = int(self._spec["restart"]["stale_steps"])
+        bs = self._spec["budget_split"]
+        es = self._spec["exploration_split"]
+        prog = self._progress()
+        isl_pop = self._islands[island_idx]
+        cur = self._island_cur[island_idx]
+
+        # Warmup phase / initial population / restart on stagnation.
+        in_warmup = prog < float(bs["warmup_fraction"]) and len(isl_pop) < max(2, pop_target // len(self._islands))
+        if cur is None or in_warmup or self._stale >= rst_stale:
+            tag = "restart" if self._stale >= rst_stale else "init"
+            if tag == "restart":
+                self._stale = 0
+                if self._spec["restart"]["keep_best"] and self._best_candidate is not None and self._rng.random() < 0.35:
+                    return copy.deepcopy(self._best_candidate), "restart_elite", _MUT_KINDS[0]
+            return self.space.sample(self._rng), tag, _MUT_KINDS[0]
+
+        # Exploration vs exploitation split (dynamically shifted across progress).
+        explore_p = max(0.0, min(1.0, float(es["explore_fraction"]) + float(es["dynamic_shift"]) * prog))
+        if self._rng.random() < explore_p * 0.5:
+            return self.space.sample(self._rng), "explore", _MUT_KINDS[0]
+
+        # Parent selection (population / cross-island / MAP-Elites novelty archive / chain).
+        if pop_target > 1 and isl_pop:
+            elite_cap = min(len(isl_pop), max(1, int(self._spec["elite_count"])))
+            parent = isl_pop[self._rng.randrange(elite_cap)][1]
+            if rec["enabled"] and self._rng.random() < float(rec["rate"]):
+                other_idx = self._rng.randrange(len(self._islands))
+                mate_pool = self._islands[other_idx] if self._islands[other_idx] else isl_pop
+                if mate_pool:
+                    mate = mate_pool[self._rng.randrange(len(mate_pool))][1]
+                    parent = _crossover_by_mode(
+                        self.space,
+                        parent,
+                        mate,
+                        self._rng,
+                        mode=str(rec["mode"]),
+                        blend_alpha=float(rec["blend_alpha"]),
+                    )
+        elif (
+            float(self._spec["diversity"]["novelty_weight"]) > 0
+            and self._archive
+            and self._rng.random() < float(self._spec["diversity"]["novelty_weight"])
+        ):
+            key = self._rng.choice(sorted(self._archive.keys()))
+            parent = self._archive[key][1]
+        else:
+            parent = cur
+
+        op_kind = self._choose_mut_kind()
+        eff_scale = self._effective_scale(island_idx)
+        coord_s = self._coord_scales if self._spec["memory"]["covariance_adapt"] else None
+        cand = _mutate_by_kind(
+            self.space,
+            parent,
+            self._rng,
+            kind=op_kind,
+            scale=eff_scale,
+            coord_scales=coord_s,
+            rate=float(mut["rate"]),
+            swap_count=int(mut["swap_count"]),
+        )
+        if self.space.space_type == "continuous" and float(self._spec["memory"]["momentum"]) > 0:
+            mom = float(self._spec["memory"]["momentum"])
+            spans = _continuous_spans(self.space)
+            cand = [float(c) + mom * self._momentum_vec[i] * spans[i] for i, c in enumerate(cand)]
+            cand = self.space.clip_or_repair(cand, self._rng)
+        return cand, "sbean_opt", op_kind
+
+    def ask(self, n: int = 1) -> list[EvaluationRequest]:
+        self._ensure_space_supported()
+        num_islands = len(self._islands)
+        sur_cfg = self._spec["surrogate"]
+        use_surrogate = (
+            bool(sur_cfg["enabled"])
+            and self.space.space_type == "continuous"
+            and len(self._surrogate_hist) >= int(sur_cfg["min_samples"])
+        )
         reqs: list[EvaluationRequest] = []
-
-        for _ in range(max(1, n)):
-            if self._cur is None or (len(self._pop) < pop_target and self._step < pop_target) or self._stale >= rst_stale:
-                tag = "restart" if self._stale >= rst_stale else "init"
-                if tag == "restart":
-                    self._stale = 0
-                reqs.append(EvaluationRequest(self.space.sample(self._rng), tag=tag))
-                continue
-
-            if pop_target > 1 and self._pop:
-                parent = self._pop[self._rng.randrange(min(len(self._pop), max(1, int(self._spec["elite_count"]))))][1]
-                if rec["enabled"] and len(self._pop) >= 2 and self._rng.random() < float(rec["rate"]):
-                    mate = self._pop[self._rng.randrange(len(self._pop))][1]
-                    parent = _crossover_candidates(self.space, parent, mate, self._rng)
-            elif self._spec["diversity"]["novelty_weight"] > 0 and self._archive and self._rng.random() < float(self._spec["diversity"]["novelty_weight"]):
-                key = self._rng.choice(sorted(self._archive.keys()))
-                parent = self._archive[key][1]
+        for k in range(max(1, n)):
+            isl = (self._step + k) % num_islands
+            if use_surrogate:
+                pool = [self._propose_one(isl) for _ in range(6)]
+                chosen_cand, tag, op_kind = min(pool, key=lambda item: self._surrogate_predict(item[0]))
             else:
-                parent = self._cur
-
-            cand = _mutate_candidate(
-                self.space,
-                parent,
-                self._rng,
-                scale=self._scale,
-                rate=float(mut["rate"]),
-                swap_count=int(mut["swap_count"]),
-            )
-            if self.space.space_type == "continuous" and float(self._spec["memory"]["momentum"]) > 0:
-                mom = float(self._spec["memory"]["momentum"])
-                spans = _continuous_spans(self.space)
-                cand = [
-                    float(c) + mom * self._momentum_vec[i] * spans[i]
-                    for i, c in enumerate(cand)
-                ]
-                cand = self.space.clip_or_repair(cand, self._rng)
-            reqs.append(EvaluationRequest(cand, tag="obean"))
+                chosen_cand, tag, op_kind = self._propose_one(isl)
+            self._last_island = isl
+            self._last_op = op_kind
+            req = EvaluationRequest(chosen_cand, tag=tag)
+            self._pending_meta[id(req)] = (isl, op_kind)
+            reqs.append(req)
         return reqs
+
+    def _maybe_exchange_islands(self) -> None:
+        num_islands = len(self._islands)
+        if num_islands < 2:
+            return
+        mig_int = int(self._spec["migration_interval"])
+        if mig_int <= 0 or self._step % mig_int != 0:
+            return
+        mig_rate = float(self._spec["migration_rate"])
+        parity = (self._step // mig_int) % 2
+        for i in range(parity, num_islands - 1, 2):
+            oi = self._island_cur_obj[i]
+            oj = self._island_cur_obj[i + 1]
+            if oi is None or oj is None:
+                continue
+            ti = max(1e-6, self._island_temps[i])
+            tj = max(1e-6, self._island_temps[i + 1])
+            # Exact Parallel Tempering Metropolis-Hastings replica swap.
+            log_alpha = (1.0 / ti - 1.0 / tj) * (oi - oj)
+            if log_alpha >= 0.0 or (self._rng.random() < min(1.0, math.exp(max(-700.0, log_alpha))) * max(0.1, mig_rate)):
+                self._island_cur[i], self._island_cur[i + 1] = self._island_cur[i + 1], self._island_cur[i]
+                self._island_cur_obj[i], self._island_cur_obj[i + 1] = oj, oi
 
     def tell(self, requests: Sequence[EvaluationRequest], feedbacks: Sequence[EvaluationFeedback]) -> None:
         acc_spec = self._spec["acceptance"]
         acc_kind = acc_spec["kind"]
-        hist_win = int(self._spec["memory"]["history_window"])
-        pop_cap = int(self._spec["population_size"])
+        hist_win = min(int(self._spec["memory"]["history_window"]), int(self._spec["state_budget"]["max_history_entries"]))
+        pop_cap = max(4, int(self._spec["population_size"]))
         bins = int(self._spec["diversity"]["archive_bins"])
         adapt_rate = float(self._spec["memory"]["step_adapt_rate"])
         target_acc = float(self._spec["memory"]["target_accept_rate"])
+        sur_cap = min(64, int(self._spec["state_budget"]["max_history_entries"]))
 
         for req, fb in zip(requests, feedbacks):
             self._step += 1
+            isl, op_kind = self._pending_meta.pop(id(req), (self._last_island, self._last_op))
             prev_best = self._best_objective
             fb_ok = (
                 fb.valid is True
@@ -861,28 +1105,41 @@ class ObeanOptimiser(Optimiser):
             )
             improved_best = self._update_best(req.candidate, fb) if fb_ok else False
             accepted = False
+            reward = 0.0
 
             if not fb_ok:
                 self._stale += 1
                 self._accept_history.append(0)
             else:
                 obj = float(fb.objective)
-                # Update diversity archive.
+                if self.space.space_type == "continuous" and bool(self._spec["surrogate"]["enabled"]):
+                    if len(self._surrogate_hist) >= int(self._spec["surrogate"]["min_samples"]):
+                        pred = self._surrogate_predict(req.candidate)
+                        self._surrogate_err = 0.8 * self._surrogate_err + 0.2 * min(10.0, abs(obj - pred))
+                    self._surrogate_hist.append(([float(x) for x in req.candidate], obj))
+                    if len(self._surrogate_hist) > sur_cap:
+                        self._surrogate_hist = self._surrogate_hist[-sur_cap:]
+
+                # Update MAP-Elites diversity archive.
                 key = ",".join(str(x) for x in _behavior_descriptor(self.space, req.candidate, max(2, bins)))
                 prev_arch = self._archive.get(key)
                 if prev_arch is None or obj < prev_arch[0]:
                     self._archive[key] = (obj, copy.deepcopy(req.candidate))
+                    reward = max(reward, 0.5)
                     if len(self._archive) > 32:
                         worst_k = max(self._archive.keys(), key=lambda k: self._archive[k][0])
                         del self._archive[worst_k]
 
-                self._temp = self._current_temp()
-                if self._cur_obj is None:
+                cur_t = self._current_temp(isl)
+                self._island_temps[isl] = cur_t
+                cur_obj = self._island_cur_obj[isl]
+                if cur_obj is None:
                     accepted = True
                 else:
-                    delta = obj - self._cur_obj
+                    delta = obj - cur_obj
                     if delta <= 0.0:
                         accepted = True
+                        reward = max(reward, 0.8)
                     elif acc_kind == "greedy":
                         accepted = False
                     elif acc_kind == "threshold":
@@ -890,47 +1147,47 @@ class ObeanOptimiser(Optimiser):
                     elif acc_kind == "archive":
                         accepted = prev_arch is None or obj < prev_arch[0]
                     elif acc_kind == "boltzmann" and self._acc_expr is not None:
-                        env = {
-                            "step": float(self._step),
-                            "progress": min(1.0, self._step / 100.0),
-                            "temp": max(1e-6, self._temp),
-                            "delta": delta,
-                            "accept_rate": (sum(self._accept_history) / len(self._accept_history)) if self._accept_history else 0.5,
-                            "scale": self._scale,
-                            "stale": float(self._stale),
-                            "pi": math.pi,
-                            "e": math.e,
-                        }
-                        prob = max(0.0, min(1.0, _eval_safe_expr(self._acc_expr, env)))
+                        prob = max(0.0, min(1.0, _eval_safe_expr(self._acc_expr, self._expr_env(temp=cur_t, delta=delta))))
                         accepted = self._rng.random() < prob
                     else:
-                        accepted = self._rng.random() < math.exp(-min(700.0, delta / max(1e-6, self._temp)))
+                        accepted = self._rng.random() < math.exp(-min(700.0, delta / max(1e-6, cur_t)))
 
                 if accepted:
-                    if (
-                        self.space.space_type == "continuous"
-                        and self._cur is not None
-                        and float(self._spec["memory"]["momentum"]) > 0
-                    ):
+                    prev_cur = self._island_cur[isl]
+                    if self.space.space_type == "continuous" and prev_cur is not None:
                         spans = _continuous_spans(self.space)
-                        self._momentum_vec = [
-                            0.5 * self._momentum_vec[i] + 0.5 * ((float(req.candidate[i]) - float(self._cur[i])) / max(1e-9, spans[i]))
+                        step_norm = [
+                            (float(req.candidate[i]) - float(prev_cur[i])) / max(1e-9, spans[i])
                             for i in range(self.space.dimension)
                         ]
-                    self._cur = copy.deepcopy(req.candidate)
-                    self._cur_obj = obj
+                        if float(self._spec["memory"]["momentum"]) > 0:
+                            self._momentum_vec = [
+                                0.5 * self._momentum_vec[i] + 0.5 * step_norm[i]
+                                for i in range(self.space.dimension)
+                            ]
+                        if bool(self._spec["memory"]["covariance_adapt"]):
+                            for i in range(self.space.dimension):
+                                mag = abs(step_norm[i]) / max(0.01, self._scale)
+                                self._coord_scales[i] = max(0.25, min(3.0, 0.85 * self._coord_scales[i] + 0.15 * mag))
+                    self._island_cur[isl] = copy.deepcopy(req.candidate)
+                    self._island_cur_obj[isl] = obj
 
-                self._pop.append((obj, copy.deepcopy(req.candidate)))
-                if len(self._pop) > max(4, pop_cap):
-                    self._pop.sort(key=lambda x: x[0])
-                    self._pop = self._pop[: max(4, pop_cap)]
+                isl_pop = self._islands[isl]
+                isl_pop.append((obj, copy.deepcopy(req.candidate)))
+                per_isl_cap = max(2, pop_cap // len(self._islands))
+                if len(isl_pop) > per_isl_cap:
+                    isl_pop.sort(key=lambda x: x[0])
+                    self._islands[isl] = isl_pop[:per_isl_cap]
 
                 if improved_best or (prev_best is not None and obj < prev_best):
                     self._stale = 0
+                    reward = 1.0
                 else:
                     self._stale += 1
                 self._accept_history.append(1 if accepted else 0)
 
+            self._op_stats[op_kind][0] += 1.0
+            self._op_stats[op_kind][1] += reward
             if len(self._accept_history) > hist_win:
                 self._accept_history = self._accept_history[-hist_win:]
 
@@ -940,27 +1197,37 @@ class ObeanOptimiser(Optimiser):
                     self._scale = min(0.6, self._scale * (1.0 + adapt_rate))
                 else:
                     self._scale = max(0.005, self._scale * (1.0 - adapt_rate * 0.5))
+            self._maybe_exchange_islands()
 
     def state_dict(self) -> OptimiserState:
         payload: dict[str, Any] = {
-            "obean_sha256": self.program.sha256,
+            "sbean_sha256": self.program.sha256,
             "rng": rng_state_to_json(self._rng),
             "best_candidate": self._best_candidate,
             "best_objective": self._best_objective,
-            "cur": self._cur,
-            "cur_obj": self._cur_obj,
-            "temp": self._temp,
+            "island_temps": self._island_temps,
+            "island_cur": self._island_cur,
+            "island_cur_obj": self._island_cur_obj,
             "scale": self._scale,
             "momentum_vec": self._momentum_vec,
+            "coord_scales": self._coord_scales,
             "accept_history": self._accept_history,
             "stale": self._stale,
-            "pop": [[f, c] for f, c in self._pop],
+            "islands": [[[f, c] for f, c in pop] for pop in self._islands],
             "archive": {k: [f, c] for k, (f, c) in self._archive.items()},
+            "op_stats": self._op_stats,
+            "surrogate_hist": [[list(x), float(y)] for x, y in self._surrogate_hist],
+            "surrogate_err": float(self._surrogate_err),
         }
         max_sb = int(self._spec["state_budget"]["max_state_bytes"])
         if len(canonical_json_bytes(payload)) > max_sb:
+            payload["surrogate_hist"] = payload["surrogate_hist"][-16:]
             payload["archive"] = {}
-            payload["pop"] = payload["pop"][:4]
+            payload["islands"] = [pop[:2] for pop in payload["islands"]]
+        if len(canonical_json_bytes(payload)) > max_sb:
+            payload["surrogate_hist"] = []
+            payload["islands"] = []
+            payload["accept_history"] = payload["accept_history"][-8:]
         return OptimiserState(
             name=self.capabilities.name, seed=self.seed, step=self._step, payload=payload
         )
@@ -970,19 +1237,27 @@ class ObeanOptimiser(Optimiser):
         if obj.name != self.capabilities.name:
             raise ValueError(f"State name mismatch: expected {self.capabilities.name!r}, got {obj.name!r}")
         p = obj.payload
-        if p.get("obean_sha256") != self.program.sha256:
-            raise ValueError("State obean_sha256 mismatch")
+        if p.get("sbean_sha256") != self.program.sha256:
+            raise ValueError("State sbean_sha256 mismatch")
         self.seed = obj.seed
         self._step = obj.step
         self._rng.setstate(rng_state_from_json(p["rng"]))
         self._best_candidate = copy.deepcopy(p["best_candidate"])
         self._best_objective = p["best_objective"]
-        self._cur = copy.deepcopy(p["cur"])
-        self._cur_obj = p["cur_obj"]
-        self._temp = float(p["temp"])
+        self._island_temps = [float(t) for t in p["island_temps"]]
+        self._island_cur = [copy.deepcopy(c) for c in p["island_cur"]]
+        self._island_cur_obj = [None if v is None else float(v) for v in p["island_cur_obj"]]
         self._scale = float(p["scale"])
-        self._momentum_vec = list(p["momentum_vec"])
+        self._momentum_vec = [float(v) for v in p["momentum_vec"]]
+        self._coord_scales = [float(v) for v in p["coord_scales"]]
         self._accept_history = [int(x) for x in p["accept_history"]]
         self._stale = int(p["stale"])
-        self._pop = [(float(f), copy.deepcopy(c)) for f, c in p["pop"]]
+        self._islands = [[(float(f), copy.deepcopy(c)) for f, c in pop] for pop in p["islands"]]
         self._archive = {k: (float(v[0]), copy.deepcopy(v[1])) for k, v in p["archive"].items()}
+        self._op_stats = {k: [float(v[0]), float(v[1])] for k, v in p["op_stats"].items()}
+        self._surrogate_hist = [([float(c) for c in x], float(y)) for x, y in p.get("surrogate_hist", [])]
+        self._surrogate_err = float(p.get("surrogate_err", 0.0))
+
+
+# Compatibility alias for existing imports.
+ObeanOptimiser = SbeanOptimiser

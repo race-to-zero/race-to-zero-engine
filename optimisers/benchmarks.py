@@ -54,6 +54,13 @@ _SPLIT_SALTS: dict[str, int] = {
 GPU_PROXY_DISCLAIMER = "CPU analytical proxy only — NOT real GPU wall-clock timing."
 
 
+def _split_salt(split: str, confirmation_salt: str | None = None) -> int:
+    base = _SPLIT_SALTS[split]
+    if confirmation_salt is None:
+        return base
+    return _seed_for("salt", split, base, confirmation_salt)
+
+
 def _seed_for(*parts: Any) -> int:
     digest = hashlib.sha256(
         "|".join(str(p) for p in parts).encode("utf-8")
@@ -308,8 +315,9 @@ def _make_continuous_task(
     bound: float = 5.0,
     rotated: bool = True,
     noise_sigma: float = 0.0,
+    confirmation_salt: str | None = None,
 ) -> BenchmarkTask:
-    inst_seed = _seed_for("continuous", family, split, _SPLIT_SALTS[split], seed, dim)
+    inst_seed = _seed_for("continuous", family, split, _split_salt(split, confirmation_salt), seed, dim)
     rng = random.Random(inst_seed)
     # Hidden shift strictly inside [-0.6*bound, 0.6*bound] away from exact origin
     shift = tuple(rng.uniform(-0.6 * bound, 0.6 * bound) for _ in range(dim))
@@ -369,7 +377,9 @@ def _get_registry_tutorials() -> dict[str, dict[str, Any]]:
     return {t["id"]: t for t in reg["tutorials"]}
 
 
-def get_n03_optimiser_task(*, seed: int = 0, split: str = "dev") -> BenchmarkTask:
+def get_n03_optimiser_task(
+    *, seed: int = 0, split: str = "dev", confirmation_salt: str | None = None
+) -> BenchmarkTask:
     """Exact N03 8-row LRU cache ordering task wired to problems.json.
 
     On split='dev' uses the canonical problems.json matrix (baseline=21, opt=12).
@@ -386,7 +396,7 @@ def get_n03_optimiser_task(*, seed: int = 0, split: str = "dev") -> BenchmarkTas
         f_baseline = float(tut["baseline_cost"])
         task_id = "n03_spmv_lru_dev"
     else:
-        rng = random.Random(_seed_for("n03", split, _SPLIT_SALTS[split], seed))
+        rng = random.Random(_seed_for("n03", split, _split_salt(split, confirmation_salt), seed))
         row_perm = list(range(8))
         col_perm = list(range(8))
         rng.shuffle(row_perm)
@@ -445,8 +455,10 @@ def get_n03_optimiser_task(*, seed: int = 0, split: str = "dev") -> BenchmarkTas
     )
 
 
-def _make_scheduling_task(*, split: str, seed: int) -> BenchmarkTask:
-    rng = random.Random(_seed_for("scheduling", split, _SPLIT_SALTS[split], seed))
+def _make_scheduling_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    rng = random.Random(_seed_for("scheduling", split, _split_salt(split, confirmation_salt), seed))
     n_jobs = {"dev": 10, "validation": 12, "fresh_confirmation": 14}[split]
     n_machines = 3
     durations = tuple(rng.randint(3, 25) for _ in range(n_jobs))
@@ -499,8 +511,10 @@ def _first_fit_bins(order: Sequence[int], sizes: tuple[int, ...], capacity: int)
     return len(bins)
 
 
-def _make_bin_packing_task(*, split: str, seed: int) -> BenchmarkTask:
-    rng = random.Random(_seed_for("bin_packing", split, _SPLIT_SALTS[split], seed))
+def _make_bin_packing_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    rng = random.Random(_seed_for("bin_packing", split, _split_salt(split, confirmation_salt), seed))
     n_items = {"dev": 12, "validation": 14, "fresh_confirmation": 16}[split]
     capacity = 100
     sizes = tuple(rng.randint(18, 65) for _ in range(n_items))
@@ -533,8 +547,10 @@ def _make_bin_packing_task(*, split: str, seed: int) -> BenchmarkTask:
     )
 
 
-def _make_graph_colouring_task(*, split: str, seed: int) -> BenchmarkTask:
-    rng = random.Random(_seed_for("graph_colouring", split, _SPLIT_SALTS[split], seed))
+def _make_graph_colouring_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    rng = random.Random(_seed_for("graph_colouring", split, _split_salt(split, confirmation_salt), seed))
     n_vertices = {"dev": 10, "validation": 12, "fresh_confirmation": 14}[split]
     planted_k = 3
     max_colours = 6
@@ -656,7 +672,9 @@ def _sample_exact_ternary_dag(
     return {"ops": ops, "out": out}
 
 
-def get_m03_optimiser_task(*, seed: int = 0, split: str = "dev") -> BenchmarkTask:
+def get_m03_optimiser_task(
+    *, seed: int = 0, split: str = "dev", confirmation_salt: str | None = None
+) -> BenchmarkTask:
     """Exact M03 fixed ternary GEMV DAG op-count task wired to problems.json.
 
     Uses canonical problems.json W (16x32, baseline=80, reference target=48) on
@@ -672,7 +690,7 @@ def get_m03_optimiser_task(*, seed: int = 0, split: str = "dev") -> BenchmarkTas
         matrix_w = [list(row) for row in base_w]
         task_id = "m03_ternary_gemv_dev"
     else:
-        rng = random.Random(_seed_for("m03", split, _SPLIT_SALTS[split], seed))
+        rng = random.Random(_seed_for("m03", split, _split_salt(split, confirmation_salt), seed))
         row_perm = list(range(len(base_w)))
         col_perm = list(range(len(base_w[0])))
         rng.shuffle(row_perm)
@@ -770,8 +788,10 @@ def _eval_linear_dag(
     return len(ops)
 
 
-def _make_cse_task(*, split: str, seed: int) -> BenchmarkTask:
-    rng = random.Random(_seed_for("cse_expr", split, _SPLIT_SALTS[split], seed))
+def _make_cse_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
+    rng = random.Random(_seed_for("cse_expr", split, _split_salt(split, confirmation_salt), seed))
     n_inputs = 8
     n_outputs = 6
     max_ops = 48
@@ -832,9 +852,11 @@ def _make_cse_task(*, split: str, seed: int) -> BenchmarkTask:
     )
 
 
-def _make_gpu_schedule_proxy_task(*, split: str, seed: int) -> BenchmarkTask:
+def _make_gpu_schedule_proxy_task(
+    *, split: str, seed: int, confirmation_salt: str | None = None
+) -> BenchmarkTask:
     """CPU-analytical tile/occupancy proxy (explicitly NOT real GPU timing)."""
-    rng = random.Random(_seed_for("gpu_proxy", split, _SPLIT_SALTS[split], seed))
+    rng = random.Random(_seed_for("gpu_proxy", split, _split_salt(split, confirmation_salt), seed))
     m = {"dev": 1024, "validation": 1536, "fresh_confirmation": 2048}[split]
     n = {"dev": 1024, "validation": 2048, "fresh_confirmation": 1536}[split]
     k = 1024 + rng.choice((0, 256, 512))
@@ -914,35 +936,88 @@ def _make_gpu_schedule_proxy_task(*, split: str, seed: int) -> BenchmarkTask:
     )
 
 
-def get_benchmark_suite(split: str = "dev", *, seed: int = 0) -> list[BenchmarkTask]:
+def get_benchmark_suite(
+    split: str = "dev",
+    *,
+    seed: int = 0,
+    confirmation_salt: str | None = None,
+) -> list[BenchmarkTask]:
     """Return the complete 16-task CPU-evaluable benchmark suite for a given split."""
     if split not in VALID_SPLITS:
         raise ValueError(f"Unsupported split {split!r}; expected one of {sorted(VALID_SPLITS)}")
 
     dim_base = {"dev": 4, "validation": 5, "fresh_confirmation": 6}[split]
+    s_kw = {"confirmation_salt": confirmation_salt}
     tasks: list[BenchmarkTask] = [
         # A. Continuous (9)
-        _make_continuous_task("sphere", _sphere, split=split, seed=seed, dim=dim_base, rotated=True),
-        _make_continuous_task("rosenbrock", _rosenbrock, split=split, seed=seed, dim=dim_base, bound=3.0, rotated=True),
-        _make_continuous_task("rastrigin", _rastrigin, split=split, seed=seed, dim=dim_base, rotated=True),
-        _make_continuous_task("ackley", _ackley, split=split, seed=seed, dim=dim_base, rotated=True),
-        _make_continuous_task("griewank", _griewank, split=split, seed=seed, dim=dim_base + 1, bound=10.0, rotated=True),
-        _make_continuous_task("schwefel", _schwefel, split=split, seed=seed, dim=dim_base, bound=5.0, rotated=False),
-        _make_continuous_task("levy", _levy, split=split, seed=seed, dim=dim_base, bound=5.0, rotated=False),
-        _make_continuous_task("ellipsoid_ill_conditioned", _ellipsoid, split=split, seed=seed, dim=dim_base, rotated=True),
-        _make_continuous_task("noisy_multimodal", _rastrigin, split=split, seed=seed, dim=dim_base, rotated=True, noise_sigma=0.25),
+        _make_continuous_task("sphere", _sphere, split=split, seed=seed, dim=dim_base, rotated=True, **s_kw),
+        _make_continuous_task("rosenbrock", _rosenbrock, split=split, seed=seed, dim=dim_base, bound=3.0, rotated=True, **s_kw),
+        _make_continuous_task("rastrigin", _rastrigin, split=split, seed=seed, dim=dim_base, rotated=True, **s_kw),
+        _make_continuous_task("ackley", _ackley, split=split, seed=seed, dim=dim_base, rotated=True, **s_kw),
+        _make_continuous_task("griewank", _griewank, split=split, seed=seed, dim=dim_base + 1, bound=10.0, rotated=True, **s_kw),
+        _make_continuous_task("schwefel", _schwefel, split=split, seed=seed, dim=dim_base, bound=5.0, rotated=False, **s_kw),
+        _make_continuous_task("levy", _levy, split=split, seed=seed, dim=dim_base, bound=5.0, rotated=False, **s_kw),
+        _make_continuous_task("ellipsoid_ill_conditioned", _ellipsoid, split=split, seed=seed, dim=dim_base, rotated=True, **s_kw),
+        _make_continuous_task("noisy_multimodal", _rastrigin, split=split, seed=seed, dim=dim_base, rotated=True, noise_sigma=0.25, **s_kw),
         # B. Discrete / Combinatorial (4)
-        get_n03_optimiser_task(seed=seed, split=split),
-        _make_scheduling_task(split=split, seed=seed),
-        _make_bin_packing_task(split=split, seed=seed),
-        _make_graph_colouring_task(split=split, seed=seed),
+        get_n03_optimiser_task(seed=seed, split=split, **s_kw),
+        _make_scheduling_task(split=split, seed=seed, **s_kw),
+        _make_bin_packing_task(split=split, seed=seed, **s_kw),
+        _make_graph_colouring_task(split=split, seed=seed, **s_kw),
         # C. Computational Program Optimization (2)
-        get_m03_optimiser_task(seed=seed, split=split),
-        _make_cse_task(split=split, seed=seed),
+        get_m03_optimiser_task(seed=seed, split=split, **s_kw),
+        _make_cse_task(split=split, seed=seed, **s_kw),
         # D. GPU Schedule CPU-Analytical Proxy (1)
-        _make_gpu_schedule_proxy_task(split=split, seed=seed),
+        _make_gpu_schedule_proxy_task(split=split, seed=seed, **s_kw),
     ]
     return tasks
+
+
+RSI_RACE_IDS: tuple[str, ...] = ("OPT-01", "OPT-02", "OPT-03", "OPT-04", "OPT-05")
+
+
+def get_race_suite(
+    race_id: str,
+    split: str = "dev",
+    *,
+    seed: int = 0,
+    confirmation_salt: str | None = None,
+    inner_budget_evals: int = 24,
+    inner_seeds: tuple[int, ...] = (0, 1),
+    max_nested_evals: int = 2400,
+) -> list[BenchmarkTask]:
+    """Return the frozen benchmark suite for one RSI@home Alpha race (`OPT-01`..`OPT-05`)."""
+    rid = race_id.strip().upper()
+    if rid not in RSI_RACE_IDS:
+        raise ValueError(f"Unknown RSI@home race {race_id!r}; expected one of {RSI_RACE_IDS}")
+    if rid == "OPT-05":
+        inner_sub = [
+            _make_continuous_task("sphere", _sphere, split=split, seed=seed, dim=4, rotated=True, confirmation_salt=confirmation_salt),
+            get_n03_optimiser_task(seed=seed, split=split, confirmation_salt=confirmation_salt),
+            _make_bin_packing_task(split=split, seed=seed, confirmation_salt=confirmation_salt),
+        ]
+        return [
+            make_meta_optimiser_task(
+                inner_sub,
+                budget_evals=inner_budget_evals,
+                seed=seed,
+                split=split,
+                inner_seeds=inner_seeds,
+                max_nested_evals=max_nested_evals,
+            )
+        ]
+    cat_map = {
+        "OPT-01": "continuous",
+        "OPT-02": "discrete",
+        "OPT-03": "program",
+        "OPT-04": "gpu_schedule_proxy",
+    }
+    target_cat = cat_map[rid]
+    return [
+        t
+        for t in get_benchmark_suite(split, seed=seed, confirmation_salt=confirmation_salt)
+        if t.category == target_cat
+    ]
 
 
 def make_meta_optimiser_task(
@@ -951,10 +1026,14 @@ def make_meta_optimiser_task(
     budget_evals: int = 40,
     seed: int = 0,
     split: str = "dev",
+    inner_seeds: tuple[int, ...] | None = None,
+    max_nested_evals: int = 10_000,
     candidate_to_optimiser: Callable[[Any], Callable[..., Any]] | None = None,
 ) -> BenchmarkTask:
-    """Wrap a sub-suite so a meta-optimizer can score candidate .obean programs.
+    """Wrap a sub-suite so a meta-optimizer can score candidate `.sbean` `#@kind opt` programs.
 
+    Uses paired fixed `inner_seeds` across every candidate (eliminating unpaired noise)
+    and accounts for nested inner evaluations via `metadata["inner_evals_used"]`.
     Objective is ``1.0 - mean_nauc`` (lower is better; baseline=1.0, target=0.0).
     """
     if not sub_tasks:
@@ -965,7 +1044,9 @@ def make_meta_optimiser_task(
         raise ValueError(f"Unsupported split {split!r}")
 
     frozen_tasks = tuple(sub_tasks)
+    paired_seeds = tuple(int(s) for s in (inner_seeds if inner_seeds else (seed, seed + 1)))
     has_proxy = any(t.is_proxy for t in frozen_tasks)
+    nested_counter = {"used": 0}
     disclaimer = (
         "Includes CPU analytical proxy sub-task(s) — NOT real GPU wall-clock timing."
         if has_proxy
@@ -973,28 +1054,47 @@ def make_meta_optimiser_task(
     )
 
     def _default_factory_builder(candidate: Any) -> Callable[..., Any]:
-        from optimisers.obean import ObeanOptimiser
+        from optimisers.obean import SbeanOptimiser
 
-        return lambda space, *, seed=0: ObeanOptimiser(candidate, space=space, seed=seed)
+        return lambda space, *, seed=0, budget_evals=budget_evals: SbeanOptimiser(
+            candidate, space=space, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True
+        )
 
     builder = candidate_to_optimiser or _default_factory_builder
 
     def _default_sampler(rng: random.Random) -> Any:
-        from optimisers.obean import BUILTIN_OBEAN_PROGRAMS
+        from optimisers.obean import BUILTIN_SBEAN_OPT_PROGRAMS, mutate_sbean_opt
 
-        keys = sorted(BUILTIN_OBEAN_PROGRAMS.keys())
-        return BUILTIN_OBEAN_PROGRAMS[rng.choice(keys)]
+        keys = sorted(BUILTIN_SBEAN_OPT_PROGRAMS.keys())
+        base = BUILTIN_SBEAN_OPT_PROGRAMS[rng.choice(keys)]
+        if rng.random() < 0.7:
+            return mutate_sbean_opt(base, rng, race="OPT-05")
+        return base
 
     space = SearchSpace(
         space_type="program",
         dimension=1,
-        metadata={"family": "meta_obean", "budget_evals": budget_evals, "n_sub_tasks": len(frozen_tasks)},
+        metadata={
+            "family": "meta_sbean_opt",
+            "budget_evals": budget_evals,
+            "n_sub_tasks": len(frozen_tasks),
+            "inner_seeds": list(paired_seeds),
+            "max_nested_evals": int(max_nested_evals),
+        },
         sampler=_default_sampler,
     )
 
-    def _eval(candidate: Any, eval_index: int) -> EvaluationFeedback:
+    def _eval(candidate: Any, _eval_index: int) -> EvaluationFeedback:
         from optimisers.evaluator import evaluate_optimiser
 
+        est_cost = budget_evals * len(frozen_tasks) * len(paired_seeds)
+        if nested_counter["used"] + est_cost > max_nested_evals:
+            return EvaluationFeedback(
+                objective=math.inf,
+                valid=False,
+                cost_charged=1,
+                metadata={"error": "nested_eval_budget_exceeded", "inner_evals_used": 0},
+            )
         try:
             factory = builder(candidate)
             report = evaluate_optimiser(
@@ -1002,26 +1102,28 @@ def make_meta_optimiser_task(
                 frozen_tasks,
                 budget_evals=budget_evals,
                 wall_budget_s=10.0,
-                seeds=(seed + eval_index,),
+                seeds=paired_seeds,
             )
             mean_nauc = float(report["aggregate"]["mean_nauc"])
+            inner_used = int(report["aggregate"]["total_evals_consumed"])
         except Exception as exc:
             return EvaluationFeedback(
                 objective=math.inf,
                 valid=False,
                 cost_charged=1,
-                metadata={"error": f"{type(exc).__name__}: {exc}"},
+                metadata={"error": f"{type(exc).__name__}: {exc}", "inner_evals_used": 0},
             )
+        nested_counter["used"] += inner_used
         return EvaluationFeedback(
             objective=max(0.0, min(1.0, 1.0 - mean_nauc)),
             valid=True,
             cost_charged=1,
-            metadata={"mean_nauc": mean_nauc},
+            metadata={"mean_nauc": mean_nauc, "inner_evals_used": inner_used},
         )
 
     return BenchmarkTask(
-        task_id=f"meta_obean_{split}_b{budget_evals}",
-        family="meta_obean",
+        task_id=f"meta_sbean_opt_{split}_b{budget_evals}",
+        family="meta_sbean_opt",
         category="meta",
         split=split,
         space=space,
@@ -1043,11 +1145,13 @@ def suite_digest(tasks: Sequence[BenchmarkTask]) -> str:
 __all__ = [
     "BenchmarkTask",
     "GPU_PROXY_DISCLAIMER",
+    "RSI_RACE_IDS",
     "VALID_CATEGORIES",
     "VALID_SPLITS",
     "get_benchmark_suite",
     "get_m03_optimiser_task",
     "get_n03_optimiser_task",
+    "get_race_suite",
     "make_meta_optimiser_task",
     "suite_digest",
 ]

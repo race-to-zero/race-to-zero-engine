@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Optimizer-agnostic interface, reference library, and Safe `.obean` v1 profile."""
+"""Optimizer-agnostic interface, reference library, and Safe `.sbean` v2 (`#@kind opt`) profile."""
 
 from __future__ import annotations
 
@@ -37,14 +37,19 @@ _EXPORTS: dict[str, str] = {
     "UniformRandomOptimiser": "library",
     "get_optimiser": "library",
     "list_optimisers": "library",
-    # optimisers.obean
+    # optimisers.obean (canonical `.sbean` v2 #@kind opt + legacy migration)
     "BUILTIN_OBEAN_PROGRAMS": "obean",
+    "BUILTIN_SBEAN_OPT_PROGRAMS": "obean",
     "ObeanError": "obean",
     "ObeanOptimiser": "obean",
     "ObeanProgram": "obean",
     "ObeanValidationResult": "obean",
+    "SbeanOptimiser": "obean",
+    "migrate_obean_to_sbean_opt": "obean",
     "mutate_obean_program": "obean",
+    "mutate_sbean_opt": "obean",
     "parse_obean": "obean",
+    "parse_optimiser_source": "obean",
     "validate_obean": "obean",
 }
 

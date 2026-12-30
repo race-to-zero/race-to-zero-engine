@@ -71,6 +71,11 @@ _EVENT_TYPE_PRECEDENCE: dict[str, int] = {
     "entry_reinstated": 80,
     "job_revoked": 90,
     "timing_invalidated": 90,
+    "optimiser_registered": 95,
+    "optimiser_evaluated": 96,
+    "optimiser_reproduced": 97,
+    "optimiser_revoked": 98,
+    "rsi_generation_recorded": 99,
     "log_recorded": 100,
 }
 
@@ -598,6 +603,7 @@ class ReplayResult:
     frontier_states: dict[tuple[str, int, str | None], dict[str, Any]] = field(default_factory=dict)
     race_frontier_states: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)
     quarantined_frontiers: list[str] = field(default_factory=list)
+    optimiser_events: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _compute_savings_pct(cost: int, baseline_cost: int) -> float:
@@ -779,6 +785,9 @@ def replay_events(
     assist_records: list[dict[str, Any]] = []
     bug_records: list[dict[str, Any]] = []
     log_entries: list[dict[str, Any]] = []
+    optimiser_events_out: list[dict[str, Any]] = []
+    optimiser_owners: dict[str, str] = {}
+    optimiser_parents: dict[str, str] = {}
     revoked_jobs: set[str] = set()
     revoked_entries: set[str] = set()
     invalidated_timings: dict[str, str] = {}
@@ -1153,6 +1162,42 @@ def replay_events(
                     "recorded_at": ts,
                 }
             )
+
+        elif ev_type in (
+            "optimiser_registered",
+            "optimiser_evaluated",
+            "optimiser_reproduced",
+            "optimiser_revoked",
+            "rsi_generation_recorded",
+        ):
+            # Strictly empirical RSI@home archive stream — NEVER awards Lean proof points
+            # or touches algorithm incumbents (`plan_evaluated`).
+            opt_id = str(ev.get("optimiser_id", "")).strip()
+            if not opt_id:
+                raise ScoringError(f"{ev_type} requires non-empty optimiser_id on {ev['event_id']}")
+            if ev_type == "optimiser_registered":
+                pid = ev.get("parent_id")
+                if pid is not None and str(pid).strip():
+                    pid_s = str(pid).strip()
+                    if pid_s == opt_id:
+                        raise ScoringError(f"Circular optimiser self-parent on {opt_id!r}")
+                    # Walk ancestors to reject cycles.
+                    cur: str | None = pid_s
+                    seen_anc: set[str] = {opt_id}
+                    while cur is not None:
+                        if cur in seen_anc:
+                            raise ScoringError(f"Circular optimiser lineage detected involving {opt_id!r}")
+                        seen_anc.add(cur)
+                        cur = optimiser_parents.get(cur)
+                    optimiser_parents[opt_id] = pid_s
+                if ev.get("owner_id") is not None:
+                    optimiser_owners[opt_id] = str(normalize_owner_id(ev["owner_id"]))
+            elif ev_type == "optimiser_reproduced":
+                if ev.get("owner_id") is not None:
+                    rep_owner = str(normalize_owner_id(ev["owner_id"]))
+                    if rep_owner == optimiser_owners.get(opt_id):
+                        raise ScoringError(f"Self-reproduction blocked for optimiser {opt_id!r}")
+            optimiser_events_out.append(dict(ev))
 
         elif ev_type == "log_recorded":
             agent_id, slot, authorship_mode_val = _normalize_agent_fields(ev)
@@ -2468,6 +2513,7 @@ def replay_events(
         frontier_states=frontier_states,
         race_frontier_states=race_frontier_states,
         quarantined_frontiers=quarantined_frontiers,
+        optimiser_events=optimiser_events_out,
     )
 
 

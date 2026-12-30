@@ -151,7 +151,7 @@ Audited during Wave 2A (`challenges/contracts/races.json` vs `checkers/bean/sbea
 
 ---
 
-## 9. Level 2 Optimiser (`.obean` v1 / MetaBean) Reward-Hacking Security Audit
+## 9. Level 2 Optimiser (`.sbean` v2 `#@kind opt` / RSI@home) Reward-Hacking Security Audit
 
 Audited modules: `optimisers/obean.py`, `optimisers/evaluator.py`, `optimisers/benchmarks.py`, `optimisers/meta_evolve.py`, `optimisers/verify.py`.
 

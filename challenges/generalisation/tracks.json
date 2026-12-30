@@ -26,8 +26,8 @@
         "memo_dp",
         "recursive_split"
       ],
-      "baseline_descriptor": "challenges/generalisation/references/gen01_baseline.obean",
-      "reference_descriptor": "challenges/generalisation/references/gen01_reference.obean",
+      "baseline_descriptor": "challenges/generalisation/references/gen01_baseline.sbean",
+      "reference_descriptor": "challenges/generalisation/references/gen01_reference.sbean",
       "partitions": {
         "public_dev": {
           "seed_policy": "public_fixed",
@@ -64,8 +64,8 @@
         "weighted_priority",
         "critical_path"
       ],
-      "baseline_descriptor": "challenges/generalisation/references/gen02_baseline.obean",
-      "reference_descriptor": "challenges/generalisation/references/gen02_reference.obean",
+      "baseline_descriptor": "challenges/generalisation/references/gen02_baseline.sbean",
+      "reference_descriptor": "challenges/generalisation/references/gen02_reference.sbean",
       "partitions": {
         "public_dev": {
           "seed_policy": "public_fixed",
@@ -102,8 +102,8 @@
         "cse_beam",
         "cse_grouped"
       ],
-      "baseline_descriptor": "challenges/generalisation/references/gen03_baseline.obean",
-      "reference_descriptor": "challenges/generalisation/references/gen03_reference.obean",
+      "baseline_descriptor": "challenges/generalisation/references/gen03_baseline.sbean",
+      "reference_descriptor": "challenges/generalisation/references/gen03_reference.sbean",
       "partitions": {
         "public_dev": {
           "seed_policy": "public_fixed",
@@ -140,8 +140,8 @@
         "diagonal_split",
         "dp_q_partition"
       ],
-      "baseline_descriptor": "challenges/generalisation/references/gen04_baseline.obean",
-      "reference_descriptor": "challenges/generalisation/references/gen04_reference.obean",
+      "baseline_descriptor": "challenges/generalisation/references/gen04_baseline.sbean",
+      "reference_descriptor": "challenges/generalisation/references/gen04_reference.sbean",
       "partitions": {
         "public_dev": {
           "seed_policy": "public_fixed",
@@ -180,8 +180,8 @@
         "pairwise_tournament",
         "insertion_topk"
       ],
-      "baseline_descriptor": "challenges/generalisation/references/gen05_baseline.obean",
-      "reference_descriptor": "challenges/generalisation/references/gen05_reference.obean",
+      "baseline_descriptor": "challenges/generalisation/references/gen05_baseline.sbean",
+      "reference_descriptor": "challenges/generalisation/references/gen05_reference.sbean",
       "partitions": {
         "public_dev": {
           "seed_policy": "public_fixed",

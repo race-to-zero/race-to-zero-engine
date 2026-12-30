@@ -291,7 +291,7 @@ V2_HEADER_KEYS_ORDER: tuple[str, ...] = (
     "parent",
 )
 ALLOWED_KINDS: frozenset[str] = frozenset({"bean", "cbean"})
-ALLOWED_V2_KINDS: frozenset[str] = frozenset({"alg", "bound", "bean", "cbean"})
+ALLOWED_V2_KINDS: frozenset[str] = frozenset({"alg", "bound", "bean", "cbean", "opt"})
 
 # Explicit positive AST allowlist verified against bean-lang==0.5.3 bean_ast (30/35 classes).
 # Includes bounded WhileTileStmt (strict constant max_iters) and bounded SortExpr
@@ -415,6 +415,28 @@ _CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
 _UTF8_BOM = b"\xef\xbb\xbf"
 _HEADER_LINE_RE = re.compile(r"^#@([a-z_]+)\s+(.+?)\s*$")
 _RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_OPT_RACE_ID_RE = re.compile(r"^OPT-(?:[0-9]{2}|[A-Z0-9][A-Z0-9-]{0,15})$")
+MAX_SBEAN_OPT_BYTES = 16_384
+MAX_SBEAN_OPT_LINES = 256
+MAX_SBEAN_OPT_DEPTH = 4
+MAX_SBEAN_OPT_EXPR_LEN = 160
+MAX_SBEAN_OPT_EXPR_NODES = 32
+_OPT_IDENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_OPT_FORBIDDEN_RE = re.compile(
+    r"(?:\b(?:exec|eval|import|open|subprocess|socket|callback|hook|oracle|assume|extern|"
+    r"evaluator_source|hidden_optima|lambda|class|def|__import__|globals|locals)\b|"
+    r"(?:https?|file|ftp|ssh)://|\.\.|__|(?<![A-Za-z0-9_])(?:NaN|-?Infinity)(?![A-Za-z0-9_]))",
+    re.IGNORECASE,
+)
+_OPT_ALLOWED_EXPR_VARS: frozenset[str] = frozenset(
+    {"step", "progress", "temp", "delta", "accept_rate", "scale", "stale", "diversity", "surrogate_err", "pi", "e"}
+)
+_OPT_ALLOWED_EXPR_FUNCS: frozenset[str] = frozenset(
+    {"min", "max", "abs", "exp", "log", "cos", "sin", "sqrt"}
+)
+_OPT_CONTRACTS_PATH = (
+    Path(__file__).resolve().parent.parent.parent / "challenges" / "rsi_at_home" / "contracts.json"
+)
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,5}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -1626,7 +1648,35 @@ def parse_sbean(raw: str | bytes) -> SBeanDocument:
                 col=1,
             )
         race = seen["race"]
-        if not _RACE_ID_RE.match(race):
+        if kind == "opt":
+            if not _OPT_RACE_ID_RE.match(race):
+                raise SBeanError(
+                    f"Invalid #@race ID {race!r} for #@kind opt (expected OPT-01..OPT-05 / OPT-*)",
+                    line=3,
+                    col=1,
+                    rejection_category="wrong_profile_kind",
+                )
+            if case_val is not None:
+                raise SBeanError(
+                    "#@case is not permitted for #@kind opt",
+                    line=5,
+                    col=1,
+                )
+            if byte_len > MAX_SBEAN_OPT_BYTES:
+                raise SBeanError(
+                    f".sbean opt size {byte_len} bytes exceeds limit {MAX_SBEAN_OPT_BYTES}",
+                    line=1,
+                    col=1,
+                    rejection_category="resource_limit_exceeded",
+                )
+            if len(all_lines) > MAX_SBEAN_OPT_LINES:
+                raise SBeanError(
+                    f".sbean opt line count {len(all_lines)} exceeds limit {MAX_SBEAN_OPT_LINES}",
+                    line=MAX_SBEAN_OPT_LINES + 1,
+                    col=1,
+                    rejection_category="resource_limit_exceeded",
+                )
+        elif not _RACE_ID_RE.match(race):
             raise SBeanError(f"Invalid #@race ID {race!r}", line=3, col=1)
         spec_raw = seen["spec_version"]
         if not _POSITIVE_INT_RE.match(spec_raw):
@@ -5790,6 +5840,10 @@ def canonicalize_sbean(raw_or_doc: str | bytes | SBeanDocument) -> tuple[str, st
         decl = parse_sbean_bound(doc)
         canonical_text = _format_header(doc.header) + _format_bound_decl(decl)
         return canonical_text, sha256_hex(canonical_text.encode("utf-8"))
+    if doc.header.kind == "opt":
+        opt_name, opt_spec = parse_sbean_opt(doc)
+        canonical_text = _format_header(doc.header) + format_sbean_opt_body(opt_name, opt_spec)
+        return canonical_text, sha256_hex(canonical_text.encode("utf-8"))
     canonical_text = _format_header(doc.header) + doc.body
     if not canonical_text.endswith("\n"):
         canonical_text += "\n"
@@ -6664,6 +6718,7 @@ def lower_sbean_to_race_ir(
             f"lower_sbean_to_race_ir expects #@kind alg, got {doc.header.kind!r}",
             line=2,
             col=1,
+            rejection_category="wrong_profile_kind",
         )
     mod = parse_sbean_alg(doc)
     _, canon_sbean_sha = canonicalize_sbean(doc)
@@ -7768,6 +7823,469 @@ def _validate_bound_kind(
     )
 
 
+def _opt_validate_expr(expr: str, *, context: str) -> None:
+    import ast as _ast
+
+    if not isinstance(expr, str) or not expr.strip():
+        raise SBeanError(f"{context} must be a non-empty string")
+    if len(expr) > MAX_SBEAN_OPT_EXPR_LEN:
+        raise SBeanError(f"{context} length exceeds {MAX_SBEAN_OPT_EXPR_LEN}")
+    if _OPT_FORBIDDEN_RE.search(expr):
+        raise SBeanError(f"Forbidden token in {context}: {expr!r}")
+    try:
+        tree = _ast.parse(expr, mode="eval")
+    except SyntaxError as exc:
+        raise SBeanError(f"Invalid expression syntax in {context}: {exc}") from exc
+    node_count = 0
+    for node in _ast.walk(tree):
+        node_count += 1
+        if node_count > MAX_SBEAN_OPT_EXPR_NODES:
+            raise SBeanError(f"{context} exceeds {MAX_SBEAN_OPT_EXPR_NODES} AST nodes")
+        if isinstance(
+            node,
+            (
+                _ast.Expression,
+                _ast.Load,
+                _ast.Add,
+                _ast.Sub,
+                _ast.Mult,
+                _ast.Div,
+                _ast.Pow,
+                _ast.UAdd,
+                _ast.USub,
+            ),
+        ):
+            continue
+        if isinstance(node, _ast.BinOp) and isinstance(
+            node.op, (_ast.Add, _ast.Sub, _ast.Mult, _ast.Div, _ast.Pow)
+        ):
+            continue
+        if isinstance(node, _ast.UnaryOp) and isinstance(node.op, (_ast.UAdd, _ast.USub)):
+            continue
+        if isinstance(node, _ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise SBeanError(f"Disallowed constant type in {context}")
+            if not math.isfinite(float(node.value)):
+                raise SBeanError(f"Non-finite constant in {context}")
+            continue
+        if isinstance(node, _ast.Name):
+            if node.id not in _OPT_ALLOWED_EXPR_VARS and node.id not in _OPT_ALLOWED_EXPR_FUNCS:
+                raise SBeanError(f"Disallowed identifier {node.id!r} in {context}")
+            continue
+        if isinstance(node, _ast.Call):
+            if (
+                not isinstance(node.func, _ast.Name)
+                or node.func.id not in _OPT_ALLOWED_EXPR_FUNCS
+                or node.keywords
+            ):
+                raise SBeanError(f"Disallowed call in {context}")
+            continue
+        raise SBeanError(f"Disallowed AST node {type(node).__name__} in {context}")
+
+
+_OPT_SECTION_ORDER: tuple[str, ...] = (
+    "capabilities",
+    "population_size",
+    "elite_count",
+    "num_islands",
+    "migration_interval",
+    "migration_rate",
+    "mutation",
+    "recombination",
+    "acceptance",
+    "schedule",
+    "memory",
+    "diversity",
+    "surrogate",
+    "exploration_split",
+    "restart",
+    "budget_split",
+    "state_budget",
+    "expr_clauses",
+)
+
+
+def _opt_tokenize(body: str) -> list[tuple[str, str]]:
+    tokens: list[tuple[str, str]] = []
+    i = 0
+    n = len(body)
+    while i < n:
+        ch = body[i]
+        if ch in " \t\n\r":
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and body[i + 1] == "/":
+            while i < n and body[i] != "\n":
+                i += 1
+            continue
+        if ch in "{};":
+            tokens.append(("SYM", ch))
+            i += 1
+            continue
+        if ch == '"':
+            j = i + 1
+            buf: list[str] = []
+            while j < n and body[j] != '"':
+                if body[j] == "\\" and j + 1 < n and body[j + 1] in ('"', "\\"):
+                    buf.append(body[j + 1])
+                    j += 2
+                    continue
+                if body[j] == "\n":
+                    raise SBeanError("Unterminated string literal in .sbean opt block")
+                buf.append(body[j])
+                j += 1
+            if j >= n or body[j] != '"':
+                raise SBeanError("Unterminated string literal in .sbean opt block")
+            tokens.append(("STR", "".join(buf)))
+            i = j + 1
+            continue
+        if ch.isdigit() or (ch == "-" and i + 1 < n and body[i + 1].isdigit()):
+            j = i + 1
+            has_dot = False
+            while j < n and (body[j].isdigit() or (body[j] == "." and not has_dot)):
+                if body[j] == ".":
+                    has_dot = True
+                j += 1
+            if j < n and body[j] in "eE":
+                has_dot = True
+                j += 1
+                if j < n and body[j] in "+-":
+                    j += 1
+                while j < n and body[j].isdigit():
+                    j += 1
+            raw_num = body[i:j]
+            tokens.append(("NUM", raw_num))
+            i = j
+            continue
+        if ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < n and (body[j].isalnum() or body[j] in "_.-"):
+                j += 1
+            tokens.append(("ID", body[i:j]))
+            i = j
+            continue
+        raise SBeanError(f"Unexpected character {ch!r} in .sbean opt body")
+    return tokens
+
+
+def _parse_opt_block(tokens: list[tuple[str, str]], pos: int, depth: int) -> tuple[dict[str, Any], int]:
+    if depth > MAX_SBEAN_OPT_DEPTH:
+        raise SBeanError(
+            f".sbean opt block nesting depth exceeds {MAX_SBEAN_OPT_DEPTH}",
+            rejection_category="resource_limit_exceeded",
+        )
+    out: dict[str, Any] = {}
+    while pos < len(tokens):
+        kind, val = tokens[pos]
+        if kind == "SYM" and val == "}":
+            return out, pos + 1
+        if kind != "ID":
+            raise SBeanError(f"Expected identifier in .sbean opt block, got {kind}:{val!r}")
+        key = val
+        if key in out:
+            raise SBeanError(f"Duplicate key {key!r} in .sbean opt block")
+        pos += 1
+        if pos >= len(tokens):
+            raise SBeanError(f"Unexpected EOF after key {key!r} in .sbean opt block")
+        vkind, vval = tokens[pos]
+        if vkind == "SYM" and vval == "{":
+            sub, pos = _parse_opt_block(tokens, pos + 1, depth + 1)
+            out[key] = sub
+            continue
+        if vkind == "STR":
+            parsed_val: Any = vval
+        elif vkind == "NUM":
+            if "." in vval or "e" in vval or "E" in vval:
+                fv = float(vval)
+                if not math.isfinite(fv):
+                    raise SBeanError(f"Non-finite number {vval!r} for key {key!r}")
+                parsed_val = fv
+            else:
+                parsed_val = int(vval)
+        elif vkind == "ID":
+            if vval == "true":
+                parsed_val = True
+            elif vval == "false":
+                parsed_val = False
+            else:
+                parsed_val = vval
+        else:
+            raise SBeanError(f"Invalid value token {vkind}:{vval!r} for key {key!r}")
+        pos += 1
+        if pos >= len(tokens) or tokens[pos] != ("SYM", ";"):
+            raise SBeanError(f"Expected ';' after value for key {key!r} in .sbean opt block")
+        pos += 1
+        out[key] = parsed_val
+    raise SBeanError("Unterminated '{' in .sbean opt block")
+
+
+def _opt_req_keys(obj: Any, allowed: frozenset[str], required: frozenset[str], ctx: str) -> Mapping[str, Any]:
+    if not isinstance(obj, Mapping):
+        raise SBeanError(f"{ctx} must be a block")
+    keys = set(obj.keys())
+    unknown = sorted(keys - allowed)
+    if unknown:
+        raise SBeanError(f"Unknown key(s) in {ctx}: {unknown}")
+    missing = sorted(required - keys)
+    if missing:
+        raise SBeanError(f"Missing key(s) in {ctx}: {missing}")
+    return obj
+
+
+def _opt_req_num(v: Any, name: str, lo: float, hi: float, *, strict_lo: bool = False, strict_hi: bool = False) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+        raise SBeanError(f"{name} must be a finite number")
+    fv = float(v)
+    if (fv <= lo if strict_lo else fv < lo) or (fv >= hi if strict_hi else fv > hi):
+        raise SBeanError(f"{name}={fv} out of bounds")
+    return fv
+
+
+def _opt_req_int(v: Any, name: str, lo: int, hi: int) -> int:
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise SBeanError(f"{name} must be an integer")
+    if v < lo or v > hi:
+        raise SBeanError(f"{name}={v} out of bounds [{lo}, {hi}]")
+    return v
+
+
+def _opt_req_bool(v: Any, name: str) -> bool:
+    if not isinstance(v, bool):
+        raise SBeanError(f"{name} must be a boolean")
+    return v
+
+
+def _validate_opt_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
+    allowed_top = frozenset(_OPT_SECTION_ORDER)
+    req_top = allowed_top - {"expr_clauses"}
+    _opt_req_keys(spec, allowed_top, req_top, "opt")
+    if spec["capabilities"] != "eval_objective":
+        raise SBeanError(f"Only capabilities eval_objective is allowed, got {spec['capabilities']!r}")
+    pop_size = _opt_req_int(spec["population_size"], "population_size", 1, 64)
+    elite_count = _opt_req_int(spec["elite_count"], "elite_count", 1, 16)
+    if elite_count > pop_size:
+        raise SBeanError("elite_count cannot exceed population_size")
+    _opt_req_int(spec["num_islands"], "num_islands", 1, 8)
+    _opt_req_int(spec["migration_interval"], "migration_interval", 1, 100)
+    _opt_req_num(spec["migration_rate"], "migration_rate", 0.0, 1.0)
+
+    mut = _opt_req_keys(
+        spec["mutation"],
+        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
+        frozenset({"scale", "rate", "swap_count", "adaptive_step", "kind_weights"}),
+        "mutation",
+    )
+    _opt_req_num(mut["scale"], "mutation.scale", 0.0, 1.0, strict_lo=True)
+    _opt_req_num(mut["rate"], "mutation.rate", 0.0, 1.0)
+    _opt_req_int(mut["swap_count"], "mutation.swap_count", 1, 8)
+    _opt_req_bool(mut["adaptive_step"], "mutation.adaptive_step")
+    kw_keys = frozenset({"gaussian", "swap", "scramble", "coordinate"})
+    kw = _opt_req_keys(mut["kind_weights"], kw_keys, kw_keys, "mutation.kind_weights")
+    for k in kw_keys:
+        _opt_req_num(kw[k], f"mutation.kind_weights.{k}", 0.0, 10.0)
+
+    rec = _opt_req_keys(
+        spec["recombination"],
+        frozenset({"enabled", "rate", "blend_alpha", "mode"}),
+        frozenset({"enabled", "rate", "blend_alpha", "mode"}),
+        "recombination",
+    )
+    _opt_req_bool(rec["enabled"], "recombination.enabled")
+    _opt_req_num(rec["rate"], "recombination.rate", 0.0, 1.0)
+    _opt_req_num(rec["blend_alpha"], "recombination.blend_alpha", 0.0, 1.0)
+    if rec["mode"] not in ("none", "arithmetic", "uniform", "order"):
+        raise SBeanError(f"Invalid recombination.mode: {rec['mode']!r}")
+
+    acc = _opt_req_keys(
+        spec["acceptance"],
+        frozenset({"kind", "threshold", "expr"}),
+        frozenset({"kind", "threshold"}),
+        "acceptance",
+    )
+    if acc["kind"] not in ("greedy", "metropolis", "threshold", "boltzmann", "archive"):
+        raise SBeanError(f"Invalid acceptance.kind: {acc['kind']!r}")
+    _opt_req_num(acc["threshold"], "acceptance.threshold", 0.0, 1000.0)
+    if "expr" in acc:
+        _opt_validate_expr(acc["expr"], context="acceptance.expr")
+
+    sch = _opt_req_keys(
+        spec["schedule"],
+        frozenset({"kind", "temp_start", "temp_end", "decay", "cooldown_expr"}),
+        frozenset({"kind", "temp_start", "temp_end", "decay"}),
+        "schedule",
+    )
+    if sch["kind"] not in ("constant", "linear", "exponential", "cosine", "adaptive"):
+        raise SBeanError(f"Invalid schedule.kind: {sch['kind']!r}")
+    _opt_req_num(sch["temp_start"], "schedule.temp_start", 0.0, 10_000.0, strict_lo=True)
+    _opt_req_num(sch["temp_end"], "schedule.temp_end", 0.0, 10_000.0, strict_lo=True)
+    _opt_req_num(sch["decay"], "schedule.decay", 0.0, 1.0, strict_lo=True)
+    if "cooldown_expr" in sch:
+        _opt_validate_expr(sch["cooldown_expr"], context="schedule.cooldown_expr")
+
+    mem = _opt_req_keys(
+        spec["memory"],
+        frozenset({"momentum", "history_window", "covariance_adapt", "step_adapt_rate", "target_accept_rate"}),
+        frozenset({"momentum", "history_window", "covariance_adapt", "step_adapt_rate", "target_accept_rate"}),
+        "memory",
+    )
+    _opt_req_num(mem["momentum"], "memory.momentum", 0.0, 0.99)
+    _opt_req_int(mem["history_window"], "memory.history_window", 1, 64)
+    _opt_req_bool(mem["covariance_adapt"], "memory.covariance_adapt")
+    _opt_req_num(mem["step_adapt_rate"], "memory.step_adapt_rate", 0.0, 0.5)
+    _opt_req_num(mem["target_accept_rate"], "memory.target_accept_rate", 0.0, 1.0, strict_lo=True, strict_hi=True)
+
+    div = _opt_req_keys(spec["diversity"], frozenset({"novelty_weight", "archive_bins"}), frozenset({"novelty_weight", "archive_bins"}), "diversity")
+    _opt_req_num(div["novelty_weight"], "diversity.novelty_weight", 0.0, 1.0)
+    _opt_req_int(div["archive_bins"], "diversity.archive_bins", 1, 64)
+
+    sur = _opt_req_keys(spec["surrogate"], frozenset({"enabled", "blend_weight", "min_samples"}), frozenset({"enabled", "blend_weight", "min_samples"}), "surrogate")
+    _opt_req_bool(sur["enabled"], "surrogate.enabled")
+    _opt_req_num(sur["blend_weight"], "surrogate.blend_weight", 0.0, 1.0)
+    _opt_req_int(sur["min_samples"], "surrogate.min_samples", 2, 64)
+
+    exp_s = _opt_req_keys(spec["exploration_split"], frozenset({"explore_fraction", "exploit_fraction", "dynamic_shift"}), frozenset({"explore_fraction", "exploit_fraction", "dynamic_shift"}), "exploration_split")
+    _opt_req_num(exp_s["explore_fraction"], "exploration_split.explore_fraction", 0.0, 1.0)
+    _opt_req_num(exp_s["exploit_fraction"], "exploration_split.exploit_fraction", 0.0, 1.0)
+    _opt_req_num(exp_s["dynamic_shift"], "exploration_split.dynamic_shift", -1.0, 1.0)
+
+    rst = _opt_req_keys(spec["restart"], frozenset({"stale_steps", "keep_best"}), frozenset({"stale_steps", "keep_best"}), "restart")
+    _opt_req_int(rst["stale_steps"], "restart.stale_steps", 1, 1000)
+    _opt_req_bool(rst["keep_best"], "restart.keep_best")
+
+    bs = _opt_req_keys(spec["budget_split"], frozenset({"warmup_fraction", "search_fraction", "refine_fraction"}), frozenset({"warmup_fraction", "search_fraction", "refine_fraction"}), "budget_split")
+    _opt_req_num(bs["warmup_fraction"], "budget_split.warmup_fraction", 0.0, 1.0)
+    _opt_req_num(bs["search_fraction"], "budget_split.search_fraction", 0.0, 1.0)
+    _opt_req_num(bs["refine_fraction"], "budget_split.refine_fraction", 0.0, 1.0)
+
+    sb = _opt_req_keys(spec["state_budget"], frozenset({"max_state_bytes", "max_history_entries"}), frozenset({"max_state_bytes", "max_history_entries"}), "state_budget")
+    max_sb = _opt_req_int(sb["max_state_bytes"], "state_budget.max_state_bytes", 256, 65_536)
+    max_he = _opt_req_int(sb["max_history_entries"], "state_budget.max_history_entries", 1, 64)
+
+    if "expr_clauses" in spec:
+        clauses = spec["expr_clauses"]
+        if not isinstance(clauses, Mapping) or len(clauses) > 16:
+            raise SBeanError("expr_clauses must be a block of <= 16 expressions")
+        for ck, cv in clauses.items():
+            if not isinstance(ck, str) or not _OPT_IDENT_RE.match(ck):
+                raise SBeanError(f"Invalid expr_clauses key: {ck!r}")
+            _opt_validate_expr(cv, context=f"expr_clauses.{ck}")
+
+    return {
+        "max_bytes": MAX_SBEAN_OPT_BYTES,
+        "max_lines": MAX_SBEAN_OPT_LINES,
+        "max_state_bytes": max_sb,
+        "max_history_entries": max_he,
+        "population_size": pop_size,
+    }
+
+
+def _fmt_opt_scalar(val: Any) -> str:
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, int):
+        return str(val)
+    if isinstance(val, float):
+        s = repr(round(val, 6)) if math.isfinite(val) else "0.0"
+        return s
+    if isinstance(val, str):
+        if _OPT_IDENT_RE.match(val) and not any(c in val for c in " \t\n;{}()+-*/"):
+            return val
+        esc = val.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{esc}"'
+    raise SBeanError(f"Unsupported scalar in .sbean opt: {type(val).__name__}")
+
+
+def _fmt_opt_block(mapping: Mapping[str, Any], indent: int, key_order: Sequence[str] | None = None) -> list[str]:
+    pad = "  " * indent
+    lines: list[str] = []
+    keys = [k for k in key_order if k in mapping] if key_order else []
+    for k in sorted(mapping.keys()):
+        if k not in keys:
+            keys.append(k)
+    for k in keys:
+        v = mapping[k]
+        if isinstance(v, Mapping):
+            lines.append(f"{pad}{k} {{")
+            lines.extend(_fmt_opt_block(v, indent + 1))
+            lines.append(f"{pad}}}")
+        else:
+            lines.append(f"{pad}{k} {_fmt_opt_scalar(v)};")
+    return lines
+
+
+def format_sbean_opt_body(name: str, spec: Mapping[str, Any]) -> str:
+    """Format a validated `#@kind opt` body into canonical `.sbean` v2 syntax."""
+    if not _OPT_IDENT_RE.match(name):
+        raise SBeanError(f"Invalid opt name: {name!r}")
+    _validate_opt_spec(spec)
+    lines = [f"opt {name} {{"]
+    lines.extend(_fmt_opt_block(spec, 1, _OPT_SECTION_ORDER))
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def parse_sbean_opt(raw_or_doc: str | bytes | SBeanDocument) -> tuple[str, dict[str, Any]]:
+    """Parse and validate a `#@sbean version=2` / `#@kind opt` body into `(name, spec)`."""
+    doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
+    if doc.header.version != SBEAN_V2_VERSION or doc.header.kind != "opt":
+        raise SBeanError(
+            f"Expected .sbean version=2 #@kind opt, got version={doc.header.version} kind={doc.header.kind!r}",
+            line=2,
+            col=1,
+            rejection_category="wrong_profile_kind",
+        )
+    if not _OPT_RACE_ID_RE.match(doc.header.race):
+        raise SBeanError(
+            f"Invalid #@race {doc.header.race!r} for #@kind opt",
+            line=3,
+            col=1,
+            rejection_category="wrong_profile_kind",
+        )
+    if _OPT_FORBIDDEN_RE.search(doc.body):
+        raise SBeanError("Forbidden token rejected in .sbean opt body")
+    tokens = _opt_tokenize(doc.body)
+    if len(tokens) < 4 or tokens[0] != ("ID", "opt") or tokens[1][0] != "ID" or tokens[2] != ("SYM", "{"):
+        raise SBeanError("Expected 'opt <name> { ... }' body in .sbean opt document")
+    name = tokens[1][1]
+    if not _OPT_IDENT_RE.match(name):
+        raise SBeanError(f"Invalid opt identifier {name!r}")
+    spec, next_pos = _parse_opt_block(tokens, 3, 1)
+    if next_pos != len(tokens):
+        raise SBeanError("Unexpected trailing tokens after closing '}' in .sbean opt document")
+    _validate_opt_spec(spec)
+    return name, spec
+
+
+def _validate_opt_kind(doc: SBeanDocument) -> SBeanValidationResult:
+    name, spec = parse_sbean_opt(doc)
+    bounds = _validate_opt_spec(spec)
+    _, canon_sha = canonicalize_sbean(doc)
+    return SBeanValidationResult(
+        valid=True,
+        kind=doc.header.kind,
+        race=doc.header.race,
+        spec_version=doc.header.spec_version,
+        parent=doc.header.parent,
+        sha256=canon_sha,
+        bean_lang_checked=False,
+        ast_node_count=len(spec),
+        max_depth=MAX_SBEAN_OPT_DEPTH,
+        stage_count=None,
+        has_bwd_dag=None,
+        proof_verified=False,
+        compilation_is_proof=False,
+        reason=(
+            f"Valid .sbean v2 (opt:{name}) profile — empirical optimizer only "
+            "(NOT eligible for Lean algorithm records)"
+        ),
+        header=doc.header.to_dict(),
+        resource_analysis={"within_limits": True, "violations": [], "bounds": bounds},
+        version=doc.header.version,
+        case=None,
+        canonical_sbean_sha256=canon_sha,
+    )
+
+
 def validate_sbean(
     raw: str | bytes,
     *,
@@ -7777,6 +8295,22 @@ def validate_sbean(
 ) -> SBeanValidationResult:
     """Parse and run static safety, authoritative contract, positive allowlist, and resource gates."""
     doc = parse_sbean(raw)
+    if doc.header.kind == "opt":
+        if not _OPT_RACE_ID_RE.match(doc.header.race):
+            raise SBeanError(
+                f"Race {doc.header.race!r} does not accept #@kind opt",
+                line=2,
+                col=1,
+                rejection_category="wrong_profile_kind",
+            )
+        return _validate_opt_kind(doc)
+    if _OPT_RACE_ID_RE.match(doc.header.race):
+        raise SBeanError(
+            f"Optimizer race {doc.header.race!r} requires #@kind opt, got #@kind {doc.header.kind!r}",
+            line=2,
+            col=1,
+            rejection_category="wrong_profile_kind",
+        )
     contract = _get_contract_for_race(
         doc.header.race,
         contracts_path=contracts_path,
@@ -7996,6 +8530,26 @@ def verify_sbean_strict(
     if require_cgroup_limits is not None and type(require_cgroup_limits) is not bool:
         raise ValueError(f"require_cgroup_limits must be a bool or None, got {require_cgroup_limits!r}")
     doc = raw_or_doc if isinstance(raw_or_doc, SBeanDocument) else parse_sbean(raw_or_doc)
+    if doc.header.kind in ("alg", "bound", "opt"):
+        return {
+            "status": "failed",
+            "verified": False,
+            "downgraded": False,
+            "strict_mode": "not_applicable",
+            "proof_verified": False,
+            "compilation_is_proof": False,
+            "sbean_valid": False,
+            "sbean_kind": doc.header.kind,
+            "sbean_sha256": doc.sha256,
+            "bean_version": None,
+            "beanc_installed": False,
+            "observed_lean_version": None,
+            "pinned_lean_version": None,
+            "lean_version_mismatch": False,
+            "lean_workspace_present": False,
+            "rejection_category": "wrong_profile_kind",
+            "reason": f"verify_sbean_strict only supports #@kind bean/cbean, not #@kind {doc.header.kind!r}.",
+        }
     reconstructed = (
         f"#@sbean version={doc.header.version}\n"
         f"#@kind {doc.header.kind}\n"

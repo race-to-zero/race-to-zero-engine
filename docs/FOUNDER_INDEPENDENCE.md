@@ -78,7 +78,7 @@ Even at full target maturity, the **remaining founder-dependent / human-governed
 >
 > **“The optimisers can recursively improve themselves, but cannot rewrite the rules by which improvement is established.”**
 
-Level 2 MetaBean optimisers (`.obean` v1) evolve search strategies inside a human-reviewed **research archive only** (`autonomous_production_promotion_allowed: false`)—zero auto-deployment, zero mutation of evaluators, Lean verifiers, scoring rules, resource caps, or security policies. Empirical NAUC tracks (eval-count vs wall-clock) stay strictly separate from formal Level 1 Lean proof records.
+Level 2 RSI@home optimisers (`.sbean` v2 `#@kind opt`) evolve search strategies inside a human-reviewed **research archive only** (`autonomous_production_promotion_allowed: false`)—zero auto-deployment, zero mutation of evaluators, Lean verifiers, scoring rules, resource caps, or security policies. Empirical NAUC tracks (eval-count vs wall-clock) stay strictly separate from formal Level 1 Lean proof records.
 
 ---
 

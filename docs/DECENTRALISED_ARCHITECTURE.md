@@ -53,15 +53,15 @@ Race to Zero never pushes jobs to contributors or executes arbitrary code from a
 | `rtz discover` | *Planned post-pilot pull CLI* | Fetch `rtz-task-index-v1` with ETags and seed bounded local search |
 | `rtz benchmark` | *Planned approved-operator CLI* | Pull signed manifests, run isolated paired protocol, emit asymmetrically signed report |
 | `rtz status` / `rtz stop` | *Planned post-pilot pull CLI* | Inspect local worker lease budget and trigger immediate local stop |
-| `rtz optimise` / `rtz discover-optimiser` | *Planned Phase A+ CLI (Level 2 / MetaBean)* | Run a bounded `.obean` v1 optimiser via `eval_objective` or search candidate optimisers into a local research archive |
-| `rtz benchmark-optimiser` / `rtz compare-optimisers` | *Planned Phase A+ CLI (Level 2 / MetaBean)* | Evaluate optimisers with frozen NAUC normalisation on separate eval-count vs wall-clock tracks (held-out confirmation) |
-| `rtz evolve-optimiser` | *Planned Phase A+ CLI (Level 2 / MetaBean)* | Bounded research-archive-only self-improvement step (never self-deploying; never alters evaluator, limits, or permissions) |
+| `rtz optimise` / `rtz discover-optimiser` | *RSI@home Alpha CLI (Level 2)* | Run a bounded `.sbean` v2 (`#@kind opt`) optimiser via `eval_objective` or search candidate optimisers into a local research archive |
+| `rtz benchmark-optimiser` / `rtz compare-optimisers` | *RSI@home Alpha CLI (Level 2)* | Evaluate optimisers with frozen NAUC normalisation on separate eval-count vs wall-clock tracks (held-out confirmation) |
+| `rtz evolve-optimiser` | *RSI@home Alpha CLI (Level 2)* | Bounded research-archive-only self-improvement step (never self-deploying; never alters evaluator, limits, or permissions) |
 
 ### Three Levels of Discovery & non-monetary lineage attribution
 
 1. **Level 0 (Implementation):** faster execution schedules/lowerings for a fixed algorithm (**timing track only**).
 2. **Level 1 (Algorithm):** new `.sbean` v1 / bounded JSON plans strictly reducing frozen integer work (**Lean-proved record track**).
-3. **Level 2 (Optimiser / MetaBean):** `.obean` v1 search strategies using only the bounded `eval_objective` capability (**empirical optimiser benchmark track**, separate eval-count vs wall-clock scores with frozen NAUC normalisation; see [`docs/ADR.md`](ADR.md), ADR-011).
+3. **Level 2 (Optimiser / RSI@home):** `.sbean` v2 (`#@kind opt`) search strategies using only the bounded `eval_objective` capability (**empirical optimiser benchmark track**, separate eval-count vs wall-clock scores with frozen NAUC normalisation; see [`docs/ADR.md`](ADR.md), ADR-011).
 
 **Lineage attribution (anti-gaming):** downstream records may record an immutable lineage link back to the optimiser revision that seeded them, for transparent scientific credit only. Points remain unpaid with zero monetary value; **circular credit** and **unbounded recursive point amplification** are strictly forbidden—every award is deduplicated, bounded, and human-reviewed.
 

@@ -1,4 +1,4 @@
-#@obean version=1
+#@sbean version=2
 #@kind gen_algo
 #@schema rtz-gen-algo-v1
 #@track GEN02

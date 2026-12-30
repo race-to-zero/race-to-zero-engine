@@ -490,6 +490,7 @@ def run_sbean_pipeline(
     )
     eligible_for_record = bool(
         core_ok
+        and (doc is None or doc.header.kind != "opt")
         and derived_cost is not None
         and (strict_reduction is True if incumbent_cost is not None else True)
     )

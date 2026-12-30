@@ -15,6 +15,8 @@ Design guarantees:
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import math
 import random
 import statistics
@@ -108,6 +110,24 @@ def _snapshot_task_guard(task: BenchmarkTask) -> tuple[Any, ...]:
     )
 
 
+def _instantiate_optimiser(
+    optimiser_factory: Callable[..., Any],
+    space: Any,
+    *,
+    seed: int,
+    budget_evals: int,
+) -> Any:
+    try:
+        sig = inspect.signature(optimiser_factory)
+        if "budget_evals" in sig.parameters or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+        ):
+            return optimiser_factory(space, seed=seed, budget_evals=budget_evals)
+    except (TypeError, ValueError):
+        pass
+    return optimiser_factory(space, seed=seed)
+
+
 def _run_single_task_seed(
     optimiser_factory: Callable[..., Any],
     task: BenchmarkTask,
@@ -121,9 +141,12 @@ def _run_single_task_seed(
     t_run_start = time.perf_counter()
     optimiser_overhead_s = 0.0
     evaluator_overhead_s = 0.0
+    inner_evals_used = 0
 
     t0 = time.perf_counter()
-    opt = optimiser_factory(task.space, seed=seed)
+    opt = _instantiate_optimiser(
+        optimiser_factory, task.space, seed=seed, budget_evals=budget_evals
+    )
     optimiser_overhead_s += max(0.0, time.perf_counter() - t0)
 
     best_so_far: float | None = None
@@ -206,6 +229,9 @@ def _run_single_task_seed(
                     )
 
             budget.charge(fb)
+            raw_inner = fb.metadata.get("inner_evals_used", 0)
+            if type(raw_inner) is int and raw_inner > 0:
+                inner_evals_used += raw_inner
             feedbacks.append(fb)
 
             norm_score = _normalise_score(best_so_far, task.f_baseline, task.f_target)
@@ -239,6 +265,7 @@ def _run_single_task_seed(
         "final_norm_score": round(final_norm, 6),
         "nauc": round(nauc, 6),
         "evals_consumed": int(budget.evals_used),
+        "inner_evals_used": int(inner_evals_used),
         "evals_to_first_improvement": evals_to_first_improvement,
         "valid_proposals": valid_proposals,
         "invalid_proposals": invalid_proposals,
@@ -346,6 +373,11 @@ def evaluate_optimiser(
         agg_curve.append([step, None, round(sum(vals_at_step) / len(vals_at_step), 6)])
 
     all_naucs = [r["nauc"] for r in runs]
+    mean_nauc = sum(all_naucs) / len(all_naucs)
+    total_wall = sum(r["wall_seconds"] for r in runs)
+    total_inner = sum(r.get("inner_evals_used", 0) for r in runs)
+    worst_fam_nauc = min(v["mean_nauc"] for v in per_family_results.values())
+    nauc_per_second = (mean_nauc / total_wall) if total_wall > 1e-9 else 0.0
     return {
         "optimiser_name": name,
         "suite_digest": digest,
@@ -354,8 +386,9 @@ def evaluate_optimiser(
         "seeds": [int(s) for s in seeds],
         "per_family_results": per_family_results,
         "aggregate": {
-            "mean_nauc": round(sum(all_naucs) / len(all_naucs), 6),
+            "mean_nauc": round(mean_nauc, 6),
             "median_nauc": round(float(statistics.median(all_naucs)), 6),
+            "worst_family_nauc": round(worst_fam_nauc, 6),
             "mean_final_norm_score": round(
                 sum(r["final_norm_score"] for r in runs) / len(runs), 6
             ),
@@ -366,8 +399,10 @@ def evaluate_optimiser(
                 sum(r["search_diversity"] for r in runs) / len(runs), 6
             ),
             "total_evals_consumed": sum(r["evals_consumed"] for r in runs),
+            "total_inner_evals_used": int(total_inner),
             "total_invalid_proposals": sum(r["invalid_proposals"] for r in runs),
-            "total_wall_seconds": round(sum(r["wall_seconds"] for r in runs), 6),
+            "total_wall_seconds": round(total_wall, 6),
+            "nauc_per_second": round(nauc_per_second, 6),
             "mean_optimiser_overhead_s": round(
                 sum(r["optimiser_overhead_s"] for r in runs) / len(runs), 6
             ),
@@ -465,8 +500,70 @@ def compare_optimisers(
     }
 
 
+def build_optimiser_eval_receipt(
+    report: dict[str, Any],
+    *,
+    race_id: str,
+    spec_version: int = 1,
+    split: str,
+    sbean_sha256: str,
+    confirmation_salt: str | None = None,
+    parent_id: str | None = None,
+    verifier_commit_sha: str | None = None,
+) -> dict[str, Any]:
+    """Build a canonical, hash-bound `rtz-optimiser-eval-receipt-v1` (empirical only)."""
+    salt_sha = (
+        hashlib.sha256(confirmation_salt.encode("utf-8")).hexdigest()
+        if confirmation_salt is not None
+        else None
+    )
+    agg = report.get("aggregate", {})
+    body = {
+        "schema_version": "rtz-optimiser-eval-receipt-v1",
+        "dimension": "optimiser_benchmark",
+        "proof_verified": False,
+        "eligible_for_algorithm_record": False,
+        "autonomous_production_promotion_allowed": False,
+        "race_id": race_id,
+        "spec_version": int(spec_version),
+        "split": split,
+        "optimiser_name": report.get("optimiser_name"),
+        "sbean_sha256": sbean_sha256,
+        "parent_id": parent_id,
+        "suite_digest": report.get("suite_digest"),
+        "confirmation_salt_sha256": salt_sha,
+        "budget_evals": int(report.get("budget_evals", 0)),
+        "wall_budget_s": float(report.get("wall_budget_s", 0.0)),
+        "seeds": list(report.get("seeds", [])),
+        "eval_count_track": {
+            "mean_nauc": agg.get("mean_nauc"),
+            "median_nauc": agg.get("median_nauc"),
+            "worst_family_nauc": agg.get("worst_family_nauc"),
+            "mean_valid_proposal_rate": agg.get("mean_valid_proposal_rate"),
+            "mean_search_diversity": agg.get("mean_search_diversity"),
+            "total_evals_consumed": agg.get("total_evals_consumed"),
+            "total_inner_evals_used": agg.get("total_inner_evals_used", 0),
+            "total_invalid_proposals": agg.get("total_invalid_proposals", 0),
+        },
+        "wall_clock_track": {
+            "total_wall_seconds": agg.get("total_wall_seconds"),
+            "nauc_per_second": agg.get("nauc_per_second"),
+            "mean_optimiser_overhead_s": agg.get("mean_optimiser_overhead_s"),
+            "mean_evaluator_overhead_s": agg.get("mean_evaluator_overhead_s"),
+        },
+        "multi_seed_summary": report.get("multi_seed_summary", {}),
+        "per_family_results": report.get("per_family_results", {}),
+        "has_proxy_tasks": bool(agg.get("has_proxy_tasks", False)),
+        "verifier_commit_sha": verifier_commit_sha,
+    }
+    digest = sha256_hex(canonical_json_bytes(body))
+    body["receipt_sha256"] = digest
+    return body
+
+
 __all__ = [
     "BOOTSTRAP_RESAMPLES",
+    "build_optimiser_eval_receipt",
     "compare_optimisers",
     "evaluate_optimiser",
 ]

@@ -142,6 +142,36 @@ class TestActivationParityAndFreshness(unittest.TestCase):
         self.assertEqual(gd["pending_appointments"][0]["github_login"], "riatzukiza")
         self.assertFalse(gd["pending_appointments"][0]["agent_inherits_review_authority"])
 
+    def test_outdated_verifier_pin_missing_wave_e_v2_fails_closed(self) -> None:
+        open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
+        # Simulate an older approved verifier pin missing Wave E ML024 v2.
+        older = {
+            **open_doc,
+            "races": [
+                r
+                for r in open_doc["races"]
+                if not (r.get("race_id") == "ML024" and int(r.get("spec_version", 1)) == 2)
+            ],
+        }
+        has_ml024_v2 = any(
+            r.get("race_id") == "ML024" and int(r.get("spec_version", 1)) == 2
+            for r in open_doc["races"]
+        )
+        if not has_ml024_v2:
+            self.skipTest("ML024 v2 not present in open_races.json")
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "stale_pin_open_races.json"
+            p.write_text(json.dumps(older), encoding="utf-8")
+            parity = audit_activation_parity(
+                engine_root=REPO_ROOT,
+                flagship_root=None,
+                approved_verifier_races_path=p,
+                snapshot_path=REPO_ROOT / "snapshots" / "public" / "snapshot.json",
+            )
+            self.assertFalse(parity["ok"])
+            self.assertIn("ML024 v2", parity["pin_missing_races"])
+            self.assertTrue(any(e.startswith("races_missing_from_approved_verifier:") for e in parity["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

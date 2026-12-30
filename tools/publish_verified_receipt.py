@@ -392,6 +392,10 @@ def verify_and_append_receipt(
             f"Only source_kind='sbean' receipts are accepted for competitive publication "
             f"(got {receipt.get('source_kind')!r})."
         )
+    if rid.startswith("OPT-") or receipt.get("sbean_kind") == "opt":
+        raise PublishReceiptError(
+            "Optimiser profile receipts (OPT-* / #@kind opt) cannot be published through the algorithm Lean ledger path."
+        )
     if receipt.get("race_id") != rid or receipt.get("spec_version") != spec_ver:
         raise PublishReceiptError(
             f"Receipt race/version ({receipt.get('race_id')}, v{receipt.get('spec_version')}) "

@@ -883,17 +883,26 @@ def _resolve_optimizer_factory(spec: str) -> tuple[str, Any]:
     from optimisers import library as opt_lib
     from optimisers import obean as opt_obean
 
+    if spec in opt_obean.BUILTIN_SBEAN_OPT_PROGRAMS:
+        text = opt_obean.BUILTIN_SBEAN_OPT_PROGRAMS[spec]
+        return spec, lambda space, seed=0, budget_evals=100, _t=text: opt_obean.SbeanOptimiser(
+            _t, space, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True
+        )
     if spec in opt_obean.BUILTIN_OBEAN_PROGRAMS:
         text = opt_obean.BUILTIN_OBEAN_PROGRAMS[spec]
-        return spec, lambda space, seed=0, _t=text: opt_obean.ObeanOptimiser(_t, space, seed=seed)
+        return spec, lambda space, seed=0, budget_evals=100, _t=text: opt_obean.SbeanOptimiser(
+            _t, space, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True
+        )
 
     candidate_path = Path(spec)
     if candidate_path.is_file():
         text = candidate_path.read_text(encoding="utf-8")
-        val = opt_obean.validate_obean(text)
+        val = opt_obean.validate_obean(text, allow_legacy_obean=True)
         if not val.valid:
-            raise ValueError(f"Invalid .obean file {candidate_path}: {'; '.join(val.errors)}")
-        return candidate_path.stem, lambda space, seed=0, _t=text: opt_obean.ObeanOptimiser(_t, space, seed=seed)
+            raise ValueError(f"Invalid .sbean opt file {candidate_path}: {'; '.join(val.errors)}")
+        return candidate_path.stem, lambda space, seed=0, budget_evals=100, _t=text: opt_obean.SbeanOptimiser(
+            _t, space, seed=seed, budget_evals=budget_evals, allow_legacy_obean=True
+        )
 
     if spec in opt_lib.OPTIMISER_REGISTRY:
         return spec, lambda space, seed=0, _n=spec: opt_lib.get_optimiser(_n, space, seed=seed)
@@ -908,6 +917,8 @@ def _resolve_optimizer_factory(spec: str) -> tuple[str, Any]:
 def _resolve_obean_source(parent_spec: str) -> tuple[str, str]:
     from optimisers import obean as opt_obean
 
+    if parent_spec in opt_obean.BUILTIN_SBEAN_OPT_PROGRAMS:
+        return parent_spec, opt_obean.BUILTIN_SBEAN_OPT_PROGRAMS[parent_spec]
     if parent_spec in opt_obean.BUILTIN_OBEAN_PROGRAMS:
         return parent_spec, opt_obean.BUILTIN_OBEAN_PROGRAMS[parent_spec]
 

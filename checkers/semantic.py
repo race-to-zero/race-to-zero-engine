@@ -1702,6 +1702,23 @@ def verify_race_semantics(
     if _is_sbean_text(sbean_or_submission):
         try:
             doc_peek = sbean.parse_sbean(sbean_or_submission)  # type: ignore[arg-type]
+            if doc_peek.header.kind == "opt":
+                _, canon_opt_sha = sbean.canonicalize_sbean(doc_peek)
+                return SemanticResult(
+                    race_id=doc_peek.header.race,
+                    spec_version=doc_peek.header.spec_version,
+                    status="failed",
+                    math_ok=False,
+                    cost_metric=None,
+                    derived_cost=None,
+                    theorem=None,
+                    lean_version=None,
+                    parser_mode="sbean_v2_opt",
+                    detail="Optimiser profile (.sbean v2 #@kind opt) cannot pass an algorithm semantic verifier.",
+                    canonical_sbean_sha256=canon_opt_sha,
+                    case_id=doc_peek.header.case,
+                    rejection_category="optimiser_profile_not_algorithm_record",
+                )
             if doc_peek.header.kind == "bound":
                 gate = sbean.evaluate_bound_gate(doc_peek)
                 return SemanticResult(

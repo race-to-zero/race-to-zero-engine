@@ -185,16 +185,16 @@ This document captures the foundational engineering decisions for Race to Zero. 
 
 ---
 
-## ADR-011: Level 2 Optimiser Discovery (MetaBean, `.obean` Profile, Fair Empirical Benchmarking, & Bounded Recursive Self-Improvement)
+## ADR-011: Level 2 Optimiser Discovery (RSI@home, `.sbean` v2 `#@kind opt`, Fair Empirical Benchmarking, & Bounded Recursive Self-Improvement)
 
 - **Status:** Accepted
 - **Date:** 2026-12-28
-- **Context:** Algorithms discovered by search can depend as much on the *search procedure* as on the search space itself. Extending Race to Zero from tuning individual implementations and inventing new algorithms to discovering better optimisers (MetaBean) creates powerful leverage—but also opens severe risks: conflating empirical search speed with formally proved work records, reward-hacking benchmarks, unbounded recursive self-modification, and circular points farming.
+- **Context:** Algorithms discovered by search can depend as much on the *search procedure* as on the search space itself. Extending Race to Zero from tuning individual implementations and inventing new algorithms to discovering better optimisers (RSI@home) creates powerful leverage—but also opens severe risks: conflating empirical search speed with formally proved work records, reward-hacking benchmarks, unbounded recursive self-modification, and circular points farming.
 - **Decision:** Recognise **three strictly distinct Levels of Discovery**, keep **`.obean` v1** as a compatible restricted Bean profile (never a new host language), and enforce fair empirical benchmarking plus bounded research-archive-only self-improvement:
   1. **Three Levels of Discovery:**
      - **Level 0 — Implementation discovery:** faster valid execution schedules or lowerings for a fixed algorithm (measured on matched hardware; timing only, no work record).
      - **Level 1 — Algorithm discovery:** new mathematical formulations or decompositions (`.sbean` v1 / bounded JSON plans) that strictly reduce the frozen integer work metric under Lean 4 kernel replay.
-     - **Level 2 — Optimiser discovery (MetaBean):** search strategies, proposals, schedulers, and meta-optimisers expressed in **`.obean` v1** that find better valid Level 0/1 solutions faster or under tighter evaluation budgets.
+     - **Level 2 — Optimiser discovery (RSI@home):** search strategies, proposals, schedulers, and meta-optimisers expressed in **`.sbean` v2 (`#@kind opt`)** that find better valid Level 0/1 solutions faster or under tighter evaluation budgets.
   2. **`.obean` v1 is a restricted Bean profile (not a new host language):**
      - Kept strictly separate from **`.sbean` v1** (submitted algorithms/capsules).
      - Grants **one** separately reviewed, bounded capability—**`eval_objective`**—executed strictly through an immutable host harness under hard evaluation, wall-clock, memory, and seed caps.
@@ -323,7 +323,7 @@ This document captures the foundational engineering decisions for Race to Zero. 
   2. **Stage 1 — Public intake:** issue forms, strict byte/depth/duplicate-key/`.sbean` v1 gates, `comms/` 14 safeguards, manual read-only intake, PVR enabled, and zero public-activity-triggered privileged workflows.
   3. **Stage 2 — Competitive races:** frozen contracts (`challenges/contracts/races.json`), sound Lean checkers + axiom audits, negative counterexamples, two distinct independent human reviewers, and licence clearance on upstream references.
   4. **Stage 3 — GPU benchmarking (`BENCHMARK`):** dedicated isolated cgroups v2 / no-network hosts, written consent & daily caps, asymmetric per-operator keys (zero HMAC in federation, zero public self-hosted GPU runners), tested stop/quarantine/revocation, and distinct-org replication for `T2`.
-  5. **Stage 4 — Optimiser promotion (Level 2 / MetaBean):** `.obean` v1 restrictions, frozen NAUC normalisation, held-out confirmation pass, research-archive-only promotion (`auto_deployed_to_production=False`, `modified_evaluator=False`, `modified_limits=False`).
+  5. **Stage 4 — Optimiser promotion (Level 2 / RSI@home):** `.sbean` v2 (`#@kind opt`) restrictions, frozen NAUC normalisation, held-out confirmation pass, research-archive-only promotion (`auto_deployed_to_production=False`, `modified_evaluator=False`, `modified_limits=False`).
   6. **Independent authority to BLOCK:** an independent security assurance function has explicit authority to **block** any merge, race activation, operator admission, or deployment. **No self-approval.** Unresolved critical or high findings block release unconditionally. Missing independent human review keeps the affected functionality **disabled**.
 - **Consequences:**
   - Any unmet gate holds the corresponding stage closed automatically—there is no silent override for convenience or schedule pressure.

@@ -2,7 +2,7 @@
 """Genuine optional version-checked adapter for upstream CuBeans PT-EMC.
 
 Keeps Race to Zero cleanly separated from CuBeans (zero vendoring of CuBeans):
-- Verifies exact pinned commit ``99bbba880dfc271e740c230f0dfe268a6eadc125``.
+- Verifies exact pinned commit ``570a9ce2dcc81889913fdd00e5ddeadc2eee25cf``.
 - Separates ``pt_emc_algorithmic_available`` (pure-Python ``EvolutionSpace`` +
   ``PTEMCSurrogateOptimizer`` + ``scikit-learn`` ExtraTrees surrogate) from
   ``bean_kernel_evo_available`` (requires matched ``beanc`` 0.5.3, ``lean`` 4.36.0,

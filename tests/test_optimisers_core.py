@@ -214,32 +214,26 @@ class TestObeanV1(unittest.TestCase):
     def test_adversarial_obean_inputs_rejected(self) -> None:
         base = BUILTIN_OBEAN_PROGRAMS["obean_metropolis_v1"]
 
-        def _mut_json(fn: object) -> str:
-            head, body = base.split("\n{", 1)
-            data = json.loads("{" + body)
-            fn(data)  # type: ignore[operator]
-            return head + "\n" + json.dumps(data, indent=2) + "\n"
-
         bad_cases = [
             b"\xef\xbb\xbf" + base.encode("utf-8"),  # BOM
-            base.replace("#@capabilities eval_objective", "#@capabilities exec_shell"),
-            base.replace("#@kind obean", "#@kind sbean"),
-            base.replace('"description": "', '"description": "import os '),
-            base.replace('"description": "', '"description": "callback '),
-            base.replace('"description": "', '"description": "evaluator_source '),
-            base.replace('"description": "', '"description": "hidden_optima '),
-            base.replace('"description": "', '"description": "https://evil.test '),
-            base.replace('"description": "', '"description": "../secret '),
-            base.replace('"population_size": 1,', '"population_size": 1,\n  "population_size": 2,'),
-            base.replace('"threshold": 0.0', '"threshold": NaN'),
-            _mut_json(lambda d: d.update({"unknown_key": 1})),
-            _mut_json(lambda d: d["state_budget"].update({"max_state_bytes": 999_999})),
-            _mut_json(lambda d: d["acceptance"].update({"expr": "__import__('os').system('ls')"})),
-            _mut_json(lambda d: d["acceptance"].update({"expr": "temp.bit_length()"})),
-            _mut_json(lambda d: d["acceptance"].update({"expr": "unknown_var + 1"})),
-            _mut_json(lambda d: d["acceptance"].update({"expr": "max(1, a=2)"})),
-            _mut_json(lambda d: d["bean_expr_clauses"] if "bean_expr_clauses" in d else d.update({"bean_expr_clauses": {"bad": "lambda x: x"}})),
-            _mut_json(lambda d: d.update({"population_size": 1, "elite_count": 4})),
+            base.replace("capabilities eval_objective;", "capabilities exec_shell;"),
+            base.replace("#@kind opt", "#@kind sbean"),
+            base.replace("population_size 1;", "population_size 1;\n  import os;"),
+            base.replace("population_size 1;", "population_size 1;\n  callback hook;"),
+            base.replace("population_size 1;", "population_size 1;\n  evaluator_source x;"),
+            base.replace("population_size 1;", "population_size 1;\n  hidden_optima x;"),
+            base.replace("population_size 1;", 'population_size 1;\n  url "https://evil.test";'),
+            base.replace("population_size 1;", 'population_size 1;\n  path "../secret";'),
+            base.replace("population_size 1;", "population_size 1;\n  population_size 2;"),
+            base.replace("threshold 0.0;", "threshold NaN;"),
+            base.replace("population_size 1;", "population_size 1;\n  unknown_key 1;"),
+            base.replace("max_state_bytes 32768;", "max_state_bytes 999999;"),
+            base.replace("acceptance {", 'acceptance {\n    expr "__import__(\'os\').system(\'ls\')";'),
+            base.replace("acceptance {", 'acceptance {\n    expr "temp.bit_length()";'),
+            base.replace("acceptance {", 'acceptance {\n    expr "unknown_var + 1";'),
+            base.replace("acceptance {", 'acceptance {\n    expr "max(1, a=2)";'),
+            base.replace("}\n}\n", '}\n  expr_clauses {\n    bad "lambda x: x";\n  }\n}\n'),
+            base.replace("elite_count 1;", "elite_count 4;"),
         ]
         for idx, raw in enumerate(bad_cases):
             with self.subTest(case=idx):

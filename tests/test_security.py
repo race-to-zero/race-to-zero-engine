@@ -1453,11 +1453,11 @@ class TestCrossModuleAdversarialDefenses(unittest.TestCase):
         # 1. Hostile .obean payloads (injection, callback, evaluator probe, attribute reflection, dup keys) rejected.
         hostile_obeans = [
             ("eval_injection", base_obean.replace("exp(-delta / max(temp, 0.001))", "eval('1+1')")),
-            ("callback_probe", base_obean.replace('"novelty_weight": 0.15', '"callback": "evil"')),
+            ("callback_probe", base_obean.replace("novelty_weight 0.15;", "callback evil;")),
             ("hidden_optima_probe", base_obean.replace("exp(-delta / max(temp, 0.001))", "hidden_optima")),
             ("attr_reflection", base_obean.replace("exp(-delta / max(temp, 0.001))", "step.__class__")),
-            ("duplicate_json_key", base_obean.replace('"population_size": 1,', '"population_size": 1,\n  "population_size": 2,')),
-            ("wrong_capability", base_obean.replace("#@capabilities eval_objective", "#@capabilities shell_exec")),
+            ("duplicate_json_key", base_obean.replace("population_size 1;", "population_size 1;\n  population_size 2;")),
+            ("wrong_capability", base_obean.replace("capabilities eval_objective;", "capabilities shell_exec;")),
             ("oversize_obean", base_obean + "\n" + (" " * 17_000)),
         ]
         for label, bad_text in hostile_obeans:

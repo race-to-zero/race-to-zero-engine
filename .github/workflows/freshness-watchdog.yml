@@ -47,6 +47,15 @@ jobs:
       - name: Checkout race-to-zero-engine
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout open-algorithm-agents (read-only parity check)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: race-to-zero/open-algorithm-agents
+          ref: main
+          path: _flagship_parity
           persist-credentials: false
 
       - name: Set up Python 3.12
@@ -103,3 +112,8 @@ jobs:
             EXTRA_ARGS+=(--dry-run)
           fi
           python3 -m tools.check_pipeline_freshness "${EXTRA_ARGS[@]}"
+
+      - name: Verify cross-repository activation parity (fail-closed)
+        run: |
+          set -euo pipefail
+          python3 -m tools.audit_activation_parity --flagship-root ./_flagship_parity --fetch

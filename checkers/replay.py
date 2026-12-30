@@ -5451,6 +5451,20 @@ def verify_sbean_bytes(
     canon_sbean_sha: str | None = None
     try:
         doc = rtz_sbean.parse_sbean(raw_bytes)
+        if doc.header.kind == "opt":
+            _, canon_opt_sha = rtz_sbean.canonicalize_sbean(doc)
+            return _error_receipt(
+                doc.header.race,
+                doc.header.spec_version,
+                None,
+                "Optimiser profile (.sbean v2 #@kind opt) is NOT an algorithm record; use the RSI@home optimiser evaluator.",
+                rejection_category="optimiser_profile_not_algorithm_record",
+                source_kind="sbean",
+                canonical_sbean_sha256=canon_opt_sha,
+                case_id=doc.header.case,
+                parser_mode="sbean_v2_opt",
+                replay_command="python3 -m optimisers.verify --input <candidate.sbean>",
+            )
         if doc.header.kind == "bound":
             gate = rtz_sbean.evaluate_bound_gate(doc)
             return _error_receipt(

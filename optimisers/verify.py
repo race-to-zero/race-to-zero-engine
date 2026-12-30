@@ -1,6 +1,6 @@
 # Copyright 2026 Race to Zero contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Structural/formal vs empirical verification gate for `.obean` optimizers.
+"""Structural/formal vs empirical verification gate for `.sbean` v2 (`#@kind opt`) optimizers.
 
 Scientific contract:
 - Strictly separates **structurally/formally verified properties**
@@ -72,12 +72,13 @@ def _check_finite_vector(vec: Any, dim: int, bounds: tuple[float, float]) -> tup
 
 
 def _probe_obean_runtime(
-    obean_text: str,
+    opt_text: str,
     *,
     probe_budget: int = _PROBE_BUDGET,
     probe_dim: int = _PROBE_DIM,
+    allow_legacy_obean: bool = False,
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """Run an `ObeanOptimiser` through the exact `BudgetTracker` / `ask` / `tell` interface."""
+    """Run an `SbeanOptimiser` through the exact `BudgetTracker` / `ask` / `tell` interface."""
     from . import interface as iface
     from . import obean as obean_mod
 
@@ -86,9 +87,11 @@ def _probe_obean_runtime(
     tracker = iface.BudgetTracker(max_evals=probe_budget, max_wall_seconds=10.0)
 
     try:
-        opt = obean_mod.ObeanOptimiser(obean_text, space, seed=0)
+        opt = obean_mod.SbeanOptimiser(
+            opt_text, space, seed=0, budget_evals=probe_budget, allow_legacy_obean=allow_legacy_obean
+        )
     except Exception as exc:
-        err = f"Failed to instantiate ObeanOptimiser: {exc}"
+        err = f"Failed to instantiate SbeanOptimiser: {exc}"
         return (
             _prop("failed", err, "runtime_budget_probe"),
             _prop("failed", err, "runtime_candidate_probe"),
@@ -118,7 +121,9 @@ def _probe_obean_runtime(
 
         # Verify state_dict round-trip and SHA-256 integrity.
         st = opt.state_dict()
-        reloaded = obean_mod.ObeanOptimiser(obean_text, space, seed=99)
+        reloaded = obean_mod.SbeanOptimiser(
+            opt_text, space, seed=99, budget_evals=probe_budget, allow_legacy_obean=allow_legacy_obean
+        )
         reloaded.load_state_dict(st)
     except Exception as exc:
         return (
@@ -148,16 +153,19 @@ def verify_optimiser_submission(
     *,
     m03_candidate_sbean: str | None = None,
     replay_lean: bool = True,
+    allow_legacy_obean: bool = False,
 ) -> dict[str, Any]:
-    """Verify structural/formal properties of an `.obean` optimizer separately from empirical metrics."""
+    """Verify structural/formal properties of an `.sbean` v2 (`#@kind opt`) optimizer separately from empirical metrics."""
     if not isinstance(obean_text, str) or not obean_text.strip():
         return {
             "schema_version": "rtz-optimiser-verification-v1",
+            "sbean_sha256": _sha256_text(obean_text or ""),
             "obean_sha256": _sha256_text(obean_text or ""),
+            "profile": "invalid",
             "status": "failed",
             "structural_checks_passed": False,
             "verified_properties": {
-                k: _prop("failed", "Empty .obean submission.", "input_guard")
+                k: _prop("failed", "Empty .sbean opt submission.", "input_guard")
                 for k in sorted(ALLOWED_OPT_DIMS)
             },
             "empirical_disclaimer": EMPIRICAL_DISCLAIMER,
@@ -169,22 +177,22 @@ def verify_optimiser_submission(
 
     verified_props: dict[str, dict[str, str]] = {}
 
-    # 1. Syntax & AST safety validation via `optimisers.obean.validate_obean`.
-    val_res = obean_mod.validate_obean(obean_text)
+    # 1. Syntax & AST safety validation via canonical `.sbean` v2 `#@kind opt` validator.
+    val_res = obean_mod.validate_obean(obean_text, allow_legacy_obean=allow_legacy_obean)
     syntax_ok = bool(val_res.valid)
     doc = None
     if syntax_ok:
         try:
-            doc = obean_mod.parse_obean(obean_text)
+            doc = obean_mod.parse_optimiser_source(obean_text, allow_legacy_obean=allow_legacy_obean)
         except Exception as exc:
             syntax_ok = False
-            verified_props["obean_syntax_valid"] = _prop("failed", str(exc), "obean.parse_obean")
+            verified_props["obean_syntax_valid"] = _prop("failed", str(exc), "sbean.parse_sbean_opt")
     if "obean_syntax_valid" not in verified_props:
         verified_props["obean_syntax_valid"] = _prop(
             "passed" if syntax_ok else "failed",
-            f"Valid .obean v1 (ast_checked={val_res.ast_checked}, sha256={val_res.sha256[:16]}...)."
+            f"Valid .sbean v2 #@kind opt (profile={val_res.profile}, ast_checked={val_res.ast_checked}, sha256={val_res.sha256[:16]}...)."
             if syntax_ok else "; ".join(val_res.errors),
-            "obean.validate_obean",
+            "sbean.validate_sbean",
         )
 
     if doc is not None and syntax_ok:
@@ -237,7 +245,9 @@ def verify_optimiser_submission(
         )
 
         # 5 & 6. Runtime budget compliance & candidate validity under external BudgetTracker.
-        budget_prop, cand_prop = _probe_obean_runtime(obean_text)
+        budget_prop, cand_prop = _probe_obean_runtime(
+            obean_text, allow_legacy_obean=allow_legacy_obean
+        )
         verified_props["external_budget_compliance"] = budget_prop
         verified_props["candidate_representation_valid"] = cand_prop
     else:
@@ -281,7 +291,10 @@ def verify_optimiser_submission(
 
     return {
         "schema_version": "rtz-optimiser-verification-v1",
-        "obean_sha256": obean_sha,
+        "sbean_sha256": doc.sha256 if doc is not None else obean_sha,
+        "obean_sha256": doc.sha256 if doc is not None else obean_sha,
+        "profile": val_res.profile,
+        "race_id": doc.header.race if doc is not None else None,
         "status": "checks_passed" if required_ok else "failed",
         "structural_checks_passed": required_ok,
         "verified_properties": verified_props,

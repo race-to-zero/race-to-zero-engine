@@ -47,7 +47,7 @@ Never mark an item `[x]` based on plans or assumptions. Keep competitive intake 
 - [ ] Wave 2B cross-repo drift alignment (`agent.txt.ts` & `src/lib/sbean.ts` vs 35 `requires_backward` contracts in `races.json`) and portable verification bundle format integration.
 - [x] Decentralised GPU performance verification & attestation overview (`docs/GPU_ATTESTATION_AND_TIMING.md`) and `ADR-012` written (Wave X; zero purchasing / external attestation activation).
 - [x] Wave X `bench/` runtime modules (`attestation.py`, `calibration.py`, `federation.py`, `funnel.py`, `scenarios.py`) implemented with 9 synthetic scenarios (`bench/` 29/29 passing).
-- [x] Optimiser Discovery / MetaBean (`ADR-011`) modules implemented (`optimisers/{OBEAN_SPEC.md,obean.py,evaluator.py,benchmarks.py,library.py,interface.py,meta_evolve.py,verify.py}`, `tools/optimiser_lineage.py`).
+- [x] Optimiser Discovery / RSI@home (`ADR-011`) modules implemented (`optimisers/{obean.py,evaluator.py,benchmarks.py,library.py,interface.py,meta_evolve.py,verify.py}`, `challenges/rsi_at_home/contracts.json`, `tools/optimiser_lineage.py`).
 - [x] Wave Y snapshot schema (`18` Draft 2020-12 schemas) and deterministic re-export completed (`#110`: `public` 932K `sha256=92e8d166...`, `dev-fixtures` 983K `sha256=ed2af075...`, 43/43 collaboration+registry tests OK; embedded contracts, `task_index`, `optimiser_discovery`, `performance_evidence`).
 - [ ] Wave E1 (`ADR-013`): executable challenge specs under `challenges/<ID>/v1/`, Maturity Levels `0–5` separated from `activation_status`, zero fake/placeholder `.sbean` files, offline research packages, and living `docs/BEAN_REQUIREMENTS.md`.
 - [x] Upstream Bean & CuBeans Contributions Policy (`ADR-014`) recorded in `docs/ADR.md` and both `AGENTS.md` files.

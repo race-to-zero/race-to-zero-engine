@@ -8,13 +8,14 @@
 
 > **"Every race has two frontiers. Discover what is possible. Prove what is necessary. When they meet, the race is won."**
 
-Safe Bean provides a bounded, fail-closed, statically typed declarative submission format covering four structured kinds:
+Safe Bean provides a bounded, fail-closed, statically typed declarative submission format covering five structured kinds:
 - **`#@kind alg`** (v2): Race to Zero's bounded declarative profile for combinatorial structures not yet in upstream `bean-lang==0.5.3` (`perm`, `schedule`, `network`, `dag`, `cert`) — **not** a competing general-purpose language. Validated `#@kind alg` programs canonicalize deterministically and lower via a trusted lowerer into race-specific IR verified by pinned Lean 4.14.0 kernels.
 - **`#@kind bound`** (v2): bounded declarative lower-bound / optimality proof certificate envelope (`strategy`, explicit `admissible_space`, `lower_bound`, optional `witness`), gated fail-closed (`disabled_pending_reviewed_verifier`) for any race/strategy lacking an independently reviewed verifier.
+- **`#@kind opt`** (v2, **RSI@home**): bounded declarative optimizer strategy profile for `OPT-01..OPT-05` (`opt <ident> { ... }`, `capabilities eval_objective;`, zero raw JSON, zero external code/IO). Strictly isolated from algorithm lowering, Lean proof replay, and `plan_evaluated` records.
 - **`#@kind bean`** (v1 & v2): bounded pure mathematical `.bean` programs checked against an explicit positive AST node allowlist (`30/35` upstream `bean_ast` classes allowed, including bounded `WhileTileStmt` and bounded `SortExpr`).
 - **`#@kind cbean`** (v1 & v2): bounded safe `.cbean 1` operator capsules containing only `gbean_v2` stages.
 
-Raw `.bean`, `.cbean`, `.gbean`, `.obean`, `.lean`, `.olean`, `.cu`, `.hip`, `.py`, `.so`, `.o`, and raw `plan.json` public uploads are **strictly rejected**. Raw JSON renamed to `.sbean` or wrapped inside an opaque container is **strictly rejected**.
+Raw `.bean`, `.cbean`, `.gbean`, `.obean` (retired — consolidated into `.sbean` v2 `#@kind opt`), `.lean`, `.olean`, `.cu`, `.hip`, `.py`, `.so`, `.o`, and raw `plan.json` public uploads are **strictly rejected**. Raw JSON renamed to `.sbean` or wrapped inside an opaque container is **strictly rejected**.
 
 Authoritative race rules (`accepted_kinds`, `requires_backward`, `resource_limits`) are loaded directly from [`challenges/contracts/`](../../challenges/contracts/) — no duplicate hardcoded race lists live in `checkers/bean/`.
 

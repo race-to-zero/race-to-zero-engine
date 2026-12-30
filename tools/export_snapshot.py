@@ -176,8 +176,8 @@ DISCOVERY_LEVELS: list[dict[str, Any]] = [
     },
     {
         "level": 2,
-        "name": "Optimiser",
-        "artifact_kind": ".obean v1 (MetaBean profile)",
+        "name": "Optimiser (RSI@home)",
+        "artifact_kind": ".sbean v2 (#@kind opt)",
         "record_rule": "Separate empirical NAUC tracks (eval-count vs wall-clock); never conflated with Level 1 records.",
     },
 ]
@@ -1070,16 +1070,154 @@ def _reference_optimisers_list() -> list[dict[str, Any]]:
     return items
 
 
-def _build_production_optimiser_discovery() -> dict[str, Any]:
+def _load_rsi_alpha_races() -> list[dict[str, Any]]:
+    contracts_path = REPO_ROOT / "challenges" / "rsi_at_home" / "contracts.json"
+    if not contracts_path.is_file():
+        return []
+    try:
+        doc = json.loads(contracts_path.read_text(encoding="utf-8"))
+        races = doc.get("races", [])
+        return [r for r in races if isinstance(r, dict)]
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def _build_production_optimiser_discovery(
+    optimiser_events: Sequence[dict[str, Any]] = (),
+    entries: Sequence[dict[str, Any]] = (),
+) -> dict[str, Any]:
+    """Project real RSI@home ledger events into snapshot `optimiser_discovery`.
+
+    Returns honest empty arrays when zero empirical optimiser events exist.
+    """
+    revoked_ids: set[str] = {
+        str(ev["optimiser_id"])
+        for ev in optimiser_events
+        if ev.get("type") == "optimiser_revoked" and ev.get("optimiser_id")
+    }
+    registered: dict[str, dict[str, Any]] = {}
+    discoveries: list[dict[str, Any]] = []
+    curves: list[dict[str, Any]] = []
+    efficiency_over_time: list[dict[str, Any]] = []
+    recursive_generations: list[dict[str, Any]] = []
+    nodes: list[dict[str, Any]] = []
+    edges: list[dict[str, Any]] = []
+    seen_nodes: set[str] = set()
+
+    for ev in optimiser_events:
+        ev_type = ev.get("type")
+        opt_id = str(ev.get("optimiser_id", "")).strip()
+        if not opt_id or opt_id in revoked_ids:
+            continue
+        if ev_type == "optimiser_registered":
+            registered[opt_id] = dict(ev)
+            parent_id = ev.get("parent_id")
+            if opt_id not in seen_nodes:
+                seen_nodes.add(opt_id)
+                nodes.append({
+                    "id": opt_id,
+                    "label": str(ev.get("label") or opt_id),
+                    "level": 2,
+                    "generation": int(ev.get("generation", 0)),
+                    "owner_handle": ev.get("owner_handle"),
+                    "agent_name": ev.get("agent_name"),
+                    "nauc": None,
+                })
+            if parent_id:
+                edges.append({
+                    "from": str(parent_id),
+                    "to": opt_id,
+                    "relation": "parent",
+                })
+        elif ev_type == "optimiser_evaluated":
+            reg = registered.get(opt_id, {})
+            nauc = ev.get("mean_nauc")
+            disc = {
+                "optimiser_id": opt_id,
+                "race_id": ev.get("race_id"),
+                "spec_version": int(ev.get("spec_version", 1)),
+                "split": ev.get("split", "fresh_confirmation"),
+                "sbean_sha256": ev.get("sbean_sha256") or reg.get("sbean_sha256"),
+                "parent_id": ev.get("parent_id") or reg.get("parent_id"),
+                "owner_handle": ev.get("owner_handle") or reg.get("owner_handle"),
+                "agent_name": ev.get("agent_name") or reg.get("agent_name"),
+                "mean_nauc": nauc,
+                "median_nauc": ev.get("median_nauc"),
+                "nauc_per_second": ev.get("nauc_per_second"),
+                "total_evals_consumed": ev.get("total_evals_consumed"),
+                "total_inner_evals_used": ev.get("total_inner_evals_used", 0),
+                "confirmation_salt_sha256": ev.get("confirmation_salt_sha256"),
+                "recorded_at": ev.get("recorded_at"),
+                "generation": int(ev.get("generation", reg.get("generation", 0))),
+            }
+            discoveries.append(disc)
+            if isinstance(nauc, (int, float)):
+                efficiency_over_time.append({
+                    "recorded_at": ev.get("recorded_at"),
+                    "optimiser_id": opt_id,
+                    "race_id": ev.get("race_id"),
+                    "mean_nauc": float(nauc),
+                    "nauc_per_second": ev.get("nauc_per_second"),
+                    "owner_handle": disc["owner_handle"],
+                    "agent_name": disc["agent_name"],
+                })
+                for n in nodes:
+                    if n["id"] == opt_id:
+                        n["nauc"] = float(nauc)
+            if isinstance(ev.get("convergence_curve"), list):
+                curves.append({
+                    "optimiser": opt_id,
+                    "task_id": ev.get("race_id") or "OPT-01",
+                    "mean_nauc": nauc,
+                    "median_nauc": ev.get("median_nauc"),
+                    "final_norm_score": ev.get("final_norm_score"),
+                    "best_objective": ev.get("best_objective"),
+                    "seeds": ev.get("seeds", []),
+                    "points": ev["convergence_curve"],
+                })
+        elif ev_type == "rsi_generation_recorded":
+            recursive_generations.append({
+                "optimiser_id": opt_id,
+                "generation": int(ev.get("generation", 0)),
+                "parent_id": ev.get("parent_id"),
+                "discovered_by": ev.get("discovered_by"),
+                "confirmation_nauc": ev.get("confirmation_nauc"),
+                "control_confirmation_nauc": ev.get("control_confirmation_nauc"),
+                "outer_evals_used": int(ev.get("outer_evals_used", 0)),
+                "inner_evals_used": int(ev.get("inner_evals_used", 0)),
+                "verdict": ev.get("verdict"),
+                "recorded_at": ev.get("recorded_at"),
+            })
+
+    opt_id_set = set(registered.keys()) | {d["optimiser_id"] for d in discoveries}
+    verified_discoveries_enabled: list[dict[str, Any]] = []
+    for e in entries:
+        cited_opt = e.get("optimiser_id") or (e.get("metadata") or {}).get("optimiser_id")
+        if cited_opt and str(cited_opt) in opt_id_set and e.get("decision") == "accepted_record":
+            verified_discoveries_enabled.append({
+                "entry_id": e.get("id"),
+                "race_id": e.get("race_id"),
+                "case_id": e.get("case_id"),
+                "optimiser_id": str(cited_opt),
+                "work_cost": e.get("work_cost"),
+                "owner_handle": e.get("owner_handle"),
+                "recorded_at": e.get("recorded_at"),
+            })
+
     return {
         "fixture_mode": "production",
         "banner": None,
         "disclaimer": OPTIMISER_DISCLAIMER,
+        "submission_format": ".sbean v2 (#@kind opt)",
+        "races": _load_rsi_alpha_races(),
         "levels": DISCOVERY_LEVELS,
         "reference_optimisers": _reference_optimisers_list(),
-        "discoveries": [],
-        "convergence_curves": [],
-        "lineage": {"nodes": [], "edges": []},
+        "discoveries": discoveries,
+        "convergence_curves": curves,
+        "efficiency_over_time": efficiency_over_time,
+        "recursive_generations": recursive_generations,
+        "verified_discoveries_enabled": verified_discoveries_enabled,
+        "lineage": {"nodes": nodes, "edges": edges},
     }
 
 
@@ -3425,7 +3563,10 @@ def build_production_snapshot(
             "active_sessions": [],
             "roster": [],
         },
-        "optimiser_discovery": _build_production_optimiser_discovery(),
+        "optimiser_discovery": _build_production_optimiser_discovery(
+            optimiser_events=list(prod_replay.optimiser_events) if events else [],
+            entries=list(prod_replay.entries) if events else [],
+        ),
         "performance_evidence": _build_production_performance_evidence(),
         "coverage_summary": coverage_summary,
         "family_aliases": family_aliases,

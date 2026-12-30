@@ -32,10 +32,12 @@ DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
 DEFAULT_FLAGSHIP_ROOT = REPO_ROOT.parent / "open-algorithm-agents"
 
 _PIN_RE_WORKFLOWS = (
-    (".github/workflows/verify-and-publish.yml", re.compile(r'default:\s*"([0-9a-f]{40})"')),
-    (".github/workflows/verify-and-publish.yml", re.compile(r'vref\s*=\s*"([0-9a-f]{40})"')),
-    (".github/workflows/automod.yml", re.compile(r"ref:\s*([0-9a-f]{40})")),
-    (".github/workflows/publish-queue-drain.yml", re.compile(r"ref:\s*([0-9a-f]{40})")),
+    (".github/workflows/verify-and-publish.yml", re.compile(r'default:\s*"([0-9a-f]{40})"'), True),
+    (".github/workflows/verify-and-publish.yml", re.compile(r'vref\s*=\s*"([0-9a-f]{40})"'), True),
+    (".github/workflows/automod.yml", re.compile(r"ref:\s*([0-9a-f]{40})"), True),
+    (".github/workflows/publish-queue-drain.yml", re.compile(r"ref:\s*([0-9a-f]{40})"), True),
+    (".github/workflows/evaluate-optimiser.yml", re.compile(r'default:\s*"([0-9a-f]{40})"'), False),
+    (".github/workflows/evaluate-optimiser.yml", re.compile(r"verifier_ref\s*\|\|\s*'([0-9a-f]{40})'"), False),
 )
 
 
@@ -57,10 +59,11 @@ def _git_show_json(repo: Path, spec: str) -> dict[str, Any] | None:
 
 def _extract_flagship_pins(flagship_root: Path) -> list[dict[str, Any]]:
     pins: list[dict[str, Any]] = []
-    for rel, pat in _PIN_RE_WORKFLOWS:
+    for rel, pat, required in _PIN_RE_WORKFLOWS:
         p = flagship_root / rel
         if not p.is_file():
-            pins.append({"file": rel, "pattern": pat.pattern, "sha": None, "error": "missing_file"})
+            if required:
+                pins.append({"file": rel, "pattern": pat.pattern, "sha": None, "error": "missing_file"})
             continue
         txt = p.read_text(encoding="utf-8")
         m = pat.search(txt)
@@ -216,19 +219,21 @@ def audit_activation_parity(
     snap_missing_races: list[str] = []
     snap_extra_races: list[str] = []
     snap_active_open_ids: set[str] = set()
+    snap_active_open_pairs: set[tuple[str, int]] = set()
     if snap is None:
         errors.append("snapshot_unavailable")
     else:
         snap_keys = {(str(r["id"]), int(r["spec_version"])) for r in (snap.get("open_races") or []) if isinstance(r, dict)}
         snap_missing_races = sorted(f"{rid} v{sv}" for rid, sv in (engine_race_keys - snap_keys))
         snap_extra_races = sorted(f"{rid} v{sv}" for rid, sv in (snap_keys - engine_race_keys))
-        snap_active_open_ids = {
-            str(r["id"])
+        snap_active_open_pairs = {
+            (str(r["id"]), int(r["spec_version"]))
             for r in (snap.get("open_races") or [])
             if isinstance(r, dict)
             and (r.get("lifecycle_state") or "open") == "open"
             and r.get("headroom_status") != "PROVEN_OPTIMAL"
         }
+        snap_active_open_ids = {rid for rid, _sv in snap_active_open_pairs}
         if snap_missing_races:
             errors.append(f"snapshot_missing_races:{len(snap_missing_races)}")
         if snap_extra_races:
@@ -252,18 +257,23 @@ def audit_activation_parity(
                     errors.append(f"live_agent_txt_missing_races:{len(live_agent_txt_missing)}")
         except Exception as exc:
             errors.append(f"live_agent_txt_fetch_failed:{exc}")
-        # Spot-check newest / Wave D reference downloads across all active non-primary races if live.
-        spot_ids = sorted(rid for rid in snap_active_open_ids if rid in {"AD01", "SP01", "ML013", "ML029", "ML038", "ML063", "ML064", "ML083", "ML084", "ML087", "ML089", "ML090", "ML091", "ML095", "ML096", "ML097", "ML098", "ML099"})
-        for rid in spot_ids:
-            url = f"{base}/challenges/{rid}/v1/reference.sbean"
+        # Spot-check newest Wave D/E and v2+ reference downloads using real spec_version.
+        _spot_ids = {
+            "AD01", "SP01", "ML013", "ML024", "ML029", "ML031", "ML038", "ML053",
+            "ML063", "ML064", "ML083", "ML084", "ML087", "ML089", "ML090", "ML091",
+            "ML095", "ML096", "ML097", "ML098", "ML099",
+        }
+        spot_pairs = sorted((rid, sv) for rid, sv in snap_active_open_pairs if rid in _spot_ids or sv >= 2)
+        for rid, sv in spot_pairs:
+            url = f"{base}/challenges/{rid}/v{sv}/reference.sbean"
             try:
                 with urllib.request.urlopen(url, timeout=15) as resp:
                     ctype = resp.headers.get("Content-Type", "")
                     body = resp.read(256).decode("utf-8", errors="replace")
                     if resp.status != 200 or "text/html" in ctype.lower() or not body.startswith("#@sbean"):
-                        live_artifact_failures.append(f"{rid}:http={resp.status}:ctype={ctype}")
+                        live_artifact_failures.append(f"{rid}/v{sv}:http={resp.status}:ctype={ctype}")
             except Exception as exc:
-                live_artifact_failures.append(f"{rid}:err={exc}")
+                live_artifact_failures.append(f"{rid}/v{sv}:err={exc}")
         if live_artifact_failures:
             errors.append(f"live_artifact_failures:{live_artifact_failures}")
 
