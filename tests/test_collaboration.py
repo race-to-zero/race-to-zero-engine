@@ -900,6 +900,16 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "collections": 20,
             "total_cases": 433,
             "tutorials": 3,
+            "raw_catalogue_entries": 229,
+            "total_historical_races": 237,
+            "total_historical_cases": 687,
+            "archived_optimal_races": 30,
+            "open_cases_with_verified_record": 0,
+            "open_cases_pending_only": None,
+            "open_cases_unattempted": None,
+            "historical_discovery_bearing_races": 0,
+            "active_discovery_bearing_races": 0,
+            "historical_verified_discoveries": 0,
         })
         self.assertEqual([t["id"] for t in prod["tutorials"]], ["demo-spmv", "demo-causal", "demo-ternary"])
         self.assertEqual(sorted(r["id"] for r in prod["open_races"]), open_all_ids)
