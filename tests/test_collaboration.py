@@ -877,7 +877,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(active_primary_count, 124)
         self.assertEqual(optimal_primary_count, 11)
         self.assertEqual(prod["counts"], {
-            "open_races": 221,
+            "open_races": 223,
             "primary_families_total": 144,
             "primary_open_families": 124,
             "primary_draft_families": 9,
@@ -903,7 +903,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "total_cases": 433,
             "tutorials": 3,
             "raw_catalogue_entries": 237,
-            "total_historical_races": 251,
+            "total_historical_races": 253,
             "total_historical_cases": 711,
             "archived_optimal_races": 30,
             "open_cases_with_verified_record": 0,

@@ -420,7 +420,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
         public_snap = load_json_strict(public_path, max_bytes=4_194_304)
         validate_against_schema(public_snap, schema)
         self.assertEqual(public_snap["fixture_mode"], "production")
-        self.assertEqual(public_snap["counts"]["open_races"], 221)
+        self.assertEqual(public_snap["counts"]["open_races"], 223)
         self.assertEqual(public_snap["counts"]["primary_open_families"], 124)
         self.assertEqual(public_snap["counts"]["classical_open_families"], 10)
         self.assertEqual(public_snap["counts"]["ml_frontier_open_count"], 89)
