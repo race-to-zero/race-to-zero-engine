@@ -8,13 +8,13 @@ version = "v1"
 title = "Joint 3-factor matrix-chain contraction (2x2x2x2, 3x2x3x2, 3x3x2x3)"
 domain = "ml"
 family = "matrix_mult_linalg"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Exact degree-3 DAG discovery for 3-factor matrix chains A*B*C minimizing scalar multiplications."

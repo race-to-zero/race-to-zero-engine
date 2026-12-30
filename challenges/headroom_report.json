@@ -1,15 +1,15 @@
 {
   "schema_version": "rtz-headroom-report-v1",
   "generated_by": "tools/audit_headroom.py",
-  "total_races": 235,
-  "total_cases": 705,
-  "active_open_races": 221,
+  "total_races": 237,
+  "total_cases": 711,
+  "active_open_races": 223,
   "solved_optimal_races": 14,
   "formally_optimal_cases": 44,
-  "assignable_cases": 658,
+  "assignable_cases": 664,
   "counts_by_status": {
     "HEADROOM_DEMONSTRATED": 386,
-    "HEADROOM_UNKNOWN": 273,
+    "HEADROOM_UNKNOWN": 279,
     "POTENTIALLY_VERIFIER_LIMITED": 1,
     "PROVEN_OPTIMAL": 44,
     "VERIFIER_LIMITED": 1
@@ -12556,6 +12556,78 @@
         }
       }
     },
+    "ML104": {
+      "race_id": "ML104",
+      "spec_version": 1,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact multivariate degree-3 integer polynomial DAG synthesis for 3-factor matrix-chain contraction M = A * B * C: 2x2x2x2 (optimal associative 16 muls -> double-Strassen 14 muls), 3x2x3x2 (optimal associative A(BC)=24 muls -> Hopcroft-Kerr 22 muls), and 3x3x2x3 (optimal associative (AB)C=36 muls -> Hopcroft-Kerr 30 muls). Minimizes exact scalar multiplications (cost_metric=muls) under bounded add/sub, total ops, and scale coefficient caps via checkArithDAGWitness_sound.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML104-1",
+        "ML104-2",
+        "ML104-3"
+      ],
+      "baseline_total_cost": 76,
+      "reference_total_cost": 66,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null,
+      "cases": {
+        "ML104-1": {
+          "case_id": "ML104-1",
+          "baseline_cost": 16,
+          "reference_cost": 14,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 14 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        },
+        "ML104-2": {
+          "case_id": "ML104-2",
+          "baseline_cost": 24,
+          "reference_cost": 22,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 22 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        },
+        "ML104-3": {
+          "case_id": "ML104-3",
+          "baseline_cost": 36,
+          "reference_cost": 30,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 30 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        }
+      }
+    },
     "ML105": {
       "race_id": "ML105",
       "spec_version": 1,
@@ -12700,35 +12772,35 @@
         }
       }
     },
-    "ML111": {
-      "race_id": "ML111",
+    "ML109": {
+      "race_id": "ML109",
       "spec_version": 1,
       "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
       "contract_classification": "mathematical_subproblem",
-      "executable_scope_note": "Exact cross-country Griewank-Naumann vertex elimination for Jacobian accumulation on transformer-inspired linearized DAGs with non-unit integer local partial-derivative weights: RMSNorm + linear projection (14 nodes), SwiGLU MLP block (16 nodes), and coupled GQA + SwiGLU block (18 nodes). Strong baseline is min(forward-mode, reverse-mode); reference strictly beats both modes under exact path-sum Jacobian preservation (checkJacobianElim_sound).",
+      "executable_scope_note": "Exact integer add/sub DAG factorization for fused Sylvester Hadamard orthogonal rotation followed by structured ternary quantized projection W = Q * H_N: 8x8 (N=8), 16x16 (N=16), and rectangular 8x32 down-projection (N=32 full rotation spanning all 32 frequency coordinates). Baseline is separate FWHT(N) + Q (with DCE); reference fuses the final butterfly stage with Q and applies pairwise CSE, strictly beating separate FWHT+Q under bounded L1 norm.",
       "bot_eligible": true,
       "assignable_case_ids": [
-        "ML111-1",
-        "ML111-2",
-        "ML111-3"
+        "ML109-1",
+        "ML109-2",
+        "ML109-3"
       ],
-      "baseline_total_cost": 188,
-      "reference_total_cost": 93,
+      "baseline_total_cost": 369,
+      "reference_total_cost": 264,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "optimality_gap_pct": null,
       "lower_bound_axioms": [],
       "lower_bound_replay_command": null,
       "cases": {
-        "ML111-1": {
-          "case_id": "ML111-1",
-          "baseline_cost": 44,
-          "reference_cost": 24,
+        "ML109-1": {
+          "case_id": "ML109-1",
+          "baseline_cost": 46,
+          "reference_cost": 33,
           "lifecycle_state": "open",
           "headroom_status": "HEADROOM_UNKNOWN",
-          "headroom_note": "Neither a universal Lean lower bound matching 24 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "headroom_note": "Neither a universal Lean lower bound matching 33 nor a strictly better valid candidate has been established yet; open for discovery.",
           "bot_eligible": true,
           "lower_bound": null,
           "lower_bound_status": "unknown",
@@ -12738,13 +12810,13 @@
           "witness_cost": null,
           "witness_method": null
         },
-        "ML111-2": {
-          "case_id": "ML111-2",
-          "baseline_cost": 68,
-          "reference_cost": 34,
+        "ML109-2": {
+          "case_id": "ML109-2",
+          "baseline_cost": 123,
+          "reference_cost": 93,
           "lifecycle_state": "open",
           "headroom_status": "HEADROOM_UNKNOWN",
-          "headroom_note": "Neither a universal Lean lower bound matching 34 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "headroom_note": "Neither a universal Lean lower bound matching 93 nor a strictly better valid candidate has been established yet; open for discovery.",
           "bot_eligible": true,
           "lower_bound": null,
           "lower_bound_status": "unknown",
@@ -12754,13 +12826,85 @@
           "witness_cost": null,
           "witness_method": null
         },
-        "ML111-3": {
-          "case_id": "ML111-3",
-          "baseline_cost": 76,
-          "reference_cost": 35,
+        "ML109-3": {
+          "case_id": "ML109-3",
+          "baseline_cost": 200,
+          "reference_cost": 138,
           "lifecycle_state": "open",
           "headroom_status": "HEADROOM_UNKNOWN",
-          "headroom_note": "Neither a universal Lean lower bound matching 35 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "headroom_note": "Neither a universal Lean lower bound matching 138 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        }
+      }
+    },
+    "ML111": {
+      "race_id": "ML111",
+      "spec_version": 2,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Harder versioned successor to ML111 v1 (frozen v1 untouched) on the unmodified pure-core GraphElimination.checkJacobianElim_sound verifier. Scales intermediate counts to N=28 (36 nodes, 61 edges), N=44 (52 nodes, 88 edges), and N=64 (72 nodes, 123 edges) -- far beyond 2^N subset DP. Models multi-layer RMSNorm/attention, SwiGLU, and MoE-router topologies with non-unit signed integer local partial-derivative weights in {-3..-1, 1..3}, residual skip highways, and reusable bottlenecks. Baseline is min(forward-mode, reverse-mode); reference is deterministic Markowitz.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML111-v2-1",
+        "ML111-v2-2",
+        "ML111-v2-3"
+      ],
+      "baseline_total_cost": 1007,
+      "reference_total_cost": 443,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null,
+      "cases": {
+        "ML111-v2-1": {
+          "case_id": "ML111-v2-1",
+          "baseline_cost": 217,
+          "reference_cost": 105,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 105 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        },
+        "ML111-v2-2": {
+          "case_id": "ML111-v2-2",
+          "baseline_cost": 325,
+          "reference_cost": 145,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 145 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null,
+          "lower_bound_axioms": [],
+          "lower_bound_replay_command": null,
+          "witness_cost": null,
+          "witness_method": null
+        },
+        "ML111-v2-3": {
+          "case_id": "ML111-v2-3",
+          "baseline_cost": 465,
+          "reference_cost": 193,
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 193 nor a strictly better valid candidate has been established yet; open for discovery.",
           "bot_eligible": true,
           "lower_bound": null,
           "lower_bound_status": "unknown",

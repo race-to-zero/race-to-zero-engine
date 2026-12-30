@@ -7,6 +7,7 @@
 - **Executable scope:** Exact non-commutative integer bilinear tensor decompositions for larger rectangular GEMM <3,4,3> (naive 36 -> 30 via two rotated Hopcroft-Kerr <3,2,3> blocks), <3,3,4> (naive 36 -> 30 via two rotated Hopcroft-Kerr <3,3,2> blocks), and <4,4,2> (naive 32 -> 28 via four Strassen <2,2,2> blocks; distinct operand orientation from ML002-3 <2,4,4>). Bounded add_ops prevents linear bloat.
 - **Headroom note:** Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.
 - **Verifier theorem:** `RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound` (pure core Lean 4.14.0, standard axioms only)
+- **Scope disclaimer:** Exact entry-by-entry tensor isomorphisms verified: ML101-1 (<3,4,3>) = ML101-2 (<3,3,4>) = ML003-3 (<4,3,3>, rank 30 ref) under mode permutations/transposition; ML101-3 (<4,4,2>) = ML002-3 (<2,4,4>, rank 28 ref). Do NOT award independent discovery credit for mathematically equivalent tensor decompositions across these cases.
 
 ## Frozen Executable Cases
 

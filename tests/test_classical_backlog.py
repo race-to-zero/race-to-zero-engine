@@ -162,7 +162,7 @@ class TestClassicalBacklogAndAliases(unittest.TestCase):
             if mode == "production":
                 open_doc = load_json_strict(REPO_ROOT / "challenges" / "open_races.json", max_bytes=8_388_608, max_depth=16)
                 expected_ids = sorted(r["race_id"] for r in open_doc["races"])
-                self.assertEqual(len(expected_ids), 235)
+                self.assertEqual(len(expected_ids), 237)
                 self.assertEqual(sorted(r["id"] for r in snap["open_races"]), expected_ids)
                 self.assertFalse(snap["intake_paused"])
 

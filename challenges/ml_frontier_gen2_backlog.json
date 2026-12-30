@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-ml-frontier-gen2-backlog-v1",
-  "updated_utc": "2026-12-30T16:08:00Z",
+  "updated_utc": "2026-12-30T19:30:00Z",
   "catalogue_baseline": {
     "open_races": 229,
     "open_cases": 687,
@@ -96,7 +96,7 @@
       "id": "ML104",
       "category": "A_matrix_computation",
       "title": "Joint 3-factor matrix-chain contraction and shared intermediate reuse",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch2",
       "checker_family": "ArithmeticCircuit",
       "alg_block": "dag",
       "regimes": {
@@ -110,7 +110,8 @@
         "Exact integer polynomial equivalence",
         "No precomputed input-dependent tables"
       ],
-      "lower_bound_notes": "Associative parenthesization gives strong baseline; joint CSE beats naive order."
+      "lower_bound_notes": "Associative parenthesization gives strong baseline; joint CSE beats naive order.",
+      "activated_utc": "2026-12-30T19:30:00Z"
     },
     {
       "id": "ML105",
@@ -231,7 +232,7 @@
       "id": "ML109",
       "category": "C_low_precision_quantized",
       "title": "Fused Hadamard/Walsh orthogonal rotation and exact quantized projection",
-      "status": "ready_gen2_wave",
+      "status": "open_gen2_batch2",
       "checker_family": "ArithmeticCircuit",
       "alg_block": "dag",
       "regimes": {
@@ -245,7 +246,8 @@
         "Exact integer matrix identity",
         "No dropped rotation signs"
       ],
-      "lower_bound_notes": "FWHT gives strong O(N log N) reference; joint fusion exploits cancellations with projection."
+      "lower_bound_notes": "FWHT gives strong O(N log N) reference; joint fusion exploits cancellations with projection.",
+      "activated_utc": "2026-12-30T19:30:00Z"
     },
     {
       "id": "ML110",
@@ -302,7 +304,9 @@
           35
         ],
         "note": "Computationally exhausted across all 64/256/1024 subsets (zero headroom under current GraphElimination v1 contract; NOT yet Lean-certified optimal). Tractable for pure-core Lean bottom-up DP certificate. Harder ML111 v2 staged in challenges/ml_frontier_gen2_v2_staged.json."
-      }
+      },
+      "v2_status": "open_gen2_batch2",
+      "v2_activated_utc": "2026-12-30T19:30:00Z"
     },
     {
       "id": "ML112",

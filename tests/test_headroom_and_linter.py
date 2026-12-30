@@ -45,12 +45,12 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(self.on_disk, self.report)
         self.assertEqual(self.report["schema_version"], "rtz-headroom-report-v1")
         self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
-        self.assertEqual(self.report["total_races"], 235)
-        self.assertEqual(self.report["total_cases"], 705)
-        self.assertEqual(self.report["active_open_races"], 221)
+        self.assertEqual(self.report["total_races"], 237)
+        self.assertEqual(self.report["total_cases"], 711)
+        self.assertEqual(self.report["active_open_races"], 223)
         self.assertEqual(self.report["solved_optimal_races"], 14)
         self.assertEqual(self.report["formally_optimal_cases"], 44)
-        self.assertEqual(self.report["assignable_cases"], 658)
+        self.assertEqual(self.report["assignable_cases"], 664)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
@@ -61,7 +61,7 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 659)
         self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 380)
         self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 659)
-        self.assertEqual(sum(counts.values()), 705)
+        self.assertEqual(sum(counts.values()), 711)
 
         # Active open_races includes newly closed community-solved and Lean-certified optimal families.
         by_rid = self.report["by_race_id"]

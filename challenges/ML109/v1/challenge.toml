@@ -8,13 +8,13 @@ version = "v1"
 title = "Fused Hadamard/Walsh rotation + exact quantized projection (N=8, 16, 32)"
 domain = "ml"
 family = "quantization_numrep"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Co-optimized fused Sylvester Hadamard rotation + ternary quantized projection W = Q * H_N."

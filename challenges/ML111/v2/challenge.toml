@@ -8,13 +8,13 @@ version = "v2"
 title = "Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates)"
 domain = "ml"
 family = "training_megakernels"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Mixed-mode AD Jacobian vertex elimination on large N=28/44/64 multi-layer transformer DAGs."
