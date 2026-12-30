@@ -1,0 +1,276 @@
+{
+  "schema_version": "rtz-grand-challenges-research-v1",
+  "updated_utc": "2026-12-30T20:00:00Z",
+  "status": "research_package_staged",
+  "modifies_open_races": false,
+  "autonomous_activation": "disabled_by_policy",
+  "shared_principles": [
+    "Do not assume joint bilinear rank savings exist; exact impossibility/lower-bound proofs are equally valid scientific outcomes.",
+    "Heuristic/search failure earns 0 points and never establishes a lower bound.",
+    "Separate arithmetic multiplication rank from additions, intermediate memory, recomputation, and GPU wall-clock timing.",
+    "Pure-core Lean 4.14.0 verification with standard axioms {propext, Classical.choice, Quot.sound} only.",
+    "Literature results (Hopcroft-Kerr 1971, Winograd 1971, Brockett-Dobkin 1978, Adler-Strassen 1981, Baur-Strassen 1983) are 0-point shipped references."
+  ],
+  "challenges": [
+    {
+      "id": "ML118",
+      "title": "Multi-output shared-operand Q/K/V GEMM bilinear rank (X W_Q, X W_K, X W_V)",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact non-commutative bilinear 3-tensor rank over Z/Q with bounded positive denominator D >= 1; isomorphic to single rectangular matmul <m, k, 3n>. Forward-only projection rank unless backward gradients are separately contracted.",
+      "algebraic_isomorphism": "<m, k, 3n> via W_stack = [W_Q | W_K | W_V]",
+      "checker_family": "BilinearTensor",
+      "lower_bound_checker": "BilinearLowerBound",
+      "assumptions": {
+        "input_availability": "X, W_Q, W_K, W_V all available simultaneously at t=0.",
+        "dependencies": "None between Y_Q, Y_K, Y_V outputs.",
+        "recomputation": "Not required; pure forward bilinear projection.",
+        "memory_accounting": "Output concatenation and intermediate linear-combination storage tracked separately from multiplicative rank."
+      },
+      "impossibility_regimes": [
+        {
+          "family": "(1, k, n) x 3 = <1, k, 3n>",
+          "bound": "exact_rank = 3 * k * n = naive",
+          "proof_method": "mode-B flattening (disjoint row supports)",
+          "cross_qkv_saving_possible": false
+        },
+        {
+          "family": "(m, 1, n) x 3 = <m, 1, 3n>",
+          "bound": "exact_rank = 3 * m * n = naive",
+          "proof_method": "mode-C flattening (disjoint row supports)",
+          "cross_qkv_saving_possible": false
+        },
+        {
+          "family": "(2, 2, 2*t) x 3 = <2, 2, 6*t>",
+          "bound": "exact_rank = ceil(7 * 6 * t / 2) = 21 * t = 3 * R(<2, 2, 2*t>)",
+          "proof_method": "Hopcroft-Kerr (1971) exact non-commutative theorem",
+          "cross_qkv_saving_possible": false
+        }
+      ],
+      "concrete_instances": [
+        {
+          "shape": [1, 1, 1],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<1,1,3>",
+          "mode_ranks": [1, 3, 3],
+          "flattening_lb": 3,
+          "naive_muls": 3,
+          "separate_best_muls": 3,
+          "best_known_muls": 3,
+          "cross_qkv_saving": 0,
+          "status": "exact_zero_savings_proven_by_flattening"
+        },
+        {
+          "shape": [1, 2, 2],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<1,2,6>",
+          "mode_ranks": [2, 12, 6],
+          "flattening_lb": 12,
+          "naive_muls": 12,
+          "separate_best_muls": 12,
+          "best_known_muls": 12,
+          "cross_qkv_saving": 0,
+          "status": "exact_zero_savings_proven_by_flattening"
+        },
+        {
+          "shape": [2, 2, 1],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<2,2,3>",
+          "mode_ranks": [4, 6, 6],
+          "flattening_lb": 6,
+          "naive_muls": 12,
+          "separate_best_muls": 12,
+          "best_known_muls": 11,
+          "cross_qkv_saving": 1,
+          "status": "explicit_rank_11_verified_over_Z_matches_hopcroft_kerr"
+        },
+        {
+          "shape": [2, 2, 2],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<2,2,6>",
+          "mode_ranks": [4, 12, 12],
+          "flattening_lb": 12,
+          "naive_muls": 24,
+          "separate_best_muls": 21,
+          "best_known_muls": 21,
+          "cross_qkv_saving": 0,
+          "status": "explicit_rank_21_verified_over_Z_zero_cross_saving_per_hopcroft_kerr"
+        },
+        {
+          "shape": [2, 2, 3],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<2,2,9>",
+          "mode_ranks": [4, 18, 18],
+          "flattening_lb": 18,
+          "naive_muls": 36,
+          "separate_best_muls": 33,
+          "best_known_muls": 32,
+          "cross_qkv_saving": 1,
+          "status": "explicit_rank_32_verified_over_Z_matches_hopcroft_kerr"
+        },
+        {
+          "shape": [2, 3, 2],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<2,3,6>",
+          "mode_ranks": [6, 18, 12],
+          "flattening_lb": 18,
+          "naive_muls": 36,
+          "separate_best_muls": 33,
+          "best_known_muls": 30,
+          "cross_qkv_saving": 3,
+          "status": "literature_upper_bound_2x_hopcroft_kerr_3x2x3_pending_lean_witness"
+        },
+        {
+          "shape": [3, 2, 2],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<3,2,6>",
+          "mode_ranks": [6, 12, 18],
+          "flattening_lb": 18,
+          "naive_muls": 36,
+          "separate_best_muls": 33,
+          "best_known_muls": 33,
+          "cross_qkv_saving": 0,
+          "status": "open_search_required"
+        },
+        {
+          "shape": [3, 3, 3],
+          "num_outputs": 3,
+          "isomorphic_tensor": "<3,3,9>",
+          "mode_ranks": [9, 27, 27],
+          "flattening_lb": 27,
+          "naive_muls": 81,
+          "separate_best_muls": 69,
+          "best_known_muls": 69,
+          "cross_qkv_saving": 0,
+          "status": "grand_challenge_open_verifier_scaling_needed_above_rank_50"
+        }
+      ]
+    },
+    {
+      "id": "ML119",
+      "title": "Joint forward/backward linear triplet (Y = XW, dX = dYW^T, dW = X^TdY) bilinear rank",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Strictly separates simultaneous quadratic (R1), simultaneous 3-tensor relaxation with independent dY_L/dY_R (R2), causal forward-then-backward training (R3), and memory/recomputation-coupled training (R4). Never conflate R1/R2 with causal training R3.",
+      "checker_family": "BilinearTensor",
+      "lower_bound_checker": "BilinearLowerBound",
+      "regimes": [
+        {
+          "id": "R1_simultaneous_quadratic",
+          "description": "X, W, dY all available at t=0; arbitrary degree-2 products allowed with exact cancellation of spurious terms.",
+          "verifier_status": "needs_quadratic_form_verifier"
+        },
+        {
+          "id": "R2_simultaneous_3tensor_relaxation",
+          "description": "A=(X, dY_L), B=(W, dY_R) with independent dY_L, dY_R and zero (dY_L, dY_R) output block. Any valid R2 rank-R solution soundly yields an R1 circuit by setting dY_L = dY_R = dY.",
+          "verifier_status": "encodable_in_BilinearTensor"
+        },
+        {
+          "id": "R3_causal_forward_then_backward",
+          "description": "Y=XW computed strictly before dY arrives; dX and dW share dY in backward pass (transposed-shared <m,n,k> |_|_T <n,m,k>, NOT isomorphic to <m,n,2k>).",
+          "verifier_status": "needs_two_phase_staged_verifier"
+        },
+        {
+          "id": "R4_memory_recomputation_coupled",
+          "description": "Causal R3 with explicit activation-save memory bytes and recomputation cost ceiling.",
+          "verifier_status": "needs_FusionRematDAG_plus_BilinearTensor"
+        }
+      ],
+      "structural_findings": {
+        "backward_pair_transpose_sharing": "dX contracts along rows of dY while dW contracts along columns of dY; support partitions differ for (2,2,2), (2,3,2), (2,2,3), so (dX, dW) is NOT naively isomorphic to <m, n, 2k>.",
+        "baur_strassen_note": "Y, dX, dW are exact partial derivatives of f(X,W,dY)=Tr(dY^T X W); Baur-Strassen (1983) gives constant-factor total-op parity (~5x f), not an automatic strict multiplication saving below 3 * R(<m,k,n>)."
+      },
+      "concrete_instances": [
+        {
+          "shape": [1, 1, 1],
+          "r2_mode_ranks": [2, 2, 3],
+          "flattening_lb": 3,
+          "naive_muls": 3,
+          "separate_best_muls": 3,
+          "status": "exact_3_zero_savings_in_both_R1_and_R2"
+        },
+        {
+          "shape": [1, 2, 2],
+          "r2_mode_ranks": [4, 6, 8],
+          "flattening_lb": 8,
+          "naive_muls": 12,
+          "separate_best_muls": 12,
+          "status": "open_gap_no_joint_saving_assumed"
+        },
+        {
+          "shape": [2, 1, 2],
+          "r2_mode_ranks": [6, 6, 8],
+          "flattening_lb": 8,
+          "naive_muls": 12,
+          "separate_best_muls": 12,
+          "status": "open_gap_no_joint_saving_assumed"
+        },
+        {
+          "shape": [2, 2, 1],
+          "r2_mode_ranks": [6, 4, 8],
+          "flattening_lb": 8,
+          "naive_muls": 12,
+          "separate_best_muls": 12,
+          "status": "open_gap_no_joint_saving_assumed"
+        },
+        {
+          "shape": [2, 2, 2],
+          "r2_mode_ranks": [8, 8, 12],
+          "flattening_lb": 12,
+          "naive_muls": 24,
+          "separate_best_muls": 21,
+          "status": "open_gap_no_joint_saving_assumed"
+        },
+        {
+          "shape": [2, 2, 3],
+          "r2_mode_ranks": [10, 12, 16],
+          "flattening_lb": 16,
+          "naive_muls": 36,
+          "separate_best_muls": 33,
+          "status": "open_gap_no_joint_saving_assumed"
+        },
+        {
+          "shape": [3, 3, 3],
+          "r2_mode_ranks": [18, 18, 27],
+          "flattening_lb": 27,
+          "naive_muls": 81,
+          "separate_best_muls": 69,
+          "status": "grand_challenge_open_verifier_scaling_needed_above_rank_50"
+        }
+      ]
+    }
+  ],
+  "lower_bound_recognition_track": {
+    "track_id": "LB-REC-v1",
+    "status": "proposed_founder_approval_gated",
+    "distinct_from_record_cost_points": true,
+    "monetary_value": 0,
+    "counts_toward_open_instance_races": false,
+    "artifact_kind": "#@kind bound",
+    "allowed_axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "tiers": [
+      {
+        "tier": "LB-Tier-1-Flattening-Minor",
+        "requirement": "Pure-core Lean 4.14.0 invertible-minor certificate strictly tightening prior proven lower bound.",
+        "scope_label": "full_contract",
+        "proposed_points": 25
+      },
+      {
+        "tier": "LB-Tier-2-Exact-Closure",
+        "requirement": "Pure-core Lean 4.14.0 full-space proof establishing LB == UB (moves case to PROVEN_OPTIMAL).",
+        "scope_label": "full_contract",
+        "proposed_points": 100
+      },
+      {
+        "tier": "LB-Tier-3-Restricted-Grammar",
+        "requirement": "Pure-core Lean 4.14.0 proof valid strictly inside a restricted representation (e.g., R2 without dY_L=dY_R cancellation).",
+        "scope_label": "restricted_grammar",
+        "proposed_points": 10
+      },
+      {
+        "tier": "Rejected-Search-Failure",
+        "requirement": "Heuristic/beam/SA/SAT timeout or failure without formal proof.",
+        "scope_label": "none",
+        "proposed_points": 0
+      }
+    ]
+  }
+}

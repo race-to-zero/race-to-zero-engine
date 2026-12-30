@@ -251,7 +251,11 @@ def audit_activation_parity(
                 errors.append(f"live_agent_txt_invalid:http_{resp.status}")
             else:
                 for rid in sorted(snap_active_open_ids):
-                    if f"{base}/races/{rid}/agent.txt" not in txt and f"/races/{rid}/agent.txt" not in txt:
+                    has_url = f"{base}/races/{rid}/agent.txt" in txt or f"/races/{rid}/agent.txt" in txt
+                    is_closure_only = bool(
+                        re.search(rf"^- {re.escape(rid)} v\d+ \(open -- verifier or closure work only\)\s*$", txt, re.M)
+                    )
+                    if not has_url and not is_closure_only:
                         live_agent_txt_missing.append(rid)
                 if live_agent_txt_missing:
                     errors.append(f"live_agent_txt_missing_races:{len(live_agent_txt_missing)}")

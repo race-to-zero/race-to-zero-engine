@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML113",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.MemorySchedule",
+    "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.893,
+    "negative_fixture_reason": "Required output nodes not stored: [27].",
+    "negative_sbean_sha256": "892274396c53bb1433624c255b7b5a7eaae5c76f42a973df4d908494d6d4184c",
+    "verified_cases": [
+      {
+        "case_id": "ML113-1",
+        "baseline_cost": 112,
+        "baseline_replay_s": 0.912,
+        "baseline_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "e102c1b8fee9a6da161e3b90233498cccebcf738a142a6c0917cb03db1c0c496",
+        "reference_cost": 94,
+        "reference_replay_s": 0.9,
+        "reference_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "7820d2426f749ac03c64d3776c4b4c5a4bdf17e4b6c106eb091a3a10eb867247"
+      },
+      {
+        "case_id": "ML113-2",
+        "baseline_cost": 150,
+        "baseline_replay_s": 1.142,
+        "baseline_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "7adf671629ceaf3410fe0c97ff8fbb701594df45841fe0a1fdb84a2b45417661",
+        "reference_cost": 140,
+        "reference_replay_s": 1.132,
+        "reference_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "b570f241edd78637d8eb5143f37f24aa788a169c418ddd520673fe07b762a95f"
+      },
+      {
+        "case_id": "ML113-3",
+        "baseline_cost": 163,
+        "baseline_replay_s": 1.242,
+        "baseline_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "4b995612562533dc967b7edc15c13e7e459192275920f5571d231d93912006ee",
+        "reference_cost": 132,
+        "reference_replay_s": 1.215,
+        "reference_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "27ad3293788701d6fa3b995b9e29c95fb0d9dacd07a1342d334e776e1a995d33"
+      }
+    ]
+  }
+}

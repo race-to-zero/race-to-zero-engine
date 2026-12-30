@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML122"
+version = "v1"
+title = "Joint LoRA forward/backward activation checkpointing DAG"
+domain = "ml"
+family = "training_megakernels"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+
+[spec]
+task = "Weighted-SRAM checkpointing and rematerialization scheduling for joint LoRA fwd+bwd DAGs."
+required_result = "Exact Lean 4.14.0 verified FusionRematDAG artifact for Joint LoRA forward/backward activation checkpointing DAG."
+contract_ref = "challenges/ml_frontier_gen3_portfolio.json#ML122"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete weighted-SRAM scheduling abstraction for multi-layer residual LoRA forward+backward DAGs (2, 3, and 4 layers; 24, 35, and 46 nodes). Models sharp tensor-size asymmetry between full-rank hidden states/weights (size 4/3, full recompute cost 5) and low-rank adapter bottlenecks H = X*A, dH = dY*B^T, A, B (size 1, recompute cost 2). Requires storing final forward output Y_L, input gradient dX_0, and every adapter gradient dA_l, dB_l under tight SRAM caps (16, 18, 18)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = true
+required_gradients = ["dA", "dB", "dX"]
+notes = "Clean-room Apache-2.0 ML Frontier Gen III Batch 1 specification verified in RaceToZero.Families.FusionRematDAG."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1500
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=fusion_remat_dag) verified in pure core Lean 4.14.0 (RaceToZero.Families.FusionRematDAG)."
+
+[cost_metric]
+unit = "Weighted HBM IO + rematerialization cost"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Weighted HBM IO + rematerialization cost verified by RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.FusionRematDAG"
+unproved_obligations = ["Symbolic tensor-block DAG abstraction; floating-point math and hardware wall-clock timing are outside Lean 4.14.0."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

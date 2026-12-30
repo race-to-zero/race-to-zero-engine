@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML126",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.QuantizedLinear",
+    "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.445,
+    "negative_fixture_reason": "Output 0 mismatch: got [(1, -1), (2, -1), (3, -1), (4, -2), (5, -2), (6, -1), (7, -1), (8, 2), (9, 2), (10, -1), (12, 2), (13, 2), (15, 2)], expected [(0, 2), (1, 1), (2, 1), (3, 1), (5, -2), (6, -1), (7, -2), (8, 1), (9, -1), (10, -1), (11, -1), (12, 1), (13, 1), (14, 2), (15, 1)].",
+    "negative_sbean_sha256": "52d689c46b625312c5e457b431bd6ab6393a10ddc004a1885eff40478e76ab2d",
+    "verified_cases": [
+      {
+        "case_id": "ML126-1",
+        "baseline_cost": 187,
+        "baseline_replay_s": 4.162,
+        "baseline_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f6cf497c0b1861d6e91043aad2d32555d7b50e0c536d50b6d6e52550bd9adc0f",
+        "reference_cost": 126,
+        "reference_replay_s": 3.243,
+        "reference_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "a9c2255288d93f9084ff470830f09eb94935fe9dd5da9255edd0bb49b0527bb7"
+      },
+      {
+        "case_id": "ML126-2",
+        "baseline_cost": 459,
+        "baseline_replay_s": 10.782,
+        "baseline_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "7328af87d5402855d3884043a42127271775117a2c62b7242fb644311b4787a2",
+        "reference_cost": 244,
+        "reference_replay_s": 6.858,
+        "reference_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "56368705625c1b164ea0e05dff81925f14223d9a4af200ba112e554c577c6b70"
+      },
+      {
+        "case_id": "ML126-3",
+        "baseline_cost": 398,
+        "baseline_replay_s": 11.132,
+        "baseline_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "bdf048ba35fbace2e69e70fc2bb59eb8831b91bc368111268bbe99375b2ac48d",
+        "reference_cost": 257,
+        "reference_replay_s": 7.698,
+        "reference_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "3ab8b8c2be37973d116f1be7317a72457b7498f3f96a470029aa3f2d92b7e673"
+      }
+    ]
+  }
+}

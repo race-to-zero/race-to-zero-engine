@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML120",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml120_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML120-1",
+      "expected_valid": false,
+      "reason": "Swapped output bindings out[0]/out[1]; exact 2:4 sparse matrix row mismatch must be rejected by Lean."
+    }
+  ]
+}

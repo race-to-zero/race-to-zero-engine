@@ -465,6 +465,70 @@ def check_pipeline_freshness(
                 if alg_recovery["action"] in {"dispatched", "would_dispatch"}:
                     dispatches_triggered.append({"workflow": f"{ENGINE_REPO}/reconcile-submissions.yml", **alg_recovery})
 
+    # 6. Optional read-only inventory & replenishment summary (zero extra HTTP calls).
+    inventory_summary: dict[str, Any] | None = None
+    try:
+        from tools.inventory_replenishment import (
+            CHALLENGES_DIR,
+            GEN2_BACKLOG_PATH,
+            GEN3_PORTFOLIO_PATH,
+            HEADROOM_PATH,
+            OPEN_RACES_PATH,
+            compute_family_lifecycle,
+            compute_inventory_report,
+        )
+        if OPEN_RACES_PATH.is_file():
+            open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))
+            hr_doc = json.loads(HEADROOM_PATH.read_text(encoding="utf-8")) if HEADROOM_PATH.is_file() else None
+            g2_doc = json.loads(GEN2_BACKLOG_PATH.read_text(encoding="utf-8")) if GEN2_BACKLOG_PATH.is_file() else None
+            g3_doc = json.loads(GEN3_PORTFOLIO_PATH.read_text(encoding="utf-8")) if GEN3_PORTFOLIO_PATH.is_file() else None
+            lifecycle = compute_family_lifecycle(
+                open_doc,
+                challenges_dir=CHALLENGES_DIR,
+                gen2_backlog_doc=g2_doc,
+                gen3_portfolio_doc=g3_doc,
+            )
+            inv_events: list[dict[str, Any]] | None = None
+            if opt_merged_prs or alg_merged_prs:
+                if ld_st == 200 and isinstance(ld_body, str):
+                    parsed_ev: list[dict[str, Any]] = []
+                    for line in ld_body.splitlines():
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            obj = json.loads(line)
+                            if isinstance(obj, dict):
+                                parsed_ev.append(obj)
+                        except json.JSONDecodeError:
+                            continue
+                    inv_events = parsed_ev
+            inv_rep = compute_inventory_report(
+                open_doc,
+                headroom_doc=hr_doc,
+                ledger_events=inv_events,
+                reserve_families=lifecycle["counts"]["release_ready"],
+                family_lifecycle=lifecycle["counts"],
+                now_utc=eff_now,
+            )
+            inv = inv_rep["inventory"]
+            inventory_summary = {
+                "ok": True,
+                "open_races": inv["open_races"],
+                "total_open_cases": inv["total_open_cases"],
+                "assignable_cases": inv["assignable_cases"],
+                "verified_with_record": inv["verified_with_record"],
+                "zero_incumbent_cases": inv["zero_incumbent_cases"],
+                "fresh_ml_cases": inv["fresh_ml_cases"],
+                "effective_remaining_cases": inv["effective_remaining_cases"],
+                "reserve_families": inv["reserve_families"],
+                "family_lifecycle": inv["family_lifecycle"],
+                "replenishment_needed": inv_rep["replenishment_needed"],
+                "alerts": inv_rep["alerts"],
+            }
+    except Exception as exc:
+        inventory_summary = {"ok": False, "error": str(exc)}
+
     return {
         "ok": True,
         "checked_utc": eff_now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -517,6 +581,7 @@ def check_pipeline_freshness(
             "missing_ledger_prs": alg_missing_prs,
             "recovery": alg_recovery,
         },
+        "inventory_summary": inventory_summary,
         "dispatches_triggered": dispatches_triggered,
     }
 

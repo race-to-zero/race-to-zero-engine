@@ -1,0 +1,68 @@
+#@sbean version=2
+#@kind alg
+#@race ML117
+#@spec_version 1
+#@case ML117-3
+#@parent baseline
+alg main {
+  dag expr(inputs: 8, outputs: 8) {
+    node t0 = add(in[0], in[0]);
+    node t1 = add(t0, t0);
+    node t2 = add(in[2], in[2]);
+    node t3 = add(t2, t2);
+    node t4 = add(t3, t3);
+    node t5 = add(t4, t4);
+    node t6 = add(in[4], in[4]);
+    node t7 = add(t6, t6);
+    node t8 = add(t7, t7);
+    node t9 = add(t8, t8);
+    node t10 = add(in[6], in[6]);
+    node t11 = add(t10, t10);
+    node t12 = add(in[1], in[1]);
+    node t13 = add(t12, t12);
+    node t14 = add(in[3], in[3]);
+    node t15 = add(t14, t14);
+    node t16 = add(t15, t15);
+    node t17 = add(t16, t16);
+    node t18 = add(in[5], in[5]);
+    node t19 = add(t18, t18);
+    node t20 = add(t19, t19);
+    node t21 = add(t20, t20);
+    node t22 = add(in[7], in[7]);
+    node t23 = add(t22, t22);
+    node t24 = add(in[2], t11);
+    node t25 = add(in[3], t15);
+    node t26 = add(in[4], t7);
+    node t27 = add(in[5], t13);
+    node t28 = sub(t9, t3);
+    node t29 = add(in[3], t17);
+    node t30 = add(in[4], t28);
+    node t31 = add(t4, t10);
+    node t32 = add(t6, t8);
+    node t33 = add(t12, t20);
+    node t34 = add(t13, t19);
+    node t35 = add(t14, t16);
+    node t36 = sub(t24, t26);
+    node t37 = sub(t25, t27);
+    node t38 = sub(t30, t11);
+    node t39 = sub(t31, t32);
+    node t40 = add(t1, t28);
+    node t41 = sub(t40, t5);
+    node t42 = sub(t41, t36);
+    node t43 = add(t29, t38);
+    node t44 = sub(t43, t34);
+    node t45 = add(t34, t38);
+    node t46 = sub(t45, t29);
+    node t47 = add(t33, t36);
+    node t48 = sub(t47, t35);
+    node t49 = add(t35, t36);
+    node t50 = sub(t49, t33);
+    node t51 = sub(t39, t37);
+    node t52 = add(t37, t39);
+    node t53 = add(t17, t23);
+    node t54 = add(t53, t37);
+    node t55 = sub(t54, t19);
+    node t56 = sub(t55, t21);
+    out [t42, t44, t46, t48, t50, t51, t52, t56];
+  }
+}
