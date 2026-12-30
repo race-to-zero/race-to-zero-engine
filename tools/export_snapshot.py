@@ -3608,9 +3608,12 @@ def build_production_snapshot(
                         f"(697 Hamming-weight<=3 inputs). {live_note}"
                     )
 
+            cinfo_cost = cinfo.get("cost")
+            impossible_strict = isinstance(cinfo_cost, int) and not isinstance(cinfo_cost, bool) and cinfo_cost <= 0
             cinfo["bot_eligible"] = (
                 hr_st not in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED")
                 and hc.get("bot_eligible") is not False
+                and not impossible_strict
                 and is_case_bot_eligible(race_obj["lifecycle_state"], cinfo["search_space_status"])
             )
 
