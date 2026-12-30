@@ -10,18 +10,21 @@
   ],
   "note_on_external_c01_c20_catalog": "An external Wave C \u00a75 C01-C20 table is not stored in this repository. All 15 live pure-core Lean 4.14.0 verifier modules (13 active in open_races.json + BitwiseCodec + GraphDP), the ArithmeticLowerBound helper module, all 32 remaining roadmap ML* families, and 13 planned capability gaps derived directly from roadmap.json and repo audits are inventoried honestly.",
   "summary": {
-    "live_lean_verifier_family_count": 15,
-    "active_in_open_races_family_count": 13,
-    "current_open_race_count": 211,
+    "live_lean_verifier_family_count": 19,
+    "active_in_open_races_family_count": 17,
+    "current_open_race_count": 229,
     "wave_c_staged_race_count": 36,
-    "projected_open_plus_wave_c_count": 211,
+    "wave_d_open_race_count": 18,
+    "projected_open_plus_wave_c_count": 229,
     "ml_frontier_total_families": 100,
     "ml_frontier_open_wave_ab_count": 32,
     "ml_frontier_wave_c_staged_count": 36,
-    "ml_frontier_remaining_count": 32,
+    "ml_frontier_open_wave_d_count": 16,
+    "ml_frontier_open_count": 84,
+    "ml_frontier_remaining_count": 16,
     "ml_frontier_remaining_by_status": {
-      "needs_new_verifier": 12,
-      "research_draft": 20
+      "needs_new_verifier": 3,
+      "research_draft": 13
     },
     "planned_capability_gap_count": 13
   },
@@ -114,7 +117,7 @@
         "MAX_ALG_BITDAG_OUTPUTS": 16,
         "MAX_ALG_BITDAG_OPS": 256
       },
-      "current_open_race_count": 14,
+      "current_open_race_count": 15,
       "wave_c_staged_race_count": 0
     },
     {
@@ -238,6 +241,34 @@
         "MAX_ALG_LEAF_WIDTH": 8,
         "MAX_ALG_LEAF_WIRES": 64,
         "MAX_ALG_MERGE_WIRES": 128
+      },
+      "current_open_race_count": 7,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "CoupledHierarchySchedule",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.CoupledHierarchySchedule",
+      "lean_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+      "alg_block": "hier_schedule",
+      "mathematical_semantics": "Three-level coupled memory-hierarchy DAG schedule verifier (registers, SRAM, HBM) enforcing per-tier capacities, residency, dependency availability, optional recomputation, and tier-weighted movement + recompute costs.",
+      "supported_discovery_space": "Grouped expert GEMM, decode/prefill scheduling, multi-token decode, logit projection, and sparse/conditional execution DAG abstractions over coupled register/SRAM/HBM tiers.",
+      "limitations": [
+        "tile_plan_only scheduling abstraction: does not verify floating-point kernel arithmetic or hardware wall-clock latency.",
+        "Single sequential instruction stream (no asynchronous DMA/compute overlap or multi-device bandwidth modeling).",
+        "Fixed register/SRAM capacities, instruction count, and node ID ceilings."
+      ],
+      "proof_obligations": [
+        "Unique tier residency with reg_bytes <= reg_cap and sram_bytes <= sram_cap at every step.",
+        "All node dependencies resident in the required tier on compute and valid source residency on load/store/spill/fill.",
+        "All required outputs flushed to HBM and exact tier-weighted cost equality."
+      ],
+      "verification_complexity": "O(instrs * (reg_cap + sram_cap)) simulation replay.",
+      "resource_bounds": {
+        "MAX_ALG_HIER_REG_CAP": 512,
+        "MAX_ALG_HIER_SRAM_CAP": 4096,
+        "MAX_ALG_HIER_INSTRS": 1024,
+        "MAX_ALG_HIER_ID": 511
       },
       "current_open_race_count": 6,
       "wave_c_staged_race_count": 0
@@ -366,6 +397,62 @@
       "wave_c_staged_race_count": 0
     },
     {
+      "family_name": "GraphElimination",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.GraphElimination",
+      "lean_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+      "additional_theorems": [
+        "checkFillInElim_sound"
+      ],
+      "alg_block": "graph_elim",
+      "mathematical_semantics": "Exact combinatorial vertex-elimination verifier for automatic-differentiation Jacobian accumulation (multiplication count) and symmetric sparse Cholesky fill-in minimization over fixed DAGs/graphs.",
+      "supported_discovery_space": "Arbitrary vertex-elimination permutations strictly interpolating between forward-mode and reverse-mode AD (AD01) and minimum-fill sparse ordering heuristics (SP01).",
+      "limitations": [
+        "Combinatorial elimination cost model on frozen small-to-medium graphs (no floating-point stability, pivot selection, or cache locality).",
+        "Single concrete graph/DAG instance per submission (Level A).",
+        "Bounded permutation/elimination length MAX_ALG_GRAPH_ELIM_LEN=256."
+      ],
+      "proof_obligations": [
+        "Valid strict bijection elimination permutation over all intermediate/graph vertices.",
+        "Exact simulated vertex-elimination step count (AD multiplications or symmetric fill-in edges) matching claimed cost."
+      ],
+      "verification_complexity": "O(len * deg^2) exact combinatorial graph elimination replay.",
+      "resource_bounds": {
+        "MAX_ALG_GRAPH_ELIM_LEN": 256
+      },
+      "current_open_race_count": 2,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "JointCommComputeSchedule",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+      "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+      "alg_block": "comm_comp_schedule",
+      "mathematical_semantics": "Multi-rank timeline verifier for joint asynchronous compute and point-to-point/collective communication schedules enforcing data-dependency ordering, link/compute exclusivity, non-overlapping slots, and makespan + transfer cost.",
+      "supported_discovery_space": "Joint MoE all-to-all + compute overlap, sequence/context parallelism, weight-loading pipelines, and partitioned model execution schedules across ranks.",
+      "limitations": [
+        "Discrete integer-slot abstract timeline model: does not verify NCCL congestion, hardware warp scheduling, or floating-point non-associativity.",
+        "Static oblivious task DAG without runtime routing feedback or gradient error-feedback convergence proofs.",
+        "Bounded ranks, chunks, tasks, events, and time slots."
+      ],
+      "proof_obligations": [
+        "No overlapping compute tasks on the same rank and no overlapping link conflicts on transfers.",
+        "Every compute/send dependency completes strictly before start time and all target outputs reside on destination ranks.",
+        "Exact makespan and transfer cost equality matching claimed cost."
+      ],
+      "verification_complexity": "O(events * (ranks + tasks)) timeline dependency and interval verification.",
+      "resource_bounds": {
+        "MAX_ALG_COMM_COMP_RANKS": 32,
+        "MAX_ALG_COMM_COMP_CHUNKS": 64,
+        "MAX_ALG_COMM_COMP_TASKS": 256,
+        "MAX_ALG_COMM_COMP_EVENTS": 1024,
+        "MAX_ALG_COMM_COMP_SLOT": 100
+      },
+      "current_open_race_count": 4,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "MemorySchedule",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.MemorySchedule",
@@ -416,6 +503,35 @@
       },
       "current_open_race_count": 21,
       "wave_c_staged_race_count": 2
+    },
+    {
+      "family_name": "PolyDAGApprox",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.PolyDAGApprox",
+      "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+      "alg_block": "poly_dag_approx",
+      "mathematical_semantics": "Exact rational-interval Taylor-centered approximation certificate for arbitrary acyclic multivariate/univariate polynomial DAGs (CSE, shared intermediates, rational Horner/Paterson-Stockmeyer-like DAGs) over bounded domain coverings.",
+      "supported_discovery_space": "Spectral filters, smooth clipping, matrix sign/inverse-square-root polynomial approximations, and low-rank/compression proxy DAGs with reusable intermediate terms.",
+      "limitations": [
+        "Rational/polynomial DAGs only (no division nodes or transcendentals inside the DAG).",
+        "Does not certify BF16/FP8 floating-point rounding error or SVD/matrix-norm bounds over runtime data.",
+        "Bounded nodes, outputs, terms, coefficients, denominators, and interval coverings."
+      ],
+      "proof_obligations": [
+        "Acyclic DAG indexing with bounded coefficient/denominator magnitudes.",
+        "Complete domain covering by certified sub-intervals.",
+        "Uniform approximation error within eps_num/eps_den on every sub-interval and exact cost accounting."
+      ],
+      "verification_complexity": "O(intervals * nodes * degree^2) exact rational/integer interval arithmetic.",
+      "resource_bounds": {
+        "MAX_ALG_POLY_DAG_NODES": 256,
+        "MAX_ALG_POLY_DAG_OUTPUTS": 16,
+        "MAX_ALG_POLY_DAG_TERMS": 64,
+        "MAX_ALG_POLY_DAG_COEFF_ABS": 10,
+        "MAX_ALG_POLY_DAG_DENOM": 10
+      },
+      "current_open_race_count": 4,
+      "wave_c_staged_race_count": 0
     },
     {
       "family_name": "QuantizedLinear",
@@ -640,24 +756,6 @@
   ],
   "remaining_ml_frontier_families": [
     {
-      "ml_id": "ML013",
-      "title": "Low-rank matrix factorization under certified error bounds",
-      "status": "research_draft",
-      "domain_key": "matrix_mult_linalg",
-      "verifier_family": "CertifiedPolyApprox",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Certified matrix-approximation verifier (exact rational residual bound such as Frobenius or spectral over a frozen matrix) with rank and storage costs."
-    },
-    {
-      "ml_id": "ML029",
-      "title": "KV-cache compression with certified reconstruction bounds",
-      "status": "research_draft",
-      "domain_key": "attention_kv_cache",
-      "verifier_family": "CertifiedPolyApprox",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Certified reconstruction-error verifier over a frozen KV tensor (exact rational per-element or norm bound) with encoded-size cost."
-    },
-    {
       "ml_id": "ML030",
       "title": "Quantized attention score computation",
       "status": "research_draft",
@@ -692,15 +790,6 @@
       "verifier_family": "CertifiedPolyApprox",
       "existing_verifier_sufficient": false,
       "needed_verifier_semantics": "Pinned E2M1 rounding model with certified accumulation and scaling error."
-    },
-    {
-      "ml_id": "ML038",
-      "title": "NVFP4 block-scaled arithmetic",
-      "status": "needs_new_verifier",
-      "domain_key": "quantization_numrep",
-      "verifier_family": "BitwiseCircuit",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Bit-exact NVFP4 encode/decode verifier for packed blocks wider than the current 8-input bitdag limit."
     },
     {
       "ml_id": "ML039",
@@ -766,24 +855,6 @@
       "needed_verifier_semantics": "Certified per-step update-error verifier for compressed moment states."
     },
     {
-      "ml_id": "ML063",
-      "title": "Adaptive polynomial/rational matrix orthogonalization",
-      "status": "needs_new_verifier",
-      "domain_key": "optimizer_math",
-      "verifier_family": "CertifiedPolyApprox",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Extension of CertifiedPolyApprox to rational steps (certified denominators bounded away from zero)."
-    },
-    {
-      "ml_id": "ML064",
-      "title": "Shampoo matrix preconditioning",
-      "status": "needs_new_verifier",
-      "domain_key": "optimizer_math",
-      "verifier_family": "CertifiedPolyApprox",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Coupled two-matrix iteration verifier for inverse p-th roots over a certified spectral interval."
-    },
-    {
       "ml_id": "ML068",
       "title": "Quantized optimizer-state updates",
       "status": "research_draft",
@@ -802,33 +873,6 @@
       "needed_verifier_semantics": "Overlaps open race R05 (selective state-space scan); reuse its checker or define a memory-schedule successor."
     },
     {
-      "ml_id": "ML083",
-      "title": "Grouped expert GEMM",
-      "status": "research_draft",
-      "domain_key": "distributed_moe",
-      "verifier_family": "MemorySchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Blocked on licence review of registry family M04; a clean-room grouped-GEMM contract needs ragged-batch tile semantics."
-    },
-    {
-      "ml_id": "ML084",
-      "title": "Joint MoE communication and compute scheduling",
-      "status": "needs_new_verifier",
-      "domain_key": "distributed_moe",
-      "verifier_family": "CommunicationSchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Joint compute + communication schedule verifier with explicit overlap semantics."
-    },
-    {
-      "ml_id": "ML087",
-      "title": "Sequence and context parallelism",
-      "status": "needs_new_verifier",
-      "domain_key": "distributed_moe",
-      "verifier_family": "CommunicationSchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Hybrid all-to-all + ring collective verifier over multi-level meshes."
-    },
-    {
       "ml_id": "ML088",
       "title": "Gradient compression with certified error-feedback properties",
       "status": "research_draft",
@@ -838,33 +882,6 @@
       "needed_verifier_semantics": "Collective verifier plus a certified error-feedback residual bound; overlaps open race Q08 (gradient compression with residuals)."
     },
     {
-      "ml_id": "ML089",
-      "title": "Autoregressive transformer decode scheduling",
-      "status": "needs_new_verifier",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "MemorySchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Decode-step DAG verifier separating streamed weights from SRAM-resident activations."
-    },
-    {
-      "ml_id": "ML090",
-      "title": "Speculative decoding verification",
-      "status": "research_draft",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "TropicalCircuit",
-      "existing_verifier_sufficient": true,
-      "needed_verifier_semantics": "Overlaps open race T03 (speculative decoding verifier); reuse its checker for tree variants."
-    },
-    {
-      "ml_id": "ML091",
-      "title": "Multi-token decoding",
-      "status": "needs_new_verifier",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "MemorySchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Shared-backbone multi-head DAG verifier with exact acceptance rule."
-    },
-    {
       "ml_id": "ML092",
       "title": "Batched decoding with heterogeneous sequence lengths",
       "status": "needs_new_verifier",
@@ -872,51 +889,6 @@
       "verifier_family": "MemorySchedule",
       "existing_verifier_sufficient": false,
       "needed_verifier_semantics": "Heterogeneous-length split-KV schedule verifier with ordered reductions."
-    },
-    {
-      "ml_id": "ML095",
-      "title": "Exact top-k and nucleus sampling primitives",
-      "status": "research_draft",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "ComparatorNetwork",
-      "existing_verifier_sufficient": true,
-      "needed_verifier_semantics": "Existing checkers cover parts: O02 (top-k network) and T01 (nucleus sampling); unrestricted top-k for large N is VERIFIER_LIMITED today."
-    },
-    {
-      "ml_id": "ML096",
-      "title": "Vocabulary projection and logit processing",
-      "status": "research_draft",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "MemorySchedule",
-      "existing_verifier_sufficient": true,
-      "needed_verifier_semantics": "Existing checkers cover parts: F03 (linear cross-entropy) and T04 (history-based logits penalties)."
-    },
-    {
-      "ml_id": "ML097",
-      "title": "Model loading and weight-transfer scheduling",
-      "status": "needs_new_verifier",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "CommunicationSchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Storage/host/device transfer schedule verifier with asymmetric bandwidths."
-    },
-    {
-      "ml_id": "ML098",
-      "title": "Joint model partitioning under constrained device memory",
-      "status": "needs_new_verifier",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "CommunicationSchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Partition-and-communication verifier with per-device memory caps."
-    },
-    {
-      "ml_id": "ML099",
-      "title": "Sparse and conditional neural network execution",
-      "status": "research_draft",
-      "domain_key": "high_impact_inference",
-      "verifier_family": "MemorySchedule",
-      "existing_verifier_sufficient": false,
-      "needed_verifier_semantics": "Conditional-execution equivalence verifier for frozen gating decisions."
     },
     {
       "ml_id": "ML100",

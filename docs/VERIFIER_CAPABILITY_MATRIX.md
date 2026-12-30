@@ -7,33 +7,37 @@
 
 | Metric | Count | Notes |
 |---|---:|---|
-| Live pure-core Lean `4.14.0` verifier families | `15` | `13` active in `open_races.json` + `BitwiseCodec` & `GraphDP` live in Lean/`replay.py` |
-| Current open races (`challenges/open_races.json`) | `175` | `135` primary + `8` classical + `32` Wave A+B ML Frontier (`525` cases; untouched by Wave C staging) |
-| Wave C staged families (`challenges/wave_c/manifest.json`) | `36` | `108` cases (`11` Workstream A + `25` Workstream B), `0` overlap with `175` open |
-| Projected open + Wave C total (post-integration) | `211` | `633` cases |
-| Remaining `ML001`–`ML100` roadmap families | `32` | `{'needs_new_verifier': 12, 'research_draft': 20}` |
+| Live pure-core Lean `4.14.0` verifier families | `19` | `17` active in `open_races.json` + `BitwiseCodec` & `GraphDP` live in Lean/`replay.py` |
+| Current open races (`challenges/open_races.json`) | `229` | `135` primary + `10` classical (`8` `CL*` + `AD01`/`SP01`) + `84` ML Frontier (Wave A+B `32`, Wave C `36`, Wave D `16`) = `687` cases (prior Wave C base was `175` + `36` = `211`) |
+| Wave C staged families (`challenges/wave_c/manifest.json`) | `36` | `108` cases (`11` Workstream A + `25` Workstream B), `0` overlap with `175` pre-Wave-C open |
+| Wave D + P1 families (`challenges/wave_d/manifest.json`) | `18` | `54` cases (`16` ML Frontier Wave D + `2` P1 `GraphElimination`: `AD01`, `SP01`) |
+| Remaining `ML001`–`ML100` roadmap families | `16` | `{'needs_new_verifier': 3, 'research_draft': 13}` |
 | Planned unimplemented verifier capability gaps | `13` | Marked `planned_not_yet_implemented` |
 
 > **Scope honesty note:** An external `§5 C01–C20` verifier table is not stored inside this repository. Rather than guessing external rows, this matrix audits every live Lean `4.14.0` verifier module in the repository plus all `13` concrete capability gaps extracted from `roadmap.json` `needed_verifier_semantics` and repo expressiveness audits.
 
-## 2. Live Pure-Core Lean `4.14.0` Verifier Families (`15` Modules / `13` Active)
+## 2. Live Pure-Core Lean `4.14.0` Verifier Families (`19` Modules / `17` Active)
 
-| Verifier Family | `alg_block` | Soundness Theorem | Open (`175`) | Wave C Staged (`36`) | Key Resource Ceilings | Complexity |
+| Verifier Family | `alg_block` | Soundness Theorem | Open (`229`) | Wave C Staged (`36`) | Key Resource Ceilings | Complexity |
 |---|---|---|---:|---:|---|---|
-| `ArithmeticCircuit` | `dag` | `checkLinearDAG_sound` | `36` | `4` | `MAX_ALG_DAG_IO=1024`, `MAX_ALG_DAG_NODES=4096`, `MAX_ALG_SCALE_ABS=1000000` | O(ops * n_in) symbolic linear replay (16-op chunks when ops > 64); exponential in degree for multivariate polynomial expansion. |
-| `BilinearTensor` | `bilin_tensor` | `checkBilinearTensor_sound` | `5` | `5` | `MAX_ALG_BILIN_DIM=64`, `MAX_ALG_BILIN_RANK=128`, `MAX_ALG_BILIN_DENOM=1000000`, `MAX_ALG_BILIN_COEFF_ABS=1000000` | O(n_c * R * |u| * |v|) checked in 4-slice Lean chunks. |
-| `BitwiseCircuit` | `bitdag` | `checkBitDAG_sound` | `14` | `0` | `MAX_ALG_BITDAG_INPUTS=8`, `MAX_ALG_BITDAG_OUTPUTS=16`, `MAX_ALG_BITDAG_OPS=256` | O(ops * 2^N) bit-sliced evaluation. |
+| `ArithmeticCircuit` | `dag` | `checkLinearDAG_sound` | `40` | `4` | `MAX_ALG_DAG_IO=1024`, `MAX_ALG_DAG_NODES=4096`, `MAX_ALG_SCALE_ABS=1000000` | O(ops * n_in) symbolic linear replay (16-op chunks when ops > 64); exponential in degree for multivariate polynomial expansion. |
+| `BilinearTensor` | `bilin_tensor` | `checkBilinearTensor_sound` | `10` | `5` | `MAX_ALG_BILIN_DIM=64`, `MAX_ALG_BILIN_RANK=128`, `MAX_ALG_BILIN_DENOM=1000000`, `MAX_ALG_BILIN_COEFF_ABS=1000000` | O(n_c * R * |u| * |v|) checked in 4-slice Lean chunks. |
+| `BitwiseCircuit` | `bitdag` | `checkBitDAG_sound` | `15` | `0` | `MAX_ALG_BITDAG_INPUTS=8`, `MAX_ALG_BITDAG_OUTPUTS=16`, `MAX_ALG_BITDAG_OPS=256` | O(ops * 2^N) bit-sliced evaluation. |
 | `BitwiseCodec` | `codec` | `checkBitPack_sound` | `0` | `0` | `MAX_ALG_CODEC_ITEMS=4096`, `MAX_ALG_CODEC_WORD_MAX=18446744073709551615`, `MAX_ALG_CODEC_INT_ABS=1000000000000` | O(n_items) linear scan. |
 | `CertifiedPolyApprox` | `poly_approx` | `checkPolyApproxSchedule_sound` | `2` | `0` | `MAX_ALG_POLY_SCALE=1000000000`, `MAX_ALG_POLY_STEPS=20`, `MAX_ALG_POLY_DEGREE=9`, `MAX_ALG_POLY_COEFF_ABS=1000000000000`, `MAX_POLY_INTERVALS=512` | O(intervals * steps * degree^2) exact rational/integer interval arithmetic. |
-| `CommunicationSchedule` | `commsched` | `checkCommSchedule_sound` | `10` | `6` | `MAX_ALG_COMMSCHED_RANKS=16`, `MAX_ALG_COMMSCHED_CHUNKS=32`, `MAX_ALG_COMMSCHED_ROUNDS=64`, `MAX_ALG_COMMSCHED_TRANSFERS=512` | O(rounds * transfers_per_round) state-mask transition replay. |
-| `ComparatorNetwork` | `network` | `checkTopKCert_sound` | `6` | `0` | `MAX_ALG_NET_WIDTH=256`, `MAX_ALG_WIRES=4096`, `MAX_ALG_CERT_NODES=64`, `MAX_ALG_LEAF_WIDTH=8`, `MAX_ALG_LEAF_WIRES=64`, `MAX_ALG_MERGE_WIRES=128` | O(2^leaf * wires) per leaf certificate node; O(C(k1+k2, k) * wires) per merge node. |
+| `CommunicationSchedule` | `commsched` | `checkCommSchedule_sound` | `16` | `6` | `MAX_ALG_COMMSCHED_RANKS=16`, `MAX_ALG_COMMSCHED_CHUNKS=32`, `MAX_ALG_COMMSCHED_ROUNDS=64`, `MAX_ALG_COMMSCHED_TRANSFERS=512` | O(rounds * transfers_per_round) state-mask transition replay. |
+| `ComparatorNetwork` | `network` | `checkTopKCert_sound` | `7` | `0` | `MAX_ALG_NET_WIDTH=256`, `MAX_ALG_WIRES=4096`, `MAX_ALG_CERT_NODES=64`, `MAX_ALG_LEAF_WIDTH=8`, `MAX_ALG_LEAF_WIRES=64`, `MAX_ALG_MERGE_WIRES=128` | O(2^leaf * wires) per leaf certificate node; O(C(k1+k2, k) * wires) per merge node. |
+| `CoupledHierarchySchedule` | `hier_schedule` | `checkHierSchedule_sound` | `6` | `0` | `MAX_ALG_HIER_REG_CAP=512`, `MAX_ALG_HIER_SRAM_CAP=4096`, `MAX_ALG_HIER_INSTRS=1024`, `MAX_ALG_HIER_ID=511` | O(instrs * (reg_cap + sram_cap)) three-tier simulation replay. |
 | `DynamicMaskCover` | `dyn_mask_cover` | `checkDynamicMaskCover_sound` | `2` | `0` | `MAX_ALG_DYN_MASK_DIM=64`, `MAX_ALG_DYN_MASK_TILES=512`, `MAX_ALG_DYN_MASK_RESIDUAL=4096`, `MAX_ALG_DYN_MASK_COST=1000000000` | O(num_q * num_k + sum(h * w)). |
-| `ExactTilingSchedule` | `tiles|groups` | `checkExactMaskCover_sound` | `7` | `2` | `MAX_ALG_GRID_DIM=65536`, `MAX_ALG_TILES=4096`, `MAX_ALG_GROUPS=1024`, `MAX_ALG_GROUP_ROWS=1048576`, `MAX_ALG_GROUP_TILE_H=1024`, `MAX_ALG_GROUP_TILE_COUNT=65536` | O(rows * cols * tiles) for `tiles`; O(num_groups) for `groups`. |
-| `FusionRematDAG` | `fusion_remat_dag` | `checkFusionRematDAG_sound` | `11` | `15` | `MAX_ALG_FUSION_CAPACITY=256`, `MAX_ALG_FUSION_INSTRS=512`, `MAX_ALG_FUSION_ID=255` | O(instrs * capacity) simulation replay. |
+| `ExactTilingSchedule` | `tiles|groups` | `checkExactMaskCover_sound` | `9` | `2` | `MAX_ALG_GRID_DIM=65536`, `MAX_ALG_TILES=4096`, `MAX_ALG_GROUPS=1024`, `MAX_ALG_GROUP_ROWS=1048576`, `MAX_ALG_GROUP_TILE_H=1024`, `MAX_ALG_GROUP_TILE_COUNT=65536` | O(rows * cols * tiles) for `tiles`; O(num_groups) for `groups`. |
+| `FusionRematDAG` | `fusion_remat_dag` | `checkFusionRematDAG_sound` | `26` | `15` | `MAX_ALG_FUSION_CAPACITY=256`, `MAX_ALG_FUSION_INSTRS=512`, `MAX_ALG_FUSION_ID=255` | O(instrs * capacity) simulation replay. |
 | `GraphDP` | `witness` | `checkShortestPathCert_sound` | `0` | `0` | `MAX_ALG_WITNESS_ITEMS=4096`, `MAX_ALG_WITNESS_MATRIX_DIM=128`, `MAX_ALG_WITNESS_INT_ABS=1000000000000` | Polynomial in witness dimensions (|V|^2 or |E| or |src|*|tgt|). |
+| `GraphElimination` | `graph_elim` | `checkJacobianElim_sound` / `checkFillInElim_sound` | `2` | `0` | `MAX_ALG_GRAPH_ELIM_LEN=256` | O(len * deg^2) exact combinatorial graph elimination replay. |
+| `JointCommComputeSchedule` | `comm_comp_schedule` | `checkCommCompSchedule_sound` | `4` | `0` | `MAX_ALG_COMM_COMP_RANKS=32`, `MAX_ALG_COMM_COMP_CHUNKS=64`, `MAX_ALG_COMM_COMP_TASKS=256`, `MAX_ALG_COMM_COMP_EVENTS=1024`, `MAX_ALG_COMM_COMP_SLOT=100` | O(events * (ranks + tasks)) timeline dependency and interval verification. |
 | `MemorySchedule` | `memsched` | `checkMemSchedule_sound` | `41` | `0` | `MAX_ALG_MEMSCHED_CAPACITY=64`, `MAX_ALG_MEMSCHED_INSTRS=512`, `MAX_ALG_MEMSCHED_ID=255` | O(instrs * capacity). |
-| `PermutationCache` | `perm_schedule` | `checkPermCache_sound` | `19` | `2` | `MAX_ALG_PERM_LEN=4096` | O(total_accesses * cache_capacity). |
-| `QuantizedLinear` | `quant_linear` | `checkQuantLinearDAG_sound` | `6` | `2` | `MAX_ALG_QUANT_IO=128`, `MAX_ALG_QUANT_OPS=1024`, `MAX_ALG_QUANT_SHIFT=12` | O(ops * avg_nnz_per_node). |
+| `PermutationCache` | `perm_schedule` | `checkPermCache_sound` | `21` | `2` | `MAX_ALG_PERM_LEN=4096` | O(total_accesses * cache_capacity). |
+| `PolyDAGApprox` | `poly_dag_approx` | `checkPolyDAGApprox_sound` | `4` | `0` | `MAX_ALG_POLY_DAG_NODES=256`, `MAX_ALG_POLY_DAG_OUTPUTS=16`, `MAX_ALG_POLY_DAG_TERMS=64`, `MAX_ALG_POLY_DAG_COEFF_ABS=10`, `MAX_ALG_POLY_DAG_DENOM=10` | O(intervals * nodes * degree^2) exact rational/integer interval arithmetic. |
+| `QuantizedLinear` | `quant_linear` | `checkQuantLinearDAG_sound` | `8` | `2` | `MAX_ALG_QUANT_IO=128`, `MAX_ALG_QUANT_OPS=1024`, `MAX_ALG_QUANT_SHIFT=12` | O(ops * avg_nnz_per_node). |
 | `TropicalCircuit` | `tropdag` | `checkMinPlusDAG_sound` | `16` | `0` | `MAX_ALG_TROPDAG_INPUTS=16`, `MAX_ALG_TROPDAG_OUTPUTS=16`, `MAX_ALG_TROPDAG_OPS=256`, `MAX_ALG_TROPDAG_CONST_ABS=10000` | O(ops * n_inputs). |
 
 ### Detailed Limitations & Proof Obligations

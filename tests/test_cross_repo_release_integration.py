@@ -257,7 +257,7 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             live_snap_path = SITE_ROOT / "src" / "data" / "snapshot.json"
             live_snap_obj = json.loads(live_snap_path.read_text(encoding="utf-8"))
 
-            # Verify live Stage 2 open snapshot license clearance in Node (N03 v2, O02 v1).
+            # Verify live Stage 2 open snapshot license clearance in Node (pinned site snapshot + current engine snapshot).
             lic_prov_path = REPO_ROOT / "challenges" / "provenance" / "licence_provenance.json"
             lic_proc = subprocess.run(
                 [
@@ -274,7 +274,24 @@ class TestCrossRepoReleaseIntegration(unittest.TestCase):
             open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
             expected_open_ids = sorted(r["race_id"] for r in open_doc["races"])
             self.assertGreaterEqual(len(expected_open_ids), 53)
-            self.assertEqual(sorted(json.loads(lic_proc.stdout)["open_race_ids"]), expected_open_ids)
+            site_open_ids = sorted(r["id"] for r in live_snap_obj["open_races"])
+            self.assertEqual(sorted(json.loads(lic_proc.stdout)["open_race_ids"]), site_open_ids)
+            self.assertTrue(set(site_open_ids).issubset(set(expected_open_ids)))
+
+            eng_snap_path = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
+            eng_lic_proc = subprocess.run(
+                [
+                    "node", str(NODE_VERIFIER),
+                    "--check-open-races-licence",
+                    "--snapshot", str(eng_snap_path),
+                    "--licence-provenance", str(lic_prov_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(eng_lic_proc.returncode, 0, f"Node engine snapshot license check failed: {eng_lic_proc.stdout}{eng_lic_proc.stderr}")
+            self.assertEqual(sorted(json.loads(eng_lic_proc.stdout)["open_race_ids"]), expected_open_ids)
 
             # Verify Stage 0 paused-empty parity against an isolated paused copy of snapshot.json.
             snap_obj = dict(live_snap_obj)

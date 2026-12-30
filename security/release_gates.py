@@ -1485,11 +1485,24 @@ def _check_open_races_license_clearance(open_races: Any, blockers: list[str]) ->
             for f in _ml_doc.get("families", ())
             if isinstance(f, Mapping) and f.get("status") == "open"
         }
+    wave_d_p1_ids: set[str] = set()
+    _wd_path = _Path(__file__).resolve().parent.parent / "challenges" / "wave_d" / "manifest.json"
+    if _wd_path.is_file():
+        _wd_doc = _json.loads(_wd_path.read_text(encoding="utf-8"))
+        wave_d_p1_ids = {
+            str(f["race_id"])
+            for f in _wd_doc.get("families", ())
+            if isinstance(f, Mapping) and f.get("source") == "classical" and f.get("activation_status") == "open"
+        }
     cleared_specs = _get_cleared(prov)
     bad_ids: set[str] = set()
     for oid in sorted(open_ids - known_fams):
         sv = open_race_versions.get(oid)
-        if (oid not in classical_ids and oid not in ml_frontier_open_ids) or sv is None or (oid, sv) not in cleared_specs:
+        if (
+            (oid not in classical_ids and oid not in ml_frontier_open_ids and oid not in wave_d_p1_ids)
+            or sv is None
+            or (oid, sv) not in cleared_specs
+        ):
             bad_ids.add(oid)
     for fam in reg.get("families", ()):
         if isinstance(fam, Mapping) and str(fam.get("id")) in open_ids:

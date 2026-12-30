@@ -95,6 +95,8 @@ class TestActivationMatrix(unittest.TestCase):
                 continue
             rid = r["race_id"]
             if r["source"] == "classical":
+                if not rid.startswith("CL"):
+                    continue
                 key_id = f"{rid[:2]}-{rid[2:]}"
                 expected_open_keys.add((key_id, "proposal"))
             else:

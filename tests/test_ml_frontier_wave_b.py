@@ -99,7 +99,7 @@ class TestMLFrontierWaveB(unittest.TestCase):
         rm = json.loads((REPO_ROOT / "challenges" / "ml_frontier" / "roadmap.json").read_text(encoding="utf-8"))
         self.assertEqual(rm["wave_a_open_count"], 12)
         self.assertEqual(rm["wave_b_open_count"], 20)
-        self.assertEqual(rm["ml_frontier_open_count"], 68)
+        self.assertEqual(rm["ml_frontier_open_count"], 84)
         self.assertEqual(tuple(rm["wave_a_open_ids"]), WAVE_A_OPEN_IDS)
         self.assertEqual(tuple(rm["wave_b_open_ids"]), WAVE_B_OPEN_IDS)
         self.assertTrue(set(ALL_ML_FRONTIER_OPEN_IDS).issubset(set(rm["ml_frontier_open_ids"])))
@@ -107,9 +107,9 @@ class TestMLFrontierWaveB(unittest.TestCase):
 
         open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))
         by_id = {r["race_id"]: r for r in open_doc["races"]}
-        self.assertEqual(open_doc["open_race_count"], 211)
-        self.assertEqual(open_doc["ml_frontier_open_count"], 68)
-        self.assertEqual(open_doc["total_open_case_count"], 633)
+        self.assertEqual(open_doc["open_race_count"], 229)
+        self.assertEqual(open_doc["ml_frontier_open_count"], 84)
+        self.assertEqual(open_doc["total_open_case_count"], 687)
 
         for rid in WAVE_B_OPEN_IDS:
             with self.subTest(race=rid):
