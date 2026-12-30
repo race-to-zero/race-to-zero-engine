@@ -1531,6 +1531,31 @@ def _parse_iso_utc_dt(raw: Any) -> datetime | None:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
+_COMPUTATIONALLY_EXHAUSTED_CASES: frozenset[tuple[str, int, str]] = frozenset(
+    {
+        # Exact zero-FP LCM component BnB optima (NOT Lean-certified).
+        ("ML105", 1, "ML105-1"),
+        ("ML105", 1, "ML105-2"),
+        ("ML105", 1, "ML105-3"),
+        # Exact Held-Karp subset-DP optima (NOT Lean-certified).
+        ("ML111", 1, "ML111-1"),
+        ("ML111", 1, "ML111-2"),
+        ("ML111", 1, "ML111-3"),
+        # Degenerate PolyDAGApprox v1 cases hitting literal cost=0 in live ledger.
+        ("ML013", 1, "ML013-1"),
+        ("ML029", 1, "ML029-1"),
+        ("ML029", 1, "ML029-2"),
+        ("ML029", 1, "ML029-3"),
+        ("ML063", 1, "ML063-1"),
+        ("ML063", 1, "ML063-2"),
+        ("ML063", 1, "ML063-3"),
+        ("ML064", 1, "ML064-1"),
+        ("ML064", 1, "ML064-2"),
+        ("ML064", 1, "ML064-3"),
+    }
+)
+
+
 def _classify_saturation_state(
     *,
     headroom_status: str,
@@ -1786,14 +1811,19 @@ def _attach_task_index(
                 if (lb_val is not None and eff_inc is not None and eff_inc > 0 and eff_inc >= lb_val)
                 else None
             )
-            sat_state = _classify_saturation_state(
-                headroom_status=hr_status,
-                lifecycle_state=str(cinfo.get("lifecycle_state") or "open"),
-                unique_verified_discoveries=unique_disc,
-                days_since_improvement=days_since,
-                outstanding_verifications=pending_cnt,
-                distinct_operators=distinct_ops,
-            )
+            if (rid, spec_ver, str(cid)) in _COMPUTATIONALLY_EXHAUSTED_CASES or (
+                eff_inc is not None and eff_inc == 0
+            ):
+                sat_state = "COMPUTATIONALLY_EXHAUSTED"
+            else:
+                sat_state = _classify_saturation_state(
+                    headroom_status=hr_status,
+                    lifecycle_state=str(cinfo.get("lifecycle_state") or "open"),
+                    unique_verified_discoveries=unique_disc,
+                    days_since_improvement=days_since,
+                    outstanding_verifications=pending_cnt,
+                    distinct_operators=distinct_ops,
+                )
             state_counts[sat_state] = state_counts.get(sat_state, 0) + 1
             for bucket_map, bkey in ((by_family, family), (by_verifier, v_class)):
                 b = bucket_map.setdefault(
@@ -1824,9 +1854,16 @@ def _attach_task_index(
                 score = 0.45 + 0.20 * rem + (0.07 if has_adapter else 0.0)
             else:
                 score = 0.25 + 0.15 * rem + (0.04 if has_adapter else 0.0)
-            # Prefer unexplored and zero-pending-PR cases cleanly.
-            sub_tier = 0 if (unique_disc == 0 and (pending_cnt or 0) == 0) else (1 if (pending_cnt or 0) == 0 else 2)
-            tier = _HEADROOM_PRIORITY_TIER.get(hr_status, 2)
+            # Deprioritize computationally exhausted cases in automatic assignment (keep manually accessible
+            # and open for formal lower-bound certificates; never mark PROVEN_OPTIMAL without a Lean proof).
+            if sat_state == "COMPUTATIONALLY_EXHAUSTED":
+                score = 0.05
+                sub_tier = 3
+                tier = 9
+            else:
+                # Prefer unexplored and zero-pending-PR cases cleanly.
+                sub_tier = 0 if (unique_disc == 0 and (pending_cnt or 0) == 0) else (1 if (pending_cnt or 0) == 0 else 2)
+                tier = _HEADROOM_PRIORITY_TIER.get(hr_status, 2)
             task_item: dict[str, Any] = {
                 "task_id": f"{cid}-v{spec_ver}",
                 "race_id": rid,
@@ -1970,7 +2007,7 @@ def _attach_task_index(
 
     # Diversity interleaving within each headroom priority tier (round-robin across families).
     tasks: list[dict[str, Any]] = []
-    for tier in (0, 1, 2):
+    for tier in (0, 1, 2, 9):
         tier_rows = [row for row in raw_tasks if row[0] == tier]
         by_fam: dict[str, list[tuple[int, int, str, str, str, dict[str, Any]]]] = {}
         for row in sorted(tier_rows, key=lambda r: (r[1], r[2], r[3], r[4])):

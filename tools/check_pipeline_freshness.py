@@ -353,60 +353,117 @@ def check_pipeline_freshness(
         if cs_recovery["action"] in {"dispatched", "would_dispatch"}:
             dispatches_triggered.append({"workflow": f"{ENGINE_REPO}/sync-discussions.yml", **cs_recovery})
 
-    # 5. RSI@home merged-PR ledger confirmation check (read-only; never auto-rerolls).
+    # 5. Merged-PR ledger confirmation & alerting (reuses one closed-PRs + ledger fetch).
+    #    - RSI@home [OPT-*]: read-only alert after 5m grace (never auto-rerolls).
+    #    - Algorithm submissions: alert AND auto-dispatch reconcile-submissions.yml after 15m (900s).
     rsi_missing_prs: list[dict[str, Any]] = []
     rsi_ok = True
     rsi_reason = "ok"
+    alg_missing_prs: list[dict[str, Any]] = []
+    alg_ok = True
+    alg_reason = "ok"
+    alg_recovery: dict[str, Any] = {"action": "none", "reason": "ok"}
     cl_st, cl_body = http(
         "GET",
         f"https://api.github.com/repos/{FLAGSHIP_REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=30",
         None,
         _api_headers(flagship_token),
     )
-    opt_merged_prs = [
+    merged_recent_prs = [
         p
         for p in (cl_body if cl_st == 200 and isinstance(cl_body, list) else [])
-        if isinstance(p, Mapping)
-        and p.get("merged_at")
-        and p.get("merge_commit_sha")
-        and str(p.get("title") or "").strip().startswith("[OPT-")
+        if isinstance(p, Mapping) and p.get("merged_at") and p.get("merge_commit_sha")
     ]
-    if opt_merged_prs:
+    opt_merged_prs = [
+        p for p in merged_recent_prs if str(p.get("title") or "").strip().startswith("[OPT-")
+    ]
+    alg_merged_prs = [
+        p
+        for p in merged_recent_prs
+        if str(p.get("title") or "").strip().startswith("[")
+        and not str(p.get("title") or "").strip().startswith("[OPT-")
+        and " v" in str(p.get("title") or "")
+    ]
+    if opt_merged_prs or alg_merged_prs:
         ld_st, ld_body = http("GET", LEDGER_URL, None, raw_hdrs)
         if ld_st != 200 or not isinstance(ld_body, str):
             rsi_ok = False
             rsi_reason = f"ledger_fetch_http_{ld_st}"
+            alg_ok = False
+            alg_reason = f"ledger_fetch_http_{ld_st}"
         else:
-            seen_merge_shas: set[str] = set()
+            seen_opt_merge_shas: set[str] = set()
             seen_opt_prs: set[int] = set()
+            seen_alg_merge_shas: set[str] = set()
+            seen_alg_prs: set[int] = set()
             for line in ld_body.splitlines():
                 line = line.strip()
-                if not line or '"optimiser_evaluated"' not in line:
+                if not line:
                     continue
                 try:
                     ev = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if isinstance(ev, Mapping) and ev.get("type") == "optimiser_evaluated":
-                    mc = str(ev.get("merge_commit_sha") or "").strip().lower()
+                if not isinstance(ev, Mapping):
+                    continue
+                mc = str(ev.get("merge_commit_sha") or "").strip().lower()
+                pr_no = ev.get("pr_number")
+                ev_type = ev.get("type")
+                if ev_type == "optimiser_evaluated":
                     if mc:
-                        seen_merge_shas.add(mc)
-                    pr_no = ev.get("pr_number")
+                        seen_opt_merge_shas.add(mc)
                     if isinstance(pr_no, int):
                         seen_opt_prs.add(pr_no)
+                else:
+                    if mc:
+                        seen_alg_merge_shas.add(mc)
+                    if isinstance(pr_no, int):
+                        seen_alg_prs.add(pr_no)
+                    eid = str(ev.get("event_id") or "")
+                    if "-PR" in eid:
+                        tail = eid.rsplit("-PR", 1)[-1]
+                        if tail.isdigit():
+                            seen_alg_prs.add(int(tail))
             for p in opt_merged_prs:
                 merged_dt = _parse_iso_utc(p.get("merged_at"))
                 if merged_dt is not None and (eff_now - merged_dt).total_seconds() < 300:
                     continue
                 mc = str(p.get("merge_commit_sha") or "").strip().lower()
                 pr_no = p.get("number")
-                if mc not in seen_merge_shas and (not isinstance(pr_no, int) or pr_no not in seen_opt_prs):
+                if mc not in seen_opt_merge_shas and (not isinstance(pr_no, int) or pr_no not in seen_opt_prs):
                     rsi_missing_prs.append(
                         {"pr_number": pr_no, "merge_commit_sha": mc, "merged_at": p.get("merged_at"), "title": p.get("title")}
                     )
             if rsi_missing_prs:
                 rsi_ok = False
                 rsi_reason = f"missing_optimiser_ledger_events:{len(rsi_missing_prs)}"
+            for p in alg_merged_prs:
+                merged_dt = _parse_iso_utc(p.get("merged_at"))
+                if merged_dt is not None and (eff_now - merged_dt).total_seconds() < 900:
+                    continue
+                mc = str(p.get("merge_commit_sha") or "").strip().lower()
+                pr_no = p.get("number")
+                if mc not in seen_alg_merge_shas and (not isinstance(pr_no, int) or pr_no not in seen_alg_prs):
+                    alg_missing_prs.append(
+                        {"pr_number": pr_no, "merge_commit_sha": mc, "merged_at": p.get("merged_at"), "title": p.get("title")}
+                    )
+            if alg_missing_prs:
+                alg_ok = False
+                alg_reason = f"missing_algorithm_ledger_events_gt15m:{len(alg_missing_prs)}"
+                rec_run = _check_latest_run(http, ENGINE_REPO, "reconcile-submissions.yml", engine_token, eff_now)
+                alg_recovery = _maybe_dispatch(
+                    http,
+                    repo=ENGINE_REPO,
+                    workflow_file="reconcile-submissions.yml",
+                    token=engine_token,
+                    run_info=rec_run,
+                    cooldown_seconds=cooldown_seconds,
+                    dry_run=dry_run,
+                    reason=alg_reason,
+                    inputs={"full_scan": "false"},
+                )
+                if alg_recovery["action"] in {"dispatched", "would_dispatch"}:
+                    dispatches_triggered.append({"workflow": f"{ENGINE_REPO}/reconcile-submissions.yml", **alg_recovery})
 
     return {
         "ok": True,
@@ -451,6 +508,14 @@ def check_pipeline_freshness(
             "reason": rsi_reason,
             "checked_merged_opt_prs": len(opt_merged_prs),
             "missing_ledger_prs": rsi_missing_prs,
+        },
+        "algorithm_publication_freshness": {
+            "ok": alg_ok,
+            "reason": alg_reason,
+            "grace_seconds": 900,
+            "checked_merged_alg_prs": len(alg_merged_prs),
+            "missing_ledger_prs": alg_missing_prs,
+            "recovery": alg_recovery,
         },
         "dispatches_triggered": dispatches_triggered,
     }

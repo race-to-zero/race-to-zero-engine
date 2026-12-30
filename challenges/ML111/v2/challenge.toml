@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML111"
+version = "v2"
+title = "Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates)"
+domain = "ml"
+family = "training_megakernels"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+
+[spec]
+task = "Mixed-mode AD Jacobian vertex elimination on large N=28/44/64 multi-layer transformer DAGs."
+required_result = "Exact Lean 4.14.0 verified GraphElimination artifact for Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates)."
+contract_ref = "challenges/ml_frontier_gen2_v2_staged.json#ML111"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Harder versioned successor to ML111 v1 (frozen v1 untouched) on the unmodified pure-core GraphElimination.checkJacobianElim_sound verifier. Scales intermediate counts to N=28 (36 nodes, 61 edges), N=44 (52 nodes, 88 edges), and N=64 (72 nodes, 123 edges) -- far beyond 2^N subset DP. Models multi-layer RMSNorm/attention, SwiGLU, and MoE-router topologies with non-unit signed integer local partial-derivative weights in {-3..-1, 1..3}, residual skip highways, and reusable bottlenecks. Baseline is min(forward-mode, reverse-mode); reference is deterministic Markowitz."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 ML Frontier Gen II Batch 2 specification verified in RaceToZero.Families.GraphElimination."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 2, block=graph_elim) verified in pure core Lean 4.14.0 (RaceToZero.Families.GraphElimination)."
+
+[cost_metric]
+unit = "Structural Markowitz multiplications"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Structural Markowitz multiplications verified by RaceToZero.Families.GraphElimination.checkJacobianElim_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.GraphElimination"
+unproved_obligations = ["Structural scalar Markowitz multiplication count on DAGs; excludes per-node tensor dimension weights and peak live-edge memory caps.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

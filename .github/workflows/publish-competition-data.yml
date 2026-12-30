@@ -165,8 +165,8 @@ jobs:
         run: |
           set -euo pipefail
           BASE_COMMIT="$(git rev-parse HEAD)"
-          MAX_ATTEMPTS=5
-          DELAYS=(2 4 6 8)
+          MAX_ATTEMPTS=12
+          DELAYS=(2 3 5 7 9 11 13 15 18 20 24)
           PUSHED=false
 
           for ATTEMPT in $(seq 1 "$MAX_ATTEMPTS"); do
@@ -414,7 +414,9 @@ jobs:
             fi
 
             if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]; then
-              SLEEP_S="${DELAYS[$((ATTEMPT - 1))]}"
+              BASE_S="${DELAYS[$((ATTEMPT - 1))]}"
+              JITTER_S=$(( (RANDOM % 5) + 1 ))
+              SLEEP_S=$(( BASE_S + JITTER_S ))
               echo "Push raced with concurrent data-lane update; sleeping ${SLEEP_S}s before re-overlay retry."
               sleep "$SLEEP_S"
             fi

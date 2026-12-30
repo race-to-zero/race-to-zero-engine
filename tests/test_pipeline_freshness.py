@@ -217,6 +217,56 @@ class TestPipelineFreshness(unittest.TestCase):
         self.assertEqual(rsi["reason"], "missing_optimiser_ledger_events:1")
         self.assertEqual([x["pr_number"] for x in rsi["missing_ledger_prs"]], [1790])
 
+    def test_detects_merged_alg_pr_missing_gt15m_and_dispatches_reconcile(self) -> None:
+        now = datetime(2026, 12, 30, 18, 0, 0, tzinfo=timezone.utc)
+        dispatched: list[str] = []
+
+        def fake_http(method: str, url: str, payload, headers):
+            if method == "POST" and url.endswith("/dispatches"):
+                dispatched.append(url)
+                return 204, None
+            if url == AUTOMOD_CLEARANCE_URL:
+                return 200, {"last_scan_utc": "2026-12-30T17:55:00Z", "coverage_complete": True}
+            if url == LIVE_ACTIVITY_URL:
+                return 200, {"synced_utc": "2026-12-30T17:55:00Z"}
+            if "/pulls?state=open" in url:
+                return 200, []
+            if "/pulls?state=closed" in url:
+                return 200, [
+                    {
+                        "number": 1807,
+                        "title": "[C01 v1 (C01-1)] c01-v1-case1-opt-73",
+                        "merged_at": "2026-12-30T16:45:56Z",
+                        "merge_commit_sha": "93698f4f",
+                    },
+                    {
+                        "number": 1850,
+                        "title": "[C01 v1 (C01-2)] inside-15m-grace",
+                        "merged_at": "2026-12-30T17:50:00Z",
+                        "merge_commit_sha": "ddd444",
+                    },
+                ]
+            if url == LEDGER_URL:
+                return 200, '{"type":"plan_evaluated","event_id":"E-C01-v1-PR100","merge_commit_sha":"aaa000"}\n'
+            if "/reconcile-submissions.yml/runs" in url:
+                return 200, {"workflow_runs": [{"id": 99, "status": "completed", "conclusion": "success", "created_at": "2026-12-30T17:00:00Z"}]}
+            if "/contents/queue/pending" in url:
+                return 200, []
+            return 200, {"workflow_runs": []}
+
+        rep = check_pipeline_freshness(
+            flagship_token="ftok",
+            engine_token="etok",
+            now=now,
+            http_fn=fake_http,
+        )
+        alg = rep["algorithm_publication_freshness"]
+        self.assertFalse(alg["ok"])
+        self.assertEqual(alg["reason"], "missing_algorithm_ledger_events_gt15m:1")
+        self.assertEqual([x["pr_number"] for x in alg["missing_ledger_prs"]], [1807])
+        self.assertEqual(alg["recovery"]["action"], "dispatched")
+        self.assertIn(f"https://api.github.com/repos/{ENGINE_REPO}/actions/workflows/reconcile-submissions.yml/dispatches", dispatched)
+
 
 if __name__ == "__main__":
     unittest.main()

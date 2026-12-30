@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML109",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml109_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML109-1",
+      "expected_valid": false,
+      "reason": "Swapped output bindings out[0]/out[1]; exact matrix row mismatch must be rejected by Lean."
+    }
+  ]
+}

@@ -222,6 +222,7 @@
               "HEADROOM_UNKNOWN",
               "SEARCH_PLATEAU",
               "LOWER_BOUND_PENDING",
+              "COMPUTATIONALLY_EXHAUSTED",
               "VERIFIER_LIMITED",
               "PROVEN_OPTIMAL"
             ]

@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML104",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml104_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML104-1",
+      "expected_valid": false,
+      "reason": "Swapped output bindings out[0]/out[1]; exact degree-3 polynomial mismatch must be rejected by Lean."
+    }
+  ]
+}
