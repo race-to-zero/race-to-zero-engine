@@ -2057,6 +2057,12 @@ def replay_events(
         )
 
     # 4e. Evaluate lower_bound_evaluated events and compute dual-frontier states.
+    from checkers.lower_bounds import (
+        LowerBoundCertError,
+        attribute_lower_bound_credits,
+        evaluate_optimal_closure,
+        validate_lower_bound_cert,
+    )
     from tools.optimality import (
         VALID_BOUND_STRATEGIES,
         derive_race_lifecycle_from_cases,
@@ -2066,6 +2072,7 @@ def replay_events(
     lower_bounds_out: list[dict[str, Any]] = []
     lower_bound_incumbents: dict[tuple[str, int, str | None], dict[str, Any]] = {}
     computed_bounds: dict[str, dict[str, Any]] = {}
+    seen_lb_cert_shas: set[str] = set()
     for bid in bound_order:
         bev = raw_bounds[bid]
         rid = str(bev["race_id"])
@@ -2079,6 +2086,8 @@ def replay_events(
         full_space, ok_fs, err_fs = _strict_bool(bev, "full_admissible_space", required_affirmative=True)
         explicit_close, ok_ec, err_ec = _strict_bool(bev, "close_on_optimal", optional_default=False)
         is_wb = bid in withdrawn_bounds
+        cert_payload = bev.get("lower_bound_cert")
+        cert_validated: dict[str, Any] | None = None
 
         rej: str | None = None
         if spec is None:
@@ -2097,6 +2106,24 @@ def replay_events(
             rej = err_fs or "Lower bound does not cover the full admissible space (restricted-family bound rejected)"
         elif not ok_ec:
             rej = err_ec
+        elif cert_payload is not None and not is_wb:
+            cur_lb_pre = lower_bound_incumbents.get((rid, sv, cid))
+            cur_lb_pre_val = 0 if cur_lb_pre is None else int(cur_lb_pre["lower_bound"])
+            try:
+                cert_validated = validate_lower_bound_cert(
+                    cert_payload,
+                    incumbent_lb=cur_lb_pre_val,
+                    seen_cert_sha256s=seen_lb_cert_shas,
+                )
+                if cert_validated["scope"] != "full_contract":
+                    rej = (
+                        f"Certificate scope {cert_validated['scope']!r} does not cover the full "
+                        "admissible space (cannot assert full_admissible_space=true)"
+                    )
+                else:
+                    seen_lb_cert_shas.add(cert_validated["cert_sha256"])
+            except LowerBoundCertError as exc:
+                rej = f"Invalid lower_bound_cert: {exc}"
 
         fkey = (rid, sv, cid)
         b_decision: str
@@ -2124,6 +2151,9 @@ def replay_events(
                     "agent_id": bev["agent_id"],
                     "strategy": strategy,
                     "theorem": bev.get("theorem"),
+                    "cert_scope": cert_validated["scope"] if cert_validated else "full_contract",
+                    "cert_sha256": cert_validated["cert_sha256"] if cert_validated else None,
+                    "reproducers": bev.get("reproducers") if isinstance(bev.get("reproducers"), list) else [],
                     "event_order": _event_order_key(bev),
                     "recorded_at": str(bev["recorded_at"]),
                 }
@@ -2223,8 +2253,32 @@ def replay_events(
             lower_event_order=lower_order,
             explicitly_closed=(fk in explicitly_closed_frontiers),
         )
-        frontier_states[fk] = fs.to_dict()
-        if fs.lifecycle_state == "quarantined":
+        fs_dict = fs.to_dict()
+        if lb_inc is not None:
+            closure_gate = evaluate_optimal_closure(
+                {
+                    "scope": lb_inc.get("cert_scope", "full_contract"),
+                    "bound_value": lower_cost,
+                },
+                upper_cost,
+            )
+            fs_dict["closure_gate"] = closure_gate
+            if not closure_gate["closure_allowed"] and fs_dict.get("lifecycle_state") in {"optimal", "closed"}:
+                fs_dict["lifecycle_state"] = closure_gate["lifecycle_state"]
+            if lb_inc.get("cert_sha256"):
+                fs_dict["credit_attribution"] = attribute_lower_bound_credits(
+                    cert_sha256_digest=str(lb_inc["cert_sha256"]),
+                    scope=str(lb_inc.get("cert_scope", "full_contract")),
+                    upper_cost=upper_cost if upper_cost is not None else 0,
+                    lower_cost=int(lower_cost),
+                    upper_owner_id=upper_owner,
+                    upper_event_order=upper_order,
+                    lower_owner_id=lower_owner,
+                    lower_event_order=lower_order,
+                    reproducers=lb_inc.get("reproducers") or (),
+                )
+        frontier_states[fk] = fs_dict
+        if fs_dict["lifecycle_state"] == "quarantined":
             quarantined_keys.add(fk)
             quarantined_frontiers.append(f"{rid}v{sv}:{cid}" if cid else f"{rid}v{sv}")
 

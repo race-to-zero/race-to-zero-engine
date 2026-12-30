@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML079"
+version = "v1"
+title = "All-reduce communication schedules"
+domain = "ml"
+family = "distributed_moe"
+activation_status = "review"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["awaiting_wave_c_open_races_integration"]
+
+[spec]
+task = "Topology-aware all-reduce schedules cut slow-link traffic on hierarchical clusters."
+required_result = "Exact Lean 4.14.0 verified CommunicationSchedule artifact for All-reduce communication schedules."
+contract_ref = "challenges/ml_frontier/roadmap.json#ML079"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Exact BSP ring+chord AllReduce schedules across 4, 6, and 8 ranks spanning latency-dominated (alpha=20) to bandwidth-heavy (link=4) regimes."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 Wave C specification verified in RaceToZero.Families.CommunicationSchedule."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=commsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.CommunicationSchedule)."
+
+[cost_metric]
+unit = "Modeled alpha-beta latency + bandwidth transfer cost"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modeled alpha-beta latency + bandwidth transfer cost verified by RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.CommunicationSchedule"
+unproved_obligations = ["Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

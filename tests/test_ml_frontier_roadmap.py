@@ -40,10 +40,11 @@ class TestMLFrontierRoadmap(unittest.TestCase):
 
         # Priority A (1..68) and Priority B (69..100)
         self.assertEqual(doc["counts_by_priority"], {"A": 68, "B": 32})
-        self.assertEqual(doc["counts_by_status"]["open"], 32)
+        self.assertEqual(doc["counts_by_status"]["open"], 68)
         self.assertEqual(doc["wave_a_open_count"], 12)
         self.assertEqual(doc["wave_b_open_count"], 20)
-        self.assertEqual(doc["ml_frontier_open_count"], 32)
+        self.assertEqual(doc["wave_c_open_count"], 36)
+        self.assertEqual(doc["ml_frontier_open_count"], 68)
         self.assertEqual(tuple(doc["wave_a_open_ids"]), WAVE_A_OPEN_IDS)
         self.assertEqual(len(doc["impact_areas"]), 6)
         self.assertEqual(len(doc["domains"]), 8)
@@ -74,8 +75,9 @@ class TestMLFrontierRoadmap(unittest.TestCase):
             self.assertTrue(required_fields.issubset(entry.keys()), f"{entry['ml_id']} missing fields")
             self.assertIn(entry["status"], {"open", "needs_new_verifier", "research_draft"})
             if entry["status"] == "open":
-                self.assertIn(entry["wave"], {"A", "B"})
-                self.assertIsNone(entry["needed_verifier_semantics"])
+                self.assertIn(entry["wave"], {"A", "B", "C"})
+                if entry["wave"] in {"A", "B"}:
+                    self.assertIsNone(entry["needed_verifier_semantics"])
             else:
                 self.assertIsInstance(entry["needed_verifier_semantics"], str)
                 self.assertTrue(entry["needed_verifier_semantics"].strip())

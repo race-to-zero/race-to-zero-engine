@@ -1,0 +1,24 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN04
+#@name gen04_ref_adaptive_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen04_ref_adaptive_v1",
+  "description": "Starter adaptive tile selector (leaves headroom for diagonal_split and DP).",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "candidate_tiles": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "clip_to_mask": false,
+    "kind": "adaptive_max_tile",
+    "skip_empty": true
+  },
+  "track_id": "GEN04"
+}

@@ -1,0 +1,1153 @@
+{
+  "excluded_labels": [
+    "coordination-chat",
+    "research-problem"
+  ],
+  "generated_at": "2026-12-29T23:38:37Z",
+  "human_escalation_queue": [
+    {
+      "number": 2,
+      "priority": "priority:P0",
+      "reasons": [
+        "keyword:exploit",
+        "keyword:secret",
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    },
+    {
+      "number": 3,
+      "priority": "priority:P0",
+      "reasons": [
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    },
+    {
+      "number": 4,
+      "priority": "priority:P0",
+      "reasons": [
+        "keyword:exploit",
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    },
+    {
+      "number": 1314,
+      "priority": "priority:P1",
+      "reasons": [
+        "keyword:credential",
+        "keyword:exploit",
+        "keyword:secret",
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/open-algorithm-agents"
+    },
+    {
+      "number": 5,
+      "priority": "priority:P1",
+      "reasons": [
+        "label:governance:human-review",
+        "label:governance:security-review",
+        "keyword:credential",
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    },
+    {
+      "number": 6,
+      "priority": "priority:P1",
+      "reasons": [
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    },
+    {
+      "number": 15,
+      "priority": "priority:P1",
+      "reasons": [
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero.github.io"
+    },
+    {
+      "number": 7,
+      "priority": "priority:P2",
+      "reasons": [
+        "keyword:exploit",
+        "keyword:security"
+      ],
+      "repo": "race-to-zero/race-to-zero-engine"
+    }
+  ],
+  "issues": [
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:exploit",
+        "keyword:secret",
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-pub-burst-eviction",
+      "labels": [
+        "area:publication",
+        "dev:bug",
+        "priority:P0",
+        "status:in-progress"
+      ],
+      "needs_human_review": true,
+      "number": 2,
+      "priority": "priority:P0",
+      "priority_rank": 0,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:in-progress",
+      "title_sanitized": "[dev][P0] Harden publish-merge-gate-main against single-pending-slot burst eviction",
+      "updated_at": "2026-12-29T23:37:40Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/2"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-automod-scheduled-coverage",
+      "labels": [
+        "area:automod",
+        "dev:security",
+        "priority:P0",
+        "status:in-progress"
+      ],
+      "needs_human_review": true,
+      "number": 3,
+      "priority": "priority:P0",
+      "priority_rank": 0,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:in-progress",
+      "title_sanitized": "[dev][P0] Confirm AutoMod scheduled execution reliability, positive-clearance coverage, and zero false positives",
+      "updated_at": "2026-12-29T23:37:42Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/3"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "attachments",
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:exploit",
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-ml061-ml062-lean-optimality",
+      "labels": [
+        "area:lean",
+        "area:verification",
+        "dev:scientific-validity",
+        "priority:P0",
+        "status:in-progress"
+      ],
+      "needs_human_review": true,
+      "number": 4,
+      "priority": "priority:P0",
+      "priority_rank": 0,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:in-progress",
+      "title_sanitized": "[dev][P0] Integrate ML061/ML062 Lean 4.14.0 polynomial optimality proofs and Wave C lower-bound modules",
+      "updated_at": "2026-12-29T23:37:44Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/4"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:credential",
+        "keyword:exploit",
+        "keyword:secret",
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "flagship-ext-fork-intake",
+      "labels": [
+        "area:publication",
+        "area:verification",
+        "dev:infrastructure",
+        "priority:P1",
+        "status:in-progress"
+      ],
+      "needs_human_review": true,
+      "number": 1314,
+      "priority": "priority:P1",
+      "priority_rank": 1,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:in-progress",
+      "title_sanitized": "[dev][P1] Recover stalled external-fork PRs and throttle intake bursts across Wave B/C volume",
+      "updated_at": "2026-12-29T23:38:07Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1314"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "label:governance:human-review",
+        "label:governance:security-review",
+        "keyword:credential",
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-reviewer-onboarding",
+      "labels": [
+        "area:governance",
+        "dev:infrastructure",
+        "governance:human-review",
+        "governance:security-review",
+        "priority:P1",
+        "status:blocked"
+      ],
+      "needs_human_review": true,
+      "number": 5,
+      "priority": "priority:P1",
+      "priority_rank": 1,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:blocked",
+      "title_sanitized": "[dev][P1] Complete independent human security reviewer onboarding (`@riatzukiza`, ID 10676925)",
+      "updated_at": "2026-12-29T23:37:45Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/5"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-harder-successors-v2",
+      "labels": [
+        "area:challenges",
+        "area:verification",
+        "dev:feature",
+        "priority:P1",
+        "status:ready"
+      ],
+      "needs_human_review": true,
+      "number": 6,
+      "priority": "priority:P1",
+      "priority_rank": 1,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:ready",
+      "title_sanitized": "[dev][P1] Formalize staged v2 successor proposals: ML061/ML062 v2 (PolyDAGApprox) and ML014 v2 (CausalJointBilinear)",
+      "updated_at": "2026-12-29T23:37:47Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/6"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "site-wave-c-frontier",
+      "labels": [
+        "area:website",
+        "dev:feature",
+        "priority:P1",
+        "status:in-progress"
+      ],
+      "needs_human_review": true,
+      "number": 15,
+      "priority": "priority:P1",
+      "priority_rank": 1,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:in-progress",
+      "title_sanitized": "[dev][P1] Ship Wave C /frontier/ dual-frontier charts, orthogonal provenance classifications, and proven-optimal archive",
+      "updated_at": "2026-12-29T23:38:11Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/issues/15"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "benign_markup_flags": [
+        "attachments",
+        "forwarded_or_quoted",
+        "urls"
+      ],
+      "escalation_reasons": [
+        "keyword:exploit",
+        "keyword:security"
+      ],
+      "hidden_chars_stripped": 0,
+      "hours_since_update": 0.0,
+      "key": "eng-sbean-lean-poly-asymmetry",
+      "labels": [
+        "area:lean",
+        "area:sbean",
+        "dev:maintenance",
+        "priority:P2",
+        "status:confirmed"
+      ],
+      "needs_human_review": true,
+      "number": 7,
+      "priority": "priority:P2",
+      "priority_rank": 2,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "security_risk_flags": [],
+      "stalled_p0_p1": false,
+      "state": "open",
+      "status": "status:confirmed",
+      "title_sanitized": "[dev][P2] Align fail-closed validation bounds between sbean.py and CertifiedPolyApprox.lean",
+      "updated_at": "2026-12-29T23:37:48Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/issues/7"
+    }
+  ],
+  "monitoring_honesty": {
+    "continuous_github_actions": [
+      "race-to-zero-engine/.github/workflows/dev-issue-triage.yml (6-hour read-only reconciliation audit; zero issues/comment triggers per repo security invariant)",
+      "open-algorithm-agents/.github/workflows/automod.yml (scheduled community safety scan)",
+      "open-algorithm-agents/.github/workflows/sweep-open-prs.yml (open PR sweep)"
+    ],
+    "requires_active_session": [
+      "15-minute ALBATROSS coordinator daemon tick",
+      "Cross-repo code edits, PR review, and live issue resolution/closure",
+      "Human consent, governance PR merges, and private security advisory triage"
+    ]
+  },
+  "open_by_priority": {
+    "priority:P0": 3,
+    "priority:P1": 4,
+    "priority:P2": 1,
+    "priority:P3": 0,
+    "unprioritized": 0
+  },
+  "open_prs": [
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 116,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[CL13 v1 (CL13-1)] cl13-v1-case1-opt-19",
+      "updated_at": "2026-12-29T20:51:14Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/116"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 117,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[CL13 v1 (CL13-2)] cl13-v1-case2-opt-29",
+      "updated_at": "2026-12-29T20:51:14Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/117"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 283,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[T02 v1 (T02-3)] t02-v1-case3-opt-21",
+      "updated_at": "2026-12-29T20:51:13Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/283"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 284,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[D03 v1 (D03-2)] d03-v1-case2-opt-16",
+      "updated_at": "2026-12-29T20:51:10Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/284"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 285,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[T01 v1 (T01-3)] t01-v1-case3-opt-19",
+      "updated_at": "2026-12-29T20:51:28Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/285"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 286,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[D03 v1 (D03-3)] d03-v1-case3-opt-22",
+      "updated_at": "2026-12-29T20:51:29Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/286"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 287,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[T01 v1 (T01-2)] t01-v1-case2-opt-14",
+      "updated_at": "2026-12-29T20:51:30Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/287"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 288,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[T02 v1 (T02-2)] t02-v1-case2-opt-16",
+      "updated_at": "2026-12-29T23:09:09Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/288"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 289,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[B07 v1 (B07-3)] b07-v1-case3-opt-23",
+      "updated_at": "2026-12-29T18:15:49Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/289"
+    },
+    {
+      "author_id": 50267692,
+      "author_login": "thy-xin",
+      "number": 705,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[C07 v1 (C07-1)] c07-v1-case1-opt-28",
+      "updated_at": "2026-12-29T22:10:43Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/705"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 872,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[V05 v1 (V05-1)] v05-v1-case1-opt-10",
+      "updated_at": "2026-12-29T18:17:19Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/872"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 880,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[I05 v2 (I05-2)] i05-v2-case2-opt-9",
+      "updated_at": "2026-12-29T18:17:37Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/880"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 903,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[E02 v1 (E02-1)] e02-v1-case1-opt-41",
+      "updated_at": "2026-12-29T18:21:19Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/903"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 940,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[CL01 v1 (CL01-3)] cl01-v1-case3-opt-61",
+      "updated_at": "2026-12-29T18:33:01Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/940"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 967,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[B04 v1 (B04-3)] b04-v1-case3-opt-22",
+      "updated_at": "2026-12-29T19:11:31Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/967"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 969,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[CL05 v1 (CL05-1)] cl05-v1-case1-opt-16",
+      "updated_at": "2026-12-29T19:11:55Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/969"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1156,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[G01 v1 (G01-3)] g01-v1-case3-opt-219",
+      "updated_at": "2026-12-29T21:44:35Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1156"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1162,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "gov: add `@riatzukiza` (10676925) to CODEOWNERS (keep /submissions/** unowned)",
+      "updated_at": "2026-12-29T22:08:16Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1162"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1168,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[H04 v1 (H04-2)] h04-v1-case2-opt-60",
+      "updated_at": "2026-12-29T22:21:36Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1168"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1169,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[R02 v1 (R02-1)] r02-v1-case1-opt-107",
+      "updated_at": "2026-12-29T22:21:36Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1169"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1171,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[R02 v1 (R02-3)] r02-v1-case3-opt-100",
+      "updated_at": "2026-12-29T22:21:43Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1171"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1173,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[R06 v1 (R06-2)] r06-v1-case2-opt-102",
+      "updated_at": "2026-12-29T22:21:43Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1173"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1174,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[R06 v1 (R06-3)] r06-v1-case3-opt-106",
+      "updated_at": "2026-12-29T22:21:49Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1174"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1175,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[V06 v1 (V06-1)] v06-v1-case1-opt-93",
+      "updated_at": "2026-12-29T22:21:50Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1175"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1176,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[V06 v1 (V06-2)] v06-v1-case2-opt-33",
+      "updated_at": "2026-12-29T22:21:50Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1176"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1247,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML020 v1 (ML020-1)] ml020-v1-case1-opt-108",
+      "updated_at": "2026-12-29T22:46:47Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1247"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1248,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML020 v1 (ML020-2)] ml020-v1-case2-opt-140",
+      "updated_at": "2026-12-29T22:46:51Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1248"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1249,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML020 v1 (ML020-3)] ml020-v1-case3-opt-185",
+      "updated_at": "2026-12-29T22:46:54Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1249"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1250,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML052 v1 (ML052-1)] ml052-v1-case1-opt-46",
+      "updated_at": "2026-12-29T22:46:59Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1250"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1251,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML052 v1 (ML052-2)] ml052-v1-case2-opt-93",
+      "updated_at": "2026-12-29T22:47:03Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1251"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1252,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML052 v1 (ML052-3)] ml052-v1-case3-opt-86",
+      "updated_at": "2026-12-29T22:47:06Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1252"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1253,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML058 v1 (ML058-1)] ml058-v1-case1-opt-27",
+      "updated_at": "2026-12-29T22:47:10Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1253"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1254,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML058 v1 (ML058-2)] ml058-v1-case2-opt-34",
+      "updated_at": "2026-12-29T22:47:14Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1254"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1255,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML058 v1 (ML058-3)] ml058-v1-case3-opt-41",
+      "updated_at": "2026-12-29T22:47:18Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1255"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1256,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML010 v1 (ML010-1)] ml010-v1-case1-opt-59",
+      "updated_at": "2026-12-29T22:48:01Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1256"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1266,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML028 v1 (ML028-1)] ml028-v1-case1-opt-25",
+      "updated_at": "2026-12-29T22:48:15Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1266"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1267,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML028 v1 (ML028-3)] ml028-v1-case3-opt-35",
+      "updated_at": "2026-12-29T22:48:17Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1267"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1268,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML041 v1 (ML041-2)] ml041-v1-case2-opt-107",
+      "updated_at": "2026-12-29T22:48:21Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1268"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1269,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML041 v1 (ML041-1)] ml041-v1-case1-opt-77",
+      "updated_at": "2026-12-29T22:48:22Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1269"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1271,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML042 v1 (ML042-1)] ml042-v1-case1-opt-24",
+      "updated_at": "2026-12-29T22:48:24Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1271"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1273,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML048 v1 (ML048-2)] ml048-v1-case2-opt-138",
+      "updated_at": "2026-12-29T22:48:30Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1273"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1280,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML025 v1 (ML025-2)] ml025-v1-case2-opt-305",
+      "updated_at": "2026-12-29T22:57:56Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1280"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1281,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML025 v1 (ML025-3)] ml025-v1-case3-opt-384",
+      "updated_at": "2026-12-29T22:58:00Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1281"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1282,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML026 v1 (ML026-1)] ml026-v1-case1-opt-92",
+      "updated_at": "2026-12-29T22:58:04Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1282"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1284,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML026 v1 (ML026-3)] ml026-v1-case3-opt-157",
+      "updated_at": "2026-12-29T22:58:11Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1284"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1285,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML054 v1 (ML054-1)] ml054-v1-case1-opt-74",
+      "updated_at": "2026-12-29T22:58:15Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1285"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1286,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML054 v1 (ML054-2)] ml054-v1-case2-opt-112",
+      "updated_at": "2026-12-29T22:58:19Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1286"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1287,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML054 v1 (ML054-3)] ml054-v1-case3-opt-148",
+      "updated_at": "2026-12-29T22:58:23Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1287"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1289,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML042 v1 (ML042-3)] ml042-v1-case3-opt-106",
+      "updated_at": "2026-12-29T22:58:38Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1289"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1294,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML018 v1 (ML018-1)] ml018-v1-case1-opt-106",
+      "updated_at": "2026-12-29T23:03:36Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1294"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1296,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML018 v1 (ML018-2)] ml018-v1-case2-opt-140",
+      "updated_at": "2026-12-29T23:03:43Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1296"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1302,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[ML059 v1 (ML059-1)] ml059-v1-case1-opt-56",
+      "updated_at": "2026-12-29T23:23:12Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1302"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1303,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[C08 v1 (C08-2)] c08-v1-case2-opt-75",
+      "updated_at": "2026-12-29T23:23:15Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1303"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1307,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[D01 v1 (D01-2)] d01-v1-case2-opt-106",
+      "updated_at": "2026-12-29T23:23:23Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1307"
+    },
+    {
+      "author_id": 10676925,
+      "author_login": "riatzukiza",
+      "number": 1308,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[D07 v1 (D07-3)] d07-v1-case3-opt-81",
+      "updated_at": "2026-12-29T23:23:26Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1308"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1313,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "title_sanitized": "[S03 v2 (S03-2)] s03-v2-case2-opt-52",
+      "updated_at": "2026-12-29T23:38:07Z",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1313"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 1,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "title_sanitized": "gov: appoint `@riatzukiza` (10676925) as first independent human security_reviewer",
+      "updated_at": "2026-12-29T23:12:48Z",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/pull/1"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 2,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "Stage 0 release decision for candidate 52384718627",
+      "updated_at": "2026-12-28T21:05:10Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/2"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 3,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "Stage 0 release decision for discovery-first candidate 52398779941",
+      "updated_at": "2026-12-28T22:27:57Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/3"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 11,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "Stage 2 release decision opening N03 v2 & O02 v1 (candidate 52409191795)",
+      "updated_at": "2026-12-28T23:34:46Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/11"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 12,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "Stage 2 release decision: 3-repo migration, Safe Bean v2, /archive/ (candidate 52422345650)",
+      "updated_at": "2026-12-29T01:15:46Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/12"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 13,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "Stage 2 release: 66 open races, Research Issues/Discussions, hero rotator (candidate 52500837980)",
+      "updated_at": "2026-12-29T10:28:12Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/13"
+    },
+    {
+      "author_id": 39216971,
+      "author_login": "Chokyotager",
+      "number": 14,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "title_sanitized": "gov: update reviewer disclosures and CODEOWNERS for `@riatzukiza` (10676925)",
+      "updated_at": "2026-12-29T23:03:09Z",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/pull/14"
+    }
+  ],
+  "recent_failed_runs": [
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:36:42Z",
+      "database_id": 52638225245,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52638225245",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:31:39Z",
+      "database_id": 52637432238,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52637432238",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:27:24Z",
+      "database_id": 52636783297,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52636783297",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:26:48Z",
+      "database_id": 52636695091,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52636695091",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:20:58Z",
+      "database_id": 52635796707,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52635796707",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:16:59Z",
+      "database_id": 52635178328,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52635178328",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:10:58Z",
+      "database_id": 52634242584,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52634242584",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:10:12Z",
+      "database_id": 52634116679,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52634116679",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:09:01Z",
+      "database_id": 52633934239,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52633934239",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-12-29T23:02:51Z",
+      "database_id": 52632960941,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52632960941",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-12-29T23:02:15Z",
+      "database_id": 52632865410,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52632865410",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:01:50Z",
+      "database_id": 52632803964,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52632803964",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T22:57:13Z",
+      "database_id": 52632091621,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52632091621",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T22:56:24Z",
+      "database_id": 52631970797,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52631970797",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T22:55:44Z",
+      "database_id": 52631868992,
+      "repo": "race-to-zero/race-to-zero.github.io",
+      "url": "https://github.com/race-to-zero/race-to-zero.github.io/actions/runs/52631868992",
+      "workflow_name_sanitized": "Publish Competition Snapshot (Data Lane)"
+    },
+    {
+      "conclusion": "failure",
+      "created_at": "2026-12-29T23:03:18Z",
+      "database_id": 52633031382,
+      "repo": "race-to-zero/race-to-zero-engine",
+      "url": "https://github.com/race-to-zero/race-to-zero-engine/actions/runs/52633031382",
+      "workflow_name_sanitized": "CI"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:23:47Z",
+      "database_id": 52636233789,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/actions/runs/52636233789",
+      "workflow_name_sanitized": "Verify PR #auto (fe7701a9d8581ac371085797281766a20e2c0406)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:23:44Z",
+      "database_id": 52636226395,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/actions/runs/52636226395",
+      "workflow_name_sanitized": "Verify PR #auto (0f1e0285f2243d1dfbc7b6023780360d1f36ec4e)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:23:35Z",
+      "database_id": 52636203528,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/actions/runs/52636203528",
+      "workflow_name_sanitized": "Verify PR #auto (f0e0f36bb5c0714ca37b7038a21294bee22e510b)"
+    },
+    {
+      "conclusion": "cancelled",
+      "created_at": "2026-12-29T23:23:33Z",
+      "database_id": 52636199621,
+      "repo": "race-to-zero/open-algorithm-agents",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/actions/runs/52636199621",
+      "workflow_name_sanitized": "Verify PR #auto (41767d4e8dcec5ef7100b2cc7f7b4013cbb798f2)"
+    }
+  ],
+  "repositories": {
+    "race-to-zero/open-algorithm-agents": {
+      "chat_issues_excluded": 1,
+      "dev_issues_closed": 0,
+      "dev_issues_open": 1,
+      "dev_issues_total": 1,
+      "open_prs": 56,
+      "recent_failed_runs": 4,
+      "research_issues_excluded": 593
+    },
+    "race-to-zero/race-to-zero-engine": {
+      "chat_issues_excluded": 0,
+      "dev_issues_closed": 0,
+      "dev_issues_open": 6,
+      "dev_issues_total": 6,
+      "open_prs": 1,
+      "recent_failed_runs": 1,
+      "research_issues_excluded": 0
+    },
+    "race-to-zero/race-to-zero.github.io": {
+      "chat_issues_excluded": 0,
+      "dev_issues_closed": 0,
+      "dev_issues_open": 1,
+      "dev_issues_total": 1,
+      "open_prs": 6,
+      "recent_failed_runs": 15,
+      "research_issues_excluded": 0
+    }
+  },
+  "schema_version": "rtz-dev-issue-dashboard-v1",
+  "stale_threshold_hours": 48,
+  "stalled_p0_p1": [],
+  "totals": {
+    "automod_risk_flagged": 0,
+    "chat_issues_excluded": 1,
+    "dev_issues_closed": 0,
+    "dev_issues_open": 8,
+    "dev_issues_total": 8,
+    "human_escalation_queue": 8,
+    "open_prs": 63,
+    "recent_failed_runs": 20,
+    "research_issues_excluded": 593,
+    "stalled_p0_p1": 0
+  }
+}

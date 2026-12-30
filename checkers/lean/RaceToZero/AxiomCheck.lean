@@ -18,9 +18,13 @@ import RaceToZero.Families.MemorySchedule
 import RaceToZero.Families.FusionRematDAG
 import RaceToZero.Families.CommunicationSchedule
 import RaceToZero.Families.BilinearTensor
+import RaceToZero.Families.BilinearLowerBound
 import RaceToZero.Families.CertifiedPolyApprox
+import RaceToZero.Families.PolyApproxLowerBound
 import RaceToZero.Families.QuantizedLinear
 import RaceToZero.Families.DynamicMaskCover
+import RaceToZero.Families.PebblingLowerBound
+import RaceToZero.Families.CommCutLowerBound
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -272,3 +276,29 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.LowerBoundCerts.h07_3_mul_lower_bound_witness
 #print axioms RaceToZero.LowerBoundCerts.h08_1_mul_lower_bound
 #print axioms RaceToZero.LowerBoundCerts.h08_1_mul_lower_bound_witness
+
+-- Wave C Lower-Bound Certificate Infrastructure
+#print axioms RaceToZero.Families.BilinearLowerBound.rank_ge_of_termsCoeff
+#print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearMinorCert_sound
+#print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearMinorCert_no_lt_rank
+#print axioms RaceToZero.Families.PebblingLowerBound.checkPebblingCutCert_sound
+#print axioms RaceToZero.Families.CommCutLowerBound.checkCommCutCert_sound
+
+-- ML061/ML062 Polynomial Optimality Lower Bounds (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.PolyApproxLowerBound.bisect_poly_on_01
+#print axioms RaceToZero.Families.PolyApproxLowerBound.checkPolyOptLowerBound_sound_exists_counterexample
+#print axioms RaceToZero.Families.PolyApproxLowerBound.checkPolyOptLowerBound_sound_eval
+#print axioms RaceToZero.Families.PolyApproxLowerBound.checkPolyOptLowerBound_sound
+#print axioms RaceToZero.Families.PolyApproxLowerBound.checkPolyOptLowerBoundFor_sound
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_1_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_2_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_3_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_1_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_2_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_3_cert_valid
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7
+#print axioms RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8

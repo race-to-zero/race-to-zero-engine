@@ -31,7 +31,7 @@ from checkers.bean.adapter import load_upstream_pins, probe_host_toolchain
 
 from .spaces import AlgorithmicSearchSpace, SpaceEvaluation
 
-PINNED_CUBEANS_COMMIT = "99bbba880dfc271e740c230f0dfe268a6eadc125"
+PINNED_CUBEANS_COMMIT = "570a9ce2dcc81889913fdd00e5ddeadc2eee25cf"
 
 CUBEANS_API_NOTES: dict[str, str] = {
     "pinned_commit": PINNED_CUBEANS_COMMIT,

@@ -1,0 +1,19 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN04
+#@name gen04_baseline_fixed_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen04_baseline_fixed_v1",
+  "description": "Naive fixed 2x2 attention tiling baseline without diagonal clipping.",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "kind": "fixed_tile",
+    "kv_tile": 2,
+    "q_tile": 2,
+    "skip_empty": true
+  },
+  "track_id": "GEN04"
+}

@@ -37,12 +37,12 @@ class TestWaveBOpenRaces(unittest.TestCase):
 
     def test_open_races_manifest_counts_and_safety_gates(self) -> None:
         self.assertEqual(self.open_doc["schema_version"], "rtz-open-races-v1")
-        self.assertEqual(len(self.races), 175)
-        self.assertEqual(len(self.new_races), 173)
+        self.assertEqual(len(self.races), 211)
+        self.assertEqual(len(self.new_races), 209)
         self.assertEqual(self.open_doc["primary_open_count"], 135)
         self.assertEqual(self.open_doc["classical_open_count"], 8)
-        self.assertEqual(self.open_doc["ml_frontier_open_count"], 32)
-        self.assertEqual(self.open_doc["total_open_case_count"], 525)
+        self.assertEqual(self.open_doc["ml_frontier_open_count"], 68)
+        self.assertEqual(self.open_doc["total_open_case_count"], 633)
 
         closed_gm = {"L05", "L06", "M01", "M02", "M03", "M04", "M05", "M06"}
         for entry in self.races:

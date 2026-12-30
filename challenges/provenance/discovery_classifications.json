@@ -1,0 +1,3238 @@
+{
+  "schema_version": "rtz-discovery-provenance-v1",
+  "audit_date": "2026-12-29",
+  "classification_taxonomy": [
+    "VERIFIED_IMPROVEMENT",
+    "KNOWN_RESULT_REPRODUCED",
+    "NEW_INSTANCE_RECORD",
+    "GENERALISED_CONSTRUCTION",
+    "CERTIFIED_LOWER_BOUND",
+    "PROVEN_OPTIMAL",
+    "NOVELTY_UNDER_REVIEW",
+    "INDEPENDENTLY_REVIEWED_RESEARCH_ADVANCE"
+  ],
+  "source_commits": {
+    "open_algorithm_agents_origin_main": "5becbe2c9f0b2beb55d7ddf362d4b4f26ac647fd",
+    "race_to_zero_engine_head": "3401131813354116a503a9f035de421b6a7436de",
+    "competition_data_ref": "23233cff7fd19e6d24dba73dbc201155c9b03204"
+  },
+  "summary_counts": {
+    "total_records": 38,
+    "by_classification": {
+      "VERIFIED_IMPROVEMENT": 38,
+      "KNOWN_RESULT_REPRODUCED": 1,
+      "NEW_INSTANCE_RECORD": 0,
+      "GENERALISED_CONSTRUCTION": 0,
+      "CERTIFIED_LOWER_BOUND": 6,
+      "PROVEN_OPTIMAL": 6,
+      "NOVELTY_UNDER_REVIEW": 10,
+      "INDEPENDENTLY_REVIEWED_RESEARCH_ADVANCE": 0
+    }
+  },
+  "records": [
+    {
+      "case_id": "ML014-2",
+      "race_id": "ML014",
+      "spec_version": 1,
+      "investigation_group": "A_joint_fwd_bwd_bilinear",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Joint fwd+bwd bilinear multiplications (tensor rank R)",
+        "executable_scope_note": "Exact joint forward+backward linear-layer bilinear tensor (Y=XW, dX=dY W^T, dW=X^T dY) over Z for (B,I,O) in {(2,2,2), (2,3,2), (2,3,3)} (naive 24/36/54 -> 3x-fast reference 21/33/45). Forward and backward share X and W inputs; covers exact integer multilinearity, not FP rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "NON_CAUSAL_SIMULTANEOUS",
+        "claims_causal_training_speedup": false,
+        "causal_leak_term_count": 15,
+        "causal_leak_detail": "15/31 rank-1 terms mix dY (8 via a[6..9], 7 via b[6..9]) into nonzero forward-Y output coefficients (12 also write dX/dW); 0 pure-forward terms; dropping those 15 terms corrupts 11/12 entries of Y."
+      },
+      "naive_baseline": {
+        "cost": 36
+      },
+      "shipped_reference": {
+        "cost": 33
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 31
+      },
+      "best_comparable_published_result": {
+        "value": 33,
+        "comparison_status": "unestablished",
+        "citation": "Independent separate-pass bound 3 * R(<2,3,2>) = 3 * 11 = 33 (Alekseyev 1985); simultaneous non-causal shared-input tensor rank unestablished in verified literature."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [
+        {
+          "citation": "V. B. Alekseyev (1985), 'On the Complexity of Some Algorithms of Matrix Multiplication', Journal of Algorithms 6(1):71-85",
+          "date": "1985-03",
+          "venue_or_id": "Journal of Algorithms 6(1):71-85",
+          "verification_status": "verified_primary",
+          "relevance": "Proves exact bilinear rank 11 for <2,2,3> (cyclically equivalent to <2,3,2>)."
+        },
+        {
+          "citation": "J. E. Hopcroft and L. R. Kerr (1971), 'On Minimizing the Number of Multiplications Necessary for Matrix Multiplication', SIAM J. Appl. Math. 20(1):30-36",
+          "date": "1971-01",
+          "venue_or_id": "SIAM J. Appl. Math. 20(1):30-36",
+          "verification_status": "verified_primary",
+          "relevance": "Formula ceil((3pn + max(n,p))/2) for <p,2,n> gives exact upper bound 26 for <2,4,4>, 14 for <2,2,4>, and 11 for <2,3,2>."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Evaluated only on the single frozen executable case."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1050,
+        "discovery_id": "RTZ-001050",
+        "entry_id": "E-ML014-v1-PR1050",
+        "canonical_sbean_sha256": "45510a5c5f572236dfd4f2b850115e6fbff76e9bb0e367367d8bae30dcd96218",
+        "submission_path": "submissions/ML014/v1/ml014-v1-case2-opt-31/candidate.sbean",
+        "lineage_chain": [
+          "PR#1050:31"
+        ],
+        "recorded_at": "2026-12-29T19:43:06Z",
+        "theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact algebraic decomposition of the simultaneous tensor (X,W,dY)->(Y,dX,dW) for (B,I,O)=(2,3,2) in 31 multiplications vs 33 separate-pass (3*11). CRITICAL: NOT causally executable in forward-then-backward training because 15/31 terms mix dY into Y (canceling out algebraically). Open novelty question: whether rank <= 31 for the simultaneous non-causal tensor is already known in multi-output/shared-factor bilinear complexity literature."
+    },
+    {
+      "case_id": "ML014-3",
+      "race_id": "ML014",
+      "spec_version": 1,
+      "investigation_group": "A_joint_fwd_bwd_bilinear",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Joint fwd+bwd bilinear multiplications (tensor rank R)",
+        "executable_scope_note": "Exact joint forward+backward linear-layer bilinear tensor (Y=XW, dX=dY W^T, dW=X^T dY) over Z for (B,I,O) in {(2,2,2), (2,3,2), (2,3,3)} (naive 24/36/54 -> 3x-fast reference 21/33/45). Forward and backward share X and W inputs; covers exact integer multilinearity, not FP rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "NON_CAUSAL_SIMULTANEOUS",
+        "claims_causal_training_speedup": false,
+        "causal_leak_term_count": 16,
+        "causal_leak_detail": "16/43 rank-1 terms mix dY (all 16 via a[6..11], 0 via b[9..14]) into nonzero forward-Y output coefficients (12 also write dX/dW); 1 pure-forward term; dropping those 16 terms corrupts 12/18 entries of Y."
+      },
+      "naive_baseline": {
+        "cost": 54
+      },
+      "shipped_reference": {
+        "cost": 45
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 43
+      },
+      "best_comparable_published_result": {
+        "value": 45,
+        "comparison_status": "unestablished",
+        "citation": "Independent separate-pass bound 3 * R(<2,3,3>) <= 3 * 15 = 45 (Hopcroft & Kerr 1971); simultaneous non-causal shared-input rank unestablished in verified literature."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [
+        {
+          "citation": "J. E. Hopcroft and L. R. Kerr (1971), 'On Minimizing the Number of Multiplications Necessary for Matrix Multiplication', SIAM J. Appl. Math. 20(1):30-36",
+          "date": "1971-01",
+          "venue_or_id": "SIAM J. Appl. Math. 20(1):30-36",
+          "verification_status": "verified_primary",
+          "relevance": "Formula ceil((3pn + max(n,p))/2) for <p,2,n> gives exact upper bound 26 for <2,4,4>, 14 for <2,2,4>, and 11 for <2,3,2>."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Evaluated only on the single frozen executable case."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1054,
+        "discovery_id": "RTZ-001054",
+        "entry_id": "E-ML014-v1-PR1054",
+        "canonical_sbean_sha256": "0d39beaef10727adf6491244271f4207a9330476b70c498555a76d705703ef07",
+        "submission_path": "submissions/ML014/v1/ml014-v1-case3-opt-43/candidate.sbean",
+        "lineage_chain": [
+          "PR#1054:43"
+        ],
+        "recorded_at": "2026-12-29T19:53:17Z",
+        "theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact algebraic decomposition of the simultaneous tensor (X,W,dY)->(Y,dX,dW) for (B,I,O)=(2,3,3) in 43 multiplications vs 45 separate-pass (3*15). Structure uses 28 terms touching (Y,dX) (analogous to stacking [X; dY]W) plus 15-16 terms touching dW (with 1 term touching all three outputs). CRITICAL: NOT causally executable in training because 16/43 terms mix dY into Y. Open novelty question pending literature check against <4,3,3> and shared-input bilinear rank bounds."
+    },
+    {
+      "case_id": "ML042-2",
+      "race_id": "ML042",
+      "spec_version": 1,
+      "investigation_group": "B_non_pow2_hadamard",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact additions and subtractions",
+        "executable_scope_note": "Exact integer add/sub DAG factorization for orthogonal Paley Type-I Hadamard matrices of orders 8, 12, and 20 (H*H^T = n*I_n; includes non-power-of-two orders 12 and 20 where standard radix-2 butterfly does not apply).",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 132
+      },
+      "shipped_reference": {
+        "cost": 82
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 48
+      },
+      "best_comparable_published_result": {
+        "value": 60,
+        "comparison_status": "strictly_better_unverified_citation",
+        "citation": "Secondary snippet cites 60 add/sub ops for 12-point FHT in Agaian et al. (2011); requires direct chapter verification before any NEW_INSTANCE_RECORD claim."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [
+        {
+          "citation": "S. S. Agaian, H. Sarukhanyan, K. Egiazarian, and J. Astola (2011), Hadamard Transforms, SPIE Press, Vol. PM207",
+          "date": "2011-08",
+          "venue_or_id": "SPIE Press PM207",
+          "verification_status": "secondary_snippet_needs_page_check",
+          "relevance": "Covers non-power-of-two fast Hadamard transforms; secondary snippet cites 60 add/sub ops for 12-point FHT (requires direct chapter verification before asserting record)."
+        },
+        {
+          "citation": "R. K. Rao Yarlagadda and J. E. Hershey (1997), Hadamard Matrix Analysis and Synthesis, Kluwer Academic Publishers",
+          "date": "1997",
+          "venue_or_id": "Kluwer Academic Publishers",
+          "verification_status": "verified_primary",
+          "relevance": "Standard reference on Sylvester and non-power-of-two Hadamard transform structure and signal-processing applications."
+        },
+        {
+          "citation": "J. Morgenstern (1973), 'Note on a Lower Bound of the Linear Complexity of the Fast Fourier Transform', J. ACM 20(2):305-306",
+          "date": "1973",
+          "venue_or_id": "J. ACM (exact volume/pages to verify directly if cited numerically)",
+          "verification_status": "secondary_snippet_needs_page_check",
+          "relevance": "Proves Omega(n log n) ((1/2) n log_2 n) lower bound for bounded-coefficient linear circuits computing DFT/Hadamard transforms."
+        },
+        {
+          "citation": "S. Ashkboos, A. Mohtashami, M. L. Croci, B. Li, M. Jaggi, D. Alistarh, T. Hoefler, and J. Hensman (2024), 'QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs', arXiv:2404.00456",
+          "date": "2024-04",
+          "venue_or_id": "arXiv:2404.00456",
+          "verification_status": "verified_primary",
+          "relevance": "Motivating quantized-LLM application of Hadamard rotations including non-power-of-two dimensions via Kronecker products with H_12, H_20, etc."
+        },
+        {
+          "citation": "A. Tseng, J. Chee, Q. Sun, V. Kuleshov, and C. De Sa (2024), 'QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks', ICML 2024, arXiv:2402.04396",
+          "date": "2024-02",
+          "venue_or_id": "ICML 2024 / arXiv:2402.04396",
+          "verification_status": "verified_primary",
+          "relevance": "Randomized Hadamard Transform incoherence processing for extreme weight quantization; motivates non-power-of-two factors such as 12, 20, 28."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "untested",
+        "larger_scale_tested": false,
+        "notes": "Clean 4-stage x 12-op = 48-op butterfly-like DAG (depth 4, L1<=12, max |coeff|=1, 6 input pairs and 6 output pairs); no parameterized generalization to general Paley orders q+1 demonstrated yet."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1275,
+        "discovery_id": "RTZ-001275",
+        "entry_id": "E-ML042-v1-PR1275",
+        "canonical_sbean_sha256": "7c0f962a2ae98b6dbc567620ffbc46d41492132dd9948d09598342bd3466069d",
+        "submission_path": "submissions/ML042/v1/ml042-v1-case2-opt-48/candidate.sbean",
+        "lineage_chain": [
+          "PR#1275:48"
+        ],
+        "recorded_at": "2026-12-29T22:54:58Z",
+        "theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact Paley Type-I H_12 matrix-vector DAG using 48 add/sub ops (depth 4, L1<=12, 0 zero/dead nodes, max |coeff|=1), beating shipped reference (82) and greedy signed pair-CSE (57). Open novelty question: direct verification of published H_12 additive circuit bounds (Agaian et al. 2011 and conference-matrix FHT literature) is required before upgrading beyond NOVELTY_UNDER_REVIEW."
+    },
+    {
+      "case_id": "ML042-3",
+      "race_id": "ML042",
+      "spec_version": 1,
+      "investigation_group": "B_non_pow2_hadamard",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact additions and subtractions",
+        "executable_scope_note": "Exact integer add/sub DAG factorization for orthogonal Paley Type-I Hadamard matrices of orders 8, 12, and 20 (H*H^T = n*I_n; includes non-power-of-two orders 12 and 20 where standard radix-2 butterfly does not apply).",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 380
+      },
+      "shipped_reference": {
+        "cost": 218
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 108
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "No verified primary exact add/sub minimum established for Paley Type-I H_20 (secondary literature references ~124-160 ops depending on block factorization)."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [
+        {
+          "citation": "S. S. Agaian, H. Sarukhanyan, K. Egiazarian, and J. Astola (2011), Hadamard Transforms, SPIE Press, Vol. PM207",
+          "date": "2011-08",
+          "venue_or_id": "SPIE Press PM207",
+          "verification_status": "secondary_snippet_needs_page_check",
+          "relevance": "Covers non-power-of-two fast Hadamard transforms; secondary snippet cites 60 add/sub ops for 12-point FHT (requires direct chapter verification before asserting record)."
+        },
+        {
+          "citation": "R. K. Rao Yarlagadda and J. E. Hershey (1997), Hadamard Matrix Analysis and Synthesis, Kluwer Academic Publishers",
+          "date": "1997",
+          "venue_or_id": "Kluwer Academic Publishers",
+          "verification_status": "verified_primary",
+          "relevance": "Standard reference on Sylvester and non-power-of-two Hadamard transform structure and signal-processing applications."
+        },
+        {
+          "citation": "J. Morgenstern (1973), 'Note on a Lower Bound of the Linear Complexity of the Fast Fourier Transform', J. ACM 20(2):305-306",
+          "date": "1973",
+          "venue_or_id": "J. ACM (exact volume/pages to verify directly if cited numerically)",
+          "verification_status": "secondary_snippet_needs_page_check",
+          "relevance": "Proves Omega(n log n) ((1/2) n log_2 n) lower bound for bounded-coefficient linear circuits computing DFT/Hadamard transforms."
+        },
+        {
+          "citation": "S. Ashkboos, A. Mohtashami, M. L. Croci, B. Li, M. Jaggi, D. Alistarh, T. Hoefler, and J. Hensman (2024), 'QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs', arXiv:2404.00456",
+          "date": "2024-04",
+          "venue_or_id": "arXiv:2404.00456",
+          "verification_status": "verified_primary",
+          "relevance": "Motivating quantized-LLM application of Hadamard rotations including non-power-of-two dimensions via Kronecker products with H_12, H_20, etc."
+        },
+        {
+          "citation": "A. Tseng, J. Chee, Q. Sun, V. Kuleshov, and C. De Sa (2024), 'QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks', ICML 2024, arXiv:2402.04396",
+          "date": "2024-02",
+          "venue_or_id": "ICML 2024 / arXiv:2402.04396",
+          "verification_status": "verified_primary",
+          "relevance": "Randomized Hadamard Transform incoherence processing for extreme weight quantization; motivates non-power-of-two factors such as 12, 20, 28."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "untested",
+        "larger_scale_tested": false,
+        "notes": "Depth-6, L1<=20, max |coeff|=1 circuit; includes 2 wasted ops (t106=in[0]-in[0]; t107=t106-t68) negating out[5], meaning 106 ops suffice up to one output sign. Generalization to larger Paley orders untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1274,
+        "discovery_id": "RTZ-001274",
+        "entry_id": "E-ML042-v1-PR1274",
+        "canonical_sbean_sha256": "13af5c06e76737986d54fa844c3c528e23f6a73f6536b6d83b17dfa0eec7db94",
+        "submission_path": "submissions/ML042/v1/ml042-v1-case3-opt-108/candidate.sbean",
+        "lineage_chain": [
+          "PR#1274:108"
+        ],
+        "recorded_at": "2026-12-29T22:54:30Z",
+        "theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact Paley Type-I H_20 matrix-vector DAG using 108 add/sub ops (106 ignoring output sign negation t106/t107), beating shipped reference (218) and greedy signed pair-CSE (145). Open novelty question: requires direct comparison against optimal published H_20 / Goethals-Seidel / Williamson / Paley-20 factorizations."
+    },
+    {
+      "case_id": "ML034-1",
+      "race_id": "ML034",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear multiplication circuits for signed INT4 ([-8..7]) structured weight matrices (12x12, 16x16, 24x24) using add/sub/shl/neg with bit-plane CSE sharing. Bounded depth and intermediate L1 norm prevent overflow and serial latency blowup.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 182,
+          "naf": 167,
+          "greedy_pair_cse": 112,
+          "shifted_cse_mcm": 123,
+          "row_diff": null,
+          "depth": 7,
+          "max_l1": 44,
+          "matrix_shape": "12x12",
+          "nnz": 92,
+          "rank": 12,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 183
+      },
+      "shipped_reference": {
+        "cost": 157
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML034-v1-PR1065",
+        "pr_number": 1065,
+        "cost": 106
+      },
+      "current_incumbent": {
+        "cost": 103
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 12x12 synthetic instance (nnz=92, rank=12, shl_on_interm=0); beats greedy pair-CSE (112) by 9 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1072,
+        "discovery_id": "RTZ-001072",
+        "entry_id": "E-ML034-v1-PR1072",
+        "canonical_sbean_sha256": "1d3b2e97b4ee30f5a48dbd1d45cfcba0804d56eb251386895f56b0134566f507",
+        "submission_path": "submissions/ML034/v1/ml034-v1-case1-opt-103/candidate.sbean",
+        "lineage_chain": [
+          "PR#1065:106",
+          "PR#1072:103"
+        ],
+        "recorded_at": "2026-12-29T20:25:37Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (103 ops, depth 7, max L1 44) beating shipped reference (157), naive binary (182), NAF (167), and greedy signed pair-CSE (112). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML034-2",
+      "race_id": "ML034",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear multiplication circuits for signed INT4 ([-8..7]) structured weight matrices (12x12, 16x16, 24x24) using add/sub/shl/neg with bit-plane CSE sharing. Bounded depth and intermediate L1 norm prevent overflow and serial latency blowup.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 256,
+          "naf": 233,
+          "greedy_pair_cse": 136,
+          "shifted_cse_mcm": 153,
+          "row_diff": null,
+          "depth": 10,
+          "max_l1": 55,
+          "matrix_shape": "16x16",
+          "nnz": 146,
+          "rank": 16,
+          "shl_interm": 3
+        }
+      },
+      "naive_baseline": {
+        "cost": 260
+      },
+      "shipped_reference": {
+        "cost": 231
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML034-v1-PR1063",
+        "pr_number": 1063,
+        "cost": 126
+      },
+      "current_incumbent": {
+        "cost": 124
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 16x16 synthetic instance (nnz=146, rank=16, shl_on_interm=3); beats greedy pair-CSE (136) by 12 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1073,
+        "discovery_id": "RTZ-001073",
+        "entry_id": "E-ML034-v1-PR1073",
+        "canonical_sbean_sha256": "f784e432d12d7e1f70de9ca6fc1a1fb548c4e5e0a2d1ba3361e32c9bd82fd36c",
+        "submission_path": "submissions/ML034/v1/ml034-v1-case2-opt-124/candidate.sbean",
+        "lineage_chain": [
+          "PR#1063:126",
+          "PR#1073:124"
+        ],
+        "recorded_at": "2026-12-29T20:30:01Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (124 ops, depth 10, max L1 55) beating shipped reference (231), naive binary (256), NAF (233), and greedy signed pair-CSE (136). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML034-3",
+      "race_id": "ML034",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear multiplication circuits for signed INT4 ([-8..7]) structured weight matrices (12x12, 16x16, 24x24) using add/sub/shl/neg with bit-plane CSE sharing. Bounded depth and intermediate L1 norm prevent overflow and serial latency blowup.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 279,
+          "naf": 264,
+          "greedy_pair_cse": 165,
+          "shifted_cse_mcm": 180,
+          "row_diff": null,
+          "depth": 9,
+          "max_l1": 45,
+          "matrix_shape": "24x24",
+          "nnz": 157,
+          "rank": 22,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 302
+      },
+      "shipped_reference": {
+        "cost": 267
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML034-v1-PR1066",
+        "pr_number": 1066,
+        "cost": 159
+      },
+      "current_incumbent": {
+        "cost": 154
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 24x24 synthetic instance (nnz=157, rank=22, shl_on_interm=0); beats greedy pair-CSE (165) by 11 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1076,
+        "discovery_id": "RTZ-001076",
+        "entry_id": "E-ML034-v1-PR1076",
+        "canonical_sbean_sha256": "bcbc29108cd3e2119a07340cf1c19fa8fe8388bbc0794b2c2d54160f9a816405",
+        "submission_path": "submissions/ML034/v1/ml034-v1-case3-opt-154/candidate.sbean",
+        "lineage_chain": [
+          "PR#1066:159",
+          "PR#1076:154"
+        ],
+        "recorded_at": "2026-12-29T20:35:01Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (154 ops, depth 9, max L1 45) beating shipped reference (267), naive binary (279), NAF (264), and greedy signed pair-CSE (165). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML005-1",
+      "race_id": "ML005",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for ternary ({-1,0,+1}) GEMV: 16x16 random, 32x32 structured, and 64x64 correlated sparse block-ternary weight matrices over Z^N. Minimizes exact add/sub/shl/neg ops subject to bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 121,
+          "naf": 121,
+          "greedy_pair_cse": 73,
+          "shifted_cse_mcm": 73,
+          "row_diff": 101,
+          "depth": 6,
+          "max_l1": 10,
+          "matrix_shape": "16x16",
+          "nnz": 137,
+          "rank": 16,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 121
+      },
+      "shipped_reference": {
+        "cost": 87
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML005-v1-PR1042",
+        "pr_number": 1042,
+        "cost": 72
+      },
+      "current_incumbent": {
+        "cost": 71
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 16x16 synthetic instance (nnz=137, rank=16, shl_on_interm=0); beats greedy pair-CSE (73) by 2 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1053,
+        "discovery_id": "RTZ-001053",
+        "entry_id": "E-ML005-v1-PR1053",
+        "canonical_sbean_sha256": "845f342852ba54ab2bbc4567ffc269c0b01b291bff32e6b16196fa74e7208bda",
+        "submission_path": "submissions/ML005/v1/ml005-v1-case1-opt-71/candidate.sbean",
+        "lineage_chain": [
+          "PR#1042:72",
+          "PR#1053:71"
+        ],
+        "recorded_at": "2026-12-29T19:52:37Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (71 ops, depth 6, max L1 10) beating shipped reference (87), naive binary (121), NAF (121), and greedy signed pair-CSE (73). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML005-2",
+      "race_id": "ML005",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for ternary ({-1,0,+1}) GEMV: 16x16 random, 32x32 structured, and 64x64 correlated sparse block-ternary weight matrices over Z^N. Minimizes exact add/sub/shl/neg ops subject to bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 261,
+          "naf": 261,
+          "greedy_pair_cse": 118,
+          "shifted_cse_mcm": 118,
+          "row_diff": 136,
+          "depth": 7,
+          "max_l1": 14,
+          "matrix_shape": "32x32",
+          "nnz": 290,
+          "rank": 29,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 261
+      },
+      "shipped_reference": {
+        "cost": 158
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML005-v1-PR1056",
+        "pr_number": 1056,
+        "cost": 110
+      },
+      "current_incumbent": {
+        "cost": 109
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 32x32 synthetic instance (nnz=290, rank=29, shl_on_interm=0); beats greedy pair-CSE (118) by 9 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1140,
+        "discovery_id": "RTZ-001140",
+        "entry_id": "E-ML005-v1-PR1140",
+        "canonical_sbean_sha256": "df2b6164bfabdc4edfb71ae0627912462aa86bc52cdb811a77b6ad266a9bde5c",
+        "submission_path": "submissions/ML005/v1/ml005-v1-case2-opt-109/candidate.sbean",
+        "lineage_chain": [
+          "PR#1041:114",
+          "PR#1045:111",
+          "PR#1056:110",
+          "PR#1140:109"
+        ],
+        "recorded_at": "2026-12-29T21:31:40Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (109 ops, depth 7, max L1 14) beating shipped reference (158), naive binary (261), NAF (261), and greedy signed pair-CSE (118). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML005-3",
+      "race_id": "ML005",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for ternary ({-1,0,+1}) GEMV: 16x16 random, 32x32 structured, and 64x64 correlated sparse block-ternary weight matrices over Z^N. Minimizes exact add/sub/shl/neg ops subject to bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 237,
+          "naf": 237,
+          "greedy_pair_cse": 155,
+          "shifted_cse_mcm": 155,
+          "row_diff": 173,
+          "depth": 8,
+          "max_l1": 9,
+          "matrix_shape": "64x64",
+          "nnz": 298,
+          "rank": 57,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 237
+      },
+      "shipped_reference": {
+        "cost": 185
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML005-v1-PR1040",
+        "pr_number": 1040,
+        "cost": 150
+      },
+      "current_incumbent": {
+        "cost": 149
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 64x64 synthetic instance (nnz=298, rank=57, shl_on_interm=0); beats greedy pair-CSE (155) by 6 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1047,
+        "discovery_id": "RTZ-001047",
+        "entry_id": "E-ML005-v1-PR1047",
+        "canonical_sbean_sha256": "62c12e633fd8490827b5a35a7aa7fc9f8cb37a83d087c90699d7c6715f85b70c",
+        "submission_path": "submissions/ML005/v1/ml005-v1-case3-opt-149/candidate.sbean",
+        "lineage_chain": [
+          "PR#1040:150",
+          "PR#1047:149"
+        ],
+        "recorded_at": "2026-12-29T19:40:52Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (149 ops, depth 8, max L1 9) beating shipped reference (185), naive binary (237), NAF (237), and greedy signed pair-CSE (155). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML006-1",
+      "race_id": "ML006",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact multi-head / multi-column fused ternary ({-1,0,+1}) GEMM circuits sharing input activations across stacked projection heads (32x16, 48x24, 64x32). Minimizes shift-add DAG operations under bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 217,
+          "naf": 217,
+          "greedy_pair_cse": 109,
+          "shifted_cse_mcm": 109,
+          "row_diff": 110,
+          "depth": 6,
+          "max_l1": 12,
+          "matrix_shape": "32x16",
+          "nnz": 248,
+          "rank": 16,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 217
+      },
+      "shipped_reference": {
+        "cost": 126
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML006-v1-PR1055",
+        "pr_number": 1055,
+        "cost": 93
+      },
+      "current_incumbent": {
+        "cost": 92
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 32x16 synthetic instance (nnz=248, rank=16, shl_on_interm=0); beats greedy pair-CSE (109) by 17 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1100,
+        "discovery_id": "RTZ-001100",
+        "entry_id": "E-ML006-v1-PR1100",
+        "canonical_sbean_sha256": "6afa4c54e9246e6a241ea2797d796cbfc2b5d1c181236811d145a3d0ad81f42f",
+        "submission_path": "submissions/ML006/v1/ml006-v1-case1-opt-92/candidate.sbean",
+        "lineage_chain": [
+          "PR#1039:99",
+          "PR#1048:96",
+          "PR#1055:93",
+          "PR#1100:92"
+        ],
+        "recorded_at": "2026-12-29T21:00:17Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (92 ops, depth 6, max L1 12) beating shipped reference (126), naive binary (217), NAF (217), and greedy signed pair-CSE (109). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML006-2",
+      "race_id": "ML006",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact multi-head / multi-column fused ternary ({-1,0,+1}) GEMM circuits sharing input activations across stacked projection heads (32x16, 48x24, 64x32). Minimizes shift-add DAG operations under bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 261,
+          "naf": 261,
+          "greedy_pair_cse": 139,
+          "shifted_cse_mcm": 139,
+          "row_diff": 157,
+          "depth": 6,
+          "max_l1": 9,
+          "matrix_shape": "48x24",
+          "nnz": 307,
+          "rank": 24,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 261
+      },
+      "shipped_reference": {
+        "cost": 179
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML006-v1-PR1046",
+        "pr_number": 1046,
+        "cost": 130
+      },
+      "current_incumbent": {
+        "cost": 129
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 48x24 synthetic instance (nnz=307, rank=24, shl_on_interm=0); beats greedy pair-CSE (139) by 10 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1141,
+        "discovery_id": "RTZ-001141",
+        "entry_id": "E-ML006-v1-PR1141",
+        "canonical_sbean_sha256": "ed749361acebc91abcd41b319c7d8b25214591982391e7ece9a38bf0ec7f0e12",
+        "submission_path": "submissions/ML006/v1/ml006-v1-case2-opt-129/candidate.sbean",
+        "lineage_chain": [
+          "PR#1043:133",
+          "PR#1046:130",
+          "PR#1141:129"
+        ],
+        "recorded_at": "2026-12-29T21:32:14Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (129 ops, depth 6, max L1 9) beating shipped reference (179), naive binary (261), NAF (261), and greedy signed pair-CSE (139). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML006-3",
+      "race_id": "ML006",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact multi-head / multi-column fused ternary ({-1,0,+1}) GEMM circuits sharing input activations across stacked projection heads (32x16, 48x24, 64x32). Minimizes shift-add DAG operations under bounded depth and intermediate L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 288,
+          "naf": 288,
+          "greedy_pair_cse": 174,
+          "shifted_cse_mcm": 174,
+          "row_diff": 182,
+          "depth": 7,
+          "max_l1": 10,
+          "matrix_shape": "64x32",
+          "nnz": 351,
+          "rank": 32,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 288
+      },
+      "shipped_reference": {
+        "cost": 215
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML006-v1-PR1049",
+        "pr_number": 1049,
+        "cost": 164
+      },
+      "current_incumbent": {
+        "cost": 162
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 64x32 synthetic instance (nnz=351, rank=32, shl_on_interm=0); beats greedy pair-CSE (174) by 12 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1052,
+        "discovery_id": "RTZ-001052",
+        "entry_id": "E-ML006-v1-PR1052",
+        "canonical_sbean_sha256": "5ef5755b295e37a5cc0eabef3456708824fb397048f648054851c47ffc7b8bfb",
+        "submission_path": "submissions/ML006/v1/ml006-v1-case3-opt-162/candidate.sbean",
+        "lineage_chain": [
+          "PR#1044:166",
+          "PR#1049:164",
+          "PR#1052:162"
+        ],
+        "recorded_at": "2026-12-29T19:52:23Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (162 ops, depth 7, max L1 10) beating shipped reference (215), naive binary (288), NAF (288), and greedy signed pair-CSE (174). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML007-1",
+      "race_id": "ML007",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for binary-weight ({-1,+1}) matrix multiplication: 16x16 dense binary, 32x32 structured block-binary (9 {-1,+1} weights/row), and 48x48 structured block-binary (7 {-1,+1} weights/row). Minimizes exact add/sub/shl/neg ops under bounded depth and L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 240,
+          "naf": 240,
+          "greedy_pair_cse": 83,
+          "shifted_cse_mcm": 83,
+          "row_diff": 77,
+          "depth": 6,
+          "max_l1": 16,
+          "matrix_shape": "16x16",
+          "nnz": 256,
+          "rank": 16,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 240
+      },
+      "shipped_reference": {
+        "cost": 128
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 74
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 16x16 synthetic instance (nnz=256, rank=16, shl_on_interm=0); beats greedy pair-CSE (83) by 9 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1069,
+        "discovery_id": "RTZ-001069",
+        "entry_id": "E-ML007-v1-PR1069",
+        "canonical_sbean_sha256": "4a17ee41db0394d79335a3c7b653fe25ccee5d2ff7515f53732dd853e76a0f2b",
+        "submission_path": "submissions/ML007/v1/ml007-v1-case1-opt-74/candidate.sbean",
+        "lineage_chain": [
+          "PR#1069:74"
+        ],
+        "recorded_at": "2026-12-29T20:13:27Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (74 ops, depth 6, max L1 16) beating shipped reference (128), naive binary (240), NAF (240), and greedy signed pair-CSE (83). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML007-2",
+      "race_id": "ML007",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for binary-weight ({-1,+1}) matrix multiplication: 16x16 dense binary, 32x32 structured block-binary (9 {-1,+1} weights/row), and 48x48 structured block-binary (7 {-1,+1} weights/row). Minimizes exact add/sub/shl/neg ops under bounded depth and L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 256,
+          "naf": 256,
+          "greedy_pair_cse": 128,
+          "shifted_cse_mcm": 128,
+          "row_diff": 128,
+          "depth": 5,
+          "max_l1": 9,
+          "matrix_shape": "32x32",
+          "nnz": 288,
+          "rank": 31,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 256
+      },
+      "shipped_reference": {
+        "cost": 177
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML007-v1-PR1067",
+        "pr_number": 1067,
+        "cost": 116
+      },
+      "current_incumbent": {
+        "cost": 114
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 32x32 synthetic instance (nnz=288, rank=31, shl_on_interm=0); beats greedy pair-CSE (128) by 14 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1089,
+        "discovery_id": "RTZ-001089",
+        "entry_id": "E-ML007-v1-PR1089",
+        "canonical_sbean_sha256": "b316204172a613b8f5bb4043377c04f284d42700c41ed48ce56ad88dd0427d7f",
+        "submission_path": "submissions/ML007/v1/ml007-v1-case2-opt-114/candidate.sbean",
+        "lineage_chain": [
+          "PR#1067:116",
+          "PR#1089:114"
+        ],
+        "recorded_at": "2026-12-29T20:44:57Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (114 ops, depth 5, max L1 9) beating shipped reference (177), naive binary (256), NAF (256), and greedy signed pair-CSE (128). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML007-3",
+      "race_id": "ML007",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact shift-add DAG operations (add/sub/shl/neg)",
+        "executable_scope_note": "Exact shift-add linear circuits for binary-weight ({-1,+1}) matrix multiplication: 16x16 dense binary, 32x32 structured block-binary (9 {-1,+1} weights/row), and 48x48 structured block-binary (7 {-1,+1} weights/row). Minimizes exact add/sub/shl/neg ops under bounded depth and L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 288,
+          "naf": 288,
+          "greedy_pair_cse": 154,
+          "shifted_cse_mcm": 154,
+          "row_diff": 141,
+          "depth": 5,
+          "max_l1": 7,
+          "matrix_shape": "48x48",
+          "nnz": 336,
+          "rank": 43,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 288
+      },
+      "shipped_reference": {
+        "cost": 209
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 140
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 48x48 synthetic instance (nnz=336, rank=43, shl_on_interm=0); beats greedy pair-CSE (154) by 14 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1068,
+        "discovery_id": "RTZ-001068",
+        "entry_id": "E-ML007-v1-PR1068",
+        "canonical_sbean_sha256": "1bfd4b9e583946bcbb90330e03a34013b84a98c48ccf85a0bda131130a608c0e",
+        "submission_path": "submissions/ML007/v1/ml007-v1-case3-opt-140/candidate.sbean",
+        "lineage_chain": [
+          "PR#1068:140"
+        ],
+        "recorded_at": "2026-12-29T20:12:58Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (140 ops, depth 5, max L1 7) beating shipped reference (209), naive binary (288), NAF (288), and greedy signed pair-CSE (154). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML010-2",
+      "race_id": "ML010",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Shift-add operations (add/sub/neg/shl)",
+        "executable_scope_note": "Exact shift-add linear DAG over unstructured sparse ternary {-1,0,+1} matrices (16x16, 20x20, 24x24, ~28-35% nnz with correlated sparse motifs) minimizing total add/sub/neg/shl operations under bounded L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 124,
+          "naf": 124,
+          "greedy_pair_cse": 89,
+          "shifted_cse_mcm": 89,
+          "row_diff": 120,
+          "depth": 4,
+          "max_l1": 10,
+          "matrix_shape": "20x20",
+          "nnz": 144,
+          "rank": 20,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 135
+      },
+      "shipped_reference": {
+        "cost": 117
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 82
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 20x20 synthetic instance (nnz=144, rank=20, shl_on_interm=0); beats greedy pair-CSE (89) by 7 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1259,
+        "discovery_id": "RTZ-001259",
+        "entry_id": "E-ML010-v1-PR1259",
+        "canonical_sbean_sha256": "7b75a616278736f1c2853ba6a1b139d9e97b8800cee72a258ee12a4548f41440",
+        "submission_path": "submissions/ML010/v1/ml010-v1-case2-opt-82/candidate.sbean",
+        "lineage_chain": [
+          "PR#1259:82"
+        ],
+        "recorded_at": "2026-12-29T22:52:30Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (82 ops, depth 4, max L1 10) beating shipped reference (117), naive binary (124), NAF (124), and greedy signed pair-CSE (89). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "ML010-3",
+      "race_id": "ML010",
+      "spec_version": 1,
+      "investigation_group": "C_quantized_linear_circuits",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Shift-add operations (add/sub/neg/shl)",
+        "executable_scope_note": "Exact shift-add linear DAG over unstructured sparse ternary {-1,0,+1} matrices (16x16, 20x20, 24x24, ~28-35% nnz with correlated sparse motifs) minimizing total add/sub/neg/shl operations under bounded L1 norm.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL",
+        "baseline_comparison": {
+          "bin": 185,
+          "naf": 185,
+          "greedy_pair_cse": 130,
+          "shifted_cse_mcm": 130,
+          "row_diff": 173,
+          "depth": 4,
+          "max_l1": 12,
+          "matrix_shape": "24x24",
+          "nnz": 209,
+          "rank": 24,
+          "shl_interm": 0
+        }
+      },
+      "naive_baseline": {
+        "cost": 191
+      },
+      "shipped_reference": {
+        "cost": 176
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 117
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Exact/heuristic multiplierless constant-matrix multiplication (MCM/CMM/Hcub/ILP/SAT) literature applies to arbitrary integer matrices; no external optimal bound established for these synthetic instances."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Verified circuit for 24x24 synthetic instance (nnz=209, rank=24, shl_on_interm=0); beats greedy pair-CSE (130) by 13 ops."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1290,
+        "discovery_id": "RTZ-001290",
+        "entry_id": "E-ML010-v1-PR1290",
+        "canonical_sbean_sha256": "9909b8c5fa2848ee3d7df510099c0ef3c7821902ee0975a8b47e5cb5588b7380",
+        "submission_path": "submissions/ML010/v1/ml010-v1-case3-opt-117/candidate.sbean",
+        "lineage_chain": [
+          "PR#1290:117"
+        ],
+        "recorded_at": "2026-12-29T23:01:34Z",
+        "theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified exact shift-add DAG (117 ops, depth 4, max L1 12) beating shipped reference (176), naive binary (185), NAF (185), and greedy signed pair-CSE (130). Classified strictly as VERIFIED_IMPROVEMENT (not NOVELTY_UNDER_REVIEW) because strong ILP/SAT/Hcub/CMM synthesis baselines are not yet compared and no general algorithmic advance is claimed."
+    },
+    {
+      "case_id": "A01-1",
+      "race_id": "A01",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modelled fast-memory transfer & rematerialisation cost",
+        "executable_scope_note": "Discrete fwd+bwd causal-SDPA activation checkpointing & recomputation schedule abstraction (36/46/56 nodes, SRAM cap 6..8, recompute allowed); covers both forward O and backward dQ/dK/dV dependency arcs, not FP32/BF16 arithmetic.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 237
+      },
+      "shipped_reference": {
+        "cost": 167
+      },
+      "previous_incumbent": {
+        "entry_id": "E-A01-v1-PR1102",
+        "pr_number": 1102,
+        "cost": 109
+      },
+      "current_incumbent": {
+        "cost": 99
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1115,
+        "discovery_id": "RTZ-001115",
+        "entry_id": "E-A01-v1-PR1115",
+        "canonical_sbean_sha256": "fac2dcba3b11d9364b1354a346fc546e9ce54fe12ef1ea701f4a3d70499c0824",
+        "submission_path": "submissions/A01/v1/a01-v1-case1-opt-99/candidate.sbean",
+        "lineage_chain": [
+          "PR#1102:109",
+          "PR#1115:99"
+        ],
+        "recorded_at": "2026-12-29T21:16:23Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "A01-2",
+      "race_id": "A01",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modelled fast-memory transfer & rematerialisation cost",
+        "executable_scope_note": "Discrete fwd+bwd causal-SDPA activation checkpointing & recomputation schedule abstraction (36/46/56 nodes, SRAM cap 6..8, recompute allowed); covers both forward O and backward dQ/dK/dV dependency arcs, not FP32/BF16 arithmetic.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 272
+      },
+      "shipped_reference": {
+        "cost": 182
+      },
+      "previous_incumbent": {
+        "entry_id": "E-A01-v1-PR1117",
+        "pr_number": 1117,
+        "cost": 99
+      },
+      "current_incumbent": {
+        "cost": 89
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1130,
+        "discovery_id": "RTZ-001130",
+        "entry_id": "E-A01-v1-PR1130",
+        "canonical_sbean_sha256": "3ed3164e3e30bc5bc3712a8266f650c0ff08ceb0e47a9783de8debd16992eed2",
+        "submission_path": "submissions/A01/v1/a01-v1-case2-opt-89/candidate.sbean",
+        "lineage_chain": [
+          "PR#1105:117",
+          "PR#1117:99",
+          "PR#1130:89"
+        ],
+        "recorded_at": "2026-12-29T21:24:27Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "A01-3",
+      "race_id": "A01",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modelled fast-memory transfer & rematerialisation cost",
+        "executable_scope_note": "Discrete fwd+bwd causal-SDPA activation checkpointing & recomputation schedule abstraction (36/46/56 nodes, SRAM cap 6..8, recompute allowed); covers both forward O and backward dQ/dK/dV dependency arcs, not FP32/BF16 arithmetic.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 325
+      },
+      "shipped_reference": {
+        "cost": 215
+      },
+      "previous_incumbent": {
+        "entry_id": "E-A01-v1-PR1116",
+        "pr_number": 1116,
+        "cost": 85
+      },
+      "current_incumbent": {
+        "cost": 82
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1129,
+        "discovery_id": "RTZ-001129",
+        "entry_id": "E-A01-v1-PR1129",
+        "canonical_sbean_sha256": "94cdaa30af0778fc1190a5bc26dbb37f858600489484e0554a4ae80fae54fc8b",
+        "submission_path": "submissions/A01/v1/a01-v1-case3-opt-82/candidate.sbean",
+        "lineage_chain": [
+          "PR#1104:109",
+          "PR#1116:85",
+          "PR#1129:82"
+        ],
+        "recorded_at": "2026-12-29T21:24:09Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML017-1",
+      "race_id": "ML017",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Weighted HBM IO + rematerialization cost",
+        "executable_scope_note": "Weighted-SRAM SDPA backward IO schedule (Q/dO/K/V size 2, L size 1, S/P/dP/dS size 3, recompute cost 1..2) for 2x2, 2x2-wide/3x3, and 3x3 tiled blocks contrasting materialized activations against fused recomputation.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 384
+      },
+      "shipped_reference": {
+        "cost": 297
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 104
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1258,
+        "discovery_id": "RTZ-001258",
+        "entry_id": "E-ML017-v1-PR1258",
+        "canonical_sbean_sha256": "f6b8b41f921fcf5f26ac4c138253310b7d49a03f73bf66debc56c68222d6e353",
+        "submission_path": "submissions/ML017/v1/ml017-v1-case1-opt-104/candidate.sbean",
+        "lineage_chain": [
+          "PR#1258:104"
+        ],
+        "recorded_at": "2026-12-29T22:53:56Z",
+        "theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML017-2",
+      "race_id": "ML017",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Weighted HBM IO + rematerialization cost",
+        "executable_scope_note": "Weighted-SRAM SDPA backward IO schedule (Q/dO/K/V size 2, L size 1, S/P/dP/dS size 3, recompute cost 1..2) for 2x2, 2x2-wide/3x3, and 3x3 tiled blocks contrasting materialized activations against fused recomputation.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 580
+      },
+      "shipped_reference": {
+        "cost": 374
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 134
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1298,
+        "discovery_id": "RTZ-001298",
+        "entry_id": "E-ML017-v1-PR1298",
+        "canonical_sbean_sha256": "3bb901953d082278426105809ae4130c999b2c7cf519872414425e815d367e72",
+        "submission_path": "submissions/ML017/v1/ml017-v1-case2-opt-134/candidate.sbean",
+        "lineage_chain": [
+          "PR#1298:134"
+        ],
+        "recorded_at": "2026-12-29T23:11:42Z",
+        "theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML017-3",
+      "race_id": "ML017",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Weighted HBM IO + rematerialization cost",
+        "executable_scope_note": "Weighted-SRAM SDPA backward IO schedule (Q/dO/K/V size 2, L size 1, S/P/dP/dS size 3, recompute cost 1..2) for 2x2, 2x2-wide/3x3, and 3x3 tiled blocks contrasting materialized activations against fused recomputation.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 776
+      },
+      "shipped_reference": {
+        "cost": 388
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 132
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1297,
+        "discovery_id": "RTZ-001297",
+        "entry_id": "E-ML017-v1-PR1297",
+        "canonical_sbean_sha256": "90da0ff0f12a455e4862ef8acc407e2350cb0d6bc72de8237b6632c777e585a9",
+        "submission_path": "submissions/ML017/v1/ml017-v1-case3-opt-132/candidate.sbean",
+        "lineage_chain": [
+          "PR#1297:132"
+        ],
+        "recorded_at": "2026-12-29T23:11:16Z",
+        "theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML018-3",
+      "race_id": "ML018",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Weighted HBM IO + rematerialization cost",
+        "executable_scope_note": "Weighted-SRAM joint SDPA forward+backward DAG coupling forward P/O generation with backward dP/dS/dQ/dK reduction across 2x2, 2x3, and 2x4 tiles.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 798
+      },
+      "shipped_reference": {
+        "cost": 296
+      },
+      "previous_incumbent": {
+        "entry_id": "E-ML018-v1-PR1277",
+        "pr_number": 1277,
+        "cost": 188
+      },
+      "current_incumbent": {
+        "cost": 156
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1300,
+        "discovery_id": "RTZ-001300",
+        "entry_id": "E-ML018-v1-PR1300",
+        "canonical_sbean_sha256": "949cc1c8e6fd7206a51e7f9f94fa0c55e412b818db9340c8bb54409c92e09073",
+        "submission_path": "submissions/ML018/v1/ml018-v1-case3-opt-156/candidate.sbean",
+        "lineage_chain": [
+          "PR#1277:188",
+          "PR#1300:156"
+        ],
+        "recorded_at": "2026-12-29T23:16:10Z",
+        "theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML047-1",
+      "race_id": "ML047",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete forward+backward Cut Cross-Entropy vocabulary-chunked projection & rematerialization DAG schedule (40/52/58 nodes modeling 6/8/9 vocab chunks, online LSE, and backward dH/dW, SRAM capacity 7/8/9). Contrasts materialized logits against chunked SRAM recomputation; does not verify floating-point loss or autograd derivatives.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 222
+      },
+      "shipped_reference": {
+        "cost": 162
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 117
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1082,
+        "discovery_id": "RTZ-001082",
+        "entry_id": "E-ML047-v1-PR1082",
+        "canonical_sbean_sha256": "0c4f35501f3e4b76c5d38af31d7fc1acf4681a0251188dc485fdd86ebc13e965",
+        "submission_path": "submissions/ML047/v1/ml047-v1-case1-opt-117/candidate.sbean",
+        "lineage_chain": [
+          "PR#1082:117"
+        ],
+        "recorded_at": "2026-12-29T22:01:56Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML047-2",
+      "race_id": "ML047",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete forward+backward Cut Cross-Entropy vocabulary-chunked projection & rematerialization DAG schedule (40/52/58 nodes modeling 6/8/9 vocab chunks, online LSE, and backward dH/dW, SRAM capacity 7/8/9). Contrasts materialized logits against chunked SRAM recomputation; does not verify floating-point loss or autograd derivatives.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 292
+      },
+      "shipped_reference": {
+        "cost": 212
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 147
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1083,
+        "discovery_id": "RTZ-001083",
+        "entry_id": "E-ML047-v1-PR1083",
+        "canonical_sbean_sha256": "20a0bb7f4928bc3ca726f20208aa912d66ab7b86de6a598a28015d07bdefe13a",
+        "submission_path": "submissions/ML047/v1/ml047-v1-case2-opt-147/candidate.sbean",
+        "lineage_chain": [
+          "PR#1083:147"
+        ],
+        "recorded_at": "2026-12-29T22:02:22Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML047-3",
+      "race_id": "ML047",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete forward+backward Cut Cross-Entropy vocabulary-chunked projection & rematerialization DAG schedule (40/52/58 nodes modeling 6/8/9 vocab chunks, online LSE, and backward dH/dW, SRAM capacity 7/8/9). Contrasts materialized logits against chunked SRAM recomputation; does not verify floating-point loss or autograd derivatives.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 324
+      },
+      "shipped_reference": {
+        "cost": 229
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 159
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1084,
+        "discovery_id": "RTZ-001084",
+        "entry_id": "E-ML047-v1-PR1084",
+        "canonical_sbean_sha256": "b1b07e35c02f598a76d4c1c1e134ca871d564d15d1a5814b89df3208a305e194",
+        "submission_path": "submissions/ML047/v1/ml047-v1-case3-opt-159/candidate.sbean",
+        "lineage_chain": [
+          "PR#1084:159"
+        ],
+        "recorded_at": "2026-12-29T22:01:50Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML055-1",
+      "race_id": "ML055",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete whole-transformer-block forward+backward fusion DAG schedule (48/56/62 nodes covering RMSNorm, QKV, attention, O-proj, residual, second RMSNorm, SwiGLU, and mirrored backward pass, SRAM capacity 7/8/8). Contrasts unfused eager checkpoints against cross-sublayer SRAM fusion; does not verify floating-point kernel arithmetic or autograd.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 339
+      },
+      "shipped_reference": {
+        "cost": 239
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 132
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1085,
+        "discovery_id": "RTZ-001085",
+        "entry_id": "E-ML055-v1-PR1085",
+        "canonical_sbean_sha256": "0bc2631d19879983aef2852d170fc87186a0c754138fa9e9f44f194883256b9a",
+        "submission_path": "submissions/ML055/v1/ml055-v1-case1-opt-132/candidate.sbean",
+        "lineage_chain": [
+          "PR#1085:132"
+        ],
+        "recorded_at": "2026-12-29T22:01:57Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML055-2",
+      "race_id": "ML055",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete whole-transformer-block forward+backward fusion DAG schedule (48/56/62 nodes covering RMSNorm, QKV, attention, O-proj, residual, second RMSNorm, SwiGLU, and mirrored backward pass, SRAM capacity 7/8/8). Contrasts unfused eager checkpoints against cross-sublayer SRAM fusion; does not verify floating-point kernel arithmetic or autograd.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 369
+      },
+      "shipped_reference": {
+        "cost": 249
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 121
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1086,
+        "discovery_id": "RTZ-001086",
+        "entry_id": "E-ML055-v1-PR1086",
+        "canonical_sbean_sha256": "df6b7cf577792f70b4bb2aa04fd63fc4d24b3aa4d5b69f8c945449c1c8cd7850",
+        "submission_path": "submissions/ML055/v1/ml055-v1-case2-opt-121/candidate.sbean",
+        "lineage_chain": [
+          "PR#1086:121"
+        ],
+        "recorded_at": "2026-12-29T22:01:10Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML055-3",
+      "race_id": "ML055",
+      "spec_version": 1,
+      "investigation_group": "D_attention_memory_scheduling",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT"
+      ],
+      "cost_model": {
+        "contract_classification": "scheduling_abstraction",
+        "metric_unit": "Modeled fast-memory transfer & rematerialization cost",
+        "executable_scope_note": "Discrete whole-transformer-block forward+backward fusion DAG schedule (48/56/62 nodes covering RMSNorm, QKV, attention, O-proj, residual, second RMSNorm, SwiGLU, and mirrored backward pass, SRAM capacity 7/8/8). Contrasts unfused eager checkpoints against cross-sublayer SRAM fusion; does not verify floating-point kernel arithmetic or autograd.",
+        "semantic_verifier_status": "tile_plan_only",
+        "require_backward": false,
+        "causal_executability": "CAUSAL_ABSTRACTION"
+      },
+      "naive_baseline": {
+        "cost": 428
+      },
+      "shipped_reference": {
+        "cost": 293
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 136
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Discrete pebbling/checkpointing toy DAGs (38-68 nodes); not comparable to FlashAttention/Cut-Cross-Entropy GPU kernel benchmarks."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Abstract pebbling schedule valid under toy SRAM capacity/cost model; does not model synchronization, bank conflicts, tile shapes, online-softmax rescaling, or floating-point rounding."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "Scheduling abstraction only (tile_plan_only). Modeled HBM/rematerialization cost reductions are NEVER measured GPU speedups. First compute is uncharged; IO:recompute ratio is 11:1 (A01/ML047/ML055) or 12:1 (ML017/ML018 for size-3 tiles)."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "riatzukiza",
+        "owner_id": 10676925,
+        "current_pr_number": 1087,
+        "discovery_id": "RTZ-001087",
+        "entry_id": "E-ML055-v1-PR1087",
+        "canonical_sbean_sha256": "28b24262d6f460b4167545fab8b0cb53b5580a4fe6e4f9a3baba9864dc614096",
+        "submission_path": "submissions/ML055/v1/ml055-v1-case3-opt-136/candidate.sbean",
+        "lineage_chain": [
+          "PR#1087:136"
+        ],
+        "recorded_at": "2026-12-29T22:01:47Z",
+        "theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Verified improvement inside a simplified discrete pebbling abstraction (tile_plan_only). Does NOT establish a real transformer kernel speedup or novel attention algorithm."
+    },
+    {
+      "case_id": "ML002-3",
+      "race_id": "ML002",
+      "spec_version": 1,
+      "investigation_group": "E_rectangular_gemm_calibration",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "KNOWN_RESULT_REPRODUCED"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Bilinear multiplications (tensor rank R)",
+        "executable_scope_note": "Exact non-commutative integer bilinear tensor decompositions for rectangular GEMM <2,3,2> (12 -> 11), <2,2,4> (16 -> 14), and <2,4,4> (32 -> 28 block-Strassen reference; coupled rank <= 26). Bounded add_ops prevents linear bloat.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 32
+      },
+      "shipped_reference": {
+        "cost": 28
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 26
+      },
+      "best_comparable_published_result": {
+        "value": 26,
+        "comparison_status": "matches_known_result",
+        "citation": "Hopcroft & Kerr (1971), ceil((3*4*4 + max(4,4))/2) = 26 for <4,2,4> (cyclically <2,4,4>)."
+      },
+      "formal_lower_bound": null,
+      "remaining_gap": null,
+      "primary_literature_references": [
+        {
+          "citation": "J. E. Hopcroft and L. R. Kerr (1971), 'On Minimizing the Number of Multiplications Necessary for Matrix Multiplication', SIAM J. Appl. Math. 20(1):30-36",
+          "date": "1971-01",
+          "venue_or_id": "SIAM J. Appl. Math. 20(1):30-36",
+          "verification_status": "verified_primary",
+          "relevance": "Formula ceil((3pn + max(n,p))/2) for <p,2,n> gives exact upper bound 26 for <2,4,4>, 14 for <2,2,4>, and 11 for <2,3,2>."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "instance_specific",
+        "larger_scale_tested": false,
+        "notes": "Reproduces the known 1971 <2,4,4> rank-26 bilinear scheme over {-1,0,1} (132 total factor/output adds <= 208 cap)."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": false,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1051,
+        "discovery_id": "RTZ-001051",
+        "entry_id": "E-ML002-v1-PR1051",
+        "canonical_sbean_sha256": "8436a0c1c13d752010adc3023b78f098345a4e82a28e1c2ee7a397e3aca872b9",
+        "submission_path": "submissions/ML002/v1/ml002-v1-case3-opt-26/candidate.sbean",
+        "lineage_chain": [
+          "PR#1051:26"
+        ],
+        "recorded_at": "2026-12-29T19:48:34Z",
+        "theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "Canonical KNOWN_RESULT_REPRODUCED calibration example: beats shipped block-Strassen reference (28 -> 26) by rediscovering Hopcroft & Kerr's (1971) classic rank-26 decomposition for <2,4,4>. Zero scientific novelty claimed; no Lean lower-bound proof exists yet so PROVEN_OPTIMAL is not assigned."
+    },
+    {
+      "case_id": "ML061-1",
+      "race_id": "ML061",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Exact continuous-domain odd-polynomial composition schedules F = p_T o ... o p_1 for Muon matrix orthogonalization proving forall s in [sigma_min, 1], |F(s) - 1| <= eps_max (cases: [0.25,1] eps=0.05; [0.15,1] eps=0.08; [0.08,1] eps=0.10). Minimizes exact matmul cost sum_t (deg(p_t)+1)/2; does not verify BF16/FP16 hardware rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 10
+      },
+      "shipped_reference": {
+        "cost": 8
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 5
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 5,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "943852acaeb02c238a76e5fa73954a41976010e72e9400eeaabd8defb8c76ecd",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1033,
+        "discovery_id": "RTZ-001033",
+        "entry_id": "E-ML061-v1-PR1033",
+        "canonical_sbean_sha256": "82eda9602436639251e567dc38a8535fe2be3bab0abbefc0b06eefc208dac72a",
+        "submission_path": "submissions/ML061/v1/ml061-v1-case1-opt-5/candidate.sbean",
+        "lineage_chain": [
+          "PR#1033:5"
+        ],
+        "recorded_at": "2026-12-29T19:34:33Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 5, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5, standard axioms only, cert_sha256=943852acaeb02c23...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1033, contributor points preserved). Outside the frozen contract, degree-9 Paterson-Stockmeyer evaluates in 4 matmuls (error <= 0.048252720 <= 0.05; contract cost remains 5). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.25, 1.0]",
+        "eps": "1/20 (0.05)",
+        "submitted_degrees": [
+          3,
+          5
+        ],
+        "composed_degree": 15,
+        "verified_max_err_float": 0.017215,
+        "unconstrained_cost_minus_1_max_deg": 9,
+        "unconstrained_cost_minus_1_minimax_err": 0.045074,
+        "best_composed_cost_minus_1_seq": [
+          3,
+          3
+        ],
+        "best_composed_cost_minus_1_err": 0.068621,
+        "pure_cubic_cost": 6,
+        "pure_quintic_cost": 6,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    },
+    {
+      "case_id": "ML061-2",
+      "race_id": "ML061",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Exact continuous-domain odd-polynomial composition schedules F = p_T o ... o p_1 for Muon matrix orthogonalization proving forall s in [sigma_min, 1], |F(s) - 1| <= eps_max (cases: [0.25,1] eps=0.05; [0.15,1] eps=0.08; [0.08,1] eps=0.10). Minimizes exact matmul cost sum_t (deg(p_t)+1)/2; does not verify BF16/FP16 hardware rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 12
+      },
+      "shipped_reference": {
+        "cost": 11
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 5
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 5,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "9fce00fb7db5533800ff193377e042ed1d89e4d691e5191ae77ec671b49185b5",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1036,
+        "discovery_id": "RTZ-001036",
+        "entry_id": "E-ML061-v1-PR1036",
+        "canonical_sbean_sha256": "56b61c4a39a64899a4e96eb046f02cf3772999493390dd727de022d4da5a7d3b",
+        "submission_path": "submissions/ML061/v1/ml061-v1-case2-opt-5/candidate.sbean",
+        "lineage_chain": [
+          "PR#1036:5"
+        ],
+        "recorded_at": "2026-12-29T19:34:08Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 5, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5, standard axioms only, cert_sha256=9fce00fb7db55338...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1036, contributor points preserved). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.15, 1.0]",
+        "eps": "2/25 (0.08)",
+        "submitted_degrees": [
+          3,
+          5
+        ],
+        "composed_degree": 15,
+        "verified_max_err_float": 0.07424,
+        "unconstrained_cost_minus_1_max_deg": 9,
+        "unconstrained_cost_minus_1_minimax_err": 0.143274,
+        "best_composed_cost_minus_1_seq": [
+          3,
+          3
+        ],
+        "best_composed_cost_minus_1_err": 0.182838,
+        "pure_cubic_cost": 6,
+        "pure_quintic_cost": 6,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    },
+    {
+      "case_id": "ML061-3",
+      "race_id": "ML061",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Exact continuous-domain odd-polynomial composition schedules F = p_T o ... o p_1 for Muon matrix orthogonalization proving forall s in [sigma_min, 1], |F(s) - 1| <= eps_max (cases: [0.25,1] eps=0.05; [0.15,1] eps=0.08; [0.08,1] eps=0.10). Minimizes exact matmul cost sum_t (deg(p_t)+1)/2; does not verify BF16/FP16 hardware rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 14
+      },
+      "shipped_reference": {
+        "cost": 12
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 7
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 7,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "8131175352a81524e7f6f6c717929612bff0fe6bd25d15ddbaa0d5a62a0f207a",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1034,
+        "discovery_id": "RTZ-001034",
+        "entry_id": "E-ML061-v1-PR1034",
+        "canonical_sbean_sha256": "b22b870dc020bc4be7470f8f8f9b644eb153170e2e7c1a83cd609c1e4b118e05",
+        "submission_path": "submissions/ML061/v1/ml061-v1-case3-opt-7/candidate.sbean",
+        "lineage_chain": [
+          "PR#1034:7"
+        ],
+        "recorded_at": "2026-12-29T19:34:35Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 7, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7, standard axioms only, cert_sha256=8131175352a81524...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1034, contributor points preserved). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.08, 1.0]",
+        "eps": "1/10 (0.10)",
+        "submitted_degrees": [
+          3,
+          3,
+          5
+        ],
+        "composed_degree": 45,
+        "verified_max_err_float": 0.036429,
+        "unconstrained_cost_minus_1_max_deg": 27,
+        "unconstrained_cost_minus_1_minimax_err": 0.054475,
+        "best_composed_cost_minus_1_seq": [
+          5,
+          5
+        ],
+        "best_composed_cost_minus_1_err": 0.101296,
+        "pure_cubic_cost": 8,
+        "pure_quintic_cost": 9,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    },
+    {
+      "case_id": "ML062-1",
+      "race_id": "ML062",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Non-stationary Newton-Schulz odd-polynomial discovery under tight spectral intervals and sharp supremum tolerances ([0.20,1] eps=0.02; [0.12,1] eps=0.02; [0.06,1] eps=0.05). Minimizes exact matrix multiplications; does not verify floating-point rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 12
+      },
+      "shipped_reference": {
+        "cost": 10
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 6
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 6,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "f3419e7f2d9a762f459027489296fd82928901b472a09dfbd1ccfe44e4dc365a",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1035,
+        "discovery_id": "RTZ-001035",
+        "entry_id": "E-ML062-v1-PR1035",
+        "canonical_sbean_sha256": "5fba5c19ca46025f035bb305acd6b021f6432289cfc11ad0f0b0b508fc2fb4bd",
+        "submission_path": "submissions/ML062/v1/ml062-v1-case1-opt-6/candidate.sbean",
+        "lineage_chain": [
+          "PR#1035:6"
+        ],
+        "recorded_at": "2026-12-29T19:34:41Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 6, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6, standard axioms only, cert_sha256=f3419e7f2d9a762f...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1035, contributor points preserved). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.20, 1.0]",
+        "eps": "1/50 (0.02)",
+        "submitted_degrees": [
+          3,
+          3,
+          3
+        ],
+        "composed_degree": 27,
+        "verified_max_err_float": 0.009415,
+        "unconstrained_cost_minus_1_max_deg": 15,
+        "unconstrained_cost_minus_1_minimax_err": 0.019418,
+        "best_composed_cost_minus_1_seq": [
+          3,
+          5
+        ],
+        "best_composed_cost_minus_1_err": 0.035417,
+        "pure_cubic_cost": 6,
+        "pure_quintic_cost": 6,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    },
+    {
+      "case_id": "ML062-2",
+      "race_id": "ML062",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Non-stationary Newton-Schulz odd-polynomial discovery under tight spectral intervals and sharp supremum tolerances ([0.20,1] eps=0.02; [0.12,1] eps=0.02; [0.06,1] eps=0.05). Minimizes exact matrix multiplications; does not verify floating-point rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 14
+      },
+      "shipped_reference": {
+        "cost": 11
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 7
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 7,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "8aa9304f32a158b00f63022227b553a368d795885c2a8869877543132ea44143",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1037,
+        "discovery_id": "RTZ-001037",
+        "entry_id": "E-ML062-v1-PR1037",
+        "canonical_sbean_sha256": "d7717258e3a7576c1aef51a1e9700c123f6d9a8a4f62a2b7268ddea6ffaba2ed",
+        "submission_path": "submissions/ML062/v1/ml062-v1-case2-opt-7/candidate.sbean",
+        "lineage_chain": [
+          "PR#1037:7"
+        ],
+        "recorded_at": "2026-12-29T19:34:55Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 7, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7, standard axioms only, cert_sha256=8aa9304f32a158b0...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1037, contributor points preserved). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.12, 1.0]",
+        "eps": "1/50 (0.02)",
+        "submitted_degrees": [
+          3,
+          3,
+          5
+        ],
+        "composed_degree": 45,
+        "verified_max_err_float": 0.009865,
+        "unconstrained_cost_minus_1_max_deg": 27,
+        "unconstrained_cost_minus_1_minimax_err": 0.015425,
+        "best_composed_cost_minus_1_seq": [
+          5,
+          5
+        ],
+        "best_composed_cost_minus_1_err": 0.039417,
+        "pure_cubic_cost": 8,
+        "pure_quintic_cost": 9,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    },
+    {
+      "case_id": "ML062-3",
+      "race_id": "ML062",
+      "spec_version": 1,
+      "investigation_group": "F_polynomial_orthogonalization",
+      "classifications": [
+        "VERIFIED_IMPROVEMENT",
+        "NOVELTY_UNDER_REVIEW",
+        "CERTIFIED_LOWER_BOUND",
+        "PROVEN_OPTIMAL"
+      ],
+      "cost_model": {
+        "contract_classification": "mathematical_subproblem",
+        "metric_unit": "Exact matrix multiplications (sum_t (deg(p_t)+1)/2)",
+        "executable_scope_note": "Non-stationary Newton-Schulz odd-polynomial discovery under tight spectral intervals and sharp supremum tolerances ([0.20,1] eps=0.02; [0.12,1] eps=0.02; [0.06,1] eps=0.05). Minimizes exact matrix multiplications; does not verify floating-point rounding.",
+        "semantic_verifier_status": "implemented",
+        "require_backward": false,
+        "causal_executability": "CAUSAL"
+      },
+      "naive_baseline": {
+        "cost": 18
+      },
+      "shipped_reference": {
+        "cost": 14
+      },
+      "previous_incumbent": null,
+      "current_incumbent": {
+        "cost": 8
+      },
+      "best_comparable_published_result": {
+        "value": null,
+        "comparison_status": "unestablished",
+        "citation": "Closely parallels per-step minimax odd-polynomial composition (Polar Express, Amsel et al. 2025; CANS, Grishina et al. 2025) under exact matmul cost sum_t (deg(p_t)+1)/2; Polar Switch (Du & Su 2026) optimizes broader polynomial circuits with BF16 constraints."
+      },
+      "formal_lower_bound": {
+        "value": 8,
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8",
+        "proof_ref": "checkers/lean/RaceToZero/Families/PolyApproxLowerBound.lean",
+        "certificate_bundle": "challenges/lower_bounds/ml061_ml062_poly_optimality.json",
+        "certificate_sha256": "e74a0ce80dfcb7892daaa2f15fc563a3076a1d760eadb83a2bf9541a972e196d",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "scope": "oddOnly=true, maxDegree=9 sequential polynomial composition only",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py"
+      },
+      "remaining_gap": 0,
+      "primary_literature_references": [
+        {
+          "citation": "N. Amsel, D. Persson, C. Musco, and R. M. Gower (2025), 'The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm', arXiv:2505.16932",
+          "date": "2025-05",
+          "venue_or_id": "arXiv:2505.16932",
+          "verification_status": "verified_primary",
+          "relevance": "Minimax polynomial composition framework for odd-polynomial matrix-sign/polar approximation in Muon orthogonalization."
+        },
+        {
+          "citation": "E. Grishina, M. Smirnov, and M. Rakhuba (2025), 'Accelerating Newton-Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials' (CANS), arXiv:2506.10935",
+          "date": "2025-06",
+          "venue_or_id": "arXiv:2506.10935",
+          "verification_status": "verified_primary",
+          "relevance": "Uses Chebyshev alternance / Remez algorithm to derive optimal odd polynomial iterations for Muon and Stiefel manifold optimization."
+        },
+        {
+          "citation": "Z. Du and W. Su (2026), 'Polar Switch: Fast Muon Orthogonalization with Polynomial Circuits', arXiv:2610.26742",
+          "date": "2026-10",
+          "venue_or_id": "arXiv:2610.26742",
+          "verification_status": "verified_primary",
+          "relevance": "Introduces non-uniform odd-polynomial circuits reaching degree 2^{k+1}+1 under FLOP budgets and BF16 rounding constraints."
+        }
+      ],
+      "generalization_evidence": {
+        "status": "partial_heuristics",
+        "larger_scale_tested": false,
+        "notes": "Mixed-degree equioscillating schedules match per-step Remez minimax composition across 6 cases (ML061-1..3, ML062-1..3); exact BF16/FP16 stability untested."
+      },
+      "independent_replication_status": "single_operator_lean_replayed",
+      "independent_review_signoff": false,
+      "falsification_signoff": true,
+      "hardware_evidence": {
+        "measured_gpu_speedup": false,
+        "hardware_speedup_claimed": false,
+        "status": "unmeasured",
+        "notes": "No GPU or CPU wall-clock timing measured; modeled/algebraic metric only."
+      },
+      "contributor_and_lineage": {
+        "owner_handle": "Chokyotager",
+        "owner_id": 39216971,
+        "current_pr_number": 1038,
+        "discovery_id": "RTZ-001038",
+        "entry_id": "E-ML062-v1-PR1038",
+        "canonical_sbean_sha256": "0fc11dc60f79cd349759d2c6bae43bd645caed74cd75b0fbc6de099758f432ed",
+        "submission_path": "submissions/ML062/v1/ml062-v1-case3-opt-8/candidate.sbean",
+        "lineage_chain": [
+          "PR#1038:8"
+        ],
+        "recorded_at": "2026-12-29T19:35:02Z",
+        "theorem": "RaceToZero.Families.CertifiedPolyApprox.checkPolyApproxSchedule_sound",
+        "authorship_mode": "agent"
+      },
+      "novelty_verdict_note": "PROVEN_OPTIMAL within the frozen CertifiedPolyApprox v1 contract (oddOnly=true, maxDegree=9 sequential composition; upper = lower = 8, Lean 4.14.0 theorem RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8, standard axioms only, cert_sha256=e74a0ce80dfcb789...). Independently audited clean-room with zero loopholes and exact rational Bernstein incumbent verification (PR #1038, contributor points preserved). Scientific novelty of the polynomial schedules vs Polar Express/CANS/Polar Switch remains under review.",
+      "unverified_diagnostic_lower_bound": {
+        "method": "pure_python_remez_exchange",
+        "interval": "[0.06, 1.0]",
+        "eps": "1/20 (0.05)",
+        "submitted_degrees": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "composed_degree": 81,
+        "verified_max_err_float": 0.025038,
+        "unconstrained_cost_minus_1_max_deg": 45,
+        "unconstrained_cost_minus_1_minimax_err": 0.029111,
+        "best_composed_cost_minus_1_seq": [
+          3,
+          3,
+          5
+        ],
+        "best_composed_cost_minus_1_err": 0.073471,
+        "pure_cubic_cost": 8,
+        "pure_quintic_cost": 9,
+        "lean_proof_status": "proved_and_falsification_verified"
+      }
+    }
+  ]
+}

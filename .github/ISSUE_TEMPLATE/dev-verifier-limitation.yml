@@ -1,0 +1,56 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+name: "Dev: Challenge or Verifier Limitation"
+description: Document a representation, expressiveness, or verifier limitation without mislabeling it as global optimality.
+title: "[dev][verifier-limit] "
+labels:
+  - dev:scientific-validity
+  - status:triage
+  - area:challenges
+  - area:verification
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security disclosure notice:** Report vulnerabilities privately via https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new
+
+        > "The limitations of our verifier must never be mistaken for the limits of computation."
+        > Participation is unpaid. Points have no monetary value.
+
+  - type: input
+    id: challenge_ref
+    attributes:
+      label: Challenge ID(s), spec version, and verifier family
+      placeholder: "e.g. ML061 v1 (CertifiedPolyApprox) or O02-2 v1 (ComparatorNetwork)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: headroom_impact
+    attributes:
+      label: Headroom classification impact
+      options:
+        - VERIFIER_LIMITED (restricted grammar exhausted; valid outside solutions exist)
+        - POTENTIALLY_VERIFIER_LIMITED (no full-space lower-bound proof)
+        - Contract scope caveat (optimal inside v1 contract only)
+        - Expressiveness gap for future v2 successor
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Outside-contract witness or expressiveness gap
+      description: Explain what valid algorithm or proof certificate cannot currently be represented or verified.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Acknowledgements
+      options:
+        - label: No secrets or active exploits are included (sensitive reports go to https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new).
+          required: true
+        - label: I understand participation is unpaid and frozen v1 contracts stay immutable.
+          required: true

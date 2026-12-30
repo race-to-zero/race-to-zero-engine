@@ -1,0 +1,17 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN01
+#@name gen01_ref_greedy_cost_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen01_ref_greedy_cost_v1",
+  "description": "Starter greedy min-cost adjacent contraction policy (leaves headroom for DP).",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "kind": "greedy_min_cost",
+    "tie_break": "left"
+  },
+  "track_id": "GEN01"
+}

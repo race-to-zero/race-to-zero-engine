@@ -33,7 +33,7 @@
     "pypi_package": "cubeans",
     "pypi_version": "0.1.0a1",
     "install_status": "not_installed_cpu_only",
-    "commit": "99bbba880dfc271e740c230f0dfe268a6eadc125",
+    "commit": "570a9ce2dcc81889913fdd00e5ddeadc2eee25cf",
     "commit_date": "2026-12-28",
     "license": "MIT",
     "optimizer": "PT-EMC + MAP-Elites",

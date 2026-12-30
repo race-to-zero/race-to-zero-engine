@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML069"
+version = "v1"
+title = "Parallel affine recurrence"
+domain = "ml"
+family = "recurrent_alt_seq"
+activation_status = "review"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["awaiting_wave_c_open_races_integration"]
+
+[spec]
+task = "Affine recurrences h_t = a_t h_{t-1} + b_t admit parallel scans whose work and depth trade off."
+required_result = "Exact Lean 4.14.0 verified ArithmeticCircuit artifact for Parallel affine recurrence."
+contract_ref = "challenges/ml_frontier/roadmap.json#ML069"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer add/sub DAG factorization for causal affine-recurrence unrolling operators (signed Toeplitz recurrence matrices of sizes 10x10, 12x12, 14x14)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 Wave C specification verified in RaceToZero.Families.ArithmeticCircuit."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=dag) verified in pure core Lean 4.14.0 (RaceToZero.Families.ArithmeticCircuit)."
+
+[cost_metric]
+unit = "Exact additions and subtractions"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact additions and subtractions verified by RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.ArithmeticCircuit"
+unproved_obligations = ["Exact integer add/sub DAG operation count only; excludes floating-point scaling and GPU recurrence timing.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

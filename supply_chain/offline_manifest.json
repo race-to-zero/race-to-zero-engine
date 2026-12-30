@@ -50,7 +50,7 @@
       "mirror_status": "unprovisioned",
       "artifact_url": "https://github.com/Chokyotager/CuBeans",
       "archive_or_wheel_sha256": null,
-      "commit_sha": "99bbba880dfc271e740c230f0dfe268a6eadc125",
+      "commit_sha": "570a9ce2dcc81889913fdd00e5ddeadc2eee25cf",
       "dependencies": [],
       "notes": "Reported MIT in upstream_pins.json (direct LICENSE inspection required at pinned checkout); local_archive_cached=false; not_installed_cpu_only."
     }
@@ -79,7 +79,7 @@
     },
     {
       "path": "checkers/bean/upstream_pins.json",
-      "sha256": "73b4750b508d95db107f440676148cad824ce298afd26838167c8b2d37bdccc3",
+      "sha256": "396272f2b0cb5165b58f14fb8620eadceb21d25b02b91dc464cf81924f5d7787",
       "bytes": 6316,
       "role": "Pinned Bean/CuBeans upstream metadata",
       "required": true

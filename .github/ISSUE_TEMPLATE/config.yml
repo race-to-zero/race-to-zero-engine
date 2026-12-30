@@ -14,3 +14,6 @@ contact_links:
   - name: Rules and unpaid participation terms
     url: https://racetozero.dev/rules/
     about: Read how records, proofs, GPU timings, and pilot points work.
+  - name: Development issue management and label taxonomy
+    url: https://github.com/race-to-zero/race-to-zero-engine/blob/main/docs/DEV_ISSUE_MANAGEMENT.md
+    about: How development issues, priorities, templates, and dashboards work across all three repositories.

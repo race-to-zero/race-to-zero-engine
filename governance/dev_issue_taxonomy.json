@@ -1,0 +1,292 @@
+{
+  "schema_version": "rtz-dev-issue-taxonomy-v1",
+  "description": "Standardized development issue label taxonomy and preservation policy across all three Race to Zero repositories. Never modifies or deletes research-problem, coordination-chat, family:*, or default GitHub labels.",
+  "never_delete_or_overwrite_unmanaged": true,
+  "stale_threshold_hours": 48,
+  "excluded_issue_labels": [
+    "research-problem",
+    "coordination-chat"
+  ],
+  "escalation_labels": [
+    "governance:human-review",
+    "governance:security-review",
+    "governance:policy-change"
+  ],
+  "escalation_keywords": [
+    "security",
+    "vulnerability",
+    "exploit",
+    "credential",
+    "secret",
+    "api key",
+    "signing key",
+    "private key",
+    "trust boundary",
+    "release gate",
+    "contract change",
+    "policy change",
+    "scoring rule",
+    "admin_bypass",
+    "privilege escalation",
+    "sandbox escape",
+    "quorum",
+    "security_reviewer",
+    "token leak"
+  ],
+  "repositories": [
+    {
+      "slug": "race-to-zero/race-to-zero-engine",
+      "repo_id": 1515109377,
+      "role": "authoritative_engine",
+      "sibling_dir": "race-to-zero-engine",
+      "security_advisory_url": "https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new"
+    },
+    {
+      "slug": "race-to-zero/open-algorithm-agents",
+      "repo_id": 1515721584,
+      "role": "flagship_submissions",
+      "sibling_dir": "open-algorithm-agents",
+      "security_advisory_url": "https://github.com/race-to-zero/open-algorithm-agents/security/advisories/new"
+    },
+    {
+      "slug": "race-to-zero/race-to-zero.github.io",
+      "repo_id": 1515121923,
+      "role": "static_website",
+      "sibling_dir": "race-to-zero.github.io",
+      "security_advisory_url": "https://github.com/race-to-zero/race-to-zero.github.io/security/advisories/new"
+    }
+  ],
+  "managed_labels": [
+    {
+      "name": "dev:bug",
+      "category": "type",
+      "color": "d73a4a",
+      "description": "Defect or unexpected behavior in engine, tooling, workflows, or website"
+    },
+    {
+      "name": "dev:feature",
+      "category": "type",
+      "color": "0e8a16",
+      "description": "New development capability, challenge contract, or workflow enhancement"
+    },
+    {
+      "name": "dev:maintenance",
+      "category": "type",
+      "color": "cfd3d7",
+      "description": "Routine cleanup, refactoring, dependency updates, or cross-layer hygiene"
+    },
+    {
+      "name": "dev:performance",
+      "category": "type",
+      "color": "fbca04",
+      "description": "Speed, memory, CI latency, or verifier efficiency improvement"
+    },
+    {
+      "name": "dev:documentation",
+      "category": "type",
+      "color": "0075ca",
+      "description": "Documentation, guides, ADRs, or operator runbook updates"
+    },
+    {
+      "name": "dev:infrastructure",
+      "category": "type",
+      "color": "5319e7",
+      "description": "CI/CD pipelines, runners, GitHub settings, intake automation, or ops"
+    },
+    {
+      "name": "dev:security",
+      "category": "type",
+      "color": "b60205",
+      "description": "Security hardening, trust boundaries, AutoMod, or isolation work (non-secret)"
+    },
+    {
+      "name": "dev:scientific-validity",
+      "category": "type",
+      "color": "8b0000",
+      "description": "Soundness, proof scope, contract accuracy, or lower-bound integrity concern"
+    },
+    {
+      "name": "priority:P0",
+      "category": "priority",
+      "color": "b60205",
+      "description": "Critical failure or integrity risk"
+    },
+    {
+      "name": "priority:P1",
+      "category": "priority",
+      "color": "d93f0b",
+      "description": "Significant operational blocker"
+    },
+    {
+      "name": "priority:P2",
+      "category": "priority",
+      "color": "fbca04",
+      "description": "Normal development"
+    },
+    {
+      "name": "priority:P3",
+      "category": "priority",
+      "color": "c2e0c6",
+      "description": "Future improvement"
+    },
+    {
+      "name": "status:triage",
+      "category": "status",
+      "color": "ededed",
+      "description": "New issue awaiting initial classification and priority assignment"
+    },
+    {
+      "name": "status:confirmed",
+      "category": "status",
+      "color": "c5def5",
+      "description": "Verified as a genuine issue with reproducible scope"
+    },
+    {
+      "name": "status:ready",
+      "category": "status",
+      "color": "0e8a16",
+      "description": "Scoped, unblocked, and ready for development work"
+    },
+    {
+      "name": "status:in-progress",
+      "category": "status",
+      "color": "1d76db",
+      "description": "Actively being investigated or implemented"
+    },
+    {
+      "name": "status:blocked",
+      "category": "status",
+      "color": "e99695",
+      "description": "Blocked on an external dependency, human approval, or upstream fix"
+    },
+    {
+      "name": "status:review",
+      "category": "status",
+      "color": "6f42c1",
+      "description": "Fix or change implemented and awaiting review or verification"
+    },
+    {
+      "name": "status:verified",
+      "category": "status",
+      "color": "006b75",
+      "description": "Fix merged and independently verified; ready for closure"
+    },
+    {
+      "name": "area:verification",
+      "category": "area",
+      "color": "1d76db",
+      "description": "Checkers, replay pipeline, soundness rules, and verification gates"
+    },
+    {
+      "name": "area:lean",
+      "category": "area",
+      "color": "5319e7",
+      "description": "Lean 4.14.0 proofs, axiom checks, and formal certification modules"
+    },
+    {
+      "name": "area:sbean",
+      "category": "area",
+      "color": "0052cc",
+      "description": "Safe Bean (.sbean) parser, allowlist, specification, and interoperability"
+    },
+    {
+      "name": "area:challenges",
+      "category": "area",
+      "color": "0e8a16",
+      "description": "Challenge contracts, cases, generators, headroom, and v2 successors"
+    },
+    {
+      "name": "area:optimisers",
+      "category": "area",
+      "color": "fbca04",
+      "description": "Search helpers, CuBeans adapters, and bounded optimiser benchmarks"
+    },
+    {
+      "name": "area:publication",
+      "category": "area",
+      "color": "d93f0b",
+      "description": "PR intake, merge gates, receipt publication, and snapshot export"
+    },
+    {
+      "name": "area:automod",
+      "category": "area",
+      "color": "b60205",
+      "description": "Deterministic AutoMod rules, clearance/quarantine indexes, and safety scans"
+    },
+    {
+      "name": "area:governance",
+      "category": "area",
+      "color": "6f42c1",
+      "description": "Reviewer onboarding, release gates, policies, and authority boundaries"
+    },
+    {
+      "name": "area:website",
+      "category": "area",
+      "color": "0075ca",
+      "description": "Static Astro website (race-to-zero.github.io), charts, and UI/UX"
+    },
+    {
+      "name": "area:community",
+      "category": "area",
+      "color": "c2e0c6",
+      "description": "Research Logs, Discussions, attribution, and contributor coordination"
+    },
+    {
+      "name": "area:developer-experience",
+      "category": "area",
+      "color": "bfdadc",
+      "description": "CLI ergonomics, local tooling, tests, dashboards, and agent workflows"
+    },
+    {
+      "name": "governance:human-review",
+      "category": "governance",
+      "color": "5319e7",
+      "description": "Requires explicit human reviewer judgement or sign-off"
+    },
+    {
+      "name": "governance:security-review",
+      "category": "governance",
+      "color": "b60205",
+      "description": "Requires security review under trust-boundary and release-gate rules"
+    },
+    {
+      "name": "governance:policy-change",
+      "category": "governance",
+      "color": "d93f0b",
+      "description": "Changes project rules, contracts, scoring, or governance policy"
+    }
+  ],
+  "preserved_labels": [
+    "research-problem",
+    "open",
+    "active-research",
+    "needs-reproduction",
+    "needs-proof",
+    "needs-verifier",
+    "potentially-verifier-limited",
+    "verifier-limited",
+    "breakthrough",
+    "optimal",
+    "superseded",
+    "domain:ml",
+    "domain:general",
+    "domain:classical",
+    "status:formally-optimal",
+    "coordination-chat",
+    "bug",
+    "documentation",
+    "duplicate",
+    "enhancement",
+    "good first issue",
+    "help wanted",
+    "invalid",
+    "question",
+    "wontfix",
+    "accessibility",
+    "dependencies",
+    "javascript"
+  ],
+  "preserved_label_prefixes": [
+    "family:"
+  ]
+}

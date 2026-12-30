@@ -95,7 +95,12 @@ def get_race_contract(race_id: str, path: Path | None = None) -> dict[str, Any]:
                             "error_bound": "0 (exact Lean 4.14.0 witness verification)",
                             "notes": "Clean-room Apache-2.0 classical backlog pilot.",
                         },
-                        "resource_limits": dict(DEFAULT_RESOURCE_LIMITS),
+                        "resource_limits": {
+                            **DEFAULT_RESOURCE_LIMITS,
+                            "max_sbean_bytes": 65536,
+                            "max_sbean_lines": 1200,
+                            "max_ast_nodes": 8192,
+                        },
                         "cost_metric": {
                             "unit": str(entry.get("work_unit", "Witness cost")),
                             "direction": str(entry.get("direction", "minimize")),

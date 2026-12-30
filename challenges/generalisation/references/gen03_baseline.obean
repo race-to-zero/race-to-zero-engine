@@ -1,0 +1,16 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN03
+#@name gen03_baseline_naive_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen03_baseline_naive_v1",
+  "description": "Naive row-by-row sparse GEMV emission with zero CSE sharing.",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "kind": "naive_row_by_row"
+  },
+  "track_id": "GEN03"
+}

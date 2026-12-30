@@ -107,7 +107,7 @@ class TestFiveDomainExpressivenessBench(unittest.TestCase):
         self.assertTrue(d5["representation_round_trip_success"]["dag_parsed_ok"])
         self.assertEqual(
             d5["upstream_bean_primitive_coverage"]["cubeans_pinned_commit"],
-            "99bbba880dfc271e740c230f0dfe268a6eadc125",
+            "570a9ce2dcc81889913fdd00e5ddeadc2eee25cf",
         )
         self.assertIsNotNone(d5["candidate_rejection_reasons"]["self_referential_dag_cycle"])
         rtx = d5["best_objective_under_equal_budget"]["rtx5070_private_dev_evidence"]

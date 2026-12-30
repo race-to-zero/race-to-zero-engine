@@ -120,7 +120,11 @@ def build_open_entry(rid: str, roadmap_by_id: dict[str, dict[str, Any]], domains
             "domain_key": rm["domain_key"],
             "impact_area": rm["impact_area"],
             "generator_digest": ml_meta.get("generator_digest"),
+            **({"workstream": cases_doc["workstream"]} if cases_doc.get("workstream") else {}),
         },
+        **({"difficulty": cases_doc["difficulty"]} if cases_doc.get("difficulty") else {}),
+        **({"incumbent_provenance": cases_doc["incumbent_provenance"]} if cases_doc.get("incumbent_provenance") else {}),
+        **({"workstream": cases_doc["workstream"]} if cases_doc.get("workstream") else {}),
         "baseline_total_cost": sum(int(c["baseline_cost"]) for c in cases),
         "reference_total_cost": sum(int(c["reference_cost"]) for c in cases),
         "cases": [
@@ -130,6 +134,9 @@ def build_open_entry(rid: str, roadmap_by_id: dict[str, dict[str, Any]], domains
                 "reference_cost": int(c["reference_cost"]),
                 "search_space_status": "open",
                 "spec_data": c["spec_data"],
+                **({"difficulty": c["difficulty"]} if c.get("difficulty") else {}),
+                **({"difficulty_tier": c["difficulty_tier"]} if c.get("difficulty_tier") else {}),
+                **({"incumbent_provenance": c["incumbent_provenance"]} if c.get("incumbent_provenance") else {}),
                 **({"literature_note": c["literature_note"]} if isinstance(c.get("literature_note"), dict) else {}),
             }
             for c in cases

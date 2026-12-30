@@ -1,0 +1,205 @@
+{
+  "schema_version": "rtz-gen-tracks-v1",
+  "status": "staged_preview",
+  "counts_toward_open_instance_races": false,
+  "proof_scope": "empirical_sampled_generalisation",
+  "autonomous_production_optimiser_promotion": "disabled_by_policy",
+  "generator_version": "1.0.0",
+  "honest_scope_note": "These five generalisation tracks evaluate bounded declarative generator specifications (rtz-gen-algo-v1) over deterministic public_dev, frozen_validation, and commit-reveal fresh_confirmation suites. Passing sampled suites is empirical evidence only, never a universal proof, and does not count toward open competitive instance races.",
+  "tracks": [
+    {
+      "track_id": "GEN01",
+      "title": "General matrix-chain / tensor contraction optimiser",
+      "domain": "tensor_contraction",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_scalar_multiplications",
+      "gen_op_weight": 1.0,
+      "allowed_strategy_kinds": [
+        "left_to_right",
+        "right_to_left",
+        "greedy_min_dim",
+        "greedy_min_cost",
+        "memo_dp",
+        "recursive_split"
+      ],
+      "baseline_descriptor": "challenges/generalisation/references/gen01_baseline.obean",
+      "reference_descriptor": "challenges/generalisation/references/gen01_reference.obean",
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Emits an exact binary parenthesisation tree for arbitrary matrix-chain dimensions minimising exact integer scalar multiplications.",
+      "honest_scope_note": "Per-instance split trees are checked exactly, while cross-instance ranking is empirical_sampled_generalisation only."
+    },
+    {
+      "track_id": "GEN02",
+      "title": "General memory-aware DAG scheduler",
+      "domain": "memory_scheduling",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_hbm_io_plus_remat_bytes",
+      "gen_op_weight": 0.05,
+      "allowed_strategy_kinds": [
+        "topo_naive",
+        "priority_lru",
+        "weighted_priority",
+        "critical_path"
+      ],
+      "baseline_descriptor": "challenges/generalisation/references/gen02_baseline.obean",
+      "reference_descriptor": "challenges/generalisation/references/gen02_reference.obean",
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Schedules arbitrary computation DAGs inside a bounded SRAM capacity while minimising HBM load/store IO bytes plus rematerialisation bytes.",
+      "honest_scope_note": "Discrete SRAM-bounded scheduling abstraction only; does not prove GPU wall-clock speedup or floating-point kernel correctness."
+    },
+    {
+      "track_id": "GEN03",
+      "title": "General sparse GEMV CSE circuit generator",
+      "domain": "sparse_linear_algebra",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_add_sub_neg_ops",
+      "gen_op_weight": 0.01,
+      "allowed_strategy_kinds": [
+        "naive_row_by_row",
+        "cse_greedy",
+        "cse_beam",
+        "cse_grouped"
+      ],
+      "baseline_descriptor": "challenges/generalisation/references/gen03_baseline.obean",
+      "reference_descriptor": "challenges/generalisation/references/gen03_reference.obean",
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Generates acyclic add/sub/neg DAGs computing arbitrary signed sparse matrix-vector products y = A x over Z^n.",
+      "honest_scope_note": "Each generated circuit is proved exact over all Z^n via symbolic coefficient vectors; cross-instance score is empirical_sampled_generalisation."
+    },
+    {
+      "track_id": "GEN04",
+      "title": "General causal/windowed attention tiling algorithm",
+      "domain": "attention_tiling",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_hbm_io_plus_wasted_mask_cells",
+      "gen_op_weight": 0.1,
+      "allowed_strategy_kinds": [
+        "fixed_tile",
+        "adaptive_max_tile",
+        "diagonal_split",
+        "dp_q_partition"
+      ],
+      "baseline_descriptor": "challenges/generalisation/references/gen04_baseline.obean",
+      "reference_descriptor": "challenges/generalisation/references/gen04_reference.obean",
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Partitions causal and sliding-window attention masks into SRAM-feasible non-overlapping rectangular tiles minimising modelled HBM IO plus wasted masked cells.",
+      "honest_scope_note": "Tile coverage and SRAM abstraction only; excludes softmax numerical accuracy, floating-point bounds, and dQ/dK/dV gradients."
+    },
+    {
+      "track_id": "GEN05",
+      "title": "General comparator network (Top-k / sorting) generator",
+      "domain": "comparator_networks",
+      "generator_version": "1.0.0",
+      "status": "staged_preview",
+      "counts_toward_open_instance_races": false,
+      "proof_scope": "empirical_sampled_generalisation",
+      "autonomous_production_optimiser_promotion": "disabled_by_policy",
+      "cost_metric": "exact_comparator_count",
+      "gen_op_weight": 0.01,
+      "allowed_strategy_kinds": [
+        "bubble_full",
+        "selection_topk",
+        "odd_even_merge",
+        "bitonic_topk",
+        "pairwise_tournament",
+        "insertion_topk"
+      ],
+      "baseline_descriptor": "challenges/generalisation/references/gen05_baseline.obean",
+      "reference_descriptor": "challenges/generalisation/references/gen05_reference.obean",
+      "partitions": {
+        "public_dev": {
+          "seed_policy": "public_fixed",
+          "seed": "rtz-gen-public-dev-v1",
+          "instance_count": 6
+        },
+        "frozen_validation": {
+          "seed_policy": "frozen_fixed",
+          "seed": "rtz-gen-frozen-val-v1",
+          "instance_count": 8
+        },
+        "fresh_confirmation": {
+          "seed_policy": "commit_reveal_required",
+          "instance_count": 8
+        }
+      },
+      "description": "Constructs oblivious comparator networks placing the top-k smallest elements in sorted ascending order on wires 0..top_k-1.",
+      "honest_scope_note": "Each generated network is proved exact over all 2^w binary inputs via the zero-one principle; cross-instance score is empirical_sampled_generalisation."
+    }
+  ]
+}

@@ -55,7 +55,18 @@ WAVE_B_OPEN_IDS: tuple[str, ...] = (
     "ML059",
 )
 
-ALL_ML_FRONTIER_OPEN_IDS: tuple[str, ...] = tuple(sorted(WAVE_A_OPEN_IDS + WAVE_B_OPEN_IDS))
+WAVE_C_OPEN_WORKSTREAMS: dict[str, str] = {
+    "ML003": "A", "ML008": "A", "ML009": "A", "ML011": "A", "ML012": "A", "ML035": "A",
+    "ML069": "A", "ML072": "A", "ML074": "A", "ML075": "A", "ML078": "A",
+    "ML021": "B", "ML022": "B", "ML023": "B", "ML024": "B", "ML031": "B", "ML032": "B",
+    "ML050": "B", "ML053": "B", "ML056": "B", "ML057": "B", "ML065": "B", "ML066": "B",
+    "ML067": "B", "ML071": "B", "ML073": "B", "ML076": "B", "ML077": "B", "ML079": "B",
+    "ML080": "B", "ML081": "B", "ML082": "B", "ML085": "B", "ML086": "B", "ML093": "B",
+    "ML094": "B",
+}
+WAVE_C_OPEN_IDS: tuple[str, ...] = tuple(sorted(WAVE_C_OPEN_WORKSTREAMS))
+
+ALL_ML_FRONTIER_OPEN_IDS: tuple[str, ...] = tuple(sorted(WAVE_A_OPEN_IDS + WAVE_B_OPEN_IDS + WAVE_C_OPEN_IDS))
 
 _WAVE_B_FUSION_IDS: frozenset[str] = frozenset({
     "ML017", "ML018", "ML019", "ML020", "ML027",
@@ -673,6 +684,10 @@ def build_ml_frontier_families() -> list[dict[str, Any]]:
                 e["verifier_family"] = "FusionRematDAG"
             elif mid in _WAVE_B_DMC_IDS:
                 e["verifier_family"] = "DynamicMaskCover"
+        elif mid in WAVE_C_OPEN_WORKSTREAMS:
+            e["status"] = "open"
+            e["wave"] = "C"
+            e["workstream"] = WAVE_C_OPEN_WORKSTREAMS[mid]
         founder_rows.append(e)
     merged = [dict(e) for e in _WAVE_A_ENTRIES] + founder_rows
     merged.sort(key=lambda e: int(e["number"]))
@@ -690,8 +705,10 @@ def build_roadmap_document() -> dict[str, Any]:
     assert tuple(open_ids) == ALL_ML_FRONTIER_OPEN_IDS, f"Open IDs mismatch: {open_ids}"
     wave_a_ids = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "A"]
     wave_b_ids = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "B"]
+    wave_c_ids = [e["ml_id"] for e in families if e["status"] == "open" and e["wave"] == "C"]
     assert tuple(wave_a_ids) == WAVE_A_OPEN_IDS
     assert tuple(wave_b_ids) == WAVE_B_OPEN_IDS
+    assert tuple(wave_c_ids) == WAVE_C_OPEN_IDS
 
     counts_by_status: dict[str, int] = {"open": 0, "needs_new_verifier": 0, "research_draft": 0}
     counts_by_priority: dict[str, int] = {"A": 0, "B": 0}
@@ -725,14 +742,16 @@ def build_roadmap_document() -> dict[str, Any]:
         "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
         "invariant_note": (
             "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry "
-            "(challenges/registry/problems.json). 32 families (12 Wave A + 20 Wave B) are open for competitive intake; "
-            "needs_new_verifier and research_draft entries never inflate open race counts."
+            "(challenges/registry/problems.json). 68 families (12 Wave A + 20 Wave B + 36 Wave C) are open "
+            "for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts."
         ),
         "total_families": len(families),
         "wave_a_open_count": len(wave_a_ids),
         "wave_a_open_ids": wave_a_ids,
         "wave_b_open_count": len(wave_b_ids),
         "wave_b_open_ids": wave_b_ids,
+        "wave_c_open_count": len(wave_c_ids),
+        "wave_c_open_ids": wave_c_ids,
         "ml_frontier_open_count": len(open_ids),
         "ml_frontier_open_ids": open_ids,
         "counts_by_status": counts_by_status,

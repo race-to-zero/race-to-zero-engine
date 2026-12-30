@@ -235,6 +235,91 @@ PROVEN_OPTIMAL_THEOREMS: dict[str, dict[str, Any]] = {
         "proof_family": "bilinear_flattening",
         "method": "Full-space bilinear flattening rank lower bound via checkBilinearFlatteningLB_sound.",
     },
+    "ML061-1": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5",
+        "lower_bound": 5,
+        "incumbent_cost": 5,
+        "incumbent_pr": 1033,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML061-1 PR #1033 incumbent = 5; scoped strictly to "
+            "sequential oddOnly=true, maxDegree=9 composition; outside contract, degree-9 Paterson-Stockmeyer "
+            "evaluates in 4 matmuls with error <= 0.048252720 <= 0.05)."
+        ),
+    },
+    "ML061-2": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5",
+        "lower_bound": 5,
+        "incumbent_cost": 5,
+        "incumbent_pr": 1036,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML061-2 PR #1036 incumbent = 5; scoped strictly to "
+            "sequential oddOnly=true, maxDegree=9 composition)."
+        ),
+    },
+    "ML061-3": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7",
+        "lower_bound": 7,
+        "incumbent_cost": 7,
+        "incumbent_pr": 1034,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML061-3 PR #1034 incumbent = 7; narrow margin "
+            "+0.0012779229 vs eps=0.10; scoped strictly to sequential oddOnly=true, maxDegree=9 composition)."
+        ),
+    },
+    "ML062-1": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6",
+        "lower_bound": 6,
+        "incumbent_cost": 6,
+        "incumbent_pr": 1035,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML062-1 PR #1035 incumbent = 6; scoped strictly to "
+            "sequential oddOnly=true, maxDegree=9 composition)."
+        ),
+    },
+    "ML062-2": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7",
+        "lower_bound": 7,
+        "incumbent_cost": 7,
+        "incumbent_pr": 1037,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML062-2 PR #1037 incumbent = 7; scoped strictly to "
+            "sequential oddOnly=true, maxDegree=9 composition)."
+        ),
+    },
+    "ML062-3": {
+        "theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8",
+        "lower_bound": 8,
+        "incumbent_cost": 8,
+        "incumbent_pr": 1038,
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyApproxLowerBound && python3 check_axioms.py",
+        "axioms": list(STANDARD_AXIOMS),
+        "proof_family": "poly_approx_interval_ratio_dp",
+        "method": (
+            "Exact rational Lagrange-annihilation interval-ratio DP in pure core Lean 4.14.0 "
+            "via checkPolyOptLowerBound_sound (ML062-3 PR #1038 incumbent = 8; scoped strictly to "
+            "sequential oddOnly=true, maxDegree=9 composition)."
+        ),
+    },
 }
 
 # Authoritative spec-vs-reality classification for all 22 competitive races (P0 #3).
@@ -1082,12 +1167,18 @@ def _find_demonstrated_witness(
 
 
 def _verify_lean_theorem_registered(theorem_fqn: str) -> None:
-    short = theorem_fqn.rsplit(".", 1)[-1]
-    if not LOWER_BOUND_CERTS_LEAN.is_file():
-        raise FileNotFoundError(f"Missing Lean lower-bound certificates: {LOWER_BOUND_CERTS_LEAN}")
-    certs_text = LOWER_BOUND_CERTS_LEAN.read_text(encoding="utf-8")
+    parts = theorem_fqn.split(".")
+    short = parts[-1]
+    if len(parts) >= 3 and parts[0] == "RaceToZero":
+        rel = Path(*parts[1:-1]).with_suffix(".lean")
+        target_lean = REPO_ROOT / "checkers" / "lean" / "RaceToZero" / rel
+    else:
+        target_lean = LOWER_BOUND_CERTS_LEAN
+    if not target_lean.is_file():
+        raise FileNotFoundError(f"Missing Lean lower-bound module: {target_lean}")
+    certs_text = target_lean.read_text(encoding="utf-8")
     if f"theorem {short}" not in certs_text:
-        raise RuntimeError(f"Lean theorem {short!r} not found in {LOWER_BOUND_CERTS_LEAN}")
+        raise RuntimeError(f"Lean theorem {short!r} not found in {target_lean}")
     if AXIOM_CHECK_LEAN.is_file():
         ax_text = AXIOM_CHECK_LEAN.read_text(encoding="utf-8")
         if theorem_fqn not in ax_text:
@@ -1149,7 +1240,14 @@ def build_headroom_report(
             if cid in PROVEN_OPTIMAL_THEOREMS and int(PROVEN_OPTIMAL_THEOREMS[cid].get("spec_version", 1)) == spec_ver:
                 meta = PROVEN_OPTIMAL_THEOREMS[cid]
                 lb = int(meta["lower_bound"])
-                if lb != ref_cost:
+                has_community_inc = meta.get("incumbent_cost") is not None
+                if has_community_inc:
+                    inc_cost = int(meta["incumbent_cost"])
+                    if lb != inc_cost or lb >= ref_cost:
+                        raise RuntimeError(
+                            f"{cid}: lower_bound {lb} mismatch with incumbent_cost {inc_cost} / ref_cost {ref_cost}"
+                        )
+                elif lb != ref_cost:
                     raise RuntimeError(f"{cid}: lower_bound {lb} != reference_cost {ref_cost}")
                 # Independent Python double-check matching Lean proof
                 if fam == "ArithmeticCircuit" and sub == "arith":
@@ -1169,16 +1267,23 @@ def build_headroom_report(
                 _verify_lean_theorem_registered(meta["theorem"])
 
                 h_status = "PROVEN_OPTIMAL"
-                h_note = (
-                    f"Formally proved optimal in pure core Lean 4.14.0 "
-                    f"(upper = lower = {lb}; {meta['method']}). Shipped reference earns 0 pts."
-                )
+                if has_community_inc:
+                    h_note = (
+                        f"Formally proved optimal in pure core Lean 4.14.0 "
+                        f"(upper = lower = {lb}; {meta['method']}). "
+                        f"Community contributor points preserved (PR #{meta['incumbent_pr']})."
+                    )
+                else:
+                    h_note = (
+                        f"Formally proved optimal in pure core Lean 4.14.0 "
+                        f"(upper = lower = {lb}; {meta['method']}). Shipped reference earns 0 pts."
+                    )
                 c_life = "optimal"
                 bot_elig = False
                 lb_status = "proved"
                 lb_thm = meta["theorem"]
                 lb_axioms = list(meta["axioms"])
-                lb_replay = LOWER_BOUND_REPLAY_CMD
+                lb_replay = str(meta.get("replay_command") or LOWER_BOUND_REPLAY_CMD)
                 w_cost = None
                 w_method = None
                 formally_optimal_cases += 1
@@ -1447,9 +1552,13 @@ def _update_readme_md(
     if race_entry.get("scope_disclaimer"):
         lines.append(f"- **Scope disclaimer:** {race_entry['scope_disclaimer']}")
     if life == "optimal":
+        credit_note = (
+            "(historical community contributor points preserved; archived and excluded from bot search)"
+            if "PolyApproxLowerBound" in str(race_hr.get("lower_bound_replay_command") or "")
+            else "(shipped reference earns `0` pts; archived and excluded from bot search)"
+        )
         lines.append(
-            f"- **Lower-bound replay:** `{race_hr['lower_bound_replay_command']}` "
-            "(shipped reference earns `0` pts; archived and excluded from bot search)"
+            f"- **Lower-bound replay:** `{race_hr['lower_bound_replay_command']}` {credit_note}"
         )
     lines.extend(
         [

@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML008"
+version = "v1"
+title = "Low-bit integer matrix multiplication circuits"
+domain = "ml"
+family = "matrix_mult_linalg"
+activation_status = "review"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["awaiting_wave_c_open_races_integration"]
+
+[spec]
+task = "INT2/INT3/INT8 weight matrices admit shared shift-add subexpressions across rows; the QuantizedLinear checker already proves exact equivalence for small-integer coefficients."
+required_result = "Exact Lean 4.14.0 verified QuantizedLinear artifact for Low-bit integer matrix multiplication circuits."
+contract_ref = "challenges/ml_frontier/roadmap.json#ML008"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact shift-add linear DAGs for signed INT5/INT8 CSD weights in {-17,-15,-12,-9,-7,-6,-5,-3,3,5,6,7,9,12,15,17} across 12x12, 16x16, and 20x20 structured sparse-correlated matrices."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 Wave C specification verified in RaceToZero.Families.QuantizedLinear."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=quant_linear) verified in pure core Lean 4.14.0 (RaceToZero.Families.QuantizedLinear)."
+
+[cost_metric]
+unit = "Shift-add operations (add/sub/neg/shl)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Shift-add operations (add/sub/neg/shl) verified by RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.QuantizedLinear"
+unproved_obligations = ["Exact integer shift-add linear DAG only; excludes packed bit-extraction overhead and floating-point dequantization.", "Hardware wall-clock timing and vendor compiler lowering are outside the discrete Lean 4.14.0 work model."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

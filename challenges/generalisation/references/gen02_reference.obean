@@ -1,0 +1,19 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN02
+#@name gen02_ref_priority_lru_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen02_ref_priority_lru_v1",
+  "description": "Starter ready-predecessor priority scheduler with LRU eviction.",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "allow_remat": false,
+    "eager_store": false,
+    "evict_policy": "lru",
+    "kind": "priority_lru"
+  },
+  "track_id": "GEN02"
+}

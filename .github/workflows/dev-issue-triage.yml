@@ -1,0 +1,70 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Read-only scheduled audit for development issues in race-to-zero-engine.
+#
+# SECURITY INVARIANT:
+#   Repository policy (AGENTS.md, tests/test_security.py, tests/test_community_security.py)
+#   strictly forbids `issues`, `issue_comment`, `discussion`, and `discussion_comment`
+#   workflow triggers across all three repositories. Automatic `status:triage` labeling on
+#   submission is instead provided by GitHub YAML Issue Forms (`labels: [..., status:triage]`).
+#   This workflow runs strictly on a 6-hour read-only schedule and manual `workflow_dispatch`,
+#   never checks out untrusted code, never interpolates issue titles/bodies into shell commands,
+#   and never commits to `main`.
+
+name: Development issue audit (read-only)
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-issue-audit
+  cancel-in-progress: false
+
+jobs:
+  reconcile-engine-dev-issues:
+    name: Read-only dev issue reconciliation snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    steps:
+      - name: Checkout trusted race-to-zero-engine
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Reconcile engine development issues (read-only, no commit to main)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="${RUNNER_TEMP}/rtz-dev-issue-dashboard"
+          mkdir -p "$OUT_DIR"
+          python3 -m tools.dev_issues reconcile \
+            --repo "$TARGET_REPO" \
+            --out-json "$OUT_DIR/dev_issue_dashboard.json" \
+            --out-md "$OUT_DIR/DEV_ISSUE_DASHBOARD.md"
+
+      - name: Upload sanitized dashboard artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dev-issue-dashboard
+          path: |
+            ${{ runner.temp }}/rtz-dev-issue-dashboard/dev_issue_dashboard.json
+            ${{ runner.temp }}/rtz-dev-issue-dashboard/DEV_ISSUE_DASHBOARD.md
+          retention-days: 14
+          if-no-files-found: error

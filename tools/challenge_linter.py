@@ -262,9 +262,17 @@ def lint_race_package(
     for c in race_entry.get("cases", []):
         lb_thm = c.get("lower_bound_theorem")
         if lb_thm:
-            short = str(lb_thm).rsplit(".", 1)[-1]
-            if f"theorem {short}" not in lb_text:
-                lean_errs.append(f"{c['case_id']}: missing {short} in LowerBoundCerts.lean")
+            parts = str(lb_thm).split(".")
+            short = parts[-1]
+            if len(parts) >= 3 and parts[0] == "RaceToZero":
+                target_lean = REPO_ROOT / "checkers" / "lean" / "RaceToZero" / Path(*parts[1:-1]).with_suffix(".lean")
+                target_text = target_lean.read_text(encoding="utf-8") if target_lean.is_file() else ""
+                target_label = target_lean.name
+            else:
+                target_text = lb_text
+                target_label = "LowerBoundCerts.lean"
+            if f"theorem {short}" not in target_text:
+                lean_errs.append(f"{c['case_id']}: missing {short} in {target_label}")
             if str(lb_thm) not in ax_text:
                 lean_errs.append(f"{c['case_id']}: {lb_thm} not in AxiomCheck.lean")
     _rec("06_lean_routing_valid", not lean_errs, "; ".join(lean_errs) or f"{lthm} verified on disk")
@@ -284,7 +292,13 @@ def lint_race_package(
             if c.get("bot_eligible") is not False:
                 hr_errs.append(f"{cid}: {chs} MUST have bot_eligible=False")
         if chs == "PROVEN_OPTIMAL":
-            if c.get("lower_bound") != c.get("reference_cost"):
+            from tools.audit_headroom import PROVEN_OPTIMAL_THEOREMS
+            po_meta = PROVEN_OPTIMAL_THEOREMS.get(cid) or {}
+            has_comm_inc = po_meta.get("incumbent_cost") is not None
+            if has_comm_inc:
+                if c.get("lower_bound") != po_meta["incumbent_cost"] or int(c.get("lower_bound") or 0) >= int(c.get("reference_cost") or 0):
+                    hr_errs.append(f"{cid}: PROVEN_OPTIMAL lower_bound != community incumbent_cost")
+            elif c.get("lower_bound") != c.get("reference_cost"):
                 hr_errs.append(f"{cid}: PROVEN_OPTIMAL lower_bound != reference_cost")
             if c.get("lower_bound_status") != "proved" or not c.get("lower_bound_theorem"):
                 hr_errs.append(f"{cid}: PROVEN_OPTIMAL missing proved lower_bound_theorem")

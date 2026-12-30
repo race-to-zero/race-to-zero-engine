@@ -1,0 +1,192 @@
+{
+  "schema_version": "rtz-lower-bound-capability-matrix-v1",
+  "wave": "Wave C",
+  "section": "§6 Lower-Bound Capability Matrix",
+  "total_domains": 13,
+  "allowed_statuses": [
+    "lean_proved_full_contract",
+    "lean_proved_restricted",
+    "research_draft"
+  ],
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "status_counts": {
+    "lean_proved_full_contract": 4,
+    "lean_proved_restricted": 4,
+    "research_draft": 5
+  },
+  "domains": [
+    {
+      "domain_id": "bilinear_rank",
+      "name": "Bilinear Tensor Rank",
+      "status": "lean_proved_full_contract",
+      "scope": "full_contract",
+      "lean_module": "RaceToZero.Families.BilinearLowerBound",
+      "lean_theorem": "RaceToZero.Families.BilinearLowerBound.checkBilinearMinorCert_sound",
+      "checker_kind": "bilinear_minor",
+      "supports_proven_optimal_closure": true,
+      "example_families": ["M02", "H07", "H08", "BilinearTensor"],
+      "limitations": "Matrix flattening / invertible minor lower bounds capture substitution and unfolding-rank bounds (up to max(nA, nB, nC) per mode) rather than border-rank or Strassen/Hopcroft-Kerr tight non-flattening bounds (e.g., <2,2,2> rank 7 vs flattening rank 4).",
+      "next_research_step": "Add declarative substitution-method (Alexeev-Forbes-Tsimmerman) and tensor-contraction reduction certificates."
+    },
+    {
+      "domain_id": "linear_circuit",
+      "name": "Linear Circuit Operation Count",
+      "status": "lean_proved_restricted",
+      "scope": "restricted_representation",
+      "lean_module": "RaceToZero.Families.ArithmeticLowerBound",
+      "lean_theorem": "RaceToZero.Families.ArithmeticLowerBound.checkLinearDistinctLowerBound_sound",
+      "checker_kind": "arithmetic_rank",
+      "supports_proven_optimal_closure": false,
+      "example_families": ["S02"],
+      "limitations": "Distinct non-unit L1 row counting is tight for disjoint triangular scans (S02) but does not capture GF(2)/Z matrix-rank, Boyar-Peralta SLP cancellation, or general linear-program cancellation lower bounds.",
+      "next_research_step": "Extend LinearDAG lower bounds with invertible-minor/subspace-dimension and parity-SLP certificates."
+    },
+    {
+      "domain_id": "comparator_networks",
+      "name": "Comparator Network Size",
+      "status": "lean_proved_restricted",
+      "scope": "restricted_representation",
+      "lean_module": "RaceToZero.O02RestrictedBound",
+      "lean_theorem": "RaceToZero.O02RestrictedBound.topKCert_dp_lower_bound",
+      "checker_kind": "restricted_dp",
+      "supports_proven_optimal_closure": false,
+      "example_families": ["O02", "O03", "sort3"],
+      "limitations": "Full-space Lean optimality is verified only for small widths (n <= 4, e.g., sort3 = 3, M(2,2) = 3). Larger widths rely on split-merge Bellman DP bounds over restricted TopKCert grammars and NEVER close global optimality.",
+      "next_research_step": "Formalize DRAT/LRAT UNSAT proof checking for full-space comparator networks at n = 5..8."
+    },
+    {
+      "domain_id": "sorting_selection",
+      "name": "Sorting & Top-K Selection",
+      "status": "lean_proved_restricted",
+      "scope": "restricted_representation",
+      "lean_module": "RaceToZero.O02RestrictedBound",
+      "lean_theorem": "RaceToZero.O02RestrictedBound.topKCert_dp_lower_bound",
+      "checker_kind": "restricted_dp",
+      "supports_proven_optimal_closure": false,
+      "example_families": ["O02", "O03", "CL13"],
+      "limitations": "Decision-tree information-theoretic lower bounds (ceil(log2(n!))) and general selection adversary arguments (e.g., median/top-k) are not yet formalized as full-contract certificates for unrestricted adaptive algorithms.",
+      "next_research_step": "Add declarative comparison-tree adversary / entropy lower-bound certificates over adaptive branching programs."
+    },
+    {
+      "domain_id": "arithmetic_ops",
+      "name": "Arithmetic Circuit Multiplications",
+      "status": "lean_proved_full_contract",
+      "scope": "full_contract",
+      "lean_module": "RaceToZero.Families.ArithmeticLowerBound",
+      "lean_theorem": "RaceToZero.Families.ArithmeticLowerBound.checkArithRankLowerBound_sound",
+      "checker_kind": "arithmetic_rank",
+      "supports_proven_optimal_closure": true,
+      "example_families": ["H05", "I05", "I06", "K04", "N06", "S03", "H07", "H08"],
+      "limitations": "Proves full-space lower bounds on .mul instructions across arbitrary ArithDAGs via fraction-free integer rank / bilinear flattening; does not simultaneously lower-bound .add/.sub count or division/transcendental ops.",
+      "next_research_step": "Pair multiplication-rank bounds with additive-complexity certificates and partial-derivative rank bounds."
+    },
+    {
+      "domain_id": "memory_transfers",
+      "name": "Memory Transfers & HBM IO",
+      "status": "lean_proved_full_contract",
+      "scope": "full_contract",
+      "lean_module": "RaceToZero.Families.PebblingLowerBound",
+      "lean_theorem": "RaceToZero.Families.PebblingLowerBound.checkPebblingCutCert_sound",
+      "checker_kind": "pebbling_cut",
+      "supports_proven_optimal_closure": true,
+      "example_families": ["FusionRematDAG", "N03", "A01"],
+      "limitations": "Covers compulsory input loads, compulsory output stores, input-boundary weighted Hong-Kung epoch duals, and disjoint intermediate spill-pair barriers across all valid FusionRematDAG traces. Does not yet cover multi-level cache hierarchies or Belady-MIN reuse-distance certificates.",
+      "next_research_step": "Add formal multi-level cache hierarchy and reuse-distance stack-bound certificates."
+    },
+    {
+      "domain_id": "dag_pebbling",
+      "name": "General DAG Pebbling (Red-Blue)",
+      "status": "lean_proved_restricted",
+      "scope": "restricted_representation",
+      "lean_module": "RaceToZero.Families.PebblingLowerBound",
+      "lean_theorem": "RaceToZero.Families.PebblingLowerBound.checkPebblingCutCert_sound",
+      "checker_kind": "pebbling_cut",
+      "supports_proven_optimal_closure": false,
+      "example_families": ["FusionRematDAG", "MemorySchedule"],
+      "limitations": "Full-DAG red-blue Hong-Kung S-partition certificates over arbitrary intermediate-node recomputation tradeoffs (beyond input-boundary dual packings and pairwise spill barriers) remain incomplete; restricted_no_recompute proofs never close allow_recompute=true contracts.",
+      "next_research_step": "Formalize full intermediate-vertex S-partition dominance certificates with exact recomputation-cost accounting."
+    },
+    {
+      "domain_id": "communication_volume",
+      "name": "Collective Communication Volume & Latency",
+      "status": "lean_proved_full_contract",
+      "scope": "full_contract",
+      "lean_module": "RaceToZero.Families.CommCutLowerBound",
+      "lean_theorem": "RaceToZero.Families.CommCutLowerBound.checkCommCutCert_sound",
+      "checker_kind": "comm_cut",
+      "supports_proven_optimal_closure": true,
+      "example_families": ["P01", "P02", "P03", "P04", "P06", "P07", "CommunicationSchedule"],
+      "limitations": "Covers balanced bisection cut volume, per-rank ingress/egress bounds, and hop-distance round lower bounds over arbitrary BSP schedules. Does not yet tighten multi-commodity edge congestion across interior links or network-coding/XOR collectives.",
+      "next_research_step": "Add LP-dual multi-commodity flow edge-congestion certificates for torus/mesh/NVLink topologies."
+    },
+    {
+      "domain_id": "checkpointing",
+      "name": "Activation Checkpointing & Rematerialization",
+      "status": "research_draft",
+      "scope": "general_mathematical",
+      "lean_module": null,
+      "lean_theorem": null,
+      "checker_kind": null,
+      "supports_proven_optimal_closure": false,
+      "example_families": ["FusionRematDAG"],
+      "limitations": "While PebblingLowerBound captures pairwise spill-or-recompute barriers, general optimal binomial checkpointing (Revolve / Treeverse) lower bounds for chain and transformer-layer DAGs are not yet formalized in Lean.",
+      "next_research_step": "Formalize Griewank-Walther binomial checkpointing recurrence as a declarative Lean certificate."
+    },
+    {
+      "domain_id": "sparse_computation",
+      "name": "Sparse Matrix & Structured Kernel Work",
+      "status": "research_draft",
+      "scope": "general_mathematical",
+      "lean_module": null,
+      "lean_theorem": null,
+      "checker_kind": null,
+      "supports_proven_optimal_closure": false,
+      "example_families": ["N03"],
+      "limitations": "No formal lower-bound certificate exists yet for sparsity-pattern-aware work, irregular gather/scatter traffic, or nonzero-fill-in lower bounds.",
+      "next_research_step": "Design declarative incidence-bipartite expansion and nonzero-output lower-bound certificates."
+    },
+    {
+      "domain_id": "exact_tiling",
+      "name": "Exact Tiling & Mask-Cover Cardinality",
+      "status": "research_draft",
+      "scope": "general_mathematical",
+      "lean_module": null,
+      "lean_theorem": null,
+      "checker_kind": null,
+      "supports_proven_optimal_closure": false,
+      "example_families": ["A01", "ExactTilingSchedule", "DynamicMaskCover"],
+      "limitations": "Set-cover / exact-tile-cover LP dual certificates and geometric area/perimeter tiling lower bounds are not yet formalized in Lean.",
+      "next_research_step": "Add fractional dual-packing certificates for ExactTilingSchedule and DynamicMaskCover tile counts."
+    },
+    {
+      "domain_id": "parallel_depth",
+      "name": "Parallel Circuit Depth (Span)",
+      "status": "research_draft",
+      "scope": "general_mathematical",
+      "lean_module": null,
+      "lean_theorem": null,
+      "checker_kind": null,
+      "supports_proven_optimal_closure": false,
+      "example_families": ["S02", "BitwiseCircuit"],
+      "limitations": "Fan-in-bounded critical-path / degree-growth depth lower bounds (e.g., prefix-sum log2(n) depth) are not yet formalized in Lean.",
+      "next_research_step": "Add declarative light-cone dependency depth lower-bound certificates for bounded-fan-in DAGs."
+    },
+    {
+      "domain_id": "register_temp_storage",
+      "name": "Register & Temporary Storage Pressure",
+      "status": "research_draft",
+      "scope": "general_mathematical",
+      "lean_module": null,
+      "lean_theorem": null,
+      "checker_kind": null,
+      "supports_proven_optimal_closure": false,
+      "example_families": ["MemorySchedule", "FusionRematDAG"],
+      "limitations": "Pathwidth / treewidth / black-pebbling minimum-register lower-bound certificates (e.g., bramble or minor witnesses) are not yet formalized in Lean.",
+      "next_research_step": "Formalize declarative bramble/cutwidth lower-bound certificates for minimum live-register count."
+    }
+  ]
+}

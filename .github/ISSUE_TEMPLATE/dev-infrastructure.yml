@@ -1,0 +1,48 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+name: "Dev: Infrastructure / CI Failure"
+description: Report CI/CD workflow failures, merge-gate evictions, runner issues, or automation reliability problems.
+title: "[dev][infra] "
+labels:
+  - dev:infrastructure
+  - status:triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security disclosure notice:** Do **not** disclose token scopes, runner isolation weaknesses, or secrets in public issues. Report security flaws privately at https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new
+
+        > Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value.
+
+  - type: input
+    id: workflow_ref
+    attributes:
+      label: Workflow name and run URL/ID
+      placeholder: "e.g. publish-competition-data.yml / run 123456789"
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Operational impact and observed failure
+      description: Describe cancelled/evicted/failed runs, frequency, and whether recovery succeeded.
+    validations:
+      required: true
+
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Proposed fix or mitigation (optional)
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Acknowledgements
+      options:
+        - label: No secrets, credentials, or sensitive isolation details are attached (use https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new for security issues).
+          required: true
+        - label: I understand participation is unpaid and CI changes require least-privilege review.
+          required: true

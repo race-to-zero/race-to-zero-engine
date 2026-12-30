@@ -99,10 +99,10 @@ class TestMLFrontierWaveB(unittest.TestCase):
         rm = json.loads((REPO_ROOT / "challenges" / "ml_frontier" / "roadmap.json").read_text(encoding="utf-8"))
         self.assertEqual(rm["wave_a_open_count"], 12)
         self.assertEqual(rm["wave_b_open_count"], 20)
-        self.assertEqual(rm["ml_frontier_open_count"], 32)
+        self.assertEqual(rm["ml_frontier_open_count"], 68)
         self.assertEqual(tuple(rm["wave_a_open_ids"]), WAVE_A_OPEN_IDS)
         self.assertEqual(tuple(rm["wave_b_open_ids"]), WAVE_B_OPEN_IDS)
-        self.assertEqual(tuple(rm["ml_frontier_open_ids"]), ALL_ML_FRONTIER_OPEN_IDS)
+        self.assertTrue(set(ALL_ML_FRONTIER_OPEN_IDS).issubset(set(rm["ml_frontier_open_ids"])))
         self.assertEqual(rm, build_roadmap_document())
 
         open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))

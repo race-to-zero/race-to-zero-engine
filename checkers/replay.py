@@ -4395,11 +4395,13 @@ def _build_open_race_snippet(
         if ok:
             snippet_lines.extend([
                 "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
                 f"private theorem h_meta : checkDynMeta replaySpec replayTiles {exp_cost} = true := rfl",
             ])
             for ci in range(len(t_chunks)):
                 snippet_lines.extend([
                     "set_option maxHeartbeats 16000000 in",
+                    "set_option maxRecDepth 32768 in",
                     f"private theorem h_tc_{ci} : allTilesOk replaySpec tc_{ci} = true := rfl",
                 ])
             if len(t_chunks) == 1:
@@ -4419,8 +4421,10 @@ def _build_open_race_snippet(
                 snippet_lines.append(f"private theorem h_tiles : allTilesOk replaySpec replayTiles = true := {cur_thm}")
             snippet_lines.extend([
                 "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
                 "private theorem h_disj : pairwiseDisjoint replayTiles = true := rfl",
                 "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
                 "private theorem h_cnt : (totalSize replayTiles == activeCount replaySpec) = true := rfl",
                 f"theorem replay_check : checkDynamicMaskCover replaySpec replayTiles {exp_cost} = true :=",
                 f"  checkDynamicMaskCover_intro replaySpec replayTiles {exp_cost} h_meta h_tiles h_disj h_cnt",
@@ -4428,6 +4432,7 @@ def _build_open_race_snippet(
         else:
             snippet_lines.extend([
                 "set_option maxHeartbeats 16000000 in",
+                "set_option maxRecDepth 32768 in",
                 f"theorem replay_check : checkDynamicMaskCover replaySpec replayTiles {exp_cost} = false := rfl",
             ])
         snippet_lines.extend([

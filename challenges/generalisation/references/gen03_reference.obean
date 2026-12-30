@@ -1,0 +1,19 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN03
+#@name gen03_ref_cse_greedy_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen03_ref_cse_greedy_v1",
+  "description": "Starter greedy CSE without negation sharing (leaves headroom for beam/negation).",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "allow_negation_sharing": false,
+    "kind": "cse_greedy",
+    "max_rounds": 16,
+    "pair_policy": "most_frequent"
+  },
+  "track_id": "GEN03"
+}

@@ -1,0 +1,2190 @@
+{
+  "schema_version": "rtz-poly-optimality-bundle-v1",
+  "method": "exact_rational_lagrange_annihilation_interval_ratio_dp",
+  "lean_toolchain": "leanprover/lean4:v4.14.0",
+  "lean_module": "RaceToZero.Families.PolyApproxLowerBound",
+  "lean_soundness_theorem": "RaceToZero.Families.PolyApproxLowerBound.checkPolyOptLowerBound_sound",
+  "reproducible_lean_command": "cd checkers/lean && lake env lean RaceToZero/Families/PolyApproxLowerBound.lean",
+  "reproducible_python_command": "python3 tools/certify_poly_optimality.py --verify",
+  "scope_note": "Optimality holds strictly over the frozen exact-rational continuous-domain CertifiedPolyApprox contract with oddOnly=true, maxDegree=9, target=1, and sequential polynomial composition F = p_T o ... o p_1 (where deg 1 costs 0 matmuls and deg 2k-1 for k in {2,3,4,5} costs k matmuls), for arbitrary positive polyScale and arbitrary coefficient magnitudes. It does NOT cover even or general polynomials, maxDegree > 9, non-sequential DAGs / shared intermediates (Paterson-Stockmeyer or rational steps), or BF16/FP16 hardware rounding.",
+  "parameters": {
+    "x_scale": 10000,
+    "r_scale": 1000000,
+    "allowed_step_costs": [
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "cases": [
+    {
+      "race_id": "ML061",
+      "case_id": "ML061-1",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML061/v1/cases.json",
+      "cases_json_sha256": "1aef0c3bcf086e966a39de9fbf8e1d7a470ee77b80e217679872a63505f1fd1a",
+      "baseline_cost": 10,
+      "reference_cost": 8,
+      "incumbent": {
+        "pr_number": 1033,
+        "submission_id": "ml061-v1-case1-opt-5",
+        "submission_dir": "submissions/ML061/v1/ml061-v1-case1-opt-5",
+        "git_ref": "origin/main:submissions/ML061/v1/ml061-v1-case1-opt-5/candidate.sbean",
+        "candidate_sha256": "82eda9602436639251e567dc38a8535fe2be3bab0abbefc0b06eefc208dac72a",
+        "metadata_sha256": "c67c62cb285e0212a8a896b30e14b698c51794d01ec622d34ee755b233d43036",
+        "contract_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773",
+        "verified": true,
+        "verified_cost": 5,
+        "step_degrees": [
+          3,
+          5
+        ],
+        "num_intervals": 7,
+        "max_certified_error": 0.04999878,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 5,
+      "lower_bound": 5,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "943852acaeb02c238a76e5fa73954a41976010e72e9400eeaabd8defb8c76ecd",
+      "certificate": {
+        "race_id": "ML061",
+        "case_id": "ML061-1",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 2500,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 1,
+        "eps_den": 20,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 4,
+        "proven_lower_bound": 5,
+        "r_scale": 1000000,
+        "r_bounds": [
+          250000,
+          250000,
+          539950,
+          732232,
+          871607
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2500,
+              6614,
+              10000
+            ],
+            "weights": [
+              "62011766076",
+              "-39062500000",
+              "10332995981"
+            ],
+            "exact_L_num": "33282262057",
+            "exact_L_den": "111407262057",
+            "exact_ratio_num": "39062500000",
+            "exact_ratio_den": "72344762057",
+            "ratio_decimal": "0.5399492498"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2500,
+              6614,
+              10000
+            ],
+            "weights": [
+              "62011766076",
+              "-39062500000",
+              "10332995981"
+            ],
+            "exact_L_num": "33282262057",
+            "exact_L_den": "111407262057",
+            "exact_ratio_num": "39062500000",
+            "exact_ratio_den": "72344762057",
+            "ratio_decimal": "0.5399492498"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2500,
+              4866,
+              8482,
+              10000
+            ],
+            "weights": [
+              "-13613328974942810029467716",
+              "11693290943826719970703125",
+              "-4841260524978341064453125",
+              "1819734047756249460491929"
+            ],
+            "exact_L_num": "4941564508338181662725787",
+            "exact_L_den": "31967614491504120525115895",
+            "exact_ratio_num": "89759510263126926682",
+            "exact_ratio_den": "122583575228474503603",
+            "ratio_decimal": "0.7322311337"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              5400,
+              7813,
+              10000
+            ],
+            "weights": [
+              "563650524450",
+              "-708400000000",
+              "249101636797"
+            ],
+            "exact_L_num": "104352161247",
+            "exact_L_den": "1521152161247",
+            "exact_ratio_num": "30800000000",
+            "exact_ratio_den": "35337050489",
+            "ratio_decimal": "0.8716064180"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2500,
+              4866,
+              8482,
+              10000
+            ],
+            "weights": [
+              "-13613328974942810029467716",
+              "11693290943826719970703125",
+              "-4841260524978341064453125",
+              "1819734047756249460491929"
+            ],
+            "exact_L_num": "4941564508338181662725787",
+            "exact_L_den": "31967614491504120525115895",
+            "exact_ratio_num": "89759510263126926682",
+            "exact_ratio_den": "122583575228474503603",
+            "ratio_decimal": "0.7322311337"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              2500,
+              4048,
+              6904,
+              9165,
+              10000
+            ],
+            "weights": [
+              "12687119916037390699111602724755265476608",
+              "-13376199650248543542827096042755126953125",
+              "5706983063394972760092388404296875000000",
+              "-3464813431026311971830553313280000000000",
+              "1478306041978988479973424954213016521473"
+            ],
+            "exact_L_num": "3031395940136496424519766727230030044956",
+            "exact_L_den": "36713422102686207453835065439300283951206",
+            "exact_ratio_num": "45888319022547290230674793885654296875",
+            "exact_ratio_den": "54148253464336108826096501589278356943",
+            "ratio_decimal": "0.8474570478"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "1/4",
+          "r_bound_at_budget": "871607/1000000",
+          "r_bound_decimal": "0.8716070000",
+          "target_ratio": "19/21",
+          "target_ratio_decimal": "0.9047619048",
+          "ratio_gap": "696253/21000000",
+          "ratio_gap_decimal": "0.0331549048",
+          "min_achievable_error": "128393/1871607",
+          "min_achievable_error_decimal": "0.0686004060",
+          "allowed_error": "1/20",
+          "allowed_error_decimal": "0.0500000000",
+          "error_margin": "696253/37432140",
+          "error_margin_decimal": "0.0186004060"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml061_1_spec",
+          "cert_name": "ml061_1_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_1_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_1_lower_bound_5"
+        }
+      },
+      "pre_closure_cases_json_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773"
+    },
+    {
+      "race_id": "ML061",
+      "case_id": "ML061-2",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML061/v1/cases.json",
+      "cases_json_sha256": "1aef0c3bcf086e966a39de9fbf8e1d7a470ee77b80e217679872a63505f1fd1a",
+      "baseline_cost": 12,
+      "reference_cost": 11,
+      "incumbent": {
+        "pr_number": 1036,
+        "submission_id": "ml061-v1-case2-opt-5",
+        "submission_dir": "submissions/ML061/v1/ml061-v1-case2-opt-5",
+        "git_ref": "origin/main:submissions/ML061/v1/ml061-v1-case2-opt-5/candidate.sbean",
+        "candidate_sha256": "56b61c4a39a64899a4e96eb046f02cf3772999493390dd727de022d4da5a7d3b",
+        "metadata_sha256": "9c40bbbc2b045a84089fb75528c53694592bc1e0897558a61bcf00b3bbcdd8e1",
+        "contract_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773",
+        "verified": true,
+        "verified_cost": 5,
+        "step_degrees": [
+          3,
+          5
+        ],
+        "num_intervals": 21,
+        "max_certified_error": 0.07999971,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 5,
+      "lower_bound": 5,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "9fce00fb7db5533800ff193377e042ed1d89e4d691e5191ae77ec671b49185b5",
+      "certificate": {
+        "race_id": "ML061",
+        "case_id": "ML061-2",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 1500,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 2,
+        "eps_den": 25,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 4,
+        "proven_lower_bound": 5,
+        "r_scale": 1000000,
+        "r_bounds": [
+          150000,
+          150000,
+          352998,
+          521620,
+          690853
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1500,
+              6252,
+              10000
+            ],
+            "weights": [
+              "583371515",
+              "-224609375",
+              "52920054"
+            ],
+            "exact_L_num": "411682194",
+            "exact_L_den": "860900944",
+            "exact_ratio_num": "224609375",
+            "exact_ratio_den": "636291569",
+            "ratio_decimal": "0.3529975658"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1500,
+              6252,
+              10000
+            ],
+            "weights": [
+              "583371515",
+              "-224609375",
+              "52920054"
+            ],
+            "exact_L_num": "411682194",
+            "exact_L_den": "860900944",
+            "exact_ratio_num": "224609375",
+            "exact_ratio_den": "636291569",
+            "ratio_decimal": "0.3529975658"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1500,
+              4331,
+              8354,
+              10000
+            ],
+            "weights": [
+              "-32492228456631861752220",
+              "17919774507986000000000",
+              "-6106254494924937500000",
+              "2213944934146335450333"
+            ],
+            "exact_L_num": "18464763509424463801887",
+            "exact_L_den": "58732202393689134702553",
+            "exact_ratio_num": "3551546911647968857",
+            "exact_ratio_den": "6808693411811042380",
+            "ratio_decimal": "0.5216194498"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              3530,
+              7018,
+              10000
+            ],
+            "weights": [
+              "168630298375",
+              "-146312984375",
+              "43155957108"
+            ],
+            "exact_L_num": "65473271108",
+            "exact_L_den": "358099239858",
+            "exact_ratio_num": "226140625",
+            "exact_ratio_den": "327335789",
+            "ratio_decimal": "0.6908521237"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1500,
+              4331,
+              8354,
+              10000
+            ],
+            "weights": [
+              "-32492228456631861752220",
+              "17919774507986000000000",
+              "-6106254494924937500000",
+              "2213944934146335450333"
+            ],
+            "exact_L_num": "18464763509424463801887",
+            "exact_L_den": "58732202393689134702553",
+            "exact_ratio_num": "3551546911647968857",
+            "exact_ratio_den": "6808693411811042380",
+            "ratio_decimal": "0.5216194498"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              1500,
+              3416,
+              6649,
+              9104,
+              10000
+            ],
+            "weights": [
+              "313470647249398194768807139557166054716641280",
+              "-222397452583448017860421717963588369850000000",
+              "74777500526814669787266223462652313600000000",
+              "-42324929181013580072304825637344241701953125",
+              "17763428141211803042071989202707553266081933"
+            ],
+            "exact_L_num": "141289194152963069665418808621593310030770088",
+            "exact_L_den": "670733957681886265530871895823458533134676338",
+            "exact_ratio_num": "3807992414137874612795192329296875",
+            "exact_ratio_den": "5840416631342337023107067892587203",
+            "ratio_decimal": "0.6520069808"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "3/20",
+          "r_bound_at_budget": "690853/1000000",
+          "r_bound_decimal": "0.6908530000",
+          "target_ratio": "23/27",
+          "target_ratio_decimal": "0.8518518519",
+          "ratio_gap": "4346969/27000000",
+          "ratio_gap_decimal": "0.1609988519",
+          "min_achievable_error": "309147/1690853",
+          "min_achievable_error_decimal": "0.1828349360",
+          "allowed_error": "2/25",
+          "allowed_error_decimal": "0.0800000000",
+          "error_margin": "4346969/42271325",
+          "error_margin_decimal": "0.1028349360"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml061_2_spec",
+          "cert_name": "ml061_2_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_2_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_2_lower_bound_5"
+        }
+      },
+      "pre_closure_cases_json_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773"
+    },
+    {
+      "race_id": "ML061",
+      "case_id": "ML061-3",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML061/v1/cases.json",
+      "cases_json_sha256": "1aef0c3bcf086e966a39de9fbf8e1d7a470ee77b80e217679872a63505f1fd1a",
+      "baseline_cost": 14,
+      "reference_cost": 12,
+      "incumbent": {
+        "pr_number": 1034,
+        "submission_id": "ml061-v1-case3-opt-7",
+        "submission_dir": "submissions/ML061/v1/ml061-v1-case3-opt-7",
+        "git_ref": "origin/main:submissions/ML061/v1/ml061-v1-case3-opt-7/candidate.sbean",
+        "candidate_sha256": "b22b870dc020bc4be7470f8f8f9b644eb153170e2e7c1a83cd609c1e4b118e05",
+        "metadata_sha256": "6965216af8f41d7159f5f6026e2dad34952499cae052f82aeb0bba9c968e8d42",
+        "contract_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773",
+        "verified": true,
+        "verified_cost": 7,
+        "step_degrees": [
+          3,
+          3,
+          5
+        ],
+        "num_intervals": 15,
+        "max_certified_error": 0.09999858,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 7,
+      "lower_bound": 7,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "8131175352a81524e7f6f6c717929612bff0fe6bd25d15ddbaa0d5a62a0f207a",
+      "certificate": {
+        "race_id": "ML061",
+        "case_id": "ML061-3",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 800,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 1,
+        "eps_den": 10,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 6,
+        "proven_lower_bound": 7,
+        "r_scale": 1000000,
+        "r_bounds": [
+          80000,
+          80000,
+          198236,
+          309676,
+          448392,
+          635735,
+          816072
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              6018,
+              10000
+            ],
+            "weights": [
+              "399843918925",
+              "-82800000000",
+              "17841526486"
+            ],
+            "exact_L_num": "334885445411",
+            "exact_L_den": "500485445411",
+            "exact_ratio_num": "3600000000",
+            "exact_ratio_den": "18160236757",
+            "ratio_decimal": "0.1982353010"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              6018,
+              10000
+            ],
+            "weights": [
+              "399843918925",
+              "-82800000000",
+              "17841526486"
+            ],
+            "exact_L_num": "334885445411",
+            "exact_L_den": "500485445411",
+            "exact_ratio_num": "3600000000",
+            "exact_ratio_den": "18160236757",
+            "ratio_decimal": "0.1982353010"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              3998,
+              8278,
+              10000
+            ],
+            "weights": [
+              "-260028221229511861593775",
+              "79504603374112770000000",
+              "-23167163679931770000000",
+              "8194095363638182687502"
+            ],
+            "exact_L_num": "195496686171692678906273",
+            "exact_L_den": "370894083647194584281277",
+            "exact_ratio_num": "7815768528057818",
+            "exact_ratio_den": "25238568057722725",
+            "ratio_decimal": "0.3096755929"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1983,
+              6423,
+              10000
+            ],
+            "weights": [
+              "15721649626375",
+              "-7937594621375",
+              "1980713904399"
+            ],
+            "exact_L_num": "9764768909399",
+            "exact_L_den": "25639958152149",
+            "exact_ratio_num": "990095375",
+            "exact_ratio_den": "2208103222",
+            "ratio_decimal": "0.4483917985"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              3998,
+              8278,
+              10000
+            ],
+            "weights": [
+              "-260028221229511861593775",
+              "79504603374112770000000",
+              "-23167163679931770000000",
+              "8194095363638182687502"
+            ],
+            "exact_L_num": "195496686171692678906273",
+            "exact_L_den": "370894083647194584281277",
+            "exact_ratio_num": "7815768528057818",
+            "exact_ratio_den": "25238568057722725",
+            "ratio_decimal": "0.3096755929"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              3030,
+              6504,
+              9071,
+              10000
+            ],
+            "weights": [
+              "679021431006410779811528074139120157918175",
+              "-275543153700717181068516697781932492800000",
+              "75736948640598363130624493941171368750000",
+              "-40888445702661614710092864899481600000000",
+              "16998458791843618802205380387777833809946"
+            ],
+            "exact_L_num": "455325239035473965965748385786655267678121",
+            "exact_L_den": "1088188437842231557522967511149483453278121",
+            "exact_ratio_num": "1176787600905842565189464217600000",
+            "exact_ratio_den": "2870111202868185998443254873059107",
+            "ratio_decimal": "0.4100146363"
+          },
+          {
+            "budget": 5,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              3097,
+              6845,
+              10000
+            ],
+            "weights": [
+              "30315349906250",
+              "-23332950527250",
+              "6582740769937"
+            ],
+            "exact_L_num": "13565140148937",
+            "exact_L_den": "60231041203437",
+            "exact_ratio_num": "10140352250",
+            "exact_ratio_den": "16035676087",
+            "ratio_decimal": "0.6323620030"
+          },
+          {
+            "budget": 5,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1983,
+              4581,
+              8412,
+              10000
+            ],
+            "weights": [
+              "-162822633680513445188111524000",
+              "115052089013080560685491180000",
+              "-43206623919339664003115126500",
+              "15927778322902136690199450063"
+            ],
+            "exact_L_num": "75049390263870411815536020437",
+            "exact_L_den": "337009124935835806566917280563",
+            "exact_ratio_num": "388924432123009639791",
+            "exact_ratio_den": "611771974140142778500",
+            "ratio_decimal": "0.6357343072"
+          },
+          {
+            "budget": 5,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              3030,
+              6504,
+              9071,
+              10000
+            ],
+            "weights": [
+              "679021431006410779811528074139120157918175",
+              "-275543153700717181068516697781932492800000",
+              "75736948640598363130624493941171368750000",
+              "-40888445702661614710092864899481600000000",
+              "16998458791843618802205380387777833809946"
+            ],
+            "exact_L_num": "455325239035473965965748385786655267678121",
+            "exact_L_den": "1088188437842231557522967511149483453278121",
+            "exact_ratio_num": "1176787600905842565189464217600000",
+            "exact_ratio_den": "2870111202868185998443254873059107",
+            "ratio_decimal": "0.4100146363"
+          },
+          {
+            "budget": 5,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              2476,
+              5294,
+              7774,
+              9424,
+              10000
+            ],
+            "weights": [
+              "-3977844299640063156364698131188972636229355865708900",
+              "1998023018516661136936709765217059036068709863219200",
+              "-556908258254384594614519863126126340517838643200000",
+              "272909703069478865636588696291587684292850553651200",
+              "-189062003969354663324913380265830547341227775747625",
+              "84356305880857923964087645231783720282990720289837"
+            ],
+            "exact_L_num": "2368525534396804487766745267840499083443871147496288",
+            "exact_L_den": "7079103589330800340841517481321359964732973421816762",
+            "exact_ratio_num": "1138869091006366975417895935698186639702493",
+            "exact_ratio_den": "2284138521181069629829556494231415272785725",
+            "ratio_decimal": "0.4985989599"
+          },
+          {
+            "budget": 6,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              4484,
+              7415,
+              10000
+            ],
+            "weights": [
+              "55634466937500",
+              "-59707258016000",
+              "19326436844089"
+            ],
+            "exact_L_num": "15253645765589",
+            "exact_L_den": "134668161797589",
+            "exact_ratio_num": "43297504000",
+            "exact_ratio_den": "54358885991",
+            "ratio_decimal": "0.7965119816"
+          },
+          {
+            "budget": 6,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              3097,
+              5213,
+              8569,
+              10000
+            ],
+            "weights": [
+              "-283859789872607639808137625",
+              "288949953291528461587263000",
+              "-132702461844828558246029375",
+              "50994505827506390584162592"
+            ],
+            "exact_L_num": "76617792598401345882741408",
+            "exact_L_den": "756506710836471050225592592",
+            "exact_ratio_num": "8876761518671267290877",
+            "exact_ratio_den": "10877435025000945217625",
+            "ratio_decimal": "0.8160712060"
+          },
+          {
+            "budget": 6,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              1983,
+              3711,
+              6765,
+              9132,
+              10000
+            ],
+            "weights": [
+              "26433575501333928366598305418629771978036790625",
+              "-23484271170764553612200787347322397900465640625",
+              "8913503414538882365511537088361358009777374000",
+              "-5217113600144051340934673463173092998422850000",
+              "2207518089272201614664257186370267910163456764"
+            ],
+            "exact_L_num": "8853212234236407393638638882865906999089130764",
+            "exact_L_den": "66255981776053617299909560503856888796866112014",
+            "exact_ratio_num": "49947478079588114002811367991565625",
+            "exact_ratio_den": "65354247736628100873803416322278117",
+            "ratio_decimal": "0.7642575626"
+          },
+          {
+            "budget": 6,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              800,
+              2476,
+              5294,
+              7774,
+              9424,
+              10000
+            ],
+            "weights": [
+              "-3977844299640063156364698131188972636229355865708900",
+              "1998023018516661136936709765217059036068709863219200",
+              "-556908258254384594614519863126126340517838643200000",
+              "272909703069478865636588696291587684292850553651200",
+              "-189062003969354663324913380265830547341227775747625",
+              "84356305880857923964087645231783720282990720289837"
+            ],
+            "exact_L_num": "2368525534396804487766745267840499083443871147496288",
+            "exact_L_den": "7079103589330800340841517481321359964732973421816762",
+            "exact_ratio_num": "1138869091006366975417895935698186639702493",
+            "exact_ratio_den": "2284138521181069629829556494231415272785725",
+            "ratio_decimal": "0.4985989599"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "2/25",
+          "r_bound_at_budget": "102009/125000",
+          "r_bound_decimal": "0.8160720000",
+          "target_ratio": "9/11",
+          "target_ratio_decimal": "0.8181818182",
+          "ratio_gap": "2901/1375000",
+          "ratio_gap_decimal": "0.0021098182",
+          "min_achievable_error": "22991/227009",
+          "min_achievable_error_decimal": "0.1012779229",
+          "allowed_error": "1/10",
+          "allowed_error_decimal": "0.1000000000",
+          "error_margin": "2901/2270090",
+          "error_margin_decimal": "0.0012779229"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml061_3_spec",
+          "cert_name": "ml061_3_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_3_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml061_3_lower_bound_7"
+        }
+      },
+      "pre_closure_cases_json_sha256": "9ea5b11f16c1c71bf53d19854ffb5cca1d285248383578b95a73e72d231e7773"
+    },
+    {
+      "race_id": "ML062",
+      "case_id": "ML062-1",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML062/v1/cases.json",
+      "cases_json_sha256": "eebe40e82c90e0ce62da41e3cfd60440ac89b84217f3c7aa78ab27e855da8a0f",
+      "baseline_cost": 12,
+      "reference_cost": 10,
+      "incumbent": {
+        "pr_number": 1035,
+        "submission_id": "ml062-v1-case1-opt-6",
+        "submission_dir": "submissions/ML062/v1/ml062-v1-case1-opt-6",
+        "git_ref": "origin/main:submissions/ML062/v1/ml062-v1-case1-opt-6/candidate.sbean",
+        "candidate_sha256": "5fba5c19ca46025f035bb305acd6b021f6432289cfc11ad0f0b0b508fc2fb4bd",
+        "metadata_sha256": "982c7959297b306ff9deccb10d519c9cc89830cdb57de1175e6a6c000c69766a",
+        "contract_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c",
+        "verified": true,
+        "verified_cost": 6,
+        "step_degrees": [
+          3,
+          3,
+          3
+        ],
+        "num_intervals": 12,
+        "max_certified_error": 0.01999986,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 6,
+      "lower_bound": 6,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "f3419e7f2d9a762f459027489296fd82928901b472a09dfbd1ccfe44e4dc365a",
+      "certificate": {
+        "race_id": "ML062",
+        "case_id": "ML062-1",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 2000,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 1,
+        "eps_den": 50,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 5,
+        "proven_lower_bound": 6,
+        "r_scale": 1000000,
+        "r_bounds": [
+          200000,
+          200000,
+          451576,
+          639309,
+          799544,
+          931601
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              6429,
+              10000
+            ],
+            "weights": [
+              "628627180685",
+              "-320000000000",
+              "80002563863"
+            ],
+            "exact_L_num": "388629744548",
+            "exact_L_den": "1028629744548",
+            "exact_ratio_num": "80000000000",
+            "exact_ratio_den": "177157436137",
+            "ratio_decimal": "0.4515757382"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              6429,
+              10000
+            ],
+            "weights": [
+              "628627180685",
+              "-320000000000",
+              "80002563863"
+            ],
+            "exact_L_num": "388629744548",
+            "exact_L_den": "1028629744548",
+            "exact_ratio_num": "80000000000",
+            "exact_ratio_den": "177157436137",
+            "ratio_decimal": "0.4515757382"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              4591,
+              8415,
+              10000
+            ],
+            "weights": [
+              "-204914326909346170403198835",
+              "145867494253093250000000000",
+              "-55001626660707164880000000",
+              "20298967605259202252159767"
+            ],
+            "exact_L_num": "93749491711700883031039068",
+            "exact_L_den": "426082415428405787535358602",
+            "exact_ratio_num": "71832501325344764983",
+            "exact_ratio_den": "112359695635901424915",
+            "ratio_decimal": "0.6393084363"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              4516,
+              7429,
+              10000
+            ],
+            "weights": [
+              "2920115661500",
+              "-3153504736000",
+              "1024014435641"
+            ],
+            "exact_L_num": "790625361141",
+            "exact_L_den": "7097634833141",
+            "exact_ratio_num": "6900448000",
+            "exact_ratio_den": "8630481613",
+            "ratio_decimal": "0.7995437925"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              4591,
+              8415,
+              10000
+            ],
+            "weights": [
+              "-204914326909346170403198835",
+              "145867494253093250000000000",
+              "-55001626660707164880000000",
+              "20298967605259202252159767"
+            ],
+            "exact_L_num": "93749491711700883031039068",
+            "exact_L_den": "426082415428405787535358602",
+            "exact_ratio_num": "71832501325344764983",
+            "exact_ratio_den": "112359695635901424915",
+            "ratio_decimal": "0.6393084363"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              3722,
+              6770,
+              9133,
+              10000
+            ],
+            "weights": [
+              "516163130398354829882479698682152723652305",
+              "-461586033001302571635674609715975000000000",
+              "175959760909783926099734808303875320000000",
+              "-103152357774139775705681311769600000000000",
+              "43653985622611990368780426817307438629539"
+            ],
+            "exact_L_num": "171038486155308399009639012317760482281844",
+            "exact_L_den": "1300515267706193093692350855288910482281844",
+            "exact_ratio_num": "182645016421553152438989625318750000000",
+            "exact_ratio_den": "237961473780967253024254506404700996857",
+            "ratio_decimal": "0.7675402809"
+          },
+          {
+            "budget": 5,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              6394,
+              8262,
+              10000
+            ],
+            "weights": [
+              "296909600625",
+              "-427980739375",
+              "163753688232"
+            ],
+            "exact_L_num": "32682549482",
+            "exact_L_den": "888644028232",
+            "exact_ratio_num": "712114375",
+            "exact_ratio_den": "766494657",
+            "ratio_decimal": "0.9290532798"
+          },
+          {
+            "budget": 5,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              4516,
+              6102,
+              8804,
+              10000
+            ],
+            "weights": [
+              "-177032689616230058301987625",
+              "235651650548521539739520000",
+              "-134397067543602191529766375",
+              "54476503731369020202928824"
+            ],
+            "exact_L_num": "21301602879941689889305176",
+            "exact_L_den": "601557911439722809774202824",
+            "exact_ratio_num": "277723894266377093441",
+            "exact_ratio_den": "298114759539748904750",
+            "ratio_decimal": "0.9316006181"
+          },
+          {
+            "budget": 5,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              3722,
+              6770,
+              9133,
+              10000
+            ],
+            "weights": [
+              "516163130398354829882479698682152723652305",
+              "-461586033001302571635674609715975000000000",
+              "175959760909783926099734808303875320000000",
+              "-103152357774139775705681311769600000000000",
+              "43653985622611990368780426817307438629539"
+            ],
+            "exact_L_num": "171038486155308399009639012317760482281844",
+            "exact_L_den": "1300515267706193093692350855288910482281844",
+            "exact_ratio_num": "182645016421553152438989625318750000000",
+            "exact_ratio_den": "237961473780967253024254506404700996857",
+            "ratio_decimal": "0.7675402809"
+          },
+          {
+            "budget": 5,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              2000,
+              3237,
+              5652,
+              7918,
+              9458,
+              10000
+            ],
+            "weights": [
+              "-1359055979148962400139007300880124034406830193727778145548569555",
+              "1425711809366595646754778798156478950105427785647336325120000000",
+              "-580652819153503798386036365060089667469210581284751399560000000",
+              "318070595838666068078332521705928926239398543125299826920000000",
+              "-228718958079631886627490229897253191221129359131308926360000000",
+              "102967349290045861688923885494802795246425266493433931295713911"
+            ],
+            "exact_L_num": "321678001886790508630498690480256221505918538877768388132855644",
+            "exact_L_den": "4015177510877405661674569101194677564688421729409908554804283466",
+            "exact_ratio_num": "266586218231201009783993285791345164593803031579949",
+            "exact_ratio_den": "313021812335072607286680550426494893985735767899745",
+            "ratio_decimal": "0.8516538073"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "1/5",
+          "r_bound_at_budget": "931601/1000000",
+          "r_bound_decimal": "0.9316010000",
+          "target_ratio": "49/51",
+          "target_ratio_decimal": "0.9607843137",
+          "ratio_gap": "1488349/51000000",
+          "ratio_gap_decimal": "0.0291833137",
+          "min_achievable_error": "68399/1931601",
+          "min_achievable_error_decimal": "0.0354105222",
+          "allowed_error": "1/50",
+          "allowed_error_decimal": "0.0200000000",
+          "error_margin": "1488349/96580050",
+          "error_margin_decimal": "0.0154105222"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml062_1_spec",
+          "cert_name": "ml062_1_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_1_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_1_lower_bound_6"
+        }
+      },
+      "pre_closure_cases_json_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c"
+    },
+    {
+      "race_id": "ML062",
+      "case_id": "ML062-2",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML062/v1/cases.json",
+      "cases_json_sha256": "eebe40e82c90e0ce62da41e3cfd60440ac89b84217f3c7aa78ab27e855da8a0f",
+      "baseline_cost": 14,
+      "reference_cost": 11,
+      "incumbent": {
+        "pr_number": 1037,
+        "submission_id": "ml062-v1-case2-opt-7",
+        "submission_dir": "submissions/ML062/v1/ml062-v1-case2-opt-7",
+        "git_ref": "origin/main:submissions/ML062/v1/ml062-v1-case2-opt-7/candidate.sbean",
+        "candidate_sha256": "d7717258e3a7576c1aef51a1e9700c123f6d9a8a4f62a2b7268ddea6ffaba2ed",
+        "metadata_sha256": "39750de28cf494328d28d1f5decb2efd8d6c7464b3d9ba1adcd05e3998f27aad",
+        "contract_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c",
+        "verified": true,
+        "verified_cost": 7,
+        "step_degrees": [
+          3,
+          3,
+          5
+        ],
+        "num_intervals": 19,
+        "max_certified_error": 0.01999995,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 7,
+      "lower_bound": 7,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "8aa9304f32a158b00f63022227b553a368d795885c2a8869877543132ea44143",
+      "certificate": {
+        "race_id": "ML062",
+        "case_id": "ML062-2",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 1200,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 1,
+        "eps_den": 50,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 6,
+        "proven_lower_bound": 7,
+        "r_scale": 1000000,
+        "r_bounds": [
+          120000,
+          120000,
+          289003,
+          437769,
+          602051,
+          790103,
+          924173
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              6149,
+              10000
+            ],
+            "weights": [
+              "41385830525",
+              "-12800000000",
+              "2904420337"
+            ],
+            "exact_L_num": "31490250862",
+            "exact_L_den": "57090250862",
+            "exact_ratio_num": "6400000000",
+            "exact_ratio_den": "22145125431",
+            "ratio_decimal": "0.2890026530"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              6149,
+              10000
+            ],
+            "weights": [
+              "41385830525",
+              "-12800000000",
+              "2904420337"
+            ],
+            "exact_L_num": "31490250862",
+            "exact_L_den": "57090250862",
+            "exact_ratio_num": "6400000000",
+            "exact_ratio_den": "22145125431",
+            "ratio_decimal": "0.2890026530"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              4183,
+              8320,
+              10000
+            ],
+            "weights": [
+              "-7811293081986840225",
+              "3508060160000000000",
+              "-1120017162473790625",
+              "401787884088614627"
+            ],
+            "exact_L_num": "5021462200372016223",
+            "exact_L_den": "12841158288549245477",
+            "exact_ratio_num": "486723272014019",
+            "exact_ratio_den": "1111827492152450",
+            "ratio_decimal": "0.4377686965"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2891,
+              6764,
+              10000
+            ],
+            "weights": [
+              "61155921376000",
+              "-44156227671500",
+              "12187095527201"
+            ],
+            "exact_L_num": "29186789231701",
+            "exact_L_den": "117499244574701",
+            "exact_ratio_num": "6211313500",
+            "exact_ratio_den": "10316924589",
+            "ratio_decimal": "0.6020508773"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              4183,
+              8320,
+              10000
+            ],
+            "weights": [
+              "-7811293081986840225",
+              "3508060160000000000",
+              "-1120017162473790625",
+              "401787884088614627"
+            ],
+            "exact_L_num": "5021462200372016223",
+            "exact_L_den": "12841158288549245477",
+            "exact_ratio_num": "486723272014019",
+            "exact_ratio_den": "1111827492152450",
+            "ratio_decimal": "0.4377686965"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              3244,
+              6583,
+              9089,
+              10000
+            ],
+            "weights": [
+              "247115818588885156469894365366548215516325",
+              "-144766721957922346134464115701520120000000",
+              "44828866022737331782315393517068800000000",
+              "-24856068928365248112748856479444480000000",
+              "10389264918706978807012047391468037898041"
+            ],
+            "exact_L_num": "132711158644041872812008834094120453414366",
+            "exact_L_den": "471956740416617061306434778456049653414366",
+            "exact_ratio_num": "579812633448927268385645900000000",
+            "exact_ratio_den": "1033452182588551615499602455370339",
+            "ratio_decimal": "0.5610444714"
+          },
+          {
+            "budget": 5,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              4378,
+              7370,
+              10000
+            ],
+            "weights": [
+              "159414984375",
+              "-167560313375",
+              "53700070798"
+            ],
+            "exact_L_num": "45554741798",
+            "exact_L_den": "380675368548",
+            "exact_ratio_num": "178826375",
+            "exact_ratio_den": "227444029",
+            "ratio_decimal": "0.7862434366"
+          },
+          {
+            "budget": 5,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2891,
+              5091,
+              8538,
+              10000
+            ],
+            "weights": [
+              "-96420024732046527375104700",
+              "93050144118605170112644700",
+              "-41264176390688760917555000",
+              "15734554581622823031203811"
+            ],
+            "exact_L_num": "28899502422507295148811189",
+            "exact_L_den": "246468899822963281436508211",
+            "exact_ratio_num": "301865611511170889",
+            "exact_ratio_den": "382058562131720300",
+            "ratio_decimal": "0.7901029879"
+          },
+          {
+            "budget": 5,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              3244,
+              6583,
+              9089,
+              10000
+            ],
+            "weights": [
+              "247115818588885156469894365366548215516325",
+              "-144766721957922346134464115701520120000000",
+              "44828866022737331782315393517068800000000",
+              "-24856068928365248112748856479444480000000",
+              "10389264918706978807012047391468037898041"
+            ],
+            "exact_L_num": "132711158644041872812008834094120453414366",
+            "exact_L_den": "471956740416617061306434778456049653414366",
+            "exact_ratio_num": "579812633448927268385645900000000",
+            "exact_ratio_den": "1033452182588551615499602455370339",
+            "ratio_decimal": "0.5610444714"
+          },
+          {
+            "budget": 5,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              2710,
+              5399,
+              7815,
+              9434,
+              10000
+            ],
+            "weights": [
+              "-13032017776141620862087577276240139128210660875218265048509975",
+              "9283525168145354412703941868083052234225325872026727663840000",
+              "-2981470090226350944183090974958228306087873241173600000000000",
+              "1515139868968060038535404440007734568959941116255381411840000",
+              "-1061743522933727605162364492286096627415971954725212500000000",
+              "475269546219950034966947936434915995029092716350760148067597"
+            ],
+            "exact_L_num": "5801296805968334925226738498958761263500146366484208324762378",
+            "exact_L_den": "28349165972635063897639326988010166859928865775749946772257572",
+            "exact_ratio_num": "149006714053005088756170590928093361209671145139613",
+            "exact_ratio_den": "225682001452796683730334996939262858409441542616775",
+            "ratio_decimal": "0.6602507648"
+          },
+          {
+            "budget": 6,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              6021,
+              8092,
+              10000
+            ],
+            "weights": [
+              "77592245920000",
+              "-106617792427500",
+              "39556826363901"
+            ],
+            "exact_L_num": "10531279856401",
+            "exact_L_den": "223766864711401",
+            "exact_ratio_num": "26795122500",
+            "exact_ratio_den": "29441837719",
+            "ratio_decimal": "0.9101036000"
+          },
+          {
+            "budget": 6,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              4378,
+              6012,
+              8779,
+              10000
+            ],
+            "weights": [
+              "-95079108755024084633895916000",
+              "124002951973584938693537026500",
+              "-69339053408789535227143040000",
+              "27947814074006612086074046509"
+            ],
+            "exact_L_num": "12467396116222069081427882991",
+            "exact_L_den": "316368928211405170640650029009",
+            "exact_ratio_num": "103890927074058953123591",
+            "exact_ratio_den": "112415065348611355444000",
+            "ratio_decimal": "0.9241726343"
+          },
+          {
+            "budget": 6,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              2891,
+              4314,
+              7018,
+              9193,
+              10000
+            ],
+            "weights": [
+              "353955937867665659780004623147864450946631976000",
+              "-411902899670939729326213996445256230058703420875",
+              "190286761454220381442166180686135910324265618275",
+              "-118840140330560755810671911480253101724185246400",
+              "51072741097813896109567844132702419428127237614"
+            ],
+            "exact_L_num": "64572400418199452194852740041193448916136164614",
+            "exact_L_den": "1126058480421200422468624555892212112481913499164",
+            "exact_ratio_num": "6214398787107785823926814874965164175",
+            "exact_ratio_den": "6970468328478243525485155935563420893",
+            "ratio_decimal": "0.8915324616"
+          },
+          {
+            "budget": 6,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              1200,
+              2710,
+              5399,
+              7815,
+              9434,
+              10000
+            ],
+            "weights": [
+              "-13032017776141620862087577276240139128210660875218265048509975",
+              "9283525168145354412703941868083052234225325872026727663840000",
+              "-2981470090226350944183090974958228306087873241173600000000000",
+              "1515139868968060038535404440007734568959941116255381411840000",
+              "-1061743522933727605162364492286096627415971954725212500000000",
+              "475269546219950034966947936434915995029092716350760148067597"
+            ],
+            "exact_L_num": "5801296805968334925226738498958761263500146366484208324762378",
+            "exact_L_den": "28349165972635063897639326988010166859928865775749946772257572",
+            "exact_ratio_num": "149006714053005088756170590928093361209671145139613",
+            "exact_ratio_den": "225682001452796683730334996939262858409441542616775",
+            "ratio_decimal": "0.6602507648"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "3/25",
+          "r_bound_at_budget": "924173/1000000",
+          "r_bound_decimal": "0.9241730000",
+          "target_ratio": "49/51",
+          "target_ratio_decimal": "0.9607843137",
+          "ratio_gap": "1867177/51000000",
+          "ratio_gap_decimal": "0.0366113137",
+          "min_achievable_error": "75827/1924173",
+          "min_achievable_error_decimal": "0.0394075793",
+          "allowed_error": "1/50",
+          "allowed_error_decimal": "0.0200000000",
+          "error_margin": "1867177/96208650",
+          "error_margin_decimal": "0.0194075793"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml062_2_spec",
+          "cert_name": "ml062_2_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_2_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_2_lower_bound_7"
+        }
+      },
+      "pre_closure_cases_json_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c"
+    },
+    {
+      "race_id": "ML062",
+      "case_id": "ML062-3",
+      "spec_version": 1,
+      "cases_json_path": "challenges/ML062/v1/cases.json",
+      "cases_json_sha256": "eebe40e82c90e0ce62da41e3cfd60440ac89b84217f3c7aa78ab27e855da8a0f",
+      "baseline_cost": 18,
+      "reference_cost": 14,
+      "incumbent": {
+        "pr_number": 1038,
+        "submission_id": "ml062-v1-case3-opt-8",
+        "submission_dir": "submissions/ML062/v1/ml062-v1-case3-opt-8",
+        "git_ref": "origin/main:submissions/ML062/v1/ml062-v1-case3-opt-8/candidate.sbean",
+        "candidate_sha256": "0fc11dc60f79cd349759d2c6bae43bd645caed74cd75b0fbc6de099758f432ed",
+        "metadata_sha256": "ff61c6a57f63352bf2d9d24764e6d5e9c0079b32de4b6f41a7158a634038a9c9",
+        "contract_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c",
+        "verified": true,
+        "verified_cost": 8,
+        "step_degrees": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "num_intervals": 27,
+        "max_certified_error": 0.04999965,
+        "poly_scale": 10000
+      },
+      "incumbent_cost": 8,
+      "lower_bound": 8,
+      "lower_bound_equals_incumbent": true,
+      "classification": "PROVEN_OPTIMAL",
+      "scope_classification": "restricted_poly_contract",
+      "cost_model": {
+        "checker_family": "CertifiedPolyApprox",
+        "odd_only": true,
+        "max_degree": 9,
+        "composition": "sequential",
+        "step_cost_table": {
+          "1": 0,
+          "3": 2,
+          "5": 3,
+          "7": 4,
+          "9": 5
+        }
+      },
+      "certificate_sha256": "e74a0ce80dfcb7892daaa2f15fc563a3076a1d760eadb83a2bf9541a972e196d",
+      "certificate": {
+        "race_id": "ML062",
+        "case_id": "ML062-3",
+        "spec_version": 1,
+        "domain_scale": 10000,
+        "domain_lo": 600,
+        "domain_hi": 10000,
+        "target_scale": 1,
+        "target_coeffs": [
+          1
+        ],
+        "eps_num": 1,
+        "eps_den": 20,
+        "odd_only": true,
+        "max_degree": 9,
+        "cheaper_budget": 7,
+        "proven_lower_bound": 8,
+        "r_scale": 1000000,
+        "r_bounds": [
+          60000,
+          60000,
+          150641,
+          238647,
+          354448,
+          523454,
+          713204,
+          863279
+        ],
+        "transitions": [
+          {
+            "budget": 2,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              5954,
+              10000
+            ],
+            "weights": [
+              "800687519450",
+              "-124550000000",
+              "26115818833"
+            ],
+            "exact_L_num": "702253338283",
+            "exact_L_den": "951353338283",
+            "exact_ratio_num": "2650000000",
+            "exact_ratio_den": "17591560389",
+            "ratio_decimal": "0.1506404174"
+          },
+          {
+            "budget": 3,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              5954,
+              10000
+            ],
+            "weights": [
+              "800687519450",
+              "-124550000000",
+              "26115818833"
+            ],
+            "exact_L_num": "702253338283",
+            "exact_L_den": "951353338283",
+            "exact_ratio_num": "2650000000",
+            "exact_ratio_den": "17591560389",
+            "ratio_decimal": "0.1506404174"
+          },
+          {
+            "budget": 3,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              3910,
+              8259,
+              10000
+            ],
+            "weights": [
+              "-1111650745371564346626482350",
+              "257243627538793923015600000",
+              "-71401994588364440000000000",
+              "25087693685155627894489341"
+            ],
+            "exact_L_num": "900721418735979235716393009",
+            "exact_L_den": "1465384061183878337536571691",
+            "exact_ratio_num": "12529681854344718897177",
+            "exact_ratio_den": "52503117204097491972950",
+            "ratio_decimal": "0.2386464370"
+          },
+          {
+            "budget": 4,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              1507,
+              6254,
+              10000
+            ],
+            "weights": [
+              "634650541560000",
+              "-245462548595000",
+              "57870441278221"
+            ],
+            "exact_L_num": "447058434243221",
+            "exact_L_den": "937983531433221",
+            "exact_ratio_num": "86705245000",
+            "exact_ratio_den": "244620622691",
+            "ratio_decimal": "0.3544478141"
+          },
+          {
+            "budget": 4,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              3910,
+              8259,
+              10000
+            ],
+            "weights": [
+              "-1111650745371564346626482350",
+              "257243627538793923015600000",
+              "-71401994588364440000000000",
+              "25087693685155627894489341"
+            ],
+            "exact_L_num": "900721418735979235716393009",
+            "exact_L_den": "1465384061183878337536571691",
+            "exact_ratio_num": "12529681854344718897177",
+            "exact_ratio_den": "52503117204097491972950",
+            "ratio_decimal": "0.2386464370"
+          },
+          {
+            "budget": 4,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              2931,
+              6468,
+              9062,
+              10000
+            ],
+            "weights": [
+              "8050182006906778041333895273423854689727150",
+              "-2491928618870144310131323505525017600000000",
+              "642807614412628496375807002799261548750000",
+              "-342311403459564456330726300926058120000000",
+              "141807986589401813690489407552582875788871"
+            ],
+            "exact_L_num": "6000557585579099584938141877324623394266021",
+            "exact_L_den": "11669037630238517117862241490226774834266021",
+            "exact_ratio_num": "68337509043894368897467240000000",
+            "exact_ratio_den": "213019383212001714213941886383857",
+            "ratio_decimal": "0.3208041823"
+          },
+          {
+            "budget": 5,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              2387,
+              6572,
+              10000
+            ],
+            "weights": [
+              "2007244832000",
+              "-1210211964500",
+              "316221961671"
+            ],
+            "exact_L_num": "1113254829171",
+            "exact_L_den": "3533678758171",
+            "exact_ratio_num": "158966500",
+            "exact_ratio_den": "305197267",
+            "ratio_decimal": "0.5208647560"
+          },
+          {
+            "budget": 5,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              1507,
+              4334,
+              8354,
+              10000
+            ],
+            "weights": [
+              "-12546341523592041573961280000",
+              "6949007510749759457935951375",
+              "-2370240187191603158715017625",
+              "859132464826240194917049294"
+            ],
+            "exact_L_num": "7108441735207645079823296956",
+            "exact_L_den": "22724721686359644385529298294",
+            "exact_ratio_num": "402532256550118087219",
+            "exact_ratio_den": "768993039934971416375",
+            "ratio_decimal": "0.5234537059"
+          },
+          {
+            "budget": 5,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              2931,
+              6468,
+              9062,
+              10000
+            ],
+            "weights": [
+              "8050182006906778041333895273423854689727150",
+              "-2491928618870144310131323505525017600000000",
+              "642807614412628496375807002799261548750000",
+              "-342311403459564456330726300926058120000000",
+              "141807986589401813690489407552582875788871"
+            ],
+            "exact_L_num": "6000557585579099584938141877324623394266021",
+            "exact_L_den": "11669037630238517117862241490226774834266021",
+            "exact_ratio_num": "68337509043894368897467240000000",
+            "exact_ratio_den": "213019383212001714213941886383857",
+            "ratio_decimal": "0.3208041823"
+          },
+          {
+            "budget": 5,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              2368,
+              5248,
+              7756,
+              9419,
+              10000
+            ],
+            "weights": [
+              "-24160992284369293832659554543605198003542062928656507632947200",
+              "9332822808139085555131583437370739494161466568210003998906250",
+              "-2406411176677346809460812104822713817211235092362833557890625",
+              "1159268659276258389927890482996733126569743971819692032000000",
+              "-798281148919739517505521951362268031530566881030176768000000",
+              "355303923647930420419827774633735025198692189538246919976832"
+            ],
+            "exact_L_num": "16518289218903105794146586904788972206353962172481575007954743",
+            "exact_L_den": "38213080001029654525105190294791387498213767631617460909720907",
+            "exact_ratio_num": "28241519048786354128443130171812925024946836059984526",
+            "exact_ratio_den": "71247380162076822946389224028461820541932900023976475",
+            "ratio_decimal": "0.3963867722"
+          },
+          {
+            "budget": 6,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              3545,
+              7024,
+              10000
+            ],
+            "weights": [
+              "2118213632000",
+              "-1844939859375",
+              "544979024681"
+            ],
+            "exact_L_num": "818252797306",
+            "exact_L_den": "4508132516056",
+            "exact_ratio_num": "1429078125",
+            "exact_ratio_den": "2062891291",
+            "ratio_decimal": "0.6927549364"
+          },
+          {
+            "budget": 6,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              2387,
+              4802,
+              8466,
+              10000
+            ],
+            "weights": [
+              "-16465114984651302926656000",
+              "13613861943189266733016625",
+              "-5519343077195181384005625",
+              "2065522290870220683097366"
+            ],
+            "exact_L_num": "6305073827786996894547634",
+            "exact_L_den": "37663842295905971726775616",
+            "exact_ratio_num": "22825401001939780233",
+            "exact_ratio_den": "32004067480018232375",
+            "ratio_decimal": "0.7132031270"
+          },
+          {
+            "budget": 6,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              1507,
+              3420,
+              6650,
+              9105,
+              10000
+            ],
+            "weights": [
+              "13758515539511357689552543218750000000",
+              "-9799566703049238512719161584220897500",
+              "3300042583153217119886334807337111200",
+              "-1868634884135648216857601051250960000",
+              "784907264847096284258818109022742077"
+            ],
+            "exact_L_num": "6175263800326784364120933499637995777",
+            "exact_L_den": "29511666974696557823274458770581710777",
+            "exact_ratio_num": "78585835462981122433631442500",
+            "exact_ratio_den": "120176500599069726904578610203",
+            "ratio_decimal": "0.6539201514"
+          },
+          {
+            "budget": 6,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              600,
+              2368,
+              5248,
+              7756,
+              9419,
+              10000
+            ],
+            "weights": [
+              "-24160992284369293832659554543605198003542062928656507632947200",
+              "9332822808139085555131583437370739494161466568210003998906250",
+              "-2406411176677346809460812104822713817211235092362833557890625",
+              "1159268659276258389927890482996733126569743971819692032000000",
+              "-798281148919739517505521951362268031530566881030176768000000",
+              "355303923647930420419827774633735025198692189538246919976832"
+            ],
+            "exact_L_num": "16518289218903105794146586904788972206353962172481575007954743",
+            "exact_L_den": "38213080001029654525105190294791387498213767631617460909720907",
+            "exact_ratio_num": "28241519048786354128443130171812925024946836059984526",
+            "exact_ratio_den": "71247380162076822946389224028461820541932900023976475",
+            "ratio_decimal": "0.3963867722"
+          },
+          {
+            "budget": 7,
+            "step_cost": 2,
+            "step_degree": 3,
+            "x_scale": 10000,
+            "node_nums": [
+              5235,
+              7740,
+              10000
+            ],
+            "weights": [
+              "82750713600",
+              "-101342305900",
+              "35118946197"
+            ],
+            "exact_L_num": "16527353897",
+            "exact_L_den": "219211965697",
+            "exact_ratio_num": "106340300",
+            "exact_ratio_den": "123682749",
+            "ratio_decimal": "0.8597827980"
+          },
+          {
+            "budget": 7,
+            "step_cost": 3,
+            "step_degree": 5,
+            "x_scale": 10000,
+            "node_nums": [
+              3545,
+              5485,
+              8639,
+              10000
+            ],
+            "weights": [
+              "-6197642125207219152125",
+              "6979138664604877995750",
+              "-3447020491504715234375",
+              "1346887578461107099736"
+            ],
+            "exact_L_num": "1318636373645949291014",
+            "exact_L_den": "17970688859777919481986",
+            "exact_ratio_num": "14710293715664284621",
+            "exact_ratio_den": "17040039958855007750",
+            "ratio_decimal": "0.8632781232"
+          },
+          {
+            "budget": 7,
+            "step_cost": 4,
+            "step_degree": 7,
+            "x_scale": 10000,
+            "node_nums": [
+              2387,
+              3972,
+              6872,
+              9157,
+              10000
+            ],
+            "weights": [
+              "21749368215062670079477404217135211520",
+              "-22186233235637463140029434921622137936",
+              "9231823835425091223560239647763050086",
+              "-5557562109108770865262330571378129920",
+              "2365747931866519803738554582506323747"
+            ],
+            "exact_L_num": "5603144637608047101484432954404317497",
+            "exact_L_den": "61090735327100515112067963940404853209",
+            "exact_ratio_num": "50574482055708600323551770672272",
+            "exact_ratio_den": "60788518542389583714065764168861",
+            "ratio_decimal": "0.8319742489"
+          },
+          {
+            "budget": 7,
+            "step_cost": 5,
+            "step_degree": 9,
+            "x_scale": 10000,
+            "node_nums": [
+              1507,
+              2904,
+              5490,
+              7852,
+              9442,
+              10000
+            ],
+            "weights": [
+              "-248115180573335192995663141204698127782553196752277747061564756731002880000",
+              "211890133755067182229110716392479422219830837052383977646693303170991218750",
+              "-75036438806983622261271410305218540188366149416607313196193826628738516000",
+              "39263726705090591914946475273151513265562373398876649341616109107600370000",
+              "-27775937441480233537314271037769977169945775067406751922964247511137740000",
+              "12449229698372616220866849926120806435348132926120874420914358046412172959"
+            ],
+            "exact_L_num": "87324466663268658429324780955934903220123777858910310771499060545875374291",
+            "exact_L_den": "614530646980329439159172864139438387061606464613673313589946601195882897709",
+            "exact_ratio_num": "193869000907204262425736050064848892543317963909583214537083",
+            "exact_ratio_den": "258092478320086588528776299421120228569549201659557038432000",
+            "ratio_decimal": "0.7511609876"
+          }
+        ],
+        "bounds_summary": {
+          "initial_ratio": "3/50",
+          "r_bound_at_budget": "863279/1000000",
+          "r_bound_decimal": "0.8632790000",
+          "target_ratio": "19/21",
+          "target_ratio_decimal": "0.9047619048",
+          "ratio_gap": "871141/21000000",
+          "ratio_gap_decimal": "0.0414829048",
+          "min_achievable_error": "136721/1863279",
+          "min_achievable_error_decimal": "0.0733765582",
+          "allowed_error": "1/20",
+          "allowed_error_decimal": "0.0500000000",
+          "error_margin": "871141/37265580",
+          "error_margin_decimal": "0.0233765582"
+        },
+        "lean_bindings": {
+          "module": "RaceToZero.Families.PolyApproxLowerBound",
+          "spec_name": "ml062_3_spec",
+          "cert_name": "ml062_3_cert",
+          "valid_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_3_cert_valid",
+          "lower_bound_theorem": "RaceToZero.Families.PolyApproxLowerBound.ml062_3_lower_bound_8"
+        }
+      },
+      "pre_closure_cases_json_sha256": "d6ea59936b012c1a6f3c5bc703eced4f583798ec14909fbd3d4b7311122e6f0c"
+    }
+  ],
+  "bundle_sha256": "ecbc5365ea31882e0fff0f77feadd6288b63270a82dc1a508bd73a4580f39723"
+}

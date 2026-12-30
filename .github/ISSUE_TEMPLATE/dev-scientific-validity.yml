@@ -1,0 +1,55 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+name: "Dev: Scientific Validity Concern"
+description: Report a soundness, proof-scope, contract-accuracy, gradient, or lower-bound integrity concern.
+title: "[dev][validity] "
+labels:
+  - dev:scientific-validity
+  - status:triage
+  - area:verification
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security disclosure notice:** If this defect allows bypassing active verification gates or forging records, report it privately instead via https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new
+
+        > Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value.
+
+  - type: input
+    id: affected_ref
+    attributes:
+      label: Affected challenge, checker module, or Lean theorem
+      placeholder: "e.g. ML061-1 v1, CertifiedPolyApprox.lean, or commit SHA"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Concern category
+      options:
+        - Proof soundness / axiom concern
+        - Lower-bound or optimality-claim scope
+        - Missing gradient or numerical tolerance obligation
+        - Cross-layer checker discrepancy (sbean/Python/Lean)
+        - Metadata or contract-classification mismatch
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and counterexample
+      description: Cite exact digests, equations, or test commands. Never invent or infer floating-point equivalence from real arithmetic.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Acknowledgements
+      options:
+        - label: This report contains no active exploit material or secrets (sensitive findings go to https://github.com/race-to-zero/race-to-zero-engine/security/advisories/new).
+          required: true
+        - label: I understand participation is unpaid and frozen v1 records are only changed via auditable review.
+          required: true

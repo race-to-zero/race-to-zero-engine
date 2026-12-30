@@ -2,7 +2,7 @@
   "schema_version": "rtz-ml-frontier-roadmap-v1",
   "generated_by": "tools/ml_frontier_generator.py",
   "title": "Race to Zero ML Frontier Roadmap (ML001-ML100)",
-  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). 32 families (12 Wave A + 20 Wave B) are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
+  "invariant_note": "Tracks all 100 ML Frontier families cleanly outside the frozen 144-family primary registry (challenges/registry/problems.json). 68 families (12 Wave A + 20 Wave B + 36 Wave C) are open for competitive intake; needs_new_verifier and research_draft entries never inflate open race counts.",
   "total_families": 100,
   "wave_a_open_count": 12,
   "wave_a_open_ids": [
@@ -42,15 +42,59 @@
     "ML058",
     "ML059"
   ],
-  "ml_frontier_open_count": 32,
+  "wave_c_open_count": 36,
+  "wave_c_open_ids": [
+    "ML003",
+    "ML008",
+    "ML009",
+    "ML011",
+    "ML012",
+    "ML021",
+    "ML022",
+    "ML023",
+    "ML024",
+    "ML031",
+    "ML032",
+    "ML035",
+    "ML050",
+    "ML053",
+    "ML056",
+    "ML057",
+    "ML065",
+    "ML066",
+    "ML067",
+    "ML069",
+    "ML071",
+    "ML072",
+    "ML073",
+    "ML074",
+    "ML075",
+    "ML076",
+    "ML077",
+    "ML078",
+    "ML079",
+    "ML080",
+    "ML081",
+    "ML082",
+    "ML085",
+    "ML086",
+    "ML093",
+    "ML094"
+  ],
+  "ml_frontier_open_count": 68,
   "ml_frontier_open_ids": [
     "ML001",
     "ML002",
+    "ML003",
     "ML004",
     "ML005",
     "ML006",
     "ML007",
+    "ML008",
+    "ML009",
     "ML010",
+    "ML011",
+    "ML012",
     "ML014",
     "ML015",
     "ML016",
@@ -58,29 +102,60 @@
     "ML018",
     "ML019",
     "ML020",
+    "ML021",
+    "ML022",
+    "ML023",
+    "ML024",
     "ML025",
     "ML026",
     "ML027",
     "ML028",
+    "ML031",
+    "ML032",
     "ML034",
+    "ML035",
     "ML041",
     "ML042",
     "ML047",
     "ML048",
     "ML049",
+    "ML050",
     "ML051",
     "ML052",
+    "ML053",
     "ML054",
     "ML055",
+    "ML056",
+    "ML057",
     "ML058",
     "ML059",
     "ML061",
-    "ML062"
+    "ML062",
+    "ML065",
+    "ML066",
+    "ML067",
+    "ML069",
+    "ML071",
+    "ML072",
+    "ML073",
+    "ML074",
+    "ML075",
+    "ML076",
+    "ML077",
+    "ML078",
+    "ML079",
+    "ML080",
+    "ML081",
+    "ML082",
+    "ML085",
+    "ML086",
+    "ML093",
+    "ML094"
   ],
   "counts_by_status": {
-    "open": 32,
-    "needs_new_verifier": 27,
-    "research_draft": 41
+    "open": 68,
+    "needs_new_verifier": 12,
+    "research_draft": 20
   },
   "counts_by_priority": {
     "A": 68,
@@ -88,8 +163,8 @@
   },
   "counts_by_wave": {
     "A": 12,
-    "B": 73,
-    "C": 15
+    "B": 37,
+    "C": 51
   },
   "counts_by_verifier_family": {
     "ArithmeticCircuit": 5,
@@ -404,7 +479,7 @@
       "ml_id": "ML003",
       "number": 3,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -413,7 +488,7 @@
       "title": "Batched GEMM with shared operands",
       "founder_item_text": "Batched GEMM with shared operands.",
       "why_it_matters": "Batched projections that share one operand (for example several heads multiplying the same activation tile) admit joint bilinear factorizations unavailable to independent per-batch GEMMs.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "BilinearTensor",
       "needed_verifier_semantics": "Multi-tensor bilinear verification with explicit shared-operand accounting and chunked Lean replay for rank up to 48.",
@@ -443,7 +518,8 @@
           "Linear add/sub ops",
           "Shared-operand reuse"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML004",
@@ -628,7 +704,7 @@
       "ml_id": "ML008",
       "number": 8,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -638,7 +714,7 @@
       "title": "Low-bit integer matrix multiplication circuits",
       "founder_item_text": "Low-bit integer matrix multiplication circuits.",
       "why_it_matters": "INT2/INT3/INT8 weight matrices admit shared shift-add subexpressions across rows; the QuantizedLinear checker already proves exact equivalence for small-integer coefficients.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "QuantizedLinear",
       "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for signed low-bit weights; needs frozen instances distinct from ML034 (INT4) and ML005-ML007.",
@@ -668,13 +744,14 @@
           "Circuit depth",
           "Max intermediate L1 norm"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML009",
       "number": 9,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -683,7 +760,7 @@
       "title": "Structured sparse GEMM with exact algebraic equivalence",
       "founder_item_text": "Structured sparse GEMM with exact algebraic equivalence.",
       "why_it_matters": "Structured sparsity patterns (block, banded, N:M) leave many products structurally zero; exact sparse bilinear circuits avoid them while preserving exact equivalence to the masked dense product.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "BilinearTensor",
       "needed_verifier_semantics": "Mask-parameterized sparse bilinear tensor verifier generated from a compact frozen support description (never a pre-expanded dense tensor).",
@@ -712,7 +789,8 @@
           "Linear add/sub ops",
           "Metadata bytes"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML010",
@@ -763,7 +841,7 @@
       "ml_id": "ML011",
       "number": 11,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -772,7 +850,7 @@
       "title": "Block-sparse matrix multiplication",
       "founder_item_text": "Block-sparse matrix multiplication.",
       "why_it_matters": "Block-sparse weights and activations (MoE shards, pruned blocks) require exact handling of block masks together with tile-level data movement.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "BilinearTensor",
       "needed_verifier_semantics": "Block-mask bilinear verifier with an optional tile-movement cost companion (MemorySchedule) and explicit block-metadata charges.",
@@ -801,13 +879,14 @@
           "Block metadata bytes",
           "Tile transfers"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML012",
       "number": 12,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "matrix_mult_linalg",
       "impact_area": "faster_matrix_multiplication",
       "secondary_impact_areas": [
@@ -816,7 +895,7 @@
       "title": "Two-of-four sparse matrix multiplication",
       "founder_item_text": "Two-of-four sparse matrix multiplication.",
       "why_it_matters": "2:4 semi-structured sparsity is supported by modern tensor cores; exact circuits must account for index metadata and the gather of matching activations.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "BilinearTensor",
       "needed_verifier_semantics": "2:4 mask-aware bilinear verifier coupled with a metadata index-pack checker (BitwiseCircuit) so index costs cannot be hidden.",
@@ -844,7 +923,8 @@
           "Metadata bits",
           "Gather operations"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML013",
@@ -1209,7 +1289,7 @@
       "ml_id": "ML021",
       "number": 21,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -1218,7 +1298,7 @@
       "title": "Multi-query attention",
       "founder_item_text": "Multi-query attention.",
       "why_it_matters": "MQA (one KV head for all query heads) is the extreme case of GQA and dominates some decode-optimized models.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must be audited as a special case of ML019/A02 before any separate package.",
@@ -1245,13 +1325,14 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML022",
       "number": 22,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [
@@ -1260,7 +1341,7 @@
       "title": "Multi-head latent attention decoding",
       "founder_item_text": "Multi-head latent attention decoding.",
       "why_it_matters": "MLA decodes from a compressed latent KV cache; absorbing up-projections into query and output weights avoids materializing full keys and values.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Coupled algebraic-absorption plus memory-schedule verifier proving the absorbed computation equals the materialized one.",
@@ -1287,13 +1368,14 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML023",
       "number": 23,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -1302,7 +1384,7 @@
       "title": "Multi-head latent attention training",
       "founder_item_text": "Multi-head latent attention training.",
       "why_it_matters": "MLA training needs forward and backward through the low-rank KV compression with exact gradients for both projections.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Fwd+bwd MLA DAG verifier with explicit gradients for down- and up-projection matrices.",
@@ -1329,13 +1411,14 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML024",
       "number": 24,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -1344,7 +1427,7 @@
       "title": "Sliding-window attention",
       "founder_item_text": "Sliding-window attention.",
       "why_it_matters": "Local windows reduce attention to O(N W) work but require exact handling of window boundaries in tile covers.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ExactTilingSchedule",
       "needed_verifier_semantics": "Existing ExactTilingSchedule checker covers fixed band masks; A03 (window plus prefix) and S04 already overlap, so audit before packaging.",
@@ -1372,7 +1455,8 @@
         "secondary": [
           "Tile count"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML025",
@@ -1635,7 +1719,7 @@
       "ml_id": "ML031",
       "number": 31,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -1644,7 +1728,7 @@
       "title": "Online softmax and parallel softmax reductions",
       "founder_item_text": "Online softmax and parallel softmax reductions.",
       "why_it_matters": "Online softmax lets attention stream over keys; parallel split reductions merge partial (max, sum) states and must be exact for a pinned arithmetic model.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Exact online-softmax state-merge verifier (max/sum rescaling algebra over exact rationals) coupled with a reduction-schedule cost model.",
@@ -1674,13 +1758,14 @@
           "Partial-state buffers",
           "Merge depth"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML032",
       "number": 32,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "attention_kv_cache",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -1689,7 +1774,7 @@
       "title": "Distributed context-parallel attention",
       "founder_item_text": "Distributed context-parallel attention.",
       "why_it_matters": "Long-context training splits sequences across devices; ring or striped schedules must balance causal work while overlapping KV transfers.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Joint causal-load-balanced compute plus BSP ring-communication verifier.",
@@ -1717,7 +1802,8 @@
           "Max per-rank load",
           "Rounds"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML033",
@@ -1810,7 +1896,7 @@
       "ml_id": "ML035",
       "number": 35,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "quantization_numrep",
       "impact_area": "better_numerical_representations",
       "secondary_impact_areas": [
@@ -1820,7 +1906,7 @@
       "title": "INT2 packing and matrix multiplication",
       "founder_item_text": "INT2 packing and matrix multiplication.",
       "why_it_matters": "2-bit weights quarter memory traffic; exact shift-add circuits over {-2,-1,0,1} coefficients share bit-plane sums.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "QuantizedLinear",
       "needed_verifier_semantics": "Existing QuantizedLinear checker suffices for the arithmetic; packing/unpacking needs a BitwiseCircuit companion if layout is scored.",
@@ -1852,7 +1938,8 @@
           "Unpack operations",
           "Circuit depth"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML036",
@@ -2464,7 +2551,7 @@
       "ml_id": "ML050",
       "number": 50,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "training_megakernels",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -2473,7 +2560,7 @@
       "title": "Fused GeGLU forward and backward",
       "founder_item_text": "Fused GeGLU forward and backward.",
       "why_it_matters": "GeGLU replaces SiLU with GELU in the gate; the memory schedule matches SwiGLU but activation recompute costs differ.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices; must be differentiated from ML049/F02 by recompute costs or graph shape, or folded in as a variant.",
@@ -2500,7 +2587,8 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML051",
@@ -2591,7 +2679,7 @@
       "ml_id": "ML053",
       "number": 53,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "training_megakernels",
       "impact_area": "more_efficient_gpu_memory_use",
       "secondary_impact_areas": [
@@ -2600,7 +2688,7 @@
       "title": "Attention plus output projection fusion",
       "founder_item_text": "Attention plus output projection fusion.",
       "why_it_matters": "Fusing the attention output directly into the output projection avoids writing the attention result to HBM.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned DAG.",
@@ -2627,7 +2715,8 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML054",
@@ -2723,7 +2812,7 @@
       "ml_id": "ML056",
       "number": 56,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "training_megakernels",
       "impact_area": "more_efficient_gpu_memory_use",
       "secondary_impact_areas": [
@@ -2732,7 +2821,7 @@
       "title": "Multi-layer transformer scheduling and fusion",
       "founder_item_text": "Multi-layer transformer scheduling and fusion.",
       "why_it_matters": "Scheduling several transformer layers jointly exposes cross-layer fusion and checkpoint placement beyond single-block graphs.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "MemorySchedule extension for graphs beyond the current 62-node / 8s Lean envelope (chunked or compositional replay).",
@@ -2760,13 +2849,14 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML057",
       "number": 57,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "training_megakernels",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -2775,7 +2865,7 @@
       "title": "Gradient accumulation and intermediate reuse",
       "founder_item_text": "Gradient accumulation and intermediate reuse.",
       "why_it_matters": "Accumulating gradients across micro-batches while reusing intermediates trades memory against recomputation.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned micro-batch DAG.",
@@ -2802,7 +2892,8 @@
         "secondary": [
           "Peak memory"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML058",
@@ -3119,7 +3210,7 @@
       "ml_id": "ML065",
       "number": 65,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "optimizer_math",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3128,7 +3219,7 @@
       "title": "Adafactor factored second moments",
       "founder_item_text": "Adafactor factored second moments.",
       "why_it_matters": "Row/column factored second moments shrink optimizer memory; the data-movement schedule is checkable today.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for the movement schedule; overlaps open race E03 (factored second moments).",
@@ -3154,20 +3245,21 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML066",
       "number": 66,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "optimizer_math",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "Lion and momentum update fusion",
       "founder_item_text": "Lion and momentum update fusion.",
       "why_it_matters": "Lion's sign-based update fuses with momentum maintenance to one pass over parameters.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open races E05 (Lion update) and E01 (Nesterov SGD).",
@@ -3194,20 +3286,21 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML067",
       "number": 67,
       "priority": "A",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "optimizer_math",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "Gradient clipping and norm reduction",
       "founder_item_text": "Gradient clipping and norm reduction.",
       "why_it_matters": "Global norm clipping needs a cross-rank reduction before scaling; overlapping it with backward communication removes a barrier.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open race E07 (global gradient clipping).",
@@ -3234,7 +3327,8 @@
         "secondary": [
           "Rounds"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML068",
@@ -3283,7 +3377,7 @@
       "ml_id": "ML069",
       "number": 69,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -3292,7 +3386,7 @@
       "title": "Parallel affine recurrence",
       "founder_item_text": "Parallel affine recurrence.",
       "why_it_matters": "Affine recurrences h_t = a_t h_{t-1} + b_t admit parallel scans whose work and depth trade off.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ArithmeticCircuit",
       "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open races S03 (affine recurrence) and S01.",
@@ -3322,7 +3416,8 @@
         "secondary": [
           "Circuit depth"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML070",
@@ -3368,7 +3463,7 @@
       "ml_id": "ML071",
       "number": 71,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -3377,7 +3472,7 @@
       "title": "Mamba-style state-space forward and backward",
       "founder_item_text": "Mamba-style state-space forward and backward.",
       "why_it_matters": "Training Mamba requires forward and backward through chunked scans with SRAM-resident states.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned chunked fwd+bwd DAG.",
@@ -3404,20 +3499,21 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML072",
       "number": 72,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [],
       "title": "Delta-rule memory updates",
       "founder_item_text": "Delta-rule memory updates.",
       "why_it_matters": "Delta-rule fast-weight updates are exact rank-one corrections whose arithmetic can be factored.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ArithmeticCircuit",
       "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R03 (delta-rule memory).",
@@ -3444,13 +3540,14 @@
         "secondary": [
           "Linear ops"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML073",
       "number": 73,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -3459,7 +3556,7 @@
       "title": "Gated DeltaNet forward and backward",
       "founder_item_text": "Gated DeltaNet forward and backward.",
       "why_it_matters": "Gated DeltaNet uses chunked Householder representations; scheduling factor computation and backward recompute governs traffic.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned chunked DAG.",
@@ -3486,20 +3583,21 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML074",
       "number": 74,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [],
       "title": "Linear attention recurrence",
       "founder_item_text": "Linear attention recurrence.",
       "why_it_matters": "Kernelized linear attention reduces to a matrix-state recurrence whose arithmetic and chunking can be optimized.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ArithmeticCircuit",
       "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R04 (kernelized linear attention).",
@@ -3527,20 +3625,21 @@
         "secondary": [
           "State size"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML075",
       "number": 75,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [],
       "title": "Multi-scale retention",
       "founder_item_text": "Multi-scale retention.",
       "why_it_matters": "Retention with several decay rates admits shared computation across scales.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ArithmeticCircuit",
       "needed_verifier_semantics": "Existing ArithmeticCircuit checker suffices; overlaps open race R07 (multi-scale retention).",
@@ -3566,13 +3665,14 @@
         "secondary": [
           "Linear ops"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML076",
       "number": 76,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -3581,7 +3681,7 @@
       "title": "Chunkwise recurrent computation",
       "founder_item_text": "Chunkwise recurrent computation.",
       "why_it_matters": "Chunkwise dual forms mix intra-chunk matrix products with inter-chunk recurrences; chunk size trades FLOPs for state spills.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices for a pinned two-level DAG.",
@@ -3609,13 +3709,14 @@
         "secondary": [
           "Peak SRAM slots"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML077",
       "number": 77,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3624,7 +3725,7 @@
       "title": "Parallel recurrent backpropagation",
       "founder_item_text": "Parallel recurrent backpropagation.",
       "why_it_matters": "Backpropagation through recurrences can be parallelized with reverse scans and checkpointing.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Existing MemorySchedule checker suffices; overlaps open race R06 (recurrent backpropagation).",
@@ -3651,13 +3752,14 @@
         "secondary": [
           "Peak memory"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML078",
       "number": 78,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "recurrent_alt_seq",
       "impact_area": "more_efficient_attention",
       "secondary_impact_areas": [
@@ -3666,7 +3768,7 @@
       "title": "Shared matrix-state updates across multiple heads",
       "founder_item_text": "Shared matrix-state updates across multiple heads.",
       "why_it_matters": "Heads sharing matrix-valued states can share update arithmetic; exact verification needs multi-head tensor equivalence.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "BilinearTensor",
       "needed_verifier_semantics": "Multi-head shared-state bilinear verifier with per-head outputs.",
@@ -3694,20 +3796,21 @@
         "secondary": [
           "State traffic"
         ]
-      }
+      },
+      "workstream": "A"
     },
     {
       "ml_id": "ML079",
       "number": 79,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "All-reduce communication schedules",
       "founder_item_text": "All-reduce communication schedules.",
       "why_it_matters": "Topology-aware all-reduce schedules cut slow-link traffic on hierarchical clusters.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open race P01 (gradient all-reduce).",
@@ -3735,20 +3838,21 @@
         "secondary": [
           "Slow-link bytes"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML080",
       "number": 80,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "Reduce-scatter and all-gather joint optimization",
       "founder_item_text": "Reduce-scatter and all-gather joint optimization.",
       "why_it_matters": "Jointly scheduling reduce-scatter and all-gather (as in sharded data parallelism) exposes overlap and reuse.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Existing CommunicationSchedule checker suffices; overlaps open races P03 and P02.",
@@ -3775,13 +3879,14 @@
         "secondary": [
           "Rounds"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML081",
       "number": 81,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3790,7 +3895,7 @@
       "title": "Expert dispatch and combine",
       "founder_item_text": "Expert dispatch and combine.",
       "why_it_matters": "MoE layers dispatch tokens to experts and combine outputs; exact routing must be preserved while minimizing movement.",
-      "status": "research_draft",
+      "status": "open",
       "existing_verifier_sufficient": true,
       "verifier_family": "ExactTilingSchedule",
       "needed_verifier_semantics": "Existing ExactTilingSchedule group checker covers capacity-limited routing; overlaps V07 and V08.",
@@ -3820,20 +3925,21 @@
         "secondary": [
           "Padding"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML082",
       "number": 82,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [],
       "title": "Expert all-to-all under highly skewed routing",
       "founder_item_text": "Expert all-to-all under highly skewed routing.",
       "why_it_matters": "Skewed expert popularity breaks uniform all-to-all schedules and dominates MoE step time at scale.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Non-uniform demand-matrix all-to-all verifier with per-link congestion accounting.",
@@ -3860,7 +3966,8 @@
         "secondary": [
           "Max link load"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML083",
@@ -3953,7 +4060,7 @@
       "ml_id": "ML085",
       "number": 85,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -3962,7 +4069,7 @@
       "title": "Tensor-parallel transformer execution",
       "founder_item_text": "Tensor-parallel transformer execution.",
       "why_it_matters": "Tensor parallelism splits projections across ranks; overlapping tile-wise GEMMs with reduce-scatter hides communication.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "CommunicationSchedule",
       "needed_verifier_semantics": "Joint tiled-compute + collective overlap verifier.",
@@ -3989,13 +4096,14 @@
         "secondary": [
           "Link bytes"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML086",
       "number": 86,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "distributed_moe",
       "impact_area": "cheaper_transformer_training",
       "secondary_impact_areas": [
@@ -4004,7 +4112,7 @@
       "title": "Pipeline-parallel scheduling and rematerialization",
       "founder_item_text": "Pipeline-parallel scheduling and rematerialization.",
       "why_it_matters": "Pipeline schedules (1F1B, zero-bubble) trade bubbles against activation memory and recomputation.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "MemorySchedule",
       "needed_verifier_semantics": "Multi-stage pipeline verifier combining bubble time with per-stage activation memory.",
@@ -4030,7 +4138,8 @@
         "secondary": [
           "Peak stage memory"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML087",
@@ -4282,14 +4391,14 @@
       "ml_id": "ML093",
       "number": 93,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [],
       "title": "Dynamic batching and request scheduling",
       "founder_item_text": "Dynamic batching and request scheduling.",
       "why_it_matters": "Continuous batching inserts and retires requests; schedules must be causal (no future arrivals) to be honest.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "PermutationCache",
       "needed_verifier_semantics": "Online trace-replay verifier enforcing no access to future requests.",
@@ -4316,13 +4425,14 @@
         "secondary": [
           "Memory cap"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML094",
       "number": 94,
       "priority": "B",
-      "wave": "B",
+      "wave": "C",
       "domain_key": "high_impact_inference",
       "impact_area": "lower_cost_llm_inference",
       "secondary_impact_areas": [
@@ -4331,7 +4441,7 @@
       "title": "Prefix-cache allocation and eviction",
       "founder_item_text": "Prefix-cache allocation and eviction.",
       "why_it_matters": "Prefix caches must decide what to keep under memory pressure across turns without future knowledge.",
-      "status": "needs_new_verifier",
+      "status": "open",
       "existing_verifier_sufficient": false,
       "verifier_family": "PermutationCache",
       "needed_verifier_semantics": "Online cache-eviction verifier over frozen request traces (no future information).",
@@ -4357,7 +4467,8 @@
         "secondary": [
           "Memory cap"
         ]
-      }
+      },
+      "workstream": "B"
     },
     {
       "ml_id": "ML095",

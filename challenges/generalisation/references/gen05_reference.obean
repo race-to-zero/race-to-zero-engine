@@ -1,0 +1,16 @@
+#@obean version=1
+#@kind gen_algo
+#@schema rtz-gen-algo-v1
+#@track GEN05
+#@name gen05_ref_selection_topk_v1
+#@parent none
+#@capabilities generate_solution
+{
+  "algorithm_id": "gen05_ref_selection_topk_v1",
+  "description": "Starter Top-k selection passes (leaves headroom for odd-even/bitonic/tournament).",
+  "schema_version": "rtz-gen-algo-v1",
+  "strategy": {
+    "kind": "selection_topk"
+  },
+  "track_id": "GEN05"
+}

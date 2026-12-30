@@ -2388,14 +2388,20 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
             raise RuntimeError(
                 f"counts.assignable_cases ({counts['assignable_cases']}) != task_index ({len(indexed_cases)})"
             )
-        # Solved-archive integrity invariant: optimal_cost == lower_bound, 0.0% gap, shipped reference 0 pts.
+        # Solved-archive integrity invariant: optimal_cost == lower_bound, 0.0% gap, honest attribution
+        # (shipped reference earns 0 pts; community-solved optimal races cite PRs and preserve points).
         for arch in snapshot["solved_archive"]:
+            is_ref = arch.get("is_shipped_reference")
+            ref_attr = str(arch.get("reference_attribution", ""))
+            attr_ok = (
+                (is_ref is True and "0 pts" in ref_attr)
+                or (is_ref is False and "PRs #" in ref_attr and "points preserved" in ref_attr)
+            )
             if (
                 arch.get("optimal_cost") != arch.get("lower_bound")
                 or arch.get("optimality_gap_pct") != 0.0
                 or arch.get("lifecycle_state") != "optimal"
-                or arch.get("is_shipped_reference") is not True
-                or "0 pts" not in str(arch.get("reference_attribution", ""))
+                or not attr_ok
             ):
                 raise RuntimeError(f"Invalid solved_archive entry: {arch.get('race_id')!r}")
         # PR #74 preservation invariant: if E-O02-v1-PR74 is in entries, O02-1 <= 31 and @Chokyotager >= 100 pts.
@@ -2429,6 +2435,8 @@ def _build_solved_archive_record(
     *,
     closed_at: str,
 ) -> dict[str, Any]:
+    from tools.audit_headroom import PROVEN_OPTIMAL_THEOREMS
+
     rid = str(race_obj["id"])
     spec_ver = int(race_obj["spec_version"])
     hr_cases = hr_race.get("cases") or {}
@@ -2442,11 +2450,18 @@ def _build_solved_archive_record(
     axioms_set: set[str] = set()
     optimal_total = 0
     lb_total = 0
+    community_prs: list[int] = []
     for cid in sorted(race_obj.get("case_baselines") or {}):
         c_inc = race_obj["case_incumbents"][cid]
         hc = hr_cases.get(cid) or {}
+        meta = PROVEN_OPTIMAL_THEOREMS.get(cid) or {}
         c_base = int(c_inc["baseline_cost"])
         c_opt = int(c_inc["cost"])
+        has_community_inc = meta.get("incumbent_cost") is not None
+        if has_community_inc:
+            c_opt = min(c_opt, int(meta["incumbent_cost"]))
+            if meta.get("incumbent_pr") is not None:
+                community_prs.append(int(meta["incumbent_pr"]))
         c_lb_raw = hc.get("lower_bound")
         c_lb = int(c_lb_raw) if isinstance(c_lb_raw, int) and not isinstance(c_lb_raw, bool) else c_opt
         if c_opt != c_lb:
@@ -2469,6 +2484,11 @@ def _build_solved_archive_record(
                 "theorem": thm or None,
                 "status": "optimal",
                 "reference_sbean_path": ref_path,
+                **(
+                    {"incumbent_pr": int(meta["incumbent_pr"])}
+                    if has_community_inc and meta.get("incumbent_pr") is not None
+                    else {}
+                ),
             }
         )
         optimal_total += c_opt
@@ -2481,8 +2501,23 @@ def _build_solved_archive_record(
     axioms = sorted(axioms_set or set(hr_race.get("lower_bound_axioms") or ["Classical.choice", "Quot.sound", "propext"]))
     replay_cmd = str(hr_race.get("lower_bound_replay_command") or DEFAULT_LOWER_BOUND_REPLAY_CMD)
     thm_summary = ", ".join(theorems) if theorems else str(hr_race.get("lower_bound_theorem") or "")
-    attr_text = f"Shipped reference (0 pts) — formally verified optimal under v{spec_ver} contract"
-    strategy = "distinct_non_unit_rows" if rid == "S02" else "exact_integer_rank"
+    is_community = len(community_prs) > 0
+    if is_community:
+        pr_str = ", ".join(f"#{p}" for p in sorted(set(community_prs)))
+        attr_text = f"Community discoveries (PRs {pr_str}, points preserved) — formally verified optimal under v{spec_ver} contract"
+        strategy = "lagrange_annihilation_interval_ratio_dp"
+        admissible_space = (
+            "Sequential odd-polynomial compositions (oddOnly=true, maxDegree=9, deg 1 -> 0 matmuls, "
+            "deg 2k-1 -> k matmuls) over CertifiedPolyApprox v1; excludes arbitrary DAGs and BF16/FP16 rounding"
+        )
+        opt_label = f"Community incumbent (PRs {pr_str}) = proved lower bound"
+        opt_owner = f"Community contributors (PRs {pr_str}, points preserved)"
+    else:
+        attr_text = f"Shipped reference (0 pts) — formally verified optimal under v{spec_ver} contract"
+        strategy = "distinct_non_unit_rows" if rid == "S02" else "exact_integer_rank"
+        admissible_space = f"Full Safe Bean {race_obj.get('alg_block') or 'contract'} DAG space (arbitrary topology, reuse, cancellation)"
+        opt_label = "Shipped reference = proved lower bound"
+        opt_owner = "Shipped reference (0 pts)"
     base_total = int(race_obj["baseline_cost"])
     return {
         "id": f"{rid}-v{spec_ver}-optimal",
@@ -2503,7 +2538,7 @@ def _build_solved_archive_record(
         "race_closer": "Race to Zero formal lower-bound closure",
         "reference_attribution": attr_text,
         "solution_attribution": attr_text,
-        "is_shipped_reference": True,
+        "is_shipped_reference": not is_community,
         "theorem": thm_summary or None,
         "lower_bound_theorem": thm_summary or None,
         "lean_version": "4.14.0",
@@ -2512,7 +2547,7 @@ def _build_solved_archive_record(
         "replay_command": replay_cmd,
         "lower_bound_replay_command": replay_cmd,
         "lower_bound_strategy": strategy,
-        "admissible_space": f"Full Safe Bean {race_obj.get('alg_block') or 'contract'} DAG space (arbitrary topology, reuse, cancellation)",
+        "admissible_space": admissible_space,
         "closed_at": closed_at,
         "summary": (
             f"All {len(case_results)} cases match formally proved Lean 4.14.0 lower bounds "
@@ -2535,10 +2570,10 @@ def _build_solved_archive_record(
                 "recorded_at": race_obj.get("approved_at"),
             },
             {
-                "label": "Shipped reference = proved lower bound",
+                "label": opt_label,
                 "cost": optimal_total,
                 "kind": "optimal",
-                "owner_handle": "Shipped reference (0 pts)",
+                "owner_handle": opt_owner,
                 "recorded_at": closed_at,
             },
         ],
