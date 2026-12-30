@@ -239,7 +239,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-30T16:22:45Z",
+  "updated_utc": "2026-12-30T19:38:37Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -12142,6 +12142,150 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABtvfsXg",
       "issue_number": 639,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/639",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 2,
+      "case_id": "ML111-v2-1",
+      "title": "[ML111-v2-1 v2] Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLXeHw",
+      "issue_number": 1824,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1824",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 2,
+      "case_id": "ML111-v2-2",
+      "title": "[ML111-v2-2 v2] Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLXjfA",
+      "issue_number": 1825,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1825",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML111",
+      "spec_version": 2,
+      "case_id": "ML111-v2-3",
+      "title": "[ML111-v2-3 v2] Harder mixed-mode AD Jacobian elimination DAGs (N=28, 44, 64 intermediates) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLXoUg",
+      "issue_number": 1826,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1826",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML104",
+      "spec_version": 1,
+      "case_id": "ML104-1",
+      "title": "[ML104-1 v1] Joint 3-factor matrix-chain contraction (2x2x2x2, 3x2x3x2, 3x3x2x3) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLXtHQ",
+      "issue_number": 1827,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1827",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML104",
+      "spec_version": 1,
+      "case_id": "ML104-2",
+      "title": "[ML104-2 v1] Joint 3-factor matrix-chain contraction (2x2x2x2, 3x2x3x2, 3x3x2x3) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLXysA",
+      "issue_number": 1828,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1828",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML104",
+      "spec_version": 1,
+      "case_id": "ML104-3",
+      "title": "[ML104-3 v1] Joint 3-factor matrix-chain contraction (2x2x2x2, 3x2x3x2, 3x3x2x3) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLX4Vg",
+      "issue_number": 1829,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1829",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML109",
+      "spec_version": 1,
+      "case_id": "ML109-1",
+      "title": "[ML109-1 v1] Fused Hadamard/Walsh rotation + exact quantized projection (N=8, 16, 32) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLX9QQ",
+      "issue_number": 1830,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1830",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML109",
+      "spec_version": 1,
+      "case_id": "ML109-2",
+      "title": "[ML109-2 v1] Fused Hadamard/Walsh rotation + exact quantized projection (N=8, 16, 32) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLYDCA",
+      "issue_number": 1831,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1831",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML109",
+      "spec_version": 1,
+      "case_id": "ML109-3",
+      "title": "[ML109-3 v1] Fused Hadamard/Walsh rotation + exact quantized projection (N=8, 16, 32) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuLYIZQ",
+      "issue_number": 1832,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1832",
       "status": "open"
     }
   ]
