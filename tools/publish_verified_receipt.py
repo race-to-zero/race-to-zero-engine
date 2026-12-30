@@ -290,6 +290,7 @@ def verify_and_append_receipt(
     machine_label: str | None = None,
     device_fingerprint_sha256: str | None = None,
     recorded_at_utc: str | None = None,
+    historical_recovery: bool = False,
 ) -> dict[str, Any]:
     """Validate a signed hybrid PQ receipt and idempotently append to `ledger_path`."""
     pr_str = str(pr_number).strip()
@@ -305,6 +306,10 @@ def verify_and_append_receipt(
             raise PublishReceiptError(f"Invalid merge_commit_sha: {merge_commit_sha!r}")
     elif require_merge_commit:
         raise PublishReceiptError("merge_commit_sha (40-char lowercase hex) is required.")
+    if historical_recovery and not (require_merge_commit and merge_sha is not None):
+        raise PublishReceiptError(
+            "historical_recovery requires require_merge_commit=True and a valid 40-hex merge_commit_sha."
+        )
 
     if isinstance(pr_number, bool) or not _PR_RE.match(pr_str):
         raise PublishReceiptError(f"Invalid pr_number: {pr_number!r}")
@@ -576,7 +581,18 @@ def verify_and_append_receipt(
                 f"already recorded by {ev.get('entry_id')} for ({rid}, v{spec_ver}, case={case_id})."
             )
 
-    prior_replay = replay_events(existing, mode="production") if existing else None
+    ts = str(recorded_at_utc or receipt.get("timestamp_utc") or _utc_now())
+    if historical_recovery and existing:
+        # Evaluate strict improvement chronologically against prior events at `ts` only,
+        # never allowing historical recovery to displace a better current incumbent.
+        prior_slice = [
+            ev
+            for ev in existing
+            if ev.get("type") != "plan_evaluated" or str(ev.get("recorded_at") or "") <= ts
+        ]
+        prior_replay = replay_events(prior_slice, mode="production") if prior_slice else None
+    else:
+        prior_replay = replay_events(existing, mode="production") if existing else None
     parent_id: str | None = None
     baseline_cost = int(open_race["baseline_cost"])
     if case_id is not None and "case_baseline_cost" in assumptions:
@@ -608,10 +624,10 @@ def verify_and_append_receipt(
                 parent_id = str(inc["entry_id"])
     if cost >= incumbent_cost:
         raise PublishReceiptError(
-            f"No strict improvement: receipt cost {cost} is not < incumbent {incumbent_cost}."
+            f"No strict improvement: receipt cost {cost} is not < incumbent {incumbent_cost}"
+            + (f" at historical timestamp {ts}." if historical_recovery else ".")
         )
 
-    ts = str(recorded_at_utc or receipt.get("timestamp_utc") or _utc_now())
     new_events = list(existing)
 
     has_race_reg = any(
@@ -744,6 +760,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--receipt-b64-env", default="INPUT_RECEIPT_B64")
     parser.add_argument("--merge-commit-sha", default=None)
     parser.add_argument("--require-merge-commit", action="store_true")
+    parser.add_argument("--historical-recovery", action="store_true")
+    parser.add_argument("--recorded-at-utc", default=None)
     parser.add_argument("--owner-id", default=None)
     parser.add_argument("--owner-handle", default=None)
     parser.add_argument("--keyring", type=Path, default=DEFAULT_KEYRING_PATH)
@@ -766,6 +784,8 @@ def main(argv: list[str] | None = None) -> int:
         keyring_path=args.keyring,
         ledger_path=args.ledger,
         snapshot_path=args.snapshot,
+        recorded_at_utc=args.recorded_at_utc,
+        historical_recovery=bool(args.historical_recovery),
     )
     print(json.dumps(res, indent=2, sort_keys=True))
     return 0

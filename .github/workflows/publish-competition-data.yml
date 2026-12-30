@@ -41,6 +41,11 @@ on:
         description: "Base64-encoded signed rtz-verification-receipt-v1 JSON (hybrid-ed25519-ml-dsa-65)"
         required: true
         type: string
+      historical_recovery:
+        description: "Optional true when recovering a verified merged PR chronologically against its merge timestamp."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -156,6 +161,7 @@ jobs:
           INPUT_RACE_ID: ${{ inputs.race_id }}
           INPUT_SPEC_VERSION: ${{ inputs.spec_version }}
           INPUT_RECEIPT_B64: ${{ inputs.receipt_json_b64 }}
+          INPUT_HISTORICAL_RECOVERY: ${{ inputs.historical_recovery }}
         run: |
           set -euo pipefail
           BASE_COMMIT="$(git rev-parse HEAD)"
@@ -233,6 +239,8 @@ jobs:
           user = pr_data.get("user") or {}
           owner_id = user.get("id")
           owner_handle = user.get("login")
+          is_hist = os.environ.get("INPUT_HISTORICAL_RECOVERY", "false").strip().lower() == "true"
+          merged_at_iso = str(pr_data.get("merged_at") or "").strip() or None
 
           res = verify_and_append_receipt(
               pr_number=pr_raw,
@@ -245,6 +253,8 @@ jobs:
               receipt_json_b64=os.environ["INPUT_RECEIPT_B64"],
               owner_id=owner_id,
               owner_handle=owner_handle,
+              recorded_at_utc=merged_at_iso if is_hist else None,
+              historical_recovery=is_hist,
           )
           print(json.dumps(res, indent=2, sort_keys=True))
           PY

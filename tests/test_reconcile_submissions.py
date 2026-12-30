@@ -273,6 +273,66 @@ class TestReconcileMergedPrsAndDuplicateGuard(unittest.TestCase):
         self.assertIn(74, summary2["skipped_existing"])
         self.assertEqual(len([e for e in load_events_jsonl(self.ledger_path) if e.get("type") == "plan_evaluated"]), 1)
 
+    def test_historical_recovery_accepts_superseded_but_preserves_better_incumbent(self) -> None:
+        from tools.scoring import replay_events
+
+        # Newer, better record PR #200 (cost=28) already in ledger at 12:00Z.
+        r_new = self._signed(pr_number=200, head_sha="a" * 40, sub_id="o02-v1-c1-28", cost=28, sbean_sha="a" * 64)
+        verify_and_append_receipt(
+            pr_number=200, pr_head_sha="a" * 40, merge_commit_sha="b" * 40, require_merge_commit=True,
+            submission_id="o02-v1-c1-28", race_id="O02", spec_version=1,
+            receipt_json_b64=_b64(r_new), owner_id=1002, owner_handle="bob",
+            keyring_path=self.keyring_path, ledger_path=self.ledger_path, snapshot_path=self.snapshot_path,
+            recorded_at_utc="2026-12-29T12:00:00Z",
+        )
+        # Older merged PR #150 (cost=31) was strictly better than baseline/ref (35) at 11:00Z.
+        r_old = self._signed(pr_number=150, head_sha="c" * 40, sub_id="o02-v1-c1-31", cost=31, sbean_sha="c" * 64)
+        # Non-historical mode rejects it because 31 >= current incumbent 28.
+        with self.assertRaisesRegex(PublishReceiptError, "No strict improvement"):
+            verify_and_append_receipt(
+                pr_number=150, pr_head_sha="c" * 40, merge_commit_sha="d" * 40, require_merge_commit=True,
+                submission_id="o02-v1-c1-31", race_id="O02", spec_version=1,
+                receipt_json_b64=_b64(r_old), owner_id=1001, owner_handle="alice",
+                keyring_path=self.keyring_path, ledger_path=self.ledger_path, snapshot_path=self.snapshot_path,
+                recorded_at_utc="2026-12-29T11:00:00Z",
+            )
+        # Historical recovery without merge_commit_sha MUST fail closed.
+        with self.assertRaisesRegex(PublishReceiptError, "historical_recovery requires"):
+            verify_and_append_receipt(
+                pr_number=150, pr_head_sha="c" * 40, require_merge_commit=False,
+                submission_id="o02-v1-c1-31", race_id="O02", spec_version=1,
+                receipt_json_b64=_b64(r_old), owner_id=1001, owner_handle="alice",
+                keyring_path=self.keyring_path, ledger_path=self.ledger_path, snapshot_path=self.snapshot_path,
+                recorded_at_utc="2026-12-29T11:00:00Z",
+                historical_recovery=True,
+            )
+        # Valid historical recovery succeeds AND keeps PR #200 (cost=28) as active incumbent!
+        rec = verify_and_append_receipt(
+            pr_number=150, pr_head_sha="c" * 40, merge_commit_sha="d" * 40, require_merge_commit=True,
+            submission_id="o02-v1-c1-31", race_id="O02", spec_version=1,
+            receipt_json_b64=_b64(r_old), owner_id=1001, owner_handle="alice",
+            keyring_path=self.keyring_path, ledger_path=self.ledger_path, snapshot_path=self.snapshot_path,
+            recorded_at_utc="2026-12-29T11:00:00Z",
+            historical_recovery=True,
+        )
+        self.assertTrue(rec["appended"])
+        self.assertEqual(rec["incumbent_before"], 35)
+        rep = replay_events(load_events_jsonl(self.ledger_path), mode="production")
+        inc = rep.case_incumbents[("O02", 1, "O02-1")]
+        self.assertEqual(inc["entry_id"], "E-O02-v1-PR200")
+        self.assertEqual(inc["work_cost"], 28)
+        # Historical PR that did NOT even beat incumbent at its own timestamp MUST be rejected.
+        r_bad = self._signed(pr_number=160, head_sha="e" * 40, sub_id="o02-v1-c1-33", cost=33, sbean_sha="e" * 64)
+        with self.assertRaisesRegex(PublishReceiptError, "at historical timestamp"):
+            verify_and_append_receipt(
+                pr_number=160, pr_head_sha="e" * 40, merge_commit_sha="f" * 40, require_merge_commit=True,
+                submission_id="o02-v1-c1-33", race_id="O02", spec_version=1,
+                receipt_json_b64=_b64(r_bad), owner_id=1003, owner_handle="carol",
+                keyring_path=self.keyring_path, ledger_path=self.ledger_path, snapshot_path=self.snapshot_path,
+                recorded_at_utc="2026-12-29T11:30:00Z",
+                historical_recovery=True,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

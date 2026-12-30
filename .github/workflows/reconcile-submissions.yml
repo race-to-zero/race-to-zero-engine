@@ -291,3 +291,35 @@ jobs:
               detail = exc.read().decode("utf-8", errors="replace")[:300]
               raise SystemExit(f"Failed to dispatch website snapshot workflow: HTTP {exc.code}: {detail}") from exc
           PY
+
+      - name: Mint short-lived App token for post-recovery AutoMod & community freshness
+        id: flagship-refresh-token
+        if: steps.push-data.outputs.changed == 'true' && steps.dispatch-auth-check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: open-algorithm-agents
+          permission-actions: write
+
+      - name: Mint short-lived App token for engine community sync refresh
+        id: engine-refresh-token
+        if: steps.push-data.outputs.changed == 'true' && steps.dispatch-auth-check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: race-to-zero-engine
+          permission-actions: write
+
+      - name: Trigger cooldown-guarded AutoMod quarantine reconciliation & community sync
+        if: steps.push-data.outputs.changed == 'true' && steps.dispatch-auth-check.outputs.has_app == 'true'
+        continue-on-error: true
+        env:
+          FLAGSHIP_ACTIONS_TOKEN: ${{ steps.flagship-refresh-token.outputs.token }}
+          ENGINE_ACTIONS_TOKEN: ${{ steps.engine-refresh-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          python3 -m tools.check_pipeline_freshness --post-publication --cooldown-seconds 60 || true

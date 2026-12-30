@@ -240,6 +240,8 @@ def reconcile_merged_prs(
                     keyring_path=keyring_path,
                     ledger_path=ledger_path,
                     snapshot_path=snapshot_path,
+                    recorded_at_utc=str(pr.get("merged_at") or "").strip() or None,
+                    historical_recovery=True,
                 )
                 if res.get("appended"):
                     appended.append(res)
@@ -260,7 +262,14 @@ def reconcile_merged_prs(
         "appended": appended,
         "skipped_existing": skipped_existing,
         "no_receipt": no_receipt,
+        "no_receipt_needs_reverify": list(no_receipt),
         "rejected_blocks": rejected_blocks,
+        "dispositions": {
+            "recovered": [int(str(a["entry_id"]).rsplit("PR", 1)[-1]) for a in appended if "PR" in str(a.get("entry_id", ""))],
+            "already_present": len(skipped_existing),
+            "needs_trusted_reverify": list(no_receipt),
+            "rejected_receipt_blocks": len(rejected_blocks),
+        },
     }
 
 
