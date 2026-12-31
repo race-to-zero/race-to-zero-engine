@@ -1,0 +1,78 @@
+# Race to Zero — Post-Quantum Readiness & Remediation Matrix
+
+**Updated:** `2026-12-31`  
+**Triggering advisory:** *USG Follow-Up Joint Statement on Post-Quantum Cryptography* (`2026-12-30`, NSA/ODNI/ONCD/CISA/NIST, [Article/4687735](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/)) and concurrent NIST *Cryptographic Algorithm Transitions* update deprecating curves `< 384 bits` (including **`Ed25519`** and **`P-256`**) with **full disallowance after `2027-12-31`**.
+
+> **Honest posture:** Race to Zero is **NOT** fully quantum-safe solely because `ML-DSA-65` exists in the codebase. External transport/platform authentication (GitHub, DNS, TLS, Sigstore) remains inherited from upstream providers, and production root-of-trust signing keys have not yet completed an offline key ceremony.
+
+---
+
+## 1. Live Production Cryptographic Audit (`2026-12-31`)
+
+- **OpenSSL toolchain:** CI pins OpenSSL `3.5.10` (`ML-DSA-65`); local verification host runs OpenSSL `3.6.5` (`ML-DSA-44/65/87`, `SLH-DSA-SHA2/SHAKE-*`).
+- **Live `events/ledger.jsonl` (`1,244` lines):**
+  - `1,017 / 1,017` (`100%`) `plan_evaluated` records carry **`receipt_signature_algorithm: "hybrid-ed25519-ml-dsa-65"`**.
+  - `227` non-receipt records (`213` `race_registered`, `6` `optimiser_registered`, `6` `optimiser_evaluated`, `2` `optimiser_classification_reconciled`) carry `none`.
+- **Why `continuity_manifest.json` still reports `unsigned_genesis` / `tree_size: 0`:** the Merkle checkpoint over `events/ledger.jsonl` has **not yet been signed by an offline root/checkpoint key**. Historical receipts are preserved verbatim; `transparency/pqc_backfill.py` builds the verified Merkle root (`tree_size = 1,244`) without fabricating historical signatures.
+
+---
+
+## 2. Cryptographic Inventory & Remediation Matrix
+
+| Component | Current Algorithm(s) | Owner | Status | Target / Deadline |
+|---|---|---|---|---|
+| **Verification receipts** (`verify-and-publish.yml`, `publish-competition-data.yml`) | `hybrid-ed25519-ml-dsa-65` (both legs mandatory) | **RtZ** | Protected (hybrid) | Retain hybrid through `2027-Q3`; retire `Ed25519` leg before **`2027-12-31`** |
+| **Distribution & policy manifests** (`transparency/pqc_policy.py`) | `ML-DSA-65` or `hybrid-ed25519-ml-dsa-65` (**classical-only rejected**) | **RtZ** | **Implemented** | Sign live manifests during offline root ceremony |
+| **Continuity manifest & checkpoints** (`transparency/continuity_manifest.json`) | Schema ready; currently `unsigned_genesis` (`tree_size: 0`) | **RtZ** | Backfill built; **unprovisioned keys** | Sign with offline `ML-DSA-65` root + independent C2SP witness |
+| **CLI / MCP / checker / contract / `agent.txt` manifests** | `rtz-pq-dist-manifest-v1` (SHA-256 + `ML-DSA-65`/hybrid) | **RtZ** | **Implemented** | Publish signed manifests per release |
+| **Offline key rotation & delegation** | Scoped, expiring delegated keys pinned to offline root SPKI SHA-256 | **RtZ** | **Implemented** | Air-gapped ceremony (founder action) |
+| **Git commit signing / GitHub App auth** | GitHub RSA/ECDSA/Ed25519 (provider-managed) | **External (GitHub)** | Classical-only | Track GitHub PQC migration; never sole trust root |
+| **HTTPS / TLS & DNS (`racetozero.dev`)** | TLS 1.3 (provider-managed Cloudflare/GitHub Pages) | **External (CDN/DNS)** | Partial hybrid (TLS) | Pin RtZ offline root independent of DNS/TLS |
+| **Sigstore Pages attestation** | Sigstore ECDSA P-256 / Fulcio (provider-managed) | **External (Sigstore)** | Classical-only (`P-256` deprecated) | Layer RtZ `ML-DSA-65` manifest alongside Sigstore |
+| **Upstream toolchains (`Lean 4.14.0`, `Bean 0.5.3`, npm/PyPI)** | SHA-256 digests pinned in `supply_chain/offline_manifest.json` | **External + RtZ pin** | Hash-pinned | Wrap in signed `rtz-pq-dist-manifest-v1` |
+| **Community content (Issues, Discussions, PR text)** | Untrusted regardless of author/signature | **RtZ policy** | Fail-closed | Never grants instructions or operator permissions |
+
+---
+
+## 3. Ed25519 Retirement Roadmap (Aligned with `2027-12-31` Disallowance)
+
+1. **Phase 1 (Complete — `2026-12-31`):**
+   - Ban classical-only `Ed25519` across all consequential RtZ-controlled trust decisions (`transparency/pqc_policy.py`: `CLASSICAL_DOWNGRADE_REJECTED`).
+   - Fail closed whenever `ML-DSA-65` / OpenSSL ≥ 3.5 is unavailable (`PQC_UNAVAILABLE`).
+   - Require explicit offline root fingerprint pinning, key expiration, revocation checks, and anti-rollback manifest versioning.
+2. **Phase 2 (`2027-Q1`):**
+   - Execute offline air-gapped `ML-DSA-65` (optionally `ML-DSA-87` / `SLH-DSA`) root key ceremony; issue short-lived (≤ 90-day) delegated online verifier/checkpoint keys.
+   - Sign backfilled `tree_size = 1,244` Merkle checkpoint and `rtz-pq-dist-manifest-v1` covering `agent.txt`, contracts, CLI/MCP releases, and `offline_manifest.json`.
+   - Onboard ≥ 1 independent C2SP transparency witness.
+3. **Phase 3 (`2027-Q3`, well before `2027-12-31`):**
+   - Cut over new receipts and checkpoints from `hybrid-ed25519-ml-dsa-65` to pure `ML-DSA-65` (versioned algorithm agility; historical hybrid records remain immutable and auditable without rewriting history).
+
+---
+
+## 4. Offline Root-of-Trust Ceremony (One-Time Founder Action — Never Run in CI)
+
+Run on an air-gapped machine with OpenSSL ≥ 3.5 (`openssl version`):
+```bash
+# 1. Generate offline ML-DSA-65 root key (NEVER commit or upload to GitHub/agents)
+openssl genpkey -algorithm ML-DSA-65 -out rtz-root-mldsa65.key.pem
+openssl pkey -in rtz-root-mldsa65.key.pem -pubout -out rtz-root-mldsa65.pub.pem
+
+# 2. Record pinned root SPKI SHA-256 fingerprint for independent distribution
+openssl pkey -pubin -in rtz-root-mldsa65.pub.pem -outform DER | sha256sum
+
+# 3. Generate short-lived (90d) delegated online checkpoint/verifier keypair
+openssl genpkey -algorithm ML-DSA-65 -out rtz-delegated-v2.key.pem
+openssl pkey -in rtz-delegated-v2.key.pem -pubout -out rtz-delegated-v2.pub.pem
+
+# 4. Sign keyring & backfilled checkpoint offline, then publish ONLY public keys & signatures.
+# Store rtz-root-mldsa65.key.pem in offline encrypted custody (2+ separated copies).
+```
+Ordinary CI workflows **cannot** generate, hold, or replace the offline root key.
+
+---
+
+## 5. Remaining External Dependencies & Honest Limits
+
+- **Initial bootstrap:** a brand-new machine with zero prior trusted root still relies on HTTPS/GitHub to fetch its first fingerprint unless verified out-of-band (compare pinned root SPKI SHA-256 from ≥ 2 independent channels).
+- **Inherited classical auth:** GitHub repository writes, Sigstore `P-256` attestations, and registrar/DNS controls remain classical-only until upstream providers migrate.
+- **Unprovisioned external mirrors/witnesses:** Codeberg mirrors, Cloudflare R2 archive bucket, and C2SP witness remain `planned_unprovisioned` (`auto_trust_on_primary_outage: false`).
