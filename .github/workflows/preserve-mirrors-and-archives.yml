@@ -96,6 +96,8 @@ jobs:
           git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
           git show origin/competition-data:snapshots/public/snapshot.json > snapshots/public/snapshot.json
           git show origin/competition-data:snapshots/public/manifest.sha256 > snapshots/public/manifest.sha256
+          git show origin/competition-data:snapshots/public/expansion-catalogue.json > snapshots/public/expansion-catalogue.json
+          git show origin/competition-data:transparency/continuity_manifest.json > transparency/continuity_manifest.json
           mkdir -p _community
           if git fetch --depth=1 https://github.com/race-to-zero/race-to-zero-engine.git discussions-snapshot:refs/remotes/origin/discussions-snapshot 2>/dev/null; then
             for f in discussions_snapshot.json research_issues_snapshot.json live_activity_snapshot.json; do
