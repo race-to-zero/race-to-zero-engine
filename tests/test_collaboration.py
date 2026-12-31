@@ -877,21 +877,21 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         self.assertEqual(active_primary_count, 124)
         self.assertEqual(optimal_primary_count, 11)
         self.assertEqual(prod["counts"], {
-            "open_races": 233,
+            "open_races": 229,
             "primary_families_total": 144,
             "primary_open_families": 124,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
             "classical_open_families": 10,
             "classical_draft_proposals": 34,
-            "ml_frontier_open_count": 99,
+            "ml_frontier_open_count": 95,
             "ml_frontier_total_families": 125,
             "ml_frontier_roadmap_families": 100,
             "ml_frontier_gen2_families": 25,
-            "open_competitive_cases": 697,
-            "assignable_cases": 694,
-            "formally_optimal_cases": 44,
-            "solved_challenges": 30,
+            "open_competitive_cases": 685,
+            "assignable_cases": 682,
+            "formally_optimal_cases": 56,
+            "solved_challenges": 34,
             "verifier_limited_cases": 1,
             "potentially_verifier_limited_cases": 1,
             "aliases": len(prod["family_aliases"]["aliases"]),
@@ -905,7 +905,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "raw_catalogue_entries": 247,
             "total_historical_races": 263,
             "total_historical_cases": 741,
-            "archived_optimal_races": 30,
+            "archived_optimal_races": 34,
             "open_cases_with_verified_record": 0,
             "open_cases_pending_only": None,
             "open_cases_unattempted": None,
@@ -921,7 +921,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             {
                 "A03", "A04", "A06", "C05", "H05", "H07", "I05", "I06", "K04",
                 "ML024", "ML031", "ML032", "ML051", "ML053", "ML061", "ML062",
-                "ML065", "ML066", "ML081", "ML085", "N06", "P02", "P03", "P05",
+                "ML065", "ML066", "ML081", "ML084", "ML085", "ML087", "N06", "P02", "P03", "P05",
                 "Q05", "S02", "S03", "S04", "V07", "V08",
             },
         )
@@ -1005,7 +1005,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 694)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 682)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])

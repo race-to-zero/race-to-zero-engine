@@ -347,9 +347,11 @@ def compute_family_lifecycle(
                 continue
             st = str(f.get("status") or "").strip()
             if st == "release_ready":
-                # Honour explicit release_ready only if not already open.
+                # Self-declared backlog/portfolio `status="release_ready"` is advisory only;
+                # NEVER promote to `release_ready` without a verified `evidence_record.json`
+                # passing proof replay, negative testing, independent review, and release auth!
                 if fid not in open_race_versions:
-                    _promote_family_stage(family_stages, fid, "release_ready")
+                    _promote_family_stage(family_stages, fid, "specified")
                 continue
             has_pkg = bool(
                 challenges_dir is not None and (challenges_dir / fid).is_dir()

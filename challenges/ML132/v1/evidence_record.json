@@ -33,7 +33,12 @@
         "recv_lb": 15,
         "gap_above_lb_est": 6,
         "reference_sbean_sha256": "f1ebe76a9c53a23b20acf69573db4c9f75b4738d63cef7366f155820aa53720a",
-        "baseline_sbean_sha256": "f225e9c7bb80a297101d732b63c2794d73f18227e2a13d1887c9610c6d5fbc47"
+        "baseline_sbean_sha256": "f225e9c7bb80a297101d732b63c2794d73f18227e2a13d1887c9610c6d5fbc47",
+        "standalone_baseline_file": "baselines/ML132-1.sbean",
+        "standalone_reference_file": "examples/ML132-1_ref.sbean",
+        "negative_overlap_file": "tests/invalid_overlap_ML132-1.sbean",
+        "negative_understate_file": "tests/invalid_understate_ML132-1.sbean",
+        "negative_understate_sha256": "9405f2da517d30147a3d90a01f38837c0f6377edc3a9008029246b3910a404b7"
       },
       {
         "case_id": "ML132-2",
@@ -44,7 +49,12 @@
         "recv_lb": 17,
         "gap_above_lb_est": 5,
         "reference_sbean_sha256": "99e803eaf9492e5f5dad2643c0af55efde9360ef6f4de1af76bf725d183fc2fa",
-        "baseline_sbean_sha256": "6b2a11ccdfd772e7a182615d28bc8524fe91db9981e03751b3c76db81a41787d"
+        "baseline_sbean_sha256": "6b2a11ccdfd772e7a182615d28bc8524fe91db9981e03751b3c76db81a41787d",
+        "standalone_baseline_file": "baselines/ML132-2.sbean",
+        "standalone_reference_file": "examples/ML132-2_ref.sbean",
+        "negative_overlap_file": "tests/invalid_overlap_ML132-2.sbean",
+        "negative_understate_file": "tests/invalid_understate_ML132-2.sbean",
+        "negative_understate_sha256": "42cc039a15525ea115a3a57c36d059860e6d8964cbc8b5ecaad78b761056fcfc"
       },
       {
         "case_id": "ML132-3",
@@ -55,7 +65,59 @@
         "recv_lb": 16,
         "gap_above_lb_est": 6,
         "reference_sbean_sha256": "a10aa8a95b71d318ece6c3ba34231b95966c7d493fd921efe062f246739955f1",
-        "baseline_sbean_sha256": "99c9d7d7e1a3b7650500cfce22c1eaad2a646cdf67de4bb8dffb26471052c970"
+        "baseline_sbean_sha256": "99c9d7d7e1a3b7650500cfce22c1eaad2a646cdf67de4bb8dffb26471052c970",
+        "standalone_baseline_file": "baselines/ML132-3.sbean",
+        "standalone_reference_file": "examples/ML132-3_ref.sbean",
+        "negative_overlap_file": "tests/invalid_overlap_ML132-3.sbean",
+        "negative_understate_file": "tests/invalid_understate_ML132-3.sbean",
+        "negative_understate_sha256": "0e13079f8987bcd03ac39ec6d1151c9d911850add153b449a42c23ca6ff3fa0c"
+      }
+    ]
+  },
+  "calibration": {
+    "budget_trials_per_case": 200,
+    "strategies": [
+      "criticality_list",
+      "earliest_send_list",
+      "randomized_priority_200"
+    ],
+    "note": "Positive gap above max(comp_lb, recv_lb) does not by itself prove an improvement exists below reference.",
+    "results": [
+      {
+        "case_id": "ML132-1",
+        "baseline_cost": 89,
+        "reference_cost": 21,
+        "lb_est": 15,
+        "gap_above_lb_est": 6,
+        "strategy_criticality": 21,
+        "strategy_earliest_send": 21,
+        "strategy_randomized_200": 21,
+        "best_found_equals_or_beats_ref": true,
+        "strictly_beat_ref": false
+      },
+      {
+        "case_id": "ML132-2",
+        "baseline_cost": 117,
+        "reference_cost": 22,
+        "lb_est": 17,
+        "gap_above_lb_est": 5,
+        "strategy_criticality": 22,
+        "strategy_earliest_send": 22,
+        "strategy_randomized_200": 22,
+        "best_found_equals_or_beats_ref": true,
+        "strictly_beat_ref": false
+      },
+      {
+        "case_id": "ML132-3",
+        "baseline_cost": 135,
+        "reference_cost": 22,
+        "lb_est": 16,
+        "gap_above_lb_est": 6,
+        "strategy_criticality": 22,
+        "strategy_earliest_send": 22,
+        "strategy_randomized_200": 22,
+        "best_found_equals_or_beats_ref": true,
+        "strictly_beat_ref": false
       }
     ]
   }

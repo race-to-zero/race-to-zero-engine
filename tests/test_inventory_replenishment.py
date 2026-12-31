@@ -343,12 +343,12 @@ class InventoryReplenishmentTests(unittest.TestCase):
             )
             counts = res["counts"]
             self.assertEqual(counts["production_active"], 2)  # ML101, ML111
-            self.assertEqual(counts["release_ready"], 1)  # ML115 (explicit only; ML200 lacks independent review/auth!)
-            self.assertEqual(res["release_ready_ids"], ["ML115"])
+            self.assertEqual(counts["release_ready"], 0)  # Self-declared ML115 & unreviewed ML200 MUST NOT count as release_ready!
+            self.assertEqual(res["release_ready_ids"], [])
             self.assertEqual(counts["proof_verified"], 1)  # ML200 (proof + neg OK, NOT yet reviewed/authorised)
             self.assertEqual(counts["independently_verified"], 1)  # ML201
             self.assertEqual(counts["implemented"], 0)
-            self.assertEqual(counts["specified"], 2)  # ML106 (no pkg dir), ML113 (portfolio_ready)
+            self.assertEqual(counts["specified"], 3)  # ML106 (no pkg dir), ML113 (portfolio_ready), ML115 (self-declared advisory only)
             self.assertEqual(counts["proposed"], 2)  # BLOCKED-X, ML114 (planned_gen3)
             self.assertEqual(res["excluded_superseded"], 1)  # ML111 v1
 

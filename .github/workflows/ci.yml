@@ -115,6 +115,11 @@ jobs:
           tests/test_automod_recovery_and_scale.py
           tests/test_automod_publisher_reconciliation.py
           tests/test_pipeline_freshness.py
+          tests/test_inventory_replenishment.py
+          tests/test_parametric_generators.py
+          tests/test_import_workload_atlas.py
+          tests/test_rtz_cli_frontier.py
+          tests/test_ci_coverage.py
           -v
 
       - name: Verify public production snapshot integrity (if present)

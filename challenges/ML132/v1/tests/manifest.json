@@ -2,9 +2,43 @@
   "schema_version": "rtz-challenge-tests-v1",
   "negative_fixtures": [
     {
-      "file": "invalid_overlap.sbean",
+      "file": "invalid_overlap_ML132-1.sbean",
       "case_id": "ML132-1",
+      "kind": "invalid_scheduling",
       "expected_error": "causal_or_port_violation"
+    },
+    {
+      "file": "invalid_understate_ML132-1.sbean",
+      "case_id": "ML132-1",
+      "kind": "understated_cost",
+      "claimed_cost": 20,
+      "expected_error": "makespan_mismatch"
+    },
+    {
+      "file": "invalid_overlap_ML132-2.sbean",
+      "case_id": "ML132-2",
+      "kind": "invalid_scheduling",
+      "expected_error": "causal_or_port_violation"
+    },
+    {
+      "file": "invalid_understate_ML132-2.sbean",
+      "case_id": "ML132-2",
+      "kind": "understated_cost",
+      "claimed_cost": 21,
+      "expected_error": "makespan_mismatch"
+    },
+    {
+      "file": "invalid_overlap_ML132-3.sbean",
+      "case_id": "ML132-3",
+      "kind": "invalid_scheduling",
+      "expected_error": "causal_or_port_violation"
+    },
+    {
+      "file": "invalid_understate_ML132-3.sbean",
+      "case_id": "ML132-3",
+      "kind": "understated_cost",
+      "claimed_cost": 21,
+      "expected_error": "makespan_mismatch"
     }
   ]
 }
