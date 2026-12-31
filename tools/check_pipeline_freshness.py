@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 import sys
@@ -28,8 +29,16 @@ from typing import Any, Callable, Mapping
 import urllib.error
 import urllib.request
 
+from tools.publication_invariants import (
+    HISTORICAL_DEFAULT_COMMUNITY_SYNCED_UTC,
+    HISTORICAL_DEFAULT_GENERATED_AT,
+    MODERATION_ACTIVE_STATES,
+    evaluate_publication_invariants,
+)
+
 FLAGSHIP_REPO = "race-to-zero/open-algorithm-agents"
 ENGINE_REPO = "race-to-zero/race-to-zero-engine"
+WEBSITE_REPO = "race-to-zero/race-to-zero.github.io"
 
 AUTOMOD_CLEARANCE_URL = (
     f"https://raw.githubusercontent.com/{FLAGSHIP_REPO}/automod-state/automod/clearance_index.json"
@@ -42,6 +51,15 @@ LIVE_ACTIVITY_URL = (
 )
 LEDGER_URL = (
     f"https://raw.githubusercontent.com/{ENGINE_REPO}/competition-data/events/ledger.jsonl"
+)
+PROD_SNAPSHOT_URL = (
+    f"https://raw.githubusercontent.com/{ENGINE_REPO}/competition-data/snapshots/public/snapshot.json"
+)
+PROD_MANIFEST_URL = (
+    f"https://raw.githubusercontent.com/{ENGINE_REPO}/competition-data/snapshots/public/manifest.sha256"
+)
+WEBSITE_SNAPSHOT_URL = (
+    f"https://raw.githubusercontent.com/{WEBSITE_REPO}/main/src/data/snapshot.json"
 )
 
 ACTIVE_STATUSES = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
@@ -101,6 +119,319 @@ def _api_headers(token: str) -> dict[str, str]:
     if token:
         h["Authorization"] = f"Bearer {token}"
     return h
+
+
+def _default_http_bytes(
+    url: str,
+    headers: dict[str, str],
+) -> tuple[int, bytes | None]:
+    req = urllib.request.Request(url, headers=dict(headers), method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return int(resp.status), resp.read()
+    except urllib.error.HTTPError as exc:
+        return int(exc.code), None
+    except urllib.error.URLError:
+        return 0, None
+
+
+def _parse_manifest_snapshot_sha256(manifest_text: str) -> str | None:
+    for line in manifest_text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        parts = s.split()
+        if len(parts) >= 2 and parts[-1].lstrip("*") == "snapshot.json":
+            digest = parts[0].strip().lower()
+            if len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+                return digest
+    return None
+
+
+def _fetch_raw(
+    url: str,
+    headers: dict[str, str],
+    http_fn: HttpFn | None,
+) -> tuple[int, bytes | None, Any]:
+    """Fetch raw bytes (preserving exact wire SHA-256 on default HTTP) and optional parsed body."""
+    if http_fn is None:
+        st, raw = _default_http_bytes(url, headers)
+        return st, raw, None
+    st, body = http_fn("GET", url, None, headers)
+    if isinstance(body, bytes):
+        return st, body, None
+    if isinstance(body, str):
+        return st, body.encode("utf-8"), body
+    if isinstance(body, Mapping):
+        raw = (json.dumps(body, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+        return st, raw, body
+    return st, None, body
+
+
+def _check_snapshot_integrity(
+    *,
+    http_fn: HttpFn | None,
+    raw_hdrs: dict[str, str],
+    eff_now: datetime,
+    stale_after_seconds: int,
+    ledger_status: int | None,
+    ledger_body: str | None,
+    prev_snapshot: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate production snapshot manifest SHA-256, timestamps, moderation, ledger, and website parity.
+
+    Clearly distinguishes `upstream_outage` (HTTP/fetch/parse failures) from
+    `publication_regression` (manifest mismatch, timestamp rollback, historical
+    default overwrite, lost moderation evidence, ledger mismatch, or website drift).
+    """
+    issues: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+
+    def _add_issue(kind: str, code: str, message: str) -> None:
+        issues.append({"kind": kind, "code": code, "message": message})
+
+    def _age_s(raw: Any) -> int | None:
+        dt = _parse_iso_utc(raw)
+        if dt is None:
+            return None
+        return int(max(0, (eff_now - dt).total_seconds()))
+
+    # Fetch manifest.sha256
+    man_st, man_bytes, _ = _fetch_raw(PROD_MANIFEST_URL, raw_hdrs, http_fn)
+    manifest_sha: str | None = None
+    if man_st != 200 or not man_bytes:
+        _add_issue("upstream_outage", "MANIFEST_FETCH_FAILED", f"manifest.sha256 fetch returned HTTP {man_st}.")
+    else:
+        manifest_sha = _parse_manifest_snapshot_sha256(man_bytes.decode("utf-8", errors="replace"))
+        if manifest_sha is None:
+            _add_issue("publication_regression", "MANIFEST_MISSING_SNAPSHOT_ENTRY", "manifest.sha256 lacks a valid snapshot.json SHA-256 entry.")
+
+    # Fetch production snapshot.json
+    ps_st, ps_bytes, ps_parsed = _fetch_raw(PROD_SNAPSHOT_URL, raw_hdrs, http_fn)
+    prod_sha: str | None = None
+    prod_snap: dict[str, Any] | None = None
+    if ps_st != 200 or not ps_bytes:
+        _add_issue("upstream_outage", "PROD_SNAPSHOT_FETCH_FAILED", f"Production snapshot.json fetch returned HTTP {ps_st}.")
+    else:
+        prod_sha = hashlib.sha256(ps_bytes).hexdigest()
+        if isinstance(ps_parsed, dict):
+            prod_snap = ps_parsed
+        else:
+            try:
+                loaded = json.loads(ps_bytes.decode("utf-8"))
+                if isinstance(loaded, dict):
+                    prod_snap = loaded
+                else:
+                    _add_issue("upstream_outage", "PROD_SNAPSHOT_INVALID_TYPE", "Production snapshot.json is not a JSON object.")
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                _add_issue("upstream_outage", "PROD_SNAPSHOT_PARSE_ERROR", f"Production snapshot.json parse failed: {exc}")
+
+    manifest_sha_ok: bool | None = None
+    if manifest_sha is not None and prod_sha is not None:
+        manifest_sha_ok = manifest_sha == prod_sha
+        if not manifest_sha_ok:
+            _add_issue(
+                "publication_regression",
+                "MANIFEST_SHA256_MISMATCH",
+                f"Production snapshot.json SHA-256 ({prod_sha}) != manifest.sha256 ({manifest_sha}).",
+            )
+
+    # Fetch website snapshot.json for SHA parity
+    ws_st, ws_bytes, _ = _fetch_raw(WEBSITE_SNAPSHOT_URL, raw_hdrs, http_fn)
+    website_sha: str | None = None
+    parity_ok: bool | None = None
+    if ws_st != 200 or not ws_bytes:
+        _add_issue("upstream_outage", "WEBSITE_SNAPSHOT_FETCH_FAILED", f"Website snapshot.json fetch returned HTTP {ws_st}.")
+    else:
+        website_sha = hashlib.sha256(ws_bytes).hexdigest()
+        if prod_sha is not None:
+            parity_ok = website_sha == prod_sha
+            if not parity_ok:
+                _add_issue(
+                    "publication_regression",
+                    "WEBSITE_SNAPSHOT_SHA_MISMATCH",
+                    f"Website snapshot.json SHA-256 ({website_sha}) != production snapshot.json SHA-256 ({prod_sha}).",
+                )
+
+    timestamps: dict[str, Any] = {}
+    moderation: dict[str, Any] = {}
+    ledger_continuity: dict[str, Any] = {"ok": None}
+    transparency_audit: dict[str, Any] | None = None
+    invariants_report: dict[str, Any] | None = None
+
+    if prod_snap is not None:
+        comm = prod_snap.get("community") if isinstance(prod_snap.get("community"), Mapping) else {}
+        gen_at = prod_snap.get("generated_at")
+        last_synced = prod_snap.get("last_synced_utc")
+        comm_synced = comm.get("last_synced_utc")
+        live_synced = comm.get("live_activity_synced_utc")
+        mod_state = comm.get("moderation_state")
+        mod_last_scan = comm.get("moderation_last_scan_utc")
+        safety_unavail = comm.get("safety_state_unavailable")
+        mod_cov = comm.get("moderation_coverage_complete")
+
+        gen_age = _age_s(gen_at)
+        comm_age = _age_s(comm_synced)
+        live_age = _age_s(live_synced)
+        mod_age = _age_s(mod_last_scan)
+
+        timestamps = {
+            "generated_at": gen_at,
+            "generated_at_age_seconds": gen_age,
+            "last_synced_utc": last_synced,
+            "community_last_synced_utc": comm_synced,
+            "community_last_synced_age_seconds": comm_age,
+            "live_activity_synced_utc": live_synced,
+            "live_activity_synced_age_seconds": live_age,
+            "moderation_last_scan_utc": mod_last_scan,
+            "moderation_last_scan_age_seconds": mod_age,
+        }
+        moderation = {
+            "moderation_state": mod_state,
+            "moderation_last_scan_utc": mod_last_scan,
+            "moderation_coverage_complete": mod_cov,
+            "safety_state_unavailable": safety_unavail,
+        }
+
+        # Staleness & regression checks on key timestamps
+        if gen_age is None:
+            _add_issue("publication_regression", "MISSING_GENERATED_AT", f"Snapshot missing valid generated_at ({gen_at!r}).")
+        elif gen_age > stale_after_seconds:
+            _add_issue("stale", "STALE_GENERATED_AT", f"generated_at age {gen_age}s > {stale_after_seconds}s.")
+
+        if comm_age is None:
+            _add_issue("publication_regression", "MISSING_COMMUNITY_LAST_SYNCED_UTC", f"Snapshot missing valid community.last_synced_utc ({comm_synced!r}).")
+        elif comm_age > stale_after_seconds:
+            _add_issue("stale", "STALE_COMMUNITY_LAST_SYNCED_UTC", f"community.last_synced_utc age {comm_age}s > {stale_after_seconds}s.")
+
+        if live_age is None:
+            _add_issue("publication_regression", "MISSING_LIVE_ACTIVITY_SYNCED_UTC", f"Snapshot missing valid community.live_activity_synced_utc ({live_synced!r}).")
+        elif live_age > stale_after_seconds:
+            _add_issue("stale", "STALE_LIVE_ACTIVITY_SYNCED_UTC", f"community.live_activity_synced_utc age {live_age}s > {stale_after_seconds}s.")
+
+        # Historical default detection even without prev_snapshot
+        sci_dt = _parse_iso_utc(prod_snap.get("last_scientific_record_utc"))
+        hist_gen_dt = _parse_iso_utc(HISTORICAL_DEFAULT_GENERATED_AT)
+        gen_dt = _parse_iso_utc(gen_at)
+        if gen_dt is not None and hist_gen_dt is not None and gen_dt == hist_gen_dt and sci_dt is not None and sci_dt > hist_gen_dt:
+            _add_issue(
+                "publication_regression",
+                "HISTORICAL_DEFAULT_GENERATED_AT",
+                f"Snapshot generated_at reverted to historical default {HISTORICAL_DEFAULT_GENERATED_AT!r} despite newer scientific record {prod_snap.get('last_scientific_record_utc')!r}.",
+            )
+        comm_dt = _parse_iso_utc(comm_synced)
+        hist_comm_dt = _parse_iso_utc(HISTORICAL_DEFAULT_COMMUNITY_SYNCED_UTC)
+        if comm_dt is not None and hist_comm_dt is not None and comm_dt == hist_comm_dt and sci_dt is not None and sci_dt > hist_comm_dt:
+            _add_issue(
+                "publication_regression",
+                "HISTORICAL_DEFAULT_COMMUNITY_SYNCED",
+                f"Snapshot community.last_synced_utc reverted to historical default {HISTORICAL_DEFAULT_COMMUNITY_SYNCED_UTC!r}.",
+            )
+
+        # Moderation state & timestamp check
+        mod_state_norm = mod_state.strip().lower() if isinstance(mod_state, str) else ""
+        if mod_state_norm not in MODERATION_ACTIVE_STATES or safety_unavail is True:
+            _add_issue(
+                "publication_regression",
+                "MODERATION_STATE_UNAVAILABLE",
+                f"Snapshot moderation_state={mod_state!r}, safety_state_unavailable={safety_unavail!r}.",
+            )
+        if mod_age is None:
+            _add_issue(
+                "publication_regression",
+                "MISSING_MODERATION_LAST_SCAN_UTC",
+                f"Snapshot missing valid community.moderation_last_scan_utc ({mod_last_scan!r}).",
+            )
+        elif mod_age > stale_after_seconds:
+            _add_issue(
+                "stale",
+                "STALE_MODERATION_LAST_SCAN_UTC",
+                f"community.moderation_last_scan_utc age {mod_age}s > {stale_after_seconds}s.",
+            )
+
+        # Full invariants check (against prev_snapshot if supplied, plus standalone production & transparency checks)
+        invariants_report = evaluate_publication_invariants(prev_snapshot, prod_snap)
+        transparency_audit = invariants_report["transparency_audit"]
+        for v in invariants_report["violations"]:
+            _add_issue("publication_regression", v["code"], v["message"])
+        for w in invariants_report["warnings"]:
+            warnings.append({"code": w["code"], "message": w["message"]})
+
+        # Ledger continuity check (reuse already-fetched ledger when available)
+        eff_ld_st = ledger_status
+        eff_ld_body = ledger_body
+        if eff_ld_st is None:
+            eff_ld_st, raw_ld, parsed_ld = _fetch_raw(LEDGER_URL, raw_hdrs, http_fn)
+            eff_ld_body = parsed_ld if isinstance(parsed_ld, str) else (raw_ld.decode("utf-8", errors="replace") if raw_ld else None)
+
+        entries = prod_snap.get("entries") if isinstance(prod_snap.get("entries"), list) else []
+        if eff_ld_st != 200 or not isinstance(eff_ld_body, str):
+            ledger_continuity = {"ok": False, "http_status": eff_ld_st, "snapshot_entry_count": len(entries)}
+            _add_issue("upstream_outage", "LEDGER_FETCH_FAILED", f"events/ledger.jsonl fetch returned HTTP {eff_ld_st}.")
+        else:
+            valid_events = 0
+            bad_lines = 0
+            alg_events = 0
+            for line in eff_ld_body.splitlines():
+                s = line.strip()
+                if not s:
+                    continue
+                try:
+                    ev = json.loads(s)
+                except json.JSONDecodeError:
+                    bad_lines += 1
+                    continue
+                if isinstance(ev, Mapping):
+                    valid_events += 1
+                    if ev.get("type") not in {"optimiser_registered", "optimiser_evaluated"}:
+                        alg_events += 1
+            cont_ok = bad_lines == 0 and not (alg_events > 0 and len(entries) == 0)
+            ledger_continuity = {
+                "ok": cont_ok,
+                "http_status": eff_ld_st,
+                "ledger_valid_events": valid_events,
+                "ledger_algorithm_events": alg_events,
+                "ledger_bad_lines": bad_lines,
+                "snapshot_entry_count": len(entries),
+            }
+            if bad_lines > 0:
+                _add_issue("publication_regression", "LEDGER_MALFORMED_LINES", f"events/ledger.jsonl contains {bad_lines} malformed JSON line(s).")
+            if alg_events > 0 and len(entries) == 0:
+                _add_issue(
+                    "publication_regression",
+                    "LEDGER_SNAPSHOT_EMPTY_MISMATCH",
+                    f"events/ledger.jsonl has {alg_events} algorithm event(s) but snapshot.entries is empty.",
+                )
+
+    issue_kinds = {i["kind"] for i in issues}
+    if "publication_regression" in issue_kinds:
+        classification = "publication_regression"
+    elif "upstream_outage" in issue_kinds:
+        classification = "upstream_outage"
+    elif "stale" in issue_kinds:
+        classification = "stale"
+    else:
+        classification = "healthy"
+
+    return {
+        "ok": classification == "healthy",
+        "classification": classification,
+        "manifest_http_status": man_st,
+        "manifest_snapshot_sha256": manifest_sha,
+        "prod_snapshot_http_status": ps_st,
+        "prod_snapshot_sha256": prod_sha,
+        "manifest_sha256_ok": manifest_sha_ok,
+        "website_snapshot_http_status": ws_st,
+        "website_snapshot_sha256": website_sha,
+        "website_parity_ok": parity_ok,
+        "timestamps": timestamps,
+        "moderation": moderation,
+        "ledger_continuity": ledger_continuity,
+        "transparency_audit": transparency_audit,
+        "invariants": invariants_report,
+        "issues": issues,
+        "warnings": warnings,
+    }
 
 
 def _check_latest_run(
@@ -183,6 +514,7 @@ def check_pipeline_freshness(
     dry_run: bool = False,
     now: datetime | None = None,
     http_fn: HttpFn | None = None,
+    prev_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     http = http_fn if http_fn is not None else _default_http
     eff_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -384,6 +716,8 @@ def check_pipeline_freshness(
         and not str(p.get("title") or "").strip().startswith("[OPT-")
         and " v" in str(p.get("title") or "")
     ]
+    ld_st: int | None = None
+    ld_body: Any = None
     if opt_merged_prs or alg_merged_prs:
         ld_st, ld_body = http("GET", LEDGER_URL, None, raw_hdrs)
         if ld_st != 200 or not isinstance(ld_body, str):
@@ -529,6 +863,17 @@ def check_pipeline_freshness(
     except Exception as exc:
         inventory_summary = {"ok": False, "error": str(exc)}
 
+    # 7. Production snapshot integrity, manifest SHA-256, ledger continuity & website parity.
+    snapshot_integrity = _check_snapshot_integrity(
+        http_fn=http_fn,
+        raw_hdrs=raw_hdrs,
+        eff_now=eff_now,
+        stale_after_seconds=stale_after_seconds,
+        ledger_status=ld_st,
+        ledger_body=ld_body if isinstance(ld_body, str) else None,
+        prev_snapshot=prev_snapshot,
+    )
+
     return {
         "ok": True,
         "checked_utc": eff_now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -582,6 +927,7 @@ def check_pipeline_freshness(
             "recovery": alg_recovery,
         },
         "inventory_summary": inventory_summary,
+        "snapshot_integrity": snapshot_integrity,
         "dispatches_triggered": dispatches_triggered,
     }
 
@@ -594,6 +940,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--queue-cooldown-seconds", type=int, default=300)
     parser.add_argument("--pending-cooldown-seconds", type=int, default=180)
     parser.add_argument("--post-publication", action="store_true")
+    parser.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit non-zero if snapshot_integrity classifies the state as publication_regression.",
+    )
     args = parser.parse_args(argv)
 
     flagship_token = os.environ.get("FLAGSHIP_ACTIONS_TOKEN", "").strip()
@@ -610,6 +961,8 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
     )
     print(json.dumps(report, indent=2, sort_keys=True))
+    if args.fail_on_regression and report["snapshot_integrity"]["classification"] == "publication_regression":
+        return 1
     return 0
 
 

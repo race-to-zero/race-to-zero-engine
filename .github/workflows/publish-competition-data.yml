@@ -174,10 +174,14 @@ jobs:
             git reset --hard "$BASE_COMMIT"
             git clean -fd -- events/ledger.jsonl snapshots/public/ transparency/continuity_manifest.json
 
+            rm -f /tmp/rtz_prev_snapshot.json
             if git ls-remote --exit-code --heads origin competition-data >/dev/null 2>&1; then
               git fetch origin competition-data
               REMOTE_SHA="$(git rev-parse origin/competition-data)"
               git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+              if git cat-file -e origin/competition-data:snapshots/public/snapshot.json 2>/dev/null; then
+                git show origin/competition-data:snapshots/public/snapshot.json > /tmp/rtz_prev_snapshot.json
+              fi
             else
               REMOTE_SHA=""
             fi
@@ -311,7 +315,15 @@ jobs:
             [ -s /tmp/rtz_community/quarantine_index.json ] && COMM_ARGS="$COMM_ARGS --quarantine-index /tmp/rtz_community/quarantine_index.json"
             [ -s /tmp/rtz_community/clearance_index.json ] && COMM_ARGS="$COMM_ARGS --clearance-index /tmp/rtz_community/clearance_index.json"
             python3 -m tools.export_snapshot --sync-now $OPEN_PRS_ARG $COMM_ARGS
-            rm -rf /tmp/rtz_open_prs.json /tmp/rtz_community
+            if [ -s /tmp/rtz_prev_snapshot.json ]; then
+              python3 -m tools.publication_invariants \
+                --prev /tmp/rtz_prev_snapshot.json \
+                --next snapshots/public/snapshot.json
+            else
+              python3 -m tools.publication_invariants \
+                --next snapshots/public/snapshot.json
+            fi
+            rm -rf /tmp/rtz_open_prs.json /tmp/rtz_community /tmp/rtz_prev_snapshot.json
             git checkout -- snapshots/dev-fixtures/
             python3 - <<'PY'
           import datetime, hashlib, json
