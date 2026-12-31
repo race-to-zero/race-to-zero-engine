@@ -239,6 +239,14 @@ def validate_provenance(
             for f in ml_gen2_doc.get("families", [])
             if isinstance(f, Mapping) and str(f.get("status") or "").startswith("open")
         }
+    ml_gen3_portfolio_path = DEFAULT_PROBLEMS_PATH.parent.parent / "ml_frontier_gen3_portfolio.json"
+    if ml_gen3_portfolio_path.is_file():
+        ml_gen3_doc = load_json_strict(ml_gen3_portfolio_path)
+        ml_frontier_open_ids |= {
+            str(f["id"])
+            for f in ml_gen3_doc.get("families", [])
+            if isinstance(f, Mapping) and str(f.get("status") or "").startswith("open")
+        }
     wave_d_p1_ids: set[str] = set()
     wave_d_manifest_path = DEFAULT_PROBLEMS_PATH.parent.parent / "wave_d" / "manifest.json"
     if wave_d_manifest_path.is_file():

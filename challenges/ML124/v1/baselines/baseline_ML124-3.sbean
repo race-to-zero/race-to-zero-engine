@@ -1,0 +1,100 @@
+#@sbean version=2
+#@kind alg
+#@race ML124
+#@spec_version 1
+#@case ML124-3
+#@parent none
+alg main {
+  commsched plan(ranks: 10, chunks: 16) {
+    round {
+      send 4 -> 8 chunk 0;
+    }
+    round {
+      send 5 -> 8 chunk 1;
+    }
+    round {
+      send 6 -> 8 chunk 2;
+    }
+    round {
+      send 7 -> 8 chunk 3;
+    }
+    round {
+      send 4 -> 8 chunk 6;
+    }
+    round {
+      send 5 -> 8 chunk 7;
+    }
+    round {
+      send 6 -> 8 chunk 8;
+    }
+    round {
+      send 7 -> 8 chunk 9;
+    }
+    round {
+      send 7 -> 8 chunk 15;
+    }
+    round {
+      send 0 -> 8 chunk 10;
+    }
+    round {
+      send 1 -> 8 chunk 11;
+    }
+    round {
+      send 2 -> 8 chunk 12;
+    }
+    round {
+      send 3 -> 8 chunk 13;
+    }
+    round {
+      send 0 -> 8 chunk 14;
+    }
+    round {
+      send 8 -> 0 chunk 0;
+    }
+    round {
+      send 8 -> 0 chunk 1;
+    }
+    round {
+      send 8 -> 0 chunk 2;
+    }
+    round {
+      send 8 -> 0 chunk 3;
+    }
+    round {
+      send 2 -> 0 chunk 4;
+    }
+    round {
+      send 3 -> 0 chunk 5;
+    }
+    round {
+      send 8 -> 1 chunk 6;
+    }
+    round {
+      send 8 -> 1 chunk 7;
+    }
+    round {
+      send 8 -> 1 chunk 8;
+    }
+    round {
+      send 8 -> 1 chunk 9;
+    }
+    round {
+      send 8 -> 2 chunk 15;
+    }
+    round {
+      send 8 -> 4 chunk 10;
+    }
+    round {
+      send 8 -> 4 chunk 11;
+    }
+    round {
+      send 8 -> 4 chunk 12;
+    }
+    round {
+      send 8 -> 4 chunk 13;
+    }
+    round {
+      send 8 -> 5 chunk 14;
+    }
+  }
+}

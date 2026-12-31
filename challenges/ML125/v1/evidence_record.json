@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML125",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.CommunicationSchedule",
+    "theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.7,
+    "negative_fixture_reason": "Final mask mismatch at rank 3, chunk 0: got 8, expected 15.",
+    "negative_sbean_sha256": "f4c271abb192325c7f0746633110e3f738023a0cb1ffeced9e7712cf5b7cf9c0",
+    "verified_cases": [
+      {
+        "case_id": "ML125-1",
+        "baseline_cost": 192,
+        "baseline_replay_s": 0.75,
+        "baseline_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f190d970f4e9e37841da9363be58087c5b5ca57b894c0eadbe72022af33f8650",
+        "reference_cost": 112,
+        "reference_replay_s": 0.721,
+        "reference_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "4093fc6ae83e0a7c2a952b1404fe4f098e4e31785897a21293afe3b17e0510a9"
+      },
+      {
+        "case_id": "ML125-2",
+        "baseline_cost": 316,
+        "baseline_replay_s": 0.995,
+        "baseline_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "12e29434ec6ba07c3b90d55b114aa1f3ae38f99133444f3f80660094631168a1",
+        "reference_cost": 139,
+        "reference_replay_s": 0.858,
+        "reference_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "6283aea63dd79180df4f30ac3238515a19cbb587841b2ebd30d5904ded6b0d12"
+      },
+      {
+        "case_id": "ML125-3",
+        "baseline_cost": 497,
+        "baseline_replay_s": 1.459,
+        "baseline_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "afb18a1ab4f1ad7297f1485a7c80cb41fc614b486522dadb1da87fd5f7ae3ed3",
+        "reference_cost": 230,
+        "reference_replay_s": 1.24,
+        "reference_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "9a92557ef4cd0dc34eaa4c072e88c12286ccac6792df0a4468ab9a2f48811e5b"
+      }
+    ]
+  }
+}

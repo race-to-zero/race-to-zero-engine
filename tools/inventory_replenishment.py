@@ -48,6 +48,11 @@ HEADROOM_PATH = CHALLENGES_DIR / "headroom_report.json"
 GEN2_BACKLOG_PATH = CHALLENGES_DIR / "ml_frontier_gen2_backlog.json"
 GEN3_PORTFOLIO_PATH = CHALLENGES_DIR / "ml_frontier_gen3_portfolio.json"
 DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
+SATURATION_CLASSIFICATION_PATH = CHALLENGES_DIR / "saturation_classification.json"
+
+MIN_ROLLING_RESERVE_CASES = 20
+MAX_ROLLING_RESERVE_CASES = 60
+RESERVE_VELOCITY_SLOPE = 0.35
 
 LIFECYCLE_STAGES: tuple[str, ...] = (
     "proposed",
@@ -338,14 +343,43 @@ def compute_family_lifecycle(
 
     counts = {stage: 0 for stage in LIFECYCLE_STAGES}
     release_ready_ids: list[str] = []
+    release_ready_cases_by_family: dict[str, int | None] = {}
+    release_ready_cases_unknown = False
     for fid, stage in sorted(family_stages.items()):
         counts[stage] += 1
         if stage == "release_ready":
             release_ready_ids.append(fid)
+            case_count: int | None = None
+            if challenges_dir is not None and (challenges_dir / fid).is_dir():
+                ver_dirs = sorted(
+                    p for p in (challenges_dir / fid).iterdir()
+                    if p.is_dir() and not p.is_symlink() and _parse_spec_version(p.name) is not None
+                )
+                if ver_dirs:
+                    latest_dir = max(ver_dirs, key=lambda p: _parse_spec_version(p.name) or 0)
+                    cases_path = latest_dir / "cases.json"
+                    if cases_path.is_file() and not cases_path.is_symlink():
+                        try:
+                            cdoc = json.loads(cases_path.read_text(encoding="utf-8"))
+                            if isinstance(cdoc, Mapping) and isinstance(cdoc.get("cases"), list):
+                                case_count = sum(1 for c in cdoc["cases"] if isinstance(c, Mapping))
+                        except (OSError, json.JSONDecodeError):
+                            case_count = None
+            release_ready_cases_by_family[fid] = case_count
+            if case_count is None:
+                release_ready_cases_unknown = True
+
+    release_ready_cases: int | None = (
+        None
+        if release_ready_cases_unknown
+        else sum(v for v in release_ready_cases_by_family.values() if v is not None)
+    )
 
     return {
         "counts": counts,
         "release_ready_ids": release_ready_ids,
+        "release_ready_cases": release_ready_cases,
+        "release_ready_cases_by_family": release_ready_cases_by_family,
         "excluded_aliases": excluded_aliases,
         "excluded_superseded": excluded_superseded,
     }
@@ -459,13 +493,64 @@ def reconcile_with_snapshot(
     }
 
 
+def compute_rolling_reserve_target(
+    daily_discovery_velocity: float | None,
+    *,
+    min_cases: int = MIN_ROLLING_RESERVE_CASES,
+    max_cases: int = MAX_ROLLING_RESERVE_CASES,
+    slope: float = RESERVE_VELOCITY_SLOPE,
+) -> int | None:
+    """Scale rolling reserve target from 20..30 at baseline velocity, capped to [20, 60].
+
+    Returns ``None`` when discovery velocity telemetry is unavailable.
+    """
+    if daily_discovery_velocity is None:
+        return None
+    if daily_discovery_velocity < 0:
+        return min_cases
+    scaled = round(min_cases + slope * daily_discovery_velocity)
+    return max(min_cases, min(max_cases, int(scaled)))
+
+
+def _extract_saturation_keys(saturation_doc: Mapping[str, Any] | None) -> set[tuple[str, int, str]] | None:
+    """Extract keys classified as saturated (non-explorable) from a saturation audit."""
+    if not isinstance(saturation_doc, Mapping):
+        return None
+    cases = saturation_doc.get("cases")
+    if not isinstance(cases, list):
+        return None
+    sat: set[tuple[str, int, str]] = set()
+    for c in cases:
+        if not isinstance(c, Mapping):
+            continue
+        cls = str(c.get("classification") or "").strip()
+        if cls not in ("formally_optimal", "suspected_optimal", "verification_or_infra_blocked"):
+            continue
+        rid = str(c.get("race_id") or "").strip()
+        ver = _parse_spec_version(c.get("spec_version"))
+        cid = str(c.get("case_id") or "").strip()
+        if rid and ver is not None and cid:
+            sat.add((rid, ver, cid))
+    return sat
+
+
+def _classify_delta_bucket(delta: int) -> str:
+    if delta == 1:
+        return "delta_1"
+    if delta <= 5:
+        return "delta_2_to_5"
+    return "delta_gt_5"
+
+
 def compute_inventory_report(
     open_doc: dict[str, Any],
     *,
     headroom_doc: dict[str, Any] | None = None,
     ledger_events: list[dict[str, Any]] | None = None,
     reserve_families: int | None = None,
+    release_ready_cases: int | None = None,
     family_lifecycle: dict[str, int] | None = None,
+    saturation_doc: Mapping[str, Any] | None = None,
     snapshot_doc: dict[str, Any] | None = None,
     pending_pr_count: int | None = None,
     now_utc: datetime | None = None,
@@ -510,6 +595,7 @@ def compute_inventory_report(
     verifier_limited_keys: set[tuple[str, int, str]] = set()
     proven_optimal_keys: set[tuple[str, int, str]] = set()
     has_lb_keys: set[tuple[str, int, str]] = set()
+    proved_lbs: dict[tuple[str, int, str], int] = {}
     zero_baseline_or_ref_keys: set[tuple[str, int, str]] = set()
 
     for rid, r in selected_races.items():
@@ -544,6 +630,9 @@ def compute_inventory_report(
                 zero_baseline_or_ref_keys.add(key)
             if cases_by_key[key]["lower_bound"] is not None:
                 has_lb_keys.add(key)
+                lb_val = _parse_non_negative_int(cases_by_key[key]["lower_bound"])
+                if lb_val is not None and str(c.get("lower_bound_status") or "") == "proved":
+                    proved_lbs[key] = lb_val
             st = cases_by_key[key]["headroom_status"]
             if st == "PROVEN_OPTIMAL":
                 proven_optimal_keys.add(key)
@@ -599,28 +688,45 @@ def compute_inventory_report(
                 exhausted_keys.add(key)
             if hc.get("lower_bound") is not None:
                 has_lb_keys.add(key)
+                lb_val = _parse_non_negative_int(hc.get("lower_bound"))
+                if lb_val is not None and str(hc.get("lower_bound_status") or "") == "proved":
+                    proved_lbs[key] = lb_val
 
     # Ledger-derived telemetry (None if ledger not supplied).
     verified_with_record: int | None = None
     zero_incumbent_cases: int | None = None
     no_record_count: int | None = None
     fresh_ml_cases: int | None = None
+    first_discoveries: int | None = None
+    incumbent_improvements: int | None = None
+    marginal_improvement_distribution: dict[str, int] | None = None
+    recent_marginal_improvement_distribution: dict[str, int] | None = None
     recent_first_discoveries: int | None = None
     recent_repeat_improvements: int | None = None
     recent_marginal_delta_1: int | None = None
     marginal_repeat_share: float | None = None
     distinct_recent_operators: int | None = None
+    daily_discovery_velocity: float | None = None
+    distinct_productive_cases: int | None = None
+    certified_gap_cases: int | None = None
+    recordless_saturated_cases: int | None = None
     effective_remaining_cases: int | None = None
     estimated_runway_days: float | None = None
     revoked_records_excluded: int | None = None
     unverified_or_unpublished_excluded: int | None = None
     unmatched_or_superseded_events: int | None = None
 
+    sat_doc_keys = _extract_saturation_keys(saturation_doc)
+
     if ledger_events is not None:
         cutoff_ts = now.timestamp() - recent_hours * 3600.0
         revoked_event_ids, revoked_entry_ids = _collect_revoked_refs(ledger_events)
         incumbents: dict[tuple[str, int, str], int] = {}
         first_rec_ts: dict[tuple[str, int, str], float] = {}
+        all_first = 0
+        all_repeat = 0
+        all_deltas = {"delta_1": 0, "delta_2_to_5": 0, "delta_gt_5": 0}
+        rec_deltas = {"delta_1": 0, "delta_2_to_5": 0, "delta_gt_5": 0}
         rec_first = 0
         rec_repeat = 0
         rec_delta_1 = 0
@@ -681,6 +787,7 @@ def compute_inventory_report(
             prev = incumbents.get(key)
             if prev is None:
                 incumbents[key] = cost_i
+                all_first += 1
                 if ts is not None:
                     first_rec_ts[key] = ts
                     if ts >= cutoff_ts:
@@ -690,8 +797,12 @@ def compute_inventory_report(
             elif cost_i < prev:
                 delta = prev - cost_i
                 incumbents[key] = cost_i
+                all_repeat += 1
+                bucket = _classify_delta_bucket(delta)
+                all_deltas[bucket] += 1
                 if ts is not None and ts >= cutoff_ts:
                     rec_repeat += 1
+                    rec_deltas[bucket] += 1
                     if delta == 1:
                         rec_delta_1 += 1
                     if op:
@@ -710,16 +821,46 @@ def compute_inventory_report(
         effective_remaining_cases = sum(
             1 for k in assignable_keys if k not in incumbents and k not in excluded_from_effective
         )
+        first_discoveries = all_first
+        incumbent_improvements = all_repeat
+        marginal_improvement_distribution = all_deltas
+        recent_marginal_improvement_distribution = rec_deltas
         recent_first_discoveries = rec_first
         recent_repeat_improvements = rec_repeat
         recent_marginal_delta_1 = rec_delta_1
         marginal_repeat_share = round(rec_delta_1 / rec_repeat, 4) if rec_repeat > 0 else None
         distinct_recent_operators = len(recent_ops) if (rec_first + rec_repeat) > 0 else None
         daily_rate = rec_first * (24.0 / recent_hours) if recent_hours > 0 else 0.0
+        daily_discovery_velocity = round(daily_rate, 2) if recent_hours > 0 else None
         estimated_runway_days = round(effective_remaining_cases / daily_rate, 2) if daily_rate > 0 else None
+        distinct_productive_cases = sum(
+            1 for k, best in incumbents.items() if best < cases_by_key[k]["reference_cost"]
+        )
+        if headroom_doc is not None or proved_lbs:
+            certified_gap_cases = sum(
+                1
+                for k, lb in proved_lbs.items()
+                if (incumbents[k] if k in incumbents else cases_by_key[k]["reference_cost"]) > lb
+            )
+        base_sat_keys = proven_optimal_keys | verifier_limited_keys | exhausted_keys | zero_baseline_or_ref_keys
+        if sat_doc_keys is not None:
+            base_sat_keys = base_sat_keys | (sat_doc_keys & set(cases_by_key))
+        recordless_saturated_cases = sum(1 for k in base_sat_keys if k not in incumbents)
         revoked_records_excluded = revoked_excl
         unverified_or_unpublished_excluded = unauth_excl
         unmatched_or_superseded_events = unmatched_excl
+
+    target_reserve_cases = compute_rolling_reserve_target(daily_discovery_velocity)
+    reserve_deficit_cases: int | None = (
+        max(0, target_reserve_cases - release_ready_cases)
+        if release_ready_cases is not None and target_reserve_cases is not None
+        else None
+    )
+    reserve_coverage_ratio: float | None = (
+        round(release_ready_cases / target_reserve_cases, 3)
+        if release_ready_cases is not None and target_reserve_cases is not None and target_reserve_cases > 0
+        else None
+    )
 
     alerts: list[dict[str, Any]] = []
     if fresh_ml_cases is not None and fresh_ml_cases < trig["min_fresh_ml_cases"]:
@@ -734,6 +875,16 @@ def compute_inventory_report(
             "value": reserve_families,
             "threshold": trig["min_reserve_families"],
         })
+    if (
+        release_ready_cases is not None
+        and target_reserve_cases is not None
+        and release_ready_cases < target_reserve_cases
+    ):
+        alerts.append({
+            "code": "LOW_RESERVE_CASES",
+            "value": release_ready_cases,
+            "threshold": target_reserve_cases,
+        })
     if estimated_runway_days is not None and estimated_runway_days < trig["min_runway_days"]:
         alerts.append({
             "code": "LOW_RUNWAY_DAYS",
@@ -747,9 +898,27 @@ def compute_inventory_report(
             "threshold": trig["marginal_repeat_share_warn"],
         })
 
+    if release_ready_cases is None or target_reserve_cases is None or fresh_ml_cases is None:
+        recommended_action = "unknown"
+    elif release_ready_cases < target_reserve_cases and (
+        release_ready_cases == 0
+        or (effective_remaining_cases is not None and effective_remaining_cases < target_reserve_cases)
+        or fresh_ml_cases < trig["min_fresh_ml_cases"]
+        or (estimated_runway_days is not None and estimated_runway_days < trig["min_runway_days"])
+    ):
+        recommended_action = "replenish_now"
+    elif (
+        release_ready_cases < target_reserve_cases
+        or (estimated_runway_days is not None and estimated_runway_days < trig["min_runway_days"])
+        or (marginal_repeat_share is not None and marginal_repeat_share >= trig["marginal_repeat_share_warn"])
+    ):
+        recommended_action = "stage_next_batch"
+    else:
+        recommended_action = "healthy"
+
     by_status = Counter(c["headroom_status"] for c in cases_by_key.values())
     report: dict[str, Any] = {
-        "schema_version": "rtz-inventory-replenishment-v2",
+        "schema_version": "rtz-inventory-replenishment-v3",
         "generated_at": now.isoformat().replace("+00:00", "Z"),
         "window_hours": recent_hours,
         "inventory": {
@@ -766,7 +935,13 @@ def compute_inventory_report(
             "exhausted_cases": len(exhausted_keys),
             "verifier_limited_cases": len(verifier_limited_keys),
             "lower_bound_coverage_cases": len(has_lb_keys),
+            "certified_gap_cases": certified_gap_cases,
+            "distinct_productive_cases": distinct_productive_cases,
+            "recordless_saturated_cases": recordless_saturated_cases,
             "reserve_families": reserve_families,
+            "release_ready_cases": release_ready_cases,
+            "target_reserve_cases": target_reserve_cases,
+            "reserve_deficit_cases": reserve_deficit_cases,
             "family_lifecycle": family_lifecycle,
             "excluded_aliases": excluded_aliases,
             "excluded_superseded": excluded_superseded,
@@ -778,13 +953,30 @@ def compute_inventory_report(
             "by_headroom_status": dict(sorted(by_status.items())),
         },
         "velocity": {
+            "first_discoveries": first_discoveries,
+            "incumbent_improvements": incumbent_improvements,
+            "marginal_improvement_distribution": marginal_improvement_distribution,
             "recent_first_discoveries": recent_first_discoveries,
             "recent_repeat_improvements": recent_repeat_improvements,
             "recent_marginal_delta_1": recent_marginal_delta_1,
+            "recent_marginal_improvement_distribution": recent_marginal_improvement_distribution,
             "marginal_repeat_share": marginal_repeat_share,
             "distinct_recent_operators": distinct_recent_operators,
+            "daily_discovery_velocity": daily_discovery_velocity,
             "estimated_runway_days": estimated_runway_days,
         },
+        "rolling_reserve": {
+            "min_target_cases": MIN_ROLLING_RESERVE_CASES,
+            "max_target_cases": MAX_ROLLING_RESERVE_CASES,
+            "velocity_slope": RESERVE_VELOCITY_SLOPE,
+            "daily_discovery_velocity": daily_discovery_velocity,
+            "target_reserve_cases": target_reserve_cases,
+            "release_ready_cases": release_ready_cases,
+            "reserve_deficit_cases": reserve_deficit_cases,
+            "reserve_coverage_ratio": reserve_coverage_ratio,
+            "recommended_action": recommended_action,
+        },
+        "recommended_action": recommended_action,
         "snapshot_reconciliation": None,
         "triggers": trig,
         "alerts": alerts,
@@ -822,6 +1014,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ledger-file", type=Path, help="Path to events/ledger.jsonl")
     parser.add_argument("--ledger-git-ref", type=str, help="Git ref containing events/ledger.jsonl")
     parser.add_argument("--snapshot-file", type=Path, help="Optional snapshot.json for task_index reconciliation")
+    parser.add_argument("--saturation-file", type=Path, help="Optional saturation_classification.json path")
     parser.add_argument("--hours", type=float, default=24.0, help="Lookback window for velocity metrics")
     parser.add_argument("--write", type=Path, help="Optional JSON output path")
     args = parser.parse_args(argv)
@@ -829,6 +1022,8 @@ def main(argv: list[str] | None = None) -> int:
     open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))
     headroom_doc = _load_optional_json(HEADROOM_PATH)
     snapshot_doc = _load_optional_json(args.snapshot_file) if args.snapshot_file else None
+    sat_path = args.saturation_file if args.saturation_file else SATURATION_CLASSIFICATION_PATH
+    saturation_doc = _load_optional_json(sat_path)
     ledger_events = None
     if args.ledger_file:
         ledger_events = _load_ledger_from_file(args.ledger_file)
@@ -847,7 +1042,9 @@ def main(argv: list[str] | None = None) -> int:
         headroom_doc=headroom_doc,
         ledger_events=ledger_events,
         reserve_families=lifecycle["counts"]["release_ready"],
+        release_ready_cases=lifecycle["release_ready_cases"],
         family_lifecycle=lifecycle["counts"],
+        saturation_doc=saturation_doc,
         snapshot_doc=snapshot_doc,
         recent_hours=args.hours,
     )

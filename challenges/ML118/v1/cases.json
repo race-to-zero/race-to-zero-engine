@@ -1,0 +1,926 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML118",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "review",
+  "lifecycle_state": "draft",
+  "checker_family": "BilinearTensor",
+  "lean_module": "RaceToZero.Families.BilinearTensor",
+  "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+  "alg_block": "bilin_tensor",
+  "alg_submode": null,
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact non-commutative integer bilinear 3-tensor decompositions over Z/Q (denom>=1) for strictly non-isomorphic Q/K/V stacked tensors: (2,2,3)x3 = <2,2,9> (n_a=4,n_b=18,n_c=18, 36->32 vs sep 33), (2,3,2)x3 = <2,3,6> (n_a=6,n_b=18,n_c=12, 36->30 vs sep 33), and (3,3,2)x3 = <3,3,6> (n_a=9,n_b=18,n_c=18, 54->45, open below <=40). Sorted mode triples (4,18,18), (6,12,18), and (9,18,18) are unique across open_races.json; omits (2,2,2)x3 (ML004-2, zero cross-QKV gain) and (2,2,1)x3 (mode-swap of ML002-1). Forward-only bilinear rank; requires_backward=false -- does not certify training backward gradients (dX, dW_Q, dW_K, dW_V) or FP16/BF16 numerical stability.",
+  "scope_disclaimer": "Exact integer/rational non-commutative forward Q/K/V projection rank only; does not cover backward gradients, addition latency, register pressure, or floating-point rounding.",
+  "equivalence_audit_note": "Verified unique mode-sorted triples (4,18,18), (6,12,18), (9,18,18) vs all 13 open BilinearTensor races in open_races.json. (2,2,2)x3=ML004-2 and (2,2,1)x3=mode-swap(ML002-1) intentionally excluded. (3,3,3)x3=<3,3,9> deferred pending sparse/modular Lean scaling above rank ~50.",
+  "ml_frontier": {
+    "ml_id": "ML118",
+    "generation": "gen3_batch2",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_matrix_multiplication",
+    "generator_id": "ml_gen3_batch2_builder",
+    "generator_version": "1.0.0",
+    "generator_digest": "f4b348b4d9ef5bc5c50d34f91057d193cb92fd11f83fcda6e1560deb1b05064c",
+    "auto_activated": false
+  },
+  "cases": [
+    {
+      "case_id": "ML118-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 36,
+      "reference_cost": 32,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 4,
+        "n_b": 18,
+        "n_c": 18,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1
+          ],
+          [
+            0,
+            5,
+            5,
+            1
+          ],
+          [
+            0,
+            6,
+            6,
+            1
+          ],
+          [
+            0,
+            7,
+            7,
+            1
+          ],
+          [
+            0,
+            8,
+            8,
+            1
+          ],
+          [
+            1,
+            9,
+            0,
+            1
+          ],
+          [
+            1,
+            10,
+            1,
+            1
+          ],
+          [
+            1,
+            11,
+            2,
+            1
+          ],
+          [
+            1,
+            12,
+            3,
+            1
+          ],
+          [
+            1,
+            13,
+            4,
+            1
+          ],
+          [
+            1,
+            14,
+            5,
+            1
+          ],
+          [
+            1,
+            15,
+            6,
+            1
+          ],
+          [
+            1,
+            16,
+            7,
+            1
+          ],
+          [
+            1,
+            17,
+            8,
+            1
+          ],
+          [
+            2,
+            0,
+            9,
+            1
+          ],
+          [
+            2,
+            1,
+            10,
+            1
+          ],
+          [
+            2,
+            2,
+            11,
+            1
+          ],
+          [
+            2,
+            3,
+            12,
+            1
+          ],
+          [
+            2,
+            4,
+            13,
+            1
+          ],
+          [
+            2,
+            5,
+            14,
+            1
+          ],
+          [
+            2,
+            6,
+            15,
+            1
+          ],
+          [
+            2,
+            7,
+            16,
+            1
+          ],
+          [
+            2,
+            8,
+            17,
+            1
+          ],
+          [
+            3,
+            9,
+            9,
+            1
+          ],
+          [
+            3,
+            10,
+            10,
+            1
+          ],
+          [
+            3,
+            11,
+            11,
+            1
+          ],
+          [
+            3,
+            12,
+            12,
+            1
+          ],
+          [
+            3,
+            13,
+            13,
+            1
+          ],
+          [
+            3,
+            14,
+            14,
+            1
+          ],
+          [
+            3,
+            15,
+            15,
+            1
+          ],
+          [
+            3,
+            16,
+            16,
+            1
+          ],
+          [
+            3,
+            17,
+            17,
+            1
+          ]
+        ],
+        "max_rank": 36,
+        "max_add_ops": 122,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 4,
+        "n_b": 18,
+        "n_c": 18,
+        "max_rank": 36,
+        "max_add_ops": 122,
+        "max_denom": 1000,
+        "num_entries": 36
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Exact cross-QKV savings verified: 4x Strassen <2,2,2> + 1x <2,2,1> gives rank 32 over Z, strictly beating separate 3x11=33 and naive 36 (matches Hopcroft-Kerr ceil(7*9/2)=32).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "isomorphic_tensor": "<2,2,9>",
+        "qkv_shape": "(2,2,3)x3",
+        "flattening_lb": 18,
+        "ref_add_ops": 74,
+        "source": "Exact cross-QKV savings verified: 4x Strassen <2,2,2> + 1x <2,2,1> gives rank 32 over Z, strictly beating separate 3x11=33 and naive 36 (matches Hopcroft-Kerr ceil(7*9/2)=32)."
+      }
+    },
+    {
+      "case_id": "ML118-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 36,
+      "reference_cost": 30,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 6,
+        "n_b": 18,
+        "n_c": 12,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1
+          ],
+          [
+            0,
+            5,
+            5,
+            1
+          ],
+          [
+            1,
+            6,
+            0,
+            1
+          ],
+          [
+            1,
+            7,
+            1,
+            1
+          ],
+          [
+            1,
+            8,
+            2,
+            1
+          ],
+          [
+            1,
+            9,
+            3,
+            1
+          ],
+          [
+            1,
+            10,
+            4,
+            1
+          ],
+          [
+            1,
+            11,
+            5,
+            1
+          ],
+          [
+            2,
+            12,
+            0,
+            1
+          ],
+          [
+            2,
+            13,
+            1,
+            1
+          ],
+          [
+            2,
+            14,
+            2,
+            1
+          ],
+          [
+            2,
+            15,
+            3,
+            1
+          ],
+          [
+            2,
+            16,
+            4,
+            1
+          ],
+          [
+            2,
+            17,
+            5,
+            1
+          ],
+          [
+            3,
+            0,
+            6,
+            1
+          ],
+          [
+            3,
+            1,
+            7,
+            1
+          ],
+          [
+            3,
+            2,
+            8,
+            1
+          ],
+          [
+            3,
+            3,
+            9,
+            1
+          ],
+          [
+            3,
+            4,
+            10,
+            1
+          ],
+          [
+            3,
+            5,
+            11,
+            1
+          ],
+          [
+            4,
+            6,
+            6,
+            1
+          ],
+          [
+            4,
+            7,
+            7,
+            1
+          ],
+          [
+            4,
+            8,
+            8,
+            1
+          ],
+          [
+            4,
+            9,
+            9,
+            1
+          ],
+          [
+            4,
+            10,
+            10,
+            1
+          ],
+          [
+            4,
+            11,
+            11,
+            1
+          ],
+          [
+            5,
+            12,
+            6,
+            1
+          ],
+          [
+            5,
+            13,
+            7,
+            1
+          ],
+          [
+            5,
+            14,
+            8,
+            1
+          ],
+          [
+            5,
+            15,
+            9,
+            1
+          ],
+          [
+            5,
+            16,
+            10,
+            1
+          ],
+          [
+            5,
+            17,
+            11,
+            1
+          ]
+        ],
+        "max_rank": 36,
+        "max_add_ops": 194,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 6,
+        "n_b": 18,
+        "n_c": 12,
+        "max_rank": 36,
+        "max_add_ops": 194,
+        "max_denom": 1000,
+        "num_entries": 36
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Exact cross-QKV savings verified: 2x rotated Hopcroft-Kerr <3,2,3> gives rank 30 over Z, strictly beating separate 3x11=33 and naive 36 (upgrades docs/GRAND_CHALLENGES_ML118_ML119.md literature upper bound to Lean-verified witness).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "isomorphic_tensor": "<2,3,6>",
+        "qkv_shape": "(2,3,2)x3",
+        "flattening_lb": 18,
+        "ref_add_ops": 146,
+        "source": "Exact cross-QKV savings verified: 2x rotated Hopcroft-Kerr <3,2,3> gives rank 30 over Z, strictly beating separate 3x11=33 and naive 36 (upgrades docs/GRAND_CHALLENGES_ML118_ML119.md literature upper bound to Lean-verified witness)."
+      }
+    },
+    {
+      "case_id": "ML118-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 54,
+      "reference_cost": 45,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 9,
+        "n_b": 18,
+        "n_c": 18,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1
+          ],
+          [
+            0,
+            5,
+            5,
+            1
+          ],
+          [
+            1,
+            6,
+            0,
+            1
+          ],
+          [
+            1,
+            7,
+            1,
+            1
+          ],
+          [
+            1,
+            8,
+            2,
+            1
+          ],
+          [
+            1,
+            9,
+            3,
+            1
+          ],
+          [
+            1,
+            10,
+            4,
+            1
+          ],
+          [
+            1,
+            11,
+            5,
+            1
+          ],
+          [
+            2,
+            12,
+            0,
+            1
+          ],
+          [
+            2,
+            13,
+            1,
+            1
+          ],
+          [
+            2,
+            14,
+            2,
+            1
+          ],
+          [
+            2,
+            15,
+            3,
+            1
+          ],
+          [
+            2,
+            16,
+            4,
+            1
+          ],
+          [
+            2,
+            17,
+            5,
+            1
+          ],
+          [
+            3,
+            0,
+            6,
+            1
+          ],
+          [
+            3,
+            1,
+            7,
+            1
+          ],
+          [
+            3,
+            2,
+            8,
+            1
+          ],
+          [
+            3,
+            3,
+            9,
+            1
+          ],
+          [
+            3,
+            4,
+            10,
+            1
+          ],
+          [
+            3,
+            5,
+            11,
+            1
+          ],
+          [
+            4,
+            6,
+            6,
+            1
+          ],
+          [
+            4,
+            7,
+            7,
+            1
+          ],
+          [
+            4,
+            8,
+            8,
+            1
+          ],
+          [
+            4,
+            9,
+            9,
+            1
+          ],
+          [
+            4,
+            10,
+            10,
+            1
+          ],
+          [
+            4,
+            11,
+            11,
+            1
+          ],
+          [
+            5,
+            12,
+            6,
+            1
+          ],
+          [
+            5,
+            13,
+            7,
+            1
+          ],
+          [
+            5,
+            14,
+            8,
+            1
+          ],
+          [
+            5,
+            15,
+            9,
+            1
+          ],
+          [
+            5,
+            16,
+            10,
+            1
+          ],
+          [
+            5,
+            17,
+            11,
+            1
+          ],
+          [
+            6,
+            0,
+            12,
+            1
+          ],
+          [
+            6,
+            1,
+            13,
+            1
+          ],
+          [
+            6,
+            2,
+            14,
+            1
+          ],
+          [
+            6,
+            3,
+            15,
+            1
+          ],
+          [
+            6,
+            4,
+            16,
+            1
+          ],
+          [
+            6,
+            5,
+            17,
+            1
+          ],
+          [
+            7,
+            6,
+            12,
+            1
+          ],
+          [
+            7,
+            7,
+            13,
+            1
+          ],
+          [
+            7,
+            8,
+            14,
+            1
+          ],
+          [
+            7,
+            9,
+            15,
+            1
+          ],
+          [
+            7,
+            10,
+            16,
+            1
+          ],
+          [
+            7,
+            11,
+            17,
+            1
+          ],
+          [
+            8,
+            12,
+            12,
+            1
+          ],
+          [
+            8,
+            13,
+            13,
+            1
+          ],
+          [
+            8,
+            14,
+            14,
+            1
+          ],
+          [
+            8,
+            15,
+            15,
+            1
+          ],
+          [
+            8,
+            16,
+            16,
+            1
+          ],
+          [
+            8,
+            17,
+            17,
+            1
+          ]
+        ],
+        "max_rank": 54,
+        "max_add_ops": 267,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 9,
+        "n_b": 18,
+        "n_c": 18,
+        "max_rank": 54,
+        "max_add_ops": 267,
+        "max_denom": 1000,
+        "num_entries": 54
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open Grand Challenge slice: 3x rotated <3,3,2> gives rank 45 over Z vs naive 54; published rank upper bounds for <3,3,6> reach <=40 (strict cross-QKV improvement headroom open below 45).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "literature_note": {
+        "isomorphic_tensor": "<3,3,6>",
+        "qkv_shape": "(3,3,2)x3",
+        "flattening_lb": 18,
+        "ref_add_ops": 219,
+        "source": "Open Grand Challenge slice: 3x rotated <3,3,2> gives rank 45 over Z vs naive 54; published rank upper bounds for <3,3,6> reach <=40 (strict cross-QKV improvement headroom open below 45)."
+      }
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

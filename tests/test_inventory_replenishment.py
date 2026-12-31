@@ -13,6 +13,7 @@ import unittest
 from tools.inventory_replenishment import (
     compute_family_lifecycle,
     compute_inventory_report,
+    compute_rolling_reserve_target,
     reconcile_with_snapshot,
 )
 
@@ -86,7 +87,18 @@ class InventoryReplenishmentTests(unittest.TestCase):
         self.assertIsNone(inv["revoked_records_excluded"])
         self.assertIsNone(inv["unverified_or_unpublished_excluded"])
         self.assertIsNone(vel["recent_first_discoveries"])
+        self.assertIsNone(vel["first_discoveries"])
+        self.assertIsNone(vel["incumbent_improvements"])
+        self.assertIsNone(vel["marginal_improvement_distribution"])
+        self.assertIsNone(vel["daily_discovery_velocity"])
         self.assertIsNone(vel["estimated_runway_days"])
+        self.assertIsNone(inv["certified_gap_cases"])
+        self.assertIsNone(inv["distinct_productive_cases"])
+        self.assertIsNone(inv["recordless_saturated_cases"])
+        self.assertIsNone(inv["release_ready_cases"])
+        self.assertIsNone(inv["target_reserve_cases"])
+        self.assertIsNone(inv["reserve_deficit_cases"])
+        self.assertEqual(r["recommended_action"], "unknown")
         self.assertIsNone(r["snapshot_reconciliation"])
         # ML901 (3 assignable) + ML902 v2 (1 assignable); alias & ML902 v1 excluded.
         self.assertEqual(inv["open_races"], 2)
@@ -254,6 +266,15 @@ class InventoryReplenishmentTests(unittest.TestCase):
         self.assertEqual(inv["unmatched_or_superseded_events"], 2)
         self.assertEqual(r["velocity"]["recent_first_discoveries"], 2)
         self.assertEqual(r["velocity"]["recent_repeat_improvements"], 2)
+        self.assertEqual(r["velocity"]["first_discoveries"], 2)
+        self.assertEqual(r["velocity"]["incumbent_improvements"], 2)
+        self.assertEqual(
+            r["velocity"]["marginal_improvement_distribution"],
+            {"delta_1": 2, "delta_2_to_5": 0, "delta_gt_5": 0},
+        )
+        self.assertEqual(inv["distinct_productive_cases"], 2)
+        self.assertIsNone(inv["certified_gap_cases"])  # headroom_doc not supplied and no proved LB status
+        self.assertEqual(inv["recordless_saturated_cases"], 2)  # ML901-2 exhausted + ML901-3 PO w/o record
         self.assertEqual(r["velocity"]["marginal_repeat_share"], 1.0)
         self.assertEqual(r["velocity"]["distinct_recent_operators"], 2)
         self.assertTrue(r["replenishment_needed"])
@@ -408,6 +429,180 @@ class InventoryReplenishmentTests(unittest.TestCase):
         self.assertEqual(rep["inventory"]["proven_optimal_cases"], 1)  # ML901-3 only
         self.assertEqual(rep["inventory"]["verified_with_record"], 0)
         self.assertEqual(rep["inventory"]["revoked_records_excluded"], 1)
+
+    def test_rolling_reserve_target_scaling_and_recommended_actions(self) -> None:
+        self.assertIsNone(compute_rolling_reserve_target(None))
+        self.assertEqual(compute_rolling_reserve_target(0.0), 20)
+        self.assertEqual(compute_rolling_reserve_target(10.0), 24)
+        self.assertEqual(compute_rolling_reserve_target(28.0), 30)
+        self.assertEqual(compute_rolling_reserve_target(60.0), 41)
+        self.assertEqual(compute_rolling_reserve_target(200.0), 60)
+
+        now = datetime(2026, 12, 31, 9, 0, tzinfo=timezone.utc)
+        # Single fresh first discovery (low velocity -> target=20); release_ready_cases=0 -> replenish_now.
+        events = [
+            {
+                "event_id": "evt-r1",
+                "type": "plan_evaluated",
+                "race_id": "ML901",
+                "spec_version": 1,
+                "case_id": "ML901-1",
+                "work_cost": 40,
+                "proof_verified": True,
+                "pr_number": 10,
+                "recorded_at": "2026-12-31T08:00:00Z",
+            },
+            {
+                "event_id": "evt-r2",
+                "type": "plan_evaluated",
+                "race_id": "ML901",
+                "spec_version": 1,
+                "case_id": "ML901-1",
+                "work_cost": 37,
+                "proof_verified": True,
+                "pr_number": 11,
+                "recorded_at": "2026-12-31T08:10:00Z",
+            },
+            {
+                "event_id": "evt-r3",
+                "type": "plan_evaluated",
+                "race_id": "ML901",
+                "spec_version": 1,
+                "case_id": "ML901-1",
+                "work_cost": 29,
+                "proof_verified": True,
+                "pr_number": 12,
+                "recorded_at": "2026-12-31T08:20:00Z",
+            },
+        ]
+        rep_now = compute_inventory_report(
+            _sample_open(),
+            ledger_events=events,
+            reserve_families=0,
+            release_ready_cases=0,
+            now_utc=now,
+        )
+        self.assertEqual(rep_now["rolling_reserve"]["target_reserve_cases"], 20)
+        self.assertEqual(rep_now["rolling_reserve"]["reserve_deficit_cases"], 20)
+        self.assertEqual(rep_now["recommended_action"], "replenish_now")
+        self.assertEqual(
+            rep_now["velocity"]["marginal_improvement_distribution"],
+            {"delta_1": 0, "delta_2_to_5": 1, "delta_gt_5": 1},
+        )
+        self.assertIn("LOW_RESERVE_CASES", {a["code"] for a in rep_now["alerts"]})
+
+        # Sufficient release_ready_cases with adequate fresh ML cases and runway -> stage_next_batch / healthy.
+        big_open = {
+            "races": [
+                {
+                    "race_id": f"ML9{i:02d}",
+                    "spec_version": 1,
+                    "activation_status": "open",
+                    "source": "ml_frontier",
+                    "domain": "ml",
+                    "checker_family": "ArithmeticCircuit",
+                    "cases": [
+                        {
+                            "case_id": f"ML9{i:02d}-1",
+                            "baseline_cost": 100,
+                            "reference_cost": 50,
+                            "bot_eligible": True,
+                            "headroom_status": "HEADROOM_UNKNOWN",
+                        }
+                    ],
+                }
+                for i in range(60)
+            ]
+        }
+        ev_big = [
+            {
+                "event_id": "evt-b1",
+                "type": "plan_evaluated",
+                "race_id": "ML900",
+                "spec_version": 1,
+                "case_id": "ML900-1",
+                "work_cost": 40,
+                "proof_verified": True,
+                "pr_number": 50,
+                "recorded_at": "2026-12-31T08:00:00Z",
+            }
+        ]
+        rep_stage = compute_inventory_report(
+            big_open,
+            ledger_events=ev_big,
+            reserve_families=5,
+            release_ready_cases=15,
+            now_utc=now,
+        )
+        self.assertEqual(rep_stage["recommended_action"], "stage_next_batch")
+
+        rep_healthy = compute_inventory_report(
+            big_open,
+            ledger_events=ev_big,
+            reserve_families=15,
+            release_ready_cases=25,
+            now_utc=now,
+        )
+        self.assertEqual(rep_healthy["recommended_action"], "healthy")
+        self.assertEqual(rep_healthy["rolling_reserve"]["reserve_deficit_cases"], 0)
+
+    def test_release_ready_cases_and_saturation_doc_recordless_count(self) -> None:
+        open_doc = {
+            "races": [
+                {
+                    "race_id": "ML901",
+                    "spec_version": 1,
+                    "activation_status": "open",
+                    "source": "ml_frontier",
+                    "domain": "ml",
+                    "cases": [
+                        {"case_id": "ML901-1", "baseline_cost": 10, "reference_cost": 8, "bot_eligible": True, "headroom_status": "HEADROOM_UNKNOWN"},
+                        {"case_id": "ML901-2", "baseline_cost": 10, "reference_cost": 8, "bot_eligible": True, "headroom_status": "HEADROOM_UNKNOWN"},
+                    ],
+                }
+            ]
+        }
+        sat_doc = {
+            "cases": [
+                {"race_id": "ML901", "spec_version": 1, "case_id": "ML901-2", "classification": "suspected_optimal"},
+            ]
+        }
+        rep = compute_inventory_report(open_doc, ledger_events=[], saturation_doc=sat_doc)
+        self.assertEqual(rep["inventory"]["recordless_saturated_cases"], 1)
+        self.assertIsNone(rep["inventory"]["certified_gap_cases"])
+
+        # Certified positive lower-bound gap when headroom_doc reports proved lower_bound < incumbent/ref.
+        hr_gap = {
+            "by_race_id": {
+                "ML901": {
+                    "race_id": "ML901",
+                    "spec_version": 1,
+                    "cases": {
+                        "ML901-1": {"case_id": "ML901-1", "lower_bound": 4, "lower_bound_status": "proved"},
+                        "ML901-2": {"case_id": "ML901-2", "lower_bound": 8, "lower_bound_status": "proved"},
+                    },
+                }
+            }
+        }
+        rep_gap = compute_inventory_report(open_doc, headroom_doc=hr_gap, ledger_events=[])
+        self.assertEqual(rep_gap["inventory"]["certified_gap_cases"], 1)  # ML901-1: ref 8 > lb 4
+
+        with tempfile.TemporaryDirectory() as td:
+            cdir = Path(td)
+            pkg = cdir / "ML200" / "v1"
+            pkg.mkdir(parents=True)
+            (pkg / "evidence_record.json").write_text(json.dumps({
+                "race_id": "ML200",
+                "version": "v1",
+                "recorded_checks": {"proof_replayed_ok": True},
+                "lean_verification": {"negative_fixture_rejected": True},
+            }), encoding="utf-8")
+            (pkg / "cases.json").write_text(json.dumps({
+                "cases": [{"case_id": "ML200-1"}, {"case_id": "ML200-2"}, {"case_id": "ML200-3"}],
+            }), encoding="utf-8")
+            lc = compute_family_lifecycle({"races": []}, challenges_dir=cdir)
+            self.assertEqual(lc["release_ready_cases"], 3)
+            self.assertEqual(lc["release_ready_cases_by_family"], {"ML200": 3})
 
 
 if __name__ == "__main__":

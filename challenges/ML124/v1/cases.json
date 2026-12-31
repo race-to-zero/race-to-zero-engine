@@ -1,0 +1,1446 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML124",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "review",
+  "lifecycle_state": "draft",
+  "checker_family": "CommunicationSchedule",
+  "lean_module": "RaceToZero.Families.CommunicationSchedule",
+  "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+  "alg_block": "commsched",
+  "alg_submode": null,
+  "requires_backward": false,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Discrete BSP MoE token-dispatch scheduling abstraction on 2-tier relay-switch fat-trees (4+2=6, 6+2=8, and 8+2=10 ranks; dedicated transit switches with zero initial/target chunks; NO direct cross-pod edges; asymmetric uplink/downlink costs 2/3 or 2/4; port_limit 1..2; 8/12/16 skewed chunks). Verified positive gap ref > max(cut_LB, port_LB, hop_LB) on all 3 cases. Strictly distinct from ML082 (flat complete graph with symmetric 1/3 costs and zero switches). Scheduling abstraction only; requires_backward=false -- does not verify floating-point token tensors, dynamic router gates, or hardware NCCL/NVLink timing.",
+  "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions, dynamic MoE token gating, or hardware NCCL/IB timing.",
+  "equivalence_audit_note": "Audited against ML082 and all 13 other open CommunicationSchedule races: zero other MoE races use transit spine switches with zero init/target masks and asymmetric uplink/downlink costs with no cross-pod shortcuts.",
+  "ml_frontier": {
+    "ml_id": "ML124",
+    "generation": "gen3_batch2",
+    "domain_key": "distributed_moe",
+    "impact_area": "cheaper_transformer_training",
+    "generator_id": "ml_gen3_batch2_builder",
+    "generator_version": "1.0.0",
+    "generator_digest": "b0304bdcc09d26a822de7292db6eeb286fd773d57962b10c3bfa39cced20e0e4",
+    "auto_activated": false
+  },
+  "cases": [
+    {
+      "case_id": "ML124-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 186,
+      "reference_cost": 116,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 6,
+        "num_chunks": 8,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            4,
+            0,
+            3
+          ],
+          [
+            0,
+            5,
+            3
+          ],
+          [
+            5,
+            0,
+            4
+          ],
+          [
+            1,
+            4,
+            2
+          ],
+          [
+            4,
+            1,
+            3
+          ],
+          [
+            1,
+            5,
+            3
+          ],
+          [
+            5,
+            1,
+            4
+          ],
+          [
+            2,
+            4,
+            2
+          ],
+          [
+            4,
+            2,
+            3
+          ],
+          [
+            2,
+            5,
+            3
+          ],
+          [
+            5,
+            2,
+            4
+          ],
+          [
+            3,
+            4,
+            2
+          ],
+          [
+            4,
+            3,
+            3
+          ],
+          [
+            3,
+            5,
+            3
+          ],
+          [
+            5,
+            3,
+            4
+          ]
+        ],
+        "port_limit": 1,
+        "max_rounds": 24,
+        "max_transfers": 48,
+        "alpha": 10,
+        "init_masks": [
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            8,
+            0,
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            4,
+            8,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            8,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 6,
+        "num_chunks": 8,
+        "port_limit": 1,
+        "max_rounds": 24,
+        "max_transfers": 48,
+        "alpha": 10,
+        "num_edges": 20
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "4 workers + 2 transit spine switches (6 ranks), 8 skewed chunks, port_limit=1: base=186, ref=116, cut/port/hop LB=38 (gap=78).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 2,
+        "port_in_rounds_lb": 3,
+        "port_out_rounds_lb": 2,
+        "min_rounds_lb": 3,
+        "in_bw_lb": 8,
+        "out_bw_lb": 8,
+        "min_bw_lb": 8,
+        "sound_cut_port_lb": 38
+      }
+    },
+    {
+      "case_id": "ML124-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 267,
+      "reference_cost": 117,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 8,
+        "num_chunks": 12,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            3,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            0,
+            6,
+            2
+          ],
+          [
+            6,
+            0,
+            4
+          ],
+          [
+            0,
+            7,
+            3
+          ],
+          [
+            7,
+            0,
+            5
+          ],
+          [
+            1,
+            6,
+            2
+          ],
+          [
+            6,
+            1,
+            4
+          ],
+          [
+            1,
+            7,
+            3
+          ],
+          [
+            7,
+            1,
+            5
+          ],
+          [
+            2,
+            6,
+            2
+          ],
+          [
+            6,
+            2,
+            4
+          ],
+          [
+            2,
+            7,
+            3
+          ],
+          [
+            7,
+            2,
+            5
+          ],
+          [
+            3,
+            6,
+            2
+          ],
+          [
+            6,
+            3,
+            4
+          ],
+          [
+            3,
+            7,
+            3
+          ],
+          [
+            7,
+            3,
+            5
+          ],
+          [
+            4,
+            6,
+            2
+          ],
+          [
+            6,
+            4,
+            4
+          ],
+          [
+            4,
+            7,
+            3
+          ],
+          [
+            7,
+            4,
+            5
+          ],
+          [
+            5,
+            6,
+            2
+          ],
+          [
+            6,
+            5,
+            4
+          ],
+          [
+            5,
+            7,
+            3
+          ],
+          [
+            7,
+            5,
+            5
+          ]
+        ],
+        "port_limit": 2,
+        "max_rounds": 36,
+        "max_transfers": 48,
+        "alpha": 10,
+        "init_masks": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0
+          ],
+          [
+            0,
+            16,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            32,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            32,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            8,
+            16,
+            32,
+            2,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            4,
+            32,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 8,
+        "num_chunks": 12,
+        "port_limit": 2,
+        "max_rounds": 36,
+        "max_transfers": 48,
+        "alpha": 10,
+        "num_edges": 36
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "6 workers + 2 transit spine switches (8 ranks), 12 skewed chunks, port_limit=2: base=267, ref=117, cut/port/hop LB=42 (gap=75).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 2,
+        "port_in_rounds_lb": 3,
+        "port_out_rounds_lb": 1,
+        "min_rounds_lb": 3,
+        "in_bw_lb": 12,
+        "out_bw_lb": 12,
+        "min_bw_lb": 12,
+        "sound_cut_port_lb": 42
+      }
+    },
+    {
+      "case_id": "ML124-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 446,
+      "reference_cost": 182,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 10,
+        "num_chunks": 16,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            3,
+            1,
+            1
+          ],
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            4,
+            6,
+            1
+          ],
+          [
+            4,
+            7,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            5,
+            6,
+            1
+          ],
+          [
+            5,
+            7,
+            1
+          ],
+          [
+            6,
+            4,
+            1
+          ],
+          [
+            6,
+            5,
+            1
+          ],
+          [
+            6,
+            7,
+            1
+          ],
+          [
+            7,
+            4,
+            1
+          ],
+          [
+            7,
+            5,
+            1
+          ],
+          [
+            7,
+            6,
+            1
+          ],
+          [
+            0,
+            8,
+            2
+          ],
+          [
+            8,
+            0,
+            4
+          ],
+          [
+            0,
+            9,
+            3
+          ],
+          [
+            9,
+            0,
+            5
+          ],
+          [
+            1,
+            8,
+            2
+          ],
+          [
+            8,
+            1,
+            4
+          ],
+          [
+            1,
+            9,
+            3
+          ],
+          [
+            9,
+            1,
+            5
+          ],
+          [
+            2,
+            8,
+            2
+          ],
+          [
+            8,
+            2,
+            4
+          ],
+          [
+            2,
+            9,
+            3
+          ],
+          [
+            9,
+            2,
+            5
+          ],
+          [
+            3,
+            8,
+            2
+          ],
+          [
+            8,
+            3,
+            4
+          ],
+          [
+            3,
+            9,
+            3
+          ],
+          [
+            9,
+            3,
+            5
+          ],
+          [
+            4,
+            8,
+            2
+          ],
+          [
+            8,
+            4,
+            4
+          ],
+          [
+            4,
+            9,
+            3
+          ],
+          [
+            9,
+            4,
+            5
+          ],
+          [
+            5,
+            8,
+            2
+          ],
+          [
+            8,
+            5,
+            4
+          ],
+          [
+            5,
+            9,
+            3
+          ],
+          [
+            9,
+            5,
+            5
+          ],
+          [
+            6,
+            8,
+            2
+          ],
+          [
+            8,
+            6,
+            4
+          ],
+          [
+            6,
+            9,
+            3
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            7,
+            8,
+            2
+          ],
+          [
+            8,
+            7,
+            4
+          ],
+          [
+            7,
+            9,
+            3
+          ],
+          [
+            9,
+            7,
+            5
+          ]
+        ],
+        "port_limit": 2,
+        "max_rounds": 48,
+        "max_transfers": 64,
+        "alpha": 12,
+        "init_masks": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            32,
+            0,
+            0,
+            0,
+            0,
+            0,
+            32,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            128,
+            0,
+            0,
+            0,
+            0,
+            0,
+            128,
+            0,
+            0,
+            0,
+            0,
+            0,
+            128
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            16,
+            32,
+            64,
+            128,
+            4,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            32,
+            64,
+            128,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            128
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            4,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 10,
+        "num_chunks": 16,
+        "port_limit": 2,
+        "max_rounds": 48,
+        "max_transfers": 64,
+        "alpha": 12,
+        "num_edges": 56
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "8 workers + 2 transit spine switches (10 ranks), 16 skewed chunks, port_limit=2: base=446, ref=182, cut/port/hop LB=52 (gap=130).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 2,
+        "port_in_rounds_lb": 3,
+        "port_out_rounds_lb": 2,
+        "min_rounds_lb": 3,
+        "in_bw_lb": 16,
+        "out_bw_lb": 16,
+        "min_bw_lb": 16,
+        "sound_cut_port_lb": 52
+      }
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

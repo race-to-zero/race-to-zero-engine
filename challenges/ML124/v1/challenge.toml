@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML124"
+version = "v1"
+title = "Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree"
+domain = "ml"
+family = "distributed_moe"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+
+[spec]
+task = "Schedule skewed MoE token dispatch across 2-pod GPU workers separated by 2 pure-transit spine switches with asymmetric uplink/downlink costs and strict port limits."
+required_result = "Exact Lean 4.14.0 verified CommunicationSchedule artifact for Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree."
+contract_ref = "challenges/ml_frontier_gen3_portfolio.json"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Discrete BSP MoE token-dispatch scheduling abstraction on 2-tier relay-switch fat-trees (4+2=6, 6+2=8, and 8+2=10 ranks; dedicated transit switches with zero initial/target chunks; NO direct cross-pod edges; asymmetric uplink/downlink costs 2/3 or 2/4; port_limit 1..2; 8/12/16 skewed chunks). Verified positive gap ref > max(cut_LB, port_LB, hop_LB) on all 3 cases. Strictly distinct from ML082 (flat complete graph with symmetric 1/3 costs and zero switches). Scheduling abstraction only; requires_backward=false -- does not verify floating-point token tensors, dynamic router gates, or hardware NCCL/NVLink timing."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 ML Frontier Gen III Batch 2 specification verified in RaceToZero.Families.CommunicationSchedule."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1500
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=commsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.CommunicationSchedule)."
+
+[cost_metric]
+unit = "Modeled alpha-beta collective cost (alpha*rounds + directed link bytes)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modeled alpha-beta collective cost (alpha*rounds + directed link bytes) verified by RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.CommunicationSchedule"
+unproved_obligations = ["Dynamic token-to-expert routing distributions, capacity-factor dropping, backward combine pass, and real NCCL latency are outside this static BSP schedule contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

@@ -1,0 +1,888 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML125",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "review",
+  "lifecycle_state": "draft",
+  "checker_family": "CommunicationSchedule",
+  "lean_module": "RaceToZero.Families.CommunicationSchedule",
+  "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+  "alg_block": "commsched",
+  "alg_submode": null,
+  "requires_backward": false,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Discrete BSP hybrid ZeRO-2/3 gradient-collective scheduling abstraction across 4, 6, and 8 ranks (1 full AllReduce chunk + 4/5/6 ZeRO ReduceScatter chunks; multi-bit disjoint pre-reduced initial masks; asymmetric directed link costs in {1,2,3,4,6,7}; port_limit 1..2). Verified positive gap ref > max(cut_LB, port_LB, hop_LB) on all 3 cases. Strictly distinct from ML048/ML067/ML079/ML080/P01/P02/P03/Q08 (all of which use pure one-hot init_masks=2^r and uniform single-collective targets). Scheduling abstraction only; requires_backward=false -- does not verify floating-point reductions or hardware NCCL timing.",
+  "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions, ZeRO optimizer math, or hardware NCCL timing.",
+  "equivalence_audit_note": "Audited against all 14 open CommunicationSchedule races: zero open races combine multi-bit pre-reduced initial masks, mixed AllReduce+ReduceScatter chunk targets, and asymmetric directed costs u->v != v->u.",
+  "ml_frontier": {
+    "ml_id": "ML125",
+    "generation": "gen3_batch2",
+    "domain_key": "distributed_training",
+    "impact_area": "cheaper_transformer_training",
+    "generator_id": "ml_gen3_batch2_builder",
+    "generator_version": "1.0.0",
+    "generator_digest": "4c6c70a10797cd463f45e89e473929f1817350e21258f2a899937765756e1f20",
+    "auto_activated": false
+  },
+  "cases": [
+    {
+      "case_id": "ML125-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 192,
+      "reference_cost": 112,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 4,
+        "num_chunks": 5,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            2,
+            4
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            2,
+            0,
+            6
+          ],
+          [
+            2,
+            1,
+            7
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            0,
+            7
+          ],
+          [
+            3,
+            1,
+            6
+          ],
+          [
+            3,
+            2,
+            2
+          ]
+        ],
+        "port_limit": 1,
+        "max_rounds": 64,
+        "max_transfers": 96,
+        "alpha": 8,
+        "init_masks": [
+          [
+            1,
+            3,
+            1,
+            5,
+            1
+          ],
+          [
+            2,
+            0,
+            2,
+            2,
+            10
+          ],
+          [
+            4,
+            4,
+            12,
+            0,
+            4
+          ],
+          [
+            8,
+            8,
+            0,
+            8,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            15,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            15,
+            0,
+            15,
+            0,
+            0
+          ],
+          [
+            15,
+            0,
+            0,
+            15,
+            0
+          ],
+          [
+            15,
+            0,
+            0,
+            0,
+            15
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 4,
+        "num_chunks": 5,
+        "port_limit": 1,
+        "max_rounds": 64,
+        "max_transfers": 96,
+        "alpha": 8,
+        "num_edges": 12
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 4 RS) on 4-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=192, ref=112, cut/port/hop LB=52 (gap=60).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 1,
+        "port_in_rounds_lb": 2,
+        "port_out_rounds_lb": 4,
+        "min_rounds_lb": 4,
+        "in_bw_lb": 12,
+        "out_bw_lb": 20,
+        "min_bw_lb": 20,
+        "sound_cut_port_lb": 52
+      }
+    },
+    {
+      "case_id": "ML125-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 316,
+      "reference_cost": 139,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 6,
+        "num_chunks": 6,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            0,
+            5,
+            4
+          ],
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            4,
+            4
+          ],
+          [
+            1,
+            5,
+            4
+          ],
+          [
+            2,
+            0,
+            3
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            4
+          ],
+          [
+            2,
+            4,
+            4
+          ],
+          [
+            3,
+            1,
+            6
+          ],
+          [
+            3,
+            2,
+            7
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            3
+          ],
+          [
+            4,
+            0,
+            6
+          ],
+          [
+            4,
+            1,
+            7
+          ],
+          [
+            4,
+            2,
+            6
+          ],
+          [
+            4,
+            3,
+            2
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            0,
+            7
+          ],
+          [
+            5,
+            1,
+            6
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            5,
+            4,
+            2
+          ]
+        ],
+        "port_limit": 2,
+        "max_rounds": 64,
+        "max_transfers": 108,
+        "alpha": 10,
+        "init_masks": [
+          [
+            3,
+            7,
+            1,
+            9,
+            3,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            18,
+            0,
+            6
+          ],
+          [
+            12,
+            0,
+            4,
+            36,
+            4,
+            0
+          ],
+          [
+            0,
+            8,
+            56,
+            0,
+            24,
+            8
+          ],
+          [
+            48,
+            16,
+            0,
+            0,
+            0,
+            48
+          ],
+          [
+            0,
+            32,
+            0,
+            0,
+            32,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            63,
+            63,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            63,
+            0,
+            63,
+            0,
+            0,
+            0
+          ],
+          [
+            63,
+            0,
+            0,
+            63,
+            0,
+            0
+          ],
+          [
+            63,
+            0,
+            0,
+            0,
+            63,
+            0
+          ],
+          [
+            63,
+            0,
+            0,
+            0,
+            0,
+            63
+          ],
+          [
+            63,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 6,
+        "num_chunks": 6,
+        "port_limit": 2,
+        "max_rounds": 64,
+        "max_transfers": 108,
+        "alpha": 10,
+        "num_edges": 26
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 5 RS) on 6-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=316, ref=139, cut/port/hop LB=52 (gap=87).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 2,
+        "port_in_rounds_lb": 1,
+        "port_out_rounds_lb": 3,
+        "min_rounds_lb": 3,
+        "in_bw_lb": 15,
+        "out_bw_lb": 22,
+        "min_bw_lb": 22,
+        "sound_cut_port_lb": 52
+      }
+    },
+    {
+      "case_id": "ML125-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 497,
+      "reference_cost": 230,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 8,
+        "num_chunks": 7,
+        "edges": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            0,
+            6,
+            4
+          ],
+          [
+            0,
+            7,
+            4
+          ],
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            3
+          ],
+          [
+            1,
+            6,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            2,
+            0,
+            3
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            2,
+            4,
+            4
+          ],
+          [
+            2,
+            5,
+            4
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            3,
+            1,
+            3
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            5,
+            4
+          ],
+          [
+            3,
+            7,
+            4
+          ],
+          [
+            4,
+            0,
+            6
+          ],
+          [
+            4,
+            2,
+            6
+          ],
+          [
+            4,
+            3,
+            7
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            4,
+            6,
+            3
+          ],
+          [
+            4,
+            7,
+            3
+          ],
+          [
+            5,
+            2,
+            7
+          ],
+          [
+            5,
+            3,
+            6
+          ],
+          [
+            5,
+            4,
+            2
+          ],
+          [
+            5,
+            6,
+            1
+          ],
+          [
+            5,
+            7,
+            3
+          ],
+          [
+            6,
+            0,
+            6
+          ],
+          [
+            6,
+            1,
+            7
+          ],
+          [
+            6,
+            4,
+            3
+          ],
+          [
+            6,
+            5,
+            2
+          ],
+          [
+            6,
+            7,
+            1
+          ],
+          [
+            7,
+            0,
+            7
+          ],
+          [
+            7,
+            1,
+            6
+          ],
+          [
+            7,
+            3,
+            6
+          ],
+          [
+            7,
+            4,
+            3
+          ],
+          [
+            7,
+            5,
+            3
+          ],
+          [
+            7,
+            6,
+            2
+          ]
+        ],
+        "port_limit": 2,
+        "max_rounds": 64,
+        "max_transfers": 168,
+        "alpha": 10,
+        "init_masks": [
+          [
+            3,
+            15,
+            1,
+            17,
+            3,
+            5,
+            9
+          ],
+          [
+            0,
+            0,
+            2,
+            34,
+            0,
+            10,
+            6
+          ],
+          [
+            12,
+            0,
+            4,
+            68,
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            136,
+            8,
+            0,
+            0
+          ],
+          [
+            48,
+            16,
+            240,
+            0,
+            48,
+            80,
+            144
+          ],
+          [
+            0,
+            32,
+            0,
+            0,
+            0,
+            160,
+            96
+          ],
+          [
+            192,
+            64,
+            0,
+            0,
+            192,
+            0,
+            0
+          ],
+          [
+            0,
+            128,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "target_masks": [
+          [
+            255,
+            255,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            0,
+            255,
+            0,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            0,
+            0,
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            0,
+            0,
+            0,
+            255,
+            0
+          ],
+          [
+            255,
+            0,
+            0,
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shape": {
+        "num_ranks": 8,
+        "num_chunks": 7,
+        "port_limit": 2,
+        "max_rounds": 64,
+        "max_transfers": 168,
+        "alpha": 10,
+        "num_edges": 44
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 6 RS) on 8-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=497, ref=230, cut/port/hop LB=58 (gap=172).",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null,
+      "lb_audit": {
+        "hop_rounds_lb": 2,
+        "port_in_rounds_lb": 1,
+        "port_out_rounds_lb": 3,
+        "min_rounds_lb": 3,
+        "in_bw_lb": 18,
+        "out_bw_lb": 28,
+        "min_bw_lb": 28,
+        "sound_cut_port_lb": 58
+      }
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

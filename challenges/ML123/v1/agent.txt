@@ -1,0 +1,26 @@
+RACE TO ZERO -- ML123 (v1): Multi-layer KV-cache compaction and attention-sink eviction schedule
+
+status: review (staged draft, NOT yet in open_races.json)
+checker_family: MemorySchedule
+lean_module: RaceToZero.Families.MemorySchedule
+lean_theorem: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+alg_block: memsched
+work_unit: Modelled HBM transfer + compaction recompute cost
+contract_classification: scheduling_abstraction
+executable_scope_note: Unit-slot fast-memory DAG scheduling abstraction for 2-, 3-, and 4-layer attention-sink + sliding-window KV compaction graphs (17, 24, and 35 nodes; 2 pinned sinks + rolling compacted state + W=3..4 window; tight capacity=4; allow_recompute=true; load=6, store=5, recompute=2). Both final compacted KV state and final layer output must be stored. Distinct from A05 (8..14-node no-recompute paged decode), T05 (copy-on-write prefix branch, no-recompute), and staged ML113 (radix-tree shared prefix). Scheduling abstraction only; requires_backward=false -- does not verify floating-point attention arithmetic or backward gradients.
+spec_version: 1
+requires_backward: false
+generator_digest: 0c1d337f4c7c70ede9667438213b6ba451bc4fb7c50a92498ff6c5c5f4895024
+
+FROZEN CASES:
+  - ML123-1 (Tier 4): baseline=210, shipped_reference=98 (0 pts)
+  - ML123-2 (Tier 5): baseline=318, shipped_reference=139 (0 pts)
+  - ML123-3 (Frontier): baseline=494, shipped_reference=204 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg, #@spec_version 1) file as candidate.sbean
+  Note: this package is staged (activation_status=review) and not yet in open_races.json.
+  Local check: python3 -m checkers.bean.sbean check challenges/ML123/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/ML123/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.
