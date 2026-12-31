@@ -1,11 +1,11 @@
 {
   "schema_version": "rtz-open-races-v1",
-  "open_race_count": 237,
+  "open_race_count": 242,
   "primary_open_count": 135,
   "classical_open_count": 10,
-  "total_open_case_count": 711,
+  "total_open_case_count": 726,
   "by_checker_family": {
-    "ArithmeticCircuit": 42,
+    "ArithmeticCircuit": 44,
     "BilinearTensor": 13,
     "BitwiseCircuit": 15,
     "CertifiedPolyApprox": 2,
@@ -14,13 +14,13 @@
     "CoupledHierarchySchedule": 12,
     "DynamicMaskCover": 3,
     "ExactTilingSchedule": 7,
-    "FusionRematDAG": 22,
+    "FusionRematDAG": 23,
     "GraphElimination": 3,
     "JointCommComputeSchedule": 6,
-    "MemorySchedule": 41,
+    "MemorySchedule": 42,
     "PermutationCache": 21,
     "PolyDAGApprox": 4,
-    "QuantizedLinear": 9,
+    "QuantizedLinear": 10,
     "TropicalCircuit": 16
   },
   "races": [
@@ -178500,6 +178500,6932 @@
       "lower_bound_replay_command": null
     },
     {
+      "race_id": "ML113",
+      "slug": "ml113-v1",
+      "version": "v1",
+      "spec_version": 1,
+      "title": "Shared-prefix multi-layer paged KV radix-tree scheduling",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "family": "KV-Cache & Prefix Serving",
+      "package_path": "challenges/ML113/v1",
+      "activation_status": "open",
+      "lifecycle_state": "open",
+      "production_clearance": "cleared_clean_room_apache2",
+      "licence": "Apache-2.0",
+      "requires_backward": false,
+      "timing_only": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "direction": "minimize",
+      "checker_family": "MemorySchedule",
+      "lean_module": "RaceToZero.Families.MemorySchedule",
+      "lean_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+      "alg_block": "memsched",
+      "alg_submode": "default",
+      "work_unit": "Fast-memory transfer and recomputation cost",
+      "summary": "Schedule multi-request paged attention tiles over a rooted prefix tree of shared KV blocks under fixed SRAM capacity, preserving exact causal-mask coverage and zero lost blocks.",
+      "scope_disclaimer": "Uses unmodified unit-slot MemorySchedule.lean (each KV block occupies 1 slot): does NOT enforce heterogeneous block byte sizes, dynamic batch arrivals, or floating-point attention numerics.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Unit-slot fast-memory DAG scheduling abstraction for 2-layer shared-prefix paged KV radix trees (2x2, 2x3, 3x2 branches; 28, 36, 40 nodes) with allow_recompute=true and tight capacity=5 (strictly smaller than the 6-block active cross-layer live prefix working set, forcing genuine eviction/spill/recompute trade-offs where cost strictly exceeds the unique input/output floor). Costs: load=5, store=4, recompute=2.",
+      "ml_frontier": {
+        "ml_id": "ML113",
+        "generation": "gen3_batch1",
+        "priority": "A",
+        "wave": "G3-1",
+        "domain_key": "kv_cache_serving",
+        "impact_area": "faster_llm_prefill_serving",
+        "generator_digest": "bdb9f0db38280aa79b155d78c453e6f24a5d5fa3d62bd05561276ee4ea4525c7"
+      },
+      "baseline_total_cost": 425,
+      "reference_total_cost": 366,
+      "cases": [
+        {
+          "case_id": "ML113-1",
+          "baseline_cost": 112,
+          "reference_cost": 94,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_nodes": 28,
+            "capacity": 5,
+            "allow_recompute": true,
+            "max_instrs": 140,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [
+                  0
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [
+                  2,
+                  1
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [
+                  2,
+                  4
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [
+                  6,
+                  3,
+                  5
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [
+                  6,
+                  8
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [
+                  9,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [
+                  10,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 12,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [
+                  6,
+                  12
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  13,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  14,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 16,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 17,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  2,
+                  16
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 19,
+                "deps": [
+                  18,
+                  3,
+                  17
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 20,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 21,
+                "deps": [
+                  18,
+                  20
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  21,
+                  19,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 23,
+                "deps": [
+                  22,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 24,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 25,
+                "deps": [
+                  18,
+                  24
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 26,
+                "deps": [
+                  25,
+                  19,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 27,
+                "deps": [
+                  26,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "INTERMEDIATE",
+          "difficulty_tier": "Tier 3",
+          "shape": {
+            "num_nodes": 28,
+            "capacity": 5,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 94 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML113-2",
+          "baseline_cost": 150,
+          "reference_cost": 140,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_nodes": 36,
+            "capacity": 5,
+            "allow_recompute": true,
+            "max_instrs": 166,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [
+                  0
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [
+                  2,
+                  1
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [
+                  2,
+                  4
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [
+                  6,
+                  3,
+                  5
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [
+                  6,
+                  8
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [
+                  9,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [
+                  10,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 12,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [
+                  6,
+                  12
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  13,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  14,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 16,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 17,
+                "deps": [
+                  6,
+                  16
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  17,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 19,
+                "deps": [
+                  18,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 20,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 21,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  2,
+                  20
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 23,
+                "deps": [
+                  22,
+                  3,
+                  21
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 24,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 25,
+                "deps": [
+                  22,
+                  24
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 26,
+                "deps": [
+                  25,
+                  23,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 27,
+                "deps": [
+                  26,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 28,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 29,
+                "deps": [
+                  22,
+                  28
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 30,
+                "deps": [
+                  29,
+                  23,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 31,
+                "deps": [
+                  30,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 32,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 33,
+                "deps": [
+                  22,
+                  32
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 34,
+                "deps": [
+                  33,
+                  23,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 35,
+                "deps": [
+                  34,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "ADVANCED",
+          "difficulty_tier": "Tier 4",
+          "shape": {
+            "num_nodes": 36,
+            "capacity": 5,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 140 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML113-3",
+          "baseline_cost": 163,
+          "reference_cost": 132,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_nodes": 40,
+            "capacity": 5,
+            "allow_recompute": true,
+            "max_instrs": 174,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [
+                  0
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [
+                  2,
+                  1
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [
+                  2,
+                  4
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [
+                  6,
+                  3,
+                  5
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [
+                  6,
+                  8
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [
+                  9,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [
+                  10,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 12,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [
+                  6,
+                  12
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  13,
+                  7,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  14,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 16,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 17,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  2,
+                  16
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 19,
+                "deps": [
+                  18,
+                  3,
+                  17
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 20,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 21,
+                "deps": [
+                  18,
+                  20
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  21,
+                  19,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 23,
+                "deps": [
+                  22,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 24,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 25,
+                "deps": [
+                  18,
+                  24
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 26,
+                "deps": [
+                  25,
+                  19,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 27,
+                "deps": [
+                  26,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 28,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 29,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 30,
+                "deps": [
+                  2,
+                  28
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 31,
+                "deps": [
+                  30,
+                  3,
+                  29
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 32,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 33,
+                "deps": [
+                  30,
+                  32
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 34,
+                "deps": [
+                  33,
+                  31,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 35,
+                "deps": [
+                  34,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 36,
+                "deps": [],
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 37,
+                "deps": [
+                  30,
+                  36
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 38,
+                "deps": [
+                  37,
+                  31,
+                  2
+                ],
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 39,
+                "deps": [
+                  38,
+                  3
+                ],
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "EXPERT",
+          "difficulty_tier": "Frontier",
+          "shape": {
+            "num_nodes": 40,
+            "capacity": 5,
+            "load_cost": 5,
+            "store_cost": 4,
+            "recompute_cost": 2,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 132 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        }
+      ],
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML113-1",
+        "ML113-2",
+        "ML113-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
+    },
+    {
+      "race_id": "ML117",
+      "slug": "ml117-v1",
+      "version": "v1",
+      "spec_version": 1,
+      "title": "Winograd F(4,3), F(2x2,3x3), and F(6,3) minimal-addition transform circuits",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "family": "Matrix Multiplication & Linear Algebra",
+      "package_path": "challenges/ML117/v1",
+      "activation_status": "open",
+      "lifecycle_state": "open",
+      "production_clearance": "cleared_clean_room_apache2",
+      "licence": "Apache-2.0",
+      "requires_backward": false,
+      "timing_only": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "direction": "minimize",
+      "checker_family": "ArithmeticCircuit",
+      "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+      "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "work_unit": "Exact additions and subtractions (add/sub DAG ops)",
+      "summary": "Discover exact straight-line linear circuits computing Winograd/Toom-Cook transform matrices G, B^T, A^T (integer/rational entries) minimizing additions + shift-scaled ops.",
+      "scope_disclaimer": "Exact integer add/sub op count only; excludes downstream Hadamard elementwise products, rational rescaling denominators (1/24, 1/360), floating-point rounding, and GPU register pressure. Note: ML117-3 replays F(6,3) 1D (not 2D 64x64) to stay fast inside unmodified Lean 4.14.0.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact straight-line integer add/sub DAG synthesis for canonical Winograd/Cook-Toom data transforms verified over Z for every canonical basis vector: F(4,3) 1D B^T_6 (6->6, exact Lavin & Gray matrix), F(2x2,3x3) 2D B^T_4 kron B^T_4 (16->16), and F(6,3) 1D B^T_8 (8->8, exact Cook-Toom at {0, +-1, +-2, +-1/2, inf}). Constant doublings (2x, 4x, ...) are charged honestly as explicit add ops (zero free scaling).",
+      "ml_frontier": {
+        "ml_id": "ML117",
+        "generation": "gen3_batch1",
+        "priority": "A",
+        "wave": "G3-1",
+        "domain_key": "matrix_mult_linalg",
+        "impact_area": "faster_convolution_transforms",
+        "generator_digest": "6213637fd5401377505ad370c1f7807d143753514611ca3d154a2fb93d34ac53"
+      },
+      "baseline_total_cost": 236,
+      "reference_total_cost": 110,
+      "cases": [
+        {
+          "case_id": "ML117-1",
+          "baseline_cost": 38,
+          "reference_cost": 21,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 6,
+            "max_ops": 70,
+            "max_l1": 18,
+            "matrix_W": [
+              [
+                4,
+                0,
+                -5,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                -4,
+                -4,
+                1,
+                1,
+                0
+              ],
+              [
+                0,
+                4,
+                -4,
+                -1,
+                1,
+                0
+              ],
+              [
+                0,
+                -2,
+                -1,
+                2,
+                1,
+                0
+              ],
+              [
+                0,
+                2,
+                -1,
+                -2,
+                1,
+                0
+              ],
+              [
+                0,
+                4,
+                0,
+                -5,
+                0,
+                1
+              ]
+            ]
+          },
+          "difficulty": "INTERMEDIATE",
+          "difficulty_tier": "Tier 3",
+          "shape": {
+            "num_inputs": 6,
+            "max_ops": 70,
+            "max_l1": 18,
+            "num_outputs": 6
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 21 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML117-2",
+          "baseline_cost": 42,
+          "reference_cost": 32,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 16,
+            "max_ops": 74,
+            "max_l1": 12,
+            "matrix_W": [
+              [
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                -1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                1
+              ]
+            ]
+          },
+          "difficulty": "ADVANCED",
+          "difficulty_tier": "Tier 4",
+          "shape": {
+            "num_inputs": 16,
+            "max_ops": 74,
+            "max_l1": 12,
+            "num_outputs": 16
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 32 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML117-3",
+          "baseline_cost": 156,
+          "reference_cost": 57,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 8,
+            "max_ops": 188,
+            "max_l1": 58,
+            "matrix_W": [
+              [
+                4,
+                0,
+                -21,
+                0,
+                21,
+                0,
+                -4,
+                0
+              ],
+              [
+                0,
+                -4,
+                -4,
+                17,
+                17,
+                -4,
+                -4,
+                0
+              ],
+              [
+                0,
+                4,
+                -4,
+                -17,
+                17,
+                4,
+                -4,
+                0
+              ],
+              [
+                0,
+                2,
+                1,
+                -10,
+                -5,
+                8,
+                4,
+                0
+              ],
+              [
+                0,
+                -2,
+                1,
+                10,
+                -5,
+                -8,
+                4,
+                0
+              ],
+              [
+                0,
+                4,
+                8,
+                -5,
+                -10,
+                1,
+                2,
+                0
+              ],
+              [
+                0,
+                -4,
+                8,
+                5,
+                -10,
+                -1,
+                2,
+                0
+              ],
+              [
+                0,
+                -4,
+                0,
+                21,
+                0,
+                -21,
+                0,
+                4
+              ]
+            ]
+          },
+          "difficulty": "EXPERT",
+          "difficulty_tier": "Frontier",
+          "shape": {
+            "num_inputs": 8,
+            "max_ops": 188,
+            "max_l1": 58,
+            "num_outputs": 8
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 57 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        }
+      ],
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML117-1",
+        "ML117-2",
+        "ML117-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
+    },
+    {
+      "race_id": "ML120",
+      "slug": "ml120-v1",
+      "version": "v1",
+      "spec_version": 1,
+      "title": "Structured 2:4 sparse GEMM exact linear recombination circuits",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "family": "Matrix Multiplication & Linear Algebra",
+      "package_path": "challenges/ML120/v1",
+      "activation_status": "open",
+      "lifecycle_state": "open",
+      "production_clearance": "cleared_clean_room_apache2",
+      "licence": "Apache-2.0",
+      "requires_backward": false,
+      "timing_only": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "direction": "minimize",
+      "checker_family": "ArithmeticCircuit",
+      "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+      "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+      "alg_block": "dag",
+      "alg_submode": "linear",
+      "work_unit": "Exact additions and subtractions (add/sub DAG ops)",
+      "summary": "Given fixed 2:4 mask patterns across output channels, synthesize exact DAG circuits minimizing scalar multiplications and shared activation additions across overlapping column supports.",
+      "scope_disclaimer": "Exact integer add/sub DAG cost for fixed 2:4 masks only; excludes sparse metadata decoding hardware, floating-point rounding, and GPU Tensor Core kernel throughput.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact integer add/sub DAG synthesis for fixed Ampere-style 2:4 structured-sparse weight matrices (every row has exactly 2 nonzeros in every 4-column group, with correlated overlapping pair supports across output channels): 12x16 (G=4, {-1,+1}), 16x20 (G=5, {-2,-1,+1,+2}), and 16x24 (G=6, {-2,-1,+1,+2}). Minimizes exact additions/subtractions with bounded register L1 norm (overflow freedom).",
+      "ml_frontier": {
+        "ml_id": "ML120",
+        "generation": "gen3_batch1",
+        "priority": "A",
+        "wave": "G3-1",
+        "domain_key": "matrix_mult_linalg",
+        "impact_area": "faster_sparse_inference",
+        "generator_digest": "0f32148ceae1b8ff3a980fd67308786411571afada374923e23f78307b6341bc"
+      },
+      "baseline_total_cost": 579,
+      "reference_total_cost": 344,
+      "cases": [
+        {
+          "case_id": "ML120-1",
+          "baseline_cost": 84,
+          "reference_cost": 54,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 16,
+            "max_ops": 116,
+            "max_l1": 16,
+            "matrix_W": [
+              [
+                0,
+                0,
+                -1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                -1,
+                1,
+                -1,
+                -1,
+                0,
+                0
+              ],
+              [
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                -1,
+                -1,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                -1,
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                -1,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                0
+              ],
+              [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                -1,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                0,
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                -1,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                1,
+                1,
+                1,
+                0,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                -1,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                -1,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                1,
+                -1,
+                0
+              ]
+            ]
+          },
+          "difficulty": "INTERMEDIATE",
+          "difficulty_tier": "Tier 3",
+          "shape": {
+            "num_inputs": 16,
+            "max_ops": 116,
+            "max_l1": 16,
+            "num_outputs": 12
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 54 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML120-2",
+          "baseline_cost": 223,
+          "reference_cost": 132,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 20,
+            "max_ops": 255,
+            "max_l1": 25,
+            "matrix_W": [
+              [
+                0,
+                2,
+                0,
+                -1,
+                -2,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                -1,
+                -2,
+                0,
+                0,
+                2,
+                0,
+                2,
+                -1,
+                0
+              ],
+              [
+                0,
+                -1,
+                1,
+                0,
+                -2,
+                0,
+                -2,
+                0,
+                -1,
+                0,
+                0,
+                2,
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                0,
+                -2
+              ],
+              [
+                0,
+                -1,
+                1,
+                0,
+                -1,
+                -2,
+                0,
+                0,
+                2,
+                0,
+                0,
+                -2,
+                -2,
+                2,
+                0,
+                0,
+                0,
+                0,
+                -2,
+                -2
+              ],
+              [
+                0,
+                -2,
+                0,
+                1,
+                -2,
+                -1,
+                0,
+                0,
+                0,
+                -1,
+                0,
+                2,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                -1,
+                2
+              ],
+              [
+                2,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                2,
+                0,
+                0,
+                1,
+                -2,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                2,
+                1
+              ],
+              [
+                0,
+                1,
+                0,
+                -2,
+                2,
+                0,
+                1,
+                0,
+                0,
+                -2,
+                -1,
+                0,
+                2,
+                2,
+                0,
+                0,
+                0,
+                0,
+                2,
+                -1
+              ],
+              [
+                0,
+                1,
+                -1,
+                0,
+                2,
+                0,
+                -2,
+                0,
+                0,
+                2,
+                0,
+                -2,
+                -1,
+                0,
+                2,
+                0,
+                0,
+                2,
+                0,
+                -2
+              ],
+              [
+                0,
+                2,
+                2,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                1,
+                0,
+                0,
+                2,
+                2,
+                0,
+                0,
+                -2,
+                0,
+                2,
+                0,
+                2
+              ],
+              [
+                0,
+                1,
+                -1,
+                0,
+                2,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                2,
+                0,
+                0,
+                2,
+                0,
+                -2,
+                2,
+                0
+              ],
+              [
+                0,
+                -2,
+                1,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                -2,
+                0,
+                0,
+                -1,
+                -1,
+                -1,
+                0,
+                0,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                0,
+                1,
+                -1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                -1,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                -1,
+                -2,
+                0
+              ],
+              [
+                0,
+                -1,
+                0,
+                -2,
+                0,
+                -2,
+                0,
+                -1,
+                0,
+                2,
+                1,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                -1,
+                0,
+                0,
+                -2,
+                -1,
+                0,
+                -2,
+                0,
+                1,
+                -2,
+                0,
+                1,
+                0,
+                0,
+                1,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                2,
+                -2,
+                2,
+                0,
+                1,
+                0,
+                0,
+                -2,
+                0,
+                2,
+                2,
+                0,
+                2,
+                0,
+                0,
+                1,
+                1,
+                0
+              ],
+              [
+                0,
+                1,
+                2,
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0,
+                -2,
+                2,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                -1,
+                0
+              ],
+              [
+                0,
+                -2,
+                0,
+                2,
+                2,
+                -2,
+                0,
+                0,
+                -1,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                1,
+                0,
+                0,
+                2,
+                -1
+              ]
+            ]
+          },
+          "difficulty": "ADVANCED",
+          "difficulty_tier": "Tier 4",
+          "shape": {
+            "num_inputs": 20,
+            "max_ops": 255,
+            "max_l1": 25,
+            "num_outputs": 16
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 132 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML120-3",
+          "baseline_cost": 272,
+          "reference_cost": 158,
+          "search_space_status": "open",
+          "spec_data": {
+            "num_inputs": 24,
+            "max_ops": 304,
+            "max_l1": 29,
+            "matrix_W": [
+              [
+                2,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                -2,
+                0,
+                0,
+                1,
+                -1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                2,
+                0,
+                1,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                -1,
+                1,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                -2,
+                0,
+                2,
+                1,
+                1,
+                0,
+                0,
+                0,
+                -1,
+                -1,
+                0
+              ],
+              [
+                2,
+                0,
+                0,
+                -1,
+                -2,
+                0,
+                0,
+                -1,
+                0,
+                2,
+                2,
+                0,
+                1,
+                0,
+                2,
+                0,
+                -1,
+                0,
+                0,
+                2,
+                -1,
+                0,
+                1,
+                0
+              ],
+              [
+                -2,
+                0,
+                0,
+                -2,
+                0,
+                -1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                -2,
+                0,
+                1,
+                0,
+                -2,
+                0,
+                1,
+                -2,
+                0,
+                0,
+                0,
+                -2,
+                -1
+              ],
+              [
+                2,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                2,
+                1,
+                0,
+                -1,
+                0,
+                -2,
+                0,
+                0,
+                2,
+                -2,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                -2,
+                1,
+                0,
+                -2,
+                0,
+                2,
+                0,
+                1,
+                1,
+                0,
+                0,
+                2,
+                0,
+                2,
+                2,
+                0,
+                0,
+                -1,
+                0,
+                0,
+                -1,
+                2
+              ],
+              [
+                0,
+                0,
+                -1,
+                1,
+                -2,
+                0,
+                0,
+                -1,
+                0,
+                0,
+                -2,
+                1,
+                -2,
+                0,
+                0,
+                -1,
+                2,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                2,
+                -2
+              ],
+              [
+                0,
+                0,
+                2,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0,
+                -1,
+                2,
+                0,
+                0,
+                -1,
+                0,
+                -1,
+                0,
+                -2,
+                2,
+                0,
+                -2,
+                0,
+                -2,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                2,
+                0,
+                0,
+                2,
+                1,
+                0,
+                1,
+                0,
+                1,
+                2,
+                0,
+                -2,
+                0,
+                2,
+                0,
+                0,
+                -1,
+                1,
+                0,
+                1,
+                0
+              ],
+              [
+                -1,
+                0,
+                2,
+                0,
+                2,
+                0,
+                0,
+                1,
+                0,
+                -2,
+                0,
+                1,
+                2,
+                0,
+                0,
+                -2,
+                2,
+                0,
+                2,
+                0,
+                0,
+                0,
+                1,
+                2
+              ],
+              [
+                -2,
+                0,
+                -2,
+                0,
+                0,
+                0,
+                2,
+                1,
+                0,
+                1,
+                0,
+                2,
+                2,
+                0,
+                2,
+                0,
+                2,
+                0,
+                0,
+                -1,
+                2,
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                -1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                -2,
+                2,
+                0,
+                -2,
+                0,
+                0,
+                0,
+                -2,
+                -1,
+                0,
+                1,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                -2,
+                -1,
+                0,
+                0,
+                2,
+                1,
+                0,
+                2,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                -1,
+                2,
+                0,
+                0,
+                2,
+                0,
+                2
+              ],
+              [
+                1,
+                0,
+                0,
+                -2,
+                0,
+                0,
+                2,
+                -2,
+                0,
+                -1,
+                0,
+                -2,
+                -2,
+                0,
+                -2,
+                0,
+                0,
+                -2,
+                0,
+                -2,
+                0,
+                0,
+                2,
+                1
+              ],
+              [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                -1,
+                0,
+                -2,
+                -2,
+                0,
+                0,
+                -2,
+                -1,
+                0,
+                0,
+                1,
+                0,
+                2,
+                0,
+                -1
+              ],
+              [
+                0,
+                0,
+                1,
+                -1,
+                -2,
+                0,
+                0,
+                2,
+                0,
+                2,
+                -1,
+                0,
+                2,
+                0,
+                0,
+                -1,
+                -1,
+                0,
+                0,
+                2,
+                0,
+                -1,
+                0,
+                2
+              ]
+            ]
+          },
+          "difficulty": "EXPERT",
+          "difficulty_tier": "Frontier",
+          "shape": {
+            "num_inputs": 24,
+            "max_ops": 304,
+            "max_l1": 29,
+            "num_outputs": 16
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 158 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        }
+      ],
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML120-1",
+        "ML120-2",
+        "ML120-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
+    },
+    {
+      "race_id": "ML122",
+      "slug": "ml122-v1",
+      "version": "v1",
+      "spec_version": 1,
+      "title": "Joint LoRA forward/backward activation checkpointing DAG",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "family": "Transformer Training & AD",
+      "package_path": "challenges/ML122/v1",
+      "activation_status": "open",
+      "lifecycle_state": "open",
+      "production_clearance": "cleared_clean_room_apache2",
+      "licence": "Apache-2.0",
+      "requires_backward": false,
+      "timing_only": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "direction": "minimize",
+      "checker_family": "FusionRematDAG",
+      "lean_module": "RaceToZero.Families.FusionRematDAG",
+      "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+      "alg_block": "fusion_remat_dag",
+      "alg_submode": "default",
+      "work_unit": "Weighted HBM IO + rematerialization cost",
+      "summary": "Schedule low-rank adapter forward/backward nodes (X, X A, (X A) B, frozen W, dA, dB, dX) under tight activation memory caps, choosing optimal rematerialization vs caching for low-rank bottlenecks.",
+      "scope_disclaimer": "Discrete symbolic SRAM capacity, dependency residency, and weighted IO/recompute cost model only; does not verify floating-point GEMM numerics or GPU kernel latency.",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete weighted-SRAM scheduling abstraction for multi-layer residual LoRA forward+backward DAGs (2, 3, and 4 layers; 24, 35, and 46 nodes). Models sharp tensor-size asymmetry between full-rank hidden states/weights (size 4/3, full recompute cost 5) and low-rank adapter bottlenecks H = X*A, dH = dY*B^T, A, B (size 1, recompute cost 2). Requires storing final forward output Y_L, input gradient dX_0, and every adapter gradient dA_l, dB_l under tight SRAM caps (16, 18, 18).",
+      "ml_frontier": {
+        "ml_id": "ML122",
+        "generation": "gen3_batch1",
+        "priority": "A",
+        "wave": "G3-1",
+        "domain_key": "training_megakernels",
+        "impact_area": "cheaper_lora_finetuning",
+        "generator_digest": "a7bb5e096c2175ed467589838374f67a3f6d25dd5182a75574ad957f8c64dff6"
+      },
+      "baseline_total_cost": 436,
+      "reference_total_cost": 394,
+      "cases": [
+        {
+          "case_id": "ML122-1",
+          "baseline_cost": 104,
+          "reference_cost": 92,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "FusionRematDAG",
+            "alg_block": "fusion_remat_dag",
+            "num_nodes": 24,
+            "capacity": 16,
+            "allow_recompute": true,
+            "max_instrs": 139,
+            "load_unit_cost": 2,
+            "store_unit_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [
+                  0,
+                  1
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [
+                  0,
+                  3
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [
+                  9,
+                  5
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [
+                  0,
+                  8,
+                  10
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 12,
+                "deps": [
+                  11,
+                  2
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [
+                  11,
+                  4
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  13,
+                  6
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  11,
+                  12,
+                  14
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 16,
+                "deps": [
+                  13,
+                  7
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 17,
+                "deps": [
+                  7,
+                  6
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  11,
+                  17
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 19,
+                "deps": [
+                  7,
+                  2,
+                  17,
+                  4
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 20,
+                "deps": [
+                  9,
+                  19
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 21,
+                "deps": [
+                  19,
+                  5
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  0,
+                  21
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 23,
+                "deps": [
+                  19,
+                  1,
+                  21,
+                  3
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "INTERMEDIATE",
+          "difficulty_tier": "Tier 3",
+          "shape": {
+            "num_nodes": 24,
+            "capacity": 16,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 92 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML122-2",
+          "baseline_cost": 144,
+          "reference_cost": 130,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "FusionRematDAG",
+            "alg_block": "fusion_remat_dag",
+            "num_nodes": 35,
+            "capacity": 18,
+            "allow_recompute": true,
+            "max_instrs": 171,
+            "load_unit_cost": 2,
+            "store_unit_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [
+                  0,
+                  1
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 12,
+                "deps": [
+                  0,
+                  4
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [
+                  12,
+                  7
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  0,
+                  11,
+                  13
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  14,
+                  2
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 16,
+                "deps": [
+                  14,
+                  5
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 17,
+                "deps": [
+                  16,
+                  8
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  14,
+                  15,
+                  17
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 19,
+                "deps": [
+                  18,
+                  3
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 20,
+                "deps": [
+                  18,
+                  6
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 21,
+                "deps": [
+                  20,
+                  9
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  18,
+                  19,
+                  21
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 23,
+                "deps": [
+                  20,
+                  10
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 24,
+                "deps": [
+                  10,
+                  9
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 25,
+                "deps": [
+                  18,
+                  24
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 26,
+                "deps": [
+                  10,
+                  3,
+                  24,
+                  6
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 27,
+                "deps": [
+                  16,
+                  26
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 28,
+                "deps": [
+                  26,
+                  8
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 29,
+                "deps": [
+                  14,
+                  28
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 30,
+                "deps": [
+                  26,
+                  2,
+                  28,
+                  5
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 31,
+                "deps": [
+                  12,
+                  30
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 32,
+                "deps": [
+                  30,
+                  7
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 33,
+                "deps": [
+                  0,
+                  32
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 34,
+                "deps": [
+                  30,
+                  1,
+                  32,
+                  4
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "ADVANCED",
+          "difficulty_tier": "Tier 4",
+          "shape": {
+            "num_nodes": 35,
+            "capacity": 18,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 130 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML122-3",
+          "baseline_cost": 188,
+          "reference_cost": 172,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "FusionRematDAG",
+            "alg_block": "fusion_remat_dag",
+            "num_nodes": 46,
+            "capacity": 18,
+            "allow_recompute": true,
+            "max_instrs": 207,
+            "load_unit_cost": 2,
+            "store_unit_cost": 2,
+            "nodes": [
+              {
+                "id": 0,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 1,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 2,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 3,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 4,
+                "deps": [],
+                "size": 3,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 5,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 6,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 7,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 8,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 9,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 10,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 11,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 12,
+                "deps": [],
+                "size": 1,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 13,
+                "deps": [],
+                "size": 4,
+                "recompute_cost": 0,
+                "is_input": true,
+                "is_output": false
+              },
+              {
+                "id": 14,
+                "deps": [
+                  0,
+                  1
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 15,
+                "deps": [
+                  0,
+                  5
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 16,
+                "deps": [
+                  15,
+                  9
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 17,
+                "deps": [
+                  0,
+                  14,
+                  16
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 18,
+                "deps": [
+                  17,
+                  2
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 19,
+                "deps": [
+                  17,
+                  6
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 20,
+                "deps": [
+                  19,
+                  10
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 21,
+                "deps": [
+                  17,
+                  18,
+                  20
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 22,
+                "deps": [
+                  21,
+                  3
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 23,
+                "deps": [
+                  21,
+                  7
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 24,
+                "deps": [
+                  23,
+                  11
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 25,
+                "deps": [
+                  21,
+                  22,
+                  24
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 26,
+                "deps": [
+                  25,
+                  4
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 27,
+                "deps": [
+                  25,
+                  8
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 28,
+                "deps": [
+                  27,
+                  12
+                ],
+                "size": 4,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 29,
+                "deps": [
+                  25,
+                  26,
+                  28
+                ],
+                "size": 4,
+                "recompute_cost": 1,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 30,
+                "deps": [
+                  27,
+                  13
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 31,
+                "deps": [
+                  13,
+                  12
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 32,
+                "deps": [
+                  25,
+                  31
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 33,
+                "deps": [
+                  13,
+                  4,
+                  31,
+                  8
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 34,
+                "deps": [
+                  23,
+                  33
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 35,
+                "deps": [
+                  33,
+                  11
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 36,
+                "deps": [
+                  21,
+                  35
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 37,
+                "deps": [
+                  33,
+                  3,
+                  35,
+                  7
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 38,
+                "deps": [
+                  19,
+                  37
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 39,
+                "deps": [
+                  37,
+                  10
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 40,
+                "deps": [
+                  17,
+                  39
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 41,
+                "deps": [
+                  37,
+                  2,
+                  39,
+                  6
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 42,
+                "deps": [
+                  15,
+                  41
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 43,
+                "deps": [
+                  41,
+                  9
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": false
+              },
+              {
+                "id": 44,
+                "deps": [
+                  0,
+                  43
+                ],
+                "size": 1,
+                "recompute_cost": 2,
+                "is_input": false,
+                "is_output": true
+              },
+              {
+                "id": 45,
+                "deps": [
+                  41,
+                  1,
+                  43,
+                  5
+                ],
+                "size": 4,
+                "recompute_cost": 5,
+                "is_input": false,
+                "is_output": true
+              }
+            ]
+          },
+          "difficulty": "EXPERT",
+          "difficulty_tier": "Frontier",
+          "shape": {
+            "num_nodes": 46,
+            "capacity": 18,
+            "allow_recompute": "true"
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 172 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        }
+      ],
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML122-1",
+        "ML122-2",
+        "ML122-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
+    },
+    {
+      "race_id": "ML126",
+      "slug": "ml126-v1",
+      "version": "v1",
+      "spec_version": 1,
+      "title": "Group-quantized INT2 GEMV with shared zero-point circuits",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "family": "Quantization & Low-Precision",
+      "package_path": "challenges/ML126/v1",
+      "activation_status": "open",
+      "lifecycle_state": "open",
+      "production_clearance": "cleared_clean_room_apache2",
+      "licence": "Apache-2.0",
+      "requires_backward": false,
+      "timing_only": false,
+      "accepted_kinds": [
+        "alg"
+      ],
+      "direction": "minimize",
+      "checker_family": "QuantizedLinear",
+      "lean_module": "RaceToZero.Families.QuantizedLinear",
+      "lean_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+      "alg_block": "quant_linear",
+      "alg_submode": "default",
+      "work_unit": "Shift-add operations",
+      "summary": "Discover exact integer arithmetic circuits for mixed-sign group-quantized dot products (weights in {-2..1} or {0..3} with per-group zero-point/scale), minimizing exact ops + bit-packing shifts.",
+      "scope_disclaimer": "Exact integer shift-add op count for fixed affine group-quantized matrices up to width 32 only; excludes bit-unpacking instructions, activation quantization error, and GPU kernel throughput.",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact shift-add linear DAG synthesis (add, sub, neg, shl) for affine group-quantized weight matrices W[i,j] = s_g * (q[i,j] - z_g) with unsigned INT2 q in {0..3}, shared per-group zero-point z_g, and per-group scale s_g across all output rows: 12x16 (G=4), 16x24 (G=8), and 12x32 (G=8, width 32). Enforces exact equality for all inputs over Z, bounded circuit depth, and bounded intermediate L1 norm.",
+      "ml_frontier": {
+        "ml_id": "ML126",
+        "generation": "gen3_batch1",
+        "priority": "A",
+        "wave": "G3-1",
+        "domain_key": "quantization_numrep",
+        "impact_area": "faster_quantized_decoding",
+        "generator_digest": "1f2d1c8fd0e45f2aff89a1a8135221879465e5d5b9dfadd64bf8262fb7c86a56"
+      },
+      "baseline_total_cost": 1044,
+      "reference_total_cost": 627,
+      "cases": [
+        {
+          "case_id": "ML126-1",
+          "baseline_cost": 187,
+          "reference_cost": 126,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "QuantizedLinear",
+            "alg_block": "quant_linear",
+            "n_in": 16,
+            "n_out": 12,
+            "target_rows": [
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  -2
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  1
+                ]
+              ],
+              [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  -1
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  15,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  -1
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  -2
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  15,
+                  -1
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  5,
+                  -1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  1
+                ]
+              ],
+              [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  1
+                ],
+                [
+                  7,
+                  1
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  -1
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  11,
+                  2
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  15,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  7,
+                  1
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  15,
+                  1
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  1
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  15,
+                  -1
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  5,
+                  -1
+                ],
+                [
+                  6,
+                  1
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  15,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  7,
+                  -2
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  15,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  5,
+                  -1
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  -1
+                ]
+              ]
+            ],
+            "max_ops": 219,
+            "max_depth": 27,
+            "max_l1_norm": 36,
+            "max_shift": 6
+          },
+          "difficulty": "INTERMEDIATE",
+          "difficulty_tier": "Tier 3",
+          "shape": {
+            "max_depth": 27,
+            "max_ops": 219,
+            "n_in": 16,
+            "n_out": 12,
+            "max_l1_norm": 36,
+            "max_shift": 6,
+            "nnz": 144
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 126 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML126-2",
+          "baseline_cost": 459,
+          "reference_cost": 244,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "QuantizedLinear",
+            "alg_block": "quant_linear",
+            "n_in": 24,
+            "n_out": 16,
+            "target_rows": [
+              [
+                [
+                  0,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  2
+                ],
+                [
+                  6,
+                  4
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  17,
+                  2
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  20,
+                  2
+                ],
+                [
+                  21,
+                  2
+                ],
+                [
+                  22,
+                  -2
+                ],
+                [
+                  23,
+                  4
+                ]
+              ],
+              [
+                [
+                  0,
+                  4
+                ],
+                [
+                  1,
+                  4
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  5,
+                  4
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  1
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  -2
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  18,
+                  4
+                ],
+                [
+                  19,
+                  4
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  22,
+                  4
+                ],
+                [
+                  23,
+                  4
+                ]
+              ],
+              [
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  1
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  15,
+                  -1
+                ],
+                [
+                  16,
+                  2
+                ],
+                [
+                  17,
+                  -2
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  20,
+                  4
+                ]
+              ],
+              [
+                [
+                  2,
+                  2
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  1
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  2
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  23,
+                  -2
+                ]
+              ],
+              [
+                [
+                  0,
+                  -2
+                ],
+                [
+                  1,
+                  -2
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  15,
+                  -2
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  18,
+                  4
+                ],
+                [
+                  20,
+                  2
+                ],
+                [
+                  21,
+                  2
+                ],
+                [
+                  22,
+                  -2
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  -2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  4,
+                  2
+                ],
+                [
+                  6,
+                  -2
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  13,
+                  -2
+                ],
+                [
+                  15,
+                  -1
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  4
+                ],
+                [
+                  18,
+                  4
+                ],
+                [
+                  20,
+                  4
+                ]
+              ],
+              [
+                [
+                  1,
+                  4
+                ],
+                [
+                  4,
+                  2
+                ],
+                [
+                  5,
+                  4
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  1
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  -2
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  2
+                ],
+                [
+                  20,
+                  4
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  22,
+                  2
+                ],
+                [
+                  23,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  4
+                ],
+                [
+                  1,
+                  4
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  15,
+                  1
+                ],
+                [
+                  17,
+                  -2
+                ],
+                [
+                  18,
+                  4
+                ],
+                [
+                  20,
+                  2
+                ],
+                [
+                  21,
+                  2
+                ],
+                [
+                  23,
+                  -2
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  -2
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  4
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  -2
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  1
+                ],
+                [
+                  17,
+                  2
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  2
+                ],
+                [
+                  20,
+                  4
+                ],
+                [
+                  21,
+                  4
+                ]
+              ],
+              [
+                [
+                  0,
+                  -2
+                ],
+                [
+                  1,
+                  -2
+                ],
+                [
+                  2,
+                  -2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  -1
+                ],
+                [
+                  16,
+                  2
+                ],
+                [
+                  18,
+                  -2
+                ],
+                [
+                  19,
+                  2
+                ],
+                [
+                  20,
+                  2
+                ],
+                [
+                  21,
+                  2
+                ],
+                [
+                  22,
+                  2
+                ],
+                [
+                  23,
+                  4
+                ]
+              ],
+              [
+                [
+                  0,
+                  -2
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  5,
+                  4
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  4
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  13,
+                  -2
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  -2
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  20,
+                  -2
+                ],
+                [
+                  21,
+                  4
+                ],
+                [
+                  22,
+                  -2
+                ],
+                [
+                  23,
+                  -2
+                ]
+              ],
+              [
+                [
+                  2,
+                  -2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  5,
+                  2
+                ],
+                [
+                  6,
+                  4
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  12,
+                  -1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  20,
+                  -2
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  2
+                ]
+              ],
+              [
+                [
+                  1,
+                  -2
+                ],
+                [
+                  5,
+                  -2
+                ],
+                [
+                  6,
+                  -2
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  -2
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  17,
+                  2
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  4
+                ],
+                [
+                  20,
+                  4
+                ],
+                [
+                  22,
+                  4
+                ],
+                [
+                  23,
+                  4
+                ]
+              ],
+              [
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  2
+                ],
+                [
+                  5,
+                  4
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  -2
+                ],
+                [
+                  8,
+                  1
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  10,
+                  -1
+                ],
+                [
+                  11,
+                  -1
+                ],
+                [
+                  13,
+                  1
+                ],
+                [
+                  14,
+                  -1
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  4
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  22,
+                  4
+                ],
+                [
+                  23,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  4
+                ],
+                [
+                  2,
+                  -2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  4,
+                  -2
+                ],
+                [
+                  5,
+                  2
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  1
+                ],
+                [
+                  10,
+                  1
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  1
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  4
+                ],
+                [
+                  18,
+                  2
+                ],
+                [
+                  19,
+                  2
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  4
+                ]
+              ],
+              [
+                [
+                  1,
+                  -2
+                ],
+                [
+                  2,
+                  -2
+                ],
+                [
+                  3,
+                  -2
+                ],
+                [
+                  5,
+                  2
+                ],
+                [
+                  8,
+                  -1
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  13,
+                  -1
+                ],
+                [
+                  14,
+                  1
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  19,
+                  4
+                ],
+                [
+                  21,
+                  2
+                ],
+                [
+                  22,
+                  2
+                ]
+              ]
+            ],
+            "max_ops": 491,
+            "max_depth": 32,
+            "max_l1_norm": 86,
+            "max_shift": 6
+          },
+          "difficulty": "ADVANCED",
+          "difficulty_tier": "Tier 4",
+          "shape": {
+            "max_depth": 32,
+            "max_ops": 491,
+            "n_in": 24,
+            "n_out": 16,
+            "max_l1_norm": 86,
+            "max_shift": 6,
+            "nnz": 269
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 244 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        },
+        {
+          "case_id": "ML126-3",
+          "baseline_cost": 398,
+          "reference_cost": 257,
+          "search_space_status": "open",
+          "spec_data": {
+            "verifier_family": "QuantizedLinear",
+            "alg_block": "quant_linear",
+            "n_in": 32,
+            "n_out": 12,
+            "target_rows": [
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  6,
+                  1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  9,
+                  4
+                ],
+                [
+                  10,
+                  4
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  14,
+                  4
+                ],
+                [
+                  15,
+                  4
+                ],
+                [
+                  16,
+                  -1
+                ],
+                [
+                  18,
+                  -2
+                ],
+                [
+                  20,
+                  1
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  -1
+                ],
+                [
+                  24,
+                  -1
+                ],
+                [
+                  25,
+                  1
+                ],
+                [
+                  26,
+                  -1
+                ],
+                [
+                  27,
+                  -1
+                ],
+                [
+                  29,
+                  1
+                ],
+                [
+                  30,
+                  2
+                ],
+                [
+                  31,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  2
+                ],
+                [
+                  8,
+                  4
+                ],
+                [
+                  9,
+                  4
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  4
+                ],
+                [
+                  14,
+                  4
+                ],
+                [
+                  15,
+                  4
+                ],
+                [
+                  17,
+                  1
+                ],
+                [
+                  18,
+                  1
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  21,
+                  -1
+                ],
+                [
+                  24,
+                  1
+                ],
+                [
+                  25,
+                  -1
+                ],
+                [
+                  26,
+                  1
+                ],
+                [
+                  27,
+                  -1
+                ],
+                [
+                  28,
+                  -1
+                ],
+                [
+                  29,
+                  1
+                ],
+                [
+                  30,
+                  1
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  5,
+                  -1
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  -2
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  15,
+                  4
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  -1
+                ],
+                [
+                  19,
+                  1
+                ],
+                [
+                  20,
+                  1
+                ],
+                [
+                  21,
+                  -1
+                ],
+                [
+                  22,
+                  -1
+                ],
+                [
+                  24,
+                  2
+                ],
+                [
+                  25,
+                  2
+                ],
+                [
+                  26,
+                  1
+                ],
+                [
+                  28,
+                  1
+                ],
+                [
+                  29,
+                  1
+                ],
+                [
+                  31,
+                  1
+                ]
+              ],
+              [
+                [
+                  2,
+                  2
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  4
+                ],
+                [
+                  9,
+                  4
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  2
+                ],
+                [
+                  13,
+                  4
+                ],
+                [
+                  15,
+                  -2
+                ],
+                [
+                  16,
+                  -1
+                ],
+                [
+                  17,
+                  -2
+                ],
+                [
+                  19,
+                  -1
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  1
+                ],
+                [
+                  24,
+                  2
+                ],
+                [
+                  25,
+                  2
+                ],
+                [
+                  27,
+                  2
+                ],
+                [
+                  28,
+                  -1
+                ],
+                [
+                  29,
+                  2
+                ],
+                [
+                  30,
+                  1
+                ],
+                [
+                  31,
+                  -1
+                ]
+              ],
+              [
+                [
+                  1,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  -1
+                ],
+                [
+                  5,
+                  1
+                ],
+                [
+                  7,
+                  1
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  14,
+                  4
+                ],
+                [
+                  15,
+                  2
+                ],
+                [
+                  17,
+                  1
+                ],
+                [
+                  19,
+                  1
+                ],
+                [
+                  20,
+                  1
+                ],
+                [
+                  21,
+                  1
+                ],
+                [
+                  22,
+                  -1
+                ],
+                [
+                  23,
+                  -1
+                ],
+                [
+                  24,
+                  -1
+                ],
+                [
+                  25,
+                  2
+                ],
+                [
+                  26,
+                  2
+                ],
+                [
+                  27,
+                  -1
+                ],
+                [
+                  28,
+                  -1
+                ],
+                [
+                  31,
+                  1
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  -1
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  6,
+                  1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  9,
+                  -2
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  2
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  1
+                ],
+                [
+                  20,
+                  -2
+                ],
+                [
+                  21,
+                  -1
+                ],
+                [
+                  22,
+                  -1
+                ],
+                [
+                  24,
+                  2
+                ],
+                [
+                  25,
+                  -1
+                ],
+                [
+                  26,
+                  1
+                ],
+                [
+                  27,
+                  -1
+                ],
+                [
+                  28,
+                  2
+                ],
+                [
+                  30,
+                  -1
+                ],
+                [
+                  31,
+                  2
+                ]
+              ],
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  -1
+                ],
+                [
+                  5,
+                  -1
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  8,
+                  4
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  4
+                ],
+                [
+                  13,
+                  -2
+                ],
+                [
+                  14,
+                  4
+                ],
+                [
+                  17,
+                  -1
+                ],
+                [
+                  18,
+                  1
+                ],
+                [
+                  19,
+                  1
+                ],
+                [
+                  20,
+                  -2
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  22,
+                  -2
+                ],
+                [
+                  23,
+                  1
+                ],
+                [
+                  24,
+                  2
+                ],
+                [
+                  25,
+                  -1
+                ],
+                [
+                  26,
+                  1
+                ],
+                [
+                  29,
+                  2
+                ],
+                [
+                  31,
+                  -1
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  -1
+                ],
+                [
+                  5,
+                  1
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  -2
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  14,
+                  -2
+                ],
+                [
+                  15,
+                  2
+                ],
+                [
+                  17,
+                  -2
+                ],
+                [
+                  18,
+                  1
+                ],
+                [
+                  19,
+                  -1
+                ],
+                [
+                  20,
+                  1
+                ],
+                [
+                  21,
+                  1
+                ],
+                [
+                  22,
+                  1
+                ],
+                [
+                  23,
+                  -1
+                ],
+                [
+                  25,
+                  -1
+                ],
+                [
+                  30,
+                  -1
+                ],
+                [
+                  31,
+                  1
+                ]
+              ],
+              [
+                [
+                  0,
+                  -1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  1
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  1
+                ],
+                [
+                  8,
+                  -2
+                ],
+                [
+                  9,
+                  4
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  4
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  14,
+                  4
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  18,
+                  -1
+                ],
+                [
+                  19,
+                  -1
+                ],
+                [
+                  20,
+                  -2
+                ],
+                [
+                  22,
+                  -2
+                ],
+                [
+                  23,
+                  -2
+                ],
+                [
+                  24,
+                  1
+                ],
+                [
+                  26,
+                  2
+                ],
+                [
+                  27,
+                  2
+                ],
+                [
+                  28,
+                  2
+                ],
+                [
+                  29,
+                  1
+                ],
+                [
+                  30,
+                  2
+                ],
+                [
+                  31,
+                  2
+                ]
+              ],
+              [
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  2
+                ],
+                [
+                  8,
+                  4
+                ],
+                [
+                  9,
+                  4
+                ],
+                [
+                  11,
+                  4
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  -1
+                ],
+                [
+                  18,
+                  -1
+                ],
+                [
+                  19,
+                  -2
+                ],
+                [
+                  20,
+                  1
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  -2
+                ],
+                [
+                  24,
+                  1
+                ],
+                [
+                  25,
+                  -1
+                ],
+                [
+                  27,
+                  2
+                ],
+                [
+                  29,
+                  2
+                ],
+                [
+                  30,
+                  1
+                ],
+                [
+                  31,
+                  2
+                ]
+              ],
+              [
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  4,
+                  2
+                ],
+                [
+                  5,
+                  1
+                ],
+                [
+                  6,
+                  -1
+                ],
+                [
+                  7,
+                  -1
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  9,
+                  2
+                ],
+                [
+                  10,
+                  -2
+                ],
+                [
+                  11,
+                  4
+                ],
+                [
+                  12,
+                  -2
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  2
+                ],
+                [
+                  17,
+                  -1
+                ],
+                [
+                  18,
+                  -2
+                ],
+                [
+                  19,
+                  -1
+                ],
+                [
+                  23,
+                  1
+                ],
+                [
+                  24,
+                  -1
+                ],
+                [
+                  26,
+                  -1
+                ],
+                [
+                  27,
+                  2
+                ],
+                [
+                  28,
+                  -1
+                ],
+                [
+                  30,
+                  1
+                ],
+                [
+                  31,
+                  -1
+                ]
+              ],
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  -1
+                ],
+                [
+                  2,
+                  -1
+                ],
+                [
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  2
+                ],
+                [
+                  7,
+                  2
+                ],
+                [
+                  8,
+                  2
+                ],
+                [
+                  10,
+                  2
+                ],
+                [
+                  11,
+                  -2
+                ],
+                [
+                  12,
+                  2
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  16,
+                  -2
+                ],
+                [
+                  17,
+                  1
+                ],
+                [
+                  18,
+                  1
+                ],
+                [
+                  19,
+                  -1
+                ],
+                [
+                  20,
+                  -1
+                ],
+                [
+                  21,
+                  -2
+                ],
+                [
+                  23,
+                  -2
+                ],
+                [
+                  24,
+                  1
+                ],
+                [
+                  25,
+                  1
+                ],
+                [
+                  28,
+                  1
+                ],
+                [
+                  30,
+                  2
+                ],
+                [
+                  31,
+                  1
+                ]
+              ]
+            ],
+            "max_ops": 430,
+            "max_depth": 37,
+            "max_l1_norm": 75,
+            "max_shift": 6
+          },
+          "difficulty": "EXPERT",
+          "difficulty_tier": "Frontier",
+          "shape": {
+            "max_depth": 37,
+            "max_ops": 430,
+            "n_in": 32,
+            "n_out": 12,
+            "max_l1_norm": 75,
+            "max_shift": 6,
+            "nnz": 276
+          },
+          "lifecycle_state": "open",
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "headroom_note": "Neither a universal Lean lower bound matching 257 nor a strictly better valid candidate has been established yet; open for discovery.",
+          "bot_eligible": true,
+          "lower_bound": null,
+          "lower_bound_status": "unknown",
+          "lower_bound_theorem": null
+        }
+      ],
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open for algorithmic discovery; neither a tight Lean lower bound nor a strictly better valid candidate has been established yet.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML126-1",
+        "ML126-2",
+        "ML126-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "optimality_gap_pct": null,
+      "lower_bound_axioms": [],
+      "lower_bound_replay_command": null
+    },
+    {
       "race_id": "N01",
       "version": "v1",
       "spec_version": 1,
@@ -230886,9 +237812,9 @@
       "lower_bound_replay_command": "cd checkers/lean && lake build RaceToZero.LowerBoundCerts && python3 check_axioms.py"
     }
   ],
-  "active_open_race_count": 223,
+  "active_open_race_count": 228,
   "solved_optimal_race_count": 14,
   "formally_optimal_case_count": 44,
-  "assignable_case_count": 664,
-  "ml_frontier_open_count": 92
+  "assignable_case_count": 679,
+  "ml_frontier_open_count": 97
 }

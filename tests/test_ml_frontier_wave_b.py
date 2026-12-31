@@ -107,9 +107,9 @@ class TestMLFrontierWaveB(unittest.TestCase):
 
         open_doc = json.loads(OPEN_RACES_PATH.read_text(encoding="utf-8"))
         by_id = {r["race_id"]: r for r in open_doc["races"]}
-        self.assertEqual(open_doc["open_race_count"], 237)
-        self.assertEqual(open_doc["ml_frontier_open_count"], 92)
-        self.assertEqual(open_doc["total_open_case_count"], 711)
+        self.assertEqual(open_doc["open_race_count"], 242)
+        self.assertEqual(open_doc["ml_frontier_open_count"], 97)
+        self.assertEqual(open_doc["total_open_case_count"], 726)
 
         for rid in WAVE_B_OPEN_IDS:
             with self.subTest(race=rid):

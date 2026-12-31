@@ -12,7 +12,7 @@
   "summary": {
     "live_lean_verifier_family_count": 19,
     "active_in_open_races_family_count": 17,
-    "current_open_race_count": 237,
+    "current_open_race_count": 242,
     "wave_c_staged_race_count": 36,
     "wave_d_open_race_count": 18,
     "projected_open_plus_wave_c_count": 229,
@@ -20,7 +20,7 @@
     "ml_frontier_open_wave_ab_count": 32,
     "ml_frontier_wave_c_staged_count": 36,
     "ml_frontier_open_wave_d_count": 16,
-    "ml_frontier_open_count": 92,
+    "ml_frontier_open_count": 97,
     "ml_frontier_remaining_count": 16,
     "ml_frontier_remaining_by_status": {
       "needs_new_verifier": 3,
@@ -59,7 +59,7 @@
         "MAX_ALG_DAG_NODES": 4096,
         "MAX_ALG_SCALE_ABS": 1000000
       },
-      "current_open_race_count": 42,
+      "current_open_race_count": 44,
       "wave_c_staged_race_count": 4
     },
     {
@@ -358,7 +358,7 @@
         "MAX_ALG_FUSION_INSTRS": 512,
         "MAX_ALG_FUSION_ID": 255
       },
-      "current_open_race_count": 22,
+      "current_open_race_count": 23,
       "wave_c_staged_race_count": 15
     },
     {
@@ -477,7 +477,7 @@
         "MAX_ALG_MEMSCHED_INSTRS": 512,
         "MAX_ALG_MEMSCHED_ID": 255
       },
-      "current_open_race_count": 41,
+      "current_open_race_count": 42,
       "wave_c_staged_race_count": 0
     },
     {
@@ -558,7 +558,7 @@
         "MAX_ALG_QUANT_OPS": 1024,
         "MAX_ALG_QUANT_SHIFT": 12
       },
-      "current_open_race_count": 9,
+      "current_open_race_count": 10,
       "wave_c_staged_race_count": 2
     },
     {

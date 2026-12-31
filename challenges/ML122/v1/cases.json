@@ -3,8 +3,8 @@
   "race_id": "ML122",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "FusionRematDAG",
   "lean_module": "RaceToZero.Families.FusionRematDAG",
   "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
@@ -294,17 +294,13 @@
         ]
       },
       "shape": {
-        "num_layers": 2,
         "num_nodes": 24,
         "capacity": 16,
-        "allow_recompute": "true",
-        "d_act_size": 4,
-        "d_w_size": 3,
-        "r_lora_size": 1
+        "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "2-layer residual LoRA fwd+bwd (d_act=4, d_w=3, r=1, SRAM cap=16). Trivial unique input-load + output-store IO floor is 60. Baseline eager-checkpointing achieves 104; bottleneck-aware reference achieves 92 (recompute_cost_sum=4, gap_vs_floor=32). Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 92 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -692,17 +688,13 @@
         ]
       },
       "shape": {
-        "num_layers": 3,
         "num_nodes": 35,
         "capacity": 18,
-        "allow_recompute": "true",
-        "d_act_size": 4,
-        "d_w_size": 3,
-        "r_lora_size": 1
+        "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "3-layer residual LoRA fwd+bwd (d_act=4, d_w=3, r=1, SRAM cap=18). Trivial unique input-load + output-store IO floor is 74. Baseline eager-checkpointing achieves 144; bottleneck-aware reference achieves 130 (recompute_cost_sum=2, gap_vs_floor=56). Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 130 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -1205,17 +1197,13 @@
         ]
       },
       "shape": {
-        "num_layers": 4,
         "num_nodes": 46,
         "capacity": 18,
-        "allow_recompute": "true",
-        "d_act_size": 4,
-        "d_w_size": 3,
-        "r_lora_size": 1
+        "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "4-layer residual LoRA fwd+bwd (d_act=4, d_w=3, r=1, SRAM cap=18). Trivial unique input-load + output-store IO floor is 88. Baseline eager-checkpointing achieves 188; bottleneck-aware reference achieves 172 (recompute_cost_sum=4, gap_vs_floor=84). Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 172 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -1230,5 +1218,6 @@
     "ML122-3"
   ],
   "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "lower_bound_status": "unknown",
+  "requires_backward": false
 }

@@ -3,8 +3,8 @@
   "race_id": "ML117",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "ArithmeticCircuit",
   "lean_module": "RaceToZero.Families.ArithmeticCircuit",
   "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
@@ -92,13 +92,13 @@
       },
       "shape": {
         "num_inputs": 6,
-        "num_outputs": 6,
         "max_ops": 70,
-        "max_l1": 18
+        "max_l1": 18,
+        "num_outputs": 6
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Winograd F(4,3) 1D data transform B^T_6 (exact Lavin & Gray integer matrix, max|v|=5). Baseline is per-row binary doubling chain (38 ops); reference is factored Lavin & Gray (21 ops). Trivial output-count floor is 6 ops (each row has >=2 nonzeros). Neither a universal Lean lower bound nor a proved global minimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 21 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -409,13 +409,13 @@
       },
       "shape": {
         "num_inputs": 16,
-        "num_outputs": 16,
         "max_ops": 74,
-        "max_l1": 12
+        "max_l1": 12,
+        "num_outputs": 16
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Winograd F(2x2,3x3) 2D data transform B^T_4 kron B^T_4 (16x16 in {-1,0,1}). Strong baseline is global flat pairwise CSE (42 ops, beating naive 48); reference is separable 2D B^T_4(X)B_4 (32 ops). Trivial output-count floor is 16 ops (each row has >=2 nonzeros). Neither a universal Lean lower bound nor a proved global minimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 32 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -518,13 +518,13 @@
       },
       "shape": {
         "num_inputs": 8,
-        "num_outputs": 8,
         "max_ops": 188,
-        "max_l1": 58
+        "max_l1": 58,
+        "num_outputs": 8
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Winograd F(6,3) 1D data transform B^T_8 (exact Cook-Toom at {0, +-1, +-2, +-1/2, inf}, max|v|=21). Baseline is per-row binary doubling chain (156 ops); reference is global NAF + pairwise CSE (57 ops). Trivial output-count floor is 8 ops (each row has >=2 nonzeros). Neither a universal Lean lower bound nor a proved global minimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 57 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",

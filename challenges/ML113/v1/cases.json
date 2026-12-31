@@ -3,8 +3,8 @@
   "race_id": "ML113",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "MemorySchedule",
   "lean_module": "RaceToZero.Families.MemorySchedule",
   "lean_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
@@ -274,8 +274,6 @@
         ]
       },
       "shape": {
-        "num_mid": 2,
-        "leaves_per_mid": 2,
         "num_nodes": 28,
         "capacity": 5,
         "load_cost": 5,
@@ -283,9 +281,9 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "2x2 multi-layer shared-prefix KV radix tree (28 nodes, cap=5). Trivial unique input-load + output-store floor is 66. Static system-prompt pinning baseline achieves 112 (stores=8, loads=16, extra_computes=0); dynamic Belady eviction reference achieves 94 (stores=6, loads=14, extra_computes=0, gap_vs_floor=28). Recomputing prefixes remains enabled (allow_recompute=true) for discoverers that find cheaper selective rematerialization/reordering schedules. Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 94 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -606,8 +604,6 @@
         ]
       },
       "shape": {
-        "num_mid": 2,
-        "leaves_per_mid": 3,
         "num_nodes": 36,
         "capacity": 5,
         "load_cost": 5,
@@ -615,9 +611,9 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "2x3 multi-layer shared-prefix KV radix tree (36 nodes, cap=5). Trivial unique input-load + output-store floor is 84. Static system-prompt pinning baseline achieves 150 (stores=10, loads=22, extra_computes=0); dynamic Belady eviction reference achieves 140 (stores=10, loads=20, extra_computes=0, gap_vs_floor=56). Recomputing prefixes remains enabled (allow_recompute=true) for discoverers that find cheaper selective rematerialization/reordering schedules. Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 140 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
@@ -969,8 +965,6 @@
         ]
       },
       "shape": {
-        "num_mid": 3,
-        "leaves_per_mid": 2,
         "num_nodes": 40,
         "capacity": 5,
         "load_cost": 5,
@@ -978,9 +972,9 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "3x2 multi-layer shared-prefix KV radix tree (40 nodes, cap=5). Trivial unique input-load + output-store floor is 94. Static system-prompt pinning baseline achieves 163 (stores=12, loads=23, extra_computes=0); dynamic Belady eviction reference achieves 132 (stores=8, loads=20, extra_computes=0, gap_vs_floor=38). Recomputing prefixes remains enabled (allow_recompute=true) for discoverers that find cheaper selective rematerialization/reordering schedules. Neither a universal Lean lower bound nor a proved global optimum has been established.",
+      "headroom_note": "Neither a universal Lean lower bound matching 132 nor a strictly better valid candidate has been established yet; open for discovery.",
       "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",

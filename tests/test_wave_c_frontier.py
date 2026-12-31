@@ -124,7 +124,7 @@ class TestWaveCFrontier(unittest.TestCase):
         self.assertEqual(len(wc_ids), len(set(wc_ids)))
         existing_ids = set(self.open_by_id)
         if set(wc_ids).issubset(existing_ids):
-            self.assertEqual(len(existing_ids), 237)
+            self.assertEqual(len(existing_ids), 242)
         else:
             self.assertEqual(len(existing_ids), 175)
             self.assertEqual(set(wc_ids) & existing_ids, set())
@@ -337,7 +337,7 @@ class TestWaveCFrontier(unittest.TestCase):
             )
             sum_open += f["current_open_race_count"]
             sum_wc += f["wave_c_staged_race_count"]
-        self.assertEqual(sum_open, 237)
+        self.assertEqual(sum_open, 242)
         self.assertEqual(sum_wc, self.manifest["wave_c_family_count"])
 
         # Remaining roadmap ML families not in open 84 (32 Wave A/B + 36 Wave C + 16 Wave D) must be accounted for honestly!

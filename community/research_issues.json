@@ -239,7 +239,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-30T19:38:37Z",
+  "updated_utc": "2026-12-31T09:09:45Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -12286,6 +12286,246 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABuLYIZQ",
       "issue_number": 1832,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1832",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML113",
+      "spec_version": 1,
+      "case_id": "ML113-1",
+      "title": "[ML113-1 v1] Shared-prefix multi-layer paged KV radix-tree scheduling -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkBbA",
+      "issue_number": 1906,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1906",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML113",
+      "spec_version": 1,
+      "case_id": "ML113-2",
+      "title": "[ML113-2 v1] Shared-prefix multi-layer paged KV radix-tree scheduling -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkFVA",
+      "issue_number": 1907,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1907",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML113",
+      "spec_version": 1,
+      "case_id": "ML113-3",
+      "title": "[ML113-3 v1] Shared-prefix multi-layer paged KV radix-tree scheduling -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkJBg",
+      "issue_number": 1908,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1908",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML117",
+      "spec_version": 1,
+      "case_id": "ML117-1",
+      "title": "[ML117-1 v1] Winograd F(4,3), F(2x2,3x3), and F(6,3) minimal-addition transform circuits -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkM9w",
+      "issue_number": 1909,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1909",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML117",
+      "spec_version": 1,
+      "case_id": "ML117-2",
+      "title": "[ML117-2 v1] Winograd F(4,3), F(2x2,3x3), and F(6,3) minimal-addition transform circuits -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkRkA",
+      "issue_number": 1910,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1910",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML117",
+      "spec_version": 1,
+      "case_id": "ML117-3",
+      "title": "[ML117-3 v1] Winograd F(4,3), F(2x2,3x3), and F(6,3) minimal-addition transform circuits -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkV7Q",
+      "issue_number": 1911,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1911",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML120",
+      "spec_version": 1,
+      "case_id": "ML120-1",
+      "title": "[ML120-1 v1] Structured 2:4 sparse GEMM exact linear recombination circuits -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkaAA",
+      "issue_number": 1912,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1912",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML120",
+      "spec_version": 1,
+      "case_id": "ML120-2",
+      "title": "[ML120-2 v1] Structured 2:4 sparse GEMM exact linear recombination circuits -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkekA",
+      "issue_number": 1913,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1913",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML120",
+      "spec_version": 1,
+      "case_id": "ML120-3",
+      "title": "[ML120-3 v1] Structured 2:4 sparse GEMM exact linear recombination circuits -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXking",
+      "issue_number": 1914,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1914",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML122",
+      "spec_version": 1,
+      "case_id": "ML122-1",
+      "title": "[ML122-1 v1] Joint LoRA forward/backward activation checkpointing DAG -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXknGw",
+      "issue_number": 1915,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1915",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML122",
+      "spec_version": 1,
+      "case_id": "ML122-2",
+      "title": "[ML122-2 v1] Joint LoRA forward/backward activation checkpointing DAG -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkr-w",
+      "issue_number": 1916,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1916",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML122",
+      "spec_version": 1,
+      "case_id": "ML122-3",
+      "title": "[ML122-3 v1] Joint LoRA forward/backward activation checkpointing DAG -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXkwhw",
+      "issue_number": 1917,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1917",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML126",
+      "spec_version": 1,
+      "case_id": "ML126-1",
+      "title": "[ML126-1 v1] Group-quantized INT2 GEMV with shared zero-point circuits -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXk0yg",
+      "issue_number": 1918,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1918",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML126",
+      "spec_version": 1,
+      "case_id": "ML126-2",
+      "title": "[ML126-2 v1] Group-quantized INT2 GEMV with shared zero-point circuits -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXk47w",
+      "issue_number": 1919,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1919",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML126",
+      "spec_version": 1,
+      "case_id": "ML126-3",
+      "title": "[ML126-3 v1] Group-quantized INT2 GEMV with shared zero-point circuits -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuXk9Ww",
+      "issue_number": 1920,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1920",
       "status": "open"
     }
   ]
