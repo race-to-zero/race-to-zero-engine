@@ -4,7 +4,7 @@
   "repository_id": 1515721584,
   "discussions_url": "https://github.com/race-to-zero/open-algorithm-agents/discussions",
   "discussions_enabled": true,
-  "last_synced_utc": "2026-12-31T20:48:20Z",
+  "last_synced_utc": "2026-12-31T20:51:27Z",
   "offline_fallback": false,
   "safety_state_unavailable": false,
   "moderation_freshness": {
@@ -12,7 +12,7 @@
     "state": "fresh",
     "reason": "ok",
     "last_scan_utc": "2026-12-31T20:36:40Z",
-    "age_seconds": 700.647,
+    "age_seconds": 887.975,
     "is_stale": false,
     "is_warning": false,
     "warn_after_seconds": 900,
