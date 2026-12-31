@@ -54,33 +54,55 @@
 Use [`transparency/offline_ceremony.py`](../transparency/offline_ceremony.py) (pure stdlib + `OpenSSL >= 3.5`; zero custom cryptography; zero unencrypted private keys ever written to disk):
 
 ```bash
-# 1. Verify kit integrity (SHA-256 checksums, optionally pinned against expected JSON) & rehearse end-to-end
+# 1. Verify kit integrity against independently pinned SHA-256 digests & rehearse
 python3 -m transparency.offline_ceremony checksums > kit_checksums.json
 python3 -m transparency.offline_ceremony verify-checksums --expected kit_checksums.json
 python3 -m transparency.offline_ceremony rehearse
 
-# 2. On an air-gapped machine (OpenSSL >= 3.5), generate AES-256-CBC encrypted ML-DSA-65 root key
+# 2. Air-gapped machine (OpenSSL >= 3.5): generate AES-256-CBC encrypted ML-DSA-65 root & delegated keys
 python3 -m transparency.offline_ceremony generate-root \
   --out-dir ./custody --key-id rtz-root-mldsa65-v1 --pass-file /mnt/offline/passphrase.txt
+python3 -m transparency.offline_ceremony generate-root \
+  --out-dir ./custody --key-id rtz-delegated-v1 --pass-file /mnt/offline/passphrase.txt
 
-# 3. Sign & verify delegated keyrings, checkpoints, and distribution manifests (encrypted root/delegated key)
-python3 -m transparency.offline_ceremony sign-keyring --root-priv ./custody/rtz-root-mldsa65-v1.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --keyring ./draft_keyring.json --out ./signed_keyring.json
-python3 -m transparency.offline_ceremony verify-keyring --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
-python3 -m transparency.offline_ceremony sign-checkpoint --priv ./custody/delegated.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --key-id <DELEGATED_KEY_ID> --checkpoint ./checkpoint.json --out ./signed_checkpoint.json
-python3 -m transparency.offline_ceremony verify-checkpoint --checkpoint ./signed_checkpoint.json --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
-python3 -m transparency.offline_ceremony sign-manifest --priv ./custody/delegated.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --key-id <DELEGATED_KEY_ID> --manifest ./manifest.json --out ./signed_manifest.json
-python3 -m transparency.offline_ceremony verify-manifest --manifest ./signed_manifest.json --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
+# 3. Prepare delegated keyring JSON (draft_keyring.json) with schema_version="rtz-pq-root-keyring-v1",
+#    root_key, and delegated_keys (status="active", scopes, expires_utc, public_key_pem), then sign & verify
+python3 -m transparency.offline_ceremony sign-keyring \
+  --in ./draft_keyring.json --out ./custody/signed_keyring.json \
+  --root-key-id rtz-root-mldsa65-v1 \
+  --root-priv-enc ./custody/rtz-root-mldsa65-v1.priv.enc.pem \
+  --pass-file /mnt/offline/passphrase.txt
+python3 -m transparency.offline_ceremony verify-keyring \
+  --keyring ./custody/signed_keyring.json --pinned-root-fp <ROOT_SPKI_SHA256>
 
-# 4. Create AES-256-CBC (PBKDF2 600,000 iter) encrypted backup archive (store >= 2 offline copies)
+# 4. Sign & verify transparency checkpoints and distribution manifests
+python3 -m transparency.offline_ceremony sign-checkpoint \
+  --in ./checkpoint.json --out ./signed_checkpoint.json \
+  --key-id rtz-delegated-v1 --priv-enc ./custody/rtz-delegated-v1.priv.enc.pem \
+  --pass-file /mnt/offline/passphrase.txt
+python3 -m transparency.offline_ceremony verify-checkpoint \
+  --checkpoint ./signed_checkpoint.json --keyring ./custody/signed_keyring.json \
+  --pinned-root-fp <ROOT_SPKI_SHA256> --min-tree-size 1244
+
+python3 -m transparency.offline_ceremony sign-manifest \
+  --in ./manifest.json --out ./signed_manifest.json \
+  --key-id rtz-delegated-v1 --priv-enc ./custody/rtz-delegated-v1.priv.enc.pem \
+  --pass-file /mnt/offline/passphrase.txt
+python3 -m transparency.offline_ceremony verify-manifest \
+  --manifest ./signed_manifest.json --keyring ./custody/signed_keyring.json \
+  --pinned-root-fp <ROOT_SPKI_SHA256> --artifacts-root ./artifacts --min-version 1
+
+# 5. Encrypted backup (AES-256-CBC, PBKDF2 600,000 iter; store >= 2 offline copies) & clean restore
 python3 -m transparency.offline_ceremony backup \
   --src-dir ./custody --out /mnt/backup/rtz-root-backup.tar.gz.enc --pass-file /mnt/offline/passphrase.txt
-
-# 5. Verify restore into a clean directory (blocks path traversal & symlinks)
 python3 -m transparency.offline_ceremony restore \
   --in /mnt/backup/rtz-root-backup.tar.gz.enc --dest-dir ./restore_check --pass-file /mnt/offline/passphrase.txt
 
-# 6. Recurring low-friction maintenance (checks expiry on BOTH 'delegated_keys' and production 'keys'; fails closed on empty/incompatible keyrings)
-python3 -m transparency.offline_ceremony renewal-check --keyring transparency/keys/keyring.json --warn-days 30
+# 6. Renewal & revocation (checks BOTH 'delegated_keys' and production 'keys'; fails closed on empty/incompatible)
+python3 -m transparency.offline_ceremony renewal-check --keyring ./restore_check/signed_keyring.json --warn-days 30
+# To revoke/rotate: generate rtz-delegated-v2, set rtz-delegated-v1 status="revoked" and bump version in
+# draft_keyring_v2.json, then re-sign with the restored root key (./restore_check/rtz-root-mldsa65-v1.priv.enc.pem)
+# via `sign-keyring` and re-verify via `verify-keyring --pinned-root-fp <ROOT_SPKI_SHA256>`.
 ```
 
 - **Keyring schema note:** the current production keyring (`transparency/keys/keyring.json`) uses `"keys"` (without `expires_utc`), whereas root-signed post-quantum keyrings (`rtz-pq-root-keyring-v1`) use `"delegated_keys"`. `renewal-check` supports both schemas, flags `missing_expiry` entries on production `keys`, and **fails closed** (non-zero exit) on empty, incompatible, or zero-active keyrings — it never silently reports renewal unnecessary.

@@ -634,7 +634,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.cmd == "verify-keyring":
             kr = json.loads(Path(args.keyring).read_text(encoding="utf-8"))
             keys = pq.verify_delegated_keyring(kr, pinned_root_spki_sha256=args.pinned_root_fp)
-            print(json.dumps({"ok": True, "delegated_key_ids": sorted(keys.keys())}))
+            active = sorted(kid for kid, entry in keys.items() if str(entry.get("status") or "").lower() == "active")
+            revoked = sorted(kid for kid, entry in keys.items() if str(entry.get("status") or "").lower() == "revoked")
+            print(json.dumps({"ok": True, "delegated_key_ids": active, "revoked_key_ids": revoked}))
             return 0
         if args.cmd == "sign-checkpoint":
             body = json.loads(Path(args.cp_in).read_text(encoding="utf-8"))
