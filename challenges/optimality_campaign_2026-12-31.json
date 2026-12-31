@@ -1,0 +1,435 @@
+{
+  "schema_version": "rtz-optimality-campaign-v1",
+  "generated_at": "2026-12-31T22:50:00Z",
+  "heuristic_only_never_formal_optimality": true,
+  "proof_allocation_band": [
+    0.2,
+    0.3
+  ],
+  "catalog_summary": {
+    "HEADROOM_DEMONSTRATED": 386,
+    "HEADROOM_UNKNOWN": 297,
+    "POTENTIALLY_VERIFIER_LIMITED": 1,
+    "PROVEN_OPTIMAL": 56,
+    "VERIFIER_LIMITED": 1
+  },
+  "formally_optimal_cases": 56,
+  "assignable_cases": 682,
+  "open_cases_with_partial_lb_currently": 0,
+  "key_finding": "ML097-1/2/3 all have direct_edd_lb == reference_cost (22, 32, 42) \u2014 top immediate target for formalising a reusable Lean EDD/sender-port lower-bound theorem in JointCommComputeLowerBound.lean.",
+  "races": [
+    {
+      "race_id": "ML032",
+      "spec_version": "v2",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML032-v2-1",
+          "baseline_cost": 76,
+          "reference_cost": 13,
+          "verified_lower_bound": 13,
+          "heuristic_or_edd_lb": 11,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML032-v2-2",
+          "baseline_cost": 120,
+          "reference_cost": 16,
+          "verified_lower_bound": 16,
+          "heuristic_or_edd_lb": 14,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML032-v2-3",
+          "baseline_cost": 162,
+          "reference_cost": 19,
+          "verified_lower_bound": 19,
+          "heuristic_or_edd_lb": 16,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        }
+      ]
+    },
+    {
+      "race_id": "ML084",
+      "spec_version": "v1",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML084-1",
+          "baseline_cost": 30,
+          "reference_cost": 7,
+          "verified_lower_bound": 7,
+          "heuristic_or_edd_lb": 6,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML084-2",
+          "baseline_cost": 48,
+          "reference_cost": 9,
+          "verified_lower_bound": 9,
+          "heuristic_or_edd_lb": 7,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML084-3",
+          "baseline_cost": 75,
+          "reference_cost": 11,
+          "verified_lower_bound": 11,
+          "heuristic_or_edd_lb": 9,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        }
+      ]
+    },
+    {
+      "race_id": "ML085",
+      "spec_version": "v2",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML085-v2-1",
+          "baseline_cost": 60,
+          "reference_cost": 9,
+          "verified_lower_bound": 9,
+          "heuristic_or_edd_lb": 7,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML085-v2-2",
+          "baseline_cost": 95,
+          "reference_cost": 11,
+          "verified_lower_bound": 11,
+          "heuristic_or_edd_lb": 9,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML085-v2-3",
+          "baseline_cost": 120,
+          "reference_cost": 12,
+          "verified_lower_bound": 12,
+          "heuristic_or_edd_lb": 9,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        }
+      ]
+    },
+    {
+      "race_id": "ML087",
+      "spec_version": "v1",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML087-1",
+          "baseline_cost": 33,
+          "reference_cost": 8,
+          "verified_lower_bound": 8,
+          "heuristic_or_edd_lb": 7,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML087-2",
+          "baseline_cost": 64,
+          "reference_cost": 10,
+          "verified_lower_bound": 10,
+          "heuristic_or_edd_lb": 8,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        },
+        {
+          "case_id": "ML087-3",
+          "baseline_cost": 100,
+          "reference_cost": 12,
+          "verified_lower_bound": 12,
+          "heuristic_or_edd_lb": 10,
+          "headroom_status": "PROVEN_OPTIMAL",
+          "campaign_priority": "retired_proven_optimal",
+          "note": "Already formally solved in Lean 4.14.0; assess higher-dimensional successor."
+        }
+      ]
+    },
+    {
+      "race_id": "ML097",
+      "spec_version": "v1",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML097-1",
+          "baseline_cost": 42,
+          "reference_cost": 22,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 22,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "direct_edd_lb (22) matches reference_cost (22); high-value Lean EDD/port lower-bound theorem target (check multi-hop relays before retiring!)."
+        },
+        {
+          "case_id": "ML097-2",
+          "baseline_cost": 72,
+          "reference_cost": 32,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 32,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "direct_edd_lb (32) matches reference_cost (32); high-value Lean EDD/port lower-bound theorem target (check multi-hop relays before retiring!)."
+        },
+        {
+          "case_id": "ML097-3",
+          "baseline_cost": 108,
+          "reference_cost": 42,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 42,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "direct_edd_lb (42) matches reference_cost (42); high-value Lean EDD/port lower-bound theorem target (check multi-hop relays before retiring!)."
+        }
+      ]
+    },
+    {
+      "race_id": "ML098",
+      "spec_version": "v1",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML098-1",
+          "baseline_cost": 28,
+          "reference_cost": 18,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 0,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_multi_hop",
+          "note": "direct_edd_lb=0 (multi-owner or non-1-hop routing); requires general cut/flow or port-contention LB checker."
+        },
+        {
+          "case_id": "ML098-2",
+          "baseline_cost": 51,
+          "reference_cost": 27,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 0,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_multi_hop",
+          "note": "direct_edd_lb=0 (multi-owner or non-1-hop routing); requires general cut/flow or port-contention LB checker."
+        },
+        {
+          "case_id": "ML098-3",
+          "baseline_cost": 72,
+          "reference_cost": 34,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 0,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_multi_hop",
+          "note": "direct_edd_lb=0 (multi-owner or non-1-hop routing); requires general cut/flow or port-contention LB checker."
+        }
+      ]
+    },
+    {
+      "race_id": "ML132",
+      "spec_version": "v1",
+      "checker_family": "JointCommComputeSchedule",
+      "cases": [
+        {
+          "case_id": "ML132-1",
+          "baseline_cost": 29,
+          "reference_cost": 19,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 19,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "direct_edd_lb (19) matches reference_cost (19); high-value Lean EDD/port lower-bound theorem target (check multi-hop relays before retiring!)."
+        },
+        {
+          "case_id": "ML132-2",
+          "baseline_cost": 30,
+          "reference_cost": 22,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 22,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "direct_edd_lb (22) matches reference_cost (22); high-value Lean EDD/port lower-bound theorem target (check multi-hop relays before retiring!)."
+        },
+        {
+          "case_id": "ML132-3",
+          "baseline_cost": 30,
+          "reference_cost": 22,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": 20,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "prime_optimality_cert_target",
+          "note": "All 3 cases analysed for any-routing optimality (19/22/22); retained as regression benchmark pending formal Lean cert."
+        }
+      ]
+    },
+    {
+      "race_id": "AD01",
+      "spec_version": "v1",
+      "checker_family": "GraphElimination",
+      "cases": [
+        {
+          "case_id": "AD01-1",
+          "baseline_cost": 27,
+          "reference_cost": 15,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "GraphElimination: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "AD01-2",
+          "baseline_cost": 36,
+          "reference_cost": 19,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "GraphElimination: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "AD01-3",
+          "baseline_cost": 56,
+          "reference_cost": 25,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "GraphElimination: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        }
+      ]
+    },
+    {
+      "race_id": "C06",
+      "spec_version": "v1",
+      "checker_family": "ArithmeticCircuit",
+      "cases": [
+        {
+          "case_id": "C06-1",
+          "baseline_cost": 9,
+          "reference_cost": 8,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "ArithmeticCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "C06-2",
+          "baseline_cost": 15,
+          "reference_cost": 12,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "ArithmeticCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "C06-3",
+          "baseline_cost": 21,
+          "reference_cost": 16,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_DEMONSTRATED",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "ArithmeticCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        }
+      ]
+    },
+    {
+      "race_id": "B03",
+      "spec_version": "v1",
+      "checker_family": "BitwiseCircuit",
+      "cases": [
+        {
+          "case_id": "B03-1",
+          "baseline_cost": 23,
+          "reference_cost": 11,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "BitwiseCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "B03-2",
+          "baseline_cost": 23,
+          "reference_cost": 11,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "BitwiseCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        },
+        {
+          "case_id": "B03-3",
+          "baseline_cost": 32,
+          "reference_cost": 16,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "lower_bound_discovery_family",
+          "note": "BitwiseCircuit: candidate for generalisable lower-bound certificate (graph elimination / arithmetic rank / bitwise degree)."
+        }
+      ]
+    },
+    {
+      "race_id": "O02",
+      "spec_version": "v1",
+      "checker_family": null,
+      "cases": [
+        {
+          "case_id": "O02-1",
+          "baseline_cost": null,
+          "reference_cost": null,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "HEADROOM_UNKNOWN",
+          "campaign_priority": "open_exploration",
+          "note": "Continue dual-frontier exploration."
+        },
+        {
+          "case_id": "O02-2",
+          "baseline_cost": null,
+          "reference_cost": null,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "VERIFIER_LIMITED",
+          "campaign_priority": "needs_verifier_extension",
+          "note": "Restricted verifier exhausted; expand checker grammar rather than claiming global optimality."
+        },
+        {
+          "case_id": "O02-3",
+          "baseline_cost": null,
+          "reference_cost": null,
+          "verified_lower_bound": null,
+          "heuristic_or_edd_lb": null,
+          "headroom_status": "POTENTIALLY_VERIFIER_LIMITED",
+          "campaign_priority": "open_exploration",
+          "note": "Continue dual-frontier exploration."
+        }
+      ]
+    }
+  ],
+  "successor_recommendations": [
+    "JointCommComputeSchedule: higher-rank (N>=8) asymmetric multi-hop meshes with non-trivial relay shortcuts where EDD < OPT and sender-port coupling dominates.",
+    "GraphElimination (AD01): larger weighted Jacobian elimination DAGs beyond greedy min-fill bounds.",
+    "ArithmeticCircuit (C06) & BitwiseCircuit (B03): higher-degree / multi-output algebraic & GF(2) circuits beyond existing rank/degree LBs.",
+    "O02 (O02-2 VERIFIER_LIMITED): extend Lean TopKCert grammar beyond w<=4 rather than retiring."
+  ]
+}

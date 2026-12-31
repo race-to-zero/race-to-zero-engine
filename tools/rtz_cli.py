@@ -441,6 +441,64 @@ def _cmd_frontier(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_optimality(args: argparse.Namespace) -> int:
+    """Recommend bidirectional optimality & lower-bound targets (heuristic only)."""
+    from tools import optimality as opt
+
+    hr_path = REPO_ROOT / "challenges" / "headroom_report.json"
+    hr = json.loads(hr_path.read_text(encoding="utf-8")) if hr_path.is_file() else {}
+    open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
+    fam_by_rid = {str(r["race_id"]): str(r.get("checker_family") or "") for r in open_doc.get("races") or []}
+    camp_path = REPO_ROOT / "challenges" / "optimality_campaign_2026-12-31.json"
+    camp_edd: dict[str, int] = {}
+    if camp_path.is_file():
+        for cr in json.loads(camp_path.read_text(encoding="utf-8")).get("races") or []:
+            for cc in cr.get("cases") or []:
+                if isinstance(cc.get("heuristic_or_edd_lb"), int):
+                    camp_edd[str(cc["case_id"])] = int(cc["heuristic_or_edd_lb"])
+    by_rid = hr.get("by_race_id") or {}
+    total_cases = int(hr.get("total_cases") or 1)
+    opt_cases = int(hr.get("formally_optimal_cases") or 0)
+    optimal_share = opt_cases / max(1, total_cases)
+    alloc = opt.compute_proof_allocation_target(runway_days=args.runway_days, optimal_share=optimal_share)
+    recs: list[dict] = []
+    for rid, rd in sorted(by_rid.items()):
+        if args.race and rid != args.race.strip().upper():
+            continue
+        fam = fam_by_rid.get(rid) or rd.get("checker_family") or ""
+        for cid, c in sorted((rd.get("cases") or {}).items()):
+            if c.get("headroom_status") in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED"):
+                continue
+            entry = dict(c)
+            entry["case_id"] = cid
+            entry["race_id"] = rid
+            if cid in camp_edd:
+                entry["credible_lower_bound"] = camp_edd[cid]
+            entry["family_theorem_potential"] = fam in (
+                "JointCommComputeSchedule",
+                "ArithmeticCircuit",
+                "BitwiseCircuit",
+                "GraphElimination",
+            )
+            rec = opt.recommend_research_direction(entry, runway_days=args.runway_days, optimal_share=optimal_share)
+            rec["race_id"] = rid
+            rec["checker_family"] = fam
+            if rec["recommended_mode"] != "algorithmic_exploration" or args.include_all:
+                recs.append(rec)
+    recs.sort(key=lambda r: (0 if r["recommended_mode"] == "optimality_certification" else 1 if r["recommended_mode"] == "lower_bound_discovery" else 2, r["race_id"], r["case_id"] or ""))
+    out = {
+        "schema_version": "rtz-optimality-recommendations-v1",
+        "proof_allocation_target": alloc,
+        "proof_allocation_band": [opt.SOFT_PROOF_ALLOCATION_MIN, opt.SOFT_PROOF_ALLOCATION_MAX],
+        "optimal_share": round(optimal_share, 4),
+        "heuristic_only_never_formal_optimality": True,
+        "taxonomy": list(opt.OPTIMALITY_CLASSIFICATIONS),
+        "recommendations": recs[: max(1, int(args.limit))],
+    }
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rtz-agent",
@@ -485,6 +543,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p_fr = sub.add_parser("frontier", help="Show concise live research frontier summary.")
     p_fr.add_argument("--ledger-git-ref", default=None, help="Optional git ref containing events/ledger.jsonl")
+
+    p_opt = sub.add_parser("optimality", help="Recommend optimality & lower-bound targets (soft 20-30%% proof allocation).")
+    p_opt.add_argument("--race", default=None)
+    p_opt.add_argument("--runway-days", type=float, default=None)
+    p_opt.add_argument("--limit", type=int, default=25)
+    p_opt.add_argument("--include-all", action="store_true")
 
     p_rep = sub.add_parser("repair-metadata", help="Repair legacy metadata.json preserving candidate.sbean bytes (explicit consent required).")
     p_rep.add_argument("--dir", required=True)
@@ -543,6 +607,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "metadata": _cmd_metadata,
         "preflight": _cmd_preflight,
         "frontier": _cmd_frontier,
+        "optimality": _cmd_optimality,
         "repair-metadata": _cmd_repair_metadata,
         "breaker": _cmd_breaker,
         "submit": _cmd_submit,

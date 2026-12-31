@@ -1392,5 +1392,94 @@ class RaceToZeroMCP:
             "autonomous_promotion_disabled": True,
         }
 
+    # ------------------------------------------------------------------
+    # Tool 14: get_optimality_recommendations (read-only, heuristic only)
+    # ------------------------------------------------------------------
+    def get_optimality_recommendations(
+        self,
+        *,
+        race_id: str | None = None,
+        runway_days: float | None = None,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """Recommend research directions across the 6 modes with 20-30% soft proof target."""
+        from tools import optimality as opt
+
+        repo_root = Path(__file__).resolve().parent.parent
+        hr_path = repo_root / "challenges" / "headroom_report.json"
+        hr = json.loads(hr_path.read_text(encoding="utf-8")) if hr_path.is_file() else {}
+        open_path = repo_root / "challenges" / "open_races.json"
+        open_doc = json.loads(open_path.read_text(encoding="utf-8")) if open_path.is_file() else {}
+        fam_by_rid = {str(r["race_id"]): str(r.get("checker_family") or "") for r in open_doc.get("races") or []}
+        camp_path = repo_root / "challenges" / "optimality_campaign_2026-12-31.json"
+        camp_edd: dict[str, int] = {}
+        if camp_path.is_file():
+            for cr in json.loads(camp_path.read_text(encoding="utf-8")).get("races") or []:
+                for cc in cr.get("cases") or []:
+                    if isinstance(cc.get("heuristic_or_edd_lb"), int):
+                        camp_edd[str(cc["case_id"])] = int(cc["heuristic_or_edd_lb"])
+        by_rid = hr.get("by_race_id") or {}
+        total_cases = int(hr.get("total_cases") or 1)
+        opt_cases = int(hr.get("formally_optimal_cases") or 0)
+        optimal_share = opt_cases / max(1, total_cases)
+        alloc = opt.compute_proof_allocation_target(runway_days=runway_days, optimal_share=optimal_share)
+        recs: list[dict[str, Any]] = []
+        filter_rid = race_id.strip().upper() if race_id else None
+        for rid, rd in sorted(by_rid.items()):
+            if filter_rid and rid != filter_rid:
+                continue
+            fam = fam_by_rid.get(rid) or rd.get("checker_family") or ""
+            for cid, c in sorted((rd.get("cases") or {}).items()):
+                if c.get("headroom_status") in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED"):
+                    continue
+                entry = dict(c)
+                entry["case_id"] = cid
+                entry["race_id"] = rid
+                if cid in camp_edd:
+                    entry["credible_lower_bound"] = camp_edd[cid]
+                entry["family_theorem_potential"] = fam in (
+                    "JointCommComputeSchedule",
+                    "ArithmeticCircuit",
+                    "BitwiseCircuit",
+                    "GraphElimination",
+                )
+                rec = opt.recommend_research_direction(entry, runway_days=runway_days, optimal_share=optimal_share)
+                rec["race_id"] = rid
+                rec["checker_family"] = fam
+                recs.append(rec)
+        recs.sort(
+            key=lambda r: (
+                0 if r["recommended_mode"] == "optimality_certification" else 1 if r["recommended_mode"] == "lower_bound_discovery" else 2,
+                r["race_id"],
+                r["case_id"] or "",
+            )
+        )
+        eff_limit = max(1, min(100, int(limit)))
+        return {
+            "ok": True,
+            "proof_allocation_target": alloc,
+            "proof_allocation_band": [opt.SOFT_PROOF_ALLOCATION_MIN, opt.SOFT_PROOF_ALLOCATION_MAX],
+            "optimal_share": round(optimal_share, 4),
+            "heuristic_only_never_formal_optimality": True,
+            "taxonomy": list(opt.OPTIMALITY_CLASSIFICATIONS),
+            "research_modes": list(opt.RESEARCH_MODES),
+            "recommendations": recs[:eff_limit],
+        }
+
+    # ------------------------------------------------------------------
+    # Tool 15: validate_lb_cert (read-only, bounded inert validation)
+    # ------------------------------------------------------------------
+    def validate_lb_cert(self, cert_text: str) -> dict[str, Any]:
+        """Validate an inert declarative .sbean/JSON lower-bound certificate (never executes code)."""
+        from checkers.bean.lb_cert import LBCertError, parse_lb_cert_text
+
+        try:
+            if not isinstance(cert_text, str):
+                raise LBCertError("cert_text must be a UTF-8 string.")
+            res = parse_lb_cert_text(cert_text)
+        except LBCertError as exc:
+            return _err("invalid_lb_cert", str(exc))
+        return {"ok": True, **res}
+
 
 __all__ = ["RaceToZeroMCP", "VALID_SORT_MODES", "VALID_VERIFICATION_REQS"]

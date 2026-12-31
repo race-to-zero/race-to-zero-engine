@@ -94,6 +94,7 @@ jobs:
           tests/test_pr_intake.py
           tests/test_publish_verified_receipt.py
           tests/test_optimality_lifecycle.py
+          tests/test_optimality_discovery.py
           tests/test_expressiveness_bench.py
           tests/test_saturation_gate.py
           tests/test_worker_reservations.py

@@ -160,6 +160,20 @@ def build_mcp_server(policy: MCPPolicy | None = None) -> Any:
         return core.validate_sbean(sbean_text)
 
     @mcp.tool(annotations=ro_hints, structured_output=True)
+    def get_optimality_recommendations(
+        race_id: str | None = None,
+        runway_days: float | None = None,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """Recommend bidirectional optimality/lower-bound research directions with a soft 20-30% proof allocation target (heuristic only)."""
+        return core.get_optimality_recommendations(race_id=race_id, runway_days=runway_days, limit=limit)
+
+    @mcp.tool(annotations=ro_hints, structured_output=True)
+    def validate_lb_cert(cert_text: str) -> dict[str, Any]:
+        """Validate an inert declarative .sbean/JSON lower-bound certificate (never executes code; never grants PROVEN_OPTIMAL without Lean replay)."""
+        return core.validate_lb_cert(cert_text)
+
+    @mcp.tool(annotations=ro_hints, structured_output=True)
     def compare(sbean_text: str) -> dict[str, Any]:
         """Check semantic cost of an inline .sbean algorithm candidate against the snapshot incumbent (not Lean-verified)."""
         return core.compare(sbean_text)
