@@ -675,6 +675,12 @@ def check_pipeline_freshness(
         cs_stale = True
         cs_reason = f"post_publication_refresh:{cs_age}s"
         cs_eff_cooldown = pending_cooldown_seconds
+    am_dt = _parse_iso_utc(am_last_scan)
+    cs_dt = _parse_iso_utc(cs_synced)
+    if not cs_stale and am_dt is not None and cs_dt is not None and am_dt > cs_dt and am_cov is True:
+        cs_stale = True
+        cs_reason = f"post_automod_clearance_refresh:{am_last_scan}>{cs_synced}"
+        cs_eff_cooldown = pending_cooldown_seconds
     cs_recovery: dict[str, Any] = {"action": "none", "reason": "fresh"}
     if cs_stale:
         cs_recovery = _maybe_dispatch(

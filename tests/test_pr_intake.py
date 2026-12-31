@@ -93,12 +93,12 @@ class TestSubmitPRTool(unittest.TestCase):
             notes = Path(td) / "notes.md"
             notes.write_text("Derived locally without GPU.\n", encoding="utf-8")
 
+            # Auto-populate canonical contract_sha256 from M03 v1 cases.json (positive path).
             pkg = spr.build_submission_package(
                 submission_id="sub-m03-local",
                 candidate_path=cand,
                 notes_path=notes,
                 out_dir=Path(td) / "out",
-                contract_sha256="c" * 64,
                 unpaid_ack=True,
                 contribution_consent=True,
             )
@@ -160,6 +160,19 @@ class TestSubmitPRTool(unittest.TestCase):
                 operator_github_login="alice",
                 operator_owner_id=12345,
             )
+            # Negative path: mismatched contract_sha256 must fail mandatory local preflight.
+            bad_contract_pkg = spr.build_submission_package(
+                submission_id="sub-m03-badsha",
+                candidate_path=cand,
+                notes_path=notes,
+                out_dir=Path(td) / "out_badsha",
+                contract_sha256="c" * 64,
+                unpaid_ack=True,
+                contribution_consent=True,
+            )
+            with self.assertRaisesRegex(spr.SubmitPRError, "contract_sha256 mismatch"):
+                spr.open_submission_pr(bad_contract_pkg, operator_config=allowed_cfg, dry_run=True)
+
             dry = spr.open_submission_pr(pkg, operator_config=allowed_cfg, dry_run=True)
             self.assertEqual(dry["status"], "dry_run")
             self.assertEqual(dry["repo"], "race-to-zero/open-algorithm-agents")

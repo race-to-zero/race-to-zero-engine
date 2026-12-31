@@ -925,9 +925,18 @@ def compute_inventory_report(
             "open_races": len(selected_races),
             "total_open_cases": len(cases_by_key),
             "assignable_cases": len(assignable_keys),
+            "assignable_cases_excluding_zero_incumbent": (
+                len(assignable_keys) - zero_incumbent_cases
+                if zero_incumbent_cases is not None
+                else None
+            ),
             "ml_assignable_cases": len(ml_assignable_keys),
             "verified_with_record": verified_with_record,
             "zero_incumbent_cases": zero_incumbent_cases,
+            "assignable_terminology_note": (
+                "assignable_cases is the static open-contract count; "
+                "production task_index excludes zero_incumbent_cases where strict improvement (< 0) is impossible."
+            ),
             "no_record_count": no_record_count,
             "fresh_ml_cases": fresh_ml_cases,
             "effective_remaining_cases": effective_remaining_cases,
