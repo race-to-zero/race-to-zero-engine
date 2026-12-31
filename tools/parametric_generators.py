@@ -329,3 +329,294 @@ def generate_bitwise_controlled_shift(
         "fingerprint": _canonical_sha256({"family": "BitwiseCircuit", "width": width, "shift_amount": shift_amount}),
         "quality_ok": xor_ref_gates < naive_mux_gates,
     }
+
+
+def generate_fusion_remat_dag(
+    *,
+    seed: int,
+    num_stages: int = 8,
+    mem_budget_ratio: float = 0.45,
+) -> dict[str, Any]:
+    """Generate a memory-bounded fusion/rematerialisation DAG (`FusionRematDAG`, e.g. `R29` / `ML130`)."""
+    if num_stages < 4:
+        raise ValueError("Require num_stages >= 4.")
+    rng = random.Random(seed)
+    nodes = [
+        {
+            "id": i,
+            "compute_cost": rng.randint(2, 6),
+            "activation_size": rng.randint(2, 5),
+            "deps": [i - 1] + ([i - 2] if i >= 2 and rng.random() < 0.4 else []),
+        }
+        for i in range(num_stages)
+    ]
+    total_act = sum(n["activation_size"] for n in nodes)
+    mem_budget = max(max(n["activation_size"] for n in nodes) + 1, int(math.ceil(total_act * mem_budget_ratio)))
+    baseline_cost = sum(n["compute_cost"] * 2 + n["activation_size"] for n in nodes)
+    # Independent checkpointing DP / greedy reference (store every sqrt(N)-th stage).
+    stride = max(2, int(round(math.sqrt(num_stages))))
+    stored = {i for i in range(0, num_stages, stride)} | {num_stages - 1}
+    ref_cost = sum(n["compute_cost"] + (n["activation_size"] if n["id"] in stored else n["compute_cost"]) for n in nodes)
+    spec = {"nodes": nodes, "mem_budget": mem_budget, "outputs": [num_stages - 1]}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "FusionRematDAG",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": baseline_cost,
+        "reference_cost": ref_cost,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": ref_cost < baseline_cost and mem_budget < total_act,
+    }
+
+
+def generate_dynamic_mask_cover(
+    *,
+    seed: int,
+    grid_size: int = 8,
+    window: int = 2,
+    global_cols: int = 1,
+) -> dict[str, Any]:
+    """Generate irregular block-sparse attention mask cover (`DynamicMaskCover`, `ML114`/`R31`/`R32`)."""
+    if grid_size < 4:
+        raise ValueError("Require grid_size >= 4.")
+    rng = random.Random(seed)
+    mask: list[list[int]] = []
+    for r in range(grid_size):
+        row = [0] * grid_size
+        for c in range(grid_size):
+            if c < global_cols or abs(r - c) <= window or (c <= r and rng.random() < 0.2):
+                row[c] = 1
+        mask.append(row)
+    active = sum(sum(r) for r in mask)
+    baseline_cost = active  # 1x1 singleton tiles
+    # Greedy 2x2 full-tile cover reference.
+    covered = [[False] * grid_size for _ in range(grid_size)]
+    tiles = 0
+    for r in range(grid_size - 1):
+        for c in range(grid_size - 1):
+            if not covered[r][c] and all(mask[r + dr][c + dc] == 1 for dr in (0, 1) for dc in (0, 1)):
+                for dr in (0, 1):
+                    for dc in (0, 1):
+                        covered[r + dr][c + dc] = True
+                tiles += 1
+    tiles += sum(1 for r in range(grid_size) for c in range(grid_size) if mask[r][c] == 1 and not covered[r][c])
+    spec = {"grid_size": grid_size, "mask": mask}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "DynamicMaskCover",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": baseline_cost,
+        "reference_cost": tiles,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": tiles < baseline_cost,
+    }
+
+
+def generate_graph_elimination_ad(
+    *,
+    seed: int,
+    num_intermediates: int = 6,
+) -> dict[str, Any]:
+    """Generate weighted Jacobian elimination DAG (`GraphElimination`, `ML129` / `ML111` successor)."""
+    if num_intermediates < 3:
+        raise ValueError("Require num_intermediates >= 3.")
+    rng = random.Random(seed)
+    n_in = 3
+    n_out = 3
+    edges: list[dict[str, int]] = []
+    for i in range(n_in):
+        for m in range(n_in, n_in + num_intermediates):
+            if rng.random() < 0.6:
+                edges.append({"u": i, "v": m, "w": rng.randint(1, 3)})
+    for m in range(n_in, n_in + num_intermediates):
+        for o in range(n_in + num_intermediates, n_in + num_intermediates + n_out):
+            if rng.random() < 0.6:
+                edges.append({"u": m, "v": o, "w": rng.randint(1, 3)})
+    # Ensure every intermediate has at least 1 in and 1 out edge.
+    for m in range(n_in, n_in + num_intermediates):
+        if not any(e["v"] == m for e in edges):
+            edges.append({"u": rng.randrange(n_in), "v": m, "w": 1})
+        if not any(e["u"] == m for e in edges):
+            edges.append({"u": m, "v": n_in + num_intermediates + rng.randrange(n_out), "w": 1})
+    def _elim_cost(order: list[int]) -> int:
+        adj_in: dict[int, set[int]] = {}
+        adj_out: dict[int, set[int]] = {}
+        for e in edges:
+            adj_in.setdefault(e["v"], set()).add(e["u"])
+            adj_out.setdefault(e["u"], set()).add(e["v"])
+        cost = 0
+        for v in order:
+            ins = adj_in.pop(v, set())
+            outs = adj_out.pop(v, set())
+            cost += len(ins) * len(outs)
+            for u in ins:
+                adj_out.get(u, set()).discard(v)
+                for w in outs:
+                    adj_out.setdefault(u, set()).add(w)
+                    adj_in.setdefault(w, set()).add(u)
+            for w in outs:
+                adj_in.get(w, set()).discard(v)
+        return cost
+    natural = list(range(n_in, n_in + num_intermediates))
+    baseline_cost = _elim_cost(natural)
+    best_ref = baseline_cost
+    for _ in range(24):
+        cand = list(natural)
+        rng.shuffle(cand)
+        best_ref = min(best_ref, _elim_cost(cand))
+    spec = {"n_in": n_in, "n_mid": num_intermediates, "n_out": n_out, "edges": edges}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "GraphElimination",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": baseline_cost,
+        "reference_cost": best_ref,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": best_ref <= baseline_cost and baseline_cost > 0,
+    }
+
+
+def generate_hierarchical_merge_dag(*, seed: int, num_shards: int = 8) -> dict[str, Any]:
+    """Generate online-softmax hierarchical merge instance (`HierarchicalMerge`, `ML115`)."""
+    if num_shards < 4:
+        raise ValueError("Require num_shards >= 4.")
+    rng = random.Random(seed)
+    shards = [{"id": i, "weight": rng.randint(1, 5), "rank": rng.randrange(4)} for i in range(num_shards)]
+    baseline_cost = sum(s["weight"] * (num_shards - 1) for s in shards)  # naive linear chain
+    ref_cost = sum(s["weight"] * max(1, int(math.ceil(math.log2(num_shards)))) for s in shards)  # balanced tree
+    spec = {"shards": shards, "num_ranks": 4}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "HierarchicalMerge",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": baseline_cost,
+        "reference_cost": ref_cost,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": ref_cost < baseline_cost,
+    }
+
+
+def generate_branching_state_recovery(*, seed: int, depth: int = 6, branches: int = 2) -> dict[str, Any]:
+    """Generate speculative recurrent state-rollback tree (`BranchingStateRecovery`, `R02` / `N02` / `G4-03`)."""
+    if depth < 3 or branches < 2:
+        raise ValueError("Require depth >= 3 and branches >= 2.")
+    rng = random.Random(seed)
+    total_nodes = sum(branches ** d for d in range(1, depth))
+    state_bytes = rng.choice([16, 32, 64])
+    baseline_cost = total_nodes * state_bytes  # snapshot every step
+    ref_cost = (total_nodes // 2 + 1) * state_bytes + (total_nodes // 2) * 2  # checkpoint + invertible rollback
+    spec = {"depth": depth, "branches": branches, "state_bytes": state_bytes, "total_nodes": total_nodes}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "BranchingStateRecovery",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": baseline_cost,
+        "reference_cost": ref_cost,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": ref_cost < baseline_cost,
+    }
+
+
+def generate_bitwise_codec_instance(*, seed: int, length: int = 64) -> dict[str, Any]:
+    """Generate lossless delta/RLE/bitpack activation stream (`BitwiseCodec`, `G4-10`)."""
+    if length < 16:
+        raise ValueError("Require length >= 16.")
+    rng = random.Random(seed)
+    base = rng.randint(100, 200)
+    vals = [base + rng.randint(-3, 3) for _ in range(length)]
+    raw_bits = length * 8
+    deltas = [vals[0]] + [vals[i] - vals[i - 1] for i in range(1, length)]
+    delta_bits = 8 + (length - 1) * 4  # 4-bit signed delta encoding
+    spec = {"length": length, "values": vals, "word_bits": 8}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "BitwiseCodec",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": raw_bits,
+        "reference_cost": delta_bits,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": delta_bits < raw_bits,
+    }
+
+
+def generate_exact_tiling_packed(*, seed: int, num_experts: int = 4, tile_m: int = 4) -> dict[str, Any]:
+    """Generate ragged grouped GEMM packing instance (`ExactTilingSchedule`, `R03`)."""
+    if num_experts < 2 or tile_m < 2:
+        raise ValueError("Require num_experts >= 2 and tile_m >= 2.")
+    rng = random.Random(seed)
+    counts = [rng.randint(1, tile_m * 3 - 1) for _ in range(num_experts)]
+    unpacked_tiles = sum(int(math.ceil(c / tile_m)) for c in counts)
+    packed_tiles = int(math.ceil(sum(counts) / tile_m))
+    spec = {"num_experts": num_experts, "tile_m": tile_m, "active_rows": counts}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "ExactTilingSchedule",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": unpacked_tiles,
+        "reference_cost": packed_tiles,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": packed_tiles <= unpacked_tiles,
+    }
+
+
+def generate_exact_lowprec_decomp(*, a_bits: int = 4, b_bits: int = 4) -> dict[str, Any]:
+    """Generate exact signed low-precision multiplication spec (`ExactLowPrecArith`, `G4-01`)."""
+    dom_a = [-(1 << (a_bits - 1)), (1 << (a_bits - 1)) - 1]
+    dom_b = [-(1 << (b_bits - 1)), (1 << (b_bits - 1)) - 1]
+    naive_prods = 4 if (a_bits >= 4 and b_bits >= 4) else 2
+    ref_prods = 3 if (a_bits == 4 and b_bits == 4) else naive_prods
+    spec = {"a_bits": a_bits, "b_bits": b_bits, "dom_a": dom_a, "dom_b": dom_b, "format": "fp4_e2m1_scaled2"}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "ExactLowPrecArith",
+        "spec_data": spec,
+        "baseline_cost": naive_prods,
+        "reference_cost": ref_prods,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": ref_prods <= naive_prods,
+    }
+
+
+def generate_unbiased_estimator_spec(*, seed: int, n_items: int = 8, k_samples: int = 2) -> dict[str, Any]:
+    """Generate finite discrete unbiased gradient estimator spec (`UnbiasedEstimator`, `G4-02`)."""
+    if n_items < 4 or not (1 <= k_samples < n_items):
+        raise ValueError("Require n_items >= 4 and 1 <= k_samples < n_items.")
+    rng = random.Random(seed)
+    read_costs = [rng.randint(4, 12) for _ in range(n_items)]
+    full_cost = sum(read_costs)
+    ref_exp_cost = int(math.ceil(sum(read_costs) * (k_samples / n_items))) + 2
+    spec = {"n_items": n_items, "k_samples": k_samples, "read_costs": read_costs, "mode": "exact_rational"}
+    return {
+        "schema_version": GENERATOR_SCHEMA_VERSION,
+        "family": "UnbiasedEstimator",
+        "seed": seed,
+        "spec_data": spec,
+        "baseline_cost": full_cost,
+        "reference_cost": ref_exp_cost,
+        "fingerprint": _canonical_sha256(spec),
+        "quality_ok": ref_exp_cost < full_cost,
+    }
+
+
+PARAMETRIC_GENERATOR_REGISTRY: dict[str, Any] = {
+    "JointCommComputeSchedule": generate_contention_coupled_joint_comm,
+    "QuantizedLinear": generate_group_quant_linear_portfolio,
+    "ArithmeticCircuit": generate_sparse_24_linear_circuit,
+    "BitwiseCircuit": generate_bitwise_controlled_shift,
+    "FusionRematDAG": generate_fusion_remat_dag,
+    "DynamicMaskCover": generate_dynamic_mask_cover,
+    "GraphElimination": generate_graph_elimination_ad,
+    "HierarchicalMerge": generate_hierarchical_merge_dag,
+    "BranchingStateRecovery": generate_branching_state_recovery,
+    "BitwiseCodec": generate_bitwise_codec_instance,
+    "ExactTilingSchedule": generate_exact_tiling_packed,
+    "ExactLowPrecArith": generate_exact_lowprec_decomp,
+    "UnbiasedEstimator": generate_unbiased_estimator_spec,
+}

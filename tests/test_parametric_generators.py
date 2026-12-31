@@ -44,6 +44,23 @@ class TestParametricGenerators(unittest.TestCase):
         self.assertEqual(bw["reference_cost"], 23)
         self.assertTrue(bw["quality_ok"])
 
+    def test_all_13_registered_parametric_generators(self) -> None:
+        self.assertEqual(len(pg.PARAMETRIC_GENERATOR_REGISTRY), 13)
+        samples = [
+            pg.generate_fusion_remat_dag(seed=401, num_stages=8),
+            pg.generate_dynamic_mask_cover(seed=402, grid_size=8),
+            pg.generate_graph_elimination_ad(seed=403, num_intermediates=6),
+            pg.generate_hierarchical_merge_dag(seed=404, num_shards=8),
+            pg.generate_branching_state_recovery(seed=405, depth=5),
+            pg.generate_bitwise_codec_instance(seed=406, length=64),
+            pg.generate_exact_tiling_packed(seed=407, num_experts=4),
+            pg.generate_exact_lowprec_decomp(a_bits=4, b_bits=4),
+            pg.generate_unbiased_estimator_spec(seed=409, n_items=8, k_samples=2),
+        ]
+        for s in samples:
+            self.assertTrue(s["quality_ok"], f"Failed quality_ok for {s['family']}: {s}")
+            self.assertTrue(len(s["fingerprint"]) == 64)
+
 
 if __name__ == "__main__":
     unittest.main()
