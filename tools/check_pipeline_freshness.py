@@ -653,6 +653,7 @@ def check_pipeline_freshness(
     cs_st, cs_body = http("GET", LIVE_ACTIVITY_URL, None, raw_hdrs)
     cs_run = _check_latest_run(http, ENGINE_REPO, "sync-discussions.yml", engine_token, eff_now)
     cs_synced: str | None = None
+    cs_embedded_mod_scan: str | None = None
     cs_age: int | None = None
     cs_stale = False
     cs_reason = "fresh"
@@ -661,6 +662,11 @@ def check_pipeline_freshness(
         cs_reason = f"snapshot_fetch_http_{cs_st}"
     else:
         cs_synced = cs_body.get("synced_utc") if isinstance(cs_body.get("synced_utc"), str) else None
+        mf_obj = cs_body.get("moderation_freshness")
+        if not isinstance(mf_obj, Mapping):
+            mf_obj = cs_body.get("moderation")
+        if isinstance(mf_obj, Mapping) and isinstance(mf_obj.get("last_scan_utc"), str):
+            cs_embedded_mod_scan = mf_obj.get("last_scan_utc")
         dt = _parse_iso_utc(cs_synced)
         if dt is None:
             cs_stale = True
@@ -676,10 +682,21 @@ def check_pipeline_freshness(
         cs_reason = f"post_publication_refresh:{cs_age}s"
         cs_eff_cooldown = pending_cooldown_seconds
     am_dt = _parse_iso_utc(am_last_scan)
+    cs_mod_dt = _parse_iso_utc(cs_embedded_mod_scan)
     cs_dt = _parse_iso_utc(cs_synced)
-    if not cs_stale and am_dt is not None and cs_dt is not None and am_dt > cs_dt and am_cov is True:
+    # Compare authoritative clearance last_scan_utc against the embedded
+    # moderation_freshness.last_scan_utc first so a sync that started before
+    # AutoMod completed (but published afterwards with an older clearance)
+    # is still caught and re-dispatched.
+    cs_ref_dt = cs_mod_dt if cs_mod_dt is not None else cs_dt
+    cs_ref_label = cs_embedded_mod_scan if cs_mod_dt is not None else cs_synced
+    if not cs_stale and am_dt is not None and cs_ref_dt is not None and am_dt > cs_ref_dt and am_cov is True:
         cs_stale = True
-        cs_reason = f"post_automod_clearance_refresh:{am_last_scan}>{cs_synced}"
+        cs_reason = f"post_automod_clearance_refresh:{am_last_scan}>{cs_ref_label}"
+        cs_eff_cooldown = pending_cooldown_seconds
+    elif not cs_stale and am_dt is not None and cs_mod_dt is None and cs_embedded_mod_scan is not None and am_cov is True:
+        cs_stale = True
+        cs_reason = f"post_automod_clearance_refresh:{am_last_scan}>invalid_embedded"
         cs_eff_cooldown = pending_cooldown_seconds
     cs_recovery: dict[str, Any] = {"action": "none", "reason": "fresh"}
     if cs_stale:
@@ -917,6 +934,7 @@ def check_pipeline_freshness(
         },
         "community_snapshot_freshness": {
             "synced_utc": cs_synced,
+            "embedded_moderation_last_scan_utc": cs_embedded_mod_scan,
             "age_seconds": cs_age,
             "is_stale": cs_stale,
             "reason": cs_reason,

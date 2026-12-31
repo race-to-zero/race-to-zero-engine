@@ -245,6 +245,52 @@ class TestPipelineFreshness(unittest.TestCase):
             [f"https://api.github.com/repos/{ENGINE_REPO}/actions/workflows/sync-discussions.yml/dispatches"],
         )
 
+    def test_catches_sync_race_when_synced_utc_newer_but_embedded_clearance_older(self) -> None:
+        """Regression: sync started before AutoMod finished, published afterwards with stale clearance."""
+        now = datetime(2026, 12, 31, 11, 47, 0, tzinfo=timezone.utc)
+        dispatched: list[str] = []
+
+        def fake_http(method: str, url: str, payload, headers):
+            if method == "POST" and url.endswith("/dispatches"):
+                dispatched.append(url)
+                return 204, None
+            if url == AUTOMOD_CLEARANCE_URL:
+                return 200, {"last_scan_utc": "2026-12-31T11:46:12Z", "coverage_complete": True}
+            if url == LIVE_ACTIVITY_URL:
+                return 200, {
+                    "synced_utc": "2026-12-31T11:46:30Z",
+                    "moderation_freshness": {
+                        "state": "fresh",
+                        "last_scan_utc": "2026-12-31T11:24:55Z",
+                    },
+                }
+            if "/pulls?state=open" in url:
+                return 200, []
+            if "/contents/queue/pending" in url:
+                return 200, []
+            return 200, {"workflow_runs": []}
+
+        rep = check_pipeline_freshness(
+            flagship_token="ftok",
+            engine_token="etok",
+            stale_after_seconds=1800,
+            proactive_refresh_seconds=900,
+            now=now,
+            http_fn=fake_http,
+        )
+        cs = rep["community_snapshot_freshness"]
+        self.assertTrue(cs["is_stale"])
+        self.assertEqual(cs["embedded_moderation_last_scan_utc"], "2026-12-31T11:24:55Z")
+        self.assertEqual(
+            cs["reason"],
+            "post_automod_clearance_refresh:2026-12-31T11:46:12Z>2026-12-31T11:24:55Z",
+        )
+        self.assertEqual(cs["recovery"]["action"], "dispatched")
+        self.assertEqual(
+            dispatched,
+            [f"https://api.github.com/repos/{ENGINE_REPO}/actions/workflows/sync-discussions.yml/dispatches"],
+        )
+
     def test_detects_merged_opt_pr_missing_ledger_event(self) -> None:
         now = datetime(2026, 12, 30, 16, 30, 0, tzinfo=timezone.utc)
 
