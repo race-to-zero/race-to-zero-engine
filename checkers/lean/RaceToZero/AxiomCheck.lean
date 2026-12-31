@@ -379,3 +379,7 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_1
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_2
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_3
+#print axioms RaceToZero.Families.JointCommComputeLowerBound.checkStarEgressTailLB_sound
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_1
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_2
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_3

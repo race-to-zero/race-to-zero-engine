@@ -4485,18 +4485,14 @@
       "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Overlapped model-weight prefetching from host rank 0 to worker ranks interleaved with sequential layer-forward execution under single-port egress bounds.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML097-1",
-        "ML097-2",
-        "ML097-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 96,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML098",
@@ -6602,9 +6598,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 229,
-  "solved_optimal_race_count": 18,
-  "formally_optimal_case_count": 56,
-  "assignable_case_count": 682,
+  "active_open_race_count": 228,
+  "solved_optimal_race_count": 19,
+  "formally_optimal_case_count": 59,
+  "assignable_case_count": 679,
   "open_ml_frontier_count": 102
 }

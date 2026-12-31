@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind bound
+#@race ML097
+#@spec_version 1
+#@case ML097-1
+#@parent none
+bound ml097_1_star_egress_lb {
+  strategy star_egress_tail_lb;
+  admissible_space "full_admissible_space";
+  lower_bound 22;
+  witness "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_1";
+}

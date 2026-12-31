@@ -94,6 +94,10 @@ PROVEN_OPTIMAL_THEOREMS: dict[str, dict[str, Any]] = {
     "ML087-1": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_1", "lower_bound": 8, "axioms": list(STANDARD_AXIOMS), "method": "Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound."},
     "ML087-2": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_2", "lower_bound": 10, "axioms": list(STANDARD_AXIOMS), "method": "Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound."},
     "ML087-3": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_3", "lower_bound": 12, "axioms": list(STANDARD_AXIOMS), "method": "Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound."},
+    # Verified Lean 4.14.0 star-egress mandatory-delivery + dependent-tail lower bounds (JointCommComputeOptimalCerts).
+    "ML097-1": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_1", "lower_bound": 22, "axioms": list(STANDARD_AXIOMS), "method": "Star-egress mandatory-delivery + dependent-tail lower bound (2 * 3 * 3 + 4 = 22) via checkStarEgressTailLB_sound."},
+    "ML097-2": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_2", "lower_bound": 32, "axioms": list(STANDARD_AXIOMS), "method": "Star-egress mandatory-delivery + dependent-tail lower bound (3 * 3 * 3 + 5 = 32) via checkStarEgressTailLB_sound."},
+    "ML097-3": {"theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_3", "lower_bound": 42, "axioms": list(STANDARD_AXIOMS), "method": "Star-egress mandatory-delivery + dependent-tail lower bound (3 * 4 * 3 + 6 = 42) via checkStarEgressTailLB_sound."},
     "H05-2": {
         "theorem": "RaceToZero.LowerBoundCerts.h05_2_mul_lower_bound",
         "lower_bound": 3,

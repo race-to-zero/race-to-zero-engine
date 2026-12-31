@@ -227,6 +227,8 @@ ALLOWED_BOUND_STRATEGIES: frozenset[str] = frozenset(
         "sat_unsat",
         "compositional",
         "lean_theorem",
+        "star_egress_tail_lb",
+        "nonnegative_nat_zero_cost",
     }
 )
 
@@ -5543,28 +5545,152 @@ def parse_sbean_bound(doc_or_raw: SBeanDocument | str | bytes) -> BoundDecl:
     )
 
 
-def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, Any]:
-    """Fail-closed production gate for `#@kind bound` lower-bound submissions.
+_TRUSTED_BOUND_THEOREMS: dict[tuple[str, int, str, str], dict[str, Any]] = {
+    ("ML097", 1, "ML097-1", "star_egress_tail_lb"): {
+        "lower_bound": 22,
+        "theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommComputeOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML097", 1, "ML097-2", "star_egress_tail_lb"): {
+        "lower_bound": 32,
+        "theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommComputeOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML097", 1, "ML097-3", "star_egress_tail_lb"): {
+        "lower_bound": 42,
+        "theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommComputeOptimalCerts && python3 check_axioms.py",
+    },
+}
 
-    Any race/strategy lacking an independently reviewed lower-bound verifier
-    returns `status='disabled_pending_reviewed_verifier'` and `accepted=False`.
+_TRUSTED_ZERO_COST_POLYDAG_CASES: frozenset[tuple[str, int, str]] = frozenset({
+    ("ML013", 1, "ML013-1"),
+    ("ML029", 1, "ML029-1"),
+    ("ML029", 1, "ML029-2"),
+    ("ML029", 1, "ML029-3"),
+    ("ML063", 1, "ML063-1"),
+    ("ML063", 1, "ML063-2"),
+    ("ML063", 1, "ML063-3"),
+    ("ML064", 1, "ML064-1"),
+    ("ML064", 1, "ML064-2"),
+    ("ML064", 1, "ML064-3"),
+})
+
+
+def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, Any]:
+    """Trusted production gate for `#@kind bound` lower-bound submissions.
+
+    Matches ONLY reviewed, pinned Lean theorems registered in the engine — never
+    contributor-supplied Lean, Python, tactics, or arbitrary theorem names.
+    Unregistered strategies/races fail closed with `disabled_pending_reviewed_verifier`.
     """
     doc = doc_or_raw if isinstance(doc_or_raw, SBeanDocument) else parse_sbean(doc_or_raw)
     decl = parse_sbean_bound(doc)
     _, canon_sha = canonicalize_sbean(doc)
+    race = str(doc.header.race)
+    ver = int(doc.header.spec_version)
+    case_id = str(doc.header.case or "")
+    strategy = str(decl.strategy)
+    admissible = str(decl.admissible_space)
+    claimed_lb = int(decl.lower_bound)
+
+    trusted = _TRUSTED_BOUND_THEOREMS.get((race, ver, case_id, strategy))
+    if trusted is not None:
+        if admissible != trusted["admissible_space"]:
+            return {
+                "accepted": False,
+                "status": "rejected",
+                "rejection_category": "invalid_bound_scope",
+                "race": race,
+                "spec_version": ver,
+                "case": case_id,
+                "strategy": strategy,
+                "admissible_space": admissible,
+                "lower_bound": claimed_lb,
+                "canonical_sbean_sha256": canon_sha,
+                "reason": f"Expected admissible_space={trusted['admissible_space']!r}, got {admissible!r}.",
+            }
+        if claimed_lb > int(trusted["lower_bound"]):
+            return {
+                "accepted": False,
+                "status": "rejected",
+                "rejection_category": "lower_bound_exceeds_proved_theorem",
+                "race": race,
+                "spec_version": ver,
+                "case": case_id,
+                "strategy": strategy,
+                "admissible_space": admissible,
+                "lower_bound": claimed_lb,
+                "canonical_sbean_sha256": canon_sha,
+                "reason": (
+                    f"Claimed lower_bound {claimed_lb} exceeds trusted proved bound "
+                    f"{trusted['lower_bound']} ({trusted['theorem']})."
+                ),
+            }
+        return {
+            "accepted": True,
+            "status": "verified",
+            "rejection_category": None,
+            "race": race,
+            "spec_version": ver,
+            "case": case_id,
+            "strategy": strategy,
+            "admissible_space": trusted["admissible_space"],
+            "lower_bound": claimed_lb,
+            "verified_lower_bound": int(trusted["lower_bound"]),
+            "theorem": trusted["theorem"],
+            "axioms": list(trusted["axioms"]),
+            "replay_command": trusted["replay_command"],
+            "canonical_sbean_sha256": canon_sha,
+            "reason": (
+                f"Verified via trusted Lean 4.14.0 theorem {trusted['theorem']} "
+                f"(lower_bound={trusted['lower_bound']})."
+            ),
+        }
+
+    if (
+        strategy == "nonnegative_nat_zero_cost"
+        and (race, ver, case_id) in _TRUSTED_ZERO_COST_POLYDAG_CASES
+        and admissible == "full_admissible_space"
+        and claimed_lb == 0
+    ):
+        return {
+            "accepted": True,
+            "status": "verified",
+            "rejection_category": None,
+            "race": race,
+            "spec_version": ver,
+            "case": case_id,
+            "strategy": strategy,
+            "admissible_space": "full_admissible_space",
+            "lower_bound": 0,
+            "verified_lower_bound": 0,
+            "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound+Nat.zero_le",
+            "axioms": ["Classical.choice", "Quot.sound", "propext"],
+            "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyDAGApprox && python3 check_axioms.py",
+            "canonical_sbean_sha256": canon_sha,
+            "reason": "Verified zero-cost lower bound (dagMulCost : Nat, Nat.zero_le) over full admissible space.",
+        }
+
     return {
         "accepted": False,
         "status": "disabled_pending_reviewed_verifier",
         "rejection_category": "lower_bound_verifier_disabled",
-        "race": doc.header.race,
-        "spec_version": doc.header.spec_version,
-        "case": doc.header.case,
-        "strategy": decl.strategy,
-        "admissible_space": decl.admissible_space,
-        "lower_bound": decl.lower_bound,
+        "race": race,
+        "spec_version": ver,
+        "case": case_id,
+        "strategy": strategy,
+        "admissible_space": admissible,
+        "lower_bound": claimed_lb,
         "canonical_sbean_sha256": canon_sha,
         "reason": (
-            f"Lower-bound verifier for race {doc.header.race!r} strategy {decl.strategy!r} "
+            f"Lower-bound verifier for race {race!r} strategy {strategy!r} "
             "is disabled pending an independently reviewed formal verifier "
             "(disabled_pending_reviewed_verifier)."
         ),

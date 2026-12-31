@@ -45,4 +45,75 @@ def spec_ml087_3 : CommCompSpec := { numRanks := 5, numChunks := 5, numTasks := 
 theorem lb_ml087_3_ok : checkRankComputeLB spec_ml087_3 0 [0, 5] 12 = true := rfl
 theorem opt_ml087_3 (events : List CCEvent) (ms : Nat) (h : checkCommCompSchedule spec_ml087_3 events ms = true) : 12 ≤ ms := checkRankComputeLB_sound spec_ml087_3 0 [0, 5] 12 lb_ml087_3_ok events ms h
 
+-- ML097 v1: Star-egress mandatory-delivery + dependent-tail lower bounds
+def spec_ml097_1 : CommCompSpec :=
+  { numRanks := 3, numChunks := 3, numTasks := 6, portLimit := 1, computeSlots := 1,
+    maxEvents := 24, maxMakespan := 126, chunkSizes := [2, 2, 2],
+    edges := [{ src := 0, dst := 1, latency := 1, bwSlots := 1 }, { src := 0, dst := 2, latency := 1, bwSlots := 1 },
+              { src := 1, dst := 0, latency := 1, bwSlots := 1 }, { src := 2, dst := 0, latency := 1, bwSlots := 1 }],
+    tasks := [{ id := 0, rank := 1, depsChunks := [0], depsTasks := [], minDur := 4, outChunks := [], computeSlots := 1 },
+              { id := 1, rank := 2, depsChunks := [0], depsTasks := [], minDur := 4, outChunks := [], computeSlots := 1 },
+              { id := 2, rank := 1, depsChunks := [1], depsTasks := [0], minDur := 4, outChunks := [], computeSlots := 1 },
+              { id := 3, rank := 2, depsChunks := [1], depsTasks := [1], minDur := 4, outChunks := [], computeSlots := 1 },
+              { id := 4, rank := 1, depsChunks := [2], depsTasks := [2], minDur := 4, outChunks := [], computeSlots := 1 },
+              { id := 5, rank := 2, depsChunks := [2], depsTasks := [3], minDur := 4, outChunks := [], computeSlots := 1 }],
+    initChunks := [(0, 0), (0, 1), (0, 2)], targetChunks := [], targetTasks := [4, 5] }
+
+theorem lb_ml097_1_ok :
+    checkStarEgressTailLB spec_ml097_1 0 3 4 [(1, 0), (2, 0), (1, 1), (2, 1), (1, 2), (2, 2)] 22 = true := rfl
+
+theorem opt_ml097_1 (events : List CCEvent) (ms : Nat) (h : checkCommCompSchedule spec_ml097_1 events ms = true) : 22 ≤ ms :=
+  checkStarEgressTailLB_sound spec_ml097_1 0 3 4 [(1, 0), (2, 0), (1, 1), (2, 1), (1, 2), (2, 2)] 22 lb_ml097_1_ok events ms h
+
+def spec_ml097_2 : CommCompSpec :=
+  { numRanks := 4, numChunks := 3, numTasks := 9, portLimit := 1, computeSlots := 1,
+    maxEvents := 36, maxMakespan := 216, chunkSizes := [2, 2, 2],
+    edges := [{ src := 0, dst := 1, latency := 1, bwSlots := 1 }, { src := 0, dst := 2, latency := 1, bwSlots := 1 },
+              { src := 0, dst := 3, latency := 1, bwSlots := 1 }, { src := 1, dst := 0, latency := 1, bwSlots := 1 },
+              { src := 2, dst := 0, latency := 1, bwSlots := 1 }, { src := 3, dst := 0, latency := 1, bwSlots := 1 }],
+    tasks := [{ id := 0, rank := 1, depsChunks := [0], depsTasks := [], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 1, rank := 2, depsChunks := [0], depsTasks := [], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 2, rank := 3, depsChunks := [0], depsTasks := [], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 3, rank := 1, depsChunks := [1], depsTasks := [0], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 4, rank := 2, depsChunks := [1], depsTasks := [1], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 5, rank := 3, depsChunks := [1], depsTasks := [2], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 6, rank := 1, depsChunks := [2], depsTasks := [3], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 7, rank := 2, depsChunks := [2], depsTasks := [4], minDur := 5, outChunks := [], computeSlots := 1 },
+              { id := 8, rank := 3, depsChunks := [2], depsTasks := [5], minDur := 5, outChunks := [], computeSlots := 1 }],
+    initChunks := [(0, 0), (0, 1), (0, 2)], targetChunks := [], targetTasks := [6, 7, 8] }
+
+theorem lb_ml097_2_ok :
+    checkStarEgressTailLB spec_ml097_2 0 3 5 [(1, 0), (2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)] 32 = true := rfl
+
+theorem opt_ml097_2 (events : List CCEvent) (ms : Nat) (h : checkCommCompSchedule spec_ml097_2 events ms = true) : 32 ≤ ms :=
+  checkStarEgressTailLB_sound spec_ml097_2 0 3 5 [(1, 0), (2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)] 32 lb_ml097_2_ok events ms h
+
+def spec_ml097_3 : CommCompSpec :=
+  { numRanks := 4, numChunks := 4, numTasks := 12, portLimit := 1, computeSlots := 1,
+    maxEvents := 48, maxMakespan := 324, chunkSizes := [2, 2, 2, 2],
+    edges := [{ src := 0, dst := 1, latency := 1, bwSlots := 1 }, { src := 0, dst := 2, latency := 1, bwSlots := 1 },
+              { src := 0, dst := 3, latency := 1, bwSlots := 1 }, { src := 1, dst := 0, latency := 1, bwSlots := 1 },
+              { src := 2, dst := 0, latency := 1, bwSlots := 1 }, { src := 3, dst := 0, latency := 1, bwSlots := 1 }],
+    tasks := [{ id := 0, rank := 1, depsChunks := [0], depsTasks := [], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 1, rank := 2, depsChunks := [0], depsTasks := [], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 2, rank := 3, depsChunks := [0], depsTasks := [], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 3, rank := 1, depsChunks := [1], depsTasks := [0], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 4, rank := 2, depsChunks := [1], depsTasks := [1], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 5, rank := 3, depsChunks := [1], depsTasks := [2], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 6, rank := 1, depsChunks := [2], depsTasks := [3], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 7, rank := 2, depsChunks := [2], depsTasks := [4], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 8, rank := 3, depsChunks := [2], depsTasks := [5], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 9, rank := 1, depsChunks := [3], depsTasks := [6], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 10, rank := 2, depsChunks := [3], depsTasks := [7], minDur := 6, outChunks := [], computeSlots := 1 },
+              { id := 11, rank := 3, depsChunks := [3], depsTasks := [8], minDur := 6, outChunks := [], computeSlots := 1 }],
+    initChunks := [(0, 0), (0, 1), (0, 2), (0, 3)], targetChunks := [], targetTasks := [9, 10, 11] }
+
+theorem lb_ml097_3_ok :
+    checkStarEgressTailLB spec_ml097_3 0 3 6
+      [(1, 0), (2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)] 42 = true := rfl
+
+theorem opt_ml097_3 (events : List CCEvent) (ms : Nat) (h : checkCommCompSchedule spec_ml097_3 events ms = true) : 42 ≤ ms :=
+  checkStarEgressTailLB_sound spec_ml097_3 0 3 6
+    [(1, 0), (2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)] 42 lb_ml097_3_ok events ms h
+
 end RaceToZero.Families.JointCommComputeOptimalCerts

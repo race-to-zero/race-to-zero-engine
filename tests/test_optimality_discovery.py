@@ -183,6 +183,46 @@ class TestOptimalityDiscovery(unittest.TestCase):
 
         self.assertEqual(rtz_cli.main(["optimality", "--limit", "3"]), 0)
 
+    def test_sbean_bound_gate_ml097_and_negative_cases(self) -> None:
+        from checkers.bean import sbean
+
+        def _make_bound(race: str, ver: int, case: str, strat: str, scope: str, lb: int) -> str:
+            return (
+                f"#@sbean version=2\n#@kind bound\n#@race {race}\n#@spec_version {ver}\n#@case {case}\n#@parent none\n"
+                f"bound b {{\n"
+                f"  strategy {strat};\n"
+                f'  admissible_space "{scope}";\n'
+                f"  lower_bound {lb};\n"
+                f'  witness "trusted_lean_theorem";\n'
+                f"}}\n"
+            )
+
+        for cid, lb in (("ML097-1", 22), ("ML097-2", 32), ("ML097-3", 42)):
+            g = sbean.evaluate_bound_gate(_make_bound("ML097", 1, cid, "star_egress_tail_lb", "full_admissible_space", lb))
+            self.assertTrue(g["accepted"], g)
+            self.assertEqual(g["verified_lower_bound"], lb)
+            self.assertIn("opt_ml097_", g["theorem"])
+
+        # Zero-cost PolyDAGApprox universal bound (Nat.zero_le)
+        g0 = sbean.evaluate_bound_gate(_make_bound("ML013", 1, "ML013-1", "nonnegative_nat_zero_cost", "full_admissible_space", 0))
+        self.assertTrue(g0["accepted"], g0)
+        self.assertEqual(g0["verified_lower_bound"], 0)
+
+        # Negative: wrong scope rejected
+        bad_scope = sbean.evaluate_bound_gate(_make_bound("ML097", 1, "ML097-1", "star_egress_tail_lb", "restricted_model", 22))
+        self.assertFalse(bad_scope["accepted"])
+        self.assertEqual(bad_scope["rejection_category"], "invalid_bound_scope")
+
+        # Negative: overstated bound rejected
+        bad_lb = sbean.evaluate_bound_gate(_make_bound("ML097", 1, "ML097-1", "star_egress_tail_lb", "full_admissible_space", 23))
+        self.assertFalse(bad_lb["accepted"])
+        self.assertEqual(bad_lb["rejection_category"], "lower_bound_exceeds_proved_theorem")
+
+        # Negative: unreviewed strategy fails closed
+        bad_strat = sbean.evaluate_bound_gate(_make_bound("AD01", 1, "AD01-1", "exhaustive_finite", "full_admissible_space", 15))
+        self.assertFalse(bad_strat["accepted"])
+        self.assertEqual(bad_strat["rejection_category"], "lower_bound_verifier_disabled")
+
 
 if __name__ == "__main__":
     unittest.main()
