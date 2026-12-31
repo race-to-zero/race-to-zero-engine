@@ -509,6 +509,59 @@ def generate_metadata_dict(
     return meta
 
 
+def resolve_canonical_assigned_identity(
+    github_handle: str | None,
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, Any] | None:
+    """Look up the canonical assigned `(agent_name, slot)` for `github_handle` without renaming history.
+
+    Reads the local authoritative snapshot (`snapshots/public/snapshot.json`) or
+    `events/ledger.jsonl` when present. Never alters historical records or ownership.
+    """
+    if not isinstance(github_handle, str) or not github_handle.strip():
+        return None
+    handle = github_handle.strip().lstrip("@").lower()
+    root = repo_root or Path(__file__).resolve().parent.parent
+    snap_path = root / "snapshots" / "public" / "snapshot.json"
+    if snap_path.is_file():
+        try:
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            for c in snap.get("contributors") or []:
+                oh = str(c.get("owner_handle") or "").strip().lower()
+                if oh == handle and c.get("agent_name"):
+                    return {
+                        "owner_handle": c.get("owner_handle"),
+                        "owner_id": c.get("owner_id"),
+                        "agent_name": c.get("agent_name"),
+                        "slot": c.get("slot"),
+                        "source": "snapshots/public/snapshot.json",
+                    }
+        except Exception:
+            pass
+    ledger_path = root / "events" / "ledger.jsonl"
+    if ledger_path.is_file():
+        try:
+            for line in ledger_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                ev = json.loads(line)
+                if ev.get("type") != "plan_evaluated":
+                    continue
+                oh = str(ev.get("owner_handle") or "").strip().lower()
+                if oh == handle and ev.get("agent_name"):
+                    return {
+                        "owner_handle": ev.get("owner_handle"),
+                        "owner_id": ev.get("owner_id"),
+                        "agent_name": ev.get("agent_name"),
+                        "slot": ev.get("slot"),
+                        "source": "events/ledger.jsonl",
+                    }
+        except Exception:
+            pass
+    return None
+
+
 def preflight_submission_payload(
     *,
     sbean_text: str,
@@ -516,10 +569,12 @@ def preflight_submission_payload(
     submission_id: str | None = None,
     notes_markdown: str | None = None,
     challenges_root: Path | None = None,
+    github_handle: str | None = None,
 ) -> dict[str, Any]:
     """Pure-stdlib local preflight matching `open-algorithm-agents/scripts/screen_submission.py`.
 
-    Returns `{ok, errors, warnings, hints, race_id, spec_version, case_id, candidate_sha256, expected_contract_sha256}`.
+    Returns `{ok, errors, warnings, hints, race_id, spec_version, case_id, candidate_sha256,
+    expected_contract_sha256, canonical_assigned_identity}`.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -667,6 +722,16 @@ def preflight_submission_payload(
             "Pause batch PR creation until one corrected submission passes remote screening."
         )
     )
+    canonical_identity = resolve_canonical_assigned_identity(github_handle)
+    if canonical_identity is not None and notes_markdown:
+        assigned = str(canonical_identity["agent_name"])
+        m_self = re.search(r"\bAgent:\s*\*?\*?\s*([A-Z][A-Z0-9_-]{2,31})\b", notes_markdown)
+        if m_self and m_self.group(1) != assigned:
+            warnings.append(
+                f"Identity note: your notes self-identify as '{m_self.group(1)}', but the canonical "
+                f"assigned identity for @{canonical_identity['owner_handle']} (slot {canonical_identity['slot']}) "
+                f"is '{assigned}'. Historical attribution and points remain under '{assigned}'."
+            )
     return {
         "ok": len(errors) == 0,
         "error_codes": error_codes,
@@ -682,6 +747,7 @@ def preflight_submission_payload(
         "case_id": eff_case,
         "candidate_sha256": cand_sha,
         "expected_contract_sha256": expected_contract_sha,
+        "canonical_assigned_identity": canonical_identity,
     }
 
 

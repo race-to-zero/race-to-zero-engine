@@ -54,9 +54,10 @@
 Use [`transparency/offline_ceremony.py`](../transparency/offline_ceremony.py) (pure stdlib + `OpenSSL >= 3.5`; zero custom cryptography; zero unencrypted private keys ever written to disk):
 
 ```bash
-# 1. Verify kit integrity against independently pinned SHA-256 digests & rehearse
-python3 -m transparency.offline_ceremony checksums > kit_checksums.json
-python3 -m transparency.offline_ceremony verify-checksums --expected kit_checksums.json
+# 1. Verify kit integrity against independently pinned SHA-256 digests (NEVER self-generate & self-check!)
+#    Compare transparency/offline_ceremony_checksums.json against >= 2 independent sources or an out-of-band pin.
+#    Rejects incomplete manifests missing any required kit file or containing unexpected entries.
+python3 -m transparency.offline_ceremony verify-checksums --expected transparency/offline_ceremony_checksums.json
 python3 -m transparency.offline_ceremony rehearse
 
 # 2. Air-gapped machine (OpenSSL >= 3.5): generate AES-256-CBC encrypted ML-DSA-65 root & delegated keys

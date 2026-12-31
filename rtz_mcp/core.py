@@ -1242,6 +1242,7 @@ class RaceToZeroMCP:
         metadata_json_text: str,
         submission_id: str | None = None,
         notes_markdown: str | None = None,
+        github_handle: str | None = None,
     ) -> dict[str, Any]:
         """Validate inline candidate.sbean + metadata.json (+ optional notes.md) with exact screener parity."""
         try:
@@ -1252,6 +1253,8 @@ class RaceToZeroMCP:
                 raise MCPPolicyError(f"Invalid submission_id {submission_id!r}.")
             if notes_markdown is not None and len(notes_markdown.encode("utf-8")) > 16_384:
                 raise MCPPolicyError("notes_markdown exceeds 16 KiB limit.")
+            if github_handle is not None and (not isinstance(github_handle, str) or len(github_handle) > 64):
+                raise MCPPolicyError("github_handle must be a string <= 64 chars.")
         except MCPPolicyError as exc:
             return _err("invalid_input", str(exc))
 
@@ -1262,6 +1265,7 @@ class RaceToZeroMCP:
             metadata_json_text=metadata_json_text,
             submission_id=submission_id,
             notes_markdown=notes_markdown,
+            github_handle=github_handle,
         )
 
     # ------------------------------------------------------------------

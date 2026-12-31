@@ -196,6 +196,7 @@ def build_mcp_server(policy: MCPPolicy | None = None) -> Any:
         metadata_json_text: str,
         submission_id: str | None = None,
         notes_markdown: str | None = None,
+        github_handle: str | None = None,
     ) -> dict[str, Any]:
         """Validate inline candidate.sbean + metadata.json (+ optional notes.md) with exact screener parity before opening a PR."""
         return core.preflight_submission(
@@ -203,6 +204,7 @@ def build_mcp_server(policy: MCPPolicy | None = None) -> Any:
             metadata_json_text=metadata_json_text,
             submission_id=submission_id,
             notes_markdown=notes_markdown,
+            github_handle=github_handle,
         )
 
     @mcp.tool(annotations=ro_hints, structured_output=True)

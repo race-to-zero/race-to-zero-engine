@@ -309,20 +309,35 @@ def sign_manifest_encrypted(
 
 
 def verify_kit_checksums(expected_map: dict[str, str], repo_root: Path = REPO_ROOT) -> dict[str, Any]:
-    """Verify ceremony kit SHA-256 digests against an independently trusted expected map."""
+    """Verify ceremony kit SHA-256 digests against a complete, independently pinned map.
+
+    Fails closed if ANY required file in `KIT_FILES` is absent from `expected_map`,
+    if unexpected entries are present, or if any digest mismatches or is missing on disk.
+    """
     if not isinstance(expected_map, dict) or not expected_map:
         raise CeremonyError("Expected checksums map is empty or invalid.")
+    required = set(KIT_FILES)
+    provided = set(expected_map.keys())
+    incomplete = sorted(required - provided)
+    unexpected = sorted(provided - required)
+    if incomplete or unexpected:
+        raise CeremonyError(
+            f"Incomplete or invalid checksums manifest (missing_required={incomplete}, unexpected={unexpected})."
+        )
     actual = compute_kit_checksums(repo_root)
     mismatches: list[str] = []
-    missing: list[str] = []
-    for rel, exp_sha in sorted(expected_map.items()):
+    missing_on_disk: list[str] = []
+    for rel in sorted(required):
+        exp_sha = expected_map[rel]
         if rel not in actual:
-            missing.append(rel)
-        elif actual[rel] != str(exp_sha).strip().lower():
+            missing_on_disk.append(rel)
+        elif not isinstance(exp_sha, str) or actual[rel] != exp_sha.strip().lower():
             mismatches.append(f"{rel}: {actual[rel]} != {exp_sha}")
-    if missing or mismatches:
-        raise CeremonyError(f"Kit checksum verification failed (missing={missing}, mismatches={mismatches}).")
-    return {"ok": True, "verified_files": len(expected_map)}
+    if missing_on_disk or mismatches:
+        raise CeremonyError(
+            f"Kit checksum verification failed (missing_on_disk={missing_on_disk}, mismatches={mismatches})."
+        )
+    return {"ok": True, "verified_files": len(required), "complete_kit": True}
 
 
 def check_delegation_renewal(

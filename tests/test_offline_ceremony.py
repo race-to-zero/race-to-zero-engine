@@ -40,6 +40,20 @@ class TestOfflineCeremonyKit(unittest.TestCase):
         with self.assertRaisesRegex(oc.CeremonyError, "checksum verification failed"):
             oc.verify_kit_checksums(bad)
 
+        # Incomplete manifests (missing any required kit file) and extra entries MUST fail closed!
+        incomplete = {k: v for k, v in good.items() if k != k0}
+        with self.assertRaisesRegex(oc.CeremonyError, "Incomplete or invalid checksums manifest"):
+            oc.verify_kit_checksums(incomplete)
+        extra = {**good, "transparency/untracked.py": "0" * 64}
+        with self.assertRaisesRegex(oc.CeremonyError, "Incomplete or invalid checksums manifest"):
+            oc.verify_kit_checksums(extra)
+
+        # Committed pinned manifest file must pass complete verification!
+        pinned_path = Path(oc.REPO_ROOT) / "transparency" / "offline_ceremony_checksums.json"
+        if pinned_path.is_file():
+            import json as _json
+            self.assertTrue(oc.verify_kit_checksums(_json.loads(pinned_path.read_text(encoding="utf-8")))["complete_kit"])
+
         # Empty or incompatible keyrings must NEVER silently report renewal unnecessary!
         for empty_doc in ({}, {"delegated_keys": []}, {"keys": []}):
             with self.assertRaisesRegex(oc.CeremonyError, "Incompatible or empty keyring"):

@@ -1,0 +1,8 @@
+{
+  "transparency/cas.py": "ff94bdbee2058012dec60b98793d5e2707c755e1812553f7fc27fbf387061a71",
+  "transparency/log.py": "ad7c0deaf2bd1060a900ab2c19a6d3c5c4f4d935fe9b7a91444985b042c041ce",
+  "transparency/offline_ceremony.py": "0affcc9cb687afe0b8c5009b834e79d78c1a17ebb943eced7bce7d00df36826f",
+  "transparency/pqc_backfill.py": "d7067c1861f6e927f23a08a1b371c33984ecaa22568168442a6de23f47ad7f30",
+  "transparency/pqc_policy.py": "fd0e34b43845b4c754e1ee7ccc1670c077df38396e9472a3bc665da1f8f3814d",
+  "transparency/signing.py": "d54a0ac3e6cb9a7578e2691ad4cb8748662fb4c40b14c9ab5f44fb324982f881"
+}
