@@ -23,6 +23,7 @@ import RaceToZero.Families.CertifiedPolyApprox
 import RaceToZero.Families.PolyApproxLowerBound
 import RaceToZero.Families.QuantizedLinear
 import RaceToZero.Families.DynamicMaskCover
+import RaceToZero.Families.DynamicMaskCoverDual
 import RaceToZero.Families.PebblingLowerBound
 import RaceToZero.Families.CommCutLowerBound
 import RaceToZero.Families.ExactTilingLowerBound
@@ -197,6 +198,7 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.DynamicMaskCover.allTilesOk_append
 #print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_intro
 #print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound
+#print axioms RaceToZero.Families.DynamicMaskCoverDual.checkDynMaskDualCert_sound
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound
