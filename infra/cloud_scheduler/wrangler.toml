@@ -1,0 +1,23 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Free-tier Cloudflare Workers Cron Trigger fallback for Race to Zero.
+# Free quota: 100,000 requests/day; Cron Triggers run independently of GitHub Actions
+# and independently of any personal computer.
+#
+# Secrets (set via `wrangler secret put`, NEVER committed):
+#   RTZ_FLAGSHIP_ACTIONS_TOKEN  (fine-grained token/app token: actions:write + read contents/prs on open-algorithm-agents)
+#   RTZ_ENGINE_ACTIONS_TOKEN    (optional if separate: actions:write on race-to-zero-engine)
+
+name = "rtz-cloud-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+AUTOMOD_REFRESH_AFTER_SECONDS = "720"
+STALE_AFTER_SECONDS = "1800"
+COOLDOWN_SECONDS = "540"
+DRY_RUN = "false"
