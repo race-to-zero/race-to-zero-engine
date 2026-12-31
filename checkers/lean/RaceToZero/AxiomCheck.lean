@@ -33,6 +33,9 @@ import RaceToZero.Families.PolyDAGApprox
 import RaceToZero.Families.CoupledHierarchySchedule
 import RaceToZero.Families.JointCommComputeSchedule
 import RaceToZero.Families.GraphElimination
+import RaceToZero.Families.ExactLowPrecArith
+import RaceToZero.Families.UnbiasedEstimator
+import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -328,3 +331,24 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
 #print axioms RaceToZero.Families.GraphElimination.checkJacobianElim_sound
 #print axioms RaceToZero.Families.GraphElimination.checkFillInElim_sound
+
+-- Generation IV Wave 1 Verifier Soundness Theorems (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+#print axioms RaceToZero.Families.ExactLowPrecArith.lift_scalar_to_gemm
+#print axioms RaceToZero.Families.ExactLowPrecArith.int4xInt4_3prod_verified
+#print axioms RaceToZero.Families.UnbiasedEstimator.checkOutcomeValid_sound
+#print axioms RaceToZero.Families.UnbiasedEstimator.checkUnbiasedEstimator_sound
+#print axioms RaceToZero.Families.UnbiasedEstimator.checkHorvitzThompson_sound
+#print axioms RaceToZero.Families.UnbiasedEstimator.ex_ht_valid_accepted
+#print axioms RaceToZero.Families.UnbiasedEstimator.ex_ht_biased_rejected
+#print axioms RaceToZero.Families.UnbiasedEstimator.ex_ht_uncharged_rejected
+#print axioms RaceToZero.Families.BranchingStateRecovery.unstepAffine_stepAffine
+#print axioms RaceToZero.Families.BranchingStateRecovery.execStep_sound
+#print axioms RaceToZero.Families.BranchingStateRecovery.execTrace_sound
+#print axioms RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+#print axioms RaceToZero.Families.BranchingStateRecovery.sample_rollback_valid
+#print axioms RaceToZero.Families.BranchingStateRecovery.sample_leaky_rejected
+#print axioms RaceToZero.Families.BranchingStateRecovery.non_invertible_rollback_rejected
+#print axioms RaceToZero.Families.BranchingStateRecovery.non_invertible_checkpoint_accepted
+#print axioms RaceToZero.Families.BranchingStateRecovery.slot_overflow_rejected
+#print axioms RaceToZero.Families.BranchingStateRecovery.wrong_commit_rejected

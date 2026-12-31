@@ -1,0 +1,82 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "G4-02"
+version = "v1"
+title = "Exact rational unbiased gradient estimators (stratified & control-variate)"
+domain = "ml"
+family = "stochastic_gradient_estimators"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["awaiting_g4_wave1_open_races_integration", "awaiting_sbean_parser_registration"]
+
+[spec]
+task = "Construct finite discrete exact rational unbiased gradient estimators (Horvitz-Thompson, stratified sampling without replacement, or control-variate residual sampling) that strictly reduce charged expected work relative to full deterministic gradient evaluation while meeting exact coordinate-wise unbiasedness and trace variance bounds."
+required_result = "Exact Lean 4.14.0 verified UnbiasedEstimator artifact proving normalisation, coordinate-wise unbiasedness, second-moment/trace variance bound, and charged expected work bound."
+contract_ref = "checkers/lean/RaceToZero/Families/UnbiasedEstimator.lean"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Finite discrete exact rational model verified via fractions.Fraction and Lean 4.14.0 RaceToZero.Families.UnbiasedEstimator. Local unbiasedness and finite trace variance bounds do NOT prove floating-point rounding accuracy, Monte Carlo concentration, or end-to-end training convergence."
+
+[numerical_contract]
+model = "exact_rational_finite_support_v1"
+exact_arithmetic = true
+error_bound = "0 bias (exact rational equality); finite trace variance <= epsSq"
+requires_backward = false
+required_gradients = []
+notes = "Generation IV Wave 1 Workstream C draft specification verified in RaceToZero.Families.UnbiasedEstimator."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 100000
+max_tensor_elements = 65536
+max_intermediate_bytes = 16777216
+max_loop_trip_count = 4096
+max_emitted_code_bytes = 131072
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Draft Safe Bean v2 (#@kind alg, #@spec_version 1, block=unbiased_estimator) targeting pure core Lean 4.14.0 (RaceToZero.Families.UnbiasedEstimator)."
+
+[cost_metric]
+unit = "Charged expected work (exact rational units)"
+direction = "minimize"
+timing_only = false
+description = "Exact charged expected work sum_j p_j * (selCost_j + probOverhead + readCost_j) verified by RaceToZero.Families.UnbiasedEstimator.checkUnbiasedEstimator_sound."
+
+[verification]
+semantic_verifier_status = "implemented_standalone"
+lean_checker_module = "RaceToZero.Families.UnbiasedEstimator"
+unproved_obligations = [
+  "Finite discrete exact rational support only; excludes infinite-support distributions and Monte Carlo sampling.",
+  "Local exact unbiasedness and trace variance bound do NOT imply end-to-end stochastic training convergence.",
+  "Floating-point rounding, PRNG hardware cost, and GPU kernel latency are outside the exact rational Lean 4.14.0 work model."
+]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = "checkers/lean/RaceToZero/Families/UnbiasedEstimator.lean"
+tests_manifest = "tests/manifest.json"

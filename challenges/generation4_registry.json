@@ -1,0 +1,1188 @@
+{
+  "schema_version": "rtz-generation4-registry-v1",
+  "generated_utc": "2026-12-31T09:45:00Z",
+  "status": "provisional_registry_staged",
+  "modifies_open_races": false,
+  "modifies_existing_registries": false,
+  "autonomous_activation": "disabled_by_policy",
+  "epistemic_invariants": [
+    "Preserve already-published public race IDs untouched; never reuse or silently repurpose a live open_races.json ID.",
+    "Track all 12 lifecycle stages honestly; never mark a stage true until its artifact, proof, or review actually exists in the repo.",
+    "Keep literature references clearly marked 'cited_reference_not_yet_independently_reproduced' unless independently verified and reproduced in Race to Zero.",
+    "Never fabricate arXiv IDs or claim external papers were reproduced when primary IDs were not supplied in the workspace.",
+    "Keep operation counts, memory bytes, peak residency, communication volume, certified error bounds, and wall-clock timing strictly separated.",
+    "Provisional IDs G4-01..G4-14 and verifier IDs V1..V8 do not count toward open_races.json totals until formally activated."
+  ],
+  "reconciled_sources": [
+    {
+      "path": "challenges/open_races.json",
+      "snapshot_counts": {
+        "open_race_count": 242,
+        "active_open_race_count": 228,
+        "solved_optimal_race_count": 14,
+        "total_open_case_count": 726,
+        "assignable_case_count": 679,
+        "formally_optimal_case_count": 44,
+        "ml_frontier_open_count": 97,
+        "primary_open_count": 135,
+        "classical_open_count": 10
+      },
+      "role": "single_source_of_truth_for_published_public_ids"
+    },
+    {
+      "path": "challenges/headroom_report.json",
+      "snapshot_counts": {
+        "total_races": 242,
+        "total_cases": 726,
+        "HEADROOM_DEMONSTRATED": 386,
+        "HEADROOM_UNKNOWN": 294,
+        "PROVEN_OPTIMAL": 44,
+        "VERIFIER_LIMITED": 1,
+        "POTENTIALLY_VERIFIER_LIMITED": 1
+      },
+      "role": "authoritative_headroom_classification"
+    },
+    {
+      "path": "challenges/saturation_classification.json",
+      "snapshot_counts": {
+        "open_races_count": 242,
+        "total_open_cases": 726,
+        "unexplored": 79,
+        "actively_improving": 154,
+        "empirically_plateaued": 411,
+        "suspected_optimal": 33,
+        "formally_optimal": 44,
+        "verification_or_infra_blocked": 5
+      },
+      "role": "live_saturation_and_ledger_reconciliation"
+    },
+    {
+      "path": "challenges/ml_frontier_gen2_backlog.json",
+      "snapshot_counts": {
+        "entries": 24,
+        "stale_catalogue_baseline_open_races": 229,
+        "stale_catalogue_baseline_open_cases": 687
+      },
+      "role": "gen2_backlog_source_contains_legacy_ML113_ML116_labels"
+    },
+    {
+      "path": "challenges/ml_frontier_gen2_v2_staged.json",
+      "snapshot_counts": {
+        "v2_harder_successors": 3,
+        "queued_gen2_v1_candidates": 6
+      },
+      "role": "gen2_v2_staged_designs_note_ML111_v2_ML104_ML109_now_live"
+    },
+    {
+      "path": "challenges/ml_frontier_gen3_portfolio.json",
+      "snapshot_counts": {
+        "total_families": 19,
+        "live_in_open_races": 5,
+        "live_ids": [
+          "ML113",
+          "ML117",
+          "ML120",
+          "ML122",
+          "ML126"
+        ],
+        "staged_dirs_not_yet_open": 5,
+        "staged_dir_ids": [
+          "ML118",
+          "ML123",
+          "ML124",
+          "ML125",
+          "ML127"
+        ],
+        "no_package_dir_yet": 9,
+        "unpackaged_ids": [
+          "ML114",
+          "ML115",
+          "ML116",
+          "ML119",
+          "ML121",
+          "ML128",
+          "ML129",
+          "ML130",
+          "ML131"
+        ]
+      },
+      "role": "gen3_portfolio_source_owns_live_ML113"
+    },
+    {
+      "path": "challenges/grand_challenges.json",
+      "snapshot_counts": {
+        "grand_challenge_count": 5,
+        "ids": [
+          "GC01",
+          "GC02",
+          "GC03",
+          "GC04",
+          "GC05"
+        ]
+      },
+      "role": "existing_grand_challenges_preserved_untouched"
+    },
+    {
+      "path": "challenges/grand_challenges_ml118_ml119.json",
+      "snapshot_counts": {
+        "challenges": 2,
+        "ids": [
+          "ML118",
+          "ML119"
+        ],
+        "lower_bound_track": "LB-REC-v1"
+      },
+      "role": "staged_bilinear_grand_challenges_and_lb_recognition_track"
+    },
+    {
+      "path": "challenges/equivalence_registry.json",
+      "snapshot_counts": {
+        "stale_total_races_audited": 229,
+        "stale_total_cases_audited": 687,
+        "equivalence_groups": 11,
+        "proven_equivalent_groups": 3,
+        "constraint_variant_groups": 8,
+        "heuristic_similar_groups": 97
+      },
+      "role": "anti_farming_equivalence_audit_needs_rerun_for_242_races"
+    },
+    {
+      "path": "challenges/research_expansion_roadmap.json",
+      "snapshot_counts": {
+        "total_candidates": 70,
+        "research_area_count": 18,
+        "stale_open_races_count": 229
+      },
+      "role": "multi_year_expansion_manifest_areas_A_to_R"
+    },
+    {
+      "path": "challenges/lower_bound_capability_matrix.json",
+      "snapshot_counts": {
+        "total_domains": 13,
+        "lean_proved_full_contract": 4,
+        "lean_proved_restricted": 4,
+        "research_draft": 5
+      },
+      "role": "lean_lower_bound_capability_audit"
+    },
+    {
+      "path": "challenges/catalogue_expressiveness_audit.json",
+      "snapshot_counts": {
+        "stale_total_races": 235,
+        "naming_vs_contract_discrepancies": 61,
+        "systemic_metadata_discrepancies": 4
+      },
+      "role": "contract_honesty_and_naming_discrepancy_audit"
+    },
+    {
+      "path": "docs/ML_FRONTIER_GEN3_PORTFOLIO.md",
+      "snapshot_counts": {
+        "families_listed": 19,
+        "ML113_ML116_role": "gen3_meanings"
+      },
+      "role": "gen3_human_readable_summary"
+    },
+    {
+      "path": "checkers/bean/parametric.py",
+      "snapshot_counts": {
+        "profile": "rtz-alg-param-v1",
+        "kind": "alg_param",
+        "ML113_ML116_references": 0
+      },
+      "role": "parametric_prototype_checked_clean_of_id_collisions"
+    }
+  ],
+  "id_collisions_resolved": [
+    {
+      "colliding_id": "ML113",
+      "severity": "critical_live_id_collision",
+      "canonical_winner": {
+        "source": "challenges/open_races.json (Gen III Batch 1)",
+        "public_id": "ML113",
+        "package_path": "challenges/ML113/v1",
+        "checker_family": "MemorySchedule",
+        "title": "Shared-prefix multi-layer paged KV radix-tree scheduling",
+        "lifecycle_state": "open",
+        "preserved_untouched": true
+      },
+      "rehomed_entry": {
+        "source": "challenges/ml_frontier_gen2_backlog.json",
+        "legacy_label": "ML113",
+        "provisional_reassigned_id": "G2-RES-113",
+        "suggested_future_public_id": "ML132 (unallocated; requires founder approval)",
+        "checker_family": "FusionRematDAG",
+        "title": "Deep multi-layer transformer checkpointing & remat under peak memory budget (4L/8L/12L)",
+        "status": "verifier_extension_needed"
+      },
+      "affected_docs": [
+        "docs/ML_FRONTIER_GEN2_BACKLOG.md:33 (legacy Gen II meaning)",
+        "docs/SBEAN_EXPRESSIVENESS_AND_ROADMAP.md:71 (legacy Gen II meaning)",
+        "docs/PARAMETRIC_DISCOVERY_SPEC.md:134 (legacy Gen II meaning)",
+        "docs/ML_FRONTIER_GEN3_PORTFOLIO.md:18 (canonical Gen III meaning)",
+        "docs/SATURATION_AUDIT_2026_12_31.md:11,35 (canonical live Gen III meaning)"
+      ],
+      "resolution_rule": "Published open_races.json ID ML113 is immutable and remains Gen III paged KV radix-tree scheduling; Gen II deep checkpointing MUST use G2-RES-113 until a new public ID is allocated."
+    },
+    {
+      "colliding_id": "ML114",
+      "severity": "high_staged_id_collision",
+      "canonical_winner": {
+        "source": "challenges/ml_frontier_gen3_portfolio.json (Gen III reserved)",
+        "public_id": "ML114",
+        "package_path": null,
+        "checker_family": "DynamicMaskCover",
+        "title": "Speculative decoding tree-verification mask and KV-commit scheduling",
+        "lifecycle_state": "portfolio_ready_not_yet_open",
+        "preserved_untouched": true
+      },
+      "rehomed_entry": {
+        "source": "challenges/ml_frontier_gen2_backlog.json",
+        "legacy_label": "ML114",
+        "provisional_reassigned_id": "G2-RES-114",
+        "suggested_future_public_id": "ML133 (unallocated; requires founder approval)",
+        "checker_family": "PolyDAGApprox",
+        "title": "Certified multi-output polynomial DAGs for GELU, SiLU, exp, log, rsqrt",
+        "status": "verifier_extension_needed"
+      },
+      "affected_docs": [
+        "docs/ML_FRONTIER_GEN2_BACKLOG.md:34 (legacy Gen II meaning)",
+        "docs/SBEAN_EXPRESSIVENESS_AND_ROADMAP.md:20,31 (legacy Gen II meaning)",
+        "docs/PARAMETRIC_DISCOVERY_SPEC.md:133 (legacy Gen II meaning)",
+        "docs/ML_FRONTIER_GEN3_PORTFOLIO.md:19 (Gen III reserved meaning)"
+      ],
+      "resolution_rule": "Keep ML114 reserved for Gen III speculative decoding tree-verification mask cover; re-home Gen II activation PolyDAGApprox extension to G2-RES-114."
+    },
+    {
+      "colliding_id": "ML115",
+      "severity": "high_staged_id_collision",
+      "canonical_winner": {
+        "source": "challenges/ml_frontier_gen3_portfolio.json (Gen III reserved)",
+        "public_id": "ML115",
+        "package_path": null,
+        "checker_family": "GraphElimination",
+        "title": "Hierarchical online-softmax attention-state merging DAGs (Ring / Flash-Decoding)",
+        "lifecycle_state": "portfolio_ready_not_yet_open",
+        "preserved_untouched": true
+      },
+      "rehomed_entry": {
+        "source": "challenges/ml_frontier_gen2_backlog.json",
+        "legacy_label": "ML115",
+        "provisional_reassigned_id": "G2-RES-115",
+        "suggested_future_public_id": "ML134 or fold directly into versioned ML061 v2 / ML062 v2 / ML063 v2",
+        "checker_family": "OddPolyDAGApprox",
+        "title": "Parity-tagged odd matrix polynomial orthogonalization & multi-interval NS (v2 successor)",
+        "status": "verifier_extension_needed"
+      },
+      "affected_docs": [
+        "docs/ML_FRONTIER_GEN2_BACKLOG.md:35 (legacy Gen II meaning)",
+        "docs/SBEAN_EXPRESSIVENESS_AND_ROADMAP.md:20,31 (legacy Gen II meaning)",
+        "docs/CATALOGUE_EXPRESSIVENESS_AUDIT.md:102 (legacy Gen II meaning)",
+        "docs/ML_FRONTIER_GEN3_PORTFOLIO.md:20 (Gen III reserved meaning)"
+      ],
+      "resolution_rule": "Keep ML115 reserved for Gen III online-softmax merging DAGs; re-home Gen II OddPolyDAGApprox successor to G2-RES-115 (or ship strictly as ML061-ML063 v2)."
+    },
+    {
+      "colliding_id": "ML116",
+      "severity": "high_staged_id_collision",
+      "canonical_winner": {
+        "source": "challenges/ml_frontier_gen3_portfolio.json (Gen III reserved)",
+        "public_id": "ML116",
+        "package_path": null,
+        "checker_family": "FusionRematDAG",
+        "title": "Exact deterministic FlashAttention backward reduction ordering",
+        "lifecycle_state": "needs_verifier_extension_not_yet_open",
+        "preserved_untouched": true
+      },
+      "rehomed_entry": {
+        "source": "challenges/ml_frontier_gen2_backlog.json",
+        "legacy_label": "ML116",
+        "provisional_reassigned_id": "G2-RES-116",
+        "suggested_future_public_id": "ML135 (unallocated; requires founder approval)",
+        "checker_family": "ExactTilingSchedule+CoupledHierarchySchedule",
+        "title": "Token permute/unpermute + irregular grouped-GEMM tile packing",
+        "status": "verifier_extension_needed"
+      },
+      "affected_docs": [
+        "docs/ML_FRONTIER_GEN2_BACKLOG.md:36 (legacy Gen II meaning)",
+        "docs/SBEAN_EXPRESSIVENESS_AND_ROADMAP.md:16,69 (legacy Gen II meaning)",
+        "docs/ML_FRONTIER_GEN3_PORTFOLIO.md:21,42 (Gen III reserved meaning)"
+      ],
+      "resolution_rule": "Keep ML116 reserved for Gen III deterministic FlashAttention backward reduction order; re-home Gen II coupled permute+grouped-GEMM to G2-RES-116."
+    }
+  ],
+  "non_collision_reconciliation_notes": [
+    "ML111 v1 (superseded exact Held-Karp DP) vs ML111 v2 (live open_races.json, N=28/44/64) is clean semantic versioning, not an ID collision.",
+    "ML105 v1 (live open_races.json, disjoint doc_id classes) vs ML105 v2 (staged in ml_frontier_gen2_v2_staged.json, parent[] radix DAG) is clean versioning.",
+    "ML101 symmetry disclosures remain intact: ML101-1 (<3,4,3>) = ML101-2 (<3,3,4>) = ML003-3 (<4,3,3>) and ML101-3 (<4,4,2>) = ML002-3 (<2,4,4>).",
+    "ML118 and ML119 match cleanly between ml_frontier_gen3_portfolio.json and grand_challenges_ml118_ml119.json; ML118/v1 is staged on disk (lifecycle_state=draft) and ML119 has no package dir yet.",
+    "ML104 and ML109 are now live in open_races.json despite older 'ready_gen2_wave' / 'queued_difficulty_audit' labels in Gen II backlog docs.",
+    "ML118, ML123, ML124, ML125, ML127 have staged draft package directories under challenges/ML*/v1/ and are NOT yet wired into open_races.json.",
+    "Snapshot count drift noted: research_expansion_roadmap.json & ml_frontier_gen2_backlog.json record 229 races, catalogue_expressiveness_audit.json records 235, ml_frontier_gen3_portfolio.json cites 237, while live open_races.json / headroom_report.json / saturation_classification.json record 242 races / 726 cases."
+  ],
+  "verifier_dependencies": {
+    "V1": {
+      "name": "Bounded-Error & Low-Precision Slice / Microscaling Arithmetic",
+      "status": "extension_needed",
+      "repo_anchors": [
+        "BLOCKED-FP4-FP8 / SBEAN-EXT-03 (BlockScaledFloatDAG)",
+        "BLOCKED-ERR-BUDGET / SBEAN-EXT-01 (CertifiedErrorBudgetDAG)",
+        "checkers/lean/RaceToZero/Families/BitwiseCircuit.lean",
+        "checkers/lean/RaceToZero/Families/QuantizedLinear.lean"
+      ],
+      "description": "Exact integer/E8M0-aligned microscaling semantics, error-free slice decomposition (e.g., Ozaki-style slicing), accumulator bit-width overflow proofs, and certified rounding-error envelopes."
+    },
+    "V2": {
+      "name": "Finite-Measure Expectation & Unbiasedness Verifier",
+      "status": "new_verifier_needed",
+      "repo_anchors": [
+        "BLOCKED-SR-MEASURE / P-CAP-07 (FiniteExpectationBitCircuit)",
+        "ML045 (research draft: stochastic rounding unbiasedness)"
+      ],
+      "description": "Pure-core exact discrete expectation verification (E[g_hat] = g) and variance/acceptance-probability bounds over finite rational supports without Monte Carlo sampling trust."
+    },
+    "V3": {
+      "name": "Recurrent State-Space & Associative-Scan Rollback Verifier",
+      "status": "new_verifier_needed",
+      "repo_anchors": [
+        "BLOCKED-SELECTIVE-SCAN / SBEAN-EXT-04 (AssociativeScanCircuit)",
+        "ML070 (selective state-space scan draft)"
+      ],
+      "description": "Exact equivalence of data-dependent associative scans, recurrent state checkpoints, speculative verification, and lossless rollback/recovery transitions."
+    },
+    "V4": {
+      "name": "Parametric & Universal Cache-Oblivious Proof Track",
+      "status": "prototype_exists_not_production",
+      "repo_anchors": [
+        "checkers/bean/parametric.py (rtz-alg-param-v1)",
+        "checkers/lean/RaceToZero/Parametric/PilotTheorems.lean",
+        "BLOCKED-BOUND-CERTS / SBEAN-EXT-05"
+      ],
+      "description": "Class C universal Lean 4.14.0 theorems quantifying over unbounded problem sizes (N, d, M, B) for cache-oblivious/tiled I/O bounds and parametric families."
+    },
+    "V5": {
+      "name": "Lossless Codec / Bijection & Lookup-Table Algebra Verifier",
+      "status": "extension_needed",
+      "repo_anchors": [
+        "checkers/lean/RaceToZero/Families/BitwiseCodec.lean",
+        "LC01 (lossless exponent/byte-plane compression research entry)"
+      ],
+      "description": "Exact decode(encode(x)) = x round-trip proofs for byte/exponent-plane activation codecs and exact sub-byte lookup-table (LUT) algebraic evaluation DAGs."
+    },
+    "V6": {
+      "name": "Memory-Bounded Multi-Rank Collective & Distributed Optimiser Verifier",
+      "status": "extension_needed",
+      "repo_anchors": [
+        "checkers/lean/RaceToZero/Families/JointCommComputeSchedule.lean",
+        "checkers/lean/RaceToZero/Families/CommunicationSchedule.lean",
+        "checkers/lean/RaceToZero/Families/CoupledHierarchySchedule.lean",
+        "ML121 / ML124 (pending non-trivial port & peak-memory enforcement)"
+      ],
+      "description": "Multi-rank timeline verification with explicit per-rank peak live memory budgets, dynamic skewed routing, port contention, and overlapped collective+compute steps."
+    },
+    "V7": {
+      "name": "Cross-Tokenizer Automaton & Dynamic Query-Coalescing Mask Verifier",
+      "status": "extension_needed",
+      "repo_anchors": [
+        "checkers/lean/RaceToZero/Families/DynamicMaskCover.lean",
+        "ML105 v2 (staged RadixTreeMaskHierarchy)"
+      ],
+      "description": "Exact byte/prefix alignment automata for cross-tokenizer equivalence and irregular sparse query-reordering/coalescing mask covers with metadata cost accounting."
+    },
+    "V8": {
+      "name": "Sparse-Convolution, Geometric & Heterogeneous Multimodal Training DAG Verifier",
+      "status": "extension_needed",
+      "repo_anchors": [
+        "checkers/lean/RaceToZero/Families/GraphElimination.lean",
+        "checkers/lean/RaceToZero/Families/FusionRematDAG.lean",
+        "checkers/lean/RaceToZero/Families/MemorySchedule.lean",
+        "ML129 (memory-bounded dim[v] + M_max extension)"
+      ],
+      "description": "Exact coordinate/neighbor-map sparse convolution gather/scatter equivalence and heterogeneous multi-modal / multi-step fwd+bwd DAGs with explicit peak VRAM ceilings."
+    }
+  },
+  "allowed_dispositions": [
+    "NEW_FAMILY",
+    "EXISTING_CONTRACT_EXTENSION",
+    "HARDER_VERSION",
+    "PARAMETRIC_GENERALISATION",
+    "EXISTING_DUPLICATE",
+    "ALREADY_IMPLEMENTED",
+    "VERIFIER_EXTENSION_REQUIRED",
+    "RESEARCH_ONLY",
+    "SCIENTIFICALLY_VACUOUS"
+  ],
+  "summary": {
+    "total_provisional_families": 14,
+    "by_priority": {
+      "P1": 8,
+      "P2": 6
+    },
+    "by_disposition": {
+      "NEW_FAMILY": 2,
+      "EXISTING_CONTRACT_EXTENSION": 6,
+      "HARDER_VERSION": 1,
+      "PARAMETRIC_GENERALISATION": 1,
+      "VERIFIER_EXTENSION_REQUIRED": 4
+    },
+    "lifecycle_stage_counts_true": {
+      "proposed": 14,
+      "deduplicated": 14,
+      "mathematically_specified": 0,
+      "reference_implemented": 0,
+      "verifier_implemented": 0,
+      "lean_soundness_established": 0,
+      "adversarial_tests_passed": 0,
+      "calibration_completed": 0,
+      "independent_review_completed": 0,
+      "activation_approved": 0,
+      "published": 0,
+      "end_to_end_verified": 0
+    }
+  },
+  "families": [
+    {
+      "provisional_id": "G4-01",
+      "title": "Exact Integer Arithmetic via Low-Precision HW",
+      "priority": "P1",
+      "disposition": "VERIFIER_EXTENSION_REQUIRED",
+      "required_verifiers": [
+        "V1"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No duplicate: ML014 targets exact bilinear tensor rank of (Y=XW, dX=dYW^T, dW=X^TdY) over Z/Q, whereas G4-01 targets error-free integer slice/CRT emulation of high-precision GEMM on low-precision tensor-core primitives.",
+        "other_related_ids": [
+          "ML108",
+          "ML126",
+          "G4-11"
+        ],
+        "distinction_summary": "Opposite direction from G4-11 (microscaling compresses operands with shared exponents; G4-01 splits high-precision operands into exact low-bit slices to emulate higher precision without rounding loss)."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2609.24519"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs (e.g., Ozaki-scheme / INT8-tensor-core emulation literature) were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "low_precision_mma_slice_count",
+        "slice_split_and_recombine_ops",
+        "intermediate_slice_buffer_bytes",
+        "peak_accumulator_bit_width"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact integer identity across the full declared input bit-width domain (no stochastic or truncated slice dropping).",
+        "Enforce explicit accumulator bit-width ceiling preventing silent modular wrap-around.",
+        "Charge split, shift, sign-extension, and recombination ops separately from tensor-core MMA count."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": true,
+        "reference_implemented": true,
+        "verifier_implemented": true,
+        "lean_soundness_established": true,
+        "adversarial_tests_passed": true,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-02",
+      "title": "Certified Unbiased Sparse Backprop",
+      "priority": "P1",
+      "disposition": "VERIFIER_EXTENSION_REQUIRED",
+      "required_verifiers": [
+        "V2",
+        "V1"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No duplicate: ML014 checks deterministic exact forward+backward bilinear rank (Y, dX, dW) with zero approximation; G4-02 targets randomized/sparse backward gradient estimators with exact E[g_hat] = g unbiasedness and bounded variance.",
+        "other_related_ids": [
+          "ML045",
+          "ML088"
+        ],
+        "distinction_summary": "Extends BLOCKED-SR-MEASURE / ML045 finite-measure expectation verification from scalar stochastic rounding to sparse matrix/gradient backward estimators."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2402.17227",
+          "arXiv:2610.31911"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "expected_nonzero_backward_ops",
+        "worst_case_variance_bound",
+        "prng_or_sampling_mask_bits",
+        "peak_saved_activation_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact unbiasedness E[g_hat] = g over the finite discrete distribution using exact rationals (no empirical Monte Carlo pass).",
+        "Enforce explicit variance / second-moment upper bound to prevent trivial high-variance zero-work estimators.",
+        "Charge mask generation, sampling probabilities, and inverse-probability rescaling ops."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": true,
+        "reference_implemented": true,
+        "verifier_implemented": true,
+        "lean_soundness_established": true,
+        "adversarial_tests_passed": true,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-03",
+      "title": "Recurrent Speculative Decoding & State Recovery",
+      "priority": "P1",
+      "disposition": "VERIFIER_EXTENSION_REQUIRED",
+      "required_verifiers": [
+        "V3",
+        "V7"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No overlap with ML014 (single-layer dense linear fwd+bwd bilinear rank).",
+        "other_related_ids": [
+          "ML070",
+          "ML090",
+          "ML114"
+        ],
+        "distinction_summary": "ML090 and ML114 target transformer KV-cache speculative decoding (O(1) pointer rewind); G4-03 targets recurrent/SSM/linear-attention models where rejected draft tokens require exact hidden-state rollback, checkpointing, or inverse/recompute recovery."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2608.20961",
+          "arXiv:2612.44947"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "target_state_transition_steps",
+        "rollback_recompute_ops",
+        "checkpoint_state_bytes_peak",
+        "hbm_state_read_write_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Verify exact state equivalence for every possible accept/reject prefix length (no assumption of optimistic full acceptance).",
+        "Charge checkpoint write, restore, and rollback recomputation costs against peak state-memory ceiling.",
+        "Disallow unverified floating-point state inversion unless certified error bounds are proved under V1."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": true,
+        "reference_implemented": true,
+        "verifier_implemented": true,
+        "lean_soundness_established": true,
+        "adversarial_tests_passed": true,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-04",
+      "title": "Universal & Cache-Oblivious Attention",
+      "priority": "P1",
+      "disposition": "PARAMETRIC_GENERALISATION",
+      "required_verifiers": [
+        "V4"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No overlap with ML014 (single-layer dense linear fwd+bwd bilinear rank).",
+        "other_related_ids": [
+          "A01",
+          "ML024",
+          "ML031",
+          "checkers/bean/parametric.py"
+        ],
+        "distinction_summary": "Generalizes fixed-shape single-instance attention schedules (A01, ML024, ML031 v2) into parametric Class C universal theorems over arbitrary sequence length N, head dim d, SRAM M, and block size B (building on attention_tiled_streaming in PilotTheorems.lean)."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2612.47712"
+        ],
+        "repo_recorded_refs": [
+          "checkers/lean/RaceToZero/Parametric/PilotTheorems.lean (local prototype: tiled_io_upper_bound, sram_budget_invariant)"
+        ],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "symbolic_hbm_io_upper_bound",
+        "sram_capacity_invariant_bound",
+        "recomputation_factor",
+        "universal_parameter_domain_coverage"
+      ],
+      "anti_cheat_obligations": [
+        "Require Class C pure-core Lean 4.14.0 universal theorem (axioms strictly in {propext, Classical.choice, Quot.sound}); finite-domain Class B testing never earns universal credit.",
+        "Prove exact causal/full attention dataflow coverage and SRAM budget invariants across all valid (N, d, M, B).",
+        "Separate forward-only IO theorems from full fwd+dQ/dK/dV backward IO theorems."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": true,
+        "reference_implemented": true,
+        "verifier_implemented": true,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": true,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-05",
+      "title": "Shared-Prefix Training & Gradient Reuse",
+      "priority": "P1",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V6",
+        "V8"
+      ],
+      "overlap_audit": {
+        "ML027": "Checked: ML027 (open, FusionRematDAG, 'Attention with shared prefixes') models a small discrete shared-prefix attention scheduling abstraction; does NOT cover multi-branch tree gradient accumulation (dQ/dK/dV prefix reduction) or coupled SRAM/HBM prefix-KV backward residency.",
+        "ML090": "Checked: ML090 (open, CoupledHierarchySchedule, 'Speculative decoding verification') is forward-only inference speculative decoding verification; zero backward gradient reuse.",
+        "ML105": "Checked: ML105 v1 (open, DynamicMaskCover) uses disjoint docQ==docK equivalence classes (forcing replicated prefix KV); staged ML105 v2 adds parent[] radix-tree ancestor visibility for forward inference KV sharing, still without backward gradient reuse.",
+        "ML113": "Checked: ML113 v1 (LIVE open_races.json, MemorySchedule, 'Shared-prefix multi-layer paged KV radix-tree scheduling') is inference paged-KV scheduling only; zero backward pass or shared-prefix gradient reduction.",
+        "ML014_matmul_check": "No duplicate: ML014 covers single dense linear layer (Y, dX, dW) bilinear rank, not shared-prefix sequence/tree attention training."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2511.00413",
+          "arXiv:2602.00482"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "forward_and_backward_tile_work",
+        "hbm_kv_and_grad_io_bytes",
+        "prefix_gradient_reduction_ops",
+        "peak_sram_and_hbm_activation_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Mandate exact completion of BOTH forward outputs and ALL backward gradients (dQ, dK, dV, dX, dW) including shared-prefix fan-in reductions.",
+        "Enforce zero cross-branch leakage between sibling suffixes sharing a common ancestor prefix.",
+        "Charge gradient-accumulation buffers and deterministic/ordered reduction trees explicitly."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-06",
+      "title": "Distributed Matrix Optimisers",
+      "priority": "P1",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V6",
+        "V1"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No duplicate: ML014 targets single-layer fwd+bwd linear bilinear rank; G4-06 targets multi-rank sharded matrix-preconditioner / orthogonalization optimizer step scheduling (Muon, Shampoo, SOAP).",
+        "other_related_ids": [
+          "ML061",
+          "ML062",
+          "ML063",
+          "ML064",
+          "ML065",
+          "ML066",
+          "ML128"
+        ],
+        "distinction_summary": "ML061-ML064 & ML128 optimize single-device polynomial/orthogonalization circuits; ML065/ML066 v2 handle elementwise factored/momentum fusion. G4-06 adds cross-rank collective communication, memory-sharded optimizer state, and overlapped orthogonalization schedules."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2607.05895",
+          "arXiv:2611.07084"
+        ],
+        "repo_recorded_refs": [
+          "arXiv:2505.16932 (Polar Express; cited in grand_challenges.json for single-device Muon context)",
+          "arXiv:2506.10935 (CANS; cited in grand_challenges.json)",
+          "arXiv:2610.26742 (Polar Switch; cited in grand_challenges.json)"
+        ],
+        "note": "Distributed matrix-optimizer directive arXiv IDs were not supplied in this workspace/prompt; related single-device Muon citations above are repo-recorded references not yet independently reproduced inside RtZ."
+      },
+      "cost_dimensions": [
+        "collective_comm_alpha_beta_time",
+        "orthogonalization_or_preconditioner_matmul_ops",
+        "per_rank_peak_optimizer_state_bytes",
+        "step_makespan_with_overlap"
+      ],
+      "anti_cheat_obligations": [
+        "Verify exact shard reconstruction and identical mathematical optimizer update across all ranks (no dropped parameter shards or silent rank asymmetry).",
+        "Enforce non-trivial link-port and per-rank memory constraints so trivial rank-work lower bounds do not saturate the race (lesson from JCCS audit).",
+        "Keep matmul op counts, communication bytes, memory footprint, and modeled makespan strictly separated."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-07",
+      "title": "Lookup-Table Algebra & Low-Bit Inference",
+      "priority": "P1",
+      "disposition": "NEW_FAMILY",
+      "required_verifiers": [
+        "V5",
+        "V1"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No duplicate: ML014 targets exact bilinear matmul rank over Z/Q; G4-07 targets precomputed activation-group lookup-table (T-MAC / LUT-GEMM style) algebra replacing scalar multiplications with table lookups and additions.",
+        "other_related_ids": [
+          "ML108",
+          "ML126",
+          "ML005",
+          "ML006",
+          "ML007"
+        ],
+        "distinction_summary": "ML108/ML126 optimize shift-add linear DAGs without table-lookup primitives or LUT-size/bank-conflict cost accounting."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2407.00088"
+        ],
+        "repo_recorded_refs": [
+          "docs/XLR8_BACKLOG_AUDIT.md (mentions T-MAC conceptually; no primary arXiv ID recorded in repo)"
+        ],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "lut_lookup_count",
+        "lut_precompute_and_reduction_add_ops",
+        "lut_table_storage_bytes",
+        "register_or_sram_bank_access_cost"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact input-output equivalence across all low-bit weight patterns and activation vectors (no hardcoded instance tables).",
+        "Charge LUT construction ops AND table residency bytes (preventing exponential-table cheating).",
+        "Enforce bounded group width and table memory ceilings."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": true,
+        "reference_implemented": true,
+        "verifier_implemented": true,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": true,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-08",
+      "title": "Memory-Bounded MoE Execution",
+      "priority": "P2",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V6"
+      ],
+      "overlap_audit": {
+        "ML081": "Checked: ML081 v2 (open, CoupledHierarchySchedule, 'Expert dispatch and combine (v2)') models single-node dispatch/combine 3-tier memory movement; lacks multi-rank peak-memory-capped expert offloading/eviction.",
+        "ML082": "Checked: ML082 v1 (open, CommunicationSchedule, 'Expert all-to-all under highly skewed routing') models collective transfer cost only, without compute or peak VRAM ceiling.",
+        "ML083": "Checked: ML083 v1 (open, CoupledHierarchySchedule, 'Grouped expert GEMM') models grouped-GEMM tile memory hierarchy without inter-rank dispatch or dynamic expert residency.",
+        "ML084": "Checked: ML084 v1 (open, JointCommComputeSchedule, 'Joint MoE communication and compute scheduling') overlaps MoE comm and compute, but has NO per-rank peak live-memory ceiling (and JCCS audit noted trivial rank-work LB saturation risk).",
+        "ML124": "Checked: ML124 v1 (staged draft dir challenges/ML124/v1/, NOT yet in open_races.json, CommunicationSchedule, 'Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree') models routing contention only, without peak memory capping or grouped-GEMM residency.",
+        "ML014_matmul_check": "No duplicate: ML014 targets single-layer dense linear bilinear rank."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2610.07333"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "end_to_end_step_makespan",
+        "peak_per_rank_vram_bytes",
+        "expert_weight_and_token_io_bytes",
+        "dropped_or_rerouted_token_count_must_be_zero"
+      ],
+      "anti_cheat_obligations": [
+        "Mandate exact delivery and processing of 100% of assigned (token, expert) pairs (zero silent token dropping).",
+        "Enforce hard per-rank peak live activation + expert-weight memory cap at every schedule tick.",
+        "Require strict positive gap vs trivial rank-work and bottleneck-cut lower bounds before opening any competitive case."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-09",
+      "title": "Lossless Cross-Tokenizer Speculative Decoding",
+      "priority": "P2",
+      "disposition": "VERIFIER_EXTENSION_REQUIRED",
+      "required_verifiers": [
+        "V2",
+        "V7"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No overlap with ML014.",
+        "other_related_ids": [
+          "ML090",
+          "ML114",
+          "G4-03"
+        ],
+        "distinction_summary": "ML090 and ML114 assume identical draft and target vocabularies/tokenizers. G4-09 enforces exact target-distribution preservation across distinct draft/target tokenizer segmentations (byte-level/automaton alignment + rejection sampling)."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2502.05202"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "expected_target_forward_calls_per_byte",
+        "alignment_automaton_state_and_transduction_ops",
+        "trie_or_prefix_table_bytes",
+        "rollback_and_resampling_overhead"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact finite-measure equivalence of the emitted byte-stream distribution to the target model (zero TV distance / lossless acceptance-rejection proof under V2).",
+        "Handle arbitrary token-boundary splits and ambiguous prefix merges without dropping probability mass.",
+        "Charge automaton construction and exact distribution-alignment computation."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-10",
+      "title": "Lossless Activation Compression",
+      "priority": "P2",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V5",
+        "V8"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No overlap with ML014.",
+        "other_related_ids": [
+          "LC01",
+          "ML058",
+          "G2-RES-113"
+        ],
+        "distinction_summary": "LC01 (research_expansion_roadmap.json) covers static ZipNN-style weight/checkpoint byte-plane lossless codecs via BitwiseCodec. G4-10 couples lossless encode/decode codecs with dynamic fwd+bwd activation checkpointing/remat decisions (compress vs spill vs recompute)."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2610.22256"
+        ],
+        "repo_recorded_refs": [
+          "arXiv:2411.05239 (ZipNN; cited in challenges/research_expansion_roadmap.json under LC01 as lossless exponent/byte-plane compression)"
+        ],
+        "note": "External Generation IV directive arXiv IDs specific to activation compression were not supplied in this workspace/prompt; LC01 ZipNN citation is repo-recorded and not yet independently reproduced inside RtZ."
+      },
+      "cost_dimensions": [
+        "compressed_hbm_and_offload_bytes",
+        "codec_encode_decode_ops",
+        "recomputation_ops",
+        "peak_vram_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Prove bit-exact round-trip decode(encode(a)) = a on every saved activation (lossy quantization/pruning strictly excluded from lossless version).",
+        "Charge codec metadata, entropy-table headers, encode time, and decode time alongside transfer bytes.",
+        "Disallow offline dictionary peeking at future layers/steps."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-11",
+      "title": "Integer-Exact Microscaling",
+      "priority": "P1",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V1"
+      ],
+      "overlap_audit": {
+        "G4-01": "Checked: Complementary, not duplicate. G4-01 splits high-precision matrices into low-bit slices to emulate exact higher precision; G4-11 defines integer-exact shared-exponent microscaling block arithmetic (MXINT / E8M0-aligned blocks) eliminating nondeterministic FP rounding ambiguity.",
+        "ML036": "Checked: ML036 (research_draft / NEEDS_VERIFIER) covers FP8 E4M3/E5M2 scaling and accumulation, not integer-exact microscaling.",
+        "ML037": "Checked: ML037 (research_draft / NEEDS_VERIFIER) covers FP4 scaling and accumulation, not integer-exact microscaling.",
+        "ML038": "Checked: ML038 v1 (open, BitwiseCircuit, 'NVFP4 block-scaled arithmetic') covers tiny fixed-bit NVFP4 micro-circuits (N<=8 inputs limit).",
+        "ML039": "Checked: ML039 (needs_new_verifier / BLOCKED-FP4-FP8) covers MXFP4 block-scaled E2M1+E8M0 bit circuits.",
+        "ML040": "Checked: ML040 (needs_new_verifier / BLOCKED-FP4-FP8) covers packing low-precision operands into wider ALU lanes.",
+        "ML127": "Checked: ML127 v1 (staged draft dir challenges/ML127/v1/, NOT yet in open_races.json, BitwiseCircuit, 'Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits') covers small dequant+butterfly bit circuits; lacks wider block-scaled integer GEMM/dot-product accumulation and overflow bounds.",
+        "ML014_matmul_check": "No duplicate: ML014 targets exact bilinear matmul rank over Z/Q."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2611.00486"
+        ],
+        "repo_recorded_refs": [
+          "OCP MX v1.0 (2023) (cited in challenges/research_expansion_roadmap.json under ML036/ML037/ML039)"
+        ],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; OCP MX v1.0 citation is repo-recorded and not yet independently reproduced inside RtZ."
+      },
+      "cost_dimensions": [
+        "block_scale_exponent_align_ops",
+        "integer_dot_product_gate_or_op_count",
+        "accumulator_bit_width",
+        "metadata_scale_bytes_per_block"
+      ],
+      "anti_cheat_obligations": [
+        "Verify exact bit-level equivalence across full block input ranges including subnormal/edge exponents and negative zero.",
+        "Enforce explicit shared-exponent metadata bytes and accumulator bit-width ceiling (no silent truncation).",
+        "Keep floating-point MXFP approximate bounds strictly separate from integer-exact MXINT/aligned-integer contracts."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-12",
+      "title": "Sparse Attention Query Coalescing",
+      "priority": "P2",
+      "disposition": "HARDER_VERSION",
+      "required_verifiers": [
+        "V7",
+        "V4"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No overlap with ML014.",
+        "other_related_ids": [
+          "ML025",
+          "ML026",
+          "ML105",
+          "ML114"
+        ],
+        "distinction_summary": "Harder successor beyond fixed block-sparse masks (ML025), packed var-len (ML026), and prefix-tree masks (ML105 v1/v2): permits query-tile permutation/coalescing so sparse queries sharing KV blocks execute together while charging gather/scatter, unpermute, and mask-metadata overhead."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2610.11134"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "coalesced_attention_tile_work",
+        "query_permute_and_unpermute_bytes",
+        "sparse_index_and_predicate_metadata_bytes",
+        "kv_block_hbm_reloads"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact bijection on query indices and exact multiplicity-1 coverage of all allowed (q, k) pairs with zero masked-out leaks.",
+        "Charge query reorder, output scatter/unpermute, and indirect-index metadata bytes explicitly.",
+        "Avoid replicated-block degeneracy that saturated ML105 v1."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-13",
+      "title": "Heterogeneous Diffusion & Multimodal Training",
+      "priority": "P2",
+      "disposition": "EXISTING_CONTRACT_EXTENSION",
+      "required_verifiers": [
+        "V8",
+        "V6"
+      ],
+      "overlap_audit": {
+        "ML130": "Checked: ML130 (Gen III portfolio_ready, no package dir yet, FusionRematDAG, 'DiT / diffusion transformer timestep feature-reuse and block-skip scheduling DAG') targets inference denoising-step reuse with immutable conditioning branches; does NOT include backward training pass or multi-device sharding.",
+        "ML131": "Checked: ML131 (Gen III portfolio_ready, no package dir yet, MemorySchedule, 'Multimodal vision-audio-text encoder/decoder fusion & cross-modal SRAM scheduling') targets inference/prefill heterogeneous SRAM scheduling; does NOT include backward training gradients, modality-heterogeneous checkpointing, or distributed load balance.",
+        "ML014_matmul_check": "No duplicate: ML014 targets single-layer dense linear bilinear rank."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2608.01150"
+        ],
+        "repo_recorded_refs": [
+          "docs/XLR8_BACKLOG_AUDIT.md (XLR8-DV10 marks approximate adaptive diffusion caching research_only_non_competitive)"
+        ],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "fwd_bwd_recomputation_and_compute_cost",
+        "cross_modal_hbm_transfer_bytes",
+        "collective_load_imbalance_makespan",
+        "peak_vram_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Require exact preservation of all forward AND backward training outputs across every modality and denoising timestep (no approximate block-skipping inside exact contracts).",
+        "Enforce explicit peak VRAM ceiling covering simultaneous encoder/backbone/conditioning activations.",
+        "Keep approximate feature-caching variants strictly isolated as separate research-only or certified-error-bound versions."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    },
+    {
+      "provisional_id": "G4-14",
+      "title": "Sparse Convolution & Geometric Computation",
+      "priority": "P2",
+      "disposition": "NEW_FAMILY",
+      "required_verifiers": [
+        "V8",
+        "V4"
+      ],
+      "overlap_audit": {
+        "ML014_matmul_check": "No duplicate: ML014 targets dense linear fwd+bwd bilinear rank.",
+        "other_related_ids": [
+          "N03",
+          "SP01",
+          "SP02"
+        ],
+        "distinction_summary": "Zero existing sparse 3D/submanifold convolution or geometric neighbor-aggregation races exist in open_races.json. N03 covers 2D CSR SpMV row permutation; SP01/SP02 cover sparse Cholesky fill-in and SpTRSV level sets."
+      },
+      "literature_provenance": {
+        "verification_status": "cited_reference_not_yet_independently_reproduced",
+        "arxiv_ids": [
+          "arXiv:2311.12862",
+          "arXiv:2511.20834"
+        ],
+        "repo_recorded_refs": [],
+        "note": "External Generation IV directive arXiv IDs were not supplied in this workspace/prompt; populate after primary-source verification without fabricating IDs."
+      },
+      "cost_dimensions": [
+        "gather_scatter_gemm_ops",
+        "kernel_map_lookup_and_metadata_bytes",
+        "hbm_irregular_io_bytes",
+        "peak_workspace_sram_and_vram_bytes"
+      ],
+      "anti_cheat_obligations": [
+        "Prove exact equivalence of all output coordinate features against the reference sparse convolution/neighbor-aggregation specification (including exact input/output coordinate preservation for submanifold conv).",
+        "Charge hash/coordinate kernel-map construction, indirect gather/scatter traffic, and workspace padding explicitly.",
+        "Prevent silent dropping of low-degree boundary coordinates or duplicate edge accumulations."
+      ],
+      "lifecycle_status": {
+        "proposed": true,
+        "deduplicated": true,
+        "mathematically_specified": false,
+        "reference_implemented": false,
+        "verifier_implemented": false,
+        "lean_soundness_established": false,
+        "adversarial_tests_passed": false,
+        "calibration_completed": false,
+        "independent_review_completed": false,
+        "activation_approved": false,
+        "published": false,
+        "end_to_end_verified": false
+      }
+    }
+  ]
+}

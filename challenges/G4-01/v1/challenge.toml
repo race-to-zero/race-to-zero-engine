@@ -1,0 +1,85 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "G4-01"
+version = "v1"
+title = "Exact low-precision FP4 E2M1 bilinear decompositions"
+domain = "ml"
+family = "exact_low_precision_arithmetic"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 2
+maturity_label = "STAGED_REVIEW"
+target_maturity_level = 4
+blockers = [
+  "Awaiting Lean RaceToZero.lean aggregator registration and Safe Bean v2 parser integration (deferred outside Wave 1 Workstream B).",
+  "Awaiting founder review before moving from draft/review to open."
+]
+
+[spec]
+task = "Decompose exact signed integer multiplications (INT4xINT4, INT4xINT8, INT8xINT8, TERNARYxINT8) into the fewest exact FP4 E2M1 ({0, +-0.5, +-1, +-1.5, +-2, +-3, +-4, +-6}) bilinear products over the FULL two's-complement domain, with exact integer reconstruction weights and verified signed accumulator bounds. Scalar exactness lifts directly to arbitrary-K GEMM via lift_scalar_to_gemm."
+required_result = "Exact Lean 4.14.0 verified ExactLowPrecArith decomposition covering the full declared domain (including asymmetric endpoints -8 and -128) with zero overflow across all partial accumulators."
+contract_ref = "checkers/lean/RaceToZero/Families/ExactLowPrecArith.lean"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact bilinear decomposition of integer domains into pure fixed-set FP4 E2M1 (15 distinct numerical values, scaled by 2) with exact integer reconstruction and verified signed partial-accumulator bounds. Tracks BOTH fp4_product_count and total_charged_ops (encoding + reconstruction shifts/adds). Scalar verification lifts algebraically to GEMM via lift_scalar_to_gemm; excludes hardware tensor-core latency, shared-exponent MXFP4 block scaling, and Safe Bean runtime lowering."
+
+[numerical_contract]
+model = "exact_integer_fp4_e2m1_scaled2_v1"
+exact_arithmetic = true
+error_bound = "0 (exact integer arithmetic over scaled-by-2 FP4 E2M1)"
+requires_backward = false
+required_gradients = []
+notes = "Pure core Lean 4.14.0 verifier in RaceToZero.Families.ExactLowPrecArith (zero Mathlib, zero sorry, zero native_decide, axioms [propext, Quot.sound] only). INT4xINT4 3-product reference is kernel-verified (int4xInt4_3prod_verified, zero axioms)."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1200
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 30
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Draft Safe Bean v2 format (#@kind alg, #@spec_version 1, block=exact_lowprec) paired with checkers/exact_lowprec.py and RaceToZero.Families.ExactLowPrecArith."
+
+[cost_metric]
+unit = "FP4 E2M1 products per scalar multiply (with total_charged_ops co-reported)"
+direction = "minimize"
+timing_only = false
+description = "Exact FP4 E2M1 bilinear product count per scalar multiplication; encoding ops, reconstruction shifts/adds, and slice storage bits are tracked separately via checkers/exact_lowprec.py."
+
+[verification]
+semantic_verifier_status = "implemented_standalone"
+lean_checker_module = "RaceToZero.Families.ExactLowPrecArith"
+unproved_obligations = [
+  "Pure fixed-set FP4 E2M1 (15 distinct numerical values); per-block/per-element MXFP4 exponent scaling is outside this v1 contract.",
+  "Scalar/GEMM algebraic equivalence only; excludes GPU kernel throughput, warp scheduling, and register pressure.",
+  "Safe Bean v2 parser and RaceToZero.lean aggregator integration pending post-Wave-1 review."
+]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = "checkers/lean/RaceToZero/Families/ExactLowPrecArith.lean"
+tests_manifest = "tests/manifest.json"

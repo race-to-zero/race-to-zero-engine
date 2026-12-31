@@ -1,0 +1,206 @@
+{
+  "schema_version": "rtz-grand-challenges-gen4-v1",
+  "generated_utc": "2026-12-31T09:45:00Z",
+  "status": "staged_gen4_grand_challenges",
+  "modifies_grand_challenges_json": false,
+  "modifies_open_races": false,
+  "autonomous_activation": "disabled_by_policy",
+  "epistemic_invariant": "Existing GC01-GC05 (challenges/grand_challenges.json) and staged bilinear challenges ML118/ML119 (challenges/grand_challenges_ml118_ml119.json) are referenced intact without mutation. Generation IV entries GC-A through GC-J report null best_known_improvement and null certified_lower_bound until verified evidence exists inside Race to Zero.",
+  "referenced_existing_grand_challenges": {
+    "source": "challenges/grand_challenges.json",
+    "count": 5,
+    "entries": [
+      {
+        "gc_id": "GC01",
+        "title": "Exact <4,4,4> Matrix Multiplication Bilinear Rank over Q",
+        "status": "RESEARCHED",
+        "linked_races": ["ML001", "H05"],
+        "rtz_lean_certified_upper_bound": null,
+        "rtz_lean_certified_lower_bound": null
+      },
+      {
+        "gc_id": "GC02",
+        "title": "Exact <3,3,3> Matrix Multiplication Bilinear Rank over Q",
+        "status": "LIVE",
+        "linked_races": ["ML001"],
+        "rtz_lean_certified_upper_bound": 23,
+        "rtz_lean_certified_lower_bound": null
+      },
+      {
+        "gc_id": "GC03",
+        "title": "Unrestricted Top-k Comparator Networks (O02-2 N=32,k=5 and O02-3 N=64,k=8)",
+        "status": "NEEDS_VERIFIER",
+        "linked_races": ["O02"],
+        "rtz_lean_certified_upper_bound_o02_2": 102,
+        "rtz_lean_certified_upper_bound_o02_3": 292,
+        "rtz_lean_certified_lower_bound": null
+      },
+      {
+        "gc_id": "GC04",
+        "title": "Optimal Cross-Country Jacobian Accumulation (AlphaGrad / GraphElimination)",
+        "status": "IMPLEMENTED",
+        "linked_races": ["F01", "F02", "ML014", "AD01"],
+        "rtz_lean_certified_upper_bound": null,
+        "rtz_lean_certified_lower_bound": null
+      },
+      {
+        "gc_id": "GC05",
+        "title": "Matrix Polynomial DAG Orthogonalization (PolyDAGApprox generalizing ML061/ML062)",
+        "status": "IMPLEMENTED",
+        "linked_races": ["ML061", "ML062", "ML063", "ML064"],
+        "rtz_lean_certified_upper_bound": null,
+        "rtz_lean_certified_lower_bound": null
+      }
+    ]
+  },
+  "referenced_staged_bilinear_grand_challenges": {
+    "source": "challenges/grand_challenges_ml118_ml119.json",
+    "count": 2,
+    "entries": [
+      {
+        "id": "ML118",
+        "title": "Multi-output shared-operand Q/K/V GEMM bilinear rank (X W_Q, X W_K, X W_V)",
+        "status": "staged_draft_dir_challenges_ML118_v1",
+        "not_yet_in_open_races": true
+      },
+      {
+        "id": "ML119",
+        "title": "Joint forward/backward linear triplet (Y = XW, dX = dYW^T, dW = X^TdY) bilinear rank",
+        "status": "research_package_staged_no_dir",
+        "not_yet_in_open_races": true
+      }
+    ],
+    "lower_bound_recognition_track": "LB-REC-v1"
+  },
+  "summary": {
+    "existing_gc_referenced": 5,
+    "staged_bilinear_referenced": 2,
+    "gen4_gc_count": 10,
+    "gen4_by_status": {
+      "staged_infra_in_progress": 4,
+      "verifier_extension_needed": 6
+    }
+  },
+  "gen4_challenges": [
+    {
+      "gc_id": "GC-A",
+      "theme": "Exact High-Precision Matrix Multiplication via Low-Precision Hardware & Integer-Exact Microscaling",
+      "linked_g4_families": ["G4-01", "G4-11"],
+      "linked_ml_families": ["ML036", "ML037", "ML038", "ML039", "ML040", "ML108", "ML127"],
+      "required_verifiers": ["V1"],
+      "primary_objective": "Minimize low-precision MMA slice evaluations, exponent-alignment shifts, and accumulator bit-width while preserving exact integer/bit-level arithmetic equivalence.",
+      "required_certificate_type": "Pure-core Lean 4.14.0 exact slice/block-scale arithmetic equivalence proof with explicit overflow and accumulator bit-width bounds (standard axioms only).",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-B",
+      "theme": "Formally Certified Unbiased Sparse & Stochastic Backpropagation",
+      "linked_g4_families": ["G4-02"],
+      "linked_ml_families": ["ML045", "ML088"],
+      "required_verifiers": ["V2", "V1"],
+      "primary_objective": "Minimize expected nonzero backward arithmetic and activation storage subject to exact E[g_hat] = g unbiasedness and an explicit variance upper bound.",
+      "required_certificate_type": "Exact discrete finite-measure expectation proof (rational probabilities) plus explicit second-moment/variance bound certificate in pure-core Lean.",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-C",
+      "theme": "Recurrent Speculative Decoding & Exact State Recovery",
+      "linked_g4_families": ["G4-03"],
+      "linked_ml_families": ["ML070", "ML090", "ML114"],
+      "required_verifiers": ["V3", "V7"],
+      "primary_objective": "Minimize expected state-transition compute, rollback recomputation, and peak checkpoint memory across all accept/reject prefix lengths in SSM/recurrent decoding.",
+      "required_certificate_type": "Associative-scan / state-machine rollback equivalence certificate proving identical recovered hidden state for every valid rejection prefix.",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-D",
+      "theme": "Universal & Cache-Oblivious Attention with Machine-Checked I/O Bounds",
+      "linked_g4_families": ["G4-04"],
+      "linked_ml_families": ["A01", "ML024", "ML031"],
+      "required_verifiers": ["V4"],
+      "primary_objective": "Prove strict universal symbolic HBM I/O and SRAM-capacity upper bounds across unbounded (N, d, M, B) parameters for forward and full fwd+bwd attention.",
+      "required_certificate_type": "Class C universal Lean 4.14.0 theorem (#@kind alg_param, rtz-alg-param-v1) strictly within {propext, Classical.choice, Quot.sound}.",
+      "status": "staged_infra_in_progress",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-E",
+      "theme": "Shared-Prefix End-to-End Training & Gradient Reuse",
+      "linked_g4_families": ["G4-05"],
+      "linked_ml_families": ["ML027", "ML090", "ML105", "ML113"],
+      "required_verifiers": ["V6", "V8"],
+      "primary_objective": "Minimize coupled forward+backward tile work, HBM KV/gradient traffic, and peak memory over shared-root prefix trees with exact prefix gradient fan-in accumulation.",
+      "required_certificate_type": "Ancestor-masked fwd+bwd DAG schedule certificate verifying zero sibling leakage, full dQ/dK/dV/dX/dW completeness, and ordered gradient reduction.",
+      "status": "staged_infra_in_progress",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-F",
+      "theme": "Distributed Matrix Optimisers (Sharded Muon / Shampoo / SOAP)",
+      "linked_g4_families": ["G4-06"],
+      "linked_ml_families": ["ML061", "ML062", "ML063", "ML064", "ML065", "ML066", "ML128"],
+      "required_verifiers": ["V6", "V1"],
+      "primary_objective": "Minimize joint collective-communication makespan and orthogonalization/preconditioner matmul ops subject to per-rank optimizer-state memory ceilings and exact shard consistency.",
+      "required_certificate_type": "Multi-rank memory-bounded comm-compute schedule certificate paired with certified orthogonalization/polynomial circuit soundness.",
+      "status": "staged_infra_in_progress",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-G",
+      "theme": "Lookup-Table Algebra & Ultra-Low-Bit Inference Engines",
+      "linked_g4_families": ["G4-07"],
+      "linked_ml_families": ["ML005", "ML006", "ML007", "ML108", "ML126", "ML127"],
+      "required_verifiers": ["V5", "V1"],
+      "primary_objective": "Minimize combined table-precompute, LUT lookup, and reduction-add ops under strict table-storage bytes and register-bank budgets for low-bit GEMV/GEMM.",
+      "required_certificate_type": "Exact integer/bit-level LUT-circuit equivalence proof charging both lookup-table construction and table residency bytes.",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-H",
+      "theme": "Peak-Memory-Bounded Mixture-of-Experts Execution & Dynamic Routing",
+      "linked_g4_families": ["G4-08"],
+      "linked_ml_families": ["ML081", "ML082", "ML083", "ML084", "ML124"],
+      "required_verifiers": ["V6"],
+      "primary_objective": "Minimize end-to-end MoE step makespan and expert/token HBM traffic under hard per-rank peak VRAM ceilings and skewed routing without dropping any token.",
+      "required_certificate_type": "Memory-bounded multi-rank MoE dispatch/GEMM/combine timeline certificate with verified gap above trivial rank-work and bottleneck-cut lower bounds.",
+      "status": "staged_infra_in_progress",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-I",
+      "theme": "Lossless Cross-Tokenizer Speculative Decoding & Lossless Activation Compression",
+      "linked_g4_families": ["G4-09", "G4-10"],
+      "linked_ml_families": ["LC01", "ML058", "ML090", "ML114"],
+      "required_verifiers": ["V2", "V5", "V7", "V8"],
+      "primary_objective": "Advance exact lossless efficiency at both serving boundaries (target-distribution-preserving cross-tokenizer drafting) and training boundaries (bit-exact activation compression vs recompute/spill).",
+      "required_certificate_type": "Finite-measure byte-stream distribution equivalence certificate (G4-09) and exact decode(encode(a))=a round-trip codec + activation-DAG schedule certificate (G4-10).",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    },
+    {
+      "gc_id": "GC-J",
+      "theme": "Irregular Sparse Query Coalescing, Heterogeneous Multimodal Training & Geometric Convolutions",
+      "linked_g4_families": ["G4-12", "G4-13", "G4-14"],
+      "linked_ml_families": ["ML025", "ML026", "ML105", "ML130", "ML131", "N03"],
+      "required_verifiers": ["V4", "V6", "V7", "V8"],
+      "primary_objective": "Minimize irregular gather/scatter compute, metadata bytes, and cross-modal/timestep fwd+bwd peak VRAM while proving exact mask, bijection, and coordinate preservation.",
+      "required_certificate_type": "Query-permutation + exact mask-cover certificate (G4-12), heterogeneous fwd+bwd training DAG certificate (G4-13), and coordinate-preserving sparse-conv gather/scatter certificate (G4-14).",
+      "status": "verifier_extension_needed",
+      "best_known_improvement": null,
+      "certified_lower_bound": null
+    }
+  ]
+}

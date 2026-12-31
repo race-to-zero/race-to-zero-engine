@@ -1,0 +1,16 @@
+#@sbean version=2
+#@kind alg
+#@race G4-02
+#@spec_version 1
+#@case G4-02-1
+#@parent none
+alg g4_02_1_invalid_biased_uncharged {
+  unbiased_estimator main(mode: exact_rational) {
+    strategy invalid_oracle;
+    prob_overhead 0;
+    sel_cost 0;
+    read_cost 0;
+    outcome p="1/3" mask=[false] weights=["25"];
+    outcome p="1/3" mask=[false] weights=["10"];
+  }
+}

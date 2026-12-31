@@ -1,0 +1,28 @@
+RACE TO ZERO -- G4-01 v1 (Exact low-precision FP4 E2M1 bilinear decompositions)
+STATUS: DRAFT / REVIEW ONLY (NOT OPEN FOR COMPETITIVE SUBMISSIONS OR BOTS)
+
+Contract classification: mathematical_subproblem
+Executable scope: Exact bilinear decomposition of integer domains into pure fixed-set
+FP4 E2M1 ({0, +-0.5, +-1, +-1.5, +-2, +-3, +-4, +-6}, 15 distinct numerical values,
+scaled by 2) with exact integer reconstruction and verified signed partial-accumulator
+bounds. Tracks BOTH fp4_product_count and total_charged_ops (encoding + reconstruction
+shifts/adds). Scalar verification lifts algebraically to GEMM via lift_scalar_to_gemm.
+Excludes hardware tensor-core latency, MXFP4 block scaling, and Safe Bean runtime lowering.
+
+Lean 4.14.0 module: RaceToZero.Families.ExactLowPrecArith
+Soundness theorem: RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+GEMM lifting theorem: RaceToZero.Families.ExactLowPrecArith.lift_scalar_to_gemm
+Cost metric (minimize): fp4_product_count per scalar multiply (total_charged_ops co-reported)
+
+CASES (ALL DRAFT / REVIEW):
+  - G4-01-1 INT4[-8,7] x INT4[-8,7]:       baseline=4 (14 ops), ref=3 (13 ops), acc=10b, PROVEN_OPTIMAL
+  - G4-01-2 INT4[-8,7] x INT8[-128,127]:   baseline=6 (21 ops), ref=5 (25 ops), acc=14b, HEADROOM_UNKNOWN (lb=3)
+  - G4-01-3 INT8[-128,127] x INT8[-128,127]: baseline=9 (31 ops), ref=6 (77 ops), acc=18b (17b sym), HEADROOM_UNKNOWN (lb=3)
+  - G4-01-4 TERNARY[-1,1] x INT8[-128,127]: baseline=3 (10 ops), ref=3 (10 ops), acc=11b (10b sym), PROVEN_OPTIMAL (15^2=225<255)
+
+LOCAL CHECKS:
+  python3 -m checkers.exact_lowprec
+  python3 -m unittest tests/test_g4_exact_lowprec.py -v
+  cd checkers/lean && lake env lean RaceToZero/Families/ExactLowPrecArith.lean
+
+Participation is unpaid. Points have no monetary value.

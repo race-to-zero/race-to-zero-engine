@@ -1,0 +1,16 @@
+#@sbean version=2
+#@kind alg
+#@race G4-01
+#@spec_version 1
+#@case G4-01-1
+#@parent none
+alg g4_01_1_bad {
+  exact_lowprec main(format: fp4_e2m1_scaled2, recon_den: 4, acc_bits: 9) {
+    dom_a [-7, 7];
+    dom_b [-8, 7];
+    products 3;
+    scales [2, -1, 1];
+    slice_invalid_value 10;
+    scheme "invalid_partial_domain_overflow_bad_scale_non_fp4";
+  }
+}
