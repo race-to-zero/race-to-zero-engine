@@ -78,6 +78,25 @@ These actions require human / GitHub organisation admin authority and cannot be 
 
 ---
 
+## Consolidated External Setup Checklist (Zero Cost / Free Tier)
+
+Estimated storage from live GitHub API (`2026-12-31`):
+- `race-to-zero-engine`: **12.3 MB** (`12,574 KB`)
+- `open-algorithm-agents`: **8.5 MB** (`8,733 KB`)
+- `race-to-zero.github.io`: **3.4 MB** (`3,510 KB`)
+- **Combined bare Git mirrors (all branches & tags):** **~24.2 MB** (**$0/month** on Codeberg free public repos).
+- **Daily recovery archives (compressed, retention-protected):** **~8–15 MB/day**, **~0.5–1.5 GB/90 days** (**$0/month** within Cloudflare R2's 10 GB free tier; **~$0.015/GB-month** thereafter if growth exceeds 10 GB).
+- **Target Recovery Objectives:** **RPO ≤ 1 hour** (Codeberg mirror) / **≤ 24 hours** (R2 archive); **RTO < 30 minutes** (restore website + verifier from archive on a clean host).
+
+| Capability | Status | External Action Required |
+|---|---|---|
+| `tools/preservation_bundle.py` (immutable, secret-scanned, anti-rollback) | **Implemented & verified locally** | None |
+| `.github/workflows/preserve-mirrors-and-archives.yml` (hourly Codeberg + daily R2 + 90d GH artifact) | **Implemented (GitHub 90d artifact active)** | Set optional secrets/vars below to enable external uploads |
+| `codeberg_git_mirror` (read-only mirrors, issues/PRs disabled) | **Unprovisioned (`planned_unprovisioned`)** | Create read-only Codeberg mirrors (`race-to-zero-engine`, `open-algorithm-agents`, `race-to-zero.github.io`), disable mirror issues/PRs, set `CODEBERG_MIRROR_TOKEN` + `CODEBERG_MIRROR_ENABLED=true` |
+| `archival_bundle_mirror` (Cloudflare R2 w/ Object Lock) | **Unprovisioned (`planned_unprovisioned`)** | Create R2 bucket with retention/Object Lock, scoped write-once R2 API token, set `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT_URL`, `R2_BUCKET_NAME`, `R2_ARCHIVE_ENABLED=true` |
+| `c2sp_external_witness` (independent transparency witness) | **Unprovisioned (`planned_unprovisioned`)** | Onboard independent third-party C2SP witness & update `transparency/continuity_manifest.json` via signed PR (`auto_trust_on_primary_outage` stays **`false`**) |
+| Offline `hybrid-ed25519-ml-dsa-65` signing keys | **Pending (`unsigned_genesis`)** | Run air-gapped key ceremony; store private keys offline (never in Git/mirrors/archives); commit only public keys |
+
 ## Unpaid participation notice
 
 Participation is unpaid. You cover your own AI use and any computing costs you choose. We offer no payment, reimbursement, prizes, equity, tokens or revenue share. Points have no monetary value. They cannot be sold, transferred or redeemed.

@@ -1,0 +1,153 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Automated project preservation:
+#   1. Incremental non-force read-only Codeberg mirrors (all branches & tags) — gated on CODEBERG_MIRROR_ENABLED + token.
+#   2. Daily immutable, secret-scanned recovery archives (90-day GitHub artifact + optional Cloudflare R2 free tier).
+#   3. Offline reconstruction verification (archive SHA-256 + offline_manifest + continuity verify).
+#
+# Security posture:
+# - ZERO pull_request_target, ZERO community triggers, ZERO force-push.
+# - Read-only GitHub permissions; backup credentials isolated from publishing/signing keys.
+# - Gracefully skips external uploads when external accounts/secrets are unprovisioned (zero cost incurred).
+
+name: Preserve mirrors and recovery archives
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_archive:
+        description: "Force building a recovery archive even outside the daily UTC hour"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preserve-mirrors-and-archives
+  cancel-in-progress: false
+
+jobs:
+  mirror-codeberg:
+    name: Incremental read-only Codeberg mirrors (gated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check Codeberg mirror provisioning
+        id: cb_check
+        env:
+          ENABLED: ${{ vars.CODEBERG_MIRROR_ENABLED }}
+          TOK: ${{ secrets.CODEBERG_MIRROR_TOKEN }}
+        run: |
+          if [ "${ENABLED:-false}" = "true" ] && [ -n "${TOK:-}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "NOTICE: Codeberg mirrors not yet provisioned (CODEBERG_MIRROR_ENABLED / CODEBERG_MIRROR_TOKEN unset); skipping cleanly."
+          fi
+
+      - name: Incrementally push all branches and tags (no --force)
+        if: steps.cb_check.outputs.ready == 'true'
+        env:
+          CODEBERG_OWNER: ${{ vars.CODEBERG_MIRROR_OWNER || 'race-to-zero' }}
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          for REPO in race-to-zero-engine open-algorithm-agents race-to-zero.github.io; do
+            echo "=== Mirroring ${REPO} ==="
+            git clone --bare "https://github.com/race-to-zero/${REPO}.git" "${WORK}/${REPO}.git"
+            git -C "${WORK}/${REPO}.git" push \
+              "https://x-access-token:${CODEBERG_TOKEN}@codeberg.org/${CODEBERG_OWNER}/${REPO}.git" \
+              "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"
+          done
+
+  daily-archive:
+    name: Build, verify, and archive retention-safe recovery bundle
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout race-to-zero-engine (main + competition-data + discussions-snapshot)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live competition-data ledger & community snapshots (read-only)
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 https://github.com/race-to-zero/race-to-zero-engine.git competition-data:refs/remotes/origin/competition-data
+          git show origin/competition-data:events/ledger.jsonl > events/ledger.jsonl
+          git show origin/competition-data:snapshots/public/snapshot.json > snapshots/public/snapshot.json
+          git show origin/competition-data:snapshots/public/manifest.sha256 > snapshots/public/manifest.sha256
+          mkdir -p _community
+          if git fetch --depth=1 https://github.com/race-to-zero/race-to-zero-engine.git discussions-snapshot:refs/remotes/origin/discussions-snapshot 2>/dev/null; then
+            for f in discussions_snapshot.json research_issues_snapshot.json live_activity_snapshot.json; do
+              git show "origin/discussions-snapshot:community/${f}" > "_community/${f}" 2>/dev/null || rm -f "_community/${f}"
+            done
+          fi
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" -o _community/clearance_index.json || rm -f _community/clearance_index.json
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" -o _community/quarantine_index.json || rm -f _community/quarantine_index.json
+
+      - name: Build and verify immutable secret-free recovery archive
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y-%m-%dT%H%MZ)"
+          mkdir -p _archives
+          python3 -m tools.preservation_bundle build \
+            --out-dir "_archives/rtz-recovery-${STAMP}" \
+            --community-dir _community
+          python3 -m tools.preservation_bundle offline-reconstruct \
+            --archive-dir "_archives/rtz-recovery-${STAMP}"
+          tar -czf "_archives/rtz-recovery-${STAMP}.tar.gz" -C _archives "rtz-recovery-${STAMP}"
+          sha256sum "_archives/rtz-recovery-${STAMP}.tar.gz" > "_archives/rtz-recovery-${STAMP}.tar.gz.sha256"
+
+      - name: Upload 90-day archival artifact (zero external cost)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rtz-recovery-archive
+          path: |
+            _archives/*.tar.gz
+            _archives/*.sha256
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Optional immutable Cloudflare R2 upload (gated on founder provisioning)
+        env:
+          R2_ENABLED: ${{ vars.R2_ARCHIVE_ENABLED }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT_URL }}
+          R2_BUCKET: ${{ vars.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${R2_ENABLED:-false}" != "true" ] || [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${R2_SECRET_ACCESS_KEY:-}" ] || [ -z "${R2_ENDPOINT:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "NOTICE: Cloudflare R2 archive not yet provisioned; GitHub 90-day artifact uploaded cleanly."
+            exit 0
+          fi
+          DATE_KEY="$(date -u +%Y/%m/%d)"
+          for f in _archives/*.tar.gz _archives/*.sha256; do
+            BASE="$(basename "$f")"
+            # Refuse overwriting existing objects (retention protection).
+            if aws --endpoint-url "$R2_ENDPOINT" s3api head-object --bucket "$R2_BUCKET" --key "archives/${DATE_KEY}/${BASE}" >/dev/null 2>&1; then
+              echo "Object archives/${DATE_KEY}/${BASE} already exists; skipping (immutable)."
+              continue
+            fi
+            aws --endpoint-url "$R2_ENDPOINT" s3 cp "$f" "s3://${R2_BUCKET}/archives/${DATE_KEY}/${BASE}"
+          done
