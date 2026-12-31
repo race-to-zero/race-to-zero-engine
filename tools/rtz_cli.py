@@ -389,6 +389,58 @@ def _cmd_submit(args: argparse.Namespace) -> int:
         return 1
 
 
+def _cmd_frontier(args: argparse.Namespace) -> int:
+    """Summarize the live research frontier (unbeaten, single-operator, proven optimal, proof_verified)."""
+    from tools import inventory_replenishment as ir
+
+    open_doc = json.loads((REPO_ROOT / "challenges" / "open_races.json").read_text(encoding="utf-8"))
+    open_ids = {str(r["race_id"]) for r in open_doc.get("races") or [] if r.get("activation_status", "open") == "open"}
+    headroom_doc = ir._load_optional_json(ir.HEADROOM_PATH)
+    ledger_events = None
+    if args.ledger_git_ref:
+        ledger_events = ir._load_ledger_from_git(args.ledger_git_ref)
+    lifecycle = ir.compute_family_lifecycle(
+        open_doc,
+        challenges_dir=ir.CHALLENGES_DIR,
+        gen2_backlog_doc=ir._load_optional_json(ir.GEN2_BACKLOG_PATH),
+        gen3_portfolio_doc=ir._load_optional_json(ir.GEN3_PORTFOLIO_PATH),
+    )
+    rep = ir.compute_inventory_report(
+        open_doc,
+        headroom_doc=headroom_doc,
+        ledger_events=ledger_events,
+        reserve_families=lifecycle["counts"]["release_ready"],
+        release_ready_cases=lifecycle["release_ready_cases"],
+        family_lifecycle=lifecycle["counts"],
+    )
+    inv = rep["inventory"]
+    by_rid = (headroom_doc or {}).get("by_race_id") or {}
+    solved = sorted(rid for rid, row in by_rid.items() if row.get("lifecycle_state") == "optimal")
+    proof_verified = sorted({
+        p.parent.parent.name
+        for p in ir.CHALLENGES_DIR.rglob("evidence_record.json")
+        if p.parent.parent.name not in open_ids
+        and ir._evidence_record_maturity(json.loads(p.read_text(encoding="utf-8"))) == "proof_verified"
+    })
+    out = {
+        "schema_version": "rtz-frontier-summary-v1",
+        "open_races": inv["open_races"],
+        "assignable_cases_excl_optimal": inv["assignable_cases"],
+        "ml_vs_classical": inv["ml_vs_classical"],
+        "case_depth_buckets": inv["case_depth_buckets"],
+        "by_verifier_family": inv["by_verifier_family"],
+        "proven_optimal_races_count": len(solved),
+        "proven_optimal_cases_count": inv["proven_optimal_cases"],
+        "proven_optimal_races": solved,
+        "proof_verified_awaiting_review": proof_verified,
+        "release_ready_cases": inv["release_ready_cases"],
+        "estimated_runway_days": rep["velocity"]["estimated_runway_days"],
+        "recommended_action": rep["recommended_action"],
+    }
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rtz-agent",
@@ -430,6 +482,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p_pf = sub.add_parser("preflight", help="Validate a local submission directory with exact screener parity.")
     p_pf.add_argument("--dir", required=True)
+
+    p_fr = sub.add_parser("frontier", help="Show concise live research frontier summary.")
+    p_fr.add_argument("--ledger-git-ref", default=None, help="Optional git ref containing events/ledger.jsonl")
 
     p_rep = sub.add_parser("repair-metadata", help="Repair legacy metadata.json preserving candidate.sbean bytes (explicit consent required).")
     p_rep.add_argument("--dir", required=True)
@@ -487,6 +542,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "import-legacy": _cmd_import_legacy,
         "metadata": _cmd_metadata,
         "preflight": _cmd_preflight,
+        "frontier": _cmd_frontier,
         "repair-metadata": _cmd_repair_metadata,
         "breaker": _cmd_breaker,
         "submit": _cmd_submit,
