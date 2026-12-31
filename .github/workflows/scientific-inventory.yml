@@ -1,0 +1,59 @@
+name: Scientific Inventory Assessment
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scientific-inventory
+  cancel-in-progress: false
+
+jobs:
+  assess:
+    name: Assess production inventory & runway (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout engine main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Fetch production competition-data ledger
+        run: git fetch origin competition-data --depth=1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run scientific inventory & runway assessment
+        run: |
+          python3 -m tools.inventory_replenishment \
+            --ledger-git-ref origin/competition-data \
+            --write scientific_inventory.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("scientific_inventory.json"))
+          inv = r["inventory"]
+          vel = r["velocity"]
+          print("## Scientific Inventory Assessment (6-hour read-only)\n")
+          print(f"- **Recommended action:** `{r['recommended_action']}`")
+          print(f"- **Open / assignable (excl. zero-inc):** `{inv['open_races']}` races / `{inv['assignable_cases_excluding_zero_incumbent']}` cases")
+          print(f"- **Unbeaten / fresh ML:** `{inv['no_record_count']}` / `{inv['fresh_ml_cases']}`")
+          print(f"- **Velocity / runway:** `{vel['daily_discovery_velocity']}/day` -> **`{vel['estimated_runway_days']} days`**")
+          print(f"- **Release-ready reserve / target:** `{inv['release_ready_cases']}` / `{inv['target_reserve_cases']}` (deficit `{inv['reserve_deficit_cases']}`)")
+          print(f"- **Lifecycle:** `{inv['family_lifecycle']}`")
+          PY
+
+      - name: Upload inventory report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scientific-inventory-report
+          path: scientific_inventory.json
+          retention-days: 30

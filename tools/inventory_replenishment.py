@@ -50,15 +50,20 @@ GEN3_PORTFOLIO_PATH = CHALLENGES_DIR / "ml_frontier_gen3_portfolio.json"
 DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
 SATURATION_CLASSIFICATION_PATH = CHALLENGES_DIR / "saturation_classification.json"
 
-MIN_ROLLING_RESERVE_CASES = 20
-MAX_ROLLING_RESERVE_CASES = 60
-RESERVE_VELOCITY_SLOPE = 0.35
+MIN_ROLLING_RESERVE_CASES = 100
+MAX_ROLLING_RESERVE_CASES = 500
+MIN_FRONTIER_RESERVE_CASES = 30
+TARGET_RUNWAY_MIN_DAYS = 7.0
+TARGET_RUNWAY_MAX_DAYS = 14.0
+RESERVE_VELOCITY_SLOPE = 7.0
 
 LIFECYCLE_STAGES: tuple[str, ...] = (
     "proposed",
     "specified",
     "implemented",
+    "proof_verified",
     "independently_verified",
+    "release_authorised",
     "release_ready",
     "production_active",
 )
@@ -164,7 +169,12 @@ def _collect_revoked_refs(ledger_events: list[dict[str, Any]]) -> tuple[set[str]
 
 
 def _evidence_record_maturity(ev_doc: Mapping[str, Any]) -> str | None:
-    """Classify an ``evidence_record.json`` strictly from verified evidence fields."""
+    """Classify an ``evidence_record.json`` strictly from verified evidence fields.
+
+    NEVER promotes a package to ``release_ready`` from proof replay + negative
+    fixture rejection alone; requires independent readiness review AND explicit
+    release authorisation.
+    """
     if _is_alias_entry(ev_doc):
         return None
     rc = ev_doc.get("recorded_checks") if isinstance(ev_doc.get("recorded_checks"), Mapping) else {}
@@ -175,10 +185,20 @@ def _evidence_record_maturity(ev_doc: Mapping[str, Any]) -> str | None:
         (ev_doc.get("independent_readiness_reviewed") is True)
         or (rc.get("independent_readiness_reviewed") is True)
     )
-    if proof_ok and neg_ok:
+    release_auth = (
+        (ev_doc.get("release_authorised") is True)
+        or (rc.get("release_authorised") is True)
+        or (ev_doc.get("release_authorized") is True)
+        or (rc.get("release_authorized") is True)
+    )
+    if proof_ok and neg_ok and indep_ok and release_auth:
         return "release_ready"
+    if proof_ok and indep_ok and release_auth:
+        return "release_authorised"
     if proof_ok and indep_ok:
         return "independently_verified"
+    if proof_ok and neg_ok:
+        return "proof_verified"
     if proof_ok:
         return "implemented"
     return "specified"
@@ -500,15 +520,17 @@ def compute_rolling_reserve_target(
     max_cases: int = MAX_ROLLING_RESERVE_CASES,
     slope: float = RESERVE_VELOCITY_SLOPE,
 ) -> int | None:
-    """Scale rolling reserve target from 20..30 at baseline velocity, capped to [20, 60].
+    """Scale rolling reserve target to cover 7–14 days of demand, floored at ``min_cases``.
 
     Returns ``None`` when discovery velocity telemetry is unavailable.
     """
+    import math
+
     if daily_discovery_velocity is None:
         return None
     if daily_discovery_velocity < 0:
         return min_cases
-    scaled = round(min_cases + slope * daily_discovery_velocity)
+    scaled = math.ceil(slope * daily_discovery_velocity)
     return max(min_cases, min(max_cases, int(scaled)))
 
 

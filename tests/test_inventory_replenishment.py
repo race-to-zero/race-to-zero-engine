@@ -343,8 +343,9 @@ class InventoryReplenishmentTests(unittest.TestCase):
             )
             counts = res["counts"]
             self.assertEqual(counts["production_active"], 2)  # ML101, ML111
-            self.assertEqual(counts["release_ready"], 2)  # ML115 (explicit), ML200 (real evidence)
-            self.assertEqual(res["release_ready_ids"], ["ML115", "ML200"])
+            self.assertEqual(counts["release_ready"], 1)  # ML115 (explicit only; ML200 lacks independent review/auth!)
+            self.assertEqual(res["release_ready_ids"], ["ML115"])
+            self.assertEqual(counts["proof_verified"], 1)  # ML200 (proof + neg OK, NOT yet reviewed/authorised)
             self.assertEqual(counts["independently_verified"], 1)  # ML201
             self.assertEqual(counts["implemented"], 0)
             self.assertEqual(counts["specified"], 2)  # ML106 (no pkg dir), ML113 (portfolio_ready)
@@ -432,11 +433,11 @@ class InventoryReplenishmentTests(unittest.TestCase):
 
     def test_rolling_reserve_target_scaling_and_recommended_actions(self) -> None:
         self.assertIsNone(compute_rolling_reserve_target(None))
-        self.assertEqual(compute_rolling_reserve_target(0.0), 20)
-        self.assertEqual(compute_rolling_reserve_target(10.0), 24)
-        self.assertEqual(compute_rolling_reserve_target(28.0), 30)
-        self.assertEqual(compute_rolling_reserve_target(60.0), 41)
-        self.assertEqual(compute_rolling_reserve_target(200.0), 60)
+        self.assertEqual(compute_rolling_reserve_target(0.0), 100)
+        self.assertEqual(compute_rolling_reserve_target(10.0), 100)
+        self.assertEqual(compute_rolling_reserve_target(25.0), 175)
+        self.assertEqual(compute_rolling_reserve_target(60.0), 420)
+        self.assertEqual(compute_rolling_reserve_target(200.0), 500)
 
         now = datetime(2026, 12, 31, 9, 0, tzinfo=timezone.utc)
         # Single fresh first discovery (low velocity -> target=20); release_ready_cases=0 -> replenish_now.
@@ -482,8 +483,8 @@ class InventoryReplenishmentTests(unittest.TestCase):
             release_ready_cases=0,
             now_utc=now,
         )
-        self.assertEqual(rep_now["rolling_reserve"]["target_reserve_cases"], 20)
-        self.assertEqual(rep_now["rolling_reserve"]["reserve_deficit_cases"], 20)
+        self.assertEqual(rep_now["rolling_reserve"]["target_reserve_cases"], 100)
+        self.assertEqual(rep_now["rolling_reserve"]["reserve_deficit_cases"], 100)
         self.assertEqual(rep_now["recommended_action"], "replenish_now")
         self.assertEqual(
             rep_now["velocity"]["marginal_improvement_distribution"],
@@ -511,7 +512,7 @@ class InventoryReplenishmentTests(unittest.TestCase):
                         }
                     ],
                 }
-                for i in range(60)
+                for i in range(110)
             ]
         }
         ev_big = [
@@ -540,7 +541,7 @@ class InventoryReplenishmentTests(unittest.TestCase):
             big_open,
             ledger_events=ev_big,
             reserve_families=15,
-            release_ready_cases=25,
+            release_ready_cases=100,
             now_utc=now,
         )
         self.assertEqual(rep_healthy["recommended_action"], "healthy")
@@ -594,7 +595,11 @@ class InventoryReplenishmentTests(unittest.TestCase):
             (pkg / "evidence_record.json").write_text(json.dumps({
                 "race_id": "ML200",
                 "version": "v1",
-                "recorded_checks": {"proof_replayed_ok": True},
+                "recorded_checks": {
+                    "proof_replayed_ok": True,
+                    "independent_readiness_reviewed": True,
+                    "release_authorised": True,
+                },
                 "lean_verification": {"negative_fixture_rejected": True},
             }), encoding="utf-8")
             (pkg / "cases.json").write_text(json.dumps({
@@ -603,6 +608,20 @@ class InventoryReplenishmentTests(unittest.TestCase):
             lc = compute_family_lifecycle({"races": []}, challenges_dir=cdir)
             self.assertEqual(lc["release_ready_cases"], 3)
             self.assertEqual(lc["release_ready_cases_by_family"], {"ML200": 3})
+
+            # Without independent_readiness_reviewed & release_authorised -> proof_verified ONLY, NOT release_ready!
+            pkg2 = cdir / "ML202" / "v1"
+            pkg2.mkdir(parents=True)
+            (pkg2 / "evidence_record.json").write_text(json.dumps({
+                "race_id": "ML202",
+                "version": "v1",
+                "recorded_checks": {"proof_replayed_ok": True, "independent_readiness_reviewed": False},
+                "lean_verification": {"negative_fixture_rejected": True},
+            }), encoding="utf-8")
+            lc2 = compute_family_lifecycle({"races": []}, challenges_dir=cdir)
+            self.assertEqual(lc2["counts"]["proof_verified"], 1)
+            self.assertEqual(lc2["counts"]["release_ready"], 1)
+            self.assertEqual(lc2["release_ready_ids"], ["ML200"])
 
 
 if __name__ == "__main__":
