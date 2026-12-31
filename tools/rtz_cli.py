@@ -40,8 +40,10 @@ from tools.submit_pr import (
     SubmitPRError,
     build_submission_package,
     generate_metadata_dict,
+    load_breaker_state,
     open_submission_pr,
     preflight_submission_dir,
+    record_remote_screen_outcome,
 )
 
 DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
@@ -275,6 +277,64 @@ def _cmd_preflight(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
+def _cmd_breaker(args: argparse.Namespace) -> int:
+    if args.breaker_cmd == "status":
+        print(json.dumps(load_breaker_state(args.breaker_path), indent=2, sort_keys=True))
+        return 0
+    if args.breaker_cmd == "record":
+        if bool(args.ok) == bool(args.failed):
+            print(json.dumps({"ok": False, "error": "Specify exactly one of --ok or --failed."}), file=sys.stderr)
+            return 1
+        codes = [c.strip() for c in (args.error_codes or "").split(",") if c.strip()]
+        st = record_remote_screen_outcome(
+            pr_number=args.pr,
+            ok=bool(args.ok),
+            error_codes=codes,
+            reason=args.reason,
+            breaker_path=args.breaker_path,
+        )
+        print(json.dumps(st, indent=2, sort_keys=True))
+        return 0
+    if args.breaker_cmd == "check-pr":
+        import subprocess
+        out = subprocess.check_output(
+            [
+                "gh", "run", "list", "-R", args.repo, "-w", "screen-submission.yml",
+                "--limit", "20", "--json", "databaseId,conclusion,status,displayTitle",
+            ],
+            text=True,
+        )
+        pr_info = json.loads(
+            subprocess.check_output(
+                ["gh", "pr", "view", str(args.pr), "-R", args.repo, "--json", "headRefOid,statusCheckRollup"],
+                text=True,
+            )
+        )
+        checks = pr_info.get("statusCheckRollup") or []
+        scr = [c for c in checks if "screen" in str(c.get("name") or "").lower()]
+        if not scr:
+            print(json.dumps({"ok": False, "error": f"No remote screening check found on PR #{args.pr}."}), file=sys.stderr)
+            return 1
+        concl = str(scr[-1].get("conclusion") or "").upper()
+        if concl == "SUCCESS":
+            st = record_remote_screen_outcome(pr_number=args.pr, ok=True, breaker_path=args.breaker_path)
+            print(json.dumps(st, indent=2, sort_keys=True))
+            return 0
+        if concl in {"FAILURE", "CANCELLED", "TIMED_OUT"}:
+            st = record_remote_screen_outcome(
+                pr_number=args.pr,
+                ok=False,
+                error_codes=[f"REMOTE_SCREEN_{concl}"],
+                reason=f"PR #{args.pr} screening check concluded {concl}",
+                breaker_path=args.breaker_path,
+            )
+            print(json.dumps(st, indent=2, sort_keys=True))
+            return 1
+        print(json.dumps({"ok": False, "pending": True, "status": scr[-1].get("status")}))
+        return 2
+    return 1
+
+
 def _cmd_submit(args: argparse.Namespace) -> int:
     try:
         op_cfg = load_operator_config(args.operator_config) if args.operator_config else None
@@ -303,6 +363,7 @@ def _cmd_submit(args: argparse.Namespace) -> int:
             repo=args.repo,
             dry_run=bool(args.dry_run),
             breaker_path=args.breaker_path,
+            batch_mode=bool(args.batch),
         )
         print(json.dumps(res, indent=2))
         return 0
@@ -368,6 +429,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_sub.add_argument("--open-pr", action="store_true")
     p_sub.add_argument("--breaker-path", default=None, help="Override client-side circuit breaker state path.")
     p_sub.add_argument("--reset-breaker", action="store_true", help="Explicitly clear a tripped circuit breaker before retrying.")
+    p_sub.add_argument("--batch", action="store_true", help="Enforce confirmed remote screening before opening batch PRs.")
+
+    p_brk = sub.add_parser("breaker", help="Inspect or update client-side submission circuit breaker from remote screening.")
+    bsub = p_brk.add_subparsers(dest="breaker_cmd", required=True)
+    p_bs = bsub.add_parser("status")
+    p_bs.add_argument("--breaker-path", default=None)
+    p_br = bsub.add_parser("record")
+    p_br.add_argument("--pr", type=int, required=True)
+    p_br.add_argument("--ok", action="store_true")
+    p_br.add_argument("--failed", action="store_true")
+    p_br.add_argument("--error-codes", default="")
+    p_br.add_argument("--reason", default=None)
+    p_br.add_argument("--breaker-path", default=None)
+    p_bc = bsub.add_parser("check-pr")
+    p_bc.add_argument("--pr", type=int, required=True)
+    p_bc.add_argument("--repo", default=DEFAULT_SUBMISSIONS_REPO)
+    p_bc.add_argument("--breaker-path", default=None)
 
     from comms.cli import add_chat_subparsers, dispatch_chat_command
 
@@ -385,6 +463,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "import-legacy": _cmd_import_legacy,
         "metadata": _cmd_metadata,
         "preflight": _cmd_preflight,
+        "breaker": _cmd_breaker,
         "submit": _cmd_submit,
     }
     return dispatch[args.command](args)

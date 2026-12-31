@@ -180,7 +180,16 @@ class TestSubmitPRTool(unittest.TestCase):
                 )
             self.assertTrue(spr.load_breaker_state(breaker_file)["tripped"])
 
-            # Valid corrected package passes preflight and automatically clears the breaker.
+            # Valid corrected package clears local trip but stays unverified_fresh -> batch_mode blocked!
+            with self.assertRaisesRegex(spr.SubmitPRError, "CIRCUIT_BREAKER_UNVERIFIED_CLIENT"):
+                spr.open_submission_pr(
+                    pkg,
+                    operator_config=allowed_cfg,
+                    dry_run=True,
+                    breaker_path=breaker_file,
+                    batch_mode=True,
+                )
+            # Single canary PR succeeds while unverified_fresh.
             dry = spr.open_submission_pr(
                 pkg,
                 operator_config=allowed_cfg,
@@ -188,6 +197,34 @@ class TestSubmitPRTool(unittest.TestCase):
                 breaker_path=breaker_file,
             )
             self.assertFalse(spr.load_breaker_state(breaker_file)["tripped"])
+            self.assertFalse(spr.load_breaker_state(breaker_file)["remote_screen_confirmed"])
+
+            # Remote screening failure trips open_remote and blocks batch_mode.
+            spr.record_remote_screen_outcome(
+                pr_number=1999,
+                ok=False,
+                error_codes=["METADATA_MISSING_KEYS"],
+                breaker_path=breaker_file,
+            )
+            with self.assertRaisesRegex(spr.SubmitPRError, "CIRCUIT_BREAKER_OPEN_REMOTE"):
+                spr.open_submission_pr(
+                    pkg,
+                    operator_config=allowed_cfg,
+                    dry_run=True,
+                    breaker_path=breaker_file,
+                    batch_mode=True,
+                )
+
+            # One successful remote screening unlocks batch_mode.
+            spr.record_remote_screen_outcome(pr_number=2000, ok=True, breaker_path=breaker_file)
+            dry_batch = spr.open_submission_pr(
+                pkg,
+                operator_config=allowed_cfg,
+                dry_run=True,
+                breaker_path=breaker_file,
+                batch_mode=True,
+            )
+            self.assertEqual(dry_batch["status"], "dry_run")
             self.assertEqual(dry["status"], "dry_run")
             self.assertEqual(dry["repo"], "race-to-zero/open-algorithm-agents")
 

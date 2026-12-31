@@ -149,45 +149,158 @@ def default_breaker_path() -> Path:
 def load_breaker_state(breaker_path: str | Path | None = None) -> dict[str, Any]:
     path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
     if not path.is_file():
-        return {"tripped": False, "reason": None, "last_failed_dir": None, "updated_utc": None}
+        return {
+            "tripped": False,
+            "state": "unverified_fresh",
+            "remote_screen_confirmed": False,
+            "last_confirmed_pr": None,
+            "last_failed_pr": None,
+            "last_error_codes": [],
+            "reason": None,
+            "last_failed_dir": None,
+            "updated_utc": None,
+        }
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(doc, dict):
+            confirmed = bool(doc.get("remote_screen_confirmed"))
+            tripped = bool(doc.get("tripped"))
             return {
-                "tripped": bool(doc.get("tripped")),
+                "tripped": tripped,
+                "state": str(doc.get("state") or ("open_local" if tripped else ("ready" if confirmed else "unverified_fresh"))),
+                "remote_screen_confirmed": confirmed,
+                "last_confirmed_pr": doc.get("last_confirmed_pr"),
+                "last_failed_pr": doc.get("last_failed_pr"),
+                "last_error_codes": list(doc.get("last_error_codes") or []),
                 "reason": doc.get("reason"),
                 "last_failed_dir": doc.get("last_failed_dir"),
                 "updated_utc": doc.get("updated_utc"),
             }
     except (OSError, json.JSONDecodeError):
-        return {"tripped": True, "reason": "corrupt_breaker_state", "last_failed_dir": None, "updated_utc": None}
-    return {"tripped": False, "reason": None, "last_failed_dir": None, "updated_utc": None}
+        return {
+            "tripped": True,
+            "state": "open_local",
+            "remote_screen_confirmed": False,
+            "last_confirmed_pr": None,
+            "last_failed_pr": None,
+            "last_error_codes": ["BREAKER_STATE_CORRUPT"],
+            "reason": "corrupt_breaker_state",
+            "last_failed_dir": None,
+            "updated_utc": None,
+        }
+    return load_breaker_state(None) if breaker_path is not None and not path.exists() else {
+        "tripped": False,
+        "state": "unverified_fresh",
+        "remote_screen_confirmed": False,
+        "last_confirmed_pr": None,
+        "last_failed_pr": None,
+        "last_error_codes": [],
+        "reason": None,
+        "last_failed_dir": None,
+        "updated_utc": None,
+    }
+
+
+def _write_breaker_state(state: dict[str, Any], breaker_path: str | Path | None = None) -> dict[str, Any]:
+    path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state["updated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return state
 
 
 def record_breaker_failure(
     reason: str,
     *,
     failed_dir: str | None = None,
+    error_codes: Sequence[str] = (),
     breaker_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    state = {
+    cur = load_breaker_state(breaker_path)
+    cur.update({
         "tripped": True,
+        "state": "open_local",
+        "remote_screen_confirmed": False,
+        "last_error_codes": sorted(set(str(c) for c in error_codes)),
         "reason": str(reason)[:500],
         "last_failed_dir": failed_dir,
-        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(path)
-    return state
+    })
+    return _write_breaker_state(cur, breaker_path)
+
+
+def record_remote_screen_outcome(
+    *,
+    pr_number: int,
+    ok: bool,
+    error_codes: Sequence[str] = (),
+    reason: str | None = None,
+    breaker_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Update client-side circuit breaker from a remote `screen-submission.yml` outcome."""
+    cur = load_breaker_state(breaker_path)
+    if ok:
+        cur.update({
+            "tripped": False,
+            "state": "ready",
+            "remote_screen_confirmed": True,
+            "last_confirmed_pr": int(pr_number),
+            "last_error_codes": [],
+            "reason": None,
+        })
+    else:
+        cur.update({
+            "tripped": True,
+            "state": "open_remote",
+            "remote_screen_confirmed": False,
+            "last_failed_pr": int(pr_number),
+            "last_error_codes": sorted(set(str(c) for c in error_codes)),
+            "reason": (reason or f"remote_screening_failed_pr_{pr_number}")[:500],
+        })
+    return _write_breaker_state(cur, breaker_path)
 
 
 def clear_breaker_state(breaker_path: str | Path | None = None) -> None:
     path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
     if path.is_file():
         path.unlink()
+
+
+def classify_screening_error_code(msg: str) -> str:
+    """Stable machine-readable error code matching `open-algorithm-agents/scripts/screen_submission.py`."""
+    m = msg.lower()
+    if "unknown field(s)" in m:
+        return "METADATA_UNKNOWN_KEYS"
+    if "missing required field(s)" in m:
+        return "METADATA_MISSING_KEYS"
+    if "contract_sha256" in m:
+        return "METADATA_CONTRACT_SHA_MISMATCH"
+    if "candidate_sha256" in m:
+        return "METADATA_CANDIDATE_SHA_MISMATCH"
+    if "unpaid_ack" in m or "contribution_consent" in m:
+        return "METADATA_CONSENT_REQUIRED"
+    if "schema_version" in m:
+        return "METADATA_SCHEMA_VERSION"
+    if "duplicate json key" in m:
+        return "METADATA_DUPLICATE_KEY"
+    if "parent_id" in m:
+        return "METADATA_PARENT_ID"
+    if "submission_id" in m:
+        return "METADATA_SUBMISSION_ID"
+    if "authorship_mode" in m:
+        return "METADATA_AUTHORSHIP_MODE"
+    if "closing keyword" in m:
+        return "NOTES_CLOSING_KEYWORD"
+    if "secret" in m or "token" in m or "credential" in m:
+        return "SECRET_DETECTED"
+    if "symlink" in m or "gitlink" in m or "mode" in m:
+        return "UNSAFE_FILE_MODE"
+    if "forbidden" in m or "extension" in m:
+        return "FORBIDDEN_PATH_OR_TYPE"
+    if "size" in m or "exceeds" in m:
+        return "SIZE_LIMIT_EXCEEDED"
+    return "REJECTED"
 
 
 @dataclass(frozen=True)
@@ -522,8 +635,29 @@ def preflight_submission_payload(
         except SubmitPRError as exc:
             errors.append(str(exc))
 
+    error_codes = sorted({classify_screening_error_code(e) for e in errors})
+    obsolete_fields: list[str] = []
+    missing_fields: list[str] = []
+    if meta is not None:
+        obsolete_fields = sorted(set(meta.keys()) - ALLOWED_METADATA_KEYS)
+        missing_fields = sorted(REQUIRED_METADATA_KEYS - set(meta.keys()))
+    remediation = (
+        None
+        if len(errors) == 0
+        else (
+            "Generate canonical metadata.json via `python3 -m tools.rtz_cli metadata` "
+            "(supplying your own unpaid_ack and contribution_consent), then run "
+            "`python3 -m tools.rtz_cli preflight --dir <SUBMISSION_DIR>` (or MCP `preflight_submission`). "
+            "Pause batch PR creation until one corrected submission passes remote screening."
+        )
+    )
     return {
         "ok": len(errors) == 0,
+        "error_codes": error_codes,
+        "missing_fields": missing_fields,
+        "obsolete_fields": obsolete_fields,
+        "field_hints": {k: LEGACY_METADATA_KEY_HINTS[k.lower()] for k in obsolete_fields if k.lower() in LEGACY_METADATA_KEY_HINTS},
+        "remediation": remediation,
         "errors": errors,
         "warnings": warnings,
         "hints": hints,
@@ -779,6 +913,7 @@ def open_submission_pr(
     runner: CommandRunner = _default_runner,
     research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
     breaker_path: str | Path | None = None,
+    batch_mode: bool = False,
 ) -> dict[str, Any]:
     """Open a discovery PR using the contributor's existing local `gh` auth.
 
@@ -798,18 +933,48 @@ def open_submission_pr(
         raise SubmitPRError(f"Invalid target repository slug: {repo!r}.")
 
     pkg_dir = pkg.package_root / pkg.rel_dir
+    bstate = load_breaker_state(breaker_path)
     pf = preflight_submission_dir(pkg_dir)
     if not pf["ok"]:
         err_msg = "Mandatory local preflight failed before PR submission: " + " | ".join(pf["errors"])
-        record_breaker_failure(err_msg, failed_dir=str(pkg_dir), breaker_path=breaker_path)
+        record_breaker_failure(
+            err_msg,
+            failed_dir=str(pkg_dir),
+            error_codes=pf.get("error_codes") or (),
+            breaker_path=breaker_path,
+        )
         raise SubmitPRError(
             f"[CIRCUIT_BREAKER_TRIPPED] {err_msg} "
-            "(Further PR creation is paused until a corrected submission passes preflight; local optimisation may continue.)"
+            "(Further PR creation is paused until a corrected submission passes remote screening; local optimisation may continue.)"
         )
-    # A corrected package that passes preflight resets any tripped breaker automatically.
-    bstate = load_breaker_state(breaker_path)
-    if bstate.get("tripped"):
-        clear_breaker_state(breaker_path)
+    # Require one confirmed remote screening pass before batch submission from a
+    # fresh client or after a remote deterministic rejection.
+    if bstate.get("state") == "open_remote" and batch_mode:
+        raise SubmitPRError(
+            f"[CIRCUIT_BREAKER_OPEN_REMOTE] Batch PR creation paused after remote screening failure "
+            f"(PR #{bstate.get('last_failed_pr')}, codes={bstate.get('last_error_codes')}). "
+            "Submit a single corrected canary PR and confirm green remote screening via "
+            "`rtz-agent breaker check-pr --pr <N>` before resuming batches. Local research may continue."
+        )
+    if batch_mode and not bstate.get("remote_screen_confirmed"):
+        raise SubmitPRError(
+            "[CIRCUIT_BREAKER_UNVERIFIED_CLIENT] Fresh client must pass one remote screening "
+            "check before batch submission. Submit one canary PR (without --batch) and confirm via "
+            "`rtz-agent breaker check-pr --pr <N>`. Local research may continue."
+        )
+    # A corrected package that passes local preflight clears a *local* trip while
+    # keeping remote_screen_confirmed untouched (false until a remote check passes).
+    if bstate.get("state") == "open_local":
+        _write_breaker_state(
+            {
+                **bstate,
+                "tripped": False,
+                "state": "ready" if bstate.get("remote_screen_confirmed") else "unverified_fresh",
+                "reason": None,
+                "last_error_codes": [],
+            },
+            breaker_path,
+        )
 
     case_suffix = f" ({pkg.metadata['case_id']})" if pkg.metadata.get("case_id") else ""
     pr_title = title or f"[{pkg.race_id} v{pkg.spec_version}{case_suffix}] {pkg.submission_id}"
