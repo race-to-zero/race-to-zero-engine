@@ -11,7 +11,7 @@
       "file": "invalid_understate_ML132-1.sbean",
       "case_id": "ML132-1",
       "kind": "understated_cost",
-      "claimed_cost": 20,
+      "claimed_cost": 18,
       "expected_error": "makespan_mismatch"
     },
     {

@@ -35,7 +35,7 @@ alg ml132_ml132_3_search {
     send(3 -> 2, chunk: 9, start: 9, dur: 3);
     exec(rank: 2, task: 14, start: 12, dur: 4);
     send(4 -> 3, chunk: 10, start: 12, dur: 4);
-    exec(rank: 3, task: 15, start: 0, dur: 4);
+    exec(rank: 3, task: 15, start: 16, dur: 4);
     send(5 -> 4, chunk: 11, start: 10, dur: 4);
     exec(rank: 4, task: 16, start: 14, dur: 4);
     send(1 -> 0, chunk: 7, start: 10, dur: 3);

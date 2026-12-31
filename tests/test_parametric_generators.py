@@ -61,6 +61,25 @@ class TestParametricGenerators(unittest.TestCase):
             self.assertTrue(s["quality_ok"], f"Failed quality_ok for {s['family']}: {s}")
             self.assertTrue(len(s["fingerprint"]) == 64)
 
+    def test_ml132_baselines_within_cap_and_edd_bounds(self) -> None:
+        import json
+        from pathlib import Path
+
+        cases_path = Path(__file__).resolve().parents[1] / "challenges" / "ML132" / "v1" / "cases.json"
+        doc = json.loads(cases_path.read_text(encoding="utf-8"))
+        expected = {
+            "ML132-1": (29, 19, 19),
+            "ML132-2": (30, 22, 22),
+            "ML132-3": (30, 22, 20),
+        }
+        for c in doc["cases"]:
+            base, ref, edd_lb = expected[c["case_id"]]
+            self.assertEqual(c["baseline_cost"], base)
+            self.assertEqual(c["reference_cost"], ref)
+            self.assertLessEqual(c["baseline_cost"], c["spec_data"]["max_makespan"])
+            self.assertFalse(c["bot_eligible"])
+            self.assertEqual(pg.compute_direct_edd_bounds(c["spec_data"])["direct_edd_lb"], edd_lb)
+
 
 if __name__ == "__main__":
     unittest.main()

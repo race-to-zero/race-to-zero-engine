@@ -223,6 +223,11 @@ def generate_contention_coupled_joint_comm(
     if sched is None:
         raise RuntimeError(f"Failed to construct valid reference schedule for seed={seed}")
     _, ref_ms = sched
+    if ref_ms > spec_data["max_makespan"]:
+        raise RuntimeError(
+            f"Reference makespan {ref_ms} exceeds max_makespan {spec_data['max_makespan']} for seed={seed}"
+        )
+    edd = compute_direct_edd_bounds(spec_data)
     lb_est = max(comp_lb, recv_lb)
     return {
         "schema_version": GENERATOR_SCHEMA_VERSION,
@@ -232,11 +237,89 @@ def generate_contention_coupled_joint_comm(
         "reference_cost": ref_ms,
         "comp_lb": comp_lb,
         "recv_lb": recv_lb,
+        "send_edd_lb": edd["send_edd_lb"],
+        "recv_edd_lb": edd["recv_edd_lb"],
+        "direct_edd_lb": edd["direct_edd_lb"],
         "lb_est": lb_est,
         "gap_above_lb_est": ref_ms - lb_est,
+        "gap_above_direct_edd_lb": ref_ms - edd["direct_edd_lb"],
         "contention_coupled": recv_lb >= comp_lb - 1,
         "fingerprint": _canonical_sha256(spec_data),
         "quality_ok": (ref_ms > lb_est) and (recv_lb >= comp_lb - 1),
+    }
+
+
+def compute_direct_edd_bounds(spec_data: dict[str, Any]) -> dict[str, int]:
+    """Compute direct-1-hop EDD (`1||Lmax`) sender and receiver lower bounds.
+
+    Diagnostic bound for generator calibration (does not by itself rule out
+    multi-hop relaying, which can only bypass a direct send when relay latency
+    and intermediate receive load both fit below the candidate makespan).
+    """
+    tasks = spec_data["tasks"]
+    by_id = {t["id"]: t for t in tasks}
+    succs: dict[int, list[int]] = {t["id"]: [] for t in tasks}
+    for t in tasks:
+        for dep in t["deps_tasks"]:
+            succs[dep].append(t["id"])
+    tail_cache: dict[int, int] = {}
+
+    def _tail(task_id: int) -> int:
+        if task_id not in tail_cache:
+            t = by_id[task_id]
+            child = max((_tail(s) for s in succs[task_id]), default=0)
+            tail_cache[task_id] = t["min_dur"] + child
+        return tail_cache[task_id]
+
+    owners: dict[int, set[int]] = {}
+    for r, ch in spec_data["init_chunks"]:
+        owners.setdefault(ch, set()).add(r)
+    edge_lat: dict[tuple[int, int], int] = {}
+    for e in spec_data["edges"]:
+        key = (e["src"], e["dst"])
+        edge_lat[key] = min(edge_lat.get(key, e["latency"]), e["latency"])
+
+    per_sender: dict[int, list[tuple[int, int]]] = {}
+    per_receiver: dict[int, list[tuple[int, int]]] = {}
+    # Deduplicate (dst_rank, chunk) taking the maximum downstream tail required.
+    req_tail: dict[tuple[int, int], int] = {}
+    for t in tasks:
+        r = t["rank"]
+        tl = _tail(t["id"])
+        for ch in t["deps_chunks"]:
+            if r in owners.get(ch, set()):
+                continue
+            key = (r, ch)
+            if tl > req_tail.get(key, -1):
+                req_tail[key] = tl
+
+    chunk_sizes = spec_data["chunk_sizes"]
+    for (r, ch), tl in req_tail.items():
+        ch_owners = owners.get(ch, set())
+        if len(ch_owners) != 1:
+            continue
+        s = next(iter(ch_owners))
+        if (s, r) not in edge_lat:
+            continue
+        dur = edge_lat[(s, r)] + chunk_sizes[ch]
+        per_sender.setdefault(s, []).append((dur, tl))
+        per_receiver.setdefault(r, []).append((dur, tl))
+
+    def _edd(items: list[tuple[int, int]]) -> int:
+        t_cur = 0
+        best = 0
+        for dur, tl in sorted(items, key=lambda x: x[1], reverse=True):
+            t_cur += dur
+            if t_cur + tl > best:
+                best = t_cur + tl
+        return best
+
+    send_edd_lb = max((_edd(v) for v in per_sender.values()), default=0)
+    recv_edd_lb = max((_edd(v) for v in per_receiver.values()), default=0)
+    return {
+        "send_edd_lb": send_edd_lb,
+        "recv_edd_lb": recv_edd_lb,
+        "direct_edd_lb": max(send_edd_lb, recv_edd_lb),
     }
 
 
