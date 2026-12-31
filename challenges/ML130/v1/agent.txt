@@ -1,0 +1,26 @@
+RACE TO ZERO -- ML130 (v1): DiT timestep feature-reuse and invariant conditioning DAG
+
+status: review (staged draft, NOT yet in open_races.json)
+checker_family: FusionRematDAG
+lean_module: RaceToZero.Families.FusionRematDAG
+lean_theorem: RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
+alg_block: fusion_remat_dag
+work_unit: Weighted HBM IO + rematerialization cost
+contract_classification: scheduling_abstraction
+executable_scope_note: Discrete weighted-SRAM inference scheduling abstraction for multi-step Diffusion Transformer (DiT) denoising DAGs (T=3,4,5 timesteps; B=3 blocks; 24, 29, and 34 nodes; SRAM cap=15,16,16). Models invariant text cross-attention K/V branches (size 3, recompute cost 4) reused across ALL denoising steps, compact per-step AdaLN modulation tensors (size 1, recompute cost 1), full-latent DiT blocks (size 4, recompute cost 6), and cross-step summary skip features (size 2, recompute cost 2). Exact feature reuse only (zero approximation); requires_backward=false -- does not cover approximate Taylor/DeepCache error thresholds, backward training gradients, or GPU kernel latency.
+spec_version: 1
+requires_backward: false
+generator_digest: 8a109c133530c27df9c313945af184cbe71da1f87705b880d5ecb90f7aa9715e
+
+FROZEN CASES:
+  - ML130-1 (Tier 3): baseline=296, shipped_reference=126 (0 pts)
+  - ML130-2 (Tier 4): baseline=382, shipped_reference=152 (0 pts)
+  - ML130-3 (Frontier): baseline=468, shipped_reference=178 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg, #@spec_version 1) file as candidate.sbean
+  Note: this package is staged (activation_status=review) and not yet in open_races.json.
+  Local check: python3 -m checkers.bean.sbean check challenges/ML130/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/ML130/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

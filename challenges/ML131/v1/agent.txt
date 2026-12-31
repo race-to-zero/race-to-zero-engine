@@ -1,0 +1,26 @@
+RACE TO ZERO -- ML131 (v1): Multimodal vision-audio-text encoder/decoder fusion SRAM scheduling
+
+status: review (staged draft, NOT yet in open_races.json)
+checker_family: FusionRematDAG
+lean_module: RaceToZero.Families.FusionRematDAG
+lean_theorem: RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
+alg_block: fusion_remat_dag
+work_unit: Weighted HBM IO + rematerialization cost
+contract_classification: scheduling_abstraction
+executable_scope_note: Discrete weighted-SRAM prefill/inference scheduling abstraction for multimodal vision-audio-text encoder/decoder fusion DAGs (24, 30, and 36 nodes; SRAM byte caps 14, 15, and 16). Enforces sharp heterogeneous tile widths (vision patch tiles size=4/remat=5, audio frame tiles size=3/remat=4, cross-modal alignment bridges size=2/remat=3, text token tiles size=1/remat=2) inside ONE shared SRAM byte pool. Honesty upgrade: ml_frontier_gen3_portfolio.json originally tagged ML131 as unit-slot MemorySchedule, which cannot represent heterogeneous tensor widths; FusionRematDAG.lean enforces exact per-node byte widths and weighted HBM traffic. Requires storing the final fused decoder output plus vision/audio summary tokens. requires_backward=false -- does not cover backward training gradients, dynamic sequence lengths, or GPU kernel latency.
+spec_version: 1
+requires_backward: false
+generator_digest: 35c2634a6a34519caa93831ed85379d4accae20d313df8f24c0f18882278c334
+
+FROZEN CASES:
+  - ML131-1 (Tier 3): baseline=252, shipped_reference=155 (0 pts)
+  - ML131-2 (Tier 4): baseline=350, shipped_reference=196 (0 pts)
+  - ML131-3 (Frontier): baseline=434, shipped_reference=220 (0 pts)
+
+SUBMISSION FORMAT:
+  Submit a single Safe Bean v2 (#@kind alg, #@spec_version 1) file as candidate.sbean
+  Note: this package is staged (activation_status=review) and not yet in open_races.json.
+  Local check: python3 -m checkers.bean.sbean check challenges/ML131/v1/reference.sbean
+  Lean replay: python3 -m checkers.replay --input challenges/ML131/v1/reference.sbean
+
+Participation is unpaid. Points have no monetary value.

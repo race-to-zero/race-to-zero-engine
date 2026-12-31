@@ -3438,6 +3438,19 @@
       "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 1 v1 specification verified in RaceToZero.Families.ArithmeticCircuit (RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "ML118",
+      "spec_version": 1,
+      "package_path": "challenges/ML118/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-31T11:03:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 2 v1 specification verified in RaceToZero.Families.BilinearTensor (RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "ML120",
       "spec_version": 1,
       "package_path": "challenges/ML120/v1/",
@@ -3464,6 +3477,45 @@
       "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 1 v1 specification verified in RaceToZero.Families.FusionRematDAG (RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
+      "race_id": "ML123",
+      "spec_version": 1,
+      "package_path": "challenges/ML123/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-31T11:03:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 2 v1 specification verified in RaceToZero.Families.MemorySchedule (RaceToZero.Families.MemorySchedule.checkMemSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML124",
+      "spec_version": 1,
+      "package_path": "challenges/ML124/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-31T11:03:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 2 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML125",
+      "spec_version": 1,
+      "package_path": "challenges/ML125/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-31T11:03:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 2 v1 specification verified in RaceToZero.Families.CommunicationSchedule (RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
       "race_id": "ML126",
       "spec_version": 1,
       "package_path": "challenges/ML126/v1/",
@@ -3475,6 +3527,19 @@
       "founder_github_user_id": 39216971,
       "founder_activated_utc": "2026-12-30T21:30:00Z",
       "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 1 v1 specification verified in RaceToZero.Families.QuantizedLinear (RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
+    },
+    {
+      "race_id": "ML127",
+      "spec_version": 1,
+      "package_path": "challenges/ML127/v1/",
+      "licence": "Apache-2.0",
+      "production_clearance": "cleared_clean_room_apache2",
+      "code_imported": false,
+      "test_data_imported": false,
+      "gm_reciprocity_hold": false,
+      "founder_github_user_id": 39216971,
+      "founder_activated_utc": "2026-12-31T11:03:00Z",
+      "notes": "Clean-room Apache-2.0 ML Frontier Generation III Batch 2 v1 specification verified in RaceToZero.Families.BitwiseCircuit (RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound); zero upstream code or data imported; zero gm reciprocity hold."
     },
     {
       "race_id": "N01",

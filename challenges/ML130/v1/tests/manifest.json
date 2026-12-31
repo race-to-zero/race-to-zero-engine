@@ -1,0 +1,14 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML130",
+  "version": "v1",
+  "tests": [
+    {
+      "id": "ml130_v1_invalid_case1",
+      "file": "tests/invalid_case1.sbean",
+      "case_id": "ML130-1",
+      "expected_valid": false,
+      "reason": "Missing required output store(); incomplete denoising output must be rejected by Lean."
+    }
+  ]
+}

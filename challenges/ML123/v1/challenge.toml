@@ -8,13 +8,13 @@ version = "v1"
 title = "Multi-layer KV-cache compaction and attention-sink eviction schedule"
 domain = "ml"
 family = "kv_cache_serving"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Schedule exact block loads, stores, evictions, and recomputations for multi-layer attention-sink + sliding-window KV-cache compaction under tight SRAM capacity."

@@ -3,8 +3,8 @@
   "race_id": "ML125",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "CommunicationSchedule",
   "lean_module": "RaceToZero.Families.CommunicationSchedule",
   "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
@@ -173,10 +173,10 @@
         "alpha": 8,
         "num_edges": 12
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 4 RS) on 4-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=192, ref=112, cut/port/hop LB=52 (gap=60).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 112 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -448,10 +448,10 @@
         "alpha": 10,
         "num_edges": 26
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 5 RS) on 6-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=316, ref=139, cut/port/hop LB=52 (gap=87).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 139 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -861,10 +861,10 @@
         "alpha": 10,
         "num_edges": 44
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Hybrid ZeRO-2/3 (1 AR + 6 RS) on 8-rank asymmetric 3-tier graph with pre-reduced multi-bit init masks: base=497, ref=230, cut/port/hop LB=58 (gap=172).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 230 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -881,8 +881,12 @@
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML125-1",
+    "ML125-2",
+    "ML125-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

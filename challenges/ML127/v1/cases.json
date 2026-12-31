@@ -3,8 +3,8 @@
   "race_id": "ML127",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "BitwiseCircuit",
   "lean_module": "RaceToZero.Families.BitwiseCircuit",
   "lean_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
@@ -443,10 +443,10 @@
         "cost_mode": "total",
         "num_outputs": 6
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "MXFP4 E2M1 element + 1-bit block scale + Hadamard sign butterfly (6->6). Total gate count: base=92, ref=27 (algebraic factoring + CSE).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 27 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -1512,10 +1512,10 @@
         "cost_mode": "total",
         "num_outputs": 8
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "MXFP4 E2M1 element + 2-bit shared block-scale barrel shift + sign butterfly (7->8). Total gate count: base=198, ref=40 (algebraic factoring + CSE).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 40 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -3605,18 +3605,22 @@
         "cost_mode": "total",
         "num_outputs": 8
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "2-lane FP3 E1M1 aligned magnitude sum + WHT sign butterfly + overflow flag (8->8). Total gate count: base=181, ref=23 (algebraic factoring + CSE).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 23 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML127-1",
+    "ML127-2",
+    "ML127-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

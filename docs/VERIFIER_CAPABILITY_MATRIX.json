@@ -12,7 +12,7 @@
   "summary": {
     "live_lean_verifier_family_count": 19,
     "active_in_open_races_family_count": 17,
-    "current_open_race_count": 242,
+    "current_open_race_count": 247,
     "wave_c_staged_race_count": 36,
     "wave_d_open_race_count": 18,
     "projected_open_plus_wave_c_count": 229,
@@ -20,7 +20,7 @@
     "ml_frontier_open_wave_ab_count": 32,
     "ml_frontier_wave_c_staged_count": 36,
     "ml_frontier_open_wave_d_count": 16,
-    "ml_frontier_open_count": 97,
+    "ml_frontier_open_count": 102,
     "ml_frontier_remaining_count": 16,
     "ml_frontier_remaining_by_status": {
       "needs_new_verifier": 3,
@@ -90,7 +90,7 @@
         "MAX_ALG_BILIN_DENOM": 1000000,
         "MAX_ALG_BILIN_COEFF_ABS": 1000000
       },
-      "current_open_race_count": 13,
+      "current_open_race_count": 14,
       "wave_c_staged_race_count": 5
     },
     {
@@ -117,7 +117,7 @@
         "MAX_ALG_BITDAG_OUTPUTS": 16,
         "MAX_ALG_BITDAG_OPS": 256
       },
-      "current_open_race_count": 15,
+      "current_open_race_count": 16,
       "wave_c_staged_race_count": 0
     },
     {
@@ -204,7 +204,7 @@
         "MAX_ALG_COMMSCHED_ROUNDS": 64,
         "MAX_ALG_COMMSCHED_TRANSFERS": 512
       },
-      "current_open_race_count": 14,
+      "current_open_race_count": 16,
       "wave_c_staged_race_count": 6
     },
     {
@@ -477,7 +477,7 @@
         "MAX_ALG_MEMSCHED_INSTRS": 512,
         "MAX_ALG_MEMSCHED_ID": 255
       },
-      "current_open_race_count": 42,
+      "current_open_race_count": 43,
       "wave_c_staged_race_count": 0
     },
     {

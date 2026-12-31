@@ -8,13 +8,13 @@ version = "v1"
 title = "Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree"
 domain = "ml"
 family = "distributed_moe"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Schedule skewed MoE token dispatch across 2-pod GPU workers separated by 2 pure-transit spine switches with asymmetric uplink/downlink costs and strict port limits."

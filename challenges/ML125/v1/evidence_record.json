@@ -2,7 +2,7 @@
   "schema_version": "rtz-challenge-evidence-v1",
   "race_id": "ML125",
   "version": "v1",
-  "activation_status": "review",
+  "activation_status": "open",
   "recorded_checks": {
     "reference_executed_ok": true,
     "baseline_executed_ok": true,
@@ -83,5 +83,10 @@
         "reference_sbean_sha256": "9a92557ef4cd0dc34eaa4c072e88c12286ccac6792df0a4468ab9a2f48811e5b"
       }
     ]
+  },
+  "founder_activation": {
+    "policy_mode": "bootstrap_founder_governed",
+    "founder_github_user_id": 39216971,
+    "activated_utc": "2026-12-31T11:03:00Z"
   }
 }

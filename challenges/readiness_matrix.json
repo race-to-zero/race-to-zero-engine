@@ -1,13 +1,13 @@
 {
   "schema_version": "rtz-readiness-matrix-v1",
-  "audited_race_count": 242,
-  "open_race_count": 242,
+  "audited_race_count": 247,
+  "open_race_count": 247,
   "open_primary_count": 135,
   "open_classical_count": 10,
-  "open_competitive_cases": 726,
+  "open_competitive_cases": 741,
   "demoted_race_count": 0,
   "demoted_by_reason": {},
-  "lean_verified_open_races": 242,
+  "lean_verified_open_races": 247,
   "races": [
     {
       "race_id": "A01",
@@ -4839,6 +4839,33 @@
       "lower_bound_status": "unknown"
     },
     {
+      "race_id": "ML118",
+      "spec_version": 1,
+      "title": "Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>)",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "BilinearTensor",
+      "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact integer/rational non-commutative forward Q/K/V projection rank only; does not cover backward gradients, addition latency, register pressure, or floating-point rounding.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact non-commutative integer bilinear 3-tensor decompositions over Z/Q (denom>=1) for strictly non-isomorphic Q/K/V stacked tensors: (2,2,3)x3 = <2,2,9> (n_a=4,n_b=18,n_c=18, 36->32 vs sep 33), (2,3,2)x3 = <2,3,6> (n_a=6,n_b=18,n_c=12, 36->30 vs sep 33), and (3,3,2)x3 = <3,3,6> (n_a=9,n_b=18,n_c=18, 54->45, open below <=40). Sorted mode triples (4,18,18), (6,12,18), and (9,18,18) are unique across open_races.json; omits (2,2,2)x3 (ML004-2, zero cross-QKV gain) and (2,2,1)x3 (mode-swap of ML002-1). Forward-only bilinear rank; requires_backward=false -- does not certify training backward gradients (dX, dW_Q, dW_K, dW_V) or FP16/BF16 numerical stability.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML118-1",
+        "ML118-2",
+        "ML118-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML120",
       "spec_version": 1,
       "title": "Structured 2:4 sparse GEMM exact linear recombination circuits",
@@ -4893,6 +4920,87 @@
       "lower_bound_status": "unknown"
     },
     {
+      "race_id": "ML123",
+      "spec_version": 1,
+      "title": "Multi-layer KV-cache compaction and attention-sink eviction schedule",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "MemorySchedule",
+      "lean_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete unit-slot fast-memory scheduling abstraction only; does not verify floating-point attention arithmetic, dynamic allocator fragmentation, or hardware HBM latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Unit-slot fast-memory DAG scheduling abstraction for 2-, 3-, and 4-layer attention-sink + sliding-window KV compaction graphs (17, 24, and 35 nodes; 2 pinned sinks + rolling compacted state + W=3..4 window; tight capacity=4; allow_recompute=true; load=6, store=5, recompute=2). Both final compacted KV state and final layer output must be stored. Distinct from A05 (8..14-node no-recompute paged decode), T05 (copy-on-write prefix branch, no-recompute), and staged ML113 (radix-tree shared prefix). Scheduling abstraction only; requires_backward=false -- does not verify floating-point attention arithmetic or backward gradients.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML123-1",
+        "ML123-2",
+        "ML123-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML124",
+      "spec_version": 1,
+      "title": "Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CommunicationSchedule",
+      "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions, dynamic MoE token gating, or hardware NCCL/IB timing.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete BSP MoE token-dispatch scheduling abstraction on 2-tier relay-switch fat-trees (4+2=6, 6+2=8, and 8+2=10 ranks; dedicated transit switches with zero initial/target chunks; NO direct cross-pod edges; asymmetric uplink/downlink costs 2/3 or 2/4; port_limit 1..2; 8/12/16 skewed chunks). Verified positive gap ref > max(cut_LB, port_LB, hop_LB) on all 3 cases. Strictly distinct from ML082 (flat complete graph with symmetric 1/3 costs and zero switches). Scheduling abstraction only; requires_backward=false -- does not verify floating-point token tensors, dynamic router gates, or hardware NCCL/NVLink timing.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML124-1",
+        "ML124-2",
+        "ML124-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML125",
+      "spec_version": 1,
+      "title": "Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "CommunicationSchedule",
+      "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions, ZeRO optimizer math, or hardware NCCL timing.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete BSP hybrid ZeRO-2/3 gradient-collective scheduling abstraction across 4, 6, and 8 ranks (1 full AllReduce chunk + 4/5/6 ZeRO ReduceScatter chunks; multi-bit disjoint pre-reduced initial masks; asymmetric directed link costs in {1,2,3,4,6,7}; port_limit 1..2). Verified positive gap ref > max(cut_LB, port_LB, hop_LB) on all 3 cases. Strictly distinct from ML048/ML067/ML079/ML080/P01/P02/P03/Q08 (all of which use pure one-hot init_masks=2^r and uniform single-collective targets). Scheduling abstraction only; requires_backward=false -- does not verify floating-point reductions or hardware NCCL timing.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML125-1",
+        "ML125-2",
+        "ML125-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
       "race_id": "ML126",
       "spec_version": 1,
       "title": "Group-quantized INT2 GEMV with shared zero-point circuits",
@@ -4915,6 +5023,33 @@
         "ML126-1",
         "ML126-2",
         "ML126-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML127",
+      "spec_version": 1,
+      "title": "Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "BitwiseCircuit",
+      "lean_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Exact discrete Boolean gate count over N=6..8 input bits only; does not cover wider floating-point accumulators, backward gradients, or ASIC/GPU timing.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "mathematical_subproblem",
+      "executable_scope_note": "Exact straight-line Boolean gate synthesis (cost_mode=total) verified exhaustively across all 2^N inputs (N=6, 7, 8): (1) MXFP4 E2M1 1-bit block-scale dequant + rotated sign (6->6), (2) MXFP4 E2M1 2-bit block-scale barrel shift + rotated sign (7->8), and (3) 2-lane FP3 E1M1 aligned magnitude sum + WHT sign butterfly + overflow flag (8->8). Zero truncation on all scaled integer magnitudes. Strictly distinct from ML038 (4/5/6-input NVFP4 2x2 mantissa multiply, nonlinear cost) and Q02 (leading-one exponent encoder). Bit-level exact micro-circuit; requires_backward=false -- does not cover wide (>16-bit) FP8/BF16 datapaths or hardware latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML127-1",
+        "ML127-2",
+        "ML127-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -6483,9 +6618,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 228,
+  "active_open_race_count": 233,
   "solved_optimal_race_count": 14,
   "formally_optimal_case_count": 44,
-  "assignable_case_count": 679,
-  "open_ml_frontier_count": 97
+  "assignable_case_count": 694,
+  "open_ml_frontier_count": 102
 }

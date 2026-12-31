@@ -1506,32 +1506,28 @@ def _find_demonstrated_witness(
         from tools.generate_milestone2_challenges import _simulate_order_schedule
         nodes = sd["nodes"]
         topo = [nd["id"] for nd in nodes if not nd["is_input"]]
-        opt_r, c_r = _simulate_order_schedule(
-            nodes,
-            int(sd["capacity"]),
-            bool(sd["allow_recompute"]),
-            int(sd["load_cost"]),
-            int(sd["store_cost"]),
-            int(sd["recompute_cost"]),
-            topo,
-            eager_spill=False,
-            prefer_recompute=bool(sd["allow_recompute"]),
-        )
-        opt_s, c_s = _simulate_order_schedule(
-            nodes,
-            int(sd["capacity"]),
-            bool(sd["allow_recompute"]),
-            int(sd["load_cost"]),
-            int(sd["store_cost"]),
-            int(sd["recompute_cost"]),
-            topo,
-            eager_spill=False,
-            prefer_recompute=False,
-        )
-        opt_instrs, opt_c = (opt_r, c_r) if c_r <= c_s else (opt_s, c_s)
-        if opt_c < ref_cost:
-            plan = {"case_id": cid, "instrs": [[op, nid] for op, nid in opt_instrs]}
-            method = "Belady farthest-next-use pebbling + selective rematerialisation schedule."
+        candidates: list[tuple[list[tuple[str, int]], int]] = []
+        for pref_rec in (bool(sd["allow_recompute"]), False):
+            try:
+                opt_instrs_i, opt_c_i = _simulate_order_schedule(
+                    nodes,
+                    int(sd["capacity"]),
+                    bool(sd["allow_recompute"]),
+                    int(sd["load_cost"]),
+                    int(sd["store_cost"]),
+                    int(sd["recompute_cost"]),
+                    topo,
+                    eager_spill=False,
+                    prefer_recompute=pref_rec,
+                )
+                candidates.append((opt_instrs_i, opt_c_i))
+            except RuntimeError:
+                pass
+        if candidates:
+            opt_instrs, opt_c = min(candidates, key=lambda pair: pair[1])
+            if opt_c < ref_cost:
+                plan = {"case_id": cid, "instrs": [[op, nid] for op, nid in opt_instrs]}
+                method = "Belady farthest-next-use pebbling + selective rematerialisation schedule."
 
     elif rid in (
         "L01", "L02", "L04", "G01", "G04", "G06", "G07", "H03", "H06", "T04", "V01",

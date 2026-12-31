@@ -239,7 +239,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2026-12-31T09:09:45Z",
+  "updated_utc": "2026-12-31T11:05:44Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -12526,6 +12526,246 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABuXk9Ww",
       "issue_number": 1920,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1920",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML118",
+      "spec_version": 1,
+      "case_id": "ML118-1",
+      "title": "[ML118-1 v1] Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>) -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWk7A",
+      "issue_number": 1923,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1923",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML118",
+      "spec_version": 1,
+      "case_id": "ML118-2",
+      "title": "[ML118-2 v1] Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>) -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWmgQ",
+      "issue_number": 1924,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1924",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML118",
+      "spec_version": 1,
+      "case_id": "ML118-3",
+      "title": "[ML118-3 v1] Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>) -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWoYQ",
+      "issue_number": 1925,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1925",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML123",
+      "spec_version": 1,
+      "case_id": "ML123-1",
+      "title": "[ML123-1 v1] Multi-layer KV-cache compaction and attention-sink eviction schedule -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWqEw",
+      "issue_number": 1926,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1926",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML123",
+      "spec_version": 1,
+      "case_id": "ML123-2",
+      "title": "[ML123-2 v1] Multi-layer KV-cache compaction and attention-sink eviction schedule -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWrtw",
+      "issue_number": 1927,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1927",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML123",
+      "spec_version": 1,
+      "case_id": "ML123-3",
+      "title": "[ML123-3 v1] Multi-layer KV-cache compaction and attention-sink eviction schedule -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWteQ",
+      "issue_number": 1928,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1928",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML124",
+      "spec_version": 1,
+      "case_id": "ML124-1",
+      "title": "[ML124-1 v1] Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWu6g",
+      "issue_number": 1929,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1929",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML124",
+      "spec_version": 1,
+      "case_id": "ML124-2",
+      "title": "[ML124-2 v1] Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWwWQ",
+      "issue_number": 1930,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1930",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML124",
+      "spec_version": 1,
+      "case_id": "ML124-3",
+      "title": "[ML124-3 v1] Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWx9Q",
+      "issue_number": 1931,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1931",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML125",
+      "spec_version": 1,
+      "case_id": "ML125-1",
+      "title": "[ML125-1 v1] Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards -- Case 1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZWzmg",
+      "issue_number": 1932,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1932",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML125",
+      "spec_version": 1,
+      "case_id": "ML125-2",
+      "title": "[ML125-2 v1] Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards -- Case 2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZW1Gg",
+      "issue_number": 1933,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1933",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML125",
+      "spec_version": 1,
+      "case_id": "ML125-3",
+      "title": "[ML125-3 v1] Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards -- Case 3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZW2eg",
+      "issue_number": 1934,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1934",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML127",
+      "spec_version": 1,
+      "case_id": "ML127-1",
+      "title": "[ML127-1 v1] Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits -- n=6",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZW4Gw",
+      "issue_number": 1935,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1935",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML127",
+      "spec_version": 1,
+      "case_id": "ML127-2",
+      "title": "[ML127-2 v1] Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits -- n=7",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZW6QQ",
+      "issue_number": 1936,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1936",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML127",
+      "spec_version": 1,
+      "case_id": "ML127-3",
+      "title": "[ML127-3 v1] Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits -- n=8",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABuZW7-A",
+      "issue_number": 1937,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1937",
       "status": "open"
     }
   ]

@@ -3,8 +3,8 @@
   "race_id": "ML124",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "CommunicationSchedule",
   "lean_module": "RaceToZero.Families.CommunicationSchedule",
   "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
@@ -277,10 +277,10 @@
         "alpha": 10,
         "num_edges": 20
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "4 workers + 2 transit spine switches (6 ranks), 8 skewed chunks, port_limit=1: base=186, ref=116, cut/port/hop LB=38 (gap=78).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 116 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -730,10 +730,10 @@
         "alpha": 10,
         "num_edges": 36
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "6 workers + 2 transit spine switches (8 ranks), 12 skewed chunks, port_limit=2: base=267, ref=117, cut/port/hop LB=42 (gap=75).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 117 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -1419,10 +1419,10 @@
         "alpha": 12,
         "num_edges": 56
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "8 workers + 2 transit spine switches (10 ranks), 16 skewed chunks, port_limit=2: base=446, ref=182, cut/port/hop LB=52 (gap=130).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 182 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -1439,8 +1439,12 @@
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML124-1",
+    "ML124-2",
+    "ML124-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

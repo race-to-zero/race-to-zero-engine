@@ -1,6 +1,6 @@
 RACE TO ZERO -- ML123 (v1): Multi-layer KV-cache compaction and attention-sink eviction schedule
 
-status: review (staged draft, NOT yet in open_races.json)
+status: open (live in open_races.json)
 checker_family: MemorySchedule
 lean_module: RaceToZero.Families.MemorySchedule
 lean_theorem: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
@@ -19,7 +19,7 @@ FROZEN CASES:
 
 SUBMISSION FORMAT:
   Submit a single Safe Bean v2 (#@kind alg, #@spec_version 1) file as candidate.sbean
-  Note: this package is staged (activation_status=review) and not yet in open_races.json.
+  Open for submissions via race-to-zero/open-algorithm-agents.
   Local check: python3 -m checkers.bean.sbean check challenges/ML123/v1/reference.sbean
   Lean replay: python3 -m checkers.replay --input challenges/ML123/v1/reference.sbean
 

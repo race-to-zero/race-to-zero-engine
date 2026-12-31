@@ -3,8 +3,8 @@
   "race_id": "ML118",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "BilinearTensor",
   "lean_module": "RaceToZero.Families.BilinearTensor",
   "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
@@ -272,10 +272,10 @@
         "max_denom": 1000,
         "num_entries": 36
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Exact cross-QKV savings verified: 4x Strassen <2,2,2> + 1x <2,2,1> gives rank 32 over Z, strictly beating separate 3x11=33 and naive 36 (matches Hopcroft-Kerr ceil(7*9/2)=32).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 32 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -533,10 +533,10 @@
         "max_denom": 1000,
         "num_entries": 36
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Exact cross-QKV savings verified: 2x rotated Hopcroft-Kerr <3,2,3> gives rank 30 over Z, strictly beating separate 3x11=33 and naive 36 (upgrades docs/GRAND_CHALLENGES_ML118_ML119.md literature upper bound to Lean-verified witness).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 30 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -902,10 +902,10 @@
         "max_denom": 1000,
         "num_entries": 54
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Open Grand Challenge slice: 3x rotated <3,3,2> gives rank 45 over Z vs naive 54; published rank upper bounds for <3,3,6> reach <=40 (strict cross-QKV improvement headroom open below 45).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 45 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null,
@@ -919,8 +919,12 @@
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML118-1",
+    "ML118-2",
+    "ML118-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

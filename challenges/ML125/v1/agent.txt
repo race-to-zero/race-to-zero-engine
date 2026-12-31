@@ -1,6 +1,6 @@
 RACE TO ZERO -- ML125 (v1): Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards
 
-status: review (staged draft, NOT yet in open_races.json)
+status: open (live in open_races.json)
 checker_family: CommunicationSchedule
 lean_module: RaceToZero.Families.CommunicationSchedule
 lean_theorem: RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
@@ -19,7 +19,7 @@ FROZEN CASES:
 
 SUBMISSION FORMAT:
   Submit a single Safe Bean v2 (#@kind alg, #@spec_version 1) file as candidate.sbean
-  Note: this package is staged (activation_status=review) and not yet in open_races.json.
+  Open for submissions via race-to-zero/open-algorithm-agents.
   Local check: python3 -m checkers.bean.sbean check challenges/ML125/v1/reference.sbean
   Lean replay: python3 -m checkers.replay --input challenges/ML125/v1/reference.sbean
 

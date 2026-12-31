@@ -3,8 +3,8 @@
   "race_id": "ML123",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "MemorySchedule",
   "lean_module": "RaceToZero.Families.MemorySchedule",
   "lean_theorem": "RaceToZero.Families.MemorySchedule.checkMemSchedule_sound",
@@ -201,10 +201,10 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "2-layer attention-sink + sliding-window (W=3) KV compaction DAG under tight capacity=4 (floor=40, ref=98, base=210).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 98 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -449,10 +449,10 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "3-layer attention-sink + sliding-window (W=3) KV compaction DAG under tight capacity=4 (floor=46, ref=139, base=318).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 139 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -802,18 +802,22 @@
         "recompute_cost": 2,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "4-layer attention-sink + sliding-window (W=4) KV compaction DAG under tight capacity=4 (floor=52, ref=204, base=494).",
-      "bot_eligible": false,
+      "headroom_note": "Neither a universal Lean lower bound matching 204 nor a strictly better valid candidate has been established yet; open for discovery.",
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML123-1",
+    "ML123-2",
+    "ML123-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

@@ -8,13 +8,13 @@ version = "v1"
 title = "Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>)"
 domain = "ml"
 family = "matrix_mult_linalg"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Minimize exact non-commutative integer bilinear rank of stacked Q/K/V projection tensors (X W_Q, X W_K, X W_V) = <m,k,3n> with bounded addition ops."

@@ -36,6 +36,7 @@ import RaceToZero.Families.GraphElimination
 import RaceToZero.Families.ExactLowPrecArith
 import RaceToZero.Families.UnbiasedEstimator
 import RaceToZero.Families.BranchingStateRecovery
+import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -352,3 +353,13 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.BranchingStateRecovery.non_invertible_checkpoint_accepted
 #print axioms RaceToZero.Families.BranchingStateRecovery.slot_overflow_rejected
 #print axioms RaceToZero.Families.BranchingStateRecovery.wrong_commit_rejected
+#print axioms RaceToZero.Families.HierarchicalMerge.mergeState_comm
+#print axioms RaceToZero.Families.HierarchicalMerge.mergeState_assoc
+#print axioms RaceToZero.Families.HierarchicalMerge.isExactShardCover_perm
+#print axioms RaceToZero.Families.HierarchicalMerge.foldMerge_perm
+#print axioms RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+#print axioms RaceToZero.Families.HierarchicalMerge.ex_hier_strictly_cheaper
+#print axioms RaceToZero.Families.HierarchicalMerge.ex_dropped_shard_rejected
+#print axioms RaceToZero.Families.HierarchicalMerge.ex_duplicate_shard_rejected
+#print axioms RaceToZero.Families.HierarchicalMerge.ex_wrong_cost_rejected
+#print axioms RaceToZero.Families.HierarchicalMerge.ex_corrupted_state_rejected

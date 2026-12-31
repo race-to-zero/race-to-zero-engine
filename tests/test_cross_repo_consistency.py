@@ -114,19 +114,19 @@ class TestCrossRepoConsistency(unittest.TestCase):
         classical_open_ids = sorted(r["race_id"] for r in open_races if r["source"] == "classical")
         open_case_ids = sorted(c["case_id"] for r in open_races for c in r["cases"])
 
-        self.assertEqual(len(open_ids), 242)
+        self.assertEqual(len(open_ids), 247)
         self.assertEqual(len(primary_open_ids), 135)
         self.assertEqual(classical_open_ids, ["AD01", "CL01", "CL02", "CL03", "CL04", "CL05", "CL06", "CL13", "CL19", "SP01"])
         ml_open_ids = sorted(r["race_id"] for r in open_races if r["source"] == "ml_frontier")
-        self.assertEqual(len(ml_open_ids), 97)
-        self.assertEqual(len(open_case_ids), 726)
+        self.assertEqual(len(ml_open_ids), 102)
+        self.assertEqual(len(open_case_ids), 741)
 
         # Snapshot open_races matches open_races.json identically
         snap_open_ids = sorted(r["id"] for r in self.snap["open_races"])
         self.assertEqual(snap_open_ids, open_ids)
 
         counts = self.snap["counts"]
-        self.assertEqual(counts["open_races"], 228)
+        self.assertEqual(counts["open_races"], 233)
         self.assertEqual(counts["primary_families_total"], 144)
         self.assertEqual(counts["primary_open_families"], 124)
         self.assertEqual(counts["primary_draft_families"], 9)
@@ -134,12 +134,12 @@ class TestCrossRepoConsistency(unittest.TestCase):
         self.assertEqual(counts["classical_proposals_total"], 42)
         self.assertEqual(counts["classical_open_families"], 10)
         self.assertEqual(counts["classical_draft_proposals"], 34)
-        self.assertEqual(counts["ml_frontier_open_count"], 94)
-        self.assertEqual(counts["ml_frontier_total_families"], 120)
+        self.assertEqual(counts["ml_frontier_open_count"], 99)
+        self.assertEqual(counts["ml_frontier_total_families"], 125)
         self.assertEqual(counts["ml_frontier_roadmap_families"], 100)
-        self.assertEqual(counts["ml_frontier_gen2_families"], 20)
-        self.assertEqual(counts["open_competitive_cases"], 682)
-        self.assertEqual(counts["assignable_cases"], 679)
+        self.assertEqual(counts["ml_frontier_gen2_families"], 25)
+        self.assertEqual(counts["open_competitive_cases"], 697)
+        self.assertEqual(counts["assignable_cases"], 694)
         self.assertEqual(counts["formally_optimal_cases"], 44)
         self.assertEqual(counts["solved_challenges"], 30)
         self.assertEqual(counts["verifier_limited_cases"], 1)
@@ -194,7 +194,7 @@ class TestCrossRepoConsistency(unittest.TestCase):
 
         # Rule B: production task_index strictly includes only bot_eligible non-optimal, non-verifier-limited, non-calibration cases (460)
         tasks = self.snap["task_index"]["tasks"]
-        self.assertEqual(len(tasks), 679)
+        self.assertEqual(len(tasks), 694)
         task_case_ids = {t["case_id"] for t in tasks}
         self.assertNotIn("O02-2", task_case_ids)
         self.assertNotIn("O03-1", task_case_ids)

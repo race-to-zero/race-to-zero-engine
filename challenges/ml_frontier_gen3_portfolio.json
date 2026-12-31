@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-ml-frontier-gen3-portfolio-v1",
-  "updated_utc": "2026-12-30T21:30:00Z",
+  "updated_utc": "2026-12-31T11:03:00Z",
   "mission": "Speed up every computer on the planet via genuinely difficult, non-duplicate, formally verifiable ML optimization challenges resistant to rapid saturation.",
   "deduplication_basis": [
     "challenges/open_races.json (ML001-ML111, 237 races, 711 cases)",
@@ -112,7 +112,7 @@
       "id": "ML118",
       "category": "B_matrix_tensor",
       "title": "Multi-output shared-operand GEMM bilinear decompositions (Q/K/V fused projection)",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch2",
       "difficulty_tier": "Grand Challenge",
       "checker_family": "BilinearTensor",
       "verifier_status": "reuses_live_lean_verifier",
@@ -124,7 +124,8 @@
         "Exact entrywise tensor identity on every output slice",
         "Bounded integer coefficients"
       ],
-      "sbean_expressiveness_gap": "Current BilinearTensor scales cleanly up to rank ~50; larger projections need modular/sparse Lean checking."
+      "sbean_expressiveness_gap": "Current BilinearTensor scales cleanly up to rank ~50; larger projections need modular/sparse Lean checking.",
+      "activated_utc": "2026-12-31T11:03:00Z"
     },
     {
       "id": "ML119",
@@ -205,7 +206,7 @@
       "id": "ML123",
       "category": "C_llm_training_inference",
       "title": "KV-cache compaction and layer-wise eviction schedule (exact-output sliding+sink)",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch2",
       "difficulty_tier": "Competitive",
       "checker_family": "MemorySchedule",
       "verifier_status": "reuses_live_lean_verifier",
@@ -217,13 +218,14 @@
         "Every required (layer, token) block live at its read step",
         "Zero out-of-bounds buffer slots"
       ],
-      "sbean_expressiveness_gap": "None."
+      "sbean_expressiveness_gap": "None.",
+      "activated_utc": "2026-12-31T11:03:00Z"
     },
     {
       "id": "ML124",
       "category": "D_moe_distributed",
       "title": "Contention-limited MoE expert token-dispatch collective scheduling (fat-tree / NVLink)",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch2",
       "difficulty_tier": "Frontier",
       "checker_family": "CommunicationSchedule",
       "verifier_status": "reuses_live_lean_verifier",
@@ -235,13 +237,14 @@
         "Every (token, expert) pair delivered intact",
         "Link port and capacity bounds enforced"
       ],
-      "sbean_expressiveness_gap": "Dynamic token-to-expert routing requires parametric input distribution (#@kind alg_param)."
+      "sbean_expressiveness_gap": "Dynamic token-to-expert routing requires parametric input distribution (#@kind alg_param).",
+      "activated_utc": "2026-12-31T11:03:00Z"
     },
     {
       "id": "ML125",
       "category": "D_moe_distributed",
       "title": "Asymmetric gradient AllReduce + ReduceScatter scheduling over heterogeneous clusters",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch2",
       "difficulty_tier": "Frontier",
       "checker_family": "CommunicationSchedule",
       "verifier_status": "reuses_live_lean_verifier",
@@ -253,7 +256,8 @@
         "Exact final shard sum on every target rank",
         "Zero dropped or double-counted chunks"
       ],
-      "sbean_expressiveness_gap": "None for fixed topologies."
+      "sbean_expressiveness_gap": "None for fixed topologies.",
+      "activated_utc": "2026-12-31T11:03:00Z"
     },
     {
       "id": "ML126",
@@ -278,7 +282,7 @@
       "id": "ML127",
       "category": "E_quantization",
       "title": "Exact FP8/MXFP4 block-scale dequantization + Hadamard pre-rotation bit circuits",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch2",
       "difficulty_tier": "Competitive",
       "checker_family": "BitwiseCircuit",
       "verifier_status": "reuses_live_lean_verifier",
@@ -289,7 +293,8 @@
       "reward_hacking_checks": [
         "Exhaustive/symbolic truth-table equivalence across all input bit patterns"
       ],
-      "sbean_expressiveness_gap": "Wide (>16-bit) operands need SMT/SAT-backed proof certificates rather than direct exhaustive Lean eval."
+      "sbean_expressiveness_gap": "Wide (>16-bit) operands need SMT/SAT-backed proof certificates rather than direct exhaustive Lean eval.",
+      "activated_utc": "2026-12-31T11:03:00Z"
     },
     {
       "id": "ML128",
