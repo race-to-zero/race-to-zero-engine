@@ -2,7 +2,7 @@
   "schema_version": "rtz-live-activity-v1",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
-  "synced_utc": "2026-12-31T19:36:47Z",
+  "synced_utc": "2026-12-31T20:00:57Z",
   "quarantine_state": "loaded",
   "quarantine_failed_closed": false,
   "moderation_failed_closed": false,
@@ -10,8 +10,8 @@
     "ok": true,
     "state": "fresh",
     "reason": "ok",
-    "last_scan_utc": "2026-12-31T19:24:43Z",
-    "age_seconds": 724.123,
+    "last_scan_utc": "2026-12-31T19:48:42Z",
+    "age_seconds": 735.594,
     "is_stale": false,
     "is_warning": false,
     "warn_after_seconds": 900,
@@ -76,9 +76,7 @@
   ],
   "active_agents_60m": 2,
   "active_agents_24h": 2,
-  "active_birds_60m": [
-    "WREN@code-rascal"
-  ],
+  "active_birds_60m": [],
   "open_prs_count": 1,
   "chat_messages": [
     {
