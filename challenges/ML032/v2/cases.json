@@ -4,7 +4,7 @@
   "version": "v2",
   "spec_version": 2,
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "difficulty": "FRONTIER",
   "incumbent_provenance": "project_reference",
   "workstream": "E",
@@ -26,7 +26,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 76,
       "reference_cost": 13,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 4,
         "num_chunks": 4,
@@ -273,13 +273,13 @@
         "port_limit": 1,
         "num_edges": 8
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 13 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 13; Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 13,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_1"
     },
     {
       "case_id": "ML032-v2-2",
@@ -288,7 +288,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 120,
       "reference_cost": 16,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 5,
         "num_chunks": 5,
@@ -590,13 +590,13 @@
         "port_limit": 1,
         "num_edges": 10
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 16 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 16; Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 16,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_2"
     },
     {
       "case_id": "ML032-v2-3",
@@ -605,7 +605,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 162,
       "reference_cost": 19,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 6,
         "num_chunks": 6,
@@ -962,13 +962,13 @@
         "port_limit": 1,
         "num_edges": 12
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 19 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 19; Bottleneck-rank compute-sum lower bound (computeSlots = 1) via checkRankComputeLB_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 19,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_3"
     }
   ],
   "ml_frontier": {
@@ -1000,13 +1000,9 @@
     "generator_digest": "7ee04e188e5672ed43f9db93a356108e87dc92135d85b2a4e9775920c591a20f",
     "auto_activated": false
   },
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML032-v2-1",
-    "ML032-v2-2",
-    "ML032-v2-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 48,
+  "lower_bound_status": "proved"
 }

@@ -3136,18 +3136,14 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete-event overlapped ring-attention communication and causal block-attention compute makespan across 4, 5, and 6 bidirectional-ring ranks (multi-hop KV forwarding + compute overlap).",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML032-v2-1",
-        "ML032-v2-2",
-        "ML032-v2-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 48,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML034",
@@ -4204,18 +4200,14 @@
       "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Joint MoE dispatch send and expert-GEMM/combine overlapped makespan scheduling over 3, 4, and 5 bidirectional-ring ranks with port_limit=1 and compute_slots=1.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML084-1",
-        "ML084-2",
-        "ML084-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 27,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML085",
@@ -4231,18 +4223,14 @@
       "scope_disclaimer": "Discrete BSP collective schedule abstraction only; does not verify floating-point reductions or hardware NCCL timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete-event overlapped tensor-parallel AllGather/ReduceScatter and GEMM makespan scheduling across 4, 5, and 6 bidirectional-ring ranks under port_limit=1, compute_slots=1.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML085-v2-1",
-        "ML085-v2-2",
-        "ML085-v2-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 32,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML086",
@@ -4285,18 +4273,14 @@
       "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Overlapped ring context-parallelism scheduling pairing asynchronous KV-chunk ring forwards with causal block-attention compute tasks across 3, 4, and 5 ranks.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML087-1",
-        "ML087-2",
-        "ML087-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 30,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML089",
@@ -6618,9 +6602,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 233,
-  "solved_optimal_race_count": 14,
-  "formally_optimal_case_count": 44,
-  "assignable_case_count": 694,
+  "active_open_race_count": 229,
+  "solved_optimal_race_count": 18,
+  "formally_optimal_case_count": 56,
+  "assignable_case_count": 682,
   "open_ml_frontier_count": 102
 }

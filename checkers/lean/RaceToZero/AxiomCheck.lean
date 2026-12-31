@@ -32,6 +32,8 @@ import RaceToZero.Families.CommPortLowerBound
 import RaceToZero.Families.PolyDAGApprox
 import RaceToZero.Families.CoupledHierarchySchedule
 import RaceToZero.Families.JointCommComputeSchedule
+import RaceToZero.Families.JointCommComputeLowerBound
+import RaceToZero.Families.JointCommComputeOptimalCerts
 import RaceToZero.Families.GraphElimination
 import RaceToZero.Families.ExactLowPrecArith
 import RaceToZero.Families.UnbiasedEstimator
@@ -363,3 +365,17 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.HierarchicalMerge.ex_duplicate_shard_rejected
 #print axioms RaceToZero.Families.HierarchicalMerge.ex_wrong_cost_rejected
 #print axioms RaceToZero.Families.HierarchicalMerge.ex_corrupted_state_rejected
+-- JointCommComputeSchedule universal bottleneck-rank lower-bound certificates (12 PROVEN_OPTIMAL cases)
+#print axioms RaceToZero.Families.JointCommComputeLowerBound.checkRankComputeLB_sound
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_1
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_2
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml032_v2_3
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml084_1
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml084_2
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml084_3
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml085_v2_1
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml085_v2_2
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml085_v2_3
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_1
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_2
+#print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml087_3
