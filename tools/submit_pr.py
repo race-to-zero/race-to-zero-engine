@@ -26,12 +26,14 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from typing import Any, Callable, Mapping, Sequence
 
 from checkers.bean.sbean import (
@@ -135,6 +137,57 @@ _NOTES_EXEC_FENCE_RE = re.compile(
 
 class SubmitPRError(ValueError):
     """Raised when building or submitting a Race to Zero PR package fails closed."""
+
+
+def default_breaker_path() -> Path:
+    env = os.environ.get("RTZ_SUBMIT_BREAKER_PATH", "").strip()
+    if env:
+        return Path(env)
+    return Path.home() / ".cache" / "race-to-zero" / "submit_breaker.json"
+
+
+def load_breaker_state(breaker_path: str | Path | None = None) -> dict[str, Any]:
+    path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
+    if not path.is_file():
+        return {"tripped": False, "reason": None, "last_failed_dir": None, "updated_utc": None}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(doc, dict):
+            return {
+                "tripped": bool(doc.get("tripped")),
+                "reason": doc.get("reason"),
+                "last_failed_dir": doc.get("last_failed_dir"),
+                "updated_utc": doc.get("updated_utc"),
+            }
+    except (OSError, json.JSONDecodeError):
+        return {"tripped": True, "reason": "corrupt_breaker_state", "last_failed_dir": None, "updated_utc": None}
+    return {"tripped": False, "reason": None, "last_failed_dir": None, "updated_utc": None}
+
+
+def record_breaker_failure(
+    reason: str,
+    *,
+    failed_dir: str | None = None,
+    breaker_path: str | Path | None = None,
+) -> dict[str, Any]:
+    path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = {
+        "tripped": True,
+        "reason": str(reason)[:500],
+        "last_failed_dir": failed_dir,
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return state
+
+
+def clear_breaker_state(breaker_path: str | Path | None = None) -> None:
+    path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
+    if path.is_file():
+        path.unlink()
 
 
 @dataclass(frozen=True)
@@ -725,6 +778,7 @@ def open_submission_pr(
     dry_run: bool = False,
     runner: CommandRunner = _default_runner,
     research_issues_path: Path = DEFAULT_RESEARCH_ISSUES_PATH,
+    breaker_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Open a discovery PR using the contributor's existing local `gh` auth.
 
@@ -743,11 +797,19 @@ def open_submission_pr(
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise SubmitPRError(f"Invalid target repository slug: {repo!r}.")
 
-    pf = preflight_submission_dir(pkg.package_root / pkg.rel_dir)
+    pkg_dir = pkg.package_root / pkg.rel_dir
+    pf = preflight_submission_dir(pkg_dir)
     if not pf["ok"]:
+        err_msg = "Mandatory local preflight failed before PR submission: " + " | ".join(pf["errors"])
+        record_breaker_failure(err_msg, failed_dir=str(pkg_dir), breaker_path=breaker_path)
         raise SubmitPRError(
-            "Mandatory local preflight failed before PR submission: " + " | ".join(pf["errors"])
+            f"[CIRCUIT_BREAKER_TRIPPED] {err_msg} "
+            "(Further PR creation is paused until a corrected submission passes preflight; local optimisation may continue.)"
         )
+    # A corrected package that passes preflight resets any tripped breaker automatically.
+    bstate = load_breaker_state(breaker_path)
+    if bstate.get("tripped"):
+        clear_breaker_state(breaker_path)
 
     case_suffix = f" ({pkg.metadata['case_id']})" if pkg.metadata.get("case_id") else ""
     pr_title = title or f"[{pkg.race_id} v{pkg.spec_version}{case_suffix}] {pkg.submission_id}"

@@ -294,11 +294,15 @@ def _cmd_submit(args: argparse.Namespace) -> int:
             return 0
         if op_cfg is None:
             raise SubmitPRError("--operator-config is required with --dry-run or --open-pr.")
+        if args.reset_breaker:
+            from tools.submit_pr import clear_breaker_state
+            clear_breaker_state(args.breaker_path)
         res = open_submission_pr(
             pkg,
             operator_config=op_cfg,
             repo=args.repo,
             dry_run=bool(args.dry_run),
+            breaker_path=args.breaker_path,
         )
         print(json.dumps(res, indent=2))
         return 0
@@ -362,6 +366,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_sub.add_argument("--repo", default=DEFAULT_SUBMISSIONS_REPO)
     p_sub.add_argument("--dry-run", action="store_true")
     p_sub.add_argument("--open-pr", action="store_true")
+    p_sub.add_argument("--breaker-path", default=None, help="Override client-side circuit breaker state path.")
+    p_sub.add_argument("--reset-breaker", action="store_true", help="Explicitly clear a tripped circuit breaker before retrying.")
 
     from comms.cli import add_chat_subparsers, dispatch_chat_command
 

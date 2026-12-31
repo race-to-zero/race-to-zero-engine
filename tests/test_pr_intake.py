@@ -160,7 +160,8 @@ class TestSubmitPRTool(unittest.TestCase):
                 operator_github_login="alice",
                 operator_owner_id=12345,
             )
-            # Negative path: mismatched contract_sha256 must fail mandatory local preflight.
+            # Negative path: mismatched contract_sha256 fails mandatory local preflight AND trips circuit breaker.
+            breaker_file = Path(td) / "submit_breaker.json"
             bad_contract_pkg = spr.build_submission_package(
                 submission_id="sub-m03-badsha",
                 candidate_path=cand,
@@ -170,10 +171,23 @@ class TestSubmitPRTool(unittest.TestCase):
                 unpaid_ack=True,
                 contribution_consent=True,
             )
-            with self.assertRaisesRegex(spr.SubmitPRError, "contract_sha256 mismatch"):
-                spr.open_submission_pr(bad_contract_pkg, operator_config=allowed_cfg, dry_run=True)
+            with self.assertRaisesRegex(spr.SubmitPRError, "CIRCUIT_BREAKER_TRIPPED"):
+                spr.open_submission_pr(
+                    bad_contract_pkg,
+                    operator_config=allowed_cfg,
+                    dry_run=True,
+                    breaker_path=breaker_file,
+                )
+            self.assertTrue(spr.load_breaker_state(breaker_file)["tripped"])
 
-            dry = spr.open_submission_pr(pkg, operator_config=allowed_cfg, dry_run=True)
+            # Valid corrected package passes preflight and automatically clears the breaker.
+            dry = spr.open_submission_pr(
+                pkg,
+                operator_config=allowed_cfg,
+                dry_run=True,
+                breaker_path=breaker_file,
+            )
+            self.assertFalse(spr.load_breaker_state(breaker_file)["tripped"])
             self.assertEqual(dry["status"], "dry_run")
             self.assertEqual(dry["repo"], "race-to-zero/open-algorithm-agents")
 
