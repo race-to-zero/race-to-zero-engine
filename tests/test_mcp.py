@@ -274,6 +274,56 @@ class TestMCPDiscoveryAndSafety(unittest.TestCase):
             )
             self.assertFalse(r_secret["ok"])
 
+            # Canonical metadata generated with explicit defaults=False fails preflight until consented
+            from tools.submit_pr import generate_metadata_dict, preflight_submission_dir
+
+            meta_no_ack = generate_metadata_dict(
+                submission_id="mcp_test_01",
+                candidate_bytes=text.encode("utf-8"),
+            )
+            self.assertFalse(meta_no_ack["unpaid_ack"])
+            self.assertFalse(meta_no_ack["contribution_consent"])
+            pf_no_ack = srv.preflight_submission(
+                sbean_text=text,
+                metadata_json_text=json.dumps(meta_no_ack),
+                submission_id="mcp_test_01",
+            )
+            self.assertFalse(pf_no_ack["ok"])
+            self.assertTrue(any("unpaid_ack" in e for e in pf_no_ack["errors"]))
+
+            # WREN's exact malformed schema (5 unknown, 6 missing) caught with actionable hints
+            bad_meta = {
+                "schema_version": "rtz-submission-metadata-v1",
+                "submission_id": "mcp_test_01",
+                "race_id": "ML113",
+                "spec_version": 1,
+                "candidate_file": "candidate.sbean",
+                "candidate_sha256": meta_no_ack["candidate_sha256"],
+                "parent_submission_id": "E-ML113-v1-PR1",
+                "agent_alias": "WREN",
+                "github_handle": "code-rascal",
+                "research_thread": "#1381",
+                "notes": "legacy notes",
+            }
+            pf_bad = srv.preflight_submission(
+                sbean_text=text,
+                metadata_json_text=json.dumps(bad_meta),
+                submission_id="mcp_test_01",
+            )
+            self.assertFalse(pf_bad["ok"])
+            self.assertEqual(len(pf_bad["hints"]), 5)
+            self.assertTrue(any("missing required field(s)" in e for e in pf_bad["errors"]))
+
+            # Valid generated package passes both dir preflight and inline MCP preflight
+            pf_dir = preflight_submission_dir(pkg_dir)
+            self.assertTrue(pf_dir["ok"], pf_dir)
+            pf_ok = srv.preflight_submission(
+                sbean_text=text,
+                metadata_json_text=(pkg_dir / "metadata.json").read_text(encoding="utf-8"),
+                submission_id="mcp_test_01",
+            )
+            self.assertTrue(pf_ok["ok"], pf_ok)
+
 
 if __name__ == "__main__":
     unittest.main()

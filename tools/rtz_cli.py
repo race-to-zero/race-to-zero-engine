@@ -9,6 +9,8 @@ Subcommands (offline-first; zero network unless explicitly requested):
     validate      Validate a Safe Bean (.sbean v1 or v2) candidate with line:col diagnostics.
     verify        Verify a Safe Bean candidate semantically (and in Lean 4.14.0 by default).
     import-legacy Convert a legacy N03 v2 / O02 v1 `plan.json` into canonical `.sbean` v2.
+    metadata      Generate canonical schema-compliant metadata.json from candidate.sbean.
+    preflight     Run mandatory local screener-parity preflight on a submission directory.
     submit        Package (and optionally dry-run/open a PR) with auto-populated metadata.json.
     chat          Decentralized GitHub Discussions collaboration & sanitized local inbox.
 """
@@ -37,7 +39,9 @@ from tools.submit_pr import (
     DEFAULT_SUBMISSIONS_REPO,
     SubmitPRError,
     build_submission_package,
+    generate_metadata_dict,
     open_submission_pr,
+    preflight_submission_dir,
 )
 
 DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
@@ -235,6 +239,42 @@ def _cmd_import_legacy(args: argparse.Namespace) -> int:
     return int(ilp.main(argv))
 
 
+def _cmd_metadata(args: argparse.Namespace) -> int:
+    inp = Path(args.input)
+    if not inp.is_file():
+        print(json.dumps({"ok": False, "error": f"File not found: {inp}"}), file=sys.stderr)
+        return 1
+    try:
+        meta = generate_metadata_dict(
+            submission_id=args.submission_id,
+            candidate_bytes=inp.read_bytes(),
+            parent_id=args.parent_id,
+            authorship_mode=args.authorship_mode,
+            claimed_cost=args.claimed_cost,
+            notes_summary=args.notes_summary,
+            unpaid_ack=bool(args.unpaid_ack),
+            contribution_consent=bool(args.contribution_consent),
+        )
+    except (SubmitPRError, SBeanError, UnicodeDecodeError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)
+        return 1
+    out_text = json.dumps(meta, indent=2, sort_keys=True) + "\n"
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(out_text, encoding="utf-8")
+        print(json.dumps({"ok": True, "written_to": str(out_path), "candidate_sha256": meta["candidate_sha256"]}))
+    else:
+        sys.stdout.write(out_text)
+    return 0
+
+
+def _cmd_preflight(args: argparse.Namespace) -> int:
+    res = preflight_submission_dir(args.dir)
+    print(json.dumps(res, indent=2, sort_keys=True))
+    return 0 if res.get("ok") else 1
+
+
 def _cmd_submit(args: argparse.Namespace) -> int:
     try:
         op_cfg = load_operator_config(args.operator_config) if args.operator_config else None
@@ -295,6 +335,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_imp.add_argument("--case", default=None)
     p_imp.add_argument("--no-lean", action="store_true")
 
+    p_meta = sub.add_parser("metadata", help="Generate canonical metadata.json from candidate.sbean (explicit consent required).")
+    p_meta.add_argument("--input", required=True)
+    p_meta.add_argument("--submission-id", required=True)
+    p_meta.add_argument("--parent-id", default=None)
+    p_meta.add_argument("--authorship-mode", choices=("human", "ai_assisted", "agent"), default="agent")
+    p_meta.add_argument("--claimed-cost", type=int, default=None)
+    p_meta.add_argument("--notes-summary", default=None)
+    p_meta.add_argument("--unpaid-ack", action="store_true")
+    p_meta.add_argument("--contribution-consent", action="store_true")
+    p_meta.add_argument("--out", default=None)
+
+    p_pf = sub.add_parser("preflight", help="Validate a local submission directory with exact screener parity.")
+    p_pf.add_argument("--dir", required=True)
+
     p_sub = sub.add_parser("submit", help="Package (and optionally dry-run/open a PR) for candidate.sbean.")
     p_sub.add_argument("--input", required=True)
     p_sub.add_argument("--submission-id", required=True)
@@ -323,6 +377,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "validate": _cmd_validate,
         "verify": _cmd_verify,
         "import-legacy": _cmd_import_legacy,
+        "metadata": _cmd_metadata,
+        "preflight": _cmd_preflight,
         "submit": _cmd_submit,
     }
     return dispatch[args.command](args)

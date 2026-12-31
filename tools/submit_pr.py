@@ -48,6 +48,53 @@ DEFAULT_SUBMISSIONS_REPO_ID = 1515721584
 DEFAULT_RESEARCH_ISSUES_PATH = REPO_ROOT / "community" / "research_issues.json"
 METADATA_SCHEMA_VERSION = "rtz-submission-metadata-v1"
 
+ALLOWED_METADATA_KEYS: frozenset[str] = frozenset({
+    "schema_version",
+    "race_id",
+    "spec_version",
+    "case_id",
+    "submission_id",
+    "track",
+    "candidate_file",
+    "candidate_sha256",
+    "parent_id",
+    "contract_sha256",
+    "authorship_mode",
+    "search_batch_id",
+    "requested_slot",
+    "request_new_slot",
+    "claimed_cost",
+    "notes_summary",
+    "client_info",
+    "unpaid_ack",
+    "contribution_consent",
+})
+
+REQUIRED_METADATA_KEYS: frozenset[str] = frozenset({
+    "schema_version",
+    "race_id",
+    "spec_version",
+    "submission_id",
+    "track",
+    "candidate_file",
+    "candidate_sha256",
+    "parent_id",
+    "contract_sha256",
+    "authorship_mode",
+    "unpaid_ack",
+    "contribution_consent",
+})
+
+ALLOWED_CLIENT_INFO_KEYS: frozenset[str] = frozenset({"tool", "version", "os"})
+
+LEGACY_METADATA_KEY_HINTS: dict[str, str] = {
+    "agent_alias": "omit (attribution binds strictly to your authenticated numeric GitHub owner_id)",
+    "github_handle": "omit (attribution binds strictly to your authenticated numeric GitHub owner_id)",
+    "notes": "move prose to notes.md (or use notes_summary <= 280 chars)",
+    "parent_submission_id": "rename to 'parent_id'",
+    "research_thread": "move to notes.md and the PR body as 'Research thread: #N' (never closing keywords)",
+}
+
 ALGORITHM_RACE_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3})$")
 _CLOSING_KEYWORD_RE = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*"
@@ -207,11 +254,266 @@ def _reject_closing_keywords(text: str, *, label: str) -> None:
         )
 
 
-def _auto_contract_sha256(race_id: str, spec_version: int) -> str | None:
-    cases_path = REPO_ROOT / "challenges" / race_id / f"v{spec_version}" / "cases.json"
+def _auto_contract_sha256(race_id: str, spec_version: int, *, challenges_root: Path | None = None) -> str | None:
+    root = challenges_root if challenges_root is not None else (REPO_ROOT / "challenges")
+    cases_path = root / race_id / f"v{spec_version}" / "cases.json"
     if cases_path.is_file():
         return hashlib.sha256(cases_path.read_bytes()).hexdigest()
     return None
+
+
+def _parse_json_no_duplicates(raw_text: str) -> Any:
+    def _no_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    return json.loads(raw_text, object_pairs_hook=_no_dups)
+
+
+def generate_metadata_dict(
+    *,
+    submission_id: str,
+    candidate_bytes: bytes,
+    parent_id: str | None = None,
+    contract_sha256: str | None = None,
+    authorship_mode: str = "agent",
+    claimed_cost: int | None = None,
+    notes_summary: str | None = None,
+    unpaid_ack: bool = False,
+    contribution_consent: bool = False,
+    challenges_root: Path | None = None,
+) -> dict[str, Any]:
+    """Deterministically build a schema-compliant `metadata.json` dict from `.sbean`.
+
+    Never fabricates contributor acknowledgements: `unpaid_ack` and
+    `contribution_consent` default to False until explicitly supplied by the caller.
+    """
+    text = candidate_bytes.decode("utf-8", errors="strict")
+    doc = parse_sbean(text)
+    val = validate_sbean(text)
+    if not val.valid:
+        raise SubmitPRError(f"candidate.sbean failed Safe Bean validation: {val.reason}")
+    h = doc.header
+    eff_race = str(h.race)
+    eff_sv = int(h.spec_version)
+    eff_case = h.case
+    eff_parent = parent_id if parent_id is not None else (h.parent if h.parent not in (None, "none") else None)
+    eff_contract = contract_sha256 or _auto_contract_sha256(eff_race, eff_sv, challenges_root=challenges_root)
+    cand_sha = hashlib.sha256(candidate_bytes).hexdigest()
+    meta: dict[str, Any] = {
+        "schema_version": METADATA_SCHEMA_VERSION,
+        "race_id": eff_race,
+        "spec_version": eff_sv,
+        "submission_id": submission_id,
+        "track": "algorithm",
+        "candidate_file": "candidate.sbean",
+        "candidate_sha256": cand_sha,
+        "parent_id": eff_parent,
+        "contract_sha256": eff_contract,
+        "authorship_mode": authorship_mode,
+        "unpaid_ack": bool(unpaid_ack),
+        "contribution_consent": bool(contribution_consent),
+    }
+    if eff_case is not None:
+        meta["case_id"] = eff_case
+    if claimed_cost is not None:
+        meta["claimed_cost"] = claimed_cost
+    if notes_summary is not None:
+        meta["notes_summary"] = notes_summary
+    return meta
+
+
+def preflight_submission_payload(
+    *,
+    sbean_text: str,
+    metadata_json_text: str,
+    submission_id: str | None = None,
+    notes_markdown: str | None = None,
+    challenges_root: Path | None = None,
+) -> dict[str, Any]:
+    """Pure-stdlib local preflight matching `open-algorithm-agents/scripts/screen_submission.py`.
+
+    Returns `{ok, errors, warnings, hints, race_id, spec_version, case_id, candidate_sha256, expected_contract_sha256}`.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    hints: list[str] = []
+
+    cand_bytes = sbean_text.encode("utf-8")
+    cand_sha = hashlib.sha256(cand_bytes).hexdigest()
+    if len(cand_bytes) == 0 or len(cand_bytes) > FILE_BYTE_LIMITS["candidate.sbean"]:
+        errors.append(f"candidate.sbean byte size {len(cand_bytes)} out of bounds (1..{FILE_BYTE_LIMITS['candidate.sbean']}).")
+    if sbean_text.lstrip().startswith(("{", "[")):
+        errors.append("candidate.sbean: raw JSON disguised as .sbean is rejected.")
+    if len(sbean_text.splitlines()) > MAX_SBEAN_LINES:
+        errors.append(f"candidate.sbean exceeds MAX_SBEAN_LINES ({MAX_SBEAN_LINES}).")
+    if _SECRET_RE.search(sbean_text):
+        errors.append("candidate.sbean: potential credential/token detected.")
+
+    doc = None
+    try:
+        doc = parse_sbean(sbean_text)
+        vr = validate_sbean(sbean_text)
+        if not vr.valid:
+            errors.append(f"candidate.sbean failed Safe Bean validation: {vr.reason}")
+    except SBeanError as exc:
+        errors.append(f"candidate.sbean failed Safe Bean validation: {exc}")
+
+    meta: dict[str, Any] | None = None
+    meta_bytes = metadata_json_text.encode("utf-8")
+    if len(meta_bytes) == 0 or len(meta_bytes) > FILE_BYTE_LIMITS["metadata.json"]:
+        errors.append(f"metadata.json byte size {len(meta_bytes)} out of bounds (1..{FILE_BYTE_LIMITS['metadata.json']}).")
+    if _SECRET_RE.search(metadata_json_text):
+        errors.append("metadata.json: potential credential/token detected.")
+    try:
+        parsed = _parse_json_no_duplicates(metadata_json_text)
+        if not isinstance(parsed, dict):
+            errors.append("metadata.json: root value must be a JSON object.")
+        else:
+            meta = parsed
+    except (json.JSONDecodeError, ValueError) as exc:
+        errors.append(f"metadata.json: invalid JSON ({exc}).")
+
+    expected_contract_sha: str | None = None
+    eff_race = str(doc.header.race) if doc is not None else None
+    eff_sv = int(doc.header.spec_version) if (doc is not None and doc.header.spec_version is not None) else None
+    eff_case = doc.header.case if doc is not None else None
+
+    if eff_race and eff_sv:
+        expected_contract_sha = _auto_contract_sha256(eff_race, eff_sv, challenges_root=challenges_root)
+
+    if meta is not None:
+        unknown = sorted(set(meta.keys()) - ALLOWED_METADATA_KEYS)
+        if unknown:
+            for k in unknown:
+                if k.lower() in LEGACY_METADATA_KEY_HINTS:
+                    hints.append(f"{k} -> {LEGACY_METADATA_KEY_HINTS[k.lower()]}")
+            msg = f"metadata.json: unknown field(s) rejected: {unknown}."
+            if hints:
+                msg += " Suggested fixes: " + "; ".join(hints) + "."
+            errors.append(msg)
+
+        missing = sorted(REQUIRED_METADATA_KEYS - set(meta.keys()))
+        if missing:
+            errors.append(f"metadata.json: missing required field(s): {missing}.")
+
+        if meta.get("schema_version") != METADATA_SCHEMA_VERSION:
+            errors.append(
+                f"metadata.json: schema_version must be {METADATA_SCHEMA_VERSION!r}, got {meta.get('schema_version')!r}."
+            )
+        if meta.get("track") != "algorithm":
+            errors.append(f"metadata.json: track must be 'algorithm' for algorithm .sbean, got {meta.get('track')!r}.")
+        if meta.get("candidate_file") != "candidate.sbean":
+            errors.append(f"metadata.json: candidate_file must be 'candidate.sbean', got {meta.get('candidate_file')!r}.")
+        if meta.get("candidate_sha256") != cand_sha:
+            errors.append(
+                f"metadata.json: candidate_sha256 mismatch (got {meta.get('candidate_sha256')!r}, expected {cand_sha!r})."
+            )
+        if eff_race is not None and meta.get("race_id") != eff_race:
+            errors.append(f"metadata.json: race_id {meta.get('race_id')!r} != .sbean #@race {eff_race!r}.")
+        if eff_sv is not None and meta.get("spec_version") != eff_sv:
+            errors.append(f"metadata.json: spec_version {meta.get('spec_version')!r} != .sbean #@spec_version {eff_sv!r}.")
+        if eff_case is not None and meta.get("case_id") not in (None, eff_case):
+            errors.append(f"metadata.json: case_id {meta.get('case_id')!r} != .sbean #@case {eff_case!r}.")
+
+        sid = meta.get("submission_id")
+        if not isinstance(sid, str) or not SUBMISSION_ID_RE.fullmatch(sid):
+            errors.append(f"metadata.json: invalid submission_id {sid!r}.")
+        elif submission_id is not None and sid != submission_id:
+            errors.append(f"metadata.json: submission_id {sid!r} != directory {submission_id!r}.")
+
+        pid = meta.get("parent_id")
+        if pid is not None and (not isinstance(pid, str) or not PARENT_ID_RE.fullmatch(pid)):
+            errors.append(f"metadata.json: invalid parent_id {pid!r}.")
+
+        csha = meta.get("contract_sha256")
+        if csha is not None and (not isinstance(csha, str) or not SHA256_RE.fullmatch(csha)):
+            errors.append("metadata.json: contract_sha256 must be null or 64-char lowercase hex SHA-256.")
+        elif expected_contract_sha is not None and csha is not None and csha != expected_contract_sha:
+            errors.append(
+                f"metadata.json: contract_sha256 mismatch (got {csha!r}, expected {expected_contract_sha!r})."
+            )
+        elif expected_contract_sha is not None and csha is None:
+            warnings.append(f"contract_sha256 is null; recommended SHA-256 of cases.json is {expected_contract_sha}.")
+
+        if meta.get("authorship_mode") not in ("human", "ai_assisted", "agent"):
+            errors.append("metadata.json: authorship_mode must be 'human', 'ai_assisted', or 'agent'.")
+        if meta.get("unpaid_ack") is not True:
+            errors.append("metadata.json: unpaid_ack must be explicitly true (contributor must supply own acknowledgement).")
+        if meta.get("contribution_consent") is not True:
+            errors.append("metadata.json: contribution_consent must be explicitly true (contributor must supply own consent).")
+        if "notes_summary" in meta and (not isinstance(meta["notes_summary"], str) or len(meta["notes_summary"]) > 280):
+            errors.append("metadata.json: notes_summary must be a string <= 280 chars.")
+        if "client_info" in meta:
+            ci = meta["client_info"]
+            if not isinstance(ci, dict) or set(ci.keys()) - ALLOWED_CLIENT_INFO_KEYS:
+                errors.append(f"metadata.json: client_info keys must be subset of {sorted(ALLOWED_CLIENT_INFO_KEYS)}.")
+        if "claimed_cost" in meta and meta["claimed_cost"] is not None:
+            cc = meta["claimed_cost"]
+            if isinstance(cc, bool) or not isinstance(cc, int) or cc < 0:
+                errors.append("metadata.json: claimed_cost must be null or a non-negative integer.")
+
+    if notes_markdown is not None:
+        if len(notes_markdown.encode("utf-8")) > FILE_BYTE_LIMITS["notes.md"]:
+            errors.append("notes.md exceeds 16 KiB limit.")
+        if _SECRET_RE.search(notes_markdown):
+            errors.append("notes.md: potential credential/token detected.")
+        if _NOTES_EXEC_FENCE_RE.search(notes_markdown):
+            errors.append("notes.md may not contain executable code fenced blocks.")
+        try:
+            _reject_closing_keywords(notes_markdown, label="notes.md")
+        except SubmitPRError as exc:
+            errors.append(str(exc))
+
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
+        "hints": hints,
+        "race_id": eff_race,
+        "spec_version": eff_sv,
+        "case_id": eff_case,
+        "candidate_sha256": cand_sha,
+        "expected_contract_sha256": expected_contract_sha,
+    }
+
+
+def preflight_submission_dir(
+    package_dir: str | Path,
+    *,
+    challenges_root: Path | None = None,
+) -> dict[str, Any]:
+    """Validate an existing submission directory `submissions/<RACE>/v<VER>/<ID>/`."""
+    pdir = Path(package_dir)
+    if not pdir.is_dir():
+        return {"ok": False, "errors": [f"Submission directory not found: {pdir}"], "warnings": [], "hints": []}
+    allowed_files = {"candidate.sbean", "metadata.json", "notes.md"}
+    entries = {e.name for e in pdir.iterdir()}
+    extra = sorted(entries - allowed_files)
+    errors: list[str] = []
+    if extra:
+        errors.append(f"Unexpected file(s) in submission directory: {extra}.")
+    for req in ("candidate.sbean", "metadata.json"):
+        if req not in entries:
+            errors.append(f"Missing required file: {req}.")
+    if errors:
+        return {"ok": False, "errors": errors, "warnings": [], "hints": []}
+    sbean_text = _read_regular_file(pdir / "candidate.sbean", max_bytes=FILE_BYTE_LIMITS["candidate.sbean"], label="candidate.sbean").decode("utf-8")
+    meta_text = _read_regular_file(pdir / "metadata.json", max_bytes=FILE_BYTE_LIMITS["metadata.json"], label="metadata.json").decode("utf-8")
+    notes_text: str | None = None
+    if "notes.md" in entries:
+        notes_text = _read_regular_file(pdir / "notes.md", max_bytes=FILE_BYTE_LIMITS["notes.md"], label="notes.md").decode("utf-8")
+    return preflight_submission_payload(
+        sbean_text=sbean_text,
+        metadata_json_text=meta_text,
+        submission_id=pdir.name,
+        notes_markdown=notes_text,
+        challenges_root=challenges_root,
+    )
 
 
 def build_submission_package(
@@ -440,6 +742,12 @@ def open_submission_pr(
         raise SubmitPRError(f"Operator config forbids track {pkg.track!r}.")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise SubmitPRError(f"Invalid target repository slug: {repo!r}.")
+
+    pf = preflight_submission_dir(pkg.package_root / pkg.rel_dir)
+    if not pf["ok"]:
+        raise SubmitPRError(
+            "Mandatory local preflight failed before PR submission: " + " | ".join(pf["errors"])
+        )
 
     case_suffix = f" ({pkg.metadata['case_id']})" if pkg.metadata.get("case_id") else ""
     pr_title = title or f"[{pkg.race_id} v{pkg.spec_version}{case_suffix}] {pkg.submission_id}"

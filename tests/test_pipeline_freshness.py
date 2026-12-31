@@ -174,6 +174,42 @@ class TestPipelineFreshness(unittest.TestCase):
         )
         self.assertEqual(rep_cd["moderation_freshness"]["recovery"]["action"], "skipped_cooldown")
 
+    def test_proactive_pre_expiry_refresh_keeps_30m_ttl_intact(self) -> None:
+        now = datetime(2026, 12, 31, 11, 30, 0, tzinfo=timezone.utc)
+        dispatched: list[str] = []
+
+        def fake_http(method: str, url: str, payload, headers):
+            if method == "POST" and url.endswith("/dispatches"):
+                dispatched.append(url)
+                return 204, None
+            if url == AUTOMOD_CLEARANCE_URL:
+                # 17 minutes old: past 900s proactive refresh, strictly below 1800s TTL.
+                return 200, {"last_scan_utc": "2026-12-31T11:13:00Z", "coverage_complete": True}
+            if url == LIVE_ACTIVITY_URL:
+                return 200, {"synced_utc": "2026-12-31T11:25:00Z"}
+            if "/pulls?state=open" in url:
+                return 200, []
+            if "/contents/queue/pending" in url:
+                return 200, []
+            return 200, {"workflow_runs": []}
+
+        rep = check_pipeline_freshness(
+            flagship_token="ftok",
+            engine_token="etok",
+            stale_after_seconds=1800,
+            proactive_refresh_seconds=900,
+            now=now,
+            http_fn=fake_http,
+        )
+        self.assertEqual(rep["stale_after_seconds"], 1800)
+        self.assertFalse(rep["moderation_freshness"]["is_stale"])
+        self.assertEqual(rep["moderation_freshness"]["reason"], "proactive_pre_expiry_refresh:1020s>=900s")
+        self.assertEqual(rep["moderation_freshness"]["recovery"]["action"], "dispatched")
+        self.assertEqual(
+            dispatched,
+            [f"https://api.github.com/repos/{FLAGSHIP_REPO}/actions/workflows/automod.yml/dispatches"],
+        )
+
     def test_detects_merged_opt_pr_missing_ledger_event(self) -> None:
         now = datetime(2026, 12, 30, 16, 30, 0, tzinfo=timezone.utc)
 

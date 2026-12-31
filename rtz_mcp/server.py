@@ -191,6 +191,21 @@ def build_mcp_server(policy: MCPPolicy | None = None) -> Any:
         )
 
     @mcp.tool(annotations=ro_hints, structured_output=True)
+    def preflight_submission(
+        sbean_text: str,
+        metadata_json_text: str,
+        submission_id: str | None = None,
+        notes_markdown: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate inline candidate.sbean + metadata.json (+ optional notes.md) with exact screener parity before opening a PR."""
+        return core.preflight_submission(
+            sbean_text=sbean_text,
+            metadata_json_text=metadata_json_text,
+            submission_id=submission_id,
+            notes_markdown=notes_markdown,
+        )
+
+    @mcp.tool(annotations=ro_hints, structured_output=True)
     def discover_optimisers(offset: int = 0, limit: int = 20) -> dict[str, Any]:
         """Inspect RSI@home alpha optimiser races, incumbents, and experiment summaries (research-only)."""
         return core.discover_optimisers(offset=offset, limit=limit)

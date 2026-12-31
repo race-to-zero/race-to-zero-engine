@@ -507,6 +507,7 @@ def check_pipeline_freshness(
     flagship_token: str = "",
     engine_token: str = "",
     stale_after_seconds: int = 1800,
+    proactive_refresh_seconds: int = 900,
     cooldown_seconds: int = 600,
     queue_cooldown_seconds: int = 300,
     pending_cooldown_seconds: int = 180,
@@ -560,17 +561,21 @@ def check_pipeline_freshness(
             elif not am_cov:
                 am_stale = True
                 am_reason = "clearance_coverage_incomplete"
-    if not am_stale and pending_pub_count > 0:
-        am_stale = True
+    am_needs_refresh = am_stale
+    if not am_needs_refresh and am_age is not None and proactive_refresh_seconds > 0 and am_age >= proactive_refresh_seconds:
+        am_needs_refresh = True
+        am_reason = f"proactive_pre_expiry_refresh:{am_age}s>={proactive_refresh_seconds}s"
+    if not am_needs_refresh and pending_pub_count > 0:
+        am_needs_refresh = True
         am_reason = f"pending_publication_reconcile:{pending_pub_count}"
         am_eff_cooldown = pending_cooldown_seconds
-    elif not am_stale and post_publication and (am_age is None or am_age > 600):
-        am_stale = True
+    elif not am_needs_refresh and post_publication and (am_age is None or am_age > 600):
+        am_needs_refresh = True
         am_reason = f"post_publication_refresh:{am_age}s"
         am_eff_cooldown = pending_cooldown_seconds
 
     am_recovery: dict[str, Any] = {"action": "none", "reason": "fresh"}
-    if am_stale:
+    if am_needs_refresh:
         am_recovery = _maybe_dispatch(
             http,
             repo=FLAGSHIP_REPO,
@@ -936,6 +941,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check RtZ pipeline freshness and trigger bounded recoveries.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--stale-after-seconds", type=int, default=1800)
+    parser.add_argument("--proactive-refresh-seconds", type=int, default=900)
     parser.add_argument("--cooldown-seconds", type=int, default=600)
     parser.add_argument("--queue-cooldown-seconds", type=int, default=300)
     parser.add_argument("--pending-cooldown-seconds", type=int, default=180)
@@ -954,6 +960,7 @@ def main(argv: list[str] | None = None) -> int:
         flagship_token=flagship_token,
         engine_token=engine_token,
         stale_after_seconds=args.stale_after_seconds,
+        proactive_refresh_seconds=args.proactive_refresh_seconds,
         cooldown_seconds=args.cooldown_seconds,
         queue_cooldown_seconds=args.queue_cooldown_seconds,
         pending_cooldown_seconds=args.pending_cooldown_seconds,

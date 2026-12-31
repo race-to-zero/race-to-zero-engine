@@ -1233,6 +1233,38 @@ class RaceToZeroMCP:
         }
 
     # ------------------------------------------------------------------
+    # Tool 10b: preflight_submission (read-only screener parity check)
+    # ------------------------------------------------------------------
+    def preflight_submission(
+        self,
+        *,
+        sbean_text: str,
+        metadata_json_text: str,
+        submission_id: str | None = None,
+        notes_markdown: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate inline candidate.sbean + metadata.json (+ optional notes.md) with exact screener parity."""
+        try:
+            clean_sbean = _validate_sbean_text(sbean_text, self.policy.max_input_bytes)
+            if not isinstance(metadata_json_text, str) or len(metadata_json_text.encode("utf-8")) > 16_384:
+                raise MCPPolicyError("metadata_json_text must be a string <= 16 KiB.")
+            if submission_id is not None and not SUBMISSION_ID_RE.fullmatch(submission_id):
+                raise MCPPolicyError(f"Invalid submission_id {submission_id!r}.")
+            if notes_markdown is not None and len(notes_markdown.encode("utf-8")) > 16_384:
+                raise MCPPolicyError("notes_markdown exceeds 16 KiB limit.")
+        except MCPPolicyError as exc:
+            return _err("invalid_input", str(exc))
+
+        from tools.submit_pr import preflight_submission_payload
+
+        return preflight_submission_payload(
+            sbean_text=clean_sbean,
+            metadata_json_text=metadata_json_text,
+            submission_id=submission_id,
+            notes_markdown=notes_markdown,
+        )
+
+    # ------------------------------------------------------------------
     # Tool 11: discover_optimisers (RSI@home, read-only)
     # ------------------------------------------------------------------
     def discover_optimisers(self, *, offset: int = 0, limit: int = 20) -> dict[str, Any]:
