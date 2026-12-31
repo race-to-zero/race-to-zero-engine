@@ -1,0 +1,10 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "negative_fixtures": [
+    {
+      "file": "invalid_overlap.sbean",
+      "case_id": "ML132-1",
+      "expected_error": "causal_or_port_violation"
+    }
+  ]
+}

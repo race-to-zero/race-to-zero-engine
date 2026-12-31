@@ -1,0 +1,5 @@
+Race: ML132 v1 (STAGED REVIEW - NOT YET OPEN)
+Title: Contention-coupled ring all-to-all compute overlap scheduling
+Verifier: RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
+Cases: ML132-1 (4 ranks), ML132-2 (5 ranks), ML132-3 (6 ranks)
+Status: proof_verified - awaiting independent readiness review & release authorisation.

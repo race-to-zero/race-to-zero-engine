@@ -1,0 +1,62 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML132",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "release_authorised": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.JointCommComputeSchedule",
+    "theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_reason": "Understated makespan (ref - 1) rejected by Lean 4.14.0 rfl check on all 3 cases.",
+    "verified_cases": [
+      {
+        "case_id": "ML132-1",
+        "seed": 101,
+        "baseline_cost": 89,
+        "reference_cost": 21,
+        "comp_lb": 9,
+        "recv_lb": 15,
+        "gap_above_lb_est": 6,
+        "reference_sbean_sha256": "f1ebe76a9c53a23b20acf69573db4c9f75b4738d63cef7366f155820aa53720a",
+        "baseline_sbean_sha256": "f225e9c7bb80a297101d732b63c2794d73f18227e2a13d1887c9610c6d5fbc47"
+      },
+      {
+        "case_id": "ML132-2",
+        "seed": 102,
+        "baseline_cost": 117,
+        "reference_cost": 22,
+        "comp_lb": 10,
+        "recv_lb": 17,
+        "gap_above_lb_est": 5,
+        "reference_sbean_sha256": "99e803eaf9492e5f5dad2643c0af55efde9360ef6f4de1af76bf725d183fc2fa",
+        "baseline_sbean_sha256": "6b2a11ccdfd772e7a182615d28bc8524fe91db9981e03751b3c76db81a41787d"
+      },
+      {
+        "case_id": "ML132-3",
+        "seed": 103,
+        "baseline_cost": 135,
+        "reference_cost": 22,
+        "comp_lb": 11,
+        "recv_lb": 16,
+        "gap_above_lb_est": 6,
+        "reference_sbean_sha256": "a10aa8a95b71d318ece6c3ba34231b95966c7d493fd921efe062f246739955f1",
+        "baseline_sbean_sha256": "99c9d7d7e1a3b7650500cfce22c1eaad2a646cdf67de4bb8dffb26471052c970"
+      }
+    ]
+  }
+}

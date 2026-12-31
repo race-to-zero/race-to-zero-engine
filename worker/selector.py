@@ -28,6 +28,7 @@ TASK_INDEX_SCHEMA_VERSION = "rtz-task-index-v1"
 SUPPORTED_SEARCH_ADAPTERS: frozenset[str] = frozenset({
     "M03",
     "N03",
+    "O02",
     "demo-spmv",
     # Verified JointCommComputeSchedule adapter (search/joint_comm_adapter.py):
     "ML032",

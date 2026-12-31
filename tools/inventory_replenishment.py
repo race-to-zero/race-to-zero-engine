@@ -82,6 +82,7 @@ REVOCATION_EVENT_TYPES: frozenset[str] = frozenset({
 DEFAULT_TRIGGERS = {
     "min_fresh_ml_cases": 50,
     "min_reserve_families": 15,
+    "min_frontier_reserve_cases": MIN_FRONTIER_RESERVE_CASES,
     "min_runway_days": 7.0,
     "marginal_repeat_share_warn": 0.5,
 }
@@ -939,6 +940,76 @@ def compute_inventory_report(
         recommended_action = "healthy"
 
     by_status = Counter(c["headroom_status"] for c in cases_by_key.values())
+    by_verifier_family: dict[str, dict[str, int | None]] = {}
+    for k, cinfo in cases_by_key.items():
+        vf = str(cinfo.get("checker_family") or "unknown")
+        bucket = by_verifier_family.setdefault(vf, {"total": 0, "assignable": 0, "verified": 0 if ledger_events is not None else None, "unbeaten": 0 if ledger_events is not None else None})
+        bucket["total"] = int(bucket["total"] or 0) + 1
+        if k in assignable_keys:
+            bucket["assignable"] = int(bucket["assignable"] or 0) + 1
+            if ledger_events is not None:
+                if k in incumbents:
+                    bucket["verified"] = int(bucket["verified"] or 0) + 1
+                else:
+                    bucket["unbeaten"] = int(bucket["unbeaten"] or 0) + 1
+
+    classical_assignable_keys = assignable_keys - ml_assignable_keys
+    ml_vs_classical: dict[str, dict[str, int | None]] = {
+        "ml_frontier": {
+            "assignable": len(ml_assignable_keys),
+            "verified": sum(1 for k in ml_assignable_keys if k in incumbents) if ledger_events is not None else None,
+            "unbeaten": sum(1 for k in ml_assignable_keys if k not in incumbents) if ledger_events is not None else None,
+        },
+        "classical": {
+            "assignable": len(classical_assignable_keys),
+            "verified": sum(1 for k in classical_assignable_keys if k in incumbents) if ledger_events is not None else None,
+            "unbeaten": sum(1 for k in classical_assignable_keys if k not in incumbents) if ledger_events is not None else None,
+        },
+    }
+
+    case_depth_buckets: dict[str, int | None]
+    distinct_operators_total: int | None
+    burst_velocity_6h: float | None
+    if ledger_events is None:
+        case_depth_buckets = {"zero_record": None, "one_record": None, "multi_improvement": None}
+        distinct_operators_total = None
+        burst_velocity_6h = None
+    else:
+        ev_cnt: Counter[tuple[str, int, str]] = Counter()
+        all_ops: set[str] = set()
+        burst_6h = 0
+        cutoff_6h = now.timestamp() - 6.0 * 3600.0
+        seen_first_6h: set[tuple[str, int, str]] = set()
+        for e in ledger_events:
+            if not isinstance(e, Mapping) or e.get("type") != "plan_evaluated":
+                continue
+            eid = str(e.get("event_id") or "").strip()
+            if eid in revoked_event_ids or e.get("proof_verified") is not True or not _has_publication_evidence(e):
+                continue
+            rid = str(e.get("race_id") or "").strip()
+            ver = _parse_spec_version(e.get("spec_version"))
+            cid = str(e.get("case_id") or "").strip()
+            if not rid or ver is None or not cid:
+                continue
+            k = (rid, ver, cid)
+            if k not in cases_by_key:
+                continue
+            ev_cnt[k] += 1
+            op = str(e.get("owner_handle") or e.get("owner_id") or "").strip()
+            if op:
+                all_ops.add(op)
+            dt = _parse_iso(e.get("recorded_at") or e.get("merged_at"))
+            if dt is not None and dt.timestamp() >= cutoff_6h and k not in seen_first_6h and first_rec_ts.get(k, 0.0) >= cutoff_6h:
+                seen_first_6h.add(k)
+                burst_6h += 1
+        case_depth_buckets = {
+            "zero_record": sum(1 for k in assignable_keys if ev_cnt[k] == 0),
+            "one_record": sum(1 for k in assignable_keys if ev_cnt[k] == 1),
+            "multi_improvement": sum(1 for k in assignable_keys if ev_cnt[k] >= 2),
+        }
+        distinct_operators_total = len(all_ops)
+        burst_velocity_6h = round(burst_6h * 4.0, 2)
+
     report: dict[str, Any] = {
         "schema_version": "rtz-inventory-replenishment-v3",
         "generated_at": now.isoformat().replace("+00:00", "Z"),
@@ -953,6 +1024,10 @@ def compute_inventory_report(
                 else None
             ),
             "ml_assignable_cases": len(ml_assignable_keys),
+            "ml_vs_classical": ml_vs_classical,
+            "by_verifier_family": dict(sorted(by_verifier_family.items())),
+            "case_depth_buckets": case_depth_buckets,
+            "distinct_operators_total": distinct_operators_total,
             "verified_with_record": verified_with_record,
             "zero_incumbent_cases": zero_incumbent_cases,
             "assignable_terminology_note": (
@@ -994,6 +1069,7 @@ def compute_inventory_report(
             "marginal_repeat_share": marginal_repeat_share,
             "distinct_recent_operators": distinct_recent_operators,
             "daily_discovery_velocity": daily_discovery_velocity,
+            "burst_velocity_6h_annualized_daily": burst_velocity_6h,
             "estimated_runway_days": estimated_runway_days,
         },
         "rolling_reserve": {
@@ -1047,6 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--snapshot-file", type=Path, help="Optional snapshot.json for task_index reconciliation")
     parser.add_argument("--saturation-file", type=Path, help="Optional saturation_classification.json path")
     parser.add_argument("--hours", type=float, default=24.0, help="Lookback window for velocity metrics")
+    parser.add_argument("--pending-pr-count", type=int, default=None, help="Optional live open submission PR count")
     parser.add_argument("--write", type=Path, help="Optional JSON output path")
     args = parser.parse_args(argv)
 
@@ -1077,6 +1154,7 @@ def main(argv: list[str] | None = None) -> int:
         family_lifecycle=lifecycle["counts"],
         saturation_doc=saturation_doc,
         snapshot_doc=snapshot_doc,
+        pending_pr_count=args.pending_pr_count,
         recent_hours=args.hours,
     )
     text = json.dumps(report, indent=2) + "\n"
