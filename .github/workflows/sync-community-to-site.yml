@@ -1,0 +1,177 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Independent, bounded, deduplicated community-snapshot publication to
+# `competition-data` and the website data lane (`publish-competition-snapshot.yml`)
+# when sanitised community data or AutoMod clearance advances with zero new
+# scientific records. Preserves `events/ledger.jsonl` byte-for-byte, enforces
+# `tools.publication_invariants`, continuity verification, and Sigstore deploy attestation.
+
+name: Sync community snapshot to site
+
+on:
+  workflow_run:
+    workflows: ["Sync community snapshots"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-community-to-site
+  cancel-in-progress: false
+
+jobs:
+  publish-community-refresh:
+    name: Refresh community & moderation metadata on competition-data
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Assert immutable engineering repository ID (fail-closed)
+        env:
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          if [ "$REPO_ID" != "1515109377" ]; then
+            echo "ERROR: unexpected github.repository_id=$REPO_ID (expected 1515109377)." >&2
+            exit 1
+          fi
+
+      - name: Checkout race-to-zero-engine main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Check GitHub App credential availability for site dispatch
+        id: app_check
+        env:
+          APP_ID: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "${APP_ID:-}" ] && [ -n "${APP_PRIVATE_KEY:-}" ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived App token scoped to race-to-zero.github.io
+        id: site_token
+        if: steps.app_check.outputs.has_app == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RTZ_PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.RTZ_PUBLISHER_APP_PRIVATE_KEY }}
+          owner: race-to-zero
+          repositories: race-to-zero.github.io
+          permission-actions: write
+
+      - name: Deduplicate, rebuild snapshot preserving live ledger, verify invariants, and push
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "rtz-community-sync[bot]"
+          git config user.email "rtz-community-sync[bot]@users.noreply.github.com"
+          git fetch origin competition-data discussions-snapshot main
+
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          git show origin/discussions-snapshot:community/discussions_snapshot.json > "$TMP_DIR/discussions_snapshot.json"
+          git show origin/discussions-snapshot:community/research_issues_snapshot.json > "$TMP_DIR/research_issues_snapshot.json"
+          git show origin/discussions-snapshot:community/live_activity_snapshot.json > "$TMP_DIR/live_activity_snapshot.json"
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/quarantine_index.json" -o "$TMP_DIR/quarantine_index.json"
+          curl -fsSL "https://raw.githubusercontent.com/race-to-zero/open-algorithm-agents/automod-state/automod/clearance_index.json" -o "$TMP_DIR/clearance_index.json"
+          git show origin/competition-data:snapshots/public/snapshot.json > "$TMP_DIR/prev_snapshot.json"
+          git show origin/competition-data:events/ledger.jsonl > "$TMP_DIR/prev_ledger.jsonl"
+          PREV_LEDGER_SHA="$(sha256sum "$TMP_DIR/prev_ledger.jsonl" | awk '{print $1}')"
+
+          # Deduplicate: skip if neither live_activity synced_utc nor moderation last_scan_utc advanced.
+          NEED_UPDATE="$(python3 - "$TMP_DIR" <<'PY'
+          import json, sys
+          from pathlib import Path
+          td = Path(sys.argv[1])
+          prev = json.loads((td / "prev_snapshot.json").read_text(encoding="utf-8")).get("community") or {}
+          la = json.loads((td / "live_activity_snapshot.json").read_text(encoding="utf-8"))
+          cl = json.loads((td / "clearance_index.json").read_text(encoding="utf-8"))
+          prev_la = prev.get("live_activity_synced_utc")
+          prev_am = prev.get("moderation_last_scan_utc")
+          cur_la = la.get("synced_utc")
+          cur_am = cl.get("last_scan_utc")
+          changed = (cur_la and cur_la != prev_la) or (cur_am and cur_am != prev_am)
+          print("true" if changed else "false")
+          PY
+          )"
+          if [ "$NEED_UPDATE" != "true" ]; then
+            echo "No new community/moderation timestamp; skipping deduplicated refresh."
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          WT="$TMP_DIR/cd_wt"
+          git worktree add -B competition-data "$WT" origin/competition-data
+          pushd "$WT" >/dev/null
+          git merge --no-edit -X theirs origin/main || true
+          cp "$TMP_DIR/prev_ledger.jsonl" events/ledger.jsonl
+          git add events/ledger.jsonl
+          if [ -f .git/MERGE_HEAD ] || git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+            git commit --no-edit
+          fi
+          test "$(sha256sum events/ledger.jsonl | awk '{print $1}')" = "$PREV_LEDGER_SHA"
+
+          python3 -m tools.export_snapshot --sync-now \
+            --discussions-snapshot "$TMP_DIR/discussions_snapshot.json" \
+            --research-issues-snapshot "$TMP_DIR/research_issues_snapshot.json" \
+            --live-activity-snapshot "$TMP_DIR/live_activity_snapshot.json" \
+            --quarantine-index "$TMP_DIR/quarantine_index.json" \
+            --clearance-index "$TMP_DIR/clearance_index.json"
+
+          python3 -m tools.publication_invariants --prev "$TMP_DIR/prev_snapshot.json" --next snapshots/public/snapshot.json
+          git checkout -- snapshots/dev-fixtures/
+          python3 - <<'PY'
+          import datetime, hashlib, json
+          from pathlib import Path
+          cm_path = Path("transparency/continuity_manifest.json")
+          cm = json.loads(cm_path.read_text(encoding="utf-8"))
+          cm["updated_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          cm["policies"]["snapshot_manifest"]["sha256"] = hashlib.sha256(Path("snapshots/public/manifest.sha256").read_bytes()).hexdigest()
+          cm_path.write_text(json.dumps(cm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          PY
+          python3 -m transparency.cli continuity verify
+          test "$(sha256sum events/ledger.jsonl | awk '{print $1}')" = "$PREV_LEDGER_SHA"
+
+          git add snapshots/public/ transparency/continuity_manifest.json
+          git commit -m "chore(data): independent community/moderation snapshot refresh [skip ci]"
+          git push origin competition-data
+          NEW_SHA="$(git rev-parse HEAD)"
+          SNAP_SHA="$(awk '$2=="snapshot.json"{print $1}' snapshots/public/manifest.sha256)"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+          echo "eng_data_commit_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
+          echo "snapshot_sha256=$SNAP_SHA" >> "$GITHUB_OUTPUT"
+          popd >/dev/null
+          git worktree remove --force "$WT" || true
+
+      - name: Dispatch CI-gated website data-lane deploy (Sigstore attested)
+        if: steps.sync.outputs.updated == 'true' && steps.app_check.outputs.has_app == 'true'
+        env:
+          GH_TOKEN: ${{ steps.site_token.outputs.token }}
+          ENG_SHA: ${{ steps.sync.outputs.eng_data_commit_sha }}
+          SNAP_SHA: ${{ steps.sync.outputs.snapshot_sha256 }}
+        run: |
+          set -euo pipefail
+          gh workflow run publish-competition-snapshot.yml \
+            -R race-to-zero/race-to-zero.github.io \
+            --ref main \
+            -f eng_data_commit_sha="$ENG_SHA" \
+            -f snapshot_sha256="$SNAP_SHA"

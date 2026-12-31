@@ -44,6 +44,7 @@ from tools.submit_pr import (
     open_submission_pr,
     preflight_submission_dir,
     record_remote_screen_outcome,
+    repair_submission_dir,
 )
 
 DEFAULT_SNAPSHOT_PATH = REPO_ROOT / "snapshots" / "public" / "snapshot.json"
@@ -271,6 +272,22 @@ def _cmd_metadata(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_repair_metadata(args: argparse.Namespace) -> int:
+    try:
+        res = repair_submission_dir(
+            args.dir,
+            out_dir=args.out,
+            authorship_mode=args.authorship_mode,
+            unpaid_ack=bool(args.unpaid_ack),
+            contribution_consent=bool(args.contribution_consent),
+        )
+    except (SubmitPRError, SBeanError, ValueError, UnicodeDecodeError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)
+        return 1
+    print(json.dumps(res, indent=2, sort_keys=True))
+    return 0 if res.get("ok") else 1
+
+
 def _cmd_preflight(args: argparse.Namespace) -> int:
     res = preflight_submission_dir(args.dir)
     print(json.dumps(res, indent=2, sort_keys=True))
@@ -414,6 +431,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_pf = sub.add_parser("preflight", help="Validate a local submission directory with exact screener parity.")
     p_pf.add_argument("--dir", required=True)
 
+    p_rep = sub.add_parser("repair-metadata", help="Repair legacy metadata.json preserving candidate.sbean bytes (explicit consent required).")
+    p_rep.add_argument("--dir", required=True)
+    p_rep.add_argument("--out", default=None)
+    p_rep.add_argument("--authorship-mode", choices=("human", "ai_assisted", "agent"), default="agent")
+    p_rep.add_argument("--unpaid-ack", action="store_true")
+    p_rep.add_argument("--contribution-consent", action="store_true")
+
     p_sub = sub.add_parser("submit", help="Package (and optionally dry-run/open a PR) for candidate.sbean.")
     p_sub.add_argument("--input", required=True)
     p_sub.add_argument("--submission-id", required=True)
@@ -463,6 +487,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "import-legacy": _cmd_import_legacy,
         "metadata": _cmd_metadata,
         "preflight": _cmd_preflight,
+        "repair-metadata": _cmd_repair_metadata,
         "breaker": _cmd_breaker,
         "submit": _cmd_submit,
     }

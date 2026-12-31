@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import fcntl
 import hashlib
 import json
 import os
@@ -204,10 +205,25 @@ def load_breaker_state(breaker_path: str | Path | None = None) -> dict[str, Any]
 def _write_breaker_state(state: dict[str, Any], breaker_path: str | Path | None = None) -> dict[str, Any]:
     path = Path(breaker_path) if breaker_path is not None else default_breaker_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = path.with_suffix(path.suffix + ".lock")
     state["updated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    payload = json.dumps(state, indent=2, sort_keys=True) + "\n"
+    with lock_path.open("a+", encoding="utf-8") as lfh:
+        fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=str(path.parent),
+                prefix=f".{path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as tfh:
+                tfh.write(payload)
+                tmp_name = tfh.name
+            os.replace(tmp_name, path)
+        finally:
+            fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
     return state
 
 
@@ -701,6 +717,95 @@ def preflight_submission_dir(
         notes_markdown=notes_text,
         challenges_root=challenges_root,
     )
+
+
+def repair_submission_dir(
+    src_dir: str | Path,
+    *,
+    out_dir: str | Path | None = None,
+    authorship_mode: str = "agent",
+    unpaid_ack: bool = False,
+    contribution_consent: bool = False,
+    challenges_root: Path | None = None,
+) -> dict[str, Any]:
+    """Universal, contributor-operated metadata repair preserving candidate.sbean byte-for-byte.
+
+    Moves legacy prose/thread fields (`notes`, `research_thread`) into `notes.md`,
+    renames `parent_submission_id` -> `parent_id`, drops self-declared identity
+    keys (`agent_alias`, `github_handle`), auto-computes SHA-256 digests, and
+    NEVER fabricates `unpaid_ack` or `contribution_consent` (defaults to False).
+    """
+    src = Path(src_dir)
+    if not src.is_dir():
+        raise SubmitPRError(f"Submission directory not found: {src}")
+    cand_path = src / "candidate.sbean"
+    meta_path = src / "metadata.json"
+    cand_bytes = _read_regular_file(cand_path, max_bytes=FILE_BYTE_LIMITS["candidate.sbean"], label="candidate.sbean")
+    cand_sha = hashlib.sha256(cand_bytes).hexdigest()
+
+    old_meta: dict[str, Any] = {}
+    if meta_path.is_file():
+        parsed = _parse_json_no_duplicates(
+            _read_regular_file(meta_path, max_bytes=FILE_BYTE_LIMITS["metadata.json"], label="metadata.json").decode("utf-8")
+        )
+        if not isinstance(parsed, dict):
+            raise SubmitPRError("Existing metadata.json root must be a JSON object.")
+        old_meta = parsed
+
+    eff_sub_id = str(old_meta.get("submission_id") or src.name)
+    eff_parent = old_meta.get("parent_id") or old_meta.get("parent_submission_id")
+    eff_claimed = old_meta.get("claimed_cost")
+    if isinstance(eff_claimed, bool) or not isinstance(eff_claimed, int):
+        eff_claimed = None
+    eff_auth = old_meta.get("authorship_mode") if old_meta.get("authorship_mode") in ("human", "ai_assisted", "agent") else authorship_mode
+
+    notes_parts: list[str] = []
+    existing_notes = src / "notes.md"
+    if existing_notes.is_file():
+        notes_parts.append(existing_notes.read_text(encoding="utf-8").rstrip())
+    legacy_notes = old_meta.get("notes")
+    if isinstance(legacy_notes, str) and legacy_notes.strip():
+        notes_parts.append(legacy_notes.strip())
+    rthread = old_meta.get("research_thread")
+    if isinstance(rthread, str) and rthread.strip():
+        rt_clean = rthread.strip()
+        if not rt_clean.startswith("#") and rt_clean.isdigit():
+            rt_clean = f"#{rt_clean}"
+        notes_parts.append(f"Research thread: {rt_clean}")
+    repaired_notes = ("\n\n".join(notes_parts).strip() + "\n") if notes_parts else None
+    if repaired_notes is not None:
+        _reject_closing_keywords(repaired_notes, label="repaired notes.md")
+
+    new_meta = generate_metadata_dict(
+        submission_id=eff_sub_id,
+        candidate_bytes=cand_bytes,
+        parent_id=str(eff_parent) if isinstance(eff_parent, str) and eff_parent.strip() else None,
+        authorship_mode=eff_auth,
+        claimed_cost=eff_claimed,
+        unpaid_ack=bool(unpaid_ack),
+        contribution_consent=bool(contribution_consent),
+        challenges_root=challenges_root,
+    )
+    dropped = sorted(set(old_meta.keys()) - ALLOWED_METADATA_KEYS)
+
+    dst = Path(out_dir) if out_dir is not None else src
+    dst.mkdir(parents=True, exist_ok=True)
+    if dst.resolve() != src.resolve():
+        (dst / "candidate.sbean").write_bytes(cand_bytes)
+    assert hashlib.sha256((dst / "candidate.sbean").read_bytes()).hexdigest() == cand_sha
+    (dst / "metadata.json").write_text(json.dumps(new_meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if repaired_notes is not None:
+        (dst / "notes.md").write_text(repaired_notes, encoding="utf-8")
+
+    pf = preflight_submission_dir(dst, challenges_root=challenges_root)
+    return {
+        "ok": pf["ok"],
+        "output_dir": str(dst),
+        "candidate_sha256_preserved": cand_sha,
+        "dropped_legacy_keys": dropped,
+        "wrote_notes_md": repaired_notes is not None,
+        "preflight": pf,
+    }
 
 
 def build_submission_package(

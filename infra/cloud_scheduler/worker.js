@@ -106,14 +106,34 @@ export async function runSchedulerTick(env = {}, opts = {}) {
 
   const dispatched = [];
   const decisions = [];
+  let missingCredentialsCount = 0;
+  let apiErrorCount = 0;
+  let dispatchFailureCount = 0;
+  const degradedReasons = [];
+
+  const trackDecision = (d) => {
+    decisions.push(d);
+    if (d.action === "skipped_no_token") {
+      missingCredentialsCount += 1;
+      degradedReasons.push(`missing_credentials:${d.workflow}`);
+    } else if (d.action === "dispatch_failed") {
+      dispatchFailureCount += 1;
+      degradedReasons.push(`dispatch_failed:${d.workflow}:http_${d.httpStatus}`);
+    }
+    return d;
+  };
 
   // 1. AutoMod clearance freshness (30m TTL untouched; proactive refresh at 12m).
   const amRes = await fetchJson(fetchImpl, CLEARANCE_URL);
+  if (!amRes.ok) {
+    apiErrorCount += 1;
+    degradedReasons.push(`clearance_fetch_http_${amRes.status}`);
+  }
   const amScanMs = amRes.ok ? parseUtcMs(amRes.data?.last_scan_utc) : null;
   const amCov = amRes.ok && amRes.data?.coverage_complete === true;
   const amAge = amScanMs === null ? null : Math.max(0, Math.floor((nowMs - amScanMs) / 1000));
   if (!amRes.ok || !amCov || amAge === null || amAge >= refreshAfterSeconds) {
-    decisions.push(
+    trackDecision(
       await maybeDispatch(fetchImpl, {
         repo: FLAGSHIP_REPO,
         workflow: "automod.yml",
@@ -129,13 +149,17 @@ export async function runSchedulerTick(env = {}, opts = {}) {
 
   // 2. Community activity snapshot (also detects embedded-clearance race condition).
   const laRes = await fetchJson(fetchImpl, LIVE_ACTIVITY_URL);
+  if (!laRes.ok) {
+    apiErrorCount += 1;
+    degradedReasons.push(`live_activity_fetch_http_${laRes.status}`);
+  }
   const laSyncMs = laRes.ok ? parseUtcMs(laRes.data?.synced_utc) : null;
   const mf = laRes.data?.moderation_freshness || laRes.data?.moderation || null;
   const embScanMs = mf && typeof mf === "object" ? parseUtcMs(mf.last_scan_utc) : null;
   const laAge = laSyncMs === null ? null : Math.max(0, Math.floor((nowMs - laSyncMs) / 1000));
   const raceStale = amCov && amScanMs !== null && (embScanMs === null || amScanMs > embScanMs);
   if (!laRes.ok || laAge === null || laAge > staleAfterSeconds || raceStale) {
-    decisions.push(
+    trackDecision(
       await maybeDispatch(fetchImpl, {
         repo: ENGINE_REPO,
         workflow: "sync-discussions.yml",
@@ -151,8 +175,12 @@ export async function runSchedulerTick(env = {}, opts = {}) {
 
   // 3. Engine freshness watchdog (stalled sweeps, queues, ledger lag, activation parity).
   const wdRun = await latestRunState(fetchImpl, ENGINE_REPO, "freshness-watchdog.yml", engineToken, nowMs);
+  if (!wdRun.ok) {
+    apiErrorCount += 1;
+    degradedReasons.push("watchdog_runs_api_error");
+  }
   if (wdRun.ok && (wdRun.ageSeconds === null || wdRun.ageSeconds > staleAfterSeconds)) {
-    decisions.push(
+    trackDecision(
       await maybeDispatch(fetchImpl, {
         repo: ENGINE_REPO,
         workflow: "freshness-watchdog.yml",
@@ -169,10 +197,16 @@ export async function runSchedulerTick(env = {}, opts = {}) {
   // 4. Stalled PR sweeper when open PRs exist (read-only PR list check).
   if (flagshipToken) {
     const prs = await fetchJson(fetchImpl, `https://api.github.com/repos/${FLAGSHIP_REPO}/pulls?state=open&per_page=1`, ghHeaders(flagshipToken));
-    if (prs.ok && Array.isArray(prs.data) && prs.data.length > 0) {
+    if (!prs.ok) {
+      apiErrorCount += 1;
+      degradedReasons.push(`open_prs_fetch_http_${prs.status}`);
+    } else if (Array.isArray(prs.data) && prs.data.length > 0) {
       const swRun = await latestRunState(fetchImpl, FLAGSHIP_REPO, "sweep-open-prs.yml", flagshipToken, nowMs);
-      if (swRun.ok && (swRun.ageSeconds === null || swRun.ageSeconds > staleAfterSeconds)) {
-        decisions.push(
+      if (!swRun.ok) {
+        apiErrorCount += 1;
+        degradedReasons.push("sweeper_runs_api_error");
+      } else if (swRun.ageSeconds === null || swRun.ageSeconds > staleAfterSeconds) {
+        trackDecision(
           await maybeDispatch(fetchImpl, {
             repo: FLAGSHIP_REPO,
             workflow: "sweep-open-prs.yml",
@@ -193,9 +227,13 @@ export async function runSchedulerTick(env = {}, opts = {}) {
       `https://api.github.com/repos/${FLAGSHIP_REPO}/contents/queue/pending?ref=publish-queue-state`,
       ghHeaders(flagshipToken),
     );
+    if (!q.ok && q.status !== 404) {
+      apiErrorCount += 1;
+      degradedReasons.push(`queue_pending_fetch_http_${q.status}`);
+    }
     const pending = q.ok && Array.isArray(q.data) ? q.data.filter((x) => String(x?.name || "").endsWith(".json")).length : 0;
     if (pending > 0) {
-      decisions.push(
+      trackDecision(
         await maybeDispatch(fetchImpl, {
           repo: FLAGSHIP_REPO,
           workflow: "publish-queue-drain.yml",
@@ -208,15 +246,29 @@ export async function runSchedulerTick(env = {}, opts = {}) {
         }),
       );
     }
+  } else {
+    missingCredentialsCount += 1;
+    degradedReasons.push("missing_credentials:RTZ_FLAGSHIP_ACTIONS_TOKEN");
   }
 
+  let status = "healthy";
+  if (dispatchFailureCount > 0) status = "dispatch_failed";
+  else if (missingCredentialsCount > 0 && apiErrorCount === 0) status = "missing_credentials";
+  else if (apiErrorCount > 0 && missingCredentialsCount === 0) status = "api_error";
+  else if (degradedReasons.length > 0) status = "degraded";
+
   return {
-    ok: true,
+    ok: status === "healthy",
+    status,
     checkedUtc: new Date(nowMs).toISOString(),
     dryRun,
     automodAgeSeconds: amAge,
     automodCoverageComplete: amCov,
     embeddedClearanceBehind: raceStale,
+    missingCredentialsCount,
+    apiErrorCount,
+    dispatchFailureCount,
+    degradedReasons,
     decisions,
     dispatchedCount: dispatched.length,
   };

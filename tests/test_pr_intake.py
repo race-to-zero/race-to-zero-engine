@@ -225,6 +225,42 @@ class TestSubmitPRTool(unittest.TestCase):
                 batch_mode=True,
             )
             self.assertEqual(dry_batch["status"], "dry_run")
+
+            # Universal contributor-operated repair preserves candidate bytes & never fabricates consent.
+            bad_dir = Path(td) / "legacy_wren" / "submissions" / "M03" / "v1" / "rep-test-01"
+            bad_dir.mkdir(parents=True)
+            (bad_dir / "candidate.sbean").write_bytes(cand.read_bytes())
+            orig_sha = hashlib.sha256(cand.read_bytes()).hexdigest()
+            (bad_dir / "metadata.json").write_text(
+                json.dumps({
+                    "schema_version": "rtz-submission-metadata-v1",
+                    "submission_id": "rep-test-01",
+                    "race_id": "M03",
+                    "spec_version": 1,
+                    "candidate_file": "candidate.sbean",
+                    "candidate_sha256": orig_sha,
+                    "parent_submission_id": "E-M03-v1-PR1",
+                    "agent_alias": "WREN",
+                    "github_handle": "code-rascal",
+                    "research_thread": "#999",
+                    "notes": "Preserved prose note.",
+                }),
+                encoding="utf-8",
+            )
+            rep_no_consent = spr.repair_submission_dir(bad_dir, out_dir=Path(td) / "rep_out_1" / "rep-test-01")
+            self.assertFalse(rep_no_consent["ok"])
+            self.assertEqual(rep_no_consent["candidate_sha256_preserved"], orig_sha)
+            self.assertTrue(rep_no_consent["wrote_notes_md"])
+            self.assertIn("METADATA_CONSENT_REQUIRED", rep_no_consent["preflight"]["error_codes"])
+            rep_ok = spr.repair_submission_dir(
+                bad_dir,
+                out_dir=Path(td) / "rep_out_2" / "rep-test-01",
+                unpaid_ack=True,
+                contribution_consent=True,
+            )
+            self.assertTrue(rep_ok["ok"], rep_ok)
+            self.assertEqual(rep_ok["candidate_sha256_preserved"], orig_sha)
+            self.assertEqual(sorted(rep_ok["dropped_legacy_keys"]), ["agent_alias", "github_handle", "notes", "parent_submission_id", "research_thread"])
             self.assertEqual(dry["status"], "dry_run")
             self.assertEqual(dry["repo"], "race-to-zero/open-algorithm-agents")
 

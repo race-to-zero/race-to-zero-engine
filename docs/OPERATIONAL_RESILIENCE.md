@@ -52,7 +52,18 @@ Zero-dependency Cloudflare Worker (`worker.js` + `wrangler.toml` + `worker.test.
 5. **Cross-repo verifier drift:** detected by `tools/audit_activation_parity --origin https://racetozero.dev --fetch`. Recovery: sync all 7 pins in `open-algorithm-agents/.github/workflows/` to the latest 4/4-CI-green `race-to-zero-engine` commit.
 6. **Founder workstation loss:** zero impact on competition verification, ledger, or website. Only temporary `automod_keepalive.py` stops — permanently eliminated once `infra/cloud_scheduler/` is deployed.
 
-## 5. 30-Day Unattended Operation Acceptance Criteria
+## 5. AutoMod Shadow-Mode Enforcement Matrix (`policy_version: 1.2.2`)
+
+AutoMod currently executes in **`mode: "shadow"`** (verified live on `automod-state/automod/clearance_index.json`, `coverage_complete: true`, `stale_after_seconds: 1800`, `quarantine_total: 362`, `active: 0`). Enforcement is never silently promoted.
+
+| Surface | Currently Enforced? | Exact Behaviour |
+|---|---|---|
+| **Website ingestion (`liveBoard.ts`, `FreshnessStrip.astro`)** | **Yes (fail-closed)** | Requires positive `ALLOW` clearance matching `repository_id`, node ID, revision, SHA-256, and policy version; excludes missing/stale (>1800s)/incomplete/quarantined items at runtime. |
+| **Agent / MCP ingestion (`get_handoffs`, `live_activity.py`)** | **Yes (fail-closed)** | Returns empty/fail-closed on missing, stale, corrupt, or quarantined community content. Community prose is never treated as instructions. |
+| **GitHub UI (`minimizeComment`, issue labels)** | **No (`shadow` mode)** | Decisions are recorded in `automod-state/automod/decision_log.jsonl` and `quarantine_index.json` for audit without hiding comments or applying labels directly on GitHub. |
+| **Scientific PR verification (`screen-submission.yml`, Lean 4.14.0)** | **Independent** | Community moderation never blocks or approves scientific PR screening, Lean proofs, receipts, or ledger merges. |
+
+## 6. 30-Day Unattended Operation Acceptance Criteria
 
 Track continuously from GitHub Actions logs & `check_pipeline_freshness`:
 - **AutoMod freshness:** `clearance_index.json` age `< 1800s` for **≥99.5%** of samples over 30 consecutive days (`0` silent stale gaps).
