@@ -49,25 +49,34 @@
 
 ---
 
-## 4. Offline Root-of-Trust Ceremony (One-Time Founder Action — Never Run in CI)
+## 4. Offline Root-of-Trust Ceremony Kit (Encrypted at Rest — Never Run in CI)
 
-Run on an air-gapped machine with OpenSSL ≥ 3.5 (`openssl version`):
+Use [`transparency/offline_ceremony.py`](../transparency/offline_ceremony.py) (pure stdlib + `OpenSSL >= 3.5`; zero custom cryptography; zero unencrypted private keys ever written to disk):
+
 ```bash
-# 1. Generate offline ML-DSA-65 root key (NEVER commit or upload to GitHub/agents)
-openssl genpkey -algorithm ML-DSA-65 -out rtz-root-mldsa65.key.pem
-openssl pkey -in rtz-root-mldsa65.key.pem -pubout -out rtz-root-mldsa65.pub.pem
+# 1. Verify kit integrity (SHA-256 checksums) & rehearse end-to-end with disposable keys
+python3 -m transparency.offline_ceremony checksums
+python3 -m transparency.offline_ceremony rehearse
 
-# 2. Record pinned root SPKI SHA-256 fingerprint for independent distribution
-openssl pkey -pubin -in rtz-root-mldsa65.pub.pem -outform DER | sha256sum
+# 2. On an air-gapped machine (OpenSSL >= 3.5), generate AES-256-CBC encrypted ML-DSA-65 root key
+python3 -m transparency.offline_ceremony generate-root \
+  --out-dir ./custody --key-id rtz-root-mldsa65-v1 --pass-file /mnt/offline/passphrase.txt
 
-# 3. Generate short-lived (90d) delegated online checkpoint/verifier keypair
-openssl genpkey -algorithm ML-DSA-65 -out rtz-delegated-v2.key.pem
-openssl pkey -in rtz-delegated-v2.key.pem -pubout -out rtz-delegated-v2.pub.pem
+# 3. Create AES-256-CBC (PBKDF2 600,000 iter) encrypted backup archive (store >= 2 offline copies)
+python3 -m transparency.offline_ceremony backup \
+  --src-dir ./custody --out /mnt/backup/rtz-root-backup.tar.gz.enc --pass-file /mnt/offline/passphrase.txt
 
-# 4. Sign keyring & backfilled checkpoint offline, then publish ONLY public keys & signatures.
-# Store rtz-root-mldsa65.key.pem in offline encrypted custody (2+ separated copies).
+# 4. Verify restore into a clean directory (blocks path traversal & symlinks)
+python3 -m transparency.offline_ceremony restore \
+  --in /mnt/backup/rtz-root-backup.tar.gz.enc --dest-dir ./restore_check --pass-file /mnt/offline/passphrase.txt
+
+# 5. Recurring low-friction maintenance (checks expiry, emits unsigned draft without touching root key)
+python3 -m transparency.offline_ceremony renewal-check --keyring transparency/keys/keyring.json --warn-days 30
 ```
-Ordinary CI workflows **cannot** generate, hold, or replace the offline root key.
+
+- **Recurring human cadence:** ~10 min **every 60–90 days** to countersign the prepared delegated key renewal draft on the air-gapped device (failure mode: if missed, delegated key expires cleanly and verification fails closed with `KEY_EXPIRED` — never downgrades to classical-only).
+- **Historical receipt honesty note (`2026-12-31` audit):** `events/ledger.jsonl` records `receipt_signature_algorithm: "hybrid-ed25519-ml-dsa-65"` metadata for all `1,017` `plan_evaluated` entries (`0` inline signature bytes, `0` `receipt_sha256` fields inside the JSONL). The **actual raw signed receipts** currently reside in `open-algorithm-agents` GitHub Actions artifacts (`2,911` non-expired artifacts, including `signed-receipt` and `verification-result`), which should be exported into immutable R2/archival storage before retention expiry.
+- Ordinary CI workflows **cannot** generate, hold, or replace the offline root key.
 
 ---
 
