@@ -39,8 +39,12 @@ import tarfile
 import tempfile
 from typing import Any, Sequence
 
+from .cas import canonical_json_bytes, sha256_bytes
 from . import pqc_policy as pq
 from .signing import ALG_ML_DSA_65, find_openssl_binary, supports_ml_dsa_65
+
+_CHECKPOINT_DOMAIN = b"rtz-pq-checkpoint-v1\n"
+_CHECKPOINT_SCHEMA = "rtz-pq-checkpoint-v1"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 KIT_FILES: tuple[str, ...] = (
@@ -239,20 +243,123 @@ def restore_encrypted_backup(enc_path: Path, dest_dir: Path, pass_file: Path) ->
     return sorted(restored)
 
 
+def sign_checkpoint_encrypted(
+    checkpoint_body: dict[str, Any],
+    *,
+    key_id: str,
+    priv_enc_path: Path,
+    pass_file: Path,
+) -> dict[str, Any]:
+    """Sign a canonical transparency checkpoint using an encrypted ML-DSA-65 key."""
+    payload = _CHECKPOINT_DOMAIN + canonical_json_bytes(checkpoint_body)
+    sig_b64 = _sign_with_encrypted_mldsa65(payload, priv_enc_path, pass_file)
+    return {
+        **checkpoint_body,
+        "signature": {
+            "algorithm": ALG_ML_DSA_65,
+            "key_id": key_id,
+            "signature_b64": sig_b64,
+        },
+    }
+
+
+def verify_checkpoint_signed(
+    checkpoint_doc: dict[str, Any],
+    *,
+    keys_by_id: dict[str, Any],
+    expected_min_tree_size: int = 0,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Verify a signed ML-DSA-65 transparency checkpoint & anti-rollback tree_size."""
+    if checkpoint_doc.get("schema_version") != _CHECKPOINT_SCHEMA:
+        raise CeremonyError(f"Unexpected checkpoint schema: {checkpoint_doc.get('schema_version')!r}")
+    tree_size = checkpoint_doc.get("tree_size")
+    if isinstance(tree_size, bool) or not isinstance(tree_size, int) or tree_size < expected_min_tree_size:
+        raise CeremonyError(f"Checkpoint rollback/invalid tree_size: {tree_size!r} < {expected_min_tree_size}")
+    body = {k: v for k, v in checkpoint_doc.items() if k != "signature"}
+    res = pq.verify_pq_object(
+        _CHECKPOINT_DOMAIN,
+        body,
+        checkpoint_doc.get("signature") or {},
+        keys_by_id=keys_by_id,
+        required_scope="checkpoint_signer",
+        now=now,
+    )
+    return {"ok": True, "tree_size": tree_size, "merkle_root_sha256": checkpoint_doc.get("merkle_root_sha256"), **res}
+
+
+def sign_manifest_encrypted(
+    manifest_body: dict[str, Any],
+    *,
+    key_id: str,
+    priv_enc_path: Path,
+    pass_file: Path,
+) -> dict[str, Any]:
+    """Sign a canonical `rtz-pq-dist-manifest-v1` using an encrypted ML-DSA-65 key."""
+    payload = pq._DIST_DOMAIN + canonical_json_bytes(manifest_body)
+    sig_b64 = _sign_with_encrypted_mldsa65(payload, priv_enc_path, pass_file)
+    return {
+        **manifest_body,
+        "signature": {
+            "algorithm": ALG_ML_DSA_65,
+            "key_id": key_id,
+            "signature_b64": sig_b64,
+        },
+    }
+
+
+def verify_kit_checksums(expected_map: dict[str, str], repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    """Verify ceremony kit SHA-256 digests against an independently trusted expected map."""
+    if not isinstance(expected_map, dict) or not expected_map:
+        raise CeremonyError("Expected checksums map is empty or invalid.")
+    actual = compute_kit_checksums(repo_root)
+    mismatches: list[str] = []
+    missing: list[str] = []
+    for rel, exp_sha in sorted(expected_map.items()):
+        if rel not in actual:
+            missing.append(rel)
+        elif actual[rel] != str(exp_sha).strip().lower():
+            mismatches.append(f"{rel}: {actual[rel]} != {exp_sha}")
+    if missing or mismatches:
+        raise CeremonyError(f"Kit checksum verification failed (missing={missing}, mismatches={mismatches}).")
+    return {"ok": True, "verified_files": len(expected_map)}
+
+
 def check_delegation_renewal(
     keyring_doc: dict[str, Any],
     *,
     warn_days: int = 30,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Check delegated key expiry and emit an unsigned renewal draft if expiring soon."""
+    """Check delegated/production key expiry; fail closed on empty or incompatible keyrings.
+
+    Supports both `delegated_keys` (`rtz-pq-root-keyring-v1`) and `keys`
+    (production `rtz-keyring-v1`). Never silently reports renewal unnecessary
+    when zero keys are recognised.
+    """
+    if not isinstance(keyring_doc, dict):
+        raise CeremonyError("Keyring document must be a JSON object.")
+    raw_keys = keyring_doc.get("delegated_keys")
+    schema_field = "delegated_keys"
+    if not isinstance(raw_keys, list):
+        raw_keys = keyring_doc.get("keys")
+        schema_field = "keys"
+    if not isinstance(raw_keys, list) or len(raw_keys) == 0:
+        raise CeremonyError(
+            "Incompatible or empty keyring: expected non-empty 'delegated_keys' or 'keys' list; "
+            "refusing to report renewal unnecessary."
+        )
     eff_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     alerts: list[dict[str, Any]] = []
     draft_keys: list[dict[str, Any]] = []
     needs_renewal = False
-    for k in keyring_doc.get("delegated_keys") or []:
+    active_checked = 0
+    for k in raw_keys:
+        if not isinstance(k, dict):
+            raise CeremonyError("Keyring contains non-object key entry.")
         if str(k.get("status") or "").lower() != "active":
             continue
+        active_checked += 1
         raw_exp = k.get("expires_utc")
         exp_dt = pq._parse_utc(raw_exp)
         if exp_dt is None:
@@ -269,12 +376,16 @@ def check_delegation_renewal(
             draft_keys.append({
                 "replaces": k.get("key_id"),
                 "algorithm": k.get("algorithm"),
-                "scopes": k.get("scopes"),
+                "scopes": k.get("scopes") or k.get("roles"),
                 "proposed_expires_utc": (eff_now + timedelta(days=90)).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "public_key_pem": "<SUPPLY_NEW_PUBLIC_PEM_FROM_OFFLINE_KEYGEN>",
             })
+    if active_checked == 0:
+        raise CeremonyError("Keyring contains zero active keys; refusing to report renewal unnecessary.")
     return {
         "checked_utc": eff_now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "keyring_field": schema_field,
+        "active_keys_checked": active_checked,
         "warn_days": warn_days,
         "needs_renewal": needs_renewal,
         "alerts": alerts,
@@ -374,7 +485,8 @@ def rehearse_full_lifecycle() -> dict[str, Any]:
             now=now,
         )
 
-        # Create encrypted backup -> restore into clean directory -> re-verify!
+        # Create encrypted backup -> restore into clean directory -> re-verify
+        # AND prove the restored encrypted private key can sign a checkpoint!
         bkp = create_encrypted_backup(key_dir, base / "ceremony_backup.tar.gz.enc", pass_f)
         restored_dir = base / "restored"
         restored_files = restore_encrypted_backup(Path(bkp["backup_path"]), restored_dir, pass_f)
@@ -382,6 +494,25 @@ def rehearse_full_lifecycle() -> dict[str, Any]:
         restored_verified = pq.verify_delegated_keyring(
             restored_kr,
             pinned_root_spki_sha256=root_info["spki_sha256"],
+            now=now,
+        )
+        cp_body = {
+            "schema_version": _CHECKPOINT_SCHEMA,
+            "tree_size": 1244,
+            "merkle_root_sha256": "73df0e7b2a7fd939eb191cb8b46e9d12879b443547a8cab86d4f28a5f6ae9b3e",
+            "issued_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        restored_del_priv = restored_dir / f"{del_info['key_id']}.priv.enc.pem"
+        signed_cp = sign_checkpoint_encrypted(
+            cp_body,
+            key_id=del_info["key_id"],
+            priv_enc_path=restored_del_priv,
+            pass_file=pass_f,
+        )
+        cp_ver = verify_checkpoint_signed(
+            signed_cp,
+            keys_by_id=restored_verified,
+            expected_min_tree_size=1244,
             now=now,
         )
         renewal = check_delegation_renewal(restored_kr, warn_days=30, now=now + timedelta(days=75))
@@ -393,6 +524,8 @@ def rehearse_full_lifecycle() -> dict[str, Any]:
             "root_encrypted_at_rest": True,
             "pinned_root_spki_sha256": root_info["spki_sha256"],
             "dist_manifest_verified": dist_res["ok"],
+            "checkpoint_verified_with_restored_key": cp_ver["ok"],
+            "checkpoint_tree_size": cp_ver["tree_size"],
             "backup_bytes": bkp["bytes"],
             "backup_sha256": bkp["sha256"],
             "restored_files": restored_files,
@@ -426,6 +559,47 @@ def main(argv: Sequence[str] | None = None) -> int:
     px.add_argument("--dest-dir", required=True)
     px.add_argument("--pass-file", required=True)
 
+    pvc = sub.add_parser("verify-checksums", help="Verify kit SHA-256 digests against an independently trusted JSON file.")
+    pvc.add_argument("--expected", required=True)
+
+    psk = sub.add_parser("sign-keyring", help="Sign delegated keyring JSON with encrypted offline ML-DSA-65 root key.")
+    psk.add_argument("--in", dest="kr_in", required=True)
+    psk.add_argument("--out", required=True)
+    psk.add_argument("--root-key-id", required=True)
+    psk.add_argument("--root-priv-enc", required=True)
+    psk.add_argument("--pass-file", required=True)
+
+    pvk = sub.add_parser("verify-keyring", help="Verify signed keyring against pinned root SPKI SHA-256.")
+    pvk.add_argument("--keyring", required=True)
+    pvk.add_argument("--pinned-root-fp", required=True)
+
+    psc = sub.add_parser("sign-checkpoint", help="Sign transparency checkpoint JSON with encrypted ML-DSA-65 key.")
+    psc.add_argument("--in", dest="cp_in", required=True)
+    psc.add_argument("--out", required=True)
+    psc.add_argument("--key-id", required=True)
+    psc.add_argument("--priv-enc", required=True)
+    psc.add_argument("--pass-file", required=True)
+
+    pvcp = sub.add_parser("verify-checkpoint", help="Verify signed transparency checkpoint against signed keyring.")
+    pvcp.add_argument("--checkpoint", required=True)
+    pvcp.add_argument("--keyring", required=True)
+    pvcp.add_argument("--pinned-root-fp", required=True)
+    pvcp.add_argument("--min-tree-size", type=int, default=0)
+
+    psm = sub.add_parser("sign-manifest", help="Sign distribution manifest JSON with encrypted ML-DSA-65 key.")
+    psm.add_argument("--in", dest="m_in", required=True)
+    psm.add_argument("--out", required=True)
+    psm.add_argument("--key-id", required=True)
+    psm.add_argument("--priv-enc", required=True)
+    psm.add_argument("--pass-file", required=True)
+
+    pvm = sub.add_parser("verify-manifest", help="Verify signed distribution manifest against signed keyring & local files.")
+    pvm.add_argument("--manifest", required=True)
+    pvm.add_argument("--keyring", required=True)
+    pvm.add_argument("--pinned-root-fp", required=True)
+    pvm.add_argument("--artifacts-root", required=True)
+    pvm.add_argument("--min-version", type=int, default=0)
+
     args = p.parse_args(argv)
     try:
         if args.cmd == "rehearse":
@@ -433,6 +607,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         if args.cmd == "checksums":
             print(json.dumps(compute_kit_checksums(), indent=2, sort_keys=True))
+            return 0
+        if args.cmd == "verify-checksums":
+            exp = json.loads(Path(args.expected).read_text(encoding="utf-8"))
+            print(json.dumps(verify_kit_checksums(exp), indent=2))
             return 0
         if args.cmd == "renewal-check":
             doc = json.loads(Path(args.keyring).read_text(encoding="utf-8"))
@@ -447,7 +625,44 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.cmd == "restore":
             print(json.dumps({"ok": True, "restored_files": restore_encrypted_backup(Path(args.enc_in), Path(args.dest_dir), Path(args.pass_file))}, indent=2))
             return 0
-    except CeremonyError as exc:
+        if args.cmd == "sign-keyring":
+            body = json.loads(Path(args.kr_in).read_text(encoding="utf-8"))
+            out = sign_keyring_encrypted(body, root_key_id=args.root_key_id, root_priv_enc_path=Path(args.root_priv_enc), root_pass_file=Path(args.pass_file))
+            Path(args.out).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"ok": True, "written_to": args.out}))
+            return 0
+        if args.cmd == "verify-keyring":
+            kr = json.loads(Path(args.keyring).read_text(encoding="utf-8"))
+            keys = pq.verify_delegated_keyring(kr, pinned_root_spki_sha256=args.pinned_root_fp)
+            print(json.dumps({"ok": True, "delegated_key_ids": sorted(keys.keys())}))
+            return 0
+        if args.cmd == "sign-checkpoint":
+            body = json.loads(Path(args.cp_in).read_text(encoding="utf-8"))
+            out = sign_checkpoint_encrypted(body, key_id=args.key_id, priv_enc_path=Path(args.priv_enc), pass_file=Path(args.pass_file))
+            Path(args.out).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"ok": True, "written_to": args.out}))
+            return 0
+        if args.cmd == "verify-checkpoint":
+            kr = json.loads(Path(args.keyring).read_text(encoding="utf-8"))
+            keys = pq.verify_delegated_keyring(kr, pinned_root_spki_sha256=args.pinned_root_fp)
+            cp = json.loads(Path(args.checkpoint).read_text(encoding="utf-8"))
+            print(json.dumps(verify_checkpoint_signed(cp, keys_by_id=keys, expected_min_tree_size=args.min_tree_size), indent=2))
+            return 0
+        if args.cmd == "sign-manifest":
+            body = json.loads(Path(args.m_in).read_text(encoding="utf-8"))
+            out = sign_manifest_encrypted(body, key_id=args.key_id, priv_enc_path=Path(args.priv_enc), pass_file=Path(args.pass_file))
+            Path(args.out).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"ok": True, "written_to": args.out}))
+            return 0
+        if args.cmd == "verify-manifest":
+            kr = json.loads(Path(args.keyring).read_text(encoding="utf-8"))
+            keys = pq.verify_delegated_keyring(kr, pinned_root_spki_sha256=args.pinned_root_fp)
+            man = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+            aroot = Path(args.artifacts_root)
+            raw_map = {rel: (aroot / rel).read_bytes() for rel in (man.get("artifacts") or {}) if (aroot / rel).is_file()}
+            print(json.dumps(pq.verify_distribution_manifest(man, artifact_bytes_by_path=raw_map, keys_by_id=keys, min_version=args.min_version), indent=2))
+            return 0
+    except (CeremonyError, pq.PQPolicyError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, indent=2), file=sys.stderr)
         return 1
     return 1

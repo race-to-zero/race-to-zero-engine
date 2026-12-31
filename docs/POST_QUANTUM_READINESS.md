@@ -54,28 +54,38 @@
 Use [`transparency/offline_ceremony.py`](../transparency/offline_ceremony.py) (pure stdlib + `OpenSSL >= 3.5`; zero custom cryptography; zero unencrypted private keys ever written to disk):
 
 ```bash
-# 1. Verify kit integrity (SHA-256 checksums) & rehearse end-to-end with disposable keys
-python3 -m transparency.offline_ceremony checksums
+# 1. Verify kit integrity (SHA-256 checksums, optionally pinned against expected JSON) & rehearse end-to-end
+python3 -m transparency.offline_ceremony checksums > kit_checksums.json
+python3 -m transparency.offline_ceremony verify-checksums --expected kit_checksums.json
 python3 -m transparency.offline_ceremony rehearse
 
 # 2. On an air-gapped machine (OpenSSL >= 3.5), generate AES-256-CBC encrypted ML-DSA-65 root key
 python3 -m transparency.offline_ceremony generate-root \
   --out-dir ./custody --key-id rtz-root-mldsa65-v1 --pass-file /mnt/offline/passphrase.txt
 
-# 3. Create AES-256-CBC (PBKDF2 600,000 iter) encrypted backup archive (store >= 2 offline copies)
+# 3. Sign & verify delegated keyrings, checkpoints, and distribution manifests (encrypted root/delegated key)
+python3 -m transparency.offline_ceremony sign-keyring --root-priv ./custody/rtz-root-mldsa65-v1.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --keyring ./draft_keyring.json --out ./signed_keyring.json
+python3 -m transparency.offline_ceremony verify-keyring --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
+python3 -m transparency.offline_ceremony sign-checkpoint --priv ./custody/delegated.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --key-id <DELEGATED_KEY_ID> --checkpoint ./checkpoint.json --out ./signed_checkpoint.json
+python3 -m transparency.offline_ceremony verify-checkpoint --checkpoint ./signed_checkpoint.json --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
+python3 -m transparency.offline_ceremony sign-manifest --priv ./custody/delegated.priv.enc.pem --pass-file /mnt/offline/passphrase.txt --key-id <DELEGATED_KEY_ID> --manifest ./manifest.json --out ./signed_manifest.json
+python3 -m transparency.offline_ceremony verify-manifest --manifest ./signed_manifest.json --keyring ./signed_keyring.json --pinned-root-spki-sha256 <ROOT_SPKI_SHA256>
+
+# 4. Create AES-256-CBC (PBKDF2 600,000 iter) encrypted backup archive (store >= 2 offline copies)
 python3 -m transparency.offline_ceremony backup \
   --src-dir ./custody --out /mnt/backup/rtz-root-backup.tar.gz.enc --pass-file /mnt/offline/passphrase.txt
 
-# 4. Verify restore into a clean directory (blocks path traversal & symlinks)
+# 5. Verify restore into a clean directory (blocks path traversal & symlinks)
 python3 -m transparency.offline_ceremony restore \
   --in /mnt/backup/rtz-root-backup.tar.gz.enc --dest-dir ./restore_check --pass-file /mnt/offline/passphrase.txt
 
-# 5. Recurring low-friction maintenance (checks expiry, emits unsigned draft without touching root key)
+# 6. Recurring low-friction maintenance (checks expiry on BOTH 'delegated_keys' and production 'keys'; fails closed on empty/incompatible keyrings)
 python3 -m transparency.offline_ceremony renewal-check --keyring transparency/keys/keyring.json --warn-days 30
 ```
 
+- **Keyring schema note:** the current production keyring (`transparency/keys/keyring.json`) uses `"keys"` (without `expires_utc`), whereas root-signed post-quantum keyrings (`rtz-pq-root-keyring-v1`) use `"delegated_keys"`. `renewal-check` supports both schemas, flags `missing_expiry` entries on production `keys`, and **fails closed** (non-zero exit) on empty, incompatible, or zero-active keyrings — it never silently reports renewal unnecessary.
 - **Recurring human cadence:** ~10 min **every 60–90 days** to countersign the prepared delegated key renewal draft on the air-gapped device (failure mode: if missed, delegated key expires cleanly and verification fails closed with `KEY_EXPIRED` — never downgrades to classical-only).
-- **Historical receipt honesty note (`2026-12-31` audit):** `events/ledger.jsonl` records `receipt_signature_algorithm: "hybrid-ed25519-ml-dsa-65"` metadata for all `1,017` `plan_evaluated` entries (`0` inline signature bytes, `0` `receipt_sha256` fields inside the JSONL). The **actual raw signed receipts** currently reside in `open-algorithm-agents` GitHub Actions artifacts (`2,911` non-expired artifacts, including `signed-receipt` and `verification-result`), which should be exported into immutable R2/archival storage before retention expiry.
+- **Historical receipt honesty note (`2026-12-31` audit):** `events/ledger.jsonl` records `receipt_signature_algorithm: "hybrid-ed25519-ml-dsa-65"` metadata for all `1,017` `plan_evaluated` entries (`0` inline signature bytes, `0` `receipt_sha256` fields inside the JSONL). The **actual raw signed receipts** reside in `open-algorithm-agents` GitHub Actions `signed-receipt` artifacts and must be archived & cryptographically verified against `transparency/keys/keyring.json` before retention expiry (see `tools/archive_signed_receipts.py`).
 - Ordinary CI workflows **cannot** generate, hold, or replace the offline root key.
 
 ---
