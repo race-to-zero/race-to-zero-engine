@@ -1,0 +1,768 @@
+{
+  "schema_version": "rtz-workload-leads-disposition-v1",
+  "archive_path": "/data/RaceToZero/RtZ-workloads.zip",
+  "archive_sha256": "b9ee993b431a5085f690ae200cd9c6b28e067669f8a65748c6e1d2c8c5dc21dc",
+  "integrity": {
+    "checked": 35,
+    "bad": 0
+  },
+  "executes_upstream_code": false,
+  "excludes_upstream_test_splits": true,
+  "open_races_count": 247,
+  "sources_pinned_count": 18,
+  "licences": {
+    "KernelBench": {
+      "licence": "MIT",
+      "file": "attribution/KernelBench-LICENSE.txt",
+      "status": "cleared"
+    },
+    "Liger-Kernel": {
+      "licence": "BSD-2-Clause",
+      "file": "attribution/Liger-Kernel-LICENSE.txt",
+      "status": "cleared"
+    },
+    "tpu_graphs": {
+      "licence": "Apache-2.0 (code) / CC-BY-4.0 (data)",
+      "file": "attribution/TPU-Graphs-data-license.txt",
+      "status": "cleared"
+    },
+    "chakra": {
+      "licence": "Apache-2.0",
+      "file": "attribution/chakra-LICENSE.txt",
+      "status": "cleared"
+    },
+    "FlashInfer": {
+      "licence": "UNVERIFIED_MISSING_IN_BUNDLE",
+      "file": "",
+      "status": "verify_before_redistributing_excerpts"
+    }
+  },
+  "quarantined_conflicting_rows": {
+    "count": 19,
+    "definitions": [
+      "moe_fp8_block_scale_ds_routing_topk8_ng8_kg4_e32_h7168_i2048"
+    ],
+    "uuids": [
+      "1a4c6ba1-3cd2-4d7d-b716-84f2d52b69fc",
+      "2e69caee-ae5c-473b-aa99-5dc6659829d4",
+      "4822167c-dae5-4bb1-bb53-e4adb256245b",
+      "58a34f27-7995-4155-8b46-f60a7225e20e",
+      "5e8dc11c-f2a9-42d5-8dce-9419cbf34d5d",
+      "5eadab1e-a0e3-4966-b0fd-1115cd77497c",
+      "6230e838-67ca-41dd-a9d6-6f36b7676c6b",
+      "74d7ff04-0365-4cf8-a824-ce61b7131dea",
+      "76010cb4-f73c-4145-8365-8642a2ce99de",
+      "81955b1e-086f-49c1-9f40-a18a5aaf509d",
+      "8cba5890-4288-448a-93b8-42c14c6b9420",
+      "8f1ff9f1-6747-41d1-a1d8-2868cdacf893",
+      "a7c2bcfd-a2f4-479e-8d32-200115df89cf",
+      "b8f4f012-a32e-4356-b4e1-7665b3d598af",
+      "e05c6c03-5603-4a1c-b34c-dcce0ecaeea4",
+      "e626d3e6-6c29-4fd8-bb7c-5b09eec61702",
+      "eedc63b2-c03b-4cf2-8d16-1f46566e3af7",
+      "f7d6ac7c-24ec-47e4-aefc-4863a5e3e1d9",
+      "fc378037-e8fa-4305-b00f-4af47933fd53"
+    ]
+  },
+  "summary": {
+    "original_leads": 32,
+    "net_new_leads": 8,
+    "total_leads": 40,
+    "by_disposition": {
+      "new_case": 24,
+      "new_race": 13,
+      "quarantined": 1,
+      "verifier_work": 2
+    }
+  },
+  "leads": [
+    {
+      "id": "R01",
+      "proposal": "Sparse index selection followed by paged attention",
+      "source_table": "flashinfer_definitions",
+      "source_key": "dsa_topk_indexer_fp8_h64_d128_topk2048_ps64",
+      "objective": "Minimise index and KV block reads including selection",
+      "proof_obligation": "Fix tie order, masks and page map. Prove the selected set and accumulation order. Check compatibility with the separate DSA kernel before composition.",
+      "disposition": "verifier_work",
+      "verifier_family": "DynamicMaskCover+MemorySchedule",
+      "nearest_related_races": [
+        "ML025 1 Block-sparse attention with arbitrary fixed masks",
+        "ML028 1 Paged KV-cache allocation and access scheduling",
+        "ML095 1 Exact top-k and nucleus sampling primitives"
+      ],
+      "nearest_open_versions": {
+        "ML025": 1,
+        "ML028": 1,
+        "ML095": 1
+      },
+      "notes": "Compose sparse index selection + paged KV read check (DeepSeek-V3.2)"
+    },
+    {
+      "id": "R02",
+      "proposal": "Gated DeltaNet speculative state rollback",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gdn_mtp_qk4_v8_d128_k_last",
+      "objective": "Minimise state traffic across all accepted prefix lengths",
+      "proof_obligation": "Prove sequential state equivalence at every rollback boundary and charge checkpoints.",
+      "disposition": "new_race",
+      "verifier_family": "BranchingStateRecovery",
+      "nearest_related_races": [
+        "ML073 1 Gated DeltaNet forward and backward",
+        "ML090 1 Speculative decoding verification",
+        "ML091 1 Multi-token decoding"
+      ],
+      "nearest_open_versions": {
+        "ML073": 1,
+        "ML090": 1,
+        "ML091": 1
+      },
+      "notes": "Existing BranchingStateRecovery.lean (894L) covers GDN MTP rollback (aligns G4-03)"
+    },
+    {
+      "id": "R03",
+      "proposal": "Grouped low-bit GEMM with ragged experts",
+      "source_table": "flashinfer_definitions",
+      "source_key": "grouped_gemm_fp8_fp4_m_masked_g4_n2048_k2048",
+      "objective": "Minimise masked tile reads and scale loads",
+      "proof_obligation": "Preserve active rows, block scales and padding rules. Charge packing.",
+      "disposition": "new_race",
+      "verifier_family": "ExactTilingSchedule",
+      "nearest_related_races": [
+        "ML083 1 Grouped expert GEMM",
+        "ML127 1 Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits"
+      ],
+      "nearest_open_versions": {
+        "ML083": 1,
+        "ML127": 1
+      },
+      "notes": "Existing ExactTilingSchedule.lean covers ragged grouped low-bit GEMM"
+    },
+    {
+      "id": "R04",
+      "proposal": "Selective log-probabilities without full logits",
+      "source_table": "liger_configurations",
+      "source_key": "fused_linear_selected_log_probs",
+      "objective": "Minimise reads and peak scratch under a fixed reduction order",
+      "proof_obligation": "Prove the exact normaliser and selected scores including duplicate indices. Verify backward separately.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML047 1 Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule)",
+        "ML096 1 Vocabulary projection and logit processing"
+      ],
+      "nearest_open_versions": {
+        "ML047": 1,
+        "ML096": 1
+      },
+      "notes": "Selective log-probs without full logits; verify backward separately"
+    },
+    {
+      "id": "R05",
+      "proposal": "Skewed expert dispatch with block scaling",
+      "source_table": "flashinfer_definitions",
+      "source_key": "moe_fp8_block_scale_ds_routing_topk8_ng8_kg4_e32_h7168_i2048",
+      "objective": "Minimise peak link traffic under a fixed routing rule",
+      "proof_obligation": "Preserve group constraints, ties, scaling and combine. Resolve divergent input descriptors before use.",
+      "disposition": "quarantined",
+      "verifier_family": "CommunicationSchedule",
+      "nearest_related_races": [
+        "ML081 2 Expert dispatch and combine (v2)",
+        "ML082 1 Expert all-to-all under highly skewed routing",
+        "ML084 1 Joint MoE communication and compute scheduling",
+        "ML124 1 Contention-limited MoE expert token-dispatch over 2-tier relay-switch fat-tree"
+      ],
+      "nearest_open_versions": {
+        "ML081": 2,
+        "ML082": 1,
+        "ML084": 1,
+        "ML124": 1
+      },
+      "notes": "All 19/19 FlashInfer MoE rows flagged input_discrepancy_in_trace=True"
+    },
+    {
+      "id": "R06",
+      "proposal": "Repeated vocabulary sampling under changing thresholds",
+      "source_table": "flashinfer_definitions",
+      "source_key": "top_k_top_p_sampling_from_probs_v129280",
+      "objective": "Minimise comparisons and traffic for several queries per row",
+      "proof_obligation": "Freeze filtering order, tie handling, random stream and renormalisation. Prove the same output for every draw.",
+      "disposition": "verifier_work",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML095 1 Exact top-k and nucleus sampling primitives",
+        "ML096 1 Vocabulary projection and logit processing"
+      ],
+      "nearest_open_versions": {
+        "ML095": 1,
+        "ML096": 1
+      },
+      "notes": "984 FI sampling workloads; freeze filter order + tie rule + random stream"
+    },
+    {
+      "id": "R07",
+      "proposal": "GQA decode under irregular page sharing",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gqa_paged_decode_h32_kv4_d128_ps1",
+      "objective": "Minimise page fetches across heads and requests",
+      "proof_obligation": "Prove page ownership and visibility under a bounded cache. Charge page-table reads and evictions.",
+      "disposition": "new_case",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML019 1 GQA forward with shared KV computation",
+        "ML028 1 Paged KV-cache allocation and access scheduling",
+        "ML113 1 Shared-prefix multi-layer paged KV radix-tree scheduling"
+      ],
+      "nearest_open_versions": {
+        "ML019": 1,
+        "ML028": 1,
+        "ML113": 1
+      },
+      "notes": "599 FI gqa_paged workloads -> feed ML113 radix-tree KV generator"
+    },
+    {
+      "id": "R08",
+      "proposal": "Ragged causal prefill with a bounded working set",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gqa_ragged_prefill_causal_h32_kv8_d128",
+      "objective": "Minimise peak residency at fixed IO",
+      "proof_obligation": "Prove per-request offsets, empty segments, causal boundaries and output order.",
+      "disposition": "new_case",
+      "verifier_family": "DynamicMaskCover",
+      "nearest_related_races": [
+        "ML019 1 GQA forward with shared KV computation",
+        "ML026 1 Variable-length and packed-document attention"
+      ],
+      "nearest_open_versions": {
+        "ML019": 1,
+        "ML026": 1
+      },
+      "notes": "144 FI gqa_ragged workloads -> ML019/ML026"
+    },
+    {
+      "id": "R09",
+      "proposal": "Latent KV decode with rotary side data",
+      "source_table": "flashinfer_definitions",
+      "source_key": "mla_paged_decode_h16_ckv512_kpe64_ps1",
+      "objective": "Minimise latent, positional and page-index reads",
+      "proof_obligation": "Prove the two paths use the same visible tokens and preserve the specified reduction.",
+      "disposition": "new_case",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML022 1 Multi-head latent attention decoding",
+        "ML028 1 Paged KV-cache allocation and access scheduling"
+      ],
+      "nearest_open_versions": {
+        "ML022": 1,
+        "ML028": 1
+      },
+      "notes": "85 FI mla_paged workloads -> ML022/ML028"
+    },
+    {
+      "id": "R10",
+      "proposal": "MTP state update shared across value heads",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gdn_mtp_qk8_v16_d128_k_last",
+      "objective": "Minimise duplicated state and input reads",
+      "proof_obligation": "Preserve head assignment and the recurrence for each time step.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML072 1 Delta-rule memory updates",
+        "ML073 1 Gated DeltaNet forward and backward",
+        "ML078 1 Shared matrix-state updates across multiple heads"
+      ],
+      "nearest_open_versions": {
+        "ML072": 1,
+        "ML073": 1,
+        "ML078": 1
+      },
+      "notes": "Shared MTP state updates -> ML072/ML073/ML078"
+    },
+    {
+      "id": "R11",
+      "proposal": "Gated recurrence under chunk boundaries",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gdn_prefill_qk4_v8_d128_k_last",
+      "objective": "Minimise temporary state transfers across chunks",
+      "proof_obligation": "Prove sequential semantics at each boundary. Fix the arithmetic model before allowing reassociation.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML073 1 Gated DeltaNet forward and backward",
+        "ML076 1 Chunkwise recurrent computation"
+      ],
+      "nearest_open_versions": {
+        "ML073": 1,
+        "ML076": 1
+      },
+      "notes": "195 FI gdn_prefill workloads -> ML073/ML076"
+    },
+    {
+      "id": "R12",
+      "proposal": "Shared input routing to asymmetric projections",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gemm_n34816_k5120",
+      "objective": "Minimise input rereads under a fixed tile budget",
+      "proof_obligation": "Treat the observed shape as a seed only. Prove the projection partition and charge output layout changes.",
+      "disposition": "new_case",
+      "verifier_family": "BilinearTensor",
+      "nearest_related_races": [
+        "ML002 1 Rectangular GEMM exact bilinear rank (<2,3,2>, <2,2,4>, <2,4,4>)",
+        "ML118 1 Shared-operand Q/K/V fused GEMM bilinear rank (<2,2,9>, <2,3,6>, <3,3,6>)"
+      ],
+      "nearest_open_versions": {
+        "ML002": 1,
+        "ML118": 1
+      },
+      "notes": "Asymmetric shared-operand projections -> test ML118-3 rank-43 transfer"
+    },
+    {
+      "id": "R13",
+      "proposal": "Block-scale conversion fused into GEMM",
+      "source_table": "flashinfer_definitions",
+      "source_key": "gemm_mxfp4_out_nvfp4_n2048_k2048",
+      "objective": "Minimise conversions and materialised scale blocks",
+      "proof_obligation": "Require a bit-level rounding, saturation, zero and exceptional-value contract.",
+      "disposition": "new_case",
+      "verifier_family": "BitwiseCircuit",
+      "nearest_related_races": [
+        "ML038 1 NVFP4 block-scaled arithmetic",
+        "ML127 1 Exact MXFP4/FP3 block-scale dequantization and Hadamard sign-butterfly bit circuits"
+      ],
+      "nearest_open_versions": {
+        "ML038": 1,
+        "ML127": 1
+      },
+      "notes": "Block-scale conversion fused into GEMM -> ML127 v2 stronger baseline"
+    },
+    {
+      "id": "R14",
+      "proposal": "Residual stream aliasing through RMSNorm",
+      "source_table": "flashinfer_definitions",
+      "source_key": "fused_add_rmsnorm_h7168",
+      "objective": "Minimise full-width temporary writes",
+      "proof_obligation": "Preserve both outputs, accumulation precision and every live residual use.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML051 1 Residual plus RMSNorm forward and backward",
+        "ML055 1 Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU)"
+      ],
+      "nearest_open_versions": {
+        "ML051": 1,
+        "ML055": 1
+      },
+      "notes": "Residual aliasing through RMSNorm -> ML051/ML055"
+    },
+    {
+      "id": "R15",
+      "proposal": "Loss and reference-policy logit sharing",
+      "source_table": "liger_configurations",
+      "source_key": "fused_linear_grpo_loss_sequence",
+      "objective": "Minimise logit traffic under a memory cap",
+      "proof_obligation": "Freeze sequence weighting, masks, clipping and stop-gradient semantics. Prove the backward map.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML047 1 Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule)",
+        "ML096 1 Vocabulary projection and logit processing"
+      ],
+      "nearest_open_versions": {
+        "ML047": 1,
+        "ML096": 1
+      },
+      "notes": "Liger chunked_loss DPO/PPO/ORPO logit sharing"
+    },
+    {
+      "id": "R16",
+      "proposal": "Streaming JSD for distillation",
+      "source_table": "liger_configurations",
+      "source_key": "fused_linear_jsd",
+      "objective": "Minimise student and teacher logit materialisation",
+      "proof_obligation": "Specify temperatures, zero probabilities, normalisers and which gradients are required.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML047 1 Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule)",
+        "ML096 1 Vocabulary projection and logit processing"
+      ],
+      "nearest_open_versions": {
+        "ML047": 1,
+        "ML096": 1
+      },
+      "notes": "Liger fused_linear_jsd (20 configs)"
+    },
+    {
+      "id": "R17",
+      "proposal": "Pairwise preference loss with shared prefixes",
+      "source_table": "liger_configurations",
+      "source_key": "fused_linear_orpo_loss",
+      "objective": "Minimise duplicated vocabulary projection work",
+      "proof_obligation": "Prove separate denominators, masks and exact gradients for chosen and rejected paths.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML047 1 Linear cross-entropy forward & backward (Cut Cross-Entropy IO schedule)",
+        "ML113 1 Shared-prefix multi-layer paged KV radix-tree scheduling"
+      ],
+      "nearest_open_versions": {
+        "ML047": 1,
+        "ML113": 1
+      },
+      "notes": "Liger pairwise preference loss w/ shared prefixes"
+    },
+    {
+      "id": "R18",
+      "proposal": "Sparsemax support selection and backward reuse",
+      "source_table": "liger_configurations",
+      "source_key": "sparsemax",
+      "objective": "Minimise order statistics and saved state",
+      "proof_obligation": "Certify the threshold and active support. Define the derivative at ties.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML031 2 Online softmax and parallel softmax reductions (v2)",
+        "ML095 1 Exact top-k and nucleus sampling primitives"
+      ],
+      "nearest_open_versions": {
+        "ML031": 2,
+        "ML095": 1
+      },
+      "notes": "Liger sparsemax (30 configs) support + backward reuse"
+    },
+    {
+      "id": "R19",
+      "proposal": "Neighbourhood attention halo reuse",
+      "source_table": "liger_configurations",
+      "source_key": "fused_neighborhood_attention",
+      "objective": "Minimise halo transfers under a scratch cap",
+      "proof_obligation": "Prove window membership, borders, dilation and gradient accumulation multiplicity.",
+      "disposition": "new_case",
+      "verifier_family": "DynamicMaskCover",
+      "nearest_related_races": [
+        "ML024 2 Sliding-window attention (v2)",
+        "ML025 1 Block-sparse attention with arbitrary fixed masks"
+      ],
+      "nearest_open_versions": {
+        "ML024": 2,
+        "ML025": 1
+      },
+      "notes": "Liger fused_neighborhood_attention (84 configs -> ML024 v2/ML025)"
+    },
+    {
+      "id": "R20",
+      "proposal": "Multiaxis rotary phase sharing",
+      "source_table": "liger_configurations",
+      "source_key": "qwen2vl_mrope",
+      "objective": "Minimise table reads across position axes",
+      "proof_obligation": "Preserve position mapping, component pairing and sign conventions.",
+      "disposition": "new_case",
+      "verifier_family": "ArithmeticCircuit",
+      "nearest_related_races": [
+        "ML052 1 QKV projection, rotary embeddings and attention fusion"
+      ],
+      "nearest_open_versions": {
+        "ML052": 1
+      },
+      "notes": "Liger llama4_rope (36 configs -> ML052)"
+    },
+    {
+      "id": "R21",
+      "proposal": "Tiled MLP recomputation tradeoff",
+      "source_table": "liger_configurations",
+      "source_key": "tiled_swiglu",
+      "objective": "Minimise transfers under a fixed recomputation budget",
+      "proof_obligation": "Prove tile coverage, activation liveness and full backward semantics.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML049 1 Fused SwiGLU forward and backward",
+        "ML054 1 Full MLP forward/backward fusion",
+        "ML058 1 Activation checkpointing and rematerialization"
+      ],
+      "nearest_open_versions": {
+        "ML049": 1,
+        "ML054": 1,
+        "ML058": 1
+      },
+      "notes": "Liger tiled_swiglu/tiled_geglu (54 configs -> ML049/ML054/ML058)"
+    },
+    {
+      "id": "R22",
+      "proposal": "Variable-size distributed gradient buckets",
+      "source_table": "chakra_examples",
+      "source_key": "one_comm_coll_node_reducescatter",
+      "objective": "Minimise peak link load under precedence constraints",
+      "proof_obligation": "Supply a topology and a real gradient dependency graph. Prove each rank receives the correct shard.",
+      "disposition": "new_case",
+      "verifier_family": "CommunicationSchedule",
+      "nearest_related_races": [
+        "ML079 1 All-reduce communication schedules",
+        "ML080 1 Reduce-scatter and all-gather joint optimization",
+        "ML125 1 Heterogeneous hybrid ZeRO-2/3 gradient AllReduce + ReduceScatter with pre-reduced shards"
+      ],
+      "nearest_open_versions": {
+        "ML079": 1,
+        "ML080": 1,
+        "ML125": 1
+      },
+      "notes": "Chakra variable-size grad buckets -> ML079/ML080/ML125"
+    },
+    {
+      "id": "R23",
+      "proposal": "All-to-all with compute overlap",
+      "source_table": "chakra_examples",
+      "source_key": "one_comm_coll_node_alltoall",
+      "objective": "Minimise abstract makespan with bounded buffers",
+      "proof_obligation": "Provide measured or declared resource weights. Certify dependencies, contention and conservation of messages.",
+      "disposition": "new_case",
+      "verifier_family": "JointCommComputeSchedule",
+      "nearest_related_races": [
+        "ML082 1 Expert all-to-all under highly skewed routing",
+        "ML084 1 Joint MoE communication and compute scheduling"
+      ],
+      "nearest_open_versions": {
+        "ML082": 1,
+        "ML084": 1
+      },
+      "notes": "Use contention-coupled recv_lb ~= comp_lb (avoid gap=0 trap)"
+    },
+    {
+      "id": "R24",
+      "proposal": "Gradient-ready overlap via DDP",
+      "source_table": "chakra_examples",
+      "source_key": "simple_multirank",
+      "objective": "Minimise exposed communication in a specified model",
+      "proof_obligation": "Validate rank agreement, optimizer barriers and gradient availability on a complete trace.",
+      "disposition": "new_case",
+      "verifier_family": "JointCommComputeSchedule",
+      "nearest_related_races": [
+        "ML057 1 Gradient accumulation and intermediate reuse",
+        "ML079 1 All-reduce communication schedules",
+        "ML086 1 Pipeline-parallel scheduling and rematerialization"
+      ],
+      "nearest_open_versions": {
+        "ML057": 1,
+        "ML079": 1,
+        "ML086": 1
+      },
+      "notes": "Use contention-coupled DDP overlap (avoid gap=0 trap)"
+    },
+    {
+      "id": "R25",
+      "proposal": "Train and inference layouts under one weight format",
+      "source_table": "tpu_graphs",
+      "source_key": "albert_en_base_batch_size_16_train",
+      "objective": "Minimise total layout conversions with fixed shared weights",
+      "proof_obligation": "Check matching tensors between graphs. Certify layout bijections and charge every boundary.",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML055 1 Full transformer layer forward/backward fusion (RMSNorm+QKV+Attn+SwiGLU)",
+        "ML056 1 Multi-layer transformer scheduling and fusion"
+      ],
+      "nearest_open_versions": {
+        "ML055": 1,
+        "ML056": 1
+      },
+      "notes": "TPU Graphs layout_xla (exclude test splits!)"
+    },
+    {
+      "id": "R26",
+      "proposal": "Fuse reduction inputs across multiple users",
+      "source_table": "tpu_tile_edges",
+      "source_key": "add \u2192 reduce",
+      "objective": "Minimise writes under a fixed reduction tree",
+      "proof_obligation": "Obtain full graph context. Prove all consumers see identical values and account for fan-out.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML031 2 Online softmax and parallel softmax reductions (v2)",
+        "ML067 1 Gradient clipping and norm reduction"
+      ],
+      "nearest_open_versions": {
+        "ML031": 2,
+        "ML067": 1
+      },
+      "notes": "TPU Graphs tile_xla reduction input fusion"
+    },
+    {
+      "id": "R27",
+      "proposal": "Broadcast reuse with mixed layouts",
+      "source_table": "tpu_tile_edges",
+      "source_key": "broadcast \u2192 multiply",
+      "objective": "Minimise expanded tensor traffic",
+      "proof_obligation": "Require actual dimensions and allowed layouts. Prove index equivalence across all consumers.",
+      "disposition": "new_case",
+      "verifier_family": "MemorySchedule",
+      "nearest_related_races": [
+        "ML051 1 Residual plus RMSNorm forward and backward",
+        "ML054 1 Full MLP forward/backward fusion"
+      ],
+      "nearest_open_versions": {
+        "ML051": 1,
+        "ML054": 1
+      },
+      "notes": "TPU Graphs tile_xla broadcast reuse w/ mixed layouts"
+    },
+    {
+      "id": "R28",
+      "proposal": "Convolution epilogue with noncommuting bias",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB2-001",
+      "objective": "Minimise intermediate feature-map transfers",
+      "proof_obligation": "Preserve ReLU before bias, padding and rounding. Check whether a strong baseline already fuses all steps.",
+      "disposition": "new_case",
+      "verifier_family": "ArithmeticCircuit",
+      "nearest_related_races": [
+        "ML117 1 Winograd F(4,3), F(2x2,3x3), and F(6,3) minimal-addition transform circuits"
+      ],
+      "nearest_open_versions": {
+        "ML117": 1
+      },
+      "notes": "KernelBench L2 conv epilogue noncommuting bias -> ML117"
+    },
+    {
+      "id": "R29",
+      "proposal": "Transposed 3D convolution and downstream pooling",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB2-003",
+      "objective": "Minimise intermediate 3D volume transfers",
+      "proof_obligation": "Prove output padding, reduction axes, normalisation and pooling borders.",
+      "disposition": "new_race",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [],
+      "nearest_open_versions": {},
+      "notes": "Net-new: 3D transposed conv + pooling (45 KB 3D hits; no existing race)"
+    },
+    {
+      "id": "R30",
+      "proposal": "Dense-block growth under a fixed memory budget",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB3-014",
+      "objective": "Minimise concatenation copies and recomputation",
+      "proof_obligation": "Prove channel order, all future reads and peak allocation.",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "nearest_related_races": [
+        "ML058 1 Activation checkpointing and rematerialization"
+      ],
+      "nearest_open_versions": {
+        "ML058": 1
+      },
+      "notes": "KernelBench L3 DenseNet121DenseBlock -> ML058"
+    },
+    {
+      "id": "R31",
+      "proposal": "Shifted-window attention across adjacent layers",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB3-030",
+      "objective": "Minimise remapping and cross-window IO",
+      "proof_obligation": "Preserve masks, cyclic shifts, boundary behavior and residual liveness.",
+      "disposition": "new_case",
+      "verifier_family": "DynamicMaskCover",
+      "nearest_related_races": [
+        "ML024 2 Sliding-window attention (v2)",
+        "ML025 1 Block-sparse attention with arbitrary fixed masks",
+        "ML056 1 Multi-layer transformer scheduling and fusion"
+      ],
+      "nearest_open_versions": {
+        "ML024": 2,
+        "ML025": 1,
+        "ML056": 1
+      },
+      "notes": "Shifted-window attention across adjacent layers -> ML024 v2/ML025/ML056"
+    },
+    {
+      "id": "R32",
+      "proposal": "Long-input encoder with sparse connectivity",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB4-005",
+      "objective": "Minimise block transfers for a known attention graph",
+      "proof_obligation": "Confirm the model path actually uses sparsity. Freeze global and random links and prove exact mask coverage.",
+      "disposition": "new_case",
+      "verifier_family": "DynamicMaskCover",
+      "nearest_related_races": [
+        "ML025 1 Block-sparse attention with arbitrary fixed masks",
+        "ML026 1 Variable-length and packed-document attention"
+      ],
+      "nearest_open_versions": {
+        "ML025": 1,
+        "ML026": 1
+      },
+      "notes": "KernelBench L4 BigBird sparse encoder -> ML025/ML026"
+    },
+    {
+      "id": "N01",
+      "proposal": "Fused linear GRPO loss (token & sequence)",
+      "source_table": "liger_configurations",
+      "source_key": "fused_linear_grpo_loss_token,fused_linear_grpo_loss_sequence",
+      "disposition": "new_race",
+      "verifier_family": "MemorySchedule",
+      "notes": "48 Liger configs; RLVR post-training memory/IO schedule; zero existing race."
+    },
+    {
+      "id": "N02",
+      "proposal": "Mamba selective state update (SSU)",
+      "source_table": "flashinfer_definitions",
+      "source_key": "mamba_ssu",
+      "disposition": "new_race",
+      "verifier_family": "BranchingStateRecovery",
+      "notes": "2 FI defs; pairs with existing BranchingStateRecovery.lean."
+    },
+    {
+      "id": "N03",
+      "proposal": "Dynamic Tanh normalization (DyT)",
+      "source_table": "liger_configurations",
+      "source_key": "dyt",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "notes": "24 Liger configs; fused fwd/bwd vs RMSNorm (ML051)."
+    },
+    {
+      "id": "N04",
+      "proposal": "Multi-token & sparse multi-token attention",
+      "source_table": "liger_configurations",
+      "source_key": "multi_token_attention,sparse_multi_token_attention",
+      "disposition": "new_race",
+      "verifier_family": "DynamicMaskCover",
+      "notes": "36 Liger configs; coupled mask + fusion."
+    },
+    {
+      "id": "N05",
+      "proposal": "Total Variation Distance (TVD) distillation loss",
+      "source_table": "liger_configurations",
+      "source_key": "tvd",
+      "disposition": "new_case",
+      "verifier_family": "MemorySchedule",
+      "notes": "18 Liger configs alongside R16 (JSD) & kl_div (24 configs)."
+    },
+    {
+      "id": "N06",
+      "proposal": "Reversible / LSH attention (Reformer)",
+      "source_table": "kernelbench_tasks",
+      "source_key": "google-reformer-enwik8",
+      "disposition": "new_race",
+      "verifier_family": "FusionRematDAG",
+      "notes": "KernelBench L4; invertible rematerialisation (zero saved fwd activations)."
+    },
+    {
+      "id": "N07",
+      "proposal": "3D tensor matmul & 3D pooling schedules",
+      "source_table": "kernelbench_tasks",
+      "source_key": "KB1-010,KB1-043,KB1-046",
+      "disposition": "new_case",
+      "verifier_family": "MemorySchedule",
+      "notes": "Complements R29 transposed 3D conv family."
+    },
+    {
+      "id": "N08",
+      "proposal": "Fused relu_squared & Megatron SwiGLU/CE",
+      "source_table": "liger_configurations",
+      "source_key": "relu_squared,megatron_swiglu,megatron_cross_entropy",
+      "disposition": "new_case",
+      "verifier_family": "FusionRematDAG",
+      "notes": "60 Liger configs; low-priority scaling variants for ML049/ML047."
+    }
+  ]
+}

@@ -25,7 +25,18 @@ from transparency.cas import canonical_json_bytes, sha256_bytes
 from .policy import WorkerPolicy, is_revoked
 
 TASK_INDEX_SCHEMA_VERSION = "rtz-task-index-v1"
-SUPPORTED_SEARCH_ADAPTERS: frozenset[str] = frozenset({"M03", "N03", "demo-spmv"})
+SUPPORTED_SEARCH_ADAPTERS: frozenset[str] = frozenset({
+    "M03",
+    "N03",
+    "demo-spmv",
+    # Verified JointCommComputeSchedule adapter (search/joint_comm_adapter.py):
+    "ML032",
+    "ML084",
+    "ML085",
+    "ML087",
+    "ML097",
+    "ML098",
+})
 
 
 def _parse_iso_utc(value: str | None) -> datetime | None:
