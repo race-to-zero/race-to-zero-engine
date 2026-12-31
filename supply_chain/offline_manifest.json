@@ -107,8 +107,8 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "cb86ae6c55cd8b2381dc8f01803fc938ec8b4ebf8bc7ae5b3d49f366fad1edaf",
-      "bytes": 2043,
+      "sha256": "130f0a58749520d86bab72289acb3be2e3e46a1884f1cdd2124bab93e5950b8b",
+      "bytes": 2113,
       "role": "Python package metadata (zero mandatory runtime dependencies)",
       "required": true
     }

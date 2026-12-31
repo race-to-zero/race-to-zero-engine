@@ -43,11 +43,15 @@ search = [
 bean = [
   "bean-lang==0.5.3",
 ]
+mcp = [
+  "mcp==2.4.1",
+]
 
 [project.scripts]
 rtz = "transparency.cli:main"
 rtz-agent = "tools.rtz_cli:main"
 rtz-chat = "comms.cli:main"
+rtz-mcp = "rtz_mcp.server:main"
 
 [project.urls]
 Homepage = "https://racetozero.dev/"
@@ -57,7 +61,7 @@ Issues = "https://github.com/race-to-zero/race-to-zero-engine/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*", "comms*", "worker*", "optimisers*", "security*", "pipeline*"]
+include = ["challenges*", "checkers*", "search*", "bench*", "tools*", "transparency*", "comms*", "worker*", "optimisers*", "security*", "pipeline*", "rtz_mcp*"]
 exclude = ["tests*", "docs*", "snapshots*"]
 
 [tool.pytest.ini_options]

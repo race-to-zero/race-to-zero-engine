@@ -57,6 +57,10 @@ Race to Zero uses three repositories under the [`race-to-zero`](https://github.c
 
 Core Python tooling uses the standard library only (`requires-python = ">=3.11"`, `dependencies = []` in [`pyproject.toml`](pyproject.toml)).
 
+## Optional MCP Server (`rtz-mcp`)
+
+Give compatible AI agents (Claude Code, Cursor, Gemini CLI, Antigravity, Codex) structured, low-context local access to Race to Zero over stdio — read-only, offline, and credential-free by default (`pip install -e ".[mcp]"`, pinned `mcp==2.4.1`). See [`docs/MCP.md`](docs/MCP.md) and [`https://racetozero.dev/mcp/`](https://racetozero.dev/mcp/).
+
 ## Local verification quickstart
 
 All commands below run offline without credentials, cloud spending, or GPU access:
