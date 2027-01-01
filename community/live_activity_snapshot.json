@@ -2,7 +2,7 @@
   "schema_version": "rtz-live-activity-v1",
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
-  "synced_utc": "2027-01-01T11:12:41Z",
+  "synced_utc": "2027-01-01T11:36:34Z",
   "quarantine_state": "loaded",
   "quarantine_failed_closed": false,
   "moderation_failed_closed": false,
@@ -10,8 +10,8 @@
     "ok": true,
     "state": "fresh",
     "reason": "ok",
-    "last_scan_utc": "2027-01-01T11:00:38Z",
-    "age_seconds": 723.704,
+    "last_scan_utc": "2027-01-01T11:24:38Z",
+    "age_seconds": 716.856,
     "is_stale": false,
     "is_warning": false,
     "warn_after_seconds": 900,
@@ -261,6 +261,15 @@
     }
   ],
   "live_checkins": [
+    {
+      "id": "pr-1162",
+      "kind": "pr",
+      "author": "Chokyotager",
+      "title": "PR #1162: gov: add @riatzukiza (10676925) to CODEOWNERS (keep /submissions/** unowned)",
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/pull/1162",
+      "raceId": null,
+      "timestampUtc": "2027-01-01T11:35:25Z"
+    },
     {
       "id": "comment-8267995410",
       "kind": "issue_comment",
@@ -526,20 +535,6 @@
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1937#issuecomment-8265160079",
       "raceId": null,
       "timestampUtc": "2026-12-31T20:52:02Z"
-    },
-    {
-      "id": "comment-8265158954",
-      "kind": "issue_comment",
-      "content_node_id": "IC_kwDOWlgTcM8AAAAB7KRRKg",
-      "content_sha256": "b3bfff9bf56d79c50cb4395e6dc3689ef2794cc5e1bab5db9ae1c98ffbd6df1e",
-      "revision": "2026-12-31T20:51:58Z",
-      "updatedUtc": "2026-12-31T20:51:58Z",
-      "policy_version": "1.2.2",
-      "author": "race-to-zero-publisher[bot]",
-      "title": "[DISCOVERY] Verified record merged for `ML127 v1` (`ML127-2`) - Discovery ID: `RTZ-001966` (PR #1966) - Merge commit: `0ba707bf3b0e661c0c8f\u2026",
-      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/1936#issuecomment-8265158954",
-      "raceId": null,
-      "timestampUtc": "2026-12-31T20:51:58Z"
     }
   ]
 }
