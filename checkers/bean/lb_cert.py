@@ -149,3 +149,49 @@ def validate_lb_cert(doc: Mapping[str, Any]) -> dict[str, Any]:
         "requires_lean_replay": True,
         "grants_proven_optimal": False,
     }
+
+
+_FAMILY_TO_BOUND_STRATEGY: dict[str, str] = {
+    "lp_ip_dual": "dynamic_mask_dual",
+    "critical_path": "star_egress_tail_lb",
+    "resource_capacity": "pipeline_release_tail",
+    "communication_info_flow": "weighted_ingress_cut",
+    "counting_pigeonhole": "combinatorial",
+    "rank_dimension": "inequality",
+    "infeasibility": "affine_midpoint",
+    "exhaustive_finite_domain": "exhaustive_finite",
+    "dp_optimality": "compositional",
+    "symmetry_reduction": "combinatorial",
+    "compositional_parametric": "compositional",
+}
+
+
+def lb_cert_to_sbean_bound(
+    doc: Mapping[str, Any],
+    *,
+    strategy_override: str | None = None,
+) -> str:
+    """Lower a validated `rtz-lb-cert-v1` JSON witness into canonical `.sbean` v2 `#@kind bound`.
+
+    Eliminates parallel certificate ecosystems: every JSON research witness lowers
+    into the single canonical `#@kind bound` submission surface.
+    """
+    meta = validate_lb_cert(doc)
+    strat = strategy_override or _FAMILY_TO_BOUND_STRATEGY.get(meta["proof_family"], "lean_theorem")
+    safe_ident = re.sub(r"[^A-Za-z0-9_]", "_", f"{meta['case_id']}_{strat}").lower()
+    if not safe_ident or not safe_ident[0].isalpha():
+        safe_ident = f"lb_{safe_ident}"
+    return (
+        "#@sbean version=2\n"
+        "#@kind bound\n"
+        f"#@race {meta['race_id']}\n"
+        f"#@spec_version {meta['spec_version']}\n"
+        f"#@case {meta['case_id']}\n"
+        "#@parent none\n"
+        f"bound {safe_ident} {{\n"
+        f"  strategy {strat};\n"
+        f'  admissible_space "{meta["proof_scope"]}";\n'
+        f"  lower_bound {meta['claimed_lower_bound']};\n"
+        f'  witness "cert_sha256:{meta["certificate_sha256"]}";\n'
+        "}\n"
+    )

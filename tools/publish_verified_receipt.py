@@ -40,6 +40,7 @@ from tools.identity import (
     load_canonical_identity_map,
     normalize_owner_id,
 )
+from tools.optimality import VALID_BOUND_STRATEGIES, plan_atomic_retirement
 from tools.scoring import (
     ALLOWED_REVALIDATION_AXIOMS,
     EVENT_SCHEMA_VERSION,
@@ -535,10 +536,11 @@ def verify_and_append_receipt(
 
     # 6. Load existing append-only ledger & enforce idempotency + strict improvement.
     existing = load_events_jsonl(ledger_path) if ledger_path.exists() else []
+    is_bound_submission = assumptions.get("sbean_kind") == "bound"
     event_id = f"evt-pr-{pr_num}-{head_sha[:12]}"
-    entry_id = f"E-{rid}-v{spec_ver}-PR{pr_num}"
+    entry_id = f"B-{rid}-v{spec_ver}-PR{pr_num}" if is_bound_submission else f"E-{rid}-v{spec_ver}-PR{pr_num}"
     for ev in existing:
-        if ev.get("event_id") == event_id or ev.get("entry_id") == entry_id:
+        if ev.get("event_id") == event_id or ev.get("entry_id") == entry_id or (is_bound_submission and ev.get("bound_id") == entry_id):
             existing_merge = ev.get("merge_commit_sha")
             if (
                 require_merge_commit
@@ -554,21 +556,23 @@ def verify_and_append_receipt(
                 "ok": True,
                 "status": "duplicate_noop",
                 "appended": False,
+                "sbean_kind": "bound" if is_bound_submission else "alg",
                 "event_id": str(ev.get("event_id") or event_id),
-                "entry_id": str(ev.get("entry_id") or entry_id),
+                "entry_id": str(ev.get("bound_id") or ev.get("entry_id") or entry_id),
                 "discovery_id": str(ev.get("discovery_id") or expected_discovery_id),
                 "race_id": rid,
                 "spec_version": spec_ver,
                 "case_id": ev.get("case_id"),
-                "cost": int(ev.get("work_cost", cost)),
+                "cost": int(ev.get("lower_bound", ev.get("work_cost", cost))),
                 "merge_commit_sha": (
                     str(existing_merge).lower() if existing_merge else merge_sha
                 ),
             }
 
     # Prevent duplicate credit by re-submitting an identical canonical .sbean across PRs.
+    target_ev_type = "lower_bound_evaluated" if is_bound_submission else "plan_evaluated"
     for ev in existing:
-        if ev.get("type") != "plan_evaluated":
+        if ev.get("type") != target_ev_type:
             continue
         if (
             ev.get("race_id") == rid
@@ -578,7 +582,7 @@ def verify_and_append_receipt(
         ):
             raise PublishReceiptError(
                 f"Duplicate canonical_sbean_sha256 {canonical_sbean_sha256[:12]}... "
-                f"already recorded by {ev.get('entry_id')} for ({rid}, v{spec_ver}, case={case_id})."
+                f"already recorded by {ev.get('bound_id') or ev.get('entry_id')} for ({rid}, v{spec_ver}, case={case_id})."
             )
 
     ts = str(recorded_at_utc or receipt.get("timestamp_utc") or _utc_now())
@@ -622,6 +626,167 @@ def verify_and_append_receipt(
             if inc is not None:
                 incumbent_cost = int(inc["work_cost"])
                 parent_id = str(inc["entry_id"])
+
+    if is_bound_submission:
+        if assumptions.get("proof_replayed") != "True":
+            raise PublishReceiptError(
+                "Lower-bound receipt lacks fresh Lean replay (proof_replayed must be 'True')."
+            )
+        admissible_space = assumptions.get("admissible_space", "")
+        if admissible_space != "full_admissible_space":
+            raise PublishReceiptError(
+                f"Only full_admissible_space lower-bound receipts may enter the competitive ledger (got {admissible_space!r})."
+            )
+        proof_strategy = assumptions.get("proof_strategy", "")
+        if proof_strategy not in VALID_BOUND_STRATEGIES:
+            raise PublishReceiptError(f"Unsupported lower-bound proof_strategy: {proof_strategy!r}.")
+        vlb_raw = assumptions.get("verified_lower_bound")
+        if vlb_raw is None or not re.fullmatch(r"[0-9]+", vlb_raw) or int(vlb_raw) != cost:
+            raise PublishReceiptError(
+                f"Receipt verified_lower_bound ({vlb_raw!r}) must match receipt cost ({cost})."
+            )
+        if cost <= 0:
+            raise PublishReceiptError("Trivial lower bound (0) does not earn competitive lower-bound progress.")
+        if cost > incumbent_cost:
+            raise PublishReceiptError(
+                f"Integrity hold: lower bound {cost} exceeds current feasible incumbent {incumbent_cost}."
+            )
+        prev_lb_val = 0
+        if prior_replay is not None:
+            cur_lb = prior_replay.lower_bound_incumbents.get((rid, spec_ver, case_id))
+            if cur_lb is not None:
+                prev_lb_val = int(cur_lb["lower_bound"])
+        if cost <= prev_lb_val:
+            raise PublishReceiptError(
+                f"No strict lower-bound improvement: {cost} <= current proved lower bound {prev_lb_val}."
+            )
+
+        new_events = list(existing)
+        has_race_reg = any(
+            ev.get("type") == "race_registered"
+            and ev.get("race_id") == rid
+            and ev.get("spec_version") == spec_ver
+            for ev in existing
+        )
+        if not has_race_reg:
+            race_ev_b: dict[str, Any] = {
+                "schema_version": EVENT_SCHEMA_VERSION,
+                "event_id": f"evt-race-{rid}-v{spec_ver}",
+                "type": "race_registered",
+                "race_id": rid,
+                "spec_version": spec_ver,
+                "work_unit": str(open_race["work_unit"]),
+                "baseline_cost": baseline_cost,
+                "baseline_plan_digest": "0" * 64,
+                "require_backward": False,
+                "recorded_at": str(open_race.get("approved_at") or ts),
+                "metadata": {"licence_hold_gm": False, "source": "clean_room_apache2"},
+            }
+            if case_baselines:
+                race_ev_b["case_baselines"] = dict(sorted(case_baselines.items()))
+            if case_reference_costs:
+                race_ev_b["case_reference_costs"] = dict(sorted(case_reference_costs.items()))
+            new_events.append(race_ev_b)
+
+        agent_id, agent_name, resolved_slot = _resolve_agent_slot_and_num_for_receipt(
+            existing,
+            owner_id=eff_owner_id,
+            owner_handle=eff_handle,
+            authorship_mode=authorship_mode,
+            ts=ts,
+            requested_slot=requested_slot,
+            request_new_slot=request_new_slot,
+            preferred_agent_name=preferred_agent_name,
+            machine_label=machine_label,
+            device_fingerprint_sha256=device_fingerprint_sha256,
+            identity_registry_path=identity_registry_path,
+        )
+        closes_case = cost == incumbent_cost
+        bound_ev: dict[str, Any] = {
+            "schema_version": EVENT_SCHEMA_VERSION,
+            "event_id": event_id,
+            "type": "lower_bound_evaluated",
+            "bound_id": entry_id,
+            "race_id": rid,
+            "spec_version": spec_ver,
+            "owner_id": eff_owner_id,
+            "owner_handle": eff_handle,
+            "agent_id": agent_id,
+            "agent_name": agent_name,
+            "slot": resolved_slot,
+            "authorship_mode": authorship_mode,
+            "lower_bound": cost,
+            "strategy": proof_strategy,
+            "proof_verified": True,
+            "full_admissible_space": True,
+            "close_on_optimal": closes_case,
+            "source_kind": "sbean",
+            "source_sha256": str(receipt["source_sha256"]),
+            "canonical_sbean_sha256": canonical_sbean_sha256,
+            "verifier_repo_id": int(_EXPECTED_VERIFIER_REPO_ID),
+            "verifier_commit_sha": verifier_commit_sha,
+            "submission_id": sub_id,
+            "pr_number": pr_num,
+            "pr_head_sha": head_sha,
+            "discovery_id": expected_discovery_id,
+            "theorem": theorem,
+            "lean_version": str(receipt.get("lean_version") or "4.14.0"),
+            "axioms": sorted(set(axioms)),
+            "receipt_signature_algorithm": ALG_HYBRID,
+            "is_fixture": False,
+            "recorded_at": ts,
+        }
+        if case_id is not None:
+            bound_ev["case_id"] = case_id
+        if merge_sha is not None:
+            bound_ev["merge_commit_sha"] = merge_sha
+        new_events.append(bound_ev)
+
+        new_replay = replay_events(new_events, mode="production")
+        assert_replay_invariants(new_replay)
+        write_events_jsonl(ledger_path, new_events)
+
+        retirement_plan = None
+        if closes_case and case_id is not None:
+            retirement_plan = plan_atomic_retirement(
+                race_id=rid,
+                spec_version=spec_ver,
+                case_id=case_id,
+                upper_cost=incumbent_cost,
+                lower_cost=cost,
+                theorem=theorem,
+                axioms=sorted(set(axioms)),
+                proof_scope="full_admissible_space",
+                lean_exit_code=0,
+                contract_sha256=str(receipt["spec_sha256"]),
+                historical_entry_ids=[parent_id] if parent_id else [],
+            )
+
+        return {
+            "ok": True,
+            "status": "appended",
+            "appended": True,
+            "sbean_kind": "bound",
+            "submission_outcome": "optimality_certification" if closes_case else "lower_bound_discovery",
+            "event_id": event_id,
+            "entry_id": entry_id,
+            "bound_id": entry_id,
+            "discovery_id": expected_discovery_id,
+            "race_id": rid,
+            "spec_version": spec_ver,
+            "case_id": case_id,
+            "verified_lower_bound": cost,
+            "previous_lower_bound": prev_lb_val,
+            "incumbent_upper_bound": incumbent_cost,
+            "closes_case_optimal": closes_case,
+            "retirement_plan": retirement_plan,
+            "authorship_mode": authorship_mode,
+            "merge_commit_sha": merge_sha,
+            "owner_id": eff_owner_id,
+            "owner_handle": eff_handle,
+            "signature_algorithm": ALG_HYBRID,
+        }
+
     if cost >= incumbent_cost:
         raise PublishReceiptError(
             f"No strict improvement: receipt cost {cost} is not < incumbent {incumbent_cost}"

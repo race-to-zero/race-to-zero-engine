@@ -666,16 +666,43 @@ class RaceToZeroMCP:
         for xid in cids:
             inc = case_incs.get(xid) if isinstance(case_incs, Mapping) else {}
             sat = state.saturation_by_key.get((rid, xid)) or {}
-            inc_cost = inc.get("incumbent_cost") if isinstance(inc, Mapping) else None
+            inc_cost = (
+                inc.get("cost")
+                if isinstance(inc, Mapping) and inc.get("cost") is not None
+                else (inc.get("incumbent_cost") if isinstance(inc, Mapping) else None)
+            )
             if inc_cost is None:
                 inc_cost = sat.get("incumbent_cost")
-            base_cost = case_baselines.get(xid, sat.get("baseline_cost"))
-            ref_cost = case_refs.get(xid, sat.get("reference_cost"))
-            lb_val = sat.get("lower_bound")
-            lean_cert = bool(sat.get("lean_certified", False))
+            base_cost = (
+                inc.get("baseline_cost")
+                if isinstance(inc, Mapping) and inc.get("baseline_cost") is not None
+                else case_baselines.get(xid, sat.get("baseline_cost"))
+            )
+            ref_cost = (
+                inc.get("reference_cost")
+                if isinstance(inc, Mapping) and inc.get("reference_cost") is not None
+                else case_refs.get(xid, sat.get("reference_cost"))
+            )
+            snap_lb = inc.get("lower_bound") if isinstance(inc, Mapping) else None
+            if snap_lb is not None:
+                lb_val = snap_lb
+                lean_cert = str(inc.get("lower_bound_status") or "") in ("exact", "proved", "tight", "certified") or bool(inc.get("lower_bound_theorem"))
+            else:
+                lb_val = sat.get("lower_bound")
+                lean_cert = bool(sat.get("lean_certified", False))
             headroom_abs = (
                 (inc_cost - lb_val)
                 if isinstance(inc_cost, (int, float)) and isinstance(lb_val, (int, float))
+                else None
+            )
+            hist_imp_base = (
+                (base_cost - inc_cost)
+                if isinstance(base_cost, (int, float)) and isinstance(inc_cost, (int, float))
+                else None
+            )
+            hist_imp_ref = (
+                (ref_cost - inc_cost)
+                if isinstance(ref_cost, (int, float)) and isinstance(inc_cost, (int, float))
                 else None
             )
             cases_out.append(
@@ -684,11 +711,21 @@ class RaceToZeroMCP:
                     "baseline_cost": base_cost,
                     "reference_cost_zero_pts": ref_cost,
                     "incumbent_cost": inc_cost,
+                    "incumbent_source": inc.get("source") if isinstance(inc, Mapping) else None,
                     "incumbent_entry_id": inc.get("entry_id") if isinstance(inc, Mapping) else None,
                     "certified_lower_bound": lb_val if lean_cert else None,
                     "suspected_lower_bound": lb_val if (lb_val is not None and not lean_cert) else None,
-                    "lower_bound_basis": sat.get("lower_bound_basis"),
+                    "lower_bound_basis": (
+                        inc.get("lower_bound_theorem")
+                        if isinstance(inc, Mapping) and inc.get("lower_bound_theorem")
+                        else sat.get("lower_bound_basis")
+                    ),
+                    "remaining_provable_gap": headroom_abs,
                     "remaining_headroom": headroom_abs,
+                    "historical_improvement_vs_baseline": hist_imp_base,
+                    "historical_improvement_vs_reference": hist_imp_ref,
+                    "headroom_status": inc.get("headroom_status") if isinstance(inc, Mapping) else None,
+                    "headroom_note": inc.get("headroom_note") if isinstance(inc, Mapping) else None,
                     "saturation_classification": sat.get("classification"),
                     "saturation_subreason": sat.get("subreason"),
                     "has_open_improving_pr": sat.get("has_open_improving_pr"),

@@ -4,7 +4,7 @@
   "version": "v1",
   "spec_version": 1,
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "difficulty": "EXPERT",
   "incumbent_provenance": "project_reference",
   "workstream": "D",
@@ -25,7 +25,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 28,
       "reference_cost": 18,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 3,
         "num_chunks": 8,
@@ -156,13 +156,13 @@
         "port_limit": 1,
         "num_edges": 2
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 18 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 18; Pipeline release (5) + bottleneck-rank compute (8) + downstream tail (5) = 18 via checkPipelineReleaseTailLB_sound (proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 18,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_1"
     },
     {
       "case_id": "ML098-2",
@@ -171,7 +171,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 51,
       "reference_cost": 27,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 3,
         "num_chunks": 12,
@@ -348,13 +348,13 @@
         "port_limit": 1,
         "num_edges": 2
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 27 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 27; Pipeline release (6) + bottleneck-rank compute (15) + downstream tail (6) = 27 via checkPipelineReleaseTailLB_sound (proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 27,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_2"
     },
     {
       "case_id": "ML098-3",
@@ -363,7 +363,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 72,
       "reference_cost": 34,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 4,
         "num_chunks": 15,
@@ -588,13 +588,13 @@
         "port_limit": 1,
         "num_edges": 3
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 34 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 34; Pipeline release (6) + bottleneck-rank compute (15) + downstream tail (13) = 34 via checkPipelineReleaseTailLB_sound (proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 34,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_3"
     }
   ],
   "ml_frontier": {
@@ -625,13 +625,9 @@
     "generator_digest": "3b89d0d938f1c0c9d710e99a8088b76802f77e78c651cac56e1d4280309fb579",
     "auto_activated": false
   },
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML098-1",
-    "ML098-2",
-    "ML098-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 79,
+  "lower_bound_status": "proved"
 }

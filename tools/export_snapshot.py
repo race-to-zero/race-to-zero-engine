@@ -1797,10 +1797,13 @@ def _attach_task_index(
             missing_repro: int | None = 0 if gpu_enabled else None
 
             b_cost = cinfo.get("baseline_cost")
+            r_cost = cinfo.get("reference_cost")
             i_cost = cinfo.get("cost")
             eff_base = b_cost if isinstance(b_cost, int) and not isinstance(b_cost, bool) else None
+            eff_ref = r_cost if isinstance(r_cost, int) and not isinstance(r_cost, bool) else None
             eff_inc = i_cost if isinstance(i_cost, int) and not isinstance(i_cost, bool) else eff_base
             abs_imp = (eff_base - eff_inc) if (eff_base is not None and eff_inc is not None) else None
+            ref_imp = (eff_ref - eff_inc) if (eff_ref is not None and eff_inc is not None) else None
             rel_imp = (
                 round(100.0 * abs_imp / eff_base, 3)
                 if (abs_imp is not None and eff_base is not None and eff_base > 0)
@@ -1808,10 +1811,15 @@ def _attach_task_index(
             )
             lb_raw = cinfo.get("lower_bound")
             lb_val = lb_raw if isinstance(lb_raw, int) and not isinstance(lb_raw, bool) else None
-            gap_pct = (
-                round(100.0 * (eff_inc - lb_val) / eff_inc, 3)
-                if (lb_val is not None and eff_inc is not None and eff_inc > 0 and eff_inc >= lb_val)
+            rem_gap = (
+                (eff_inc - lb_val)
+                if (lb_val is not None and eff_inc is not None and eff_inc >= lb_val)
                 else None
+            )
+            gap_pct = (
+                round(100.0 * rem_gap / eff_inc, 3)
+                if (rem_gap is not None and eff_inc is not None and eff_inc > 0)
+                else (0.0 if (rem_gap == 0 and eff_inc == 0) else None)
             )
             if (rid, spec_ver, str(cid)) in _COMPUTATIONALLY_EXHAUSTED_CASES or (
                 eff_inc is not None and eff_inc == 0
@@ -1894,12 +1902,17 @@ def _attach_task_index(
                 "distinct_operators": distinct_ops,
                 "search_method_diversity": method_div,
                 "verified_lower_bound": lb_val,
+                "remaining_provable_gap": rem_gap,
                 "optimality_gap_pct": gap_pct,
+                "remaining_headroom_status": cinfo.get("remaining_headroom_status"),
                 "verifier_limited_evidence": bool(hr_status in ("VERIFIER_LIMITED", "POTENTIALLY_VERIFIER_LIMITED")),
                 "outstanding_verifications": pending_cnt,
                 "missing_reproductions": missing_repro,
                 "baseline_cost": eff_base,
+                "reference_cost": eff_ref,
                 "incumbent_cost": eff_inc,
+                "historical_improvement_vs_reference": ref_imp,
+                "headroom_note": cinfo.get("headroom_note"),
                 "work_unit": work_unit,
                 "blockers": [],
                 "revoked": False,
@@ -1910,9 +1923,23 @@ def _attach_task_index(
             }
             raw_tasks.append((tier, sub_tier, domain, family, str(cid), task_item))
 
-    # Merge enriched saturation telemetry into snapshot["saturation_summary"] without dropping legacy keys.
+    # Reconcile snapshot["saturation_summary"] and snapshot["inventory_health"] authoritatively
+    # from live task_index / state_counts / counts so no stale saturation_registry.json numbers
+    # can ever contradict by_state or assignable denominators.
     sat_sum = dict(snapshot.get("saturation_summary") or {})
+    counts_live = snapshot.get("counts") if isinstance(snapshot.get("counts"), dict) else {}
+    assignable_live = len(raw_tasks)
+    exhausted_live = int(state_counts.get("COMPUTATIONALLY_EXHAUSTED", 0))
+    no_record_live = int(sum(1 for row in raw_tasks if int(row[5]["unique_verified_discoveries"]) == 0))
+    sat_sum["assignable_cases"] = assignable_live
+    sat_sum["open_search_ready"] = assignable_live - exhausted_live
+    sat_sum["search_plateau"] = int(state_counts.get("SEARCH_PLATEAU", 0))
+    sat_sum["lower_bound_pending"] = int(state_counts.get("LOWER_BOUND_PENDING", 0))
+    sat_sum["verifier_limited"] = int(counts_live.get("verifier_limited_cases", sat_sum.get("verifier_limited", 0)) or 0)
+    sat_sum["formally_optimal"] = int(counts_live.get("formally_optimal_cases", sat_sum.get("formally_optimal", 0)) or 0)
     sat_sum["unexplored"] = int(state_counts.get("UNEXPLORED", 0))
+    sat_sum["unexplored_no_record"] = no_record_live
+    sat_sum["unattempted"] = no_record_live
     sat_sum["active_search"] = int(state_counts.get("ACTIVE_SEARCH", 0))
     sat_sum["headroom_demonstrated"] = int(state_counts.get("HEADROOM_DEMONSTRATED", 0))
     sat_sum["headroom_unknown"] = int(state_counts.get("HEADROOM_UNKNOWN", 0))
@@ -1927,6 +1954,9 @@ def _attach_task_index(
         "gpu_benchmarking_enabled": gpu_enabled,
     }
     snapshot["saturation_summary"] = sat_sum
+    if isinstance(snapshot.get("inventory_health"), dict):
+        snapshot["inventory_health"]["active_open"] = sat_sum["open_search_ready"]
+        snapshot["inventory_health"]["assignable_cases"] = assignable_live
 
     # Enrich snapshot.counts with authoritative lifecycle & saturation counters (unknown stays None, never 0).
     all_open_arr = [r for r in (snapshot.get("open_races") or []) if isinstance(r, dict)]
@@ -2816,6 +2846,138 @@ def _build_activation_matrix_summary(
     }
 
 
+_CONTRADICTORY_HEADROOM_PHRASES: tuple[str, ...] = (
+    "no strictly better",
+    "nor a strictly better",
+    "neither a tight lean lower bound nor a strictly better",
+)
+
+
+def validate_snapshot_metadata_invariants(snapshot: dict[str, Any]) -> list[str]:
+    """Check scientific metadata consistency invariants on a production snapshot.
+
+    Returns a list of violation descriptions (empty when all invariants hold).
+    Enforced by `_validate_snapshot` and CI regression tests to prevent contradictory
+    headroom notes, stale incumbents, algebraic gap errors, and mismatched denominators.
+    """
+    violations: list[str] = []
+    open_races = snapshot.get("open_races") or []
+    counts = snapshot.get("counts") or {}
+    task_index = snapshot.get("task_index") or {}
+    tasks = task_index.get("tasks") or []
+    sat = snapshot.get("saturation_summary") or {}
+
+    for r in open_races:
+        if not isinstance(r, dict):
+            continue
+        rid = str(r.get("id") or "")
+        cincs = r.get("case_incumbents") or {}
+        r_ref = r.get("reference_total_cost")
+        r_agg = r.get("aggregate_incumbent_cost")
+        r_hr = str(r.get("headroom_status") or "")
+        r_note_l = str(r.get("headroom_note") or "").lower()
+        has_comp_record = any(
+            isinstance(ci, dict)
+            and (
+                ci.get("source") == "competitive_record"
+                or (
+                    isinstance(ci.get("cost"), int)
+                    and isinstance(ci.get("reference_cost"), int)
+                    and ci["cost"] < ci["reference_cost"]
+                )
+            )
+            for ci in cincs.values()
+        )
+        if has_comp_record or (
+            isinstance(r_agg, int) and isinstance(r_ref, int) and r_agg < r_ref
+        ):
+            if r_hr == "HEADROOM_UNKNOWN":
+                violations.append(f"race {rid}: incumbent beats reference yet headroom_status=HEADROOM_UNKNOWN")
+            if any(p in r_note_l for p in _CONTRADICTORY_HEADROOM_PHRASES):
+                violations.append(f"race {rid}: incumbent beats reference yet headroom_note contradicts it")
+
+        for cid, ci in cincs.items():
+            if not isinstance(ci, dict):
+                continue
+            cost = ci.get("cost")
+            ref = ci.get("reference_cost")
+            lb = ci.get("lower_bound")
+            gap = ci.get("remaining_provable_gap")
+            gap_pct = ci.get("optimality_gap_pct")
+            hr = str(ci.get("headroom_status") or "")
+            note_l = str(ci.get("headroom_note") or "").lower()
+            beats_ref = (
+                ci.get("source") == "competitive_record"
+                or (isinstance(cost, int) and isinstance(ref, int) and cost < ref)
+            )
+            if beats_ref:
+                if hr == "HEADROOM_UNKNOWN":
+                    violations.append(
+                        f"case {cid}: competitive incumbent U={cost} < ref={ref} yet headroom_status=HEADROOM_UNKNOWN"
+                    )
+                if any(p in note_l for p in _CONTRADICTORY_HEADROOM_PHRASES):
+                    violations.append(
+                        f"case {cid}: competitive incumbent U={cost} < ref={ref} yet headroom_note contradicts it"
+                    )
+            if isinstance(lb, int) and not isinstance(lb, bool) and isinstance(cost, int) and not isinstance(cost, bool):
+                if lb > cost:
+                    violations.append(f"case {cid}: lower_bound L={lb} exceeds incumbent U={cost}")
+                if gap is not None and gap != (cost - lb):
+                    violations.append(f"case {cid}: remaining_provable_gap={gap} != U-L={cost - lb}")
+            elif lb is None:
+                if gap is not None:
+                    violations.append(f"case {cid}: remaining_provable_gap={gap} must be None when lower_bound is None")
+                if gap_pct is not None:
+                    violations.append(f"case {cid}: optimality_gap_pct={gap_pct} must be None when lower_bound is None")
+
+    # Task index and saturation_summary denominator invariants
+    if isinstance(sat, dict) and sat:
+        by_state = sat.get("by_state") or {}
+        if isinstance(by_state, dict) and by_state:
+            state_sum = sum(int(v) for v in by_state.values())
+            if state_sum != len(tasks):
+                violations.append(
+                    f"saturation_summary.by_state sum ({state_sum}) != task_index length ({len(tasks)})"
+                )
+            if "assignable_cases" in counts and state_sum != int(counts["assignable_cases"]):
+                violations.append(
+                    f"saturation_summary.by_state sum ({state_sum}) != counts.assignable_cases ({counts['assignable_cases']})"
+                )
+            if sat.get("assignable_cases") is not None and int(sat["assignable_cases"]) != len(tasks):
+                violations.append(
+                    f"saturation_summary.assignable_cases ({sat['assignable_cases']}) != task_index ({len(tasks)})"
+                )
+            if sat.get("lower_bound_pending") != int(by_state.get("LOWER_BOUND_PENDING", 0)):
+                violations.append(
+                    f"saturation_summary.lower_bound_pending ({sat.get('lower_bound_pending')}) != by_state.LOWER_BOUND_PENDING ({by_state.get('LOWER_BOUND_PENDING', 0)})"
+                )
+            if sat.get("unexplored") != int(by_state.get("UNEXPLORED", 0)):
+                violations.append(
+                    f"saturation_summary.unexplored ({sat.get('unexplored')}) != by_state.UNEXPLORED ({by_state.get('UNEXPLORED', 0)})"
+                )
+            if sat.get("search_plateau") != int(by_state.get("SEARCH_PLATEAU", 0)):
+                violations.append(
+                    f"saturation_summary.search_plateau ({sat.get('search_plateau')}) != by_state.SEARCH_PLATEAU ({by_state.get('SEARCH_PLATEAU', 0)})"
+                )
+            if "formally_optimal_cases" in counts and sat.get("formally_optimal") != int(counts["formally_optimal_cases"]):
+                violations.append(
+                    f"saturation_summary.formally_optimal ({sat.get('formally_optimal')}) != counts.formally_optimal_cases ({counts['formally_optimal_cases']})"
+                )
+            if "verifier_limited_cases" in counts and sat.get("verifier_limited") != int(counts["verifier_limited_cases"]):
+                violations.append(
+                    f"saturation_summary.verifier_limited ({sat.get('verifier_limited')}) != counts.verifier_limited_cases ({counts['verifier_limited_cases']})"
+                )
+        for bucket_key in ("by_family", "by_verifier_class"):
+            bmap = sat.get(bucket_key)
+            if isinstance(bmap, dict) and bmap:
+                bsum = sum(int(v.get("assignable_cases", 0)) for v in bmap.values() if isinstance(v, dict))
+                if bsum != len(tasks):
+                    violations.append(
+                        f"saturation_summary.{bucket_key} assignable sum ({bsum}) != task_index ({len(tasks)})"
+                    )
+    return violations
+
+
 def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
     keys = set(snapshot.keys())
     extra = sorted(keys - EXACT_TOP_KEYS - OPTIONAL_TOP_KEYS)
@@ -2955,6 +3117,11 @@ def _validate_snapshot(snapshot: dict[str, Any], *, expected_mode: str) -> None:
         if counts["assignable_cases"] != len(indexed_cases):
             raise RuntimeError(
                 f"counts.assignable_cases ({counts['assignable_cases']}) != task_index ({len(indexed_cases)})"
+            )
+        meta_violations = validate_snapshot_metadata_invariants(snapshot)
+        if meta_violations:
+            raise RuntimeError(
+                "Snapshot metadata invariant violation(s): " + "; ".join(meta_violations[:10])
             )
         # Solved-archive integrity invariant: optimal_cost == lower_bound, 0.0% gap, honest attribution
         # (shipped reference earns 0 pts; community-solved optimal races cite PRs and preserve points).
@@ -3558,7 +3725,8 @@ def build_production_snapshot(
             race_obj["lower_bound_replay_command"] = str(hr_race["lower_bound_replay_command"])
 
         race_thms: list[str] = []
-        # Honest measured search_space_status + headroom_status per case (#422 / #428 / #430 / #542 / #550).
+        # Honest measured search_space_status + headroom_status per case (#422 / #428 / #430 / #542 / #550),
+        # reconciled dynamically against live competitive incumbents U and verified lower bounds L.
         for cid, cinfo in race_obj["case_incumbents"].items():
             hc = hr_cases.get(cid) or {}
             hr_st = str(hc.get("headroom_status") or "")
@@ -3571,18 +3739,108 @@ def build_production_snapshot(
                     hr_st = "HEADROOM_DEMONSTRATED"
                 else:
                     hr_st = "HEADROOM_UNKNOWN"
-            cinfo["headroom_status"] = hr_st
-            if hc.get("headroom_note"):
-                cinfo["headroom_note"] = str(hc["headroom_note"])
-            if isinstance(hc.get("lower_bound"), int) and not isinstance(hc.get("lower_bound"), bool):
-                cinfo["lower_bound"] = int(hc["lower_bound"])
-            if hc.get("lower_bound_status"):
-                cinfo["lower_bound_status"] = str(hc["lower_bound_status"])
-            if hc.get("lower_bound_theorem"):
-                cinfo["lower_bound_theorem"] = str(hc["lower_bound_theorem"])
-                race_thms.append(str(hc["lower_bound_theorem"]))
+
+            best_u = int(cinfo["cost"])
+            cbase_i = int(cinfo["baseline_cost"])
+            cref_i = cinfo.get("reference_cost")
+            cinfo["incumbent_cost"] = best_u
+            cinfo["historical_improvement_vs_baseline"] = cbase_i - best_u
+            cinfo["historical_improvement_vs_reference"] = (
+                (int(cref_i) - best_u) if isinstance(cref_i, int) and not isinstance(cref_i, bool) else None
+            )
+
+            # Resolve strongest formally verified lower bound L from static Lean theorems + live ledger bounds.
+            lb_val: int | None = (
+                int(hc["lower_bound"])
+                if isinstance(hc.get("lower_bound"), int) and not isinstance(hc.get("lower_bound"), bool)
+                else None
+            )
+            lb_status = str(hc.get("lower_bound_status") or ("exact" if lb_val is not None and hr_st == "PROVEN_OPTIMAL" else ("proved" if lb_val is not None else "unknown")))
+            lb_thm = str(hc["lower_bound_theorem"]) if hc.get("lower_bound_theorem") else None
+            live_lb = prod_replay.lower_bound_incumbents.get((rid, spec_ver, cid))
+            if isinstance(live_lb, dict):
+                live_lb_val = live_lb.get("lower_bound")
+                if isinstance(live_lb_val, int) and not isinstance(live_lb_val, bool):
+                    if lb_val is None or live_lb_val > lb_val:
+                        lb_val = live_lb_val
+                        lb_status = "exact" if lb_val == best_u and str(live_lb.get("admissible_space") or "") == "full_admissible_space" else "proved"
+                        if live_lb.get("theorem_name"):
+                            lb_thm = str(live_lb["theorem_name"])
+                        if lb_val == best_u and str(live_lb.get("admissible_space") or "") == "full_admissible_space":
+                            hr_st = "PROVEN_OPTIMAL"
+
+            if lb_val is not None:
+                cinfo["lower_bound"] = lb_val
+                cinfo["verified_lower_bound"] = lb_val
+                rem_gap = best_u - lb_val
+                cinfo["remaining_provable_gap"] = rem_gap
+                cinfo["optimality_gap_pct"] = (
+                    round(100.0 * rem_gap / best_u, 4) if best_u > 0 else (0.0 if rem_gap == 0 else None)
+                )
+            else:
+                cinfo["verified_lower_bound"] = None
+                cinfo["remaining_provable_gap"] = None
+                cinfo["optimality_gap_pct"] = None
+            cinfo["lower_bound_status"] = lb_status
+            if lb_thm:
+                cinfo["lower_bound_theorem"] = lb_thm
+                race_thms.append(lb_thm)
             if hc.get("lower_bound_axioms") and race_lifecycle != "optimal":
                 cinfo["lower_bound_axioms"] = [str(a) for a in hc["lower_bound_axioms"]]
+
+            # Reconcile headroom_status and headroom_note against live (baseline, reference, U, L).
+            beats_ref = cinfo["source"] == "competitive_record" or (
+                isinstance(cref_i, int) and not isinstance(cref_i, bool) and best_u < int(cref_i)
+            )
+            raw_note = str(hc.get("headroom_note") or "")
+            if hr_st == "PROVEN_OPTIMAL":
+                cinfo["remaining_headroom_status"] = "proven_optimal"
+                cinfo["headroom_note"] = raw_note or (
+                    f"Baseline {cbase_i}, reference {cref_i}, incumbent U={best_u}, certified lower bound L={lb_val} "
+                    f"(remaining provable gap 0; formally proved optimal)."
+                )
+            elif hr_st in ("VERIFIER_LIMITED", "POTENTIALLY_VERIFIER_LIMITED"):
+                cinfo["remaining_headroom_status"] = "bounded_gap" if lb_val is not None else "unbounded_open"
+                if beats_ref and any(p in raw_note.lower() for p in _CONTRADICTORY_HEADROOM_PHRASES):
+                    cinfo["headroom_note"] = (
+                        f"Baseline {cbase_i}, verified reference {cref_i}, live competitive incumbent U={best_u} "
+                        f"({cinfo.get('entry_id')}); verifier-scoped contract ({hr_st})."
+                    )
+                elif raw_note:
+                    cinfo["headroom_note"] = raw_note
+            elif beats_ref:
+                if hr_st == "HEADROOM_UNKNOWN":
+                    hr_st = "HEADROOM_DEMONSTRATED"
+                cinfo["remaining_headroom_status"] = "bounded_gap" if lb_val is not None else "unbounded_open"
+                entry_tag = f" ({cinfo['entry_id']})" if cinfo.get("entry_id") else ""
+                ref_part = f", verified reference {cref_i}" if cref_i is not None else ""
+                if lb_val is not None:
+                    cinfo["headroom_note"] = (
+                        f"Baseline {cbase_i}{ref_part}, live competitive incumbent U={best_u}{entry_tag}; "
+                        f"certified lower bound L={lb_val} (remaining provable gap {best_u - lb_val}). "
+                        "Historical improvement over baseline/reference does not establish further headroom below U."
+                    )
+                else:
+                    cinfo["headroom_note"] = (
+                        f"Baseline {cbase_i}{ref_part}, live competitive incumbent U={best_u}{entry_tag}; "
+                        "no certified lower bound yet (remaining headroom below U is open/unknown)."
+                    )
+            else:
+                cinfo["remaining_headroom_status"] = "bounded_gap" if lb_val is not None else "unbounded_open"
+                if raw_note and not (lb_val is not None and "neither a universal lean lower bound" in raw_note.lower()):
+                    cinfo["headroom_note"] = raw_note
+                else:
+                    ref_part = f", verified reference {cref_i}" if cref_i is not None else ""
+                    lb_part = (
+                        f"certified lower bound L={lb_val} (remaining provable gap {best_u - lb_val})"
+                        if lb_val is not None
+                        else "no certified lower bound yet"
+                    )
+                    cinfo["headroom_note"] = (
+                        f"Baseline {cbase_i}{ref_part}; no competitive record below reference yet; "
+                        f"{lb_part}; open for algorithmic discovery or formal lower-bound certification."
+                    )
+            cinfo["headroom_status"] = hr_st
 
             if hr_st == "PROVEN_OPTIMAL":
                 cinfo["search_space_status"] = "formally_optimal"
@@ -3621,6 +3879,57 @@ def build_production_snapshot(
                 and not impossible_strict
                 and is_case_bot_eligible(race_obj["lifecycle_state"], cinfo["search_space_status"])
             )
+
+        # Reconcile race-level headroom_status, headroom_note, lower_bound, and gap from live per-case states.
+        case_vals = list(race_obj["case_incumbents"].values())
+        case_hr_statuses = [str(ci.get("headroom_status") or "HEADROOM_UNKNOWN") for ci in case_vals]
+        case_lbs = [ci.get("lower_bound") for ci in case_vals]
+        if case_vals and all(isinstance(x, int) and not isinstance(x, bool) for x in case_lbs):
+            agg_lb = sum(int(x) for x in case_lbs)
+            race_obj["lower_bound"] = agg_lb
+            race_obj["remaining_provable_gap"] = agg_cost - agg_lb
+            race_obj["optimality_gap_pct"] = (
+                round(100.0 * (agg_cost - agg_lb) / agg_cost, 4) if agg_cost > 0 else (0.0 if agg_cost == agg_lb else None)
+            )
+            race_obj["lower_bound_status"] = "exact" if agg_lb == agg_cost else "proved"
+        elif any(isinstance(x, int) and not isinstance(x, bool) for x in case_lbs):
+            race_obj["lower_bound_status"] = "partial"
+            race_obj["remaining_provable_gap"] = None
+            race_obj["optimality_gap_pct"] = None
+        else:
+            race_obj["remaining_provable_gap"] = None
+            race_obj["optimality_gap_pct"] = None
+
+        race_has_comp = any(
+            ci.get("source") == "competitive_record"
+            or (
+                isinstance(ci.get("reference_cost"), int)
+                and int(ci["cost"]) < int(ci["reference_cost"])
+            )
+            for ci in case_vals
+        )
+        if case_hr_statuses and all(s == "PROVEN_OPTIMAL" for s in case_hr_statuses):
+            race_obj["headroom_status"] = "PROVEN_OPTIMAL"
+            race_lifecycle = "optimal"
+            race_obj["lifecycle_state"] = "optimal"
+        elif race_has_comp:
+            if str(race_obj.get("headroom_status") or "") in ("", "HEADROOM_UNKNOWN"):
+                race_obj["headroom_status"] = "HEADROOM_DEMONSTRATED"
+            r_note_cur = str(race_obj.get("headroom_note") or "")
+            if not r_note_cur or any(p in r_note_cur.lower() for p in _CONTRADICTORY_HEADROOM_PHRASES):
+                n_comp = sum(1 for ci in case_vals if ci.get("source") == "competitive_record")
+                ref_tot = race_obj.get("reference_total_cost")
+                ref_str = f", reference total {ref_tot}" if ref_tot is not None else ""
+                lb_r = race_obj.get("lower_bound")
+                lb_str = (
+                    f"; certified lower bound total L={lb_r} (remaining provable gap {agg_cost - lb_r})"
+                    if isinstance(lb_r, int)
+                    else "; no full-race certified lower bound yet (remaining headroom below U is open/unknown)"
+                )
+                race_obj["headroom_note"] = (
+                    f"Baseline total {race_obj['baseline_cost']}{ref_str}, live aggregate incumbent U={agg_cost} "
+                    f"({n_comp}/{len(case_vals)} case(s) improved via verified competitive records){lb_str}."
+                )
 
         if race_thms and race_lifecycle == "optimal":
             race_obj["lower_bound_theorem"] = ", ".join(race_thms)

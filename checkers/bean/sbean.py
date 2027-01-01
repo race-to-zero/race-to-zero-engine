@@ -228,6 +228,11 @@ ALLOWED_BOUND_STRATEGIES: frozenset[str] = frozenset(
         "compositional",
         "lean_theorem",
         "star_egress_tail_lb",
+        "dynamic_mask_dual",
+        "affine_midpoint",
+        "pipeline_release_tail",
+        "weighted_ingress_cut",
+        "full_allreduce_transfer",
         "nonnegative_nat_zero_cost",
     }
 )
@@ -5567,6 +5572,137 @@ _TRUSTED_BOUND_THEOREMS: dict[tuple[str, int, str, str], dict[str, Any]] = {
         "admissible_space": "full_admissible_space",
         "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommComputeOptimalCerts && python3 check_axioms.py",
     },
+    # Affine midpoint-deviation zero-mul impossibility bounds (PolyDAGAffineLowerBound).
+    ("ML013", 1, "ML013-2", "affine_midpoint"): {
+        "lower_bound": 1,
+        "theorem": "RaceToZero.Families.PolyDAGAffineLowerBound.opt_ml013_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyDAGAffineLowerBound && python3 check_axioms.py",
+    },
+    ("ML013", 1, "ML013-3", "affine_midpoint"): {
+        "lower_bound": 1,
+        "theorem": "RaceToZero.Families.PolyDAGAffineLowerBound.opt_ml013_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyDAGAffineLowerBound && python3 check_axioms.py",
+    },
+    # Pipeline release + bottleneck-rank compute + tail lower bounds (JointCommPipelineLowerBound).
+    ("ML098", 1, "ML098-1", "pipeline_release_tail"): {
+        "lower_bound": 18,
+        "theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommPipelineLowerBound && python3 check_axioms.py",
+    },
+    ("ML098", 1, "ML098-2", "pipeline_release_tail"): {
+        "lower_bound": 27,
+        "theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommPipelineLowerBound && python3 check_axioms.py",
+    },
+    ("ML098", 1, "ML098-3", "pipeline_release_tail"): {
+        "lower_bound": 34,
+        "theorem": "RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.JointCommPipelineLowerBound && python3 check_axioms.py",
+    },
+    # Weighted ingress + inter-island cut + port rounds (CommWeightedCutLowerBound).
+    ("P04", 1, "P04-1", "weighted_ingress_cut"): {
+        "lower_bound": 54,
+        "theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.CommWeightedCutLowerBound && python3 check_axioms.py",
+    },
+    ("P04", 1, "P04-2", "weighted_ingress_cut"): {
+        "lower_bound": 66,
+        "theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.CommWeightedCutLowerBound && python3 check_axioms.py",
+    },
+    ("P04", 1, "P04-3", "weighted_ingress_cut"): {
+        "lower_bound": 144,
+        "theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.CommWeightedCutLowerBound && python3 check_axioms.py",
+    },
+    # Full all-reduce 2*(N-1) transfers per chunk + round-port bound (CommWeightedCutLowerBound).
+    ("ML048", 1, "ML048-1", "full_allreduce_transfer"): {
+        "lower_bound": 84,
+        "theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_ml048_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.CommWeightedCutLowerBound && python3 check_axioms.py",
+    },
+    # Exact-rational DynamicMaskCover LP dual certificates (DynamicMaskCoverOptimalCerts).
+    ("ML025", 1, "ML025-1", "dynamic_mask_dual"): {
+        "lower_bound": 191,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML025", 1, "ML025-2", "dynamic_mask_dual"): {
+        "lower_bound": 305,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML025", 1, "ML025-3", "dynamic_mask_dual"): {
+        "lower_bound": 384,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML026", 1, "ML026-1", "dynamic_mask_dual"): {
+        "lower_bound": 92,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML026", 1, "ML026-2", "dynamic_mask_dual"): {
+        "lower_bound": 112,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML026", 1, "ML026-3", "dynamic_mask_dual"): {
+        "lower_bound": 157,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML105", 1, "ML105-1", "dynamic_mask_dual"): {
+        "lower_bound": 110,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_1",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML105", 1, "ML105-2", "dynamic_mask_dual"): {
+        "lower_bound": 220,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_2",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
+    ("ML105", 1, "ML105-3", "dynamic_mask_dual"): {
+        "lower_bound": 336,
+        "theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_3",
+        "axioms": ["Classical.choice", "Quot.sound", "propext"],
+        "admissible_space": "full_admissible_space",
+        "replay_command": "cd checkers/lean && lake build RaceToZero.Families.DynamicMaskCoverOptimalCerts && python3 check_axioms.py",
+    },
 }
 
 _TRUSTED_ZERO_COST_POLYDAG_CASES: frozenset[tuple[str, int, str]] = frozenset({
@@ -5583,11 +5719,112 @@ _TRUSTED_ZERO_COST_POLYDAG_CASES: frozenset[tuple[str, int, str]] = frozenset({
 })
 
 
-def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, Any]:
+def _replay_bound_theorem_in_lean(
+    theorem_name: str,
+    *,
+    lean_dir: Path | None = None,
+    timeout_seconds: int = 60,
+) -> dict[str, Any]:
+    """Independently replay a pinned Lean 4.14.0 lower-bound theorem in isolation.
+
+    Never accepts contributor-supplied Lean source, imports, or tactics: only
+    imports the pinned module prefix of `theorem_name`, checks the theorem exists
+    with `#check @<theorem>`, prints its axioms with `#print axioms <theorem>`,
+    and verifies exit code 0 + standard axioms `{propext, Classical.choice, Quot.sound}`.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    if not re.fullmatch(r"RaceToZero(?:\.[A-Za-z0-9_]+)+", theorem_name):
+        return {
+            "proof_replayed": False,
+            "lean_version": None,
+            "axioms": [],
+            "error": f"Invalid pinned theorem identifier: {theorem_name!r}",
+        }
+    module_name = theorem_name.rsplit(".", 1)[0]
+    eff_lean_dir = lean_dir or (Path(__file__).resolve().parents[1] / "lean")
+    lake_bin = shutil.which("lake")
+    if lake_bin is None or not eff_lean_dir.is_dir():
+        return {
+            "proof_replayed": False,
+            "lean_version": None,
+            "axioms": [],
+            "error": "Pinned Lean 4.14.0 toolchain (`lake`) or checkers/lean directory unavailable.",
+        }
+    snippet = f"import {module_name}\n#check @{theorem_name}\n#print axioms {theorem_name}\n"
+    try:
+        with tempfile.TemporaryDirectory(prefix="rtz_lb_replay_") as td:
+            f_path = Path(td) / "CheckBound.lean"
+            f_path.write_text(snippet, encoding="utf-8")
+            proc = subprocess.run(
+                [lake_bin, "env", "lean", str(f_path)],
+                cwd=str(eff_lean_dir),
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+    except Exception as exc:
+        return {
+            "proof_replayed": False,
+            "lean_version": None,
+            "axioms": [],
+            "error": f"Lean bound replay subprocess failed: {exc}",
+        }
+    combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0:
+        return {
+            "proof_replayed": False,
+            "lean_version": None,
+            "axioms": [],
+            "error": f"Lean bound replay exited {proc.returncode}: {combined.strip()[:400]}",
+        }
+    allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}
+    found_axioms: list[str] = []
+    if "does not depend on any axioms" in combined:
+        found_axioms = []
+    else:
+        m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", combined)
+        if not m:
+            return {
+                "proof_replayed": False,
+                "lean_version": None,
+                "axioms": [],
+                "error": "Lean bound replay did not emit #print axioms confirmation.",
+            }
+        found_axioms = sorted({a.strip() for a in m.group(1).split(",") if a.strip()})
+    extra = sorted(set(found_axioms) - allowed_axioms)
+    if extra:
+        return {
+            "proof_replayed": False,
+            "lean_version": "4.14.0",
+            "axioms": found_axioms,
+            "error": f"Disallowed axioms observed in bound replay: {extra}",
+        }
+    return {
+        "proof_replayed": True,
+        "lean_version": "4.14.0",
+        "axioms": found_axioms,
+        "error": None,
+    }
+
+
+def evaluate_bound_gate(
+    doc_or_raw: SBeanDocument | str | bytes,
+    *,
+    replay_lean: bool = False,
+    lean_dir: Path | None = None,
+    timeout_seconds: int = 60,
+) -> dict[str, Any]:
     """Trusted production gate for `#@kind bound` lower-bound submissions.
 
     Matches ONLY reviewed, pinned Lean theorems registered in the engine — never
     contributor-supplied Lean, Python, tactics, or arbitrary theorem names.
+    When `replay_lean=True`, runs fresh isolated Lean 4.14.0 theorem & axiom
+    replay and sets `proof_replayed=True` ONLY if the subprocess succeeds with
+    standard axioms `{propext, Classical.choice, Quot.sound}`.
     Unregistered strategies/races fail closed with `disabled_pending_reviewed_verifier`.
     """
     doc = doc_or_raw if isinstance(doc_or_raw, SBeanDocument) else parse_sbean(doc_or_raw)
@@ -5599,6 +5836,14 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
     strategy = str(decl.strategy)
     admissible = str(decl.admissible_space)
     claimed_lb = int(decl.lower_bound)
+
+    import hashlib
+
+    repo_root = Path(__file__).resolve().parents[2]
+    cases_path = repo_root / "challenges" / race / f"v{ver}" / "cases.json"
+    contract_sha256 = (
+        hashlib.sha256(cases_path.read_bytes()).hexdigest() if cases_path.is_file() else None
+    )
 
     trusted = _TRUSTED_BOUND_THEOREMS.get((race, ver, case_id, strategy))
     if trusted is not None:
@@ -5614,6 +5859,8 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
                 "admissible_space": admissible,
                 "lower_bound": claimed_lb,
                 "canonical_sbean_sha256": canon_sha,
+                "contract_sha256": contract_sha256,
+                "proof_replayed": False,
                 "reason": f"Expected admissible_space={trusted['admissible_space']!r}, got {admissible!r}.",
             }
         if claimed_lb > int(trusted["lower_bound"]):
@@ -5628,14 +5875,44 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
                 "admissible_space": admissible,
                 "lower_bound": claimed_lb,
                 "canonical_sbean_sha256": canon_sha,
+                "contract_sha256": contract_sha256,
+                "proof_replayed": False,
                 "reason": (
                     f"Claimed lower_bound {claimed_lb} exceeds trusted proved bound "
                     f"{trusted['lower_bound']} ({trusted['theorem']})."
                 ),
             }
+        proof_replayed = False
+        lean_version: str | None = None
+        observed_axioms = list(trusted["axioms"])
+        if replay_lean:
+            rep = _replay_bound_theorem_in_lean(
+                str(trusted["theorem"]),
+                lean_dir=lean_dir,
+                timeout_seconds=timeout_seconds,
+            )
+            if not rep["proof_replayed"]:
+                return {
+                    "accepted": False,
+                    "status": "rejected",
+                    "rejection_category": "lean_bound_replay_failed",
+                    "race": race,
+                    "spec_version": ver,
+                    "case": case_id,
+                    "strategy": strategy,
+                    "admissible_space": trusted["admissible_space"],
+                    "lower_bound": claimed_lb,
+                    "canonical_sbean_sha256": canon_sha,
+                    "contract_sha256": contract_sha256,
+                    "proof_replayed": False,
+                    "reason": str(rep.get("error") or "Fresh Lean replay of bound theorem failed."),
+                }
+            proof_replayed = True
+            lean_version = rep["lean_version"]
+            observed_axioms = list(rep["axioms"])
         return {
             "accepted": True,
-            "status": "verified",
+            "status": "verified" if proof_replayed else "matched_pending_lean_replay",
             "rejection_category": None,
             "race": race,
             "spec_version": ver,
@@ -5643,14 +5920,18 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
             "strategy": strategy,
             "admissible_space": trusted["admissible_space"],
             "lower_bound": claimed_lb,
-            "verified_lower_bound": int(trusted["lower_bound"]),
+            "verified_lower_bound": claimed_lb,
+            "proved_theorem_bound": int(trusted["lower_bound"]),
             "theorem": trusted["theorem"],
-            "axioms": list(trusted["axioms"]),
+            "axioms": observed_axioms,
+            "lean_version": lean_version,
+            "proof_replayed": proof_replayed,
+            "contract_sha256": contract_sha256,
             "replay_command": trusted["replay_command"],
             "canonical_sbean_sha256": canon_sha,
             "reason": (
-                f"Verified via trusted Lean 4.14.0 theorem {trusted['theorem']} "
-                f"(lower_bound={trusted['lower_bound']})."
+                f"{'Freshly replayed' if proof_replayed else 'Matched'} trusted Lean 4.14.0 theorem "
+                f"{trusted['theorem']} (claimed={claimed_lb} <= proved={trusted['lower_bound']})."
             ),
         }
 
@@ -5660,9 +5941,34 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
         and admissible == "full_admissible_space"
         and claimed_lb == 0
     ):
+        thm = "RaceToZero.Families.PolyDAGAffineLowerBound.polyDAG_zero_cost_lb"
+        proof_replayed = False
+        lean_version = None
+        observed_axioms = ["Classical.choice", "Quot.sound", "propext"]
+        if replay_lean:
+            rep = _replay_bound_theorem_in_lean(thm, lean_dir=lean_dir, timeout_seconds=timeout_seconds)
+            if not rep["proof_replayed"]:
+                return {
+                    "accepted": False,
+                    "status": "rejected",
+                    "rejection_category": "lean_bound_replay_failed",
+                    "race": race,
+                    "spec_version": ver,
+                    "case": case_id,
+                    "strategy": strategy,
+                    "admissible_space": "full_admissible_space",
+                    "lower_bound": 0,
+                    "canonical_sbean_sha256": canon_sha,
+                    "contract_sha256": contract_sha256,
+                    "proof_replayed": False,
+                    "reason": str(rep.get("error") or "Fresh Lean replay failed."),
+                }
+            proof_replayed = True
+            lean_version = rep["lean_version"]
+            observed_axioms = list(rep["axioms"])
         return {
             "accepted": True,
-            "status": "verified",
+            "status": "verified" if proof_replayed else "matched_pending_lean_replay",
             "rejection_category": None,
             "race": race,
             "spec_version": ver,
@@ -5671,8 +5977,12 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
             "admissible_space": "full_admissible_space",
             "lower_bound": 0,
             "verified_lower_bound": 0,
-            "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound+Nat.zero_le",
-            "axioms": ["Classical.choice", "Quot.sound", "propext"],
+            "proved_theorem_bound": 0,
+            "theorem": f"{thm}+Nat.zero_le",
+            "axioms": observed_axioms,
+            "lean_version": lean_version,
+            "proof_replayed": proof_replayed,
+            "contract_sha256": contract_sha256,
             "replay_command": "cd checkers/lean && lake build RaceToZero.Families.PolyDAGApprox && python3 check_axioms.py",
             "canonical_sbean_sha256": canon_sha,
             "reason": "Verified zero-cost lower bound (dagMulCost : Nat, Nat.zero_le) over full admissible space.",
@@ -5689,6 +5999,8 @@ def evaluate_bound_gate(doc_or_raw: SBeanDocument | str | bytes) -> dict[str, An
         "admissible_space": admissible,
         "lower_bound": claimed_lb,
         "canonical_sbean_sha256": canon_sha,
+        "contract_sha256": contract_sha256,
+        "proof_replayed": False,
         "reason": (
             f"Lower-bound verifier for race {race!r} strategy {strategy!r} "
             "is disabled pending an independently reviewed formal verifier "

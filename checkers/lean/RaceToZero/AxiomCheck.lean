@@ -24,6 +24,7 @@ import RaceToZero.Families.PolyApproxLowerBound
 import RaceToZero.Families.QuantizedLinear
 import RaceToZero.Families.DynamicMaskCover
 import RaceToZero.Families.DynamicMaskCoverDual
+import RaceToZero.Families.DynamicMaskCoverOptimalCerts
 import RaceToZero.Families.PebblingLowerBound
 import RaceToZero.Families.CommCutLowerBound
 import RaceToZero.Families.ExactTilingLowerBound
@@ -35,6 +36,9 @@ import RaceToZero.Families.CoupledHierarchySchedule
 import RaceToZero.Families.JointCommComputeSchedule
 import RaceToZero.Families.JointCommComputeLowerBound
 import RaceToZero.Families.JointCommComputeOptimalCerts
+import RaceToZero.Families.PolyDAGAffineLowerBound
+import RaceToZero.Families.JointCommPipelineLowerBound
+import RaceToZero.Families.CommWeightedCutLowerBound
 import RaceToZero.Families.GraphElimination
 import RaceToZero.Families.ExactLowPrecArith
 import RaceToZero.Families.UnbiasedEstimator
@@ -199,6 +203,16 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_intro
 #print axioms RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound
 #print axioms RaceToZero.Families.DynamicMaskCoverDual.checkDynMaskDualCert_sound
+#print axioms RaceToZero.Families.DynamicMaskCoverDual.checkDynMaskDualCert_of_true
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_1
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_2
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml025_3
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_1
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_2
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml026_3
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_1
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_2
+#print axioms RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_3
 
 -- N03Competitive (v2)
 #print axioms RaceToZero.N03Competitive.checkCase_sound
@@ -385,3 +399,20 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_1
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_2
 #print axioms RaceToZero.Families.JointCommComputeOptimalCerts.opt_ml097_3
+-- PolyDAG zero-mul affine midpoint-deviation + non-negativity optimality bounds
+#print axioms RaceToZero.Families.PolyDAGAffineLowerBound.checkZeroMulAffineImpossible_sound
+#print axioms RaceToZero.Families.PolyDAGAffineLowerBound.opt_ml013_2
+#print axioms RaceToZero.Families.PolyDAGAffineLowerBound.opt_ml013_3
+#print axioms RaceToZero.Families.PolyDAGAffineLowerBound.polyDAG_zero_cost_lb
+-- JointCommPipeline release + bottleneck-rank + tail lower bounds (ML098)
+#print axioms RaceToZero.Families.JointCommPipelineLowerBound.checkPipelineReleaseTailLB_sound
+#print axioms RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_1
+#print axioms RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_2
+#print axioms RaceToZero.Families.JointCommPipelineLowerBound.opt_ml098_3
+-- CommunicationSchedule weighted ingress/cut + full all-reduce lower bounds (P04, ML048-1)
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.checkWeightedIngressCutLB_sound
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_1
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_2
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_3
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.checkFullAllReduceLB_sound
+#print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_ml048_1

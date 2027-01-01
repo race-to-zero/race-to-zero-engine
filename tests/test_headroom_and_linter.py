@@ -47,20 +47,20 @@ class TestHeadroomAudit(unittest.TestCase):
         self.assertEqual(self.report["total_races"], len(self.open_doc["races"]))
         self.assertEqual(self.report["total_races"], 247)
         self.assertEqual(self.report["total_cases"], 741)
-        self.assertEqual(self.report["active_open_races"], 229)
-        self.assertEqual(self.report["solved_optimal_races"], 18)
-        self.assertEqual(self.report["formally_optimal_cases"], 56)
-        self.assertEqual(self.report["assignable_cases"], 682)
+        self.assertEqual(self.report["active_open_races"], 219)
+        self.assertEqual(self.report["solved_optimal_races"], 28)
+        self.assertEqual(self.report["formally_optimal_cases"], 87)
+        self.assertEqual(self.report["assignable_cases"], 651)
 
     def test_exact_status_breakdown_and_rule_b_invariants(self) -> None:
         counts = self.report["counts_by_status"]
         self.assertEqual(set(counts.keys()), VALID_HEADROOM_STATUSES)
-        self.assertEqual(counts["PROVEN_OPTIMAL"], 56)
+        self.assertEqual(counts["PROVEN_OPTIMAL"], 87)
         self.assertEqual(counts["VERIFIER_LIMITED"], 1)
         self.assertEqual(counts["POTENTIALLY_VERIFIER_LIMITED"], 1)
-        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 683)
+        self.assertEqual(counts["HEADROOM_DEMONSTRATED"] + counts["HEADROOM_UNKNOWN"], 652)
         self.assertGreaterEqual(counts["HEADROOM_DEMONSTRATED"], 380)
-        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 683)
+        self.assertLessEqual(counts["HEADROOM_DEMONSTRATED"], 652)
         self.assertEqual(sum(counts.values()), 741)
 
         # Active open_races includes newly closed community-solved and Lean-certified optimal families.
@@ -70,8 +70,14 @@ class TestHeadroomAudit(unittest.TestCase):
             "A03", "A04", "A06", "S04", "P05", "V07", "V08", "C05", "Q05", "P02", "P03",
             "ML051",
         }
-        expected_jcc_lb = {"ML032", "ML084", "ML085", "ML087"}
-        self.assertEqual(solved, EXPECTED_SOLVED_FAMILIES | {"ML061", "ML062"} | expected_wave_d_lb | expected_jcc_lb)
+        expected_jcc_lb = {"ML032", "ML084", "ML085", "ML087", "ML097", "ML098"}
+        expected_new_optimal = {
+            "ML013", "ML025", "ML026", "ML029", "ML063", "ML064", "ML105", "P04",
+        }
+        self.assertEqual(
+            solved,
+            EXPECTED_SOLVED_FAMILIES | {"ML061", "ML062"} | expected_wave_d_lb | expected_jcc_lb | expected_new_optimal,
+        )
         for rid in ARCHIVED_OPTIMAL_V1_FAMILIES:
             v1_cases = json.loads((REPO_ROOT / "challenges" / rid / "v1" / "cases.json").read_text(encoding="utf-8"))
             self.assertEqual(v1_cases.get("lifecycle_state"), "optimal", rid)

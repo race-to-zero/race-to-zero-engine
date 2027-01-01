@@ -106,6 +106,13 @@ VALID_BOUND_STRATEGIES: frozenset[str] = frozenset(
         "sat_unsat",
         "compositional",
         "lean_theorem",
+        "star_egress_tail_lb",
+        "dynamic_mask_dual",
+        "affine_midpoint",
+        "pipeline_release_tail",
+        "weighted_ingress_cut",
+        "full_allreduce_transfer",
+        "nonnegative_nat_zero_cost",
     }
 )
 

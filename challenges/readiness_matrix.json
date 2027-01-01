@@ -2650,18 +2650,14 @@
       "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating odd ridge-shrinkage spectral filters x/(x^2+lam) on [0,1] for lam in {1, 1/2, 7/20} under certified interval error bounds. Scalar mul count only; does not prove SVD truncation or GPU latency.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML013-1",
-        "ML013-2",
-        "ML013-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 2,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML014",
@@ -2974,18 +2970,14 @@
       "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Non-causal block-sparse attention masks combining local sliding windows and fixed global sink keys (16x16, 20x20, 24x24). Exact full+partial tile cover verified pointwise in Lean 4.14.0.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML025-1",
-        "ML025-2",
-        "ML025-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 880,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML026",
@@ -3001,18 +2993,14 @@
       "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Causal packed variable-length multi-document attention masks with irregular document boundaries, local windows, and per-document global anchor keys (16x16, 20x20, 24x24).",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML026-1",
-        "ML026-2",
-        "ML026-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 361,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML027",
@@ -3082,18 +3070,14 @@
       "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating smooth dynamic-range compression x/(1+|x|) on [0,1], [-0.8,0.8], and [-1,1] for KV-cache compression/gating approximations. Scalar mul count only; does not prove full attention perplexity or GPU latency.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML029-1",
-        "ML029-2",
-        "ML029-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 0,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML031",
@@ -3327,7 +3311,6 @@
       "executable_scope_note": "Exact BSP AllReduce communication schedule for vocabulary-parallel cross-entropy logsumexp/gradient reductions across 4/6/8 ranks on heterogeneous intra-island and cross-island bridge links (cost = alpha*rounds + directed link traffic).",
       "bot_eligible": true,
       "assignable_case_ids": [
-        "ML048-1",
         "ML048-2",
         "ML048-3"
       ],
@@ -3687,18 +3670,14 @@
       "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Unrestricted acyclic rational-coefficient polynomial DAGs approximating sign(x)=1 on [0.55,1], [0.45,1], and [0.42,1] with certified Taylor/Lipschitz interval enclosures. Removes the sequential degree<=9 cap of ML061/ML062 v1 (allowing Paterson-Stockmeyer, composed, and factored DAGs). Does not prove IEEE-754 rounding or GPU latency.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML063-1",
-        "ML063-2",
-        "ML063-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 0,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML064",
@@ -3714,18 +3693,14 @@
       "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "mathematical_subproblem",
       "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating x^(-1/2) on positive spectral intervals [0.60,1], [0.55,1], and [0.50,1] for Shampoo-style matrix preconditioning. Scalar mul count only; does not prove matrix eigenspace drift or GPU latency.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML064-1",
-        "ML064-2",
-        "ML064-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 0,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML065",
@@ -4508,18 +4483,14 @@
       "scope_disclaimer": "Discrete-event overlapped send/exec makespan metric on a synthetic link topology; does not prove collective numerical bitwise equality or real cluster wall-clock speedup.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Pipeline-parallel microbatch execution across 3 and 4 partitioned model stages with overlapped inter-stage activation transfers and single-slot stage compute limits.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML098-1",
-        "ML098-2",
-        "ML098-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 79,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML099",
@@ -4670,18 +4641,14 @@
       "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels. Models disjoint per-branch KV-prefix replicas because docQ==docK enforces equivalence classes.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Causal multi-branch prefix-conditioned attention masks scaling to 16x16 (2 branches), 32x32 (4 branches), and 48x48 (6 irregular branches [6,10,7,9,8,8]) with multi-token per-branch global prefixes, causal sliding window radius 2, and full+partial rectangular tiles up to 4x8/8x4. HONEST MODEL LIMITATION: DynamicMaskCover's docQ[q]==docK[k] check partitions tokens into disjoint equivalence classes, so each branch carries its own pinned KV-prefix replica (strict zero cross-branch leakage) rather than a single shared-root ancestor DAG edge across distinct doc_ids.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "ML105-1",
-        "ML105-2",
-        "ML105-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 666,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "ML108",
@@ -5443,18 +5410,14 @@
       "scope_disclaimer": "Discrete collective communication schedule contract only; does not verify floating-point kernel arithmetic, autograd, or hardware NCCL lowering.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
       "contract_classification": "scheduling_abstraction",
       "executable_scope_note": "Discrete collective communication scheduling abstraction for 2D-torus 8-neighbor (orthogonal + diagonal) spatial halo exchange (2x3, 2x4, 3x4 rank grids; port_limit = 2; cost = alpha*rounds + directed link bytes). Does not verify floating-point stencil arithmetic.",
-      "bot_eligible": true,
-      "assignable_case_ids": [
-        "P04-1",
-        "P04-2",
-        "P04-3"
-      ],
-      "lower_bound": null,
-      "lower_bound_status": "unknown"
+      "bot_eligible": false,
+      "assignable_case_ids": [],
+      "lower_bound": 264,
+      "lower_bound_status": "proved"
     },
     {
       "race_id": "P05",
@@ -6598,9 +6561,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 228,
-  "solved_optimal_race_count": 19,
-  "formally_optimal_case_count": 59,
-  "assignable_case_count": 679,
+  "active_open_race_count": 219,
+  "solved_optimal_race_count": 28,
+  "formally_optimal_case_count": 87,
+  "assignable_case_count": 651,
   "open_ml_frontier_count": 102
 }
