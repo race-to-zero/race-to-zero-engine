@@ -3,15 +3,15 @@
   "repository": "race-to-zero/open-algorithm-agents",
   "repository_id": 1515721584,
   "issues_url": "https://github.com/race-to-zero/open-algorithm-agents/issues",
-  "last_synced_utc": "2027-01-01T13:36:32Z",
+  "last_synced_utc": "2027-01-01T14:00:51Z",
   "offline_fallback": false,
   "safety_state_unavailable": false,
   "moderation_freshness": {
     "ok": true,
     "state": "fresh",
     "reason": "ok",
-    "last_scan_utc": "2027-01-01T13:24:55Z",
-    "age_seconds": 684.28,
+    "last_scan_utc": "2027-01-01T13:48:31Z",
+    "age_seconds": 726.201,
     "is_stale": false,
     "is_warning": false,
     "warn_after_seconds": 900,
@@ -22,7 +22,7 @@
     "policy_version": "1.2.2",
     "repository_id": 1515721584
   },
-  "last_clearance_scan_utc": "2027-01-01T13:24:55Z",
+  "last_clearance_scan_utc": "2027-01-01T13:48:31Z",
   "verified_ledger_sha256": "01796122ab0fce6cb31fe8ca70da319dd614bb3c1a2dc42144568872d4fc9971",
   "human_github_urls": [
     "https://github.com/race-to-zero/open-algorithm-agents/issues/369",
