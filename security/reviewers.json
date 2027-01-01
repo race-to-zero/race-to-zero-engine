@@ -46,5 +46,5 @@
       "expires_utc": "2027-06-29T00:00:00Z"
     }
   ],
-  "notes": "Bootstrap founder-only Stage 0 policy remains active until this PR is reviewed and merged. Draft appointment nominates @riatzukiza (10676925) as first independent human security_reviewer pending written consent, independence/affiliation confirmation, and MFA attestation on this PR. Human-only authority; MERLIN inherits zero security approval rights."
+  "notes": "Bootstrap founder-only Stage 0 policy remains active until this PR is reviewed and merged. Written human consent, independent reviewer role, MFA enabled, zero MERLIN approval authority, and no agent self-approval were attested by @riatzukiza (10676925) on 2027-01-01T02:20:11Z (race-to-zero/race-to-zero-engine#1#issuecomment-8270995991). Organisational affiliation was not separately stated and is not fabricated. Formal GitHub PR approval required before merge."
 }
