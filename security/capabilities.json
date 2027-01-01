@@ -53,7 +53,7 @@
       "enabled_in_production": true,
       "available_locally": true,
       "gpu_required": false,
-      "summary": "Deterministic CPU competitive scoring is active under bootstrap_founder_governed. First independent human security_reviewer appointment PR #1 adds @riatzukiza (10676925; consent, MFA, independence, and MERLIN-exclusion attested 2027-01-01T02:20:11Z at engine#1#issuecomment-8270995991; pending formal PR approval); established_decentralised requires 3-of-5 steward quorum."
+      "summary": "Deterministic CPU competitive scoring is active under bootstrap_founder_governed. @riatzukiza (10676925) is active as first independent human security_reviewer via PR #1 (consent, MFA, independence & MERLIN-exclusion attested 2027-01-01T02:20:11Z at engine#1#issuecomment-8270995991); established_decentralised requires 3-of-5 steward quorum."
     },
     "gpu_benchmarking": {
       "status": "disabled_by_policy",
