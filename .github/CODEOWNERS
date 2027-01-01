@@ -1,32 +1,31 @@
 # Race to Zero — Code Ownership (`race-to-zero-engine`)
 #
 # Initial repository owner: @Chokyotager (founder).
-# Note: A distinct second independent human reviewer handle/team MUST be added
-# here and enforced before opening competitive races or enabling privileged
-# execution (Race-to-Zero-Agent.md §7).
+# Independent human security reviewer nomination PR adds @riatzukiza (10676925);
+# human-only review authority (research agent MERLIN inherits zero authority).
 #
 # Policy: Changes to trusted execution, verification, scoring, security
 # policies, CI workflows, and releases require two independent human reviewers.
 
 # Default owner for all files
-* @Chokyotager
+* @Chokyotager @riatzukiza
 
 # Security policies, threat model, checklists, runbooks, and CI/CD
-/SECURITY.md @Chokyotager
-/.github/ @Chokyotager
-/docs/THREAT_MODEL.md @Chokyotager
-/docs/OPERATOR_SECURITY_CHECKLIST.md @Chokyotager
-/docs/INCIDENT_RUNBOOK.md @Chokyotager
-/tests/test_security.py @Chokyotager
+/SECURITY.md @Chokyotager @riatzukiza
+/.github/ @Chokyotager @riatzukiza
+/docs/THREAT_MODEL.md @Chokyotager @riatzukiza
+/docs/OPERATOR_SECURITY_CHECKLIST.md @Chokyotager @riatzukiza
+/docs/INCIDENT_RUNBOOK.md @Chokyotager @riatzukiza
+/tests/test_security.py @Chokyotager @riatzukiza
 
 # Trusted verification, challenge contracts, and Bean/Lean boundaries
-/challenges/ @Chokyotager
-/checkers/ @Chokyotager
+/challenges/ @Chokyotager @riatzukiza
+/checkers/ @Chokyotager @riatzukiza
 
 # Isolated build, signed job manifests, and GPU benchmark harness
-/bench/ @Chokyotager
+/bench/ @Chokyotager @riatzukiza
 
 # Intake, identity, handoff compiler, ledger, scoring, and public snapshots
-/tools/ @Chokyotager
-/events/ @Chokyotager
-/snapshots/ @Chokyotager
+/tools/ @Chokyotager @riatzukiza
+/events/ @Chokyotager @riatzukiza
+/snapshots/ @Chokyotager @riatzukiza

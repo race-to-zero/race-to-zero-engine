@@ -3,7 +3,7 @@
   "effective_utc": "2026-12-28T21:30:00Z",
   "governance_mode": "bootstrap_founder_governed",
   "target_governance_mode": "established_decentralised",
-  "single_founder_disclosure": "Bootstrap mode: @Chokyotager (github_user_id 39216971) is the sole accountable maintainer for trusted software, challenge activation, governance, and deployment permissions. Zero independent human security reviewers are registered yet; AI review is never counted as human approval. All technical security and scientific verification prerequisites remain strictly mandatory.",
+  "single_founder_disclosure": "Bootstrap mode: @Chokyotager (github_user_id 39216971) remains accountable founder while @riatzukiza (github_user_id 10676925) is appointed via governed PR #1 as Race to Zero's first independent human security_reviewer (written consent, MFA enabled, zero MERLIN approval authority, and no self-approval attested on 2027-01-01T02:20:11Z at engine#1#issuecomment-8270995991; organisational affiliation not separately stated; active under bootstrap_founder_governed following founder authorisation and written reviewer consent). AI review is never counted as human approval. All technical security and scientific verification prerequisites remain strictly mandatory.",
   "policy_principle": "Progressive decentralisation: bootstrap_founder_governed keeps all technical security and scientific verification prerequisites strictly mandatory while deferring multi-org organisational maturity prerequisites until graduation to established_decentralised (3-of-5 steward quorum). Routine data-lane operations cannot modify trusted software; official GPU benchmarking and autonomous production optimiser promotion remain disabled by policy.",
   "bootstrap_approval_matrix": {
     "automatic_data_lane": {
@@ -182,7 +182,7 @@
     }
   },
   "outstanding_infrastructure": {
-    "independent_human_security_reviewer": "none",
+    "independent_human_security_reviewer": "riatzukiza (10676925) — consent, MFA, independence, and MERLIN-exclusion attested at engine#1#issuecomment-8270995991 (2027-01-01T02:20:11Z); affiliation not separately stated; active under bootstrap_founder_governed following founder authorisation and written reviewer consent",
     "mandatory_lean_and_cross_repo_branch_checks": "missing",
     "github_discussions": "disabled",
     "independent_recovery_mirrors": 0,

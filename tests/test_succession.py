@@ -72,8 +72,10 @@ class TestSuccessionGovernance(unittest.TestCase):
         mat = evaluate_registry_maturity(live, now_utc="2026-12-28T17:40:00Z")
         self.assertEqual(mat["policy_mode"], "bootstrap_founder_only")
         self.assertFalse(mat["meets_target_multi_maintainer"])
-        self.assertEqual(mat["steward_count"], 1)
-        self.assertEqual(mat["independent_security_reviewers"], 0)
+        # @riatzukiza (10676925) is nominated in security/reviewers.json pending independent attestation;
+        # steward_count=2, independent_security_reviewers=1 (structural org check only; still bootstrap_founder_only).
+        self.assertEqual(mat["steward_count"], 2)
+        self.assertEqual(mat["independent_security_reviewers"], 1)
         self.assertEqual(mat["org_owners_verified"], 0)
         self.assertFalse(mat["hardware_mfa_enforced"])
 

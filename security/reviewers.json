@@ -1,8 +1,8 @@
 {
   "schema_version": "rtz-reviewer-registry-v1",
-  "registry_version": 2,
-  "updated_utc": "2026-12-28T18:38:24Z",
-  "expires_utc": "2027-03-28T18:38:24Z",
+  "registry_version": 3,
+  "updated_utc": "2026-12-29T22:02:00Z",
+  "expires_utc": "2027-06-29T00:00:00Z",
   "governance_source_repo": "race-to-zero/race-to-zero-engine",
   "governance_source_repo_id": 1515109377,
   "governance_commit_sha": "6fc8025af6b9961b5b417e9b443601eb8e7b053c",
@@ -30,7 +30,21 @@
       "appointed_by": null,
       "revoked_utc": null,
       "expires_utc": null
+    },
+    {
+      "github_login": "riatzukiza",
+      "github_user_id": 10676925,
+      "org_id": "independent-riatzukiza",
+      "operator_id": "op-reviewer-riatzukiza",
+      "roles": [
+        "security_reviewer"
+      ],
+      "status": "active",
+      "added_by_pr": 1,
+      "appointed_by": 39216971,
+      "revoked_utc": null,
+      "expires_utc": "2027-06-29T00:00:00Z"
     }
   ],
-  "notes": "Bootstrap founder-only mode applies ONLY to the initial stage_0_static_website launch with intake_status=paused and open_races=[] (non-self-authored PR approval required). Stages 1-4 and all verification, sandbox, deployment, and governance changes strictly require human review and graduate to multi_maintainer_quorum. Zero independent security_reviewer entries registered yet."
+  "notes": "Active under bootstrap_founder_governed following founder authorisation and written reviewer consent. Human consent, independent security_reviewer role, MFA enabled, zero MERLIN approval authority, and no agent self-approval attested by @riatzukiza (10676925) on 2027-01-01T02:20:11Z (engine#1#issuecomment-8270995991). Affiliation not separately stated and not fabricated. Subsequent security/governance changes route through CODEOWNERS."
 }
