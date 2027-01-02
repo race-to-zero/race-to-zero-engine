@@ -3,7 +3,7 @@
   "race_id": "P04",
   "version": "v1",
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "checker_family": "CommunicationSchedule",
   "lean_module": "RaceToZero.Families.CommunicationSchedule",
   "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
@@ -17,7 +17,7 @@
       "case_id": "P04-1",
       "baseline_cost": 78,
       "reference_cost": 72,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 6,
         "num_chunks": 6,
@@ -227,19 +227,19 @@
         "alpha": 6,
         "num_edges": 18
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (72 -> 66) verified locally (Pipelined bidirectional / multi-port collective schedule.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 54; Weighted ingress (30) + inter-island cut (6) + alpha*ceil(5/2) (18) = 54 via checkWeightedIngressCutLB_sound (PR #649 incumbent = 54; proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Community contributor points preserved (PR #649).",
+      "bot_eligible": false,
+      "lower_bound": 54,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_1"
     },
     {
       "case_id": "P04-2",
       "baseline_cost": 94,
       "reference_cost": 88,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 8,
         "num_chunks": 8,
@@ -543,19 +543,19 @@
         "alpha": 6,
         "num_edges": 24
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (88 -> 82) verified locally (Pipelined bidirectional / multi-port collective schedule.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 66; Weighted ingress (40) + inter-island cut (8) + alpha*ceil(5/2) (18) = 66 via checkWeightedIngressCutLB_sound (PR #650 incumbent = 66; proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Community contributor points preserved (PR #650).",
+      "bot_eligible": false,
+      "lower_bound": 66,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_2"
     },
     {
       "case_id": "P04-3",
       "baseline_cost": 216,
       "reference_cost": 210,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 12,
         "num_chunks": 12,
@@ -1155,22 +1155,18 @@
         "alpha": 6,
         "num_edges": 48
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_DEMONSTRATED",
-      "headroom_note": "Strict improvement over shipped reference (210 -> 192) verified locally (Pipelined bidirectional / multi-port collective schedule.).",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 144; Weighted ingress (96) + inter-island cut (24) + alpha*ceil(8/2) (24) = 144 via checkWeightedIngressCutLB_sound (PR #651 incumbent = 144; proof lead by @code-rascal / WARBLER [session alias PENGUIN]).). Community contributor points preserved (PR #651).",
+      "bot_eligible": false,
+      "lower_bound": 144,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_3"
     }
   ],
-  "headroom_status": "HEADROOM_DEMONSTRATED",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "P04-1",
-    "P04-2",
-    "P04-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 264,
+  "lower_bound_status": "proved"
 }

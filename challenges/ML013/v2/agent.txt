@@ -1,0 +1,14 @@
+race_id: ML013
+spec_version: 2
+title: Multi-scale ridge spectral filter polynomial DAGs (v2)
+status: open (live in open_races.json)
+checker_family: PolyDAGApprox
+lean_theorem: RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound
+alg_block: poly_dag_approx
+work_unit: Scalar/matrix multiplications (mul DAG nodes)
+direction: minimize
+cases:
+  - ML013-v2-1: baseline=10 reference=7 tier=Tier 3
+  - ML013-v2-2: baseline=18 reference=10 tier=Tier 4
+  - ML013-v2-3: baseline=24 reference=13 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML013 #@spec_version 2 strictly beating reference_cost.

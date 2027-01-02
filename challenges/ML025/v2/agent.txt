@@ -1,0 +1,14 @@
+race_id: ML025
+spec_version: 2
+title: Large-grid block-sparse local and global attention masks (v2)
+status: open (live in open_races.json)
+checker_family: DynamicMaskCover
+lean_theorem: RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound
+alg_block: dyn_mask_cover
+work_unit: Modeled tile area + build/metadata/partial-predicate overhead
+direction: minimize
+cases:
+  - ML025-v2-1: baseline=796 reference=598 tier=Tier 3
+  - ML025-v2-2: baseline=1263 reference=933 tier=Tier 4
+  - ML025-v2-3: baseline=1547 reference=1139 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML025 #@spec_version 2 strictly beating reference_cost.

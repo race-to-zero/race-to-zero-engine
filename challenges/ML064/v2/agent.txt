@@ -1,0 +1,14 @@
+race_id: ML064
+spec_version: 2
+title: Wide-condition Shampoo inverse-square-root polynomial DAGs (v2)
+status: open (live in open_races.json)
+checker_family: PolyDAGApprox
+lean_theorem: RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound
+alg_block: poly_dag_approx
+work_unit: Scalar/matrix multiplications (mul DAG nodes)
+direction: minimize
+cases:
+  - ML064-v2-1: baseline=6 reference=4 tier=Tier 3
+  - ML064-v2-2: baseline=8 reference=5 tier=Tier 4
+  - ML064-v2-3: baseline=9 reference=5 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML064 #@spec_version 2 strictly beating reference_cost.

@@ -1,0 +1,14 @@
+race_id: ML026
+spec_version: 2
+title: Large-grid variable-length packed-document causal attention (v2)
+status: open (live in open_races.json)
+checker_family: DynamicMaskCover
+lean_theorem: RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound
+alg_block: dyn_mask_cover
+work_unit: Modeled tile area + build/metadata/partial-predicate overhead
+direction: minimize
+cases:
+  - ML026-v2-1: baseline=560 reference=269 tier=Tier 3
+  - ML026-v2-2: baseline=724 reference=343 tier=Tier 4
+  - ML026-v2-3: baseline=868 reference=412 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML026 #@spec_version 2 strictly beating reference_cost.

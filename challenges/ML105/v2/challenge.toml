@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML105"
+version = "v2"
+title = "Large-grid multi-branch prefix-conditioned attention forest (v2)"
+domain = "ml"
+family = "kv_cache_serving"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Cover large causal multi-branch prefix-conditioned attention masks (5, 6, and 7 irregular branches across 36x36, 44x44, and 52x52) with multi-token per-branch prefix sinks."
+required_result = "Exact Lean 4.14.0 verified DynamicMaskCover artifact for Large-grid multi-branch prefix-conditioned attention forest (v2)."
+contract_ref = "challenges/ML105/v1/challenge.toml"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Harder v2 successor to PROVEN_OPTIMAL ML105 v1 (v1 archived untouched; v1 used W=2 over 16/32/48). Scales causal multi-branch prefix-conditioned masks to 36x36 (5 branches, W=3, 10 prefix anchors), 44x44 (6 branches, W=4, 12 prefix anchors), and 52x52 (7 branches, W=4, 14 prefix anchors) over 9 tile shapes."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 v2 successor specification verified in RaceToZero.Families.DynamicMaskCover."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 2, block=dyn_mask_cover) verified in pure core Lean 4.14.0 (RaceToZero.Families.DynamicMaskCover)."
+
+[cost_metric]
+unit = "Modeled tile area + build/metadata/partial-predicate overhead"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modeled tile area + build/metadata/partial-predicate overhead verified by RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.DynamicMaskCover"
+unproved_obligations = ["Floating-point softmax numerics, FlashAttention SRAM pipelining, and GPU kernel latency are outside this discrete tile-cover contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

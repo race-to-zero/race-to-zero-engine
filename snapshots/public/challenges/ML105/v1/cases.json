@@ -4,7 +4,7 @@
   "version": "v1",
   "spec_version": 1,
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "checker_family": "DynamicMaskCover",
   "lean_module": "RaceToZero.Families.DynamicMaskCover",
   "lean_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
@@ -34,7 +34,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 186,
       "reference_cost": 132,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_q": 16,
         "num_k": 16,
@@ -129,13 +129,13 @@
       "shape": {
         "max_tiles": 512
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 132 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 110; Exact-rational LP dual certificate (den=1, all allowed rectangles verified in pure kernel rfl) via checkDynMaskDualCert_of_true (PR #1816 incumbent = 110; dual witness lead by @code-rascal / WARBLER [session alias PENGUIN], Issue #1798).). Community contributor points preserved (PR #1816).",
+      "bot_eligible": false,
+      "lower_bound": 110,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_1"
     },
     {
       "case_id": "ML105-2",
@@ -144,7 +144,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 372,
       "reference_cost": 264,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_q": 32,
         "num_k": 32,
@@ -275,13 +275,13 @@
       "shape": {
         "max_tiles": 512
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 264 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 220; Exact-rational LP dual certificate (den=1, all allowed rectangles verified in pure kernel rfl) via checkDynMaskDualCert_of_true (PR #1819 incumbent = 220; dual witness lead by @code-rascal / WARBLER [session alias PENGUIN], Issue #1798).). Community contributor points preserved (PR #1819).",
+      "bot_eligible": false,
+      "lower_bound": 220,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_2"
     },
     {
       "case_id": "ML105-3",
@@ -290,7 +290,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 594,
       "reference_cost": 392,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_q": 48,
         "num_k": 48,
@@ -459,22 +459,18 @@
       "shape": {
         "max_tiles": 512
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 392 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 336; Exact-rational LP dual certificate (den=1, 48x48 grid / 18,970 allowed rectangles verified in pure kernel rfl) via checkDynMaskDualCert_of_true (PR #1818 incumbent = 336; dual witness lead by @code-rascal / WARBLER [session alias PENGUIN], Issue #1798).). Community contributor points preserved (PR #1818).",
+      "bot_eligible": false,
+      "lower_bound": 336,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.DynamicMaskCoverOptimalCerts.opt_ml105_3"
     }
   ],
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML105-1",
-    "ML105-2",
-    "ML105-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 666,
+  "lower_bound_status": "proved"
 }

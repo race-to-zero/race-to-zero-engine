@@ -8,13 +8,13 @@ version = "v1"
 title = "Multimodal vision-audio-text encoder/decoder fusion SRAM scheduling"
 domain = "ml"
 family = "diffusion_multimodal"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Schedule interleaved heterogeneous vision (size 4), audio (size 3), alignment-bridge (size 2), and text (size 1) encoder/decoder tiles under a single shared SRAM byte pool."

@@ -1,0 +1,165 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML064",
+  "version": "v2",
+  "spec_version": 2,
+  "supersedes_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "alg_submode": "inv_sqrt",
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML064 v1 (v1 archived untouched; v1 only covered [0.50, 1] at loose eps=0.12..0.22). Exact-rational PolyDAGApprox for x^(-1/2) on wide condition-number intervals [0.20, 1] (eps=0.020), [0.15, 1] (eps=0.018), and [0.12, 1] (eps=0.024); cost = mul nodes verified universally by checkPolyDAGApprox_sound.",
+  "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation for x^(-1/2); does not prove floating-point matrix preconditioning or GPU wall-clock runtime.",
+  "equivalence_audit_note": "Distinct from ML064 v1 (narrow [0.50, 1], eps=0.12..0.22) and all other PolyDAGApprox races: ML064 v2 probes steep inv_sqrt curvature down to x=0.12 with 6x-10x tighter error tolerance.",
+  "ml_frontier": {
+    "ml_id": "ML064",
+    "generation": "v2_successor_batch",
+    "priority": "A",
+    "wave": "S2-v2",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_second_order_optimization",
+    "generator_digest": "46a094ad7731ba7decf847534199d78710799bda1e3dd6d9eef48921f48965bb"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML064-v2-1",
+    "ML064-v2-2",
+    "ML064-v2-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML064-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 6,
+      "reference_cost": 4,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 20,
+        "domain_hi": 100,
+        "eps_num": 20,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 20,
+        "domain_hi": 100,
+        "eps_num": 20,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Shampoo inv_sqrt x^(-1/2) on [0.20, 1.00] with eps=0.020. Unshared monomial baseline uses 6 muls (111 certified intervals); shared Paterson-Stockmeyer / factored reference uses 4 muls (100 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML064-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 8,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 15,
+        "domain_hi": 100,
+        "eps_num": 18,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 15,
+        "domain_hi": 100,
+        "eps_num": 18,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Shampoo inv_sqrt x^(-1/2) on [0.15, 1.00] with eps=0.018. Unshared monomial baseline uses 8 muls (191 certified intervals); shared Paterson-Stockmeyer / factored reference uses 5 muls (161 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML064-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 9,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 12,
+        "domain_hi": 100,
+        "eps_num": 24,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt"
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 12,
+        "domain_hi": 100,
+        "eps_num": 24,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Shampoo inv_sqrt x^(-1/2) on [0.12, 1.00] with eps=0.024. Unshared monomial baseline uses 9 muls (220 certified intervals); shared Paterson-Stockmeyer / factored reference uses 5 muls (152 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

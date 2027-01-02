@@ -1,6 +1,6 @@
 {
   "schema_version": "rtz-ml-frontier-gen3-portfolio-v1",
-  "updated_utc": "2026-12-31T11:03:00Z",
+  "updated_utc": "2027-01-02T12:15:00Z",
   "mission": "Speed up every computer on the planet via genuinely difficult, non-duplicate, formally verifiable ML optimization challenges resistant to rapid saturation.",
   "deduplication_basis": [
     "challenges/open_races.json (ML001-ML111, 237 races, 711 cases)",
@@ -336,7 +336,7 @@
       "id": "ML130",
       "category": "G_recurrent_diffusion_other",
       "title": "DiT / diffusion transformer timestep feature-reuse and block-skip scheduling DAG",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch3",
       "difficulty_tier": "Competitive",
       "checker_family": "FusionRematDAG",
       "verifier_status": "reuses_live_lean_verifier",
@@ -348,13 +348,14 @@
         "Exact preservation of every step output tensor",
         "VRAM cap enforced at every tick"
       ],
-      "sbean_expressiveness_gap": "Exact reuse only; approximate Taylor/cache error thresholds require CertifiedPolyApprox/bounded-error verifier."
+      "sbean_expressiveness_gap": "Exact reuse only; approximate Taylor/cache error thresholds require CertifiedPolyApprox/bounded-error verifier.",
+      "activated_utc": "2027-01-02T12:15:00Z"
     },
     {
       "id": "ML131",
       "category": "G_recurrent_diffusion_other",
       "title": "Multimodal vision-audio-text encoder/decoder fusion & cross-modal SRAM scheduling",
-      "status": "portfolio_ready",
+      "status": "open_gen3_batch3",
       "difficulty_tier": "Competitive",
       "checker_family": "MemorySchedule",
       "verifier_status": "reuses_live_lean_verifier",
@@ -366,7 +367,8 @@
         "Exact cross-modal dependency order",
         "Shared SRAM capacity strictly enforced"
       ],
-      "sbean_expressiveness_gap": "None for fixed sequence lengths."
+      "sbean_expressiveness_gap": "None for fixed sequence lengths.",
+      "activated_utc": "2027-01-02T12:15:00Z"
     }
   ],
   "summary": {

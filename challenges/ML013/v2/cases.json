@@ -1,0 +1,207 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML013",
+  "version": "v2",
+  "spec_version": 2,
+  "supersedes_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "alg_submode": "spectral_filter",
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML013 v1 (v1 archived untouched). Multi-output exact-rational PolyDAGApprox over [0, 1] simultaneously approximating 2-filter (lam in {1/2, 1/3}, eps=0.020), 3-filter (lam in {1/2, 1/3, 1/4}, eps=0.022), and 4-filter (lam in {1/2, 1/3, 1/4, 1/5}, eps=0.028) spectral banks; cost = shared mul nodes verified universally by checkPolyDAGApprox_sound.",
+  "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation over [0, 1]; does not prove floating-point matrix arithmetic or GPU wall-clock runtime.",
+  "equivalence_audit_note": "Distinct from ML013 v1 (single-output loose eps=0.08..0.12) and all other PolyDAGApprox races: ML013 v2 couples 2/3/4 distinct ridge parameters in one shared multi-output DAG.",
+  "ml_frontier": {
+    "ml_id": "ML013",
+    "generation": "v2_successor_batch",
+    "priority": "A",
+    "wave": "S2-v2",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_spectral_filtering",
+    "generator_digest": "f8d0c1a25628981e5b1e45664aa73cc7bf9eb2f068813d5d29365ca9abfcdb57"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML013-v2-1",
+    "ML013-v2-2",
+    "ML013-v2-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML013-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 10,
+      "reference_cost": 7,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 20,
+        "eps_den": 1000,
+        "targets": [
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 2
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 3
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 20,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "2-output spectral filter bank (lam in {1/2, 1/3}, eps=0.020) on [0, 1]. Unshared monomial baseline uses 10 muls (153 certified intervals); shared Paterson-Stockmeyer / factored reference uses 7 muls (128 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML013-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 18,
+      "reference_cost": 10,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 1000,
+        "targets": [
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 2
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 3
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 4
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "3-output spectral filter bank (lam in {1/2, 1/3, 1/4}, eps=0.022) on [0, 1]. Unshared monomial baseline uses 18 muls (175 certified intervals); shared Paterson-Stockmeyer / factored reference uses 10 muls (131 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML013-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 24,
+      "reference_cost": 13,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 28,
+        "eps_den": 1000,
+        "targets": [
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 2
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 3
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 4
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 5
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 0,
+        "domain_hi": 100,
+        "eps_num": 28,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "4-output spectral filter bank (lam in {1/2, 1/3, 1/4, 1/5}, eps=0.028) on [0, 1]. Unshared monomial baseline uses 24 muls (176 certified intervals); shared Paterson-Stockmeyer / factored reference uses 13 muls (126 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

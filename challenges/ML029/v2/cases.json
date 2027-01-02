@@ -1,0 +1,180 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML029",
+  "version": "v2",
+  "spec_version": 2,
+  "supersedes_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "alg_submode": "smooth_clip",
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML029 v1 (v1 archived untouched). Exact-rational PolyDAGApprox on full symmetric [-1, 1] requiring tight odd smooth_clip (eps=0.025), 2-output smooth_clip + spectral_filter(1) (eps=0.026), and 3-output smooth_clip + spectral_filter(1, 2/3) (eps=0.040); cost = shared mul nodes verified universally by checkPolyDAGApprox_sound.",
+  "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation over [-1, 1]; does not prove floating-point KV-cache compression kernels or wall-clock latency.",
+  "equivalence_audit_note": "Distinct from ML029 v1 (loose eps=0.08..0.14 single-output) and ML013 v2 ([0,1] pure spectral banks): ML029 v2 operates over symmetric [-1, 1] with the non-smooth second-derivative kink of x/(1+|x|) at x=0.",
+  "ml_frontier": {
+    "ml_id": "ML029",
+    "generation": "v2_successor_batch",
+    "priority": "A",
+    "wave": "S2-v2",
+    "domain_key": "kv_cache_serving",
+    "impact_area": "cheaper_kv_cache_gating",
+    "generator_digest": "378feaeb0962fa87725c9f66c3be79bcf064b6236e9e77dbb2e6118b65e14fd4"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML029-v2-1",
+    "ML029-v2-2",
+    "ML029-v2-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML029-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 6,
+      "reference_cost": 4,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 25,
+        "eps_den": 1000,
+        "targets": [
+          "smooth_clip"
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 25,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Tight symmetric odd smooth_clip x/(1+|x|) on [-1, 1] with eps=0.025. Unshared monomial baseline uses 6 muls (224 certified intervals); shared Paterson-Stockmeyer / factored reference uses 4 muls (198 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML029-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 12,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 26,
+        "eps_den": 1000,
+        "targets": [
+          "smooth_clip",
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 1
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 26,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "2-output symmetric smooth_clip + spectral_filter(1) on [-1, 1] with eps=0.026. Unshared monomial baseline uses 12 muls (218 certified intervals); shared Paterson-Stockmeyer / factored reference uses 5 muls (194 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML029-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 18,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 40,
+        "eps_den": 1000,
+        "targets": [
+          "smooth_clip",
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 1
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 2,
+            "param_den": 3
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 100000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": -100,
+        "domain_hi": 100,
+        "eps_num": 40,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "3-output symmetric smooth_clip + spectral_filter(1, 2/3) on [-1, 1] with eps=0.040. Unshared monomial baseline uses 18 muls (242 certified intervals); shared Paterson-Stockmeyer / factored reference uses 6 muls (200 certified intervals). Open for lower-multiplication shared polynomial DAG discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

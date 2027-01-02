@@ -3,8 +3,8 @@
   "race_id": "ML130",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "FusionRematDAG",
   "lean_module": "RaceToZero.Families.FusionRematDAG",
   "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
@@ -309,10 +309,10 @@
         "capacity": 15,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "3-step DiT denoising (B=3 blocks, invariant cond_kv reuse, SRAM cap=15). Trivial unique input-load + output-store IO floor is 40. Baseline eager-spill achieves 296; byte-aware Belady+remat reference achieves 126 (recompute_cost_sum=0, gap_vs_floor=86). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -659,10 +659,10 @@
         "capacity": 16,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "4-step DiT denoising (B=3 blocks, invariant cond_kv reuse, SRAM cap=16). Trivial unique input-load + output-store IO floor is 40. Baseline eager-spill achieves 382; byte-aware Belady+remat reference achieves 152 (recompute_cost_sum=0, gap_vs_floor=112). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -1068,18 +1068,22 @@
         "capacity": 16,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "5-step DiT denoising (B=3 blocks, invariant cond_kv reuse, SRAM cap=16). Trivial unique input-load + output-store IO floor is 40. Baseline eager-spill achieves 468; byte-aware Belady+remat reference achieves 178 (recompute_cost_sum=0, gap_vs_floor=138). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML130-1",
+    "ML130-2",
+    "ML130-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

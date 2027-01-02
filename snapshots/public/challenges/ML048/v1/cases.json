@@ -46,7 +46,7 @@
       "difficulty_tier": "Tier 3",
       "baseline_cost": 264,
       "reference_cost": 84,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "num_ranks": 4,
         "num_chunks": 4,
@@ -168,13 +168,13 @@
         "alpha": 10,
         "num_edges": 10
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 84 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 84; Full all-reduce 2*(N-1) transfers/chunk (24) + alpha*ceil(24/4) (60) = 84 via checkFullAllReduceLB_sound.). Shipped reference earns 0 pts.",
+      "bot_eligible": false,
+      "lower_bound": 84,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.CommWeightedCutLowerBound.opt_ml048_1"
     },
     {
       "case_id": "ML048-2",
@@ -630,7 +630,6 @@
   "headroom_status": "HEADROOM_UNKNOWN",
   "bot_eligible": true,
   "assignable_case_ids": [
-    "ML048-1",
     "ML048-2",
     "ML048-3"
   ],

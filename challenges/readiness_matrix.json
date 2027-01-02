@@ -1,13 +1,13 @@
 {
   "schema_version": "rtz-readiness-matrix-v1",
-  "audited_race_count": 247,
-  "open_race_count": 247,
+  "audited_race_count": 249,
+  "open_race_count": 249,
   "open_primary_count": 135,
   "open_classical_count": 10,
-  "open_competitive_cases": 741,
+  "open_competitive_cases": 747,
   "demoted_race_count": 0,
   "demoted_by_reason": {},
-  "lean_verified_open_races": 247,
+  "lean_verified_open_races": 249,
   "races": [
     {
       "race_id": "A01",
@@ -2638,8 +2638,8 @@
     },
     {
       "race_id": "ML013",
-      "spec_version": 1,
-      "title": "Low-rank matrix factorization under certified error bounds",
+      "spec_version": 2,
+      "title": "Multi-scale ridge spectral filter polynomial DAGs (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "PolyDAGApprox",
@@ -2647,17 +2647,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation over [0, 1]; does not prove floating-point matrix arithmetic or GPU wall-clock runtime.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "mathematical_subproblem",
-      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating odd ridge-shrinkage spectral filters x/(x^2+lam) on [0,1] for lam in {1, 1/2, 7/20} under certified interval error bounds. Scalar mul count only; does not prove SVD truncation or GPU latency.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 2,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML013 v1 (v1 archived untouched). Multi-output exact-rational PolyDAGApprox over [0, 1] simultaneously approximating 2-filter (lam in {1/2, 1/3}, eps=0.020), 3-filter (lam in {1/2, 1/3, 1/4}, eps=0.022), and 4-filter (lam in {1/2, 1/3, 1/4, 1/5}, eps=0.028) spectral banks; cost = shared mul nodes verified universally by checkPolyDAGApprox_sound.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML013-v2-1",
+        "ML013-v2-2",
+        "ML013-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML014",
@@ -2958,8 +2962,8 @@
     },
     {
       "race_id": "ML025",
-      "spec_version": 1,
-      "title": "Block-sparse attention with arbitrary fixed masks",
+      "spec_version": 2,
+      "title": "Large-grid block-sparse local and global attention masks (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "DynamicMaskCover",
@@ -2967,22 +2971,26 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels.",
+      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or GPU attention kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Non-causal block-sparse attention masks combining local sliding windows and fixed global sink keys (16x16, 20x20, 24x24). Exact full+partial tile cover verified pointwise in Lean 4.14.0.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 880,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML025 v1 (v1 archived untouched; v1 capped at 24x24 with 5 tile shapes). Scales non-causal local+global masks to 32x32 (W=5, 4 sinks), 40x40 (W=6, 5 sinks), and 48x48 (W=6, 6 sinks) over 9 allowed tile shapes incl. 1x2, 2x1, 4x8, 8x4 and partial-predicate tiles; verified pointwise in DynamicMaskCover.lean.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML025-v2-1",
+        "ML025-v2-2",
+        "ML025-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML026",
-      "spec_version": 1,
-      "title": "Variable-length and packed-document attention",
+      "spec_version": 2,
+      "title": "Large-grid variable-length packed-document causal attention (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "DynamicMaskCover",
@@ -2990,17 +2998,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels.",
+      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or GPU attention kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Causal packed variable-length multi-document attention masks with irregular document boundaries, local windows, and per-document global anchor keys (16x16, 20x20, 24x24).",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 361,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML026 v1 (v1 archived untouched; v1 capped at 24x24 with 5 tile shapes). Scales causal irregular packed-document masks to 32x32 (docs [7,9,6,10], W=5), 40x40 (docs [8,6,9,7,10], W=6), and 48x48 (docs [7,9,8,6,10,8], W=6) with per-document anchors and 9 tile shapes; verified pointwise in DynamicMaskCover.lean.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML026-v2-1",
+        "ML026-v2-2",
+        "ML026-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML027",
@@ -3058,8 +3070,8 @@
     },
     {
       "race_id": "ML029",
-      "spec_version": 1,
-      "title": "KV-cache compression with certified reconstruction bounds",
+      "spec_version": 2,
+      "title": "Symmetric smooth clipping and coupled spectral gating DAGs (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "PolyDAGApprox",
@@ -3067,17 +3079,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation over [-1, 1]; does not prove floating-point KV-cache compression kernels or wall-clock latency.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "mathematical_subproblem",
-      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating smooth dynamic-range compression x/(1+|x|) on [0,1], [-0.8,0.8], and [-1,1] for KV-cache compression/gating approximations. Scalar mul count only; does not prove full attention perplexity or GPU latency.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 0,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML029 v1 (v1 archived untouched). Exact-rational PolyDAGApprox on full symmetric [-1, 1] requiring tight odd smooth_clip (eps=0.025), 2-output smooth_clip + spectral_filter(1) (eps=0.026), and 3-output smooth_clip + spectral_filter(1, 2/3) (eps=0.040); cost = shared mul nodes verified universally by checkPolyDAGApprox_sound.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML029-v2-1",
+        "ML029-v2-2",
+        "ML029-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML031",
@@ -3373,8 +3389,8 @@
     },
     {
       "race_id": "ML051",
-      "spec_version": 1,
-      "title": "Residual plus RMSNorm forward and backward",
+      "spec_version": 2,
+      "title": "Fused residual, RMSNorm, and SwiGLU activation-checkpointing DAG (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "FusionRematDAG",
@@ -3382,17 +3398,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Discrete residual+RMSNorm fwd+bwd HBM-IO schedule abstraction only; does not verify floating-point reduction accuracy.",
+      "scope_disclaimer": "Discrete symbolic SRAM capacity, dependency residency, and weighted IO/recompute scheduling abstraction only; does not prove floating-point autodiff or GPU kernel timing.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Weighted-SRAM fused residual+RMSNorm forward+backward DAG across 3, 4, and 5 token tiles sharing gamma and accumulating dgamma.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 252,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML051 v1 (v1 archived untouched; v1 hit the mandatory-IO floor). Couples forward-then-reverse activation lifetimes across 4, 5, and 6 tiles (51, 63, 75 nodes; tight SRAM caps 15, 16, 16) with dual shared gradient accumulators (dgamma, dW_gate), leaving +134 to +186 headroom above the trivial IO floor. Symbolic SRAM scheduling abstraction only; requires_backward=false for Lean replay.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML051-v2-1",
+        "ML051-v2-2",
+        "ML051-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML052",
@@ -3681,8 +3701,8 @@
     },
     {
       "race_id": "ML064",
-      "spec_version": 1,
-      "title": "Shampoo matrix preconditioning",
+      "spec_version": 2,
+      "title": "Wide-condition Shampoo inverse-square-root polynomial DAGs (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "PolyDAGApprox",
@@ -3690,17 +3710,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact rational interval-enclosure polynomial DAG verification only; scalar multiplications are proxy units, not IEEE-754 rounding proofs or GPU kernel speedups.",
+      "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation for x^(-1/2); does not prove floating-point matrix preconditioning or GPU wall-clock runtime.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "mathematical_subproblem",
-      "executable_scope_note": "Unrestricted rational-coefficient polynomial DAGs approximating x^(-1/2) on positive spectral intervals [0.60,1], [0.55,1], and [0.50,1] for Shampoo-style matrix preconditioning. Scalar mul count only; does not prove matrix eigenspace drift or GPU latency.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 0,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML064 v1 (v1 archived untouched; v1 only covered [0.50, 1] at loose eps=0.12..0.22). Exact-rational PolyDAGApprox for x^(-1/2) on wide condition-number intervals [0.20, 1] (eps=0.020), [0.15, 1] (eps=0.018), and [0.12, 1] (eps=0.024); cost = mul nodes verified universally by checkPolyDAGApprox_sound.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML064-v2-1",
+        "ML064-v2-2",
+        "ML064-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML065",
@@ -4629,8 +4653,8 @@
     },
     {
       "race_id": "ML105",
-      "spec_version": 1,
-      "title": "Multi-branch causal prefix-tree attention forest mask cover (16, 32, 48)",
+      "spec_version": 2,
+      "title": "Large-grid multi-branch prefix-conditioned attention forest (v2)",
       "source": "ml_frontier",
       "domain": "ml",
       "checker_family": "DynamicMaskCover",
@@ -4638,17 +4662,21 @@
       "readiness_status": "open",
       "exclusion_reason": null,
       "required_repair": null,
-      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or attention kernels. Models disjoint per-branch KV-prefix replicas because docQ==docK enforces equivalence classes.",
+      "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or GPU attention kernels.",
       "case_count": 3,
       "lean_verified": true,
-      "lifecycle_state": "optimal",
-      "headroom_status": "PROVEN_OPTIMAL",
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
       "contract_classification": "scheduling_abstraction",
-      "executable_scope_note": "Causal multi-branch prefix-conditioned attention masks scaling to 16x16 (2 branches), 32x32 (4 branches), and 48x48 (6 irregular branches [6,10,7,9,8,8]) with multi-token per-branch global prefixes, causal sliding window radius 2, and full+partial rectangular tiles up to 4x8/8x4. HONEST MODEL LIMITATION: DynamicMaskCover's docQ[q]==docK[k] check partitions tokens into disjoint equivalence classes, so each branch carries its own pinned KV-prefix replica (strict zero cross-branch leakage) rather than a single shared-root ancestor DAG edge across distinct doc_ids.",
-      "bot_eligible": false,
-      "assignable_case_ids": [],
-      "lower_bound": 666,
-      "lower_bound_status": "proved"
+      "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML105 v1 (v1 archived untouched; v1 used W=2 over 16/32/48). Scales causal multi-branch prefix-conditioned masks to 36x36 (5 branches, W=3, 10 prefix anchors), 44x44 (6 branches, W=4, 12 prefix anchors), and 52x52 (7 branches, W=4, 14 prefix anchors) over 9 tile shapes.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML105-v2-1",
+        "ML105-v2-2",
+        "ML105-v2-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
     },
     {
       "race_id": "ML108",
@@ -4997,6 +5025,60 @@
         "ML127-1",
         "ML127-2",
         "ML127-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML130",
+      "spec_version": 1,
+      "title": "DiT timestep feature-reuse and invariant conditioning DAG",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "FusionRematDAG",
+      "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete symbolic SRAM capacity, dependency residency, and weighted IO/recompute cost model for exact inference reuse only; does not cover approximate caching error bounds, training backward passes, or wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete weighted-SRAM inference scheduling abstraction for multi-step Diffusion Transformer (DiT) denoising DAGs (T=3,4,5 timesteps; B=3 blocks; 24, 29, and 34 nodes; SRAM cap=15,16,16). Models invariant text cross-attention K/V branches (size 3, recompute cost 4) reused across ALL denoising steps, compact per-step AdaLN modulation tensors (size 1, recompute cost 1), full-latent DiT blocks (size 4, recompute cost 6), and cross-step summary skip features (size 2, recompute cost 2). Exact feature reuse only (zero approximation); requires_backward=false -- does not cover approximate Taylor/DeepCache error thresholds, backward training gradients, or GPU kernel latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML130-1",
+        "ML130-2",
+        "ML130-3"
+      ],
+      "lower_bound": null,
+      "lower_bound_status": "unknown"
+    },
+    {
+      "race_id": "ML131",
+      "spec_version": 1,
+      "title": "Multimodal vision-audio-text encoder/decoder fusion SRAM scheduling",
+      "source": "ml_frontier",
+      "domain": "ml",
+      "checker_family": "FusionRematDAG",
+      "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+      "readiness_status": "open",
+      "exclusion_reason": null,
+      "required_repair": null,
+      "scope_disclaimer": "Discrete symbolic weighted-SRAM capacity, cross-modal dependency order, and byte-weighted IO/recompute cost model for fixed-length multimodal prefill only; does not cover backward gradients, dynamic lengths, or wall-clock latency.",
+      "case_count": 3,
+      "lean_verified": true,
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "contract_classification": "scheduling_abstraction",
+      "executable_scope_note": "Discrete weighted-SRAM prefill/inference scheduling abstraction for multimodal vision-audio-text encoder/decoder fusion DAGs (24, 30, and 36 nodes; SRAM byte caps 14, 15, and 16). Enforces sharp heterogeneous tile widths (vision patch tiles size=4/remat=5, audio frame tiles size=3/remat=4, cross-modal alignment bridges size=2/remat=3, text token tiles size=1/remat=2) inside ONE shared SRAM byte pool. Honesty upgrade: ml_frontier_gen3_portfolio.json originally tagged ML131 as unit-slot MemorySchedule, which cannot represent heterogeneous tensor widths; FusionRematDAG.lean enforces exact per-node byte widths and weighted HBM traffic. Requires storing the final fused decoder output plus vision/audio summary tokens. requires_backward=false -- does not cover backward training gradients, dynamic sequence lengths, or GPU kernel latency.",
+      "bot_eligible": true,
+      "assignable_case_ids": [
+        "ML131-1",
+        "ML131-2",
+        "ML131-3"
       ],
       "lower_bound": null,
       "lower_bound_status": "unknown"
@@ -6561,9 +6643,9 @@
       "lower_bound_status": "proved"
     }
   ],
-  "active_open_race_count": 219,
+  "active_open_race_count": 228,
   "solved_optimal_race_count": 28,
   "formally_optimal_case_count": 87,
-  "assignable_case_count": 651,
-  "open_ml_frontier_count": 102
+  "assignable_case_count": 678,
+  "open_ml_frontier_count": 104
 }

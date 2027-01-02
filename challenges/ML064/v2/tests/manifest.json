@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML064",
+  "version": "v2",
+  "positive_cases": [
+    "baselines/baseline_ML064-v2-1.sbean",
+    "baselines/baseline_ML064-v2-2.sbean",
+    "baselines/baseline_ML064-v2-3.sbean",
+    "examples/reference_ML064-v2-1.sbean",
+    "examples/reference_ML064-v2-2.sbean",
+    "examples/reference_ML064-v2-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Constant zero polynomial violates certified supremum error bound; must be rejected by Lean."
+    }
+  ]
+}

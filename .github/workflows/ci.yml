@@ -121,6 +121,7 @@ jobs:
           tests/test_parametric_generators.py
           tests/test_import_workload_atlas.py
           tests/test_rtz_cli_frontier.py
+          tests/test_staged_successors_release.py
           tests/test_ci_coverage.py
           -v
 
@@ -266,6 +267,7 @@ jobs:
           tests/test_wave_c_frontier.py
           tests/test_poly_optimality_lean.py
           tests/test_poly_optimality_adversarial.py
+          tests/test_staged_successors_release.py
           -v
 
   security-audit:

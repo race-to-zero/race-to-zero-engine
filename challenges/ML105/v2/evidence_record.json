@@ -1,0 +1,98 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML105",
+  "version": "v2",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.DynamicMaskCover",
+    "theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 3.34,
+    "negative_fixture_reason": "Incomplete mask coverage: covered 140/141 active cells (missing e.g. [(34, 34)]).",
+    "negative_sbean_sha256": "5eae738220b7e99de867fe9796a46022b9de461e4b5858a7fcebcab2b6695048",
+    "verified_cases": [
+      {
+        "case_id": "ML105-v2-1",
+        "baseline_cost": 564,
+        "baseline_replay_s": 5.972,
+        "baseline_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "bdbfeb210aff8ed024d1da88439e23f8c1ebed80e11b5de3cda9661c18fb83bc",
+        "reference_cost": 300,
+        "reference_replay_s": 2.448,
+        "reference_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "836508099e042c1a233cf39cbbf1353479e9ca1356ca4cd1794f61ca77258a30"
+      },
+      {
+        "case_id": "ML105-v2-2",
+        "baseline_cost": 728,
+        "baseline_replay_s": 9.462,
+        "baseline_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "426cb0fd2ac95521d3a4914ea2440950925bd7d8dd83d3a7f2a581134e58b278",
+        "reference_cost": 350,
+        "reference_replay_s": 5.006,
+        "reference_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "92653dbcaf1574c72cda1c4cc37a4f0945cf02b4990e62d45cb785cf26bce3a9"
+      },
+      {
+        "case_id": "ML105-v2-3",
+        "baseline_cost": 868,
+        "baseline_replay_s": 20.787,
+        "baseline_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "30bef9c19ed54def53fea1aa7cc9df5e95033d6c64897780f637d324d98a891e",
+        "reference_cost": 403,
+        "reference_replay_s": 6.575,
+        "reference_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "8426e6ca04057d308c46674c96ce56cc9135bbd91120b9991f839b8663bbcbce"
+      }
+    ]
+  },
+  "founder_activation": {
+    "policy_mode": "bootstrap_founder_governed",
+    "founder_github_user_id": 39216971,
+    "activated_utc": "2027-01-02T12:15:00Z"
+  }
+}

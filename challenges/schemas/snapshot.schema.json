@@ -801,12 +801,14 @@
       "additionalProperties": false,
       "properties": {
         "open_search_ready": { "type": "integer", "minimum": 0 },
+        "assignable_cases": { "type": "integer", "minimum": 0 },
         "search_plateau": { "type": "integer", "minimum": 0 },
         "lower_bound_pending": { "type": "integer", "minimum": 0 },
         "verifier_limited": { "type": "integer", "minimum": 0 },
         "formally_optimal": { "type": "integer", "minimum": 0 },
         "unattempted": { "type": "integer", "minimum": 0 },
         "unexplored": { "type": "integer", "minimum": 0 },
+        "unexplored_no_record": { "type": "integer", "minimum": 0 },
         "active_search": { "type": "integer", "minimum": 0 },
         "headroom_demonstrated": { "type": "integer", "minimum": 0 },
         "headroom_unknown": { "type": "integer", "minimum": 0 },
@@ -838,6 +840,7 @@
           "additionalProperties": { "type": "integer", "minimum": 0 }
         },
         "active_open": { "type": "integer", "minimum": 0 },
+        "assignable_cases": { "type": "integer", "minimum": 0 },
         "staged_successors": { "type": "integer", "minimum": 0 },
         "status": { "type": "string", "minLength": 1, "maxLength": 240 }
       }
@@ -2209,6 +2212,53 @@
                   "string",
                   "null"
                 ]
+              },
+              "incumbent_cost": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "historical_improvement_vs_baseline": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ]
+              },
+              "historical_improvement_vs_reference": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ]
+              },
+              "verified_lower_bound": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "remaining_provable_gap": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "optimality_gap_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "remaining_headroom_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -2242,8 +2292,17 @@
           "enum": [
             "unknown",
             "proved",
+            "partial",
+            "exact",
             "quarantined"
           ]
+        },
+        "remaining_provable_gap": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         },
         "optimality_gap_pct": {
           "type": [
@@ -3733,6 +3792,38 @@
               "incumbent_cost": {
                 "type": [
                   "integer",
+                  "null"
+                ]
+              },
+              "reference_cost": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "historical_improvement_vs_reference": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ]
+              },
+              "remaining_provable_gap": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "remaining_headroom_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "headroom_note": {
+                "type": [
+                  "string",
                   "null"
                 ]
               },

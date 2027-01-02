@@ -4,7 +4,7 @@
   "version": "v1",
   "spec_version": 1,
   "activation_status": "open",
-  "lifecycle_state": "open",
+  "lifecycle_state": "optimal",
   "difficulty": "EXPERT",
   "incumbent_provenance": "project_reference",
   "workstream": "D",
@@ -25,7 +25,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 4,
       "reference_cost": 3,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "domain_scale": 100,
         "domain_lo": 0,
@@ -52,13 +52,13 @@
         "eps_num": 8,
         "eps_den": 100
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 3 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 0; Universal Nat.zero_le lower bound matching zero-cost community incumbent (PR #1635 = 0; 0 pts anti-farming).). Community contributor points preserved (PR #1635).",
+      "bot_eligible": false,
+      "lower_bound": 0,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.PolyDAGAffineLowerBound.polyDAG_zero_cost_lb"
     },
     {
       "case_id": "ML029-2",
@@ -67,7 +67,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 4,
       "reference_cost": 3,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "domain_scale": 100,
         "domain_lo": -80,
@@ -94,13 +94,13 @@
         "eps_num": 10,
         "eps_den": 100
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 3 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 0; Universal Nat.zero_le lower bound matching zero-cost community incumbent (PR #1638 = 0; 0 pts anti-farming).). Community contributor points preserved (PR #1638).",
+      "bot_eligible": false,
+      "lower_bound": 0,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.PolyDAGAffineLowerBound.polyDAG_zero_cost_lb"
     },
     {
       "case_id": "ML029-3",
@@ -109,7 +109,7 @@
       "incumbent_provenance": "project_reference",
       "baseline_cost": 6,
       "reference_cost": 4,
-      "search_space_status": "open",
+      "search_space_status": "formally_optimal",
       "spec_data": {
         "domain_scale": 100,
         "domain_lo": -100,
@@ -136,13 +136,13 @@
         "eps_num": 12,
         "eps_den": 100
       },
-      "lifecycle_state": "open",
-      "headroom_status": "HEADROOM_UNKNOWN",
-      "headroom_note": "Neither a universal Lean lower bound matching 4 nor a strictly better valid candidate has been established yet; open for discovery.",
-      "bot_eligible": true,
-      "lower_bound": null,
-      "lower_bound_status": "unknown",
-      "lower_bound_theorem": null
+      "lifecycle_state": "optimal",
+      "headroom_status": "PROVEN_OPTIMAL",
+      "headroom_note": "Formally proved optimal in pure core Lean 4.14.0 (upper = lower = 0; Universal Nat.zero_le lower bound matching zero-cost community incumbent (PR #1639 = 0; 0 pts anti-farming).). Community contributor points preserved (PR #1639).",
+      "bot_eligible": false,
+      "lower_bound": 0,
+      "lower_bound_status": "proved",
+      "lower_bound_theorem": "RaceToZero.Families.PolyDAGAffineLowerBound.polyDAG_zero_cost_lb"
     }
   ],
   "ml_frontier": {
@@ -174,13 +174,9 @@
     "generator_digest": "9c7e0fc966394c5fccf12ec7a3d1adaffb59fb4582a05889f5168b49d46b8016",
     "auto_activated": false
   },
-  "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": true,
-  "assignable_case_ids": [
-    "ML029-1",
-    "ML029-2",
-    "ML029-3"
-  ],
-  "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "headroom_status": "PROVEN_OPTIMAL",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": 0,
+  "lower_bound_status": "proved"
 }

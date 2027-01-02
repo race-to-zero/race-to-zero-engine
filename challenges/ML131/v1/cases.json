@@ -3,8 +3,8 @@
   "race_id": "ML131",
   "version": "v1",
   "spec_version": 1,
-  "activation_status": "review",
-  "lifecycle_state": "draft",
+  "activation_status": "open",
+  "lifecycle_state": "open",
   "checker_family": "FusionRematDAG",
   "lean_module": "RaceToZero.Families.FusionRematDAG",
   "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
@@ -304,10 +304,10 @@
         "capacity": 14,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "2 vis / 2 aud / 3 txt tiles, 2 interleaved cross-modal stages (SRAM cap=14). Trivial unique input-load + output-store IO floor is 36. Baseline eager-spill achieves 252; byte-aware Belady+remat reference achieves 155 (recompute_cost_sum=3, gap_vs_floor=119). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -659,10 +659,10 @@
         "capacity": 15,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "3 vis / 2 aud / 4 txt tiles, 3 interleaved cross-modal stages (SRAM cap=15). Trivial unique input-load + output-store IO floor is 36. Baseline eager-spill achieves 350; byte-aware Belady+remat reference achieves 196 (recompute_cost_sum=0, gap_vs_floor=160). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
@@ -1083,18 +1083,22 @@
         "capacity": 16,
         "allow_recompute": "true"
       },
-      "lifecycle_state": "draft",
+      "lifecycle_state": "open",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "3 vis / 3 aud / 5 txt tiles, 4 interleaved cross-modal stages (SRAM cap=16). Trivial unique input-load + output-store IO floor is 36. Baseline eager-spill achieves 434; byte-aware Belady+remat reference achieves 220 (recompute_cost_sum=0, gap_vs_floor=184). Neither a universal Lean lower bound nor a proved global optimum has been established.",
-      "bot_eligible": false,
+      "bot_eligible": true,
       "lower_bound": null,
       "lower_bound_status": "unknown",
       "lower_bound_theorem": null
     }
   ],
   "headroom_status": "HEADROOM_UNKNOWN",
-  "bot_eligible": false,
-  "assignable_case_ids": [],
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML131-1",
+    "ML131-2",
+    "ML131-3"
+  ],
   "lower_bound": null,
   "lower_bound_status": "unknown"
 }

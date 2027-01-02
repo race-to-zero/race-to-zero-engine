@@ -8,13 +8,13 @@ version = "v1"
 title = "DiT timestep feature-reuse and invariant conditioning DAG"
 domain = "ml"
 family = "diffusion_multimodal"
-activation_status = "review"
-lifecycle_state = "draft"
+activation_status = "open"
+lifecycle_state = "open"
 headroom_status = "HEADROOM_UNKNOWN"
 maturity_level = 3
 maturity_label = "FORMALISED"
 target_maturity_level = 4
-blockers = ["Staged for maintainer review and atomic activation; not yet wired into open_races.json."]
+blockers = []
 
 [spec]
 task = "Schedule exact multi-step DiT denoising graphs with invariant cross-attention conditioning reuse, compact AdaLN vectors, and cross-step summary skips under tight weighted SRAM caps."

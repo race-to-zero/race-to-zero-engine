@@ -1,0 +1,516 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML026",
+  "version": "v2",
+  "spec_version": 2,
+  "supersedes_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "DynamicMaskCover",
+  "lean_module": "RaceToZero.Families.DynamicMaskCover",
+  "lean_theorem": "RaceToZero.Families.DynamicMaskCover.checkDynamicMaskCover_sound",
+  "alg_block": "dyn_mask_cover",
+  "alg_submode": null,
+  "requires_backward": false,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Harder v2 successor to PROVEN_OPTIMAL ML026 v1 (v1 archived untouched; v1 capped at 24x24 with 5 tile shapes). Scales causal irregular packed-document masks to 32x32 (docs [7,9,6,10], W=5), 40x40 (docs [8,6,9,7,10], W=6), and 48x48 (docs [7,9,8,6,10,8], W=6) with per-document anchors and 9 tile shapes; verified pointwise in DynamicMaskCover.lean.",
+  "scope_disclaimer": "Exact discrete attention-mask tile cover cost only; does not execute floating-point softmax or GPU attention kernels.",
+  "equivalence_audit_note": "Distinct from ML026 v1 (16/20/24) and ML025 v2 (non-causal single-doc): ML026 v2 enforces strict causal + multi-document isolation across 4-6 asymmetric document lengths.",
+  "ml_frontier": {
+    "ml_id": "ML026",
+    "generation": "v2_successor_batch",
+    "priority": "A",
+    "wave": "S2-v2",
+    "domain_key": "attention_kv_cache",
+    "impact_area": "more_efficient_attention",
+    "generator_digest": "b7dbffe3af51dc9c770825120649947e4db5425132481f8a8830e1df967f977f"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML026-v2-1",
+    "ML026-v2-2",
+    "ML026-v2-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML026-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 560,
+      "reference_cost": 269,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 32,
+        "num_k": 32,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "causal": true,
+        "window_radius": 5,
+        "global_k": [
+          0,
+          7,
+          16,
+          22
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 10240
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "32x32 causal 4-doc [7,9,6,10] W=5 (32x32, 140 active cells, 9 allowed tile shapes incl. 4x8/8x4 and partial tiles). Baseline uses 140 tiles (cost 560); greedy full-tile reference uses 43 tiles (cost 269). Open for mixed full+partial dynamic-programming / ILP tile cover discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML026-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 724,
+      "reference_cost": 343,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 40,
+        "num_k": 40,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "causal": true,
+        "window_radius": 6,
+        "global_k": [
+          0,
+          8,
+          14,
+          23,
+          30
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 16000
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "40x40 causal 5-doc [8,6,9,7,10] W=6 (40x40, 181 active cells, 9 allowed tile shapes incl. 4x8/8x4 and partial tiles). Baseline uses 181 tiles (cost 724); greedy full-tile reference uses 54 tiles (cost 343). Open for mixed full+partial dynamic-programming / ILP tile cover discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML026-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 868,
+      "reference_cost": 412,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_q": 48,
+        "num_k": 48,
+        "doc_ids_q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "doc_ids_k": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "causal": true,
+        "window_radius": 6,
+        "global_k": [
+          0,
+          7,
+          16,
+          24,
+          30,
+          40
+        ],
+        "allowed_tiles": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            8,
+            4
+          ]
+        ],
+        "build_cost_per_tile": 2,
+        "meta_read_cost": 1,
+        "partial_pred_overhead": 1,
+        "max_tiles": 512,
+        "max_cost": 23040
+      },
+      "shape": {
+        "max_tiles": 512
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "48x48 causal 6-doc [7,9,8,6,10,8] W=6 (48x48, 217 active cells, 9 allowed tile shapes incl. 4x8/8x4 and partial tiles). Baseline uses 217 tiles (cost 868); greedy full-tile reference uses 65 tiles (cost 412). Open for mixed full+partial dynamic-programming / ILP tile cover discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

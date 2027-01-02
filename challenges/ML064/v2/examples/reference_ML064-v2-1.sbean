@@ -1,0 +1,29 @@
+#@sbean version=2
+#@kind alg
+#@race ML064
+#@spec_version 2
+#@case ML064-v2-1
+#@parent baseline
+alg ml064_ml064_v2_1_ref {
+  poly_dag_approx main(outputs: 1) {
+    n0 = var();
+    n1 = const(-3, 5);
+    n2 = lincomb([(n0, 5, 2), (n1, 5, 2)]);
+    n3 = mul(n2, n2);
+    n4 = const(333, 5000);
+    n5 = lincomb([(n2, -473, 10000), (n4, 1, 1)]);
+    n6 = const(381, 10000);
+    n7 = lincomb([(n2, -123, 10000), (n6, 1, 1)]);
+    n8 = mul(n5, n3);
+    n9 = lincomb([(n7, 1, 1), (n8, 1, 1)]);
+    n10 = const(1111, 5000);
+    n11 = lincomb([(n2, -1287, 10000), (n10, 1, 1)]);
+    n12 = mul(n9, n3);
+    n13 = lincomb([(n11, 1, 1), (n12, 1, 1)]);
+    n14 = const(3227, 2500);
+    n15 = lincomb([(n2, -537, 1250), (n14, 1, 1)]);
+    n16 = mul(n13, n3);
+    n17 = lincomb([(n15, 1, 1), (n16, 1, 1)]);
+    out[0] = n17;
+  }
+}

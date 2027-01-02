@@ -1,0 +1,92 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML051",
+  "version": "v2",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.FusionRematDAG",
+    "theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 2.338,
+    "negative_fixture_reason": "Required output nodes not stored: [50].",
+    "negative_sbean_sha256": "84c50b53f6803a747ade1bf6f4e2e04141d1f500a786032c6f4771a0392b513f",
+    "verified_cases": [
+      {
+        "case_id": "ML051-v2-1",
+        "baseline_cost": 514,
+        "baseline_replay_s": 1.956,
+        "baseline_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "686efaacc97e8583854b298493b29a3fd55ae47a0dd95417c9667e131c129c7f",
+        "reference_cost": 278,
+        "reference_replay_s": 1.634,
+        "reference_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "6727fec2992d3bea33e148e4a7f38c785726f8df3e3524d2be6c1a32ec45d9cf"
+      },
+      {
+        "case_id": "ML051-v2-2",
+        "baseline_cost": 658,
+        "baseline_replay_s": 3.236,
+        "baseline_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "20a5040595d83d7b3f1b52e7dfc8dcee325cbf957c7b186ed83e1d9678bea77a",
+        "reference_cost": 322,
+        "reference_replay_s": 2.645,
+        "reference_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "7e5e586eec74b9ea5f164e05dfcde41775934f22a8a128108f205b933e48052d"
+      },
+      {
+        "case_id": "ML051-v2-3",
+        "baseline_cost": 796,
+        "baseline_replay_s": 12.65,
+        "baseline_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "01b5be89678684b742d6470a639199536b4ac7db87f874730f34184b9b77d54b",
+        "reference_cost": 390,
+        "reference_replay_s": 16.244,
+        "reference_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "71dc5f87bde906429fd26eb5fce50f8a605b2592b64acfd6c9b533769d2008c1"
+      }
+    ]
+  },
+  "founder_activation": {
+    "policy_mode": "bootstrap_founder_governed",
+    "founder_github_user_id": 39216971,
+    "activated_utc": "2027-01-02T12:15:00Z"
+  }
+}
