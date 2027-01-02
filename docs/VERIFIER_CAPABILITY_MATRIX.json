@@ -147,7 +147,30 @@
         "MAX_ALG_CODEC_WORD_MAX": 18446744073709551615,
         "MAX_ALG_CODEC_INT_ABS": 1000000000000
       },
-      "current_open_race_count": 0,
+      "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "BranchingStateRecovery",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.BranchingStateRecovery",
+      "lean_theorem": "RaceToZero.Families.BranchingStateRecovery.checkBranchingRecovery_sound",
+      "additional_theorems": [],
+      "alg_block": "branch_recovery",
+      "mathematical_semantics": "Exact trace verification for speculative decoding / branching state checkpointing and rollback recovery under bounded state-slot capacity.",
+      "supported_discovery_space": "Tree/branching execution traces with checkpoint, advance, and rollback operations.",
+      "limitations": [
+        "Bounded trace length (<=512) and node count (<=128)."
+      ],
+      "proof_obligations": [
+        "Slot capacity respected at every step and exact state reachability for all claimed target states."
+      ],
+      "verification_complexity": "O(trace_len * max_slots).",
+      "resource_bounds": {
+        "MAX_BRANCH_NODES": 128,
+        "MAX_BRANCH_TRACE": 512
+      },
+      "current_open_race_count": 6,
       "wave_c_staged_race_count": 0
     },
     {
@@ -303,6 +326,55 @@
       "wave_c_staged_race_count": 0
     },
     {
+      "family_name": "ExactLinearCode",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.ExactLinearCode",
+      "lean_theorem": "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound",
+      "additional_theorems": [],
+      "alg_block": "linear_code",
+      "mathematical_semantics": "Exact GF(2) XOR straight-line circuit synthesis verifying binary linear generator/parity-check matrices via exact basis-vector propagation.",
+      "supported_discovery_space": "Arbitrary acyclic XOR circuits computing target binary matrices over GF(2) (ECC, LDPC, low-bit parity, Hadamard/Walsh XOR networks).",
+      "limitations": [
+        "Inputs/outputs bounded to 64 and XOR gates bounded to 512."
+      ],
+      "proof_obligations": [
+        "Acyclic wire indices and exact bit-vector equality for every output row against the target GF(2) matrix."
+      ],
+      "verification_complexity": "O(gates * inputs) exact bitmask operations.",
+      "resource_bounds": {
+        "MAX_LINEAR_INPUTS": 64,
+        "MAX_LINEAR_OUTPUTS": 64,
+        "MAX_LINEAR_GATES": 512
+      },
+      "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "ExactLowPrecArith",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.ExactLowPrecArith",
+      "lean_theorem": "RaceToZero.Families.ExactLowPrecArith.checkLowPrecPlan_sound",
+      "additional_theorems": [],
+      "alg_block": "exact_lowprec",
+      "mathematical_semantics": "Exact low-precision Ozaki / FP4 E2M1 / INT4 emulation slicing verifying exact product reconstruction and accumulator bit-width ceilings.",
+      "supported_discovery_space": "Fixed-alphabet FP4/INT4 operand encodings, dyadic reconstruction denominators, and exact product counts.",
+      "limitations": [
+        "Bounded domain lengths and product counts for deterministic Lean kernel replay."
+      ],
+      "proof_obligations": [
+        "All encoded limbs belong to the allowed finite hardware alphabet.",
+        "Exact reconstruction equality over the complete specified domain and accumulator bit-width compliance."
+      ],
+      "verification_complexity": "O(|dom_a| * |dom_b| * products) exact integer arithmetic.",
+      "resource_bounds": {
+        "MAX_LOWPREC_PRODUCTS": 16,
+        "MAX_LOWPREC_DOM_LEN": 256,
+        "MAX_LOWPREC_SCALE_ABS": 1000000
+      },
+      "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "ExactTilingSchedule",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.ExactTilingSchedule",
@@ -393,7 +465,7 @@
         "MAX_ALG_WITNESS_MATRIX_DIM": 128,
         "MAX_ALG_WITNESS_INT_ABS": 1000000000000
       },
-      "current_open_race_count": 0,
+      "current_open_race_count": 8,
       "wave_c_staged_race_count": 0
     },
     {
@@ -421,6 +493,30 @@
         "MAX_ALG_GRAPH_ELIM_LEN": 256
       },
       "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "HierarchicalMerge",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.HierarchicalMerge",
+      "lean_theorem": "RaceToZero.Families.HierarchicalMerge.checkOnlineMergeTree_sound",
+      "additional_theorems": [],
+      "alg_block": "merge_tree",
+      "mathematical_semantics": "Exact hierarchical associative online-softmax / log-sum-exp reduction tree verification checking complete shard coverage, depth/fan-in bounds, and exact communication/merge cost.",
+      "supported_discovery_space": "Arbitrary balanced or skewed hierarchical reduction trees over multi-shard attention states.",
+      "limitations": [
+        "Symbolic exact merge-tree schedule and cost model; excludes floating-point rounding."
+      ],
+      "proof_obligations": [
+        "Exact disjoint coverage of all shards 0..shards-1 and valid tree depth.",
+        "Exact modeled merge + communication cost equality."
+      ],
+      "verification_complexity": "O(shards * depth) tree traversal.",
+      "resource_bounds": {
+        "MAX_MERGE_SHARDS": 64,
+        "MAX_MERGE_DEPTH": 32
+      },
+      "current_open_race_count": 6,
       "wave_c_staged_race_count": 0
     },
     {
@@ -503,6 +599,30 @@
       },
       "current_open_race_count": 21,
       "wave_c_staged_race_count": 2
+    },
+    {
+      "family_name": "PipelineMicrobatchSchedule",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.PipelineMicrobatchSchedule",
+      "lean_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+      "additional_theorems": [],
+      "alg_block": "pipeline_schedule",
+      "mathematical_semantics": "Multi-stage split-backward (F/B/W) pipeline microbatch scheduling verifier enforcing forward/backward/weight-gradient precedence, per-stage non-overlap, universal peak activation memory caps, and exact makespan.",
+      "supported_discovery_space": "1F1B, interleaved, Zero-Bubble (ZB-H1/H2/V), and bidirectional DualPipe F/B/W schedules across heterogeneous stages.",
+      "limitations": [
+        "Discrete integer tick scheduling abstraction; excludes physical network jitter and kernel micro-benchmark timing."
+      ],
+      "proof_obligations": [
+        "Complete coverage of all (microbatch, stage, F/B/W) operations with strict precedence, non-overlap, memory cap, and exact makespan."
+      ],
+      "verification_complexity": "O(ops^2) discrete interval and event-sweep verification.",
+      "resource_bounds": {
+        "MAX_PIPELINE_STAGES": 16,
+        "MAX_PIPELINE_MICROBATCHES": 32,
+        "MAX_PIPELINE_START": 100000
+      },
+      "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
     },
     {
       "family_name": "PolyDAGApprox",
@@ -589,6 +709,30 @@
         "MAX_ALG_TROPDAG_CONST_ABS": 10000
       },
       "current_open_race_count": 16,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "UnbiasedEstimator",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.UnbiasedEstimator",
+      "lean_theorem": "RaceToZero.Families.UnbiasedEstimator.checkUnbiasedEstimator_sound",
+      "additional_theorems": [],
+      "alg_block": "unbiased_estimator",
+      "mathematical_semantics": "Exact rational verification of unbiased stochastic sparse/quantized estimators (sum p_i = 1, E[estimator] = target, exact variance and selection/read cost).",
+      "supported_discovery_space": "Stratified, control-variate, and arbitrary discrete probability distributions over bounded coordinates.",
+      "limitations": [
+        "Finite outcome support bounded to MAX_ESTIMATOR_OUTCOMES=64 and MAX_ESTIMATOR_COORDS=64."
+      ],
+      "proof_obligations": [
+        "Exact probability normalization and non-negativity over Q.",
+        "Exact coordinatewise unbiasedness and certified total variance/cost bound."
+      ],
+      "verification_complexity": "O(outcomes * coords) exact rational arithmetic.",
+      "resource_bounds": {
+        "MAX_ESTIMATOR_OUTCOMES": 64,
+        "MAX_ESTIMATOR_COORDS": 64
+      },
+      "current_open_race_count": 6,
       "wave_c_staged_race_count": 0
     }
   ],

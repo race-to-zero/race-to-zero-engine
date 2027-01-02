@@ -235,43 +235,73 @@ jobs:
       - name: Run all Lean-backed verification, pipeline, bundle, CLI, and transparency tests
         env:
           RTZ_REQUIRE_LEAN: "1"
-        run: >-
-          cd /opt/rtz-ci &&
-          python3 -m unittest
-          tests/test_checkers.py
-          tests/test_m03_challenge_lean.py
-          tests/test_pipeline.py
-          tests/test_bundle.py
-          tests/test_autonomous_real_m03_proof.py
-          tests/test_sandbox_isolation.py
-          tests/test_challenge_env.py
-          tests/test_meta_evolve.py
-          tests/test_optimiser_cli.py
-          tests/test_transparency.py
-          tests/test_lean_toolchain_continuity.py
-          tests/test_continuity_rehearsal.py
-          tests/test_cpu_e2e_rehearsal.py
-          tests/test_n03_competitive.py
-          tests/test_o02_topk.py
-          tests/test_checker_families.py
-          tests/test_milestone2_verifiers.py
-          tests/test_milestone3_verifiers.py
-          tests/test_milestone4_verifiers.py
-          tests/test_lower_bounds_m3.py
-          tests/test_sbean_v2.py
-          tests/test_legacy_importer.py
-          tests/test_competition_e2e_staging.py
-          tests/test_ml_frontier_verifiers.py
-          tests/test_xlr8_pilot_at04.py
-          tests/test_ml_frontier_wave_b.py
-          tests/test_wave_c_lower_bounds.py
-          tests/test_wave_c_frontier.py
-          tests/test_poly_optimality_lean.py
-          tests/test_poly_optimality_adversarial.py
-          tests/test_staged_successors_release.py
-          tests/test_bilinear_fusion_methods.py
-          tests/test_new_math_structures_expansion.py
-          -v
+        run: |
+          cd /opt/rtz-ci
+          python3 - <<'PY'
+          import concurrent.futures, os, subprocess, sys, time
+
+          modules = [
+              "tests/test_checkers.py",
+              "tests/test_m03_challenge_lean.py",
+              "tests/test_pipeline.py",
+              "tests/test_bundle.py",
+              "tests/test_autonomous_real_m03_proof.py",
+              "tests/test_sandbox_isolation.py",
+              "tests/test_challenge_env.py",
+              "tests/test_meta_evolve.py",
+              "tests/test_optimiser_cli.py",
+              "tests/test_transparency.py",
+              "tests/test_lean_toolchain_continuity.py",
+              "tests/test_continuity_rehearsal.py",
+              "tests/test_cpu_e2e_rehearsal.py",
+              "tests/test_n03_competitive.py",
+              "tests/test_o02_topk.py",
+              "tests/test_checker_families.py",
+              "tests/test_milestone2_verifiers.py",
+              "tests/test_milestone3_verifiers.py",
+              "tests/test_milestone4_verifiers.py",
+              "tests/test_lower_bounds_m3.py",
+              "tests/test_sbean_v2.py",
+              "tests/test_legacy_importer.py",
+              "tests/test_competition_e2e_staging.py",
+              "tests/test_ml_frontier_verifiers.py",
+              "tests/test_xlr8_pilot_at04.py",
+              "tests/test_ml_frontier_wave_b.py",
+              "tests/test_wave_c_lower_bounds.py",
+              "tests/test_wave_c_frontier.py",
+              "tests/test_poly_optimality_lean.py",
+              "tests/test_poly_optimality_adversarial.py",
+              "tests/test_staged_successors_release.py",
+              "tests/test_bilinear_fusion_methods.py",
+              "tests/test_new_math_structures_expansion.py",
+          ]
+
+          def run_mod(mod: str) -> tuple[str, int, float, str, str]:
+              t0 = time.monotonic()
+              proc = subprocess.run(
+                  [sys.executable, "-m", "unittest", mod, "-v"],
+                  capture_output=True,
+                  text=True,
+              )
+              return mod, proc.returncode, time.monotonic() - t0, proc.stdout, proc.stderr
+
+          workers = max(2, min(4, os.cpu_count() or 2))
+          print(f"Running {len(modules)} Lean-backed test modules across {workers} workers...", flush=True)
+          failed = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+              for mod, rc, dt, out, err in ex.map(run_mod, modules):
+                  status = "PASS" if rc == 0 else f"FAIL(rc={rc})"
+                  print(f"[{status}] {mod} ({dt:.1f}s)", flush=True)
+                  if rc != 0:
+                      failed.append((mod, rc, out, err))
+          if failed:
+              for mod, rc, out, err in failed:
+                  print(f"\n=== FAILED {mod} (rc={rc}) ===", flush=True)
+                  print(out, flush=True)
+                  print(err, file=sys.stderr, flush=True)
+              raise SystemExit(1)
+          print(f"ALL {len(modules)} Lean-backed test modules PASSED.", flush=True)
+          PY
 
   security-audit:
     name: Security and workflow policy audit
