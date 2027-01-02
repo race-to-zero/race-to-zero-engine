@@ -1,0 +1,171 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML209",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "AdaptiveWeightEncoding",
+  "lean_module": "RaceToZero.Families.AdaptiveWeightEncoding",
+  "lean_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+  "alg_block": "adaptive_weight_enc",
+  "alg_submode": "free_basis_cover",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact 3-limb gapped sub-FP4 and 4-limb FP4 E2M1 AWE synthesis (16 -> 10 pairwise and 16 -> 9 recursive Karatsuba; Toom-Cook / dyadic headroom open).",
+  "scope_disclaimer": "Exact integer bilinear identity and alphabet closure only; excludes hardware epilogue overhead.",
+  "workload_provenance": {
+    "source_benchmark": "Adaptive Weight Encoding on FP4 Tensor Cores (arXiv:2609.24519v2, 2026)",
+    "ml_frontier_area": "low_precision_pretraining_numerics",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room 4-limb and restricted-alphabet AWE benchmark targeting FP16-significand and high-range integer emulation on FP4 Tensor Cores."
+  },
+  "cases": [
+    {
+      "case_id": "ML209-1",
+      "baseline_cost": 9009,
+      "reference_cost": 6064,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8
+        ],
+        "limbs_p": 3,
+        "limbs_q": 3,
+        "target_x_a": 63,
+        "target_x_b": 63,
+        "max_denom": 4,
+        "max_rank": 10
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "limbs_p": 3,
+        "limbs_q": 3,
+        "target_x_a": 63,
+        "target_x_b": 63
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (9009 -> 6064); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML209-2",
+      "baseline_cost": 16004,
+      "reference_cost": 10016,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "limbs_p": 4,
+        "limbs_q": 4,
+        "target_x_a": 127,
+        "target_x_b": 127,
+        "max_denom": 4,
+        "max_rank": 18
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "limbs_p": 4,
+        "limbs_q": 4,
+        "target_x_a": 127,
+        "target_x_b": 127
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (16004 -> 10016); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML209-3",
+      "baseline_cost": 16004,
+      "reference_cost": 9009,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "limbs_p": 4,
+        "limbs_q": 4,
+        "target_x_a": 150,
+        "target_x_b": 150,
+        "max_denom": 4,
+        "max_rank": 18
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "limbs_p": 4,
+        "limbs_q": 4,
+        "target_x_a": 150,
+        "target_x_b": 150
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (16004 -> 9009); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML209-1",
+    "ML209-2",
+    "ML209-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

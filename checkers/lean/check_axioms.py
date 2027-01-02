@@ -188,6 +188,23 @@ WAVE_D_AND_LB_THEOREMS: dict[str, frozenset[str]] = {
         "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
         "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
     }),
+    "RaceToZero.Families.RNSAlphabetGEMM": frozenset({
+        "RaceToZero.Families.RNSAlphabetGEMM.checkPairwiseCoprime_sound",
+        "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+    }),
+    "RaceToZero.Families.AdaptiveWeightEncoding": frozenset({
+        "RaceToZero.Families.AdaptiveWeightEncoding.isPowerOfTwo_sound",
+        "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+    }),
+    "RaceToZero.Families.HadamardOrthogonalCircuit": frozenset({
+        "RaceToZero.Families.HadamardOrthogonalCircuit.applySylvester_norm_sq",
+        "RaceToZero.Families.HadamardOrthogonalCircuit.applySigns_norm_sq",
+        "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+    }),
+    "RaceToZero.Families.StructuredFactorCircuit": frozenset({
+        "RaceToZero.Families.StructuredFactorCircuit.dotInt_basisVec",
+        "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+    }),
 }
 
 _DEPENDS_RE = re.compile(

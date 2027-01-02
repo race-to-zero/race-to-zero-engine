@@ -48,6 +48,10 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.RNSAlphabetGEMM
+import RaceToZero.Families.AdaptiveWeightEncoding
+import RaceToZero.Families.HadamardOrthogonalCircuit
+import RaceToZero.Families.StructuredFactorCircuit
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -473,3 +477,25 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_zb_verified
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_memcap_rejected
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_badprec_rejected
+-- V2 Stream 3: Pretraining Numerics, Orthogonal Rotations & Structured Factorizations (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.checkPairwiseCoprime_sound
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_valid
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_noncoprime_rejected
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_badalpha_rejected
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.isPowerOfTwo_sound
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_valid
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_badmat_rejected
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_badcover_rejected
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.applySylvester_norm_sq
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.applySigns_norm_sq
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_baseline
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_opt
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_badperm_rejected
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_badsign_rejected
+#print axioms RaceToZero.Families.StructuredFactorCircuit.dotInt_basisVec
+#print axioms RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+#print axioms RaceToZero.Families.StructuredFactorCircuit.ex_sf_opt
+#print axioms RaceToZero.Families.StructuredFactorCircuit.ex_sf_wrong_rejected

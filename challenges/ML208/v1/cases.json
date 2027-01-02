@@ -1,0 +1,173 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML208",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "AdaptiveWeightEncoding",
+  "lean_module": "RaceToZero.Families.AdaptiveWeightEncoding",
+  "lean_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+  "alg_block": "adaptive_weight_enc",
+  "alg_submode": "free_basis_cover",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact asymmetric (2x3 and 3x4 limb) AWE synthesis over FP4 E2M1 with contiguous witness coverage for [-15,15]x[-63,63], [-31,31]x[-127,127], and [-63,63]x[-127,127].",
+  "scope_disclaimer": "Exact integer bilinear identity and alphabet closure only; excludes kernel fusion and mixed-precision quantization error.",
+  "workload_provenance": {
+    "source_benchmark": "Adaptive Weight Encoding on FP4 Tensor Cores (arXiv:2609.24519v2, 2026)",
+    "ml_frontier_area": "low_precision_pretraining_numerics",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room asymmetric mixed-precision AWE benchmark (6->5 and 12->9 GEMMs, with non-symmetric dyadic headroom open)."
+  },
+  "cases": [
+    {
+      "case_id": "ML208-1",
+      "baseline_cost": 6009,
+      "reference_cost": 5016,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "limbs_p": 2,
+        "limbs_q": 3,
+        "target_x_a": 15,
+        "target_x_b": 63,
+        "max_denom": 4,
+        "max_rank": 8
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "limbs_p": 2,
+        "limbs_q": 3,
+        "target_x_a": 15,
+        "target_x_b": 63
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (6009 -> 5016); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML208-2",
+      "baseline_cost": 6048,
+      "reference_cost": 5016,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "limbs_p": 2,
+        "limbs_q": 3,
+        "target_x_a": 24,
+        "target_x_b": 127,
+        "max_denom": 4,
+        "max_rank": 8
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "limbs_p": 2,
+        "limbs_q": 3,
+        "target_x_a": 24,
+        "target_x_b": 127
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (6048 -> 5016); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML208-3",
+      "baseline_cost": 12009,
+      "reference_cost": 9012,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "limbs_p": 3,
+        "limbs_q": 4,
+        "target_x_a": 63,
+        "target_x_b": 127,
+        "max_denom": 4,
+        "max_rank": 14
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "limbs_p": 3,
+        "limbs_q": 4,
+        "target_x_a": 63,
+        "target_x_b": 127
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (12009 -> 9012); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML208-1",
+    "ML208-2",
+    "ML208-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

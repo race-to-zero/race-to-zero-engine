@@ -1,0 +1,167 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML206",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "RNSAlphabetGEMM",
+  "lean_module": "RaceToZero.Families.RNSAlphabetGEMM",
+  "lean_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+  "alg_block": "rns_alphabet_gemm",
+  "alg_submode": "coprime_crt_rank",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact RNS-CRT moduli selection and rank-r bilinear congruence synthesis over gapped sub-FP4 (no +-12) and gapped FP6 alphabets (crt_bound 120K to 12M).",
+  "scope_disclaimer": "Exact integer modular congruence and accumulator bounds only; excludes hardware dequantization latency and epilogue rounding.",
+  "workload_provenance": {
+    "source_benchmark": "FP4/FP6 Non-Contiguous Hardware Alphabet RNS-GEMM (arXiv:2609.37693v1, 2026)",
+    "ml_frontier_area": "low_precision_pretraining_numerics",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room gapped sub-FP4 and FP6 RNS-CRT formulation exploiting modular congruence lifts across alphabet gaps."
+  },
+  "cases": [
+    {
+      "case_id": "ML206-1",
+      "baseline_cost": 20,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8
+        ],
+        "inner_k": 128,
+        "crt_bound": 120000,
+        "acc_cap": 16384,
+        "max_total_rank": 24
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "alphabet_size": 13,
+        "inner_k": 128,
+        "crt_bound": 120000,
+        "acc_cap": 16384
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (20 -> 6); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML206-2",
+      "baseline_cost": 24,
+      "reference_cost": 9,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8
+        ],
+        "inner_k": 128,
+        "crt_bound": 1500000,
+        "acc_cap": 16384,
+        "max_total_rank": 28
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 13,
+        "inner_k": 128,
+        "crt_bound": 1500000,
+        "acc_cap": 16384
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (24 -> 9); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML206-3",
+      "baseline_cost": 24,
+      "reference_cost": 10,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          10,
+          -10,
+          12,
+          -12,
+          16,
+          -16
+        ],
+        "inner_k": 64,
+        "crt_bound": 12000000,
+        "acc_cap": 32768,
+        "max_total_rank": 32
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 19,
+        "inner_k": 64,
+        "crt_bound": 12000000,
+        "acc_cap": 32768
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (24 -> 10); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML206-1",
+    "ML206-2",
+    "ML206-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}
