@@ -1,0 +1,7 @@
+RACE ML201 v1: Dual-objective linear and quadratic buddy ring-attention CP partitioning
+FAMILY: BuddyRingAttentionBalance (buddy_ring_balance)
+THEOREM: RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound
+WORK_UNIT: Exact scaled ring-attention communication proxy
+SCOPE: Exact buddy-aligned context-parallel partitioning across N=8, 16, 32 GPUs (16-32 variable-length sequences) with 10-12% dual linear+quadratic balance bounds.
+CASES: ML201-1 (base=75776, ref=55296), ML201-2 (base=380928, ref=290816), ML201-3 (base=1728512, ref=1511424)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

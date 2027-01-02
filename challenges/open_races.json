@@ -11,6 +11,7 @@
     "BitwiseCircuit": 16,
     "BitwiseCodec": 6,
     "BranchingStateRecovery": 6,
+    "BuddyRingAttentionBalance": 3,
     "CertifiedPolyApprox": 2,
     "CommunicationSchedule": 16,
     "ComparatorNetwork": 7,

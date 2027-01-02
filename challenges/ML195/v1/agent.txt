@@ -1,0 +1,7 @@
+RACE ML195 v1: 3D device-mesh (DP x TP x CP) joint forward-backward DTensor sharding synthesis
+FAMILY: MeshShardingSynthesis (mesh_sharding)
+THEOREM: RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound
+WORK_UNIT: Exact total step cost units (compute + redistribution)
+SCOPE: Exact 3D mesh ([2,2,2] to [4,4,2]) joint forward-backward DTensor sharding over 10-18 nodes, 6 strategies/node, with forbidden Replicate->Partial edges.
+CASES: ML195-1 (base=526, ref=480), ML195-2 (base=779, ref=594), ML195-3 (base=994, ref=806)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

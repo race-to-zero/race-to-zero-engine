@@ -1,0 +1,80 @@
+#@sbean version=2
+#@kind alg
+#@race ML198
+#@spec_version 1
+#@case ML198-3
+#@parent none
+alg ml198_3_base {
+  noncomm_prefix main(leaves: 20, ranks: 1) {
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 1, r: 2, rank: 0);
+    combine(l: 2, r: 3, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 4, r: 5, rank: 0);
+    combine(l: 5, r: 6, rank: 0);
+    combine(l: 6, r: 7, rank: 0);
+    combine(l: 7, r: 8, rank: 0);
+    combine(l: 8, r: 9, rank: 0);
+    combine(l: 9, r: 10, rank: 0);
+    combine(l: 10, r: 11, rank: 0);
+    combine(l: 11, r: 12, rank: 0);
+    combine(l: 12, r: 13, rank: 0);
+    combine(l: 13, r: 14, rank: 0);
+    combine(l: 14, r: 15, rank: 0);
+    combine(l: 15, r: 16, rank: 0);
+    combine(l: 16, r: 17, rank: 0);
+    combine(l: 17, r: 18, rank: 0);
+    combine(l: 18, r: 19, rank: 0);
+    combine(l: 0, r: 21, rank: 0);
+    combine(l: 20, r: 22, rank: 0);
+    combine(l: 21, r: 23, rank: 0);
+    combine(l: 22, r: 24, rank: 0);
+    combine(l: 23, r: 25, rank: 0);
+    combine(l: 24, r: 26, rank: 0);
+    combine(l: 25, r: 27, rank: 0);
+    combine(l: 26, r: 28, rank: 0);
+    combine(l: 27, r: 29, rank: 0);
+    combine(l: 28, r: 30, rank: 0);
+    combine(l: 29, r: 31, rank: 0);
+    combine(l: 30, r: 32, rank: 0);
+    combine(l: 31, r: 33, rank: 0);
+    combine(l: 32, r: 34, rank: 0);
+    combine(l: 33, r: 35, rank: 0);
+    combine(l: 34, r: 36, rank: 0);
+    combine(l: 35, r: 37, rank: 0);
+    combine(l: 36, r: 38, rank: 0);
+    combine(l: 0, r: 41, rank: 0);
+    combine(l: 20, r: 42, rank: 0);
+    combine(l: 39, r: 43, rank: 0);
+    combine(l: 40, r: 44, rank: 0);
+    combine(l: 41, r: 45, rank: 0);
+    combine(l: 42, r: 46, rank: 0);
+    combine(l: 43, r: 47, rank: 0);
+    combine(l: 44, r: 48, rank: 0);
+    combine(l: 45, r: 49, rank: 0);
+    combine(l: 46, r: 50, rank: 0);
+    combine(l: 47, r: 51, rank: 0);
+    combine(l: 48, r: 52, rank: 0);
+    combine(l: 49, r: 53, rank: 0);
+    combine(l: 50, r: 54, rank: 0);
+    combine(l: 51, r: 55, rank: 0);
+    combine(l: 52, r: 56, rank: 0);
+    combine(l: 0, r: 61, rank: 0);
+    combine(l: 20, r: 62, rank: 0);
+    combine(l: 39, r: 63, rank: 0);
+    combine(l: 40, r: 64, rank: 0);
+    combine(l: 57, r: 65, rank: 0);
+    combine(l: 58, r: 66, rank: 0);
+    combine(l: 59, r: 67, rank: 0);
+    combine(l: 60, r: 68, rank: 0);
+    combine(l: 61, r: 69, rank: 0);
+    combine(l: 62, r: 70, rank: 0);
+    combine(l: 63, r: 71, rank: 0);
+    combine(l: 64, r: 72, rank: 0);
+    combine(l: 0, r: 81, rank: 0);
+    combine(l: 20, r: 82, rank: 0);
+    combine(l: 39, r: 83, rank: 0);
+    combine(l: 40, r: 84, rank: 0);
+    outputs [0, 20, 39, 40, 57, 58, 59, 60, 73, 74, 75, 76, 77, 78, 79, 80, 85, 86, 87, 88];
+  }
+}

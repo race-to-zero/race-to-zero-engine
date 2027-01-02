@@ -1,0 +1,7 @@
+RACE ML199 v1: Distributed zigzag context-parallel non-commutative prefix scans (BFPS / RWKV-7 / KDA)
+FAMILY: NonCommPrefixCircuit (noncomm_prefix)
+THEOREM: RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound
+WORK_UNIT: Exact weighted gate + cross-rank transfer cost
+SCOPE: Exact distributed zigzag CP non-commutative prefix scan circuits across P=4, 6, 8 ranks (8, 12, 16 zigzag chunks) with per-target rank delivery constraints.
+CASES: ML199-1 (base=109, ref=60), ML199-2 (base=189, ref=111), ML199-3 (base=269, ref=162)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,456 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML200",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "NonCommPrefixCircuit",
+  "lean_module": "RaceToZero.Families.NonCommPrefixCircuit",
+  "lean_theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+  "alg_block": "noncomm_prefix",
+  "alg_submode": "sliding_window_hybrid_scan",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact non-commutative hybrid sliding-window + global-anchor scan circuits for (n=12,W=4), (n=16,W=4), and (n=20,W=5).",
+  "scope_disclaimer": "Exact algebraic ordered-interval combine circuit under depth, fan-out, and peak live-buffer budgets; abstracts away kernel fusion details.",
+  "workload_provenance": {
+    "source_benchmark": "Hybrid Attention-SSM Sliding Scans & Comba",
+    "ml_frontier_area": "ssm_associative_parallel_scans",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room hybrid sliding-window plus global-anchor non-commutative scan synthesis grounded in hybrid SSM/attention architectures (Comba 2025, Mamba-2, Gated DeltaNet)."
+  },
+  "cases": [
+    {
+      "case_id": "ML200-1",
+      "baseline_cost": 53,
+      "reference_cost": 25,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 12,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": null
+          },
+          {
+            "lo": 1,
+            "hi": 4,
+            "req_rank": null
+          },
+          {
+            "lo": 2,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 3,
+            "hi": 6,
+            "req_rank": null
+          },
+          {
+            "lo": 4,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 5,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 6,
+            "hi": 9,
+            "req_rank": null
+          },
+          {
+            "lo": 7,
+            "hi": 10,
+            "req_rank": null
+          },
+          {
+            "lo": 8,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": null
+          }
+        ],
+        "max_depth": 6,
+        "max_fanout": 7,
+        "max_live_buffers": 18,
+        "num_ranks": 1,
+        "leaf_ranks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 0,
+        "max_cost": 58
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "num_leaves": 12,
+        "window_width": 4,
+        "num_targets": 13,
+        "max_depth": 6,
+        "max_live_buffers": 18
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (53 -> 25); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML200-2",
+      "baseline_cost": 94,
+      "reference_cost": 35,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 16,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": null
+          },
+          {
+            "lo": 1,
+            "hi": 4,
+            "req_rank": null
+          },
+          {
+            "lo": 2,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 3,
+            "hi": 6,
+            "req_rank": null
+          },
+          {
+            "lo": 4,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 5,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 6,
+            "hi": 9,
+            "req_rank": null
+          },
+          {
+            "lo": 7,
+            "hi": 10,
+            "req_rank": null
+          },
+          {
+            "lo": 8,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 9,
+            "hi": 12,
+            "req_rank": null
+          },
+          {
+            "lo": 10,
+            "hi": 13,
+            "req_rank": null
+          },
+          {
+            "lo": 11,
+            "hi": 14,
+            "req_rank": null
+          },
+          {
+            "lo": 12,
+            "hi": 15,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 14,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 15,
+            "req_rank": null
+          }
+        ],
+        "max_depth": 7,
+        "max_fanout": 9,
+        "max_live_buffers": 25,
+        "num_ranks": 1,
+        "leaf_ranks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 0,
+        "max_cost": 99
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_leaves": 16,
+        "window_width": 4,
+        "num_targets": 19,
+        "max_depth": 7,
+        "max_live_buffers": 25
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (94 -> 35); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML200-3",
+      "baseline_cost": 119,
+      "reference_cost": 47,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 20,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": null
+          },
+          {
+            "lo": 1,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 2,
+            "hi": 6,
+            "req_rank": null
+          },
+          {
+            "lo": 3,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 4,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 5,
+            "hi": 9,
+            "req_rank": null
+          },
+          {
+            "lo": 6,
+            "hi": 10,
+            "req_rank": null
+          },
+          {
+            "lo": 7,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 8,
+            "hi": 12,
+            "req_rank": null
+          },
+          {
+            "lo": 9,
+            "hi": 13,
+            "req_rank": null
+          },
+          {
+            "lo": 10,
+            "hi": 14,
+            "req_rank": null
+          },
+          {
+            "lo": 11,
+            "hi": 15,
+            "req_rank": null
+          },
+          {
+            "lo": 12,
+            "hi": 16,
+            "req_rank": null
+          },
+          {
+            "lo": 13,
+            "hi": 17,
+            "req_rank": null
+          },
+          {
+            "lo": 14,
+            "hi": 18,
+            "req_rank": null
+          },
+          {
+            "lo": 15,
+            "hi": 19,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 15,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 19,
+            "req_rank": null
+          }
+        ],
+        "max_depth": 7,
+        "max_fanout": 9,
+        "max_live_buffers": 27,
+        "num_ranks": 1,
+        "leaf_ranks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 0,
+        "max_cost": 124
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_leaves": 20,
+        "window_width": 5,
+        "num_targets": 21,
+        "max_depth": 7,
+        "max_live_buffers": 27
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (119 -> 47); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML200-1",
+    "ML200-2",
+    "ML200-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

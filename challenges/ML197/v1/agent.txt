@@ -1,0 +1,7 @@
+RACE ML197 v1: 5D device-mesh (DP x TP x CP x PP x EP) hybrid MoE-dense sharding synthesis
+FAMILY: MeshShardingSynthesis (mesh_sharding)
+THEOREM: RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound
+WORK_UNIT: Exact total step cost units (compute + redistribution)
+SCOPE: Exact 5D mesh ([2,2,2,2,2] to [4,4,2,2,2]) hybrid dense+MoE sharding over 12-20 nodes and 8 DTensor strategies/node under tight param and activation caps.
+CASES: ML197-1 (base=668, ref=619), ML197-2 (base=895, ref=750), ML197-3 (base=1053, ref=910)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

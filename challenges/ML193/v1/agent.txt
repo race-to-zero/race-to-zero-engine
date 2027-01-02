@@ -1,0 +1,7 @@
+RACE ML193 v1: Capacity-bounded multi-node MoE expert replication and zero-drop flow splitting
+FAMILY: MoEExpertPlacementRouting (moe_placement_routing)
+THEOREM: RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound
+WORK_UNIT: Exact synchronized tail-latency units
+SCOPE: Exact 2-tier MoE placement + zero-drop routing with active per-replica capacity caps (rep_cap=130..160) across 8-12 GPUs and 2-4 nodes.
+CASES: ML193-1 (base=415, ref=231), ML193-2 (base=1000, ref=476), ML193-3 (base=1105, ref=376)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

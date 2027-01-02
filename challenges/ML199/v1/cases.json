@@ -1,0 +1,344 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML199",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "NonCommPrefixCircuit",
+  "lean_module": "RaceToZero.Families.NonCommPrefixCircuit",
+  "lean_theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+  "alg_block": "noncomm_prefix",
+  "alg_submode": "distributed_zigzag_cp",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact distributed zigzag CP non-commutative prefix scan circuits across P=4, 6, 8 ranks (8, 12, 16 zigzag chunks) with per-target rank delivery constraints.",
+  "scope_disclaimer": "Discrete weighted gate plus cross-rank state-summary transfer cost under depth, fan-out, and live-slot caps; excludes fabric contention.",
+  "workload_provenance": {
+    "source_benchmark": "BFPS Zigzag CP & RWKV-7 / KDA",
+    "ml_frontier_area": "ssm_associative_parallel_scans",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room distributed zigzag context-parallel non-commutative scan schedules inspired by BFPS (Dec 2026) and RWKV-7 / Kimi Delta Attention."
+  },
+  "cases": [
+    {
+      "case_id": "ML199-1",
+      "baseline_cost": 109,
+      "reference_cost": 60,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 8,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 1,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": 0
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": 1
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": 3
+          }
+        ],
+        "max_depth": 4,
+        "max_fanout": 3,
+        "max_live_buffers": 12,
+        "num_ranks": 4,
+        "leaf_ranks": [
+          0,
+          1,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 4,
+        "max_cost": 119
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "num_ranks": 4,
+        "num_leaves": 8,
+        "num_targets": 7,
+        "max_depth": 4,
+        "comm_weight": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (109 -> 60); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML199-2",
+      "baseline_cost": 189,
+      "reference_cost": 111,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 12,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 1,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": 5
+          },
+          {
+            "lo": 0,
+            "hi": 10,
+            "req_rank": 0
+          },
+          {
+            "lo": 0,
+            "hi": 9,
+            "req_rank": 1
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 7,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": 5
+          }
+        ],
+        "max_depth": 5,
+        "max_fanout": 4,
+        "max_live_buffers": 18,
+        "num_ranks": 6,
+        "leaf_ranks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 4,
+        "max_cost": 199
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_ranks": 6,
+        "num_leaves": 12,
+        "num_targets": 11,
+        "max_depth": 5,
+        "comm_weight": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (189 -> 111); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML199-3",
+      "baseline_cost": 269,
+      "reference_cost": 162,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 16,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 1,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": 5
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": 6
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": 7
+          },
+          {
+            "lo": 0,
+            "hi": 14,
+            "req_rank": 0
+          },
+          {
+            "lo": 0,
+            "hi": 13,
+            "req_rank": 1
+          },
+          {
+            "lo": 0,
+            "hi": 12,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 10,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 9,
+            "req_rank": 5
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": 6
+          },
+          {
+            "lo": 0,
+            "hi": 7,
+            "req_rank": 7
+          }
+        ],
+        "max_depth": 6,
+        "max_fanout": 4,
+        "max_live_buffers": 22,
+        "num_ranks": 8,
+        "leaf_ranks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 4,
+        "max_cost": 279
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_ranks": 8,
+        "num_leaves": 16,
+        "num_targets": 15,
+        "max_depth": 6,
+        "comm_weight": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (269 -> 162); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML199-1",
+    "ML199-2",
+    "ML199-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

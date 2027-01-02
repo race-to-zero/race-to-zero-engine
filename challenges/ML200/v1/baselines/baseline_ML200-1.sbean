@@ -1,0 +1,64 @@
+#@sbean version=2
+#@kind alg
+#@race ML200
+#@spec_version 1
+#@case ML200-1
+#@parent none
+alg ml200_1_base {
+  noncomm_prefix main(leaves: 12, ranks: 1) {
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 2, r: 3, rank: 0);
+    combine(l: 12, r: 13, rank: 0);
+    combine(l: 1, r: 2, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 15, r: 16, rank: 0);
+    combine(l: 2, r: 3, rank: 0);
+    combine(l: 4, r: 5, rank: 0);
+    combine(l: 18, r: 19, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 5, r: 6, rank: 0);
+    combine(l: 21, r: 22, rank: 0);
+    combine(l: 4, r: 5, rank: 0);
+    combine(l: 6, r: 7, rank: 0);
+    combine(l: 24, r: 25, rank: 0);
+    combine(l: 5, r: 6, rank: 0);
+    combine(l: 7, r: 8, rank: 0);
+    combine(l: 27, r: 28, rank: 0);
+    combine(l: 6, r: 7, rank: 0);
+    combine(l: 8, r: 9, rank: 0);
+    combine(l: 30, r: 31, rank: 0);
+    combine(l: 7, r: 8, rank: 0);
+    combine(l: 9, r: 10, rank: 0);
+    combine(l: 33, r: 34, rank: 0);
+    combine(l: 8, r: 9, rank: 0);
+    combine(l: 10, r: 11, rank: 0);
+    combine(l: 36, r: 37, rank: 0);
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 39, r: 2, rank: 0);
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 41, r: 2, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 43, r: 5, rank: 0);
+    combine(l: 42, r: 44, rank: 0);
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 46, r: 2, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 47, r: 48, rank: 0);
+    combine(l: 5, r: 6, rank: 0);
+    combine(l: 7, r: 8, rank: 0);
+    combine(l: 50, r: 51, rank: 0);
+    combine(l: 49, r: 52, rank: 0);
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 54, r: 2, rank: 0);
+    combine(l: 3, r: 4, rank: 0);
+    combine(l: 56, r: 5, rank: 0);
+    combine(l: 55, r: 57, rank: 0);
+    combine(l: 6, r: 7, rank: 0);
+    combine(l: 59, r: 8, rank: 0);
+    combine(l: 9, r: 10, rank: 0);
+    combine(l: 61, r: 11, rank: 0);
+    combine(l: 60, r: 62, rank: 0);
+    combine(l: 58, r: 63, rank: 0);
+    outputs [14, 17, 20, 23, 26, 29, 32, 35, 38, 40, 45, 53, 64];
+  }
+}

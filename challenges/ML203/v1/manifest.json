@@ -1,0 +1,18 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML203",
+  "version": "v1",
+  "checker_family": "BuddyRingAttentionBalance",
+  "lean_module": "RaceToZero.Families.BuddyRingAttentionBalance",
+  "lean_theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+  "baselines": [
+    "baselines/baseline_ML203-1.sbean",
+    "baselines/baseline_ML203-2.sbean",
+    "baselines/baseline_ML203-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML203-1.sbean",
+    "examples/reference_ML203-2.sbean",
+    "examples/reference_ML203-3.sbean"
+  ]
+}
