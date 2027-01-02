@@ -269,6 +269,7 @@ jobs:
           tests/test_poly_optimality_lean.py
           tests/test_poly_optimality_adversarial.py
           tests/test_staged_successors_release.py
+          tests/test_bilinear_fusion_methods.py
           -v
 
   security-audit:
