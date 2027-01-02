@@ -1,0 +1,26 @@
+#@sbean version=2
+#@kind alg
+#@race ML185
+#@spec_version 1
+#@case ML185-2
+#@parent baseline
+alg ml185_2_ref {
+  warp_spec_modulo main(ii: 18, ops: 16, warps: 5) {
+    op(v: 0, start: 2, warp: 0);
+    op(v: 1, start: 4, warp: 0);
+    op(v: 2, start: 0, warp: 0);
+    op(v: 3, start: 4, warp: 2);
+    op(v: 4, start: 8, warp: 2);
+    op(v: 5, start: 13, warp: 3);
+    op(v: 6, start: 15, warp: 4);
+    op(v: 7, start: 16, warp: 4);
+    op(v: 8, start: 18, warp: 1);
+    op(v: 9, start: 20, warp: 2);
+    op(v: 10, start: 22, warp: 1);
+    op(v: 11, start: 24, warp: 1);
+    op(v: 12, start: 26, warp: 3);
+    op(v: 13, start: 28, warp: 2);
+    op(v: 14, start: 30, warp: 4);
+    op(v: 15, start: 32, warp: 3);
+  }
+}
