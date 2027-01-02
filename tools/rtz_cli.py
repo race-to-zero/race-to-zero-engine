@@ -88,6 +88,15 @@ def _cmd_discover(args: argparse.Namespace) -> int:
                 "optimality_gap_pct": r.get("optimality_gap_pct"),
             }
         )
+    from tools.assignment_diversity import build_diverse_recommendations, enrich_tasks_from_open_races
+
+    ti = snap.get("task_index") or {}
+    diverse_recs = ti.get("diverse_recommendations")
+    if not isinstance(diverse_recs, dict):
+        diverse_recs = build_diverse_recommendations(
+            enrich_tasks_from_open_races(ti.get("tasks") or [], snap.get("open_races")),
+            generated_at=str(snap.get("generated_at") or ""),
+        )
     payload = {
         "ok": True,
         "slogan": "Discover however you want. Submit in Safe Bean. Everyone can verify.",
@@ -95,6 +104,7 @@ def _cmd_discover(args: argparse.Namespace) -> int:
         "governance_mode": snap.get("governance_mode"),
         "submissions_repo_url": snap.get("submissions_repo_url"),
         "open_races": races_out,
+        "diverse_recommendations": diverse_recs,
         "warnings": warnings,
     }
     print(json.dumps(payload, indent=2))
@@ -422,6 +432,76 @@ def _cmd_frontier(args: argparse.Namespace) -> int:
         if p.parent.parent.name not in open_ids
         and ir._evidence_record_maturity(json.loads(p.read_text(encoding="utf-8"))) == "proof_verified"
     })
+    from tools.assignment_diversity import build_diverse_recommendations, parse_difficulty_tier
+
+    # Build deterministic family-diverse frontier recommendations from open_races + headroom (+ optional ledger).
+    verified_by_case: dict[tuple[str, str], int] = {}
+    if isinstance(ledger_events, list):
+        for ev in ledger_events:
+            if not isinstance(ev, dict) or ev.get("proof_verified") is False:
+                continue
+            rid_e = str(ev.get("race_id") or "").strip()
+            cid_e = str(ev.get("case_id") or "").strip()
+            if rid_e and cid_e:
+                verified_by_case[(rid_e, cid_e)] = verified_by_case.get((rid_e, cid_e), 0) + 1
+    synth_tasks: list[dict] = []
+    for r in open_doc.get("races") or []:
+        if not isinstance(r, dict) or r.get("activation_status", "open") != "open":
+            continue
+        rid = str(r.get("race_id") or "")
+        if not rid or r.get("lifecycle_state", "open") != "open":
+            continue
+        hr_row = by_rid.get(rid) or {}
+        if hr_row.get("lifecycle_state") == "optimal":
+            continue
+        hr_cases = hr_row.get("cases") or {}
+        cf = str(r.get("checker_family") or "unknown")
+        for c in r.get("cases") or []:
+            if not isinstance(c, dict) or not c.get("case_id"):
+                continue
+            cid = str(c["case_id"])
+            hc = hr_cases.get(cid) or {}
+            if hc.get("bot_eligible") is False or c.get("bot_eligible") is False:
+                continue
+            hr_st = str(hc.get("headroom_status") or c.get("headroom_status") or r.get("headroom_status") or "HEADROOM_UNKNOWN")
+            if hr_st in ("PROVEN_OPTIMAL", "VERIFIER_LIMITED"):
+                continue
+            disc = verified_by_case.get((rid, cid), 0)
+            synth_tasks.append(
+                {
+                    "task_id": f"{cid}-v{int(r.get('spec_version') or 1)}",
+                    "race_id": rid,
+                    "case_id": cid,
+                    "spec_version": int(r.get("spec_version") or 1),
+                    "checker_family": cf,
+                    "family": str(r.get("family") or cf),
+                    "domain": str(r.get("domain") or "General computing"),
+                    "status": "open",
+                    "bot_eligible": True,
+                    "headroom_status": hr_st,
+                    "saturation_state": "ACTIVE_SEARCH" if disc > 0 else "UNEXPLORED",
+                    "difficulty_tier": parse_difficulty_tier(
+                        c.get("difficulty_tier") or r.get("difficulty_tier"),
+                        c.get("difficulty") or r.get("difficulty"),
+                    ),
+                    "unique_verified_discoveries": disc,
+                    "baseline_cost": hc.get("baseline_cost", c.get("baseline_cost")),
+                    "incumbent_cost": hc.get("witness_cost", c.get("reference_cost")),
+                    "verified_lower_bound": hc.get("lower_bound"),
+                    "prior_unsuccessful_attempts": None,
+                    "recent_activity_count": None,
+                }
+            )
+    snap_gen_at = ""
+    if DEFAULT_SNAPSHOT_PATH.is_file():
+        try:
+            snap_gen_at = str(json.loads(DEFAULT_SNAPSHOT_PATH.read_text(encoding="utf-8")).get("generated_at") or "")
+        except (OSError, json.JSONDecodeError):
+            snap_gen_at = ""
+    diverse_recs = build_diverse_recommendations(
+        synth_tasks,
+        generated_at=snap_gen_at or str(open_doc.get("generated_at") or "rtz-frontier"),
+    )
     out = {
         "schema_version": "rtz-frontier-summary-v1",
         "open_races": inv["open_races"],
@@ -436,6 +516,7 @@ def _cmd_frontier(args: argparse.Namespace) -> int:
         "release_ready_cases": inv["release_ready_cases"],
         "estimated_runway_days": rep["velocity"]["estimated_runway_days"],
         "recommended_action": rep["recommended_action"],
+        "diverse_recommendations": diverse_recs,
     }
     print(json.dumps(out, indent=2))
     return 0

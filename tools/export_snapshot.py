@@ -1692,14 +1692,28 @@ def _attach_task_index(
         .get("enabled_in_production", False)
     )
 
-    # Map race -> verifier_class (checker_family) from open_races.json if present.
+    # Map race -> verifier_class (checker_family) and case/race difficulty_tier from open_races.json if present.
+    from tools.assignment_diversity import build_diverse_recommendations, parse_difficulty_tier
+
     verifier_class_by_race: dict[str, str] = {}
+    race_diff_by_id: dict[str, int | None] = {}
+    case_diff_by_key: dict[tuple[str, str], int | None] = {}
     if DEFAULT_OPEN_RACES_PATH.is_file():
         try:
             or_doc = json.loads(DEFAULT_OPEN_RACES_PATH.read_text(encoding="utf-8"))
             for or_r in or_doc.get("races") or []:
                 if isinstance(or_r, dict) and or_r.get("race_id"):
-                    verifier_class_by_race[str(or_r["race_id"])] = str(or_r.get("checker_family") or "unknown")
+                    or_rid = str(or_r["race_id"])
+                    verifier_class_by_race[or_rid] = str(or_r.get("checker_family") or "unknown")
+                    r_dt = parse_difficulty_tier(or_r.get("difficulty_tier"), or_r.get("difficulty"))
+                    race_diff_by_id[or_rid] = r_dt
+                    for or_c in or_r.get("cases") or []:
+                        if isinstance(or_c, dict) and or_c.get("case_id"):
+                            c_dt = parse_difficulty_tier(
+                                or_c.get("difficulty_tier"),
+                                or_c.get("difficulty") or or_r.get("difficulty"),
+                            )
+                            case_diff_by_key[(or_rid, str(or_c["case_id"]))] = c_dt if c_dt is not None else r_dt
         except (OSError, json.JSONDecodeError):
             pass
 
@@ -1874,13 +1888,24 @@ def _attach_task_index(
                 # Prefer unexplored and zero-pending-PR cases cleanly.
                 sub_tier = 0 if (unique_disc == 0 and (pending_cnt or 0) == 0) else (1 if (pending_cnt or 0) == 0 else 2)
                 tier = _HEADROOM_PRIORITY_TIER.get(hr_status, 2)
+            eff_diff_tier = parse_difficulty_tier(
+                cinfo.get("difficulty_tier") if cinfo.get("difficulty_tier") is not None else case_diff_by_key.get((rid, str(cid))),
+                cinfo.get("difficulty") or race.get("difficulty"),
+            )
+            if eff_diff_tier is None:
+                eff_diff_tier = parse_difficulty_tier(
+                    race.get("difficulty_tier") if race.get("difficulty_tier") is not None else race_diff_by_id.get(rid),
+                    race.get("difficulty"),
+                )
             task_item: dict[str, Any] = {
                 "task_id": f"{cid}-v{spec_ver}",
                 "race_id": rid,
                 "case_id": str(cid),
                 "spec_version": spec_ver,
+                "checker_family": v_class,
                 "family": family,
                 "domain": domain,
+                "difficulty_tier": eff_diff_tier,
                 "phase": "open",
                 "status": "open",
                 "record_enabled": True,
@@ -2064,6 +2089,10 @@ def _attach_task_index(
         "source_fixture_mode": "production",
         "intake_paused": bool(snapshot.get("intake_paused", False)),
         "tasks": tasks,
+        "diverse_recommendations": build_diverse_recommendations(
+            tasks,
+            generated_at=snapshot["generated_at"],
+        ),
     }
     return snapshot
 
