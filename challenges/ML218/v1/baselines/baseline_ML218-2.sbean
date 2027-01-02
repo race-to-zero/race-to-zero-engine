@@ -1,0 +1,29 @@
+#@sbean version=2
+#@kind alg
+#@race ML218
+#@spec_version 1
+#@case ML218-2
+#@parent none
+alg ml218_2_base {
+  hybrid_radix_cache main(nodes: 18, steps: 19) {
+    step(restore: 0, promote: [], hbm: [1, 6, 8], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 6, 8, 14, 16], dram: []);
+    step(restore: 14, promote: [], hbm: [1, 6, 8, 14, 16], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 10, 11], dram: []);
+    step(restore: 11, promote: [], hbm: [1, 10, 11], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 2, 4, 10], dram: []);
+    step(restore: 10, promote: [], hbm: [1, 10, 11], dram: []);
+    step(restore: 11, promote: [], hbm: [1, 10, 11], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 6, 8, 10], dram: []);
+    step(restore: 6, promote: [], hbm: [1, 6, 8, 10], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 6, 8, 10, 14, 16], dram: []);
+    step(restore: 14, promote: [], hbm: [1, 6, 8, 10, 14, 16], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 2, 4, 6, 14, 16], dram: []);
+    step(restore: 6, promote: [], hbm: [1, 2, 4, 6, 8, 14], dram: []);
+    step(restore: 14, promote: [], hbm: [1, 2, 6, 8, 14, 16], dram: []);
+    step(restore: 14, promote: [], hbm: [1, 2, 6, 8, 14, 16], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 10, 11], dram: []);
+    step(restore: 1, promote: [], hbm: [1, 2, 4, 10], dram: []);
+    step(restore: 2, promote: [], hbm: [1, 2, 4, 10], dram: []);
+  }
+}

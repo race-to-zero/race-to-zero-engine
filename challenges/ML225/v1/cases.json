@@ -1,0 +1,1031 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML225",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "DirectVocabCover",
+  "lean_module": "RaceToZero.Families.DirectVocabCover",
+  "lean_theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+  "alg_block": "direct_vocab_cover",
+  "alg_submode": "dag_vocab_cover",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact dictionary selection (|V| <= K) + symbol-exact multi-document corpus segmentation minimizing total token count (18/24/32 candidate tokens).",
+  "scope_disclaimer": "Exact discrete Tokenisation DAG vocabulary cover and corpus token count only; excludes downstream neural perplexity tiebreaks.",
+  "workload_provenance": {
+    "source_benchmark": "ConvexTok / MinGram (2026)",
+    "ml_frontier_area": "exact_tokenization",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room exact Tokenisation DAG vocabulary cover benchmark grounded in ConvexTok (2026) and MinGram (2026)."
+  },
+  "cases": [
+    {
+      "case_id": "ML225-1",
+      "baseline_cost": 72,
+      "reference_cost": 34,
+      "search_space_status": "open",
+      "spec_data": {
+        "base_vocab_size": 6,
+        "candidates": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            1,
+            5,
+            2,
+            1,
+            1
+          ],
+          [
+            3,
+            4,
+            1,
+            5,
+            1
+          ],
+          [
+            4,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            5,
+            0,
+            3
+          ],
+          [
+            0,
+            5,
+            5
+          ],
+          [
+            1,
+            4,
+            1,
+            5
+          ],
+          [
+            0,
+            1,
+            4,
+            1
+          ],
+          [
+            4,
+            1,
+            0,
+            2
+          ]
+        ],
+        "max_selected": 6,
+        "corpus": [
+          [
+            5,
+            0,
+            3,
+            5,
+            0,
+            3,
+            0,
+            2,
+            3,
+            4,
+            1,
+            1,
+            0,
+            1,
+            3,
+            4,
+            1,
+            5
+          ],
+          [
+            3,
+            4,
+            1,
+            5,
+            1,
+            1,
+            5,
+            2,
+            1,
+            1,
+            0,
+            2,
+            3,
+            0,
+            2,
+            3,
+            3,
+            4
+          ],
+          [
+            0,
+            2,
+            3,
+            4,
+            1,
+            1,
+            0,
+            1,
+            1,
+            5,
+            2,
+            1,
+            1,
+            3,
+            4,
+            1,
+            5,
+            1
+          ],
+          [
+            5,
+            0,
+            3,
+            1,
+            5,
+            2,
+            1,
+            1,
+            0,
+            2,
+            3,
+            1,
+            5,
+            2,
+            1,
+            1,
+            5,
+            0
+          ],
+          [
+            5,
+            0,
+            3,
+            4,
+            1,
+            1,
+            0,
+            1,
+            4,
+            1,
+            1,
+            0,
+            1,
+            3,
+            4,
+            1,
+            5,
+            1
+          ],
+          [
+            0,
+            5,
+            5,
+            2,
+            4,
+            1,
+            1,
+            0,
+            1,
+            3,
+            4,
+            1,
+            5,
+            1,
+            0,
+            5,
+            5,
+            0
+          ]
+        ],
+        "max_cost": 92
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "base_vocab_size": 6,
+        "num_candidates": 18,
+        "max_selected": 6,
+        "num_docs": 6,
+        "corpus_symbols": 108
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (72 -> 34); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML225-2",
+      "baseline_cost": 116,
+      "reference_cost": 64,
+      "search_space_status": "open",
+      "spec_data": {
+        "base_vocab_size": 8,
+        "candidates": [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3,
+            4
+          ],
+          [
+            4,
+            1,
+            5,
+            1,
+            5
+          ],
+          [
+            1,
+            5,
+            1
+          ],
+          [
+            6,
+            4,
+            2,
+            3
+          ],
+          [
+            2,
+            2,
+            0
+          ],
+          [
+            6,
+            5,
+            2,
+            0,
+            4
+          ],
+          [
+            6,
+            1,
+            2
+          ],
+          [
+            4,
+            7,
+            7
+          ],
+          [
+            2,
+            7,
+            2,
+            6
+          ],
+          [
+            5,
+            4,
+            2
+          ],
+          [
+            4,
+            7,
+            0
+          ],
+          [
+            0,
+            1,
+            4,
+            6
+          ]
+        ],
+        "max_selected": 8,
+        "corpus": [
+          [
+            2,
+            0,
+            5,
+            3,
+            4,
+            5,
+            3,
+            4,
+            5,
+            3,
+            4,
+            2,
+            2,
+            0,
+            5,
+            3,
+            4,
+            6,
+            5,
+            2
+          ],
+          [
+            4,
+            7,
+            7,
+            2,
+            2,
+            0,
+            6,
+            1,
+            2,
+            2,
+            2,
+            0,
+            2,
+            2,
+            0,
+            6,
+            1,
+            2,
+            5,
+            4
+          ],
+          [
+            6,
+            1,
+            2,
+            1,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3,
+            2,
+            1,
+            5,
+            1,
+            5,
+            3,
+            4,
+            6,
+            5,
+            2
+          ],
+          [
+            6,
+            1,
+            2,
+            6,
+            5,
+            2,
+            0,
+            4,
+            4,
+            7,
+            7,
+            1,
+            5,
+            1,
+            6,
+            5,
+            2,
+            0,
+            4,
+            4
+          ],
+          [
+            4,
+            7,
+            7,
+            6,
+            1,
+            2,
+            4,
+            1,
+            5,
+            1,
+            5,
+            6,
+            4,
+            2,
+            3,
+            6,
+            4,
+            2,
+            3,
+            4
+          ],
+          [
+            4,
+            1,
+            5,
+            1,
+            5,
+            4,
+            7,
+            7,
+            6,
+            1,
+            2,
+            4,
+            5,
+            3,
+            4,
+            7,
+            6,
+            4,
+            2,
+            3
+          ],
+          [
+            5,
+            3,
+            4,
+            6,
+            1,
+            2,
+            4,
+            1,
+            5,
+            1,
+            5,
+            2,
+            2,
+            2,
+            0,
+            1,
+            5,
+            1,
+            4,
+            7
+          ],
+          [
+            2,
+            5,
+            6,
+            1,
+            2,
+            4,
+            7,
+            7,
+            7,
+            1,
+            2,
+            2,
+            0,
+            4,
+            1,
+            5,
+            1,
+            5,
+            6,
+            5
+          ]
+        ],
+        "max_cost": 136
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "base_vocab_size": 8,
+        "num_candidates": 24,
+        "max_selected": 8,
+        "num_docs": 8,
+        "corpus_symbols": 160
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (116 -> 64); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML225-3",
+      "baseline_cost": 146,
+      "reference_cost": 75,
+      "search_space_status": "open",
+      "spec_data": {
+        "base_vocab_size": 8,
+        "candidates": [
+          [
+            7,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            7,
+            0,
+            6
+          ],
+          [
+            0,
+            4,
+            4
+          ],
+          [
+            2,
+            1,
+            2,
+            5
+          ],
+          [
+            3,
+            5,
+            3,
+            1
+          ],
+          [
+            7,
+            0,
+            3,
+            7,
+            3
+          ],
+          [
+            0,
+            1,
+            1,
+            5
+          ],
+          [
+            6,
+            6,
+            2,
+            4,
+            7
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            3,
+            6,
+            0
+          ],
+          [
+            4,
+            0,
+            4
+          ],
+          [
+            1,
+            5,
+            3,
+            6,
+            5
+          ],
+          [
+            2,
+            6,
+            4,
+            3,
+            3
+          ],
+          [
+            1,
+            0,
+            1,
+            5,
+            7
+          ],
+          [
+            7,
+            6,
+            0,
+            5,
+            5
+          ],
+          [
+            7,
+            0,
+            3,
+            7
+          ],
+          [
+            0,
+            3,
+            7,
+            3
+          ]
+        ],
+        "max_selected": 10,
+        "corpus": [
+          [
+            3,
+            6,
+            0,
+            0,
+            0,
+            1,
+            7,
+            7,
+            0,
+            6,
+            0,
+            1,
+            1,
+            5,
+            3,
+            5,
+            3,
+            1,
+            3,
+            5,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1,
+            7,
+            0,
+            3,
+            7,
+            3,
+            7,
+            0,
+            3,
+            7,
+            3,
+            0,
+            4,
+            4,
+            2,
+            7,
+            0,
+            3,
+            7
+          ],
+          [
+            0,
+            1,
+            1,
+            5,
+            3,
+            5,
+            3,
+            1,
+            3,
+            5,
+            3,
+            1,
+            7,
+            0,
+            3,
+            7,
+            3,
+            7,
+            7,
+            0,
+            6,
+            7
+          ],
+          [
+            5,
+            3,
+            5,
+            3,
+            1,
+            0,
+            4,
+            4,
+            0,
+            0,
+            1,
+            7,
+            0,
+            3,
+            7,
+            3,
+            3,
+            6,
+            6,
+            2,
+            4,
+            7
+          ],
+          [
+            7,
+            0,
+            3,
+            7,
+            3,
+            3,
+            5,
+            3,
+            1,
+            6,
+            6,
+            2,
+            4,
+            7,
+            5,
+            6,
+            6,
+            2,
+            4,
+            7,
+            0,
+            4
+          ],
+          [
+            0,
+            1,
+            1,
+            5,
+            6,
+            6,
+            2,
+            4,
+            7,
+            0,
+            0,
+            1,
+            7,
+            0,
+            3,
+            7,
+            3,
+            0,
+            0,
+            1,
+            7,
+            7
+          ],
+          [
+            7,
+            7,
+            0,
+            6,
+            0,
+            0,
+            1,
+            6,
+            6,
+            7,
+            7,
+            0,
+            6,
+            1,
+            0,
+            4,
+            4,
+            7,
+            7,
+            0,
+            6,
+            2
+          ],
+          [
+            0,
+            0,
+            1,
+            6,
+            6,
+            2,
+            4,
+            7,
+            0,
+            4,
+            4,
+            0,
+            0,
+            1,
+            7,
+            7,
+            0,
+            6,
+            2,
+            0,
+            1,
+            1
+          ],
+          [
+            7,
+            7,
+            0,
+            6,
+            0,
+            1,
+            1,
+            5,
+            7,
+            0,
+            3,
+            7,
+            3,
+            1,
+            0,
+            4,
+            0,
+            4,
+            3,
+            6,
+            0,
+            4
+          ],
+          [
+            2,
+            1,
+            2,
+            5,
+            2,
+            1,
+            2,
+            5,
+            2,
+            1,
+            2,
+            5,
+            0,
+            1,
+            1,
+            5,
+            0,
+            1,
+            1,
+            5,
+            0,
+            6
+          ]
+        ],
+        "max_cost": 166
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "base_vocab_size": 8,
+        "num_candidates": 32,
+        "max_selected": 10,
+        "num_docs": 10,
+        "corpus_symbols": 220
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (146 -> 75); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML225-1",
+    "ML225-2",
+    "ML225-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

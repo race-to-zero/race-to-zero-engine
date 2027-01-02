@@ -1,0 +1,33 @@
+#@sbean version=2
+#@kind alg
+#@race ML218
+#@spec_version 1
+#@case ML218-3
+#@parent none
+alg ml218_3_ref {
+  hybrid_radix_cache main(nodes: 22, steps: 23) {
+    step(restore: 0, promote: [], hbm: [1, 2, 4, 5], dram: [3]);
+    step(restore: 5, promote: [], hbm: [1, 2, 4, 5], dram: [3]);
+    step(restore: 1, promote: [], hbm: [1, 2, 4, 5, 16], dram: [3, 14, 17]);
+    step(restore: 1, promote: [], hbm: [1, 2, 6, 8, 9, 16], dram: [4, 5, 7, 14]);
+    step(restore: 1, promote: [], hbm: [1, 2, 6, 8, 9, 16], dram: [4, 5, 7, 10, 12, 14]);
+    step(restore: 1, promote: [], hbm: [1, 2, 6, 8, 9, 18], dram: [4, 5, 10, 12, 14, 16, 19, 20]);
+    step(restore: 9, promote: [], hbm: [1, 6, 8, 9, 14], dram: [2, 4, 5, 10, 12, 16, 18, 19, 20]);
+    step(restore: 9, promote: [], hbm: [1, 2, 4, 5, 14], dram: [6, 8, 9, 10, 12, 16, 18, 19, 20]);
+    step(restore: 5, promote: [], hbm: [1, 14, 19, 20], dram: [2, 3, 4, 5, 6, 8, 10, 12, 16, 18]);
+    step(restore: 20, promote: [], hbm: [1, 20, 21], dram: [2, 4, 5, 10, 12, 14, 16, 18, 19]);
+    step(restore: 21, promote: [], hbm: [1, 2, 4, 10, 12, 14, 16, 18, 20], dram: [5, 19]);
+    step(restore: 14, promote: [], hbm: [1, 12, 16, 17], dram: [2, 4, 5, 10, 14, 15, 20]);
+    step(restore: 17, promote: [], hbm: [1, 4, 5, 10, 12], dram: [2, 14, 15, 16, 17, 20]);
+    step(restore: 10, promote: [], hbm: [1, 10, 11, 12], dram: [2, 4, 5, 14, 15, 16, 20]);
+    step(restore: 12, promote: [], hbm: [1, 15, 16], dram: [2, 4, 5, 10, 11, 12, 14, 20]);
+    step(restore: 16, promote: [], hbm: [1, 2, 4, 5, 20], dram: [10, 11, 12, 14, 15, 16]);
+    step(restore: 5, promote: [], hbm: [1, 11, 12, 20], dram: [10, 14, 15, 16]);
+    step(restore: 1, promote: [], hbm: [1, 10, 11, 12], dram: [14, 15, 16]);
+    step(restore: 1, promote: [], hbm: [1, 10, 11, 12], dram: [6, 8, 9, 14, 15, 16]);
+    step(restore: 12, promote: [], hbm: [1, 15, 16], dram: [6, 8, 9, 14]);
+    step(restore: 16, promote: [], hbm: [1, 6, 16, 17], dram: [8, 9, 14, 15]);
+    step(restore: 17, promote: [], hbm: [1, 6, 8, 9], dram: []);
+    step(restore: 9, promote: [], hbm: [], dram: []);
+  }
+}
