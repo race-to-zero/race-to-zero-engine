@@ -1,0 +1,19 @@
+#@sbean version=2
+#@kind alg
+#@race ML264
+#@spec_version 1
+#@case ML264-1
+#@parent baseline
+alg ml264_1_invalid {
+  prefix_tree_batch main(rollouts: 42, prefixes: 12) {
+    batch(rollouts: [8, 33, 36, 6], retain: []);
+    batch(rollouts: [9, 40, 19], retain: []);
+    batch(rollouts: [0, 24, 39, 18, 38], retain: [3]);
+    batch(rollouts: [2, 28, 30, 5, 29], retain: [4]);
+    batch(rollouts: [10, 21, 25, 16, 22, 27], retain: [5]);
+    batch(rollouts: [12, 37, 13, 20], retain: []);
+    batch(rollouts: [7, 23, 31, 3, 34], retain: []);
+    batch(rollouts: [15, 41, 4, 35], retain: [8]);
+    batch(rollouts: [14, 17, 26, 32, 11], retain: []);
+  }
+}

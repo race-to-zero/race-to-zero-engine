@@ -1,0 +1,94 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML267",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.HierarchicalMerge",
+    "theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.043,
+    "negative_fixture_reason": "merge_tree failed exact shard cover.",
+    "negative_sbean_sha256": "87988da7bb25f68992cc7f48fcf359e2bfd1bfeab9a6b19b213a09529c87681e",
+    "verified_cases": [
+      {
+        "case_id": "ML267-1",
+        "baseline_cost": 2882,
+        "baseline_replay_s": 1.447,
+        "baseline_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "40e16072b14af3464d32dcd0e3b5c93282d40829a37f4a871c3b8ae3ee495226",
+        "reference_cost": 2704,
+        "reference_replay_s": 1.477,
+        "reference_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "9f2b5ccdadc31b9c3efc4060659a61f03f6565340c40c6a0a4af5ae07c9acacb"
+      },
+      {
+        "case_id": "ML267-2",
+        "baseline_cost": 4862,
+        "baseline_replay_s": 1.623,
+        "baseline_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "d260eabb41e296695bae369bdda1287218072ca480c448c08a7f977cb7df58b6",
+        "reference_cost": 4427,
+        "reference_replay_s": 1.526,
+        "reference_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "37613b2df758d5aacb82e5fd82d63f6771adc0159e1e84ec9d85dc44d3dd1d07"
+      },
+      {
+        "case_id": "ML267-3",
+        "baseline_cost": 7154,
+        "baseline_replay_s": 1.753,
+        "baseline_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "be4a9c0cba14e7f0a6c156918e73b35ccd78f5c2e9043f7e6a03fcf2e615b39e",
+        "reference_cost": 5813,
+        "reference_replay_s": 2.001,
+        "reference_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "ec6a27d8c2db027446107c8f6016fc96db546c1a264a88f61596cb7b96c3e438"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

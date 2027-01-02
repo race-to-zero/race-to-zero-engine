@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML263",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "AttnFLOPBinPack",
+  "lean_module": "RaceToZero.Families.AttnFLOPBinPack",
+  "lean_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+  "alg_block": "attn_flop_binpack",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact document-boundary-aware quadratic attention FLOP bin-packing with bounded truncation and per-bin quadratic load ceilings over 40/52/64 heavy-tailed multimodal sequences.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML263-1.sbean",
+    "baselines/baseline_ML263-2.sbean",
+    "baselines/baseline_ML263-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML263-1.sbean",
+    "examples/reference_ML263-2.sbean",
+    "examples/reference_ML263-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML268",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.BitwiseCodec",
+    "theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.983,
+    "negative_fixture_reason": "Rejected by checkBitPack.",
+    "negative_sbean_sha256": "4d6e76b9c946656b4a4a08ef6d00369b0181c3cc2076eb9542221f80906c295a",
+    "verified_cases": [
+      {
+        "case_id": "ML268-1",
+        "baseline_cost": 12,
+        "baseline_replay_s": 1.131,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "ec4b637d22e3636154b605e9ca7fcae9a006af375547f1b330086980c0084710",
+        "reference_cost": 9,
+        "reference_replay_s": 1.044,
+        "reference_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "1fe625ab2a083197ed5b56845eb3922a5a7e27ba183c07f6d1ee8ae25e033556"
+      },
+      {
+        "case_id": "ML268-2",
+        "baseline_cost": 16,
+        "baseline_replay_s": 1.1,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f20a28cbe4190830a16277b426e78cf0e4b7eef5cfcf4384861650967377e7de",
+        "reference_cost": 12,
+        "reference_replay_s": 1.049,
+        "reference_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "b15fd7fb26905f82030e93a21fbffaa3b207595ddae91fcb70f556d9b12db2dc"
+      },
+      {
+        "case_id": "ML268-3",
+        "baseline_cost": 20,
+        "baseline_replay_s": 1.113,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "25070ed2ead194a957550612ca3995f40e3f51d6db6a9cfea396252b4321b56e",
+        "reference_cost": 15,
+        "reference_replay_s": 1.102,
+        "reference_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "50b110bce14ee8d198f0246c3f433874d7a46d2d9d250bd031d5633e2672421a"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML263",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.AttnFLOPBinPack",
+    "theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.133,
+    "negative_fixture_reason": "Doc 0: trunc 7 > max_trunc 6.",
+    "negative_sbean_sha256": "c13e50ccc9ddf4f470b6fc2c0167206bbaef2edaa964987560266f372129a5f6",
+    "verified_cases": [
+      {
+        "case_id": "ML263-1",
+        "baseline_cost": 32626,
+        "baseline_replay_s": 2.664,
+        "baseline_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "23d644a83f40c438d01d0db7d9273d0fed1371812941dcff933349a413cd4b89",
+        "reference_cost": 22734,
+        "reference_replay_s": 2.723,
+        "reference_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "5da4b6fcf98911fca838f9f96ffa49dfa4be04b21fb4c7328c2a47f3616688a8"
+      },
+      {
+        "case_id": "ML263-2",
+        "baseline_cost": 54458,
+        "baseline_replay_s": 4.111,
+        "baseline_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "c96da3fb4b81ed8705723fedd2cdbb00718542d39ab0145fb30382232b943711",
+        "reference_cost": 36366,
+        "reference_replay_s": 4.494,
+        "reference_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "11b09cc1c8ff25fff8ef065741422bf0aa6e6d02e751f0f7cf2b317fad455a52"
+      },
+      {
+        "case_id": "ML263-3",
+        "baseline_cost": 79715,
+        "baseline_replay_s": 5.602,
+        "baseline_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "10354fefc2669ade0c10dc5b8967847667339a6625caa73f0646c0e794772461",
+        "reference_cost": 57574,
+        "reference_replay_s": 6.004,
+        "reference_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "301aeb51a2d84681d547d277a754ee596cbbc3245493633e4ffab64f63239331"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

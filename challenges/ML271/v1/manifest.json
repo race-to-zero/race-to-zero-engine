@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML271",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "ExactLowPrecArith",
+  "lean_module": "RaceToZero.Families.ExactLowPrecArith",
+  "lean_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+  "alg_block": "exact_lowprec",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exhaustive exact integer bilinear multiplication via FP4 E2M1 slices over high-fanin multi-limb signed domains ([-20,19]x[-16,15], [-32,31]x[-12,11], [-24,23]x[-24,23]) with bounded two's-complement accumulators.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML271-1.sbean",
+    "baselines/baseline_ML271-2.sbean",
+    "baselines/baseline_ML271-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML271-1.sbean",
+    "examples/reference_ML271-2.sbean",
+    "examples/reference_ML271-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

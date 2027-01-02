@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML267
+#@spec_version 1
+#@case ML267-1
+#@parent baseline
+alg ml267_1_invalid {
+  merge_tree main(shards: 14, base: 2) {
+    tree node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, leaf(0), leaf(0)), leaf(2)), leaf(3)), leaf(4)), leaf(5)), leaf(6)), node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, node(dev: 0, leaf(7), leaf(8)), leaf(9)), leaf(10)), leaf(11)), leaf(12)), leaf(13)));
+  }
+}

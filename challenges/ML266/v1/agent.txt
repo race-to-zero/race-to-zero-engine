@@ -1,0 +1,7 @@
+RACE ML266 v1: High-rate structured Reed-Muller & syndrome-decoding GF(2) XOR circuits (14x20, 16x24, 20x32)
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line 2-input XOR circuit synthesis over GF(2) for frontier high-rate Reed-Muller, Golay/BCH syndrome, and activation-compression matrices (14x20, 16x24, 20x32).
+CASES: ML266-1 (base=121, ref=64), ML266-2 (base=111, ref=58), ML266-3 (base=276, ref=126)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

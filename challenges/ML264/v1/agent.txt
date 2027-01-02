@@ -1,0 +1,7 @@
+RACE ML264 v1: Deep branching agentic RLVR rollout tree batch scheduling with uneven depth and branch sharing
+FAMILY: PrefixTreeBatchSchedule (prefix_tree_batch)
+THEOREM: RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+WORK_UNIT: Exact quadratic suffix-attention + prefix recompute cost
+SCOPE: Exact atomic semantic-group micro-batch partitioning and dynamic prefix block caching over 42/54/68 agentic RLVR rollouts, 12/15/18 uneven-depth shared prefixes, and 20/26/32 groups.
+CASES: ML264-1 (base=7980, ref=6613), ML264-2 (base=9837, ref=7952), ML264-3 (base=14254, ref=11928)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

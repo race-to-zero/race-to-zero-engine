@@ -1,0 +1,7 @@
+RACE ML269 v1: Interleaved DualPipe / Zero-Bubble V-schedule with heterogeneous F/B/W stage latencies & tight memory caps
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact 8-to-10-stage, 10-to-12-microbatch F/B/W pipeline scheduling with heterogeneous boundary/MoE latencies and tight tapered per-stage activation caps.
+CASES: ML269-1 (base=335, ref=153), ML269-2 (base=504, ref=228), ML269-3 (base=504, ref=205)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,134 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML271",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLowPrecArith",
+  "lean_module": "RaceToZero.Families.ExactLowPrecArith",
+  "lean_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+  "alg_block": "exact_lowprec",
+  "alg_submode": "fp4_e2m1_scaled2",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exhaustive exact integer bilinear multiplication via FP4 E2M1 slices over high-fanin multi-limb signed domains ([-20,19]x[-16,15], [-32,31]x[-12,11], [-24,23]x[-24,23]) with bounded two's-complement accumulators.",
+  "scope_disclaimer": "Exact integer Cartesian-product reconstruction and signed partial-accumulator bit-width bounds over FP4 E2M1 slices; excludes hardware FP4 tensor-core warp scheduling.",
+  "workload_provenance": {
+    "source_benchmark": "High-Fanin Exact MXFP4/FP8 Multi-Limb Bilinear Arithmetic Networks (clean-room frontier extension)",
+    "ml_frontier_area": "quantised_mixed_precision",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Tier 4-5 anti-saturation Stream D specification for ML271 (ExactLowPrecArith)."
+  },
+  "cases": [
+    {
+      "case_id": "ML271-1",
+      "baseline_cost": 9,
+      "reference_cost": 6,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -20,
+          19
+        ],
+        "dom_b": [
+          -16,
+          15
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 14,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "dom_a_size": 40,
+        "dom_b_size": 32,
+        "max_acc_bits": 14
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (9 -> 6); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML271-2",
+      "baseline_cost": 12,
+      "reference_cost": 9,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -32,
+          31
+        ],
+        "dom_b": [
+          -12,
+          11
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 14,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "dom_a_size": 64,
+        "dom_b_size": 24,
+        "max_acc_bits": 14
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (12 -> 9); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML271-3",
+      "baseline_cost": 16,
+      "reference_cost": 10,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -24,
+          23
+        ],
+        "dom_b": [
+          -24,
+          23
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 15,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "dom_a_size": 48,
+        "dom_b_size": 48,
+        "max_acc_bits": 15
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (16 -> 10); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML271-1",
+    "ML271-2",
+    "ML271-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

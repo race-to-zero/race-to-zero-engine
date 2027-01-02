@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML260",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.RNSAlphabetGEMM",
+    "theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.206,
+    "negative_fixture_reason": "Modulus 5 congruence mismatch at (1, 1): 2 != 1 mod 5.",
+    "negative_sbean_sha256": "47c8df232bab42d22dc031a3ea6bbc6bde73ab709f48bbdb6777a9c32765f332",
+    "verified_cases": [
+      {
+        "case_id": "ML260-1",
+        "baseline_cost": 28,
+        "baseline_replay_s": 8.275,
+        "baseline_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "a740d5a9bf4112051e708fd09b0b9cb254190872b3f1c8e41053068de6e00f5f",
+        "reference_cost": 12,
+        "reference_replay_s": 3.656,
+        "reference_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "f533b3068485f11d45887b4d86af433954bc896aff4844aee583535f021d7cce"
+      },
+      {
+        "case_id": "ML260-2",
+        "baseline_cost": 28,
+        "baseline_replay_s": 8.215,
+        "baseline_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "bcd46ae4143777bc8e4ad097db840191eff0356773b7b30876c8f39a88cf52a9",
+        "reference_cost": 15,
+        "reference_replay_s": 4.944,
+        "reference_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "8ef5c941d717945efe861abd4f2799df3b5a5d1e488b3d41b15919152cc8d289"
+      },
+      {
+        "case_id": "ML260-3",
+        "baseline_cost": 28,
+        "baseline_replay_s": 10.15,
+        "baseline_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "0bb0370b424cf4bdbf3719869772204c3b7417d275177c0221f682ea6b83704f",
+        "reference_cost": 13,
+        "reference_replay_s": 4.581,
+        "reference_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "ef72181d3f787a0d57adc01df07f8b5a66b661286925a451928632f790c9e673"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

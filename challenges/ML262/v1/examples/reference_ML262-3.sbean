@@ -1,0 +1,50 @@
+#@sbean version=2
+#@kind alg
+#@race ML262
+#@spec_version 1
+#@case ML262-3
+#@parent baseline
+alg ml262_3_ref {
+  hybrid_radix_cache main(nodes: 40, steps: 40) {
+    step(restore: 0, promote: [], hbm: [3, 8, 13, 20], dram: []);
+    step(restore: 13, promote: [], hbm: [3, 8, 13, 20], dram: []);
+    step(restore: 13, promote: [], hbm: [3, 8, 13, 14, 17, 20], dram: []);
+    step(restore: 17, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [20]);
+    step(restore: 20, promote: [20], hbm: [3, 8, 13, 14, 17, 21, 29], dram: []);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: []);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21], dram: []);
+    step(restore: 21, promote: [], hbm: [3, 8, 13, 14, 17], dram: []);
+    step(restore: 17, promote: [], hbm: [3, 8, 13, 14, 17], dram: [24]);
+    step(restore: 14, promote: [], hbm: [3, 8, 13, 14, 16, 17], dram: [18, 24, 27]);
+    step(restore: 17, promote: [], hbm: [3, 8, 13, 14, 16, 18], dram: [17, 24, 27]);
+    step(restore: 13, promote: [], hbm: [3, 13, 14, 16, 17, 18], dram: [8, 24, 27]);
+    step(restore: 18, promote: [], hbm: [3, 13, 14, 16, 17, 18], dram: [8, 24, 27]);
+    step(restore: 24, promote: [24], hbm: [3, 13, 14, 16, 18, 27], dram: [8, 17, 24]);
+    step(restore: 27, promote: [], hbm: [3, 13, 14, 16, 17, 18], dram: [8, 24, 27]);
+    step(restore: 27, promote: [27], hbm: [3, 8, 13, 14, 17, 18], dram: [16, 24, 27]);
+    step(restore: 17, promote: [], hbm: [3, 13, 14, 16, 17, 18], dram: [8, 21, 24, 27]);
+    step(restore: 27, promote: [27], hbm: [3, 8, 13, 14, 17, 21], dram: [24]);
+    step(restore: 24, promote: [24], hbm: [3, 8, 13, 14, 17, 21], dram: [24]);
+    step(restore: 21, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 21, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 24, promote: [24], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 21, promote: [], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 24, promote: [24], hbm: [3, 8, 13, 14, 17, 21, 29], dram: [24]);
+    step(restore: 29, promote: [], hbm: [3, 8, 13, 14, 17, 21], dram: [24]);
+    step(restore: 24, promote: [24], hbm: [3, 8, 13, 14, 17, 21], dram: [24, 28]);
+    step(restore: 21, promote: [], hbm: [3, 8, 13, 14, 17, 21], dram: [24, 28]);
+    step(restore: 14, promote: [], hbm: [3, 8, 13, 14, 17, 18], dram: [16, 21, 24, 27, 28]);
+    step(restore: 17, promote: [], hbm: [3, 8, 13, 14, 17, 19, 27], dram: [16, 18, 21, 24, 26, 28]);
+    step(restore: 28, promote: [28], hbm: [3, 13, 14, 17, 18, 19, 26], dram: [8, 16, 21, 24, 27, 28]);
+    step(restore: 26, promote: [], hbm: [3, 13, 14, 16, 17, 18], dram: [8, 21, 24, 27, 28]);
+    step(restore: 27, promote: [27], hbm: [3, 8, 13, 14, 17, 21, 27], dram: [16, 18, 24, 28]);
+    step(restore: 21, promote: [], hbm: [3, 13, 14, 17, 18, 28], dram: [8, 16, 24, 27]);
+    step(restore: 28, promote: [], hbm: [3, 8, 13, 14, 16, 18], dram: [27]);
+    step(restore: 18, promote: [], hbm: [3, 8, 13, 14, 16, 18], dram: [27]);
+    step(restore: 13, promote: [], hbm: [3, 13, 14, 16, 18, 27], dram: [8]);
+    step(restore: 27, promote: [], hbm: [], dram: []);
+  }
+}

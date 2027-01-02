@@ -1,0 +1,94 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML265",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.GraphElimination",
+    "theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 4.283,
+    "negative_fixture_reason": "Invalid intermediate permutation for GraphElimination jacobian mode.",
+    "negative_sbean_sha256": "c650822613d695b20414e37f3fc4986110c105f94d13426c869dac8491323644",
+    "verified_cases": [
+      {
+        "case_id": "ML265-1",
+        "baseline_cost": 353,
+        "baseline_replay_s": 11.757,
+        "baseline_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "087a261b4f898ffea152ae35b7bcacbfc606e690b4a5debf1e2736fb345d934a",
+        "reference_cost": 186,
+        "reference_replay_s": 8.743,
+        "reference_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "4bcd9fcb30e36ec7dec19de654461ba4a71dd0efb45491b5d99d9ba08cdb233a"
+      },
+      {
+        "case_id": "ML265-2",
+        "baseline_cost": 503,
+        "baseline_replay_s": 23.534,
+        "baseline_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "2045c2c3346cb1eb0748564acb53a781ada6b82355681e8a6c623d6791f29a3c",
+        "reference_cost": 235,
+        "reference_replay_s": 13.101,
+        "reference_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "819532d740adabbe695d984ae79963c8b4f16fc8ea039652d7f8f68678003361"
+      },
+      {
+        "case_id": "ML265-3",
+        "baseline_cost": 653,
+        "baseline_replay_s": 32.858,
+        "baseline_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "c063a5aff18a7158d75adf9b6d35fe85704cd00b3885e8301cfffc03d3c5a9e0",
+        "reference_cost": 284,
+        "reference_replay_s": 20.352,
+        "reference_theorem": "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "c443453b822243948db98b7516c8202af20fcafecc04088f88fd9057b04ee39f"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

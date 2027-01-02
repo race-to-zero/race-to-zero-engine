@@ -1,0 +1,7 @@
+RACE ML267 v1: Deep non-uniform tree-structured online-softmax / FlashDecoding partial-LSE merge (14/18/24 shards)
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax (m,l,o) partial-LSE hierarchical merge trees over 14/18/24 non-uniform FlashDecoding KV shards across a 4-tier SM/NVLink/PCIe/RDMA fabric.
+CASES: ML267-1 (base=2882, ref=2704), ML267-2 (base=4862, ref=4427), ML267-3 (base=7154, ref=5813)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

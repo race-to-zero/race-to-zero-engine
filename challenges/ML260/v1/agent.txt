@@ -1,0 +1,7 @@
+RACE ML260 v1: High-dynamic-range coprime FP4/FP6 RNS modular GEMM with asymmetric residue channels
+FAMILY: RNSAlphabetGEMM (rns_alphabet_gemm)
+THEOREM: RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+WORK_UNIT: Exact low-precision GEMM rank count
+SCOPE: Exact integer RNS-CRT coprime moduli selection and rank-r modular bilinear congruence synthesis over scaled FP4 E2M1 and gapped FP6 alphabets at frontier CRT bounds (25M to 500M) under tight asymmetric accumulator ceilings.
+CASES: ML260-1 (base=28, ref=12), ML260-2 (base=28, ref=15), ML260-3 (base=28, ref=13)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

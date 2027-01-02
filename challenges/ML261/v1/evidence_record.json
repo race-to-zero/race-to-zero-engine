@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML261",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.AdaptiveWeightEncoding",
+    "theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 3.077,
+    "negative_fixture_reason": "Matrix identity mismatch at (0,0): 2 != 1.",
+    "negative_sbean_sha256": "682515625a042d537c735c2ff879d89cdb73524b396cc79dcfd0da42d859dc37",
+    "verified_cases": [
+      {
+        "case_id": "ML261-1",
+        "baseline_cost": 16004,
+        "baseline_replay_s": 16.219,
+        "baseline_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "1d6aad2c348bbf524f60337565372311d40601fa7aafb0fb92f9325eb02ba7b9",
+        "reference_cost": 10016,
+        "reference_replay_s": 23.189,
+        "reference_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "1565fd90d215bd76b63a3be1fffd6d8dbf10eac8d344f2caeb064a88e6c70cf3"
+      },
+      {
+        "case_id": "ML261-2",
+        "baseline_cost": 20004,
+        "baseline_replay_s": 19.014,
+        "baseline_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "4d35bec96ea4aa1136df00bdda021139e600a39b52d3474f826924698c74fc96",
+        "reference_cost": 14012,
+        "reference_replay_s": 26.545,
+        "reference_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "2dd159b9db4d2cb3cb779e4ae6415aa1419249266364404a224f3f36b6e14a05"
+      },
+      {
+        "case_id": "ML261-3",
+        "baseline_cost": 25004,
+        "baseline_replay_s": 21.771,
+        "baseline_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "8789435eeaddac33187e9312ac4f80359d0901b86d6e289272cdb507e8ba2dd7",
+        "reference_cost": 15009,
+        "reference_replay_s": 31.516,
+        "reference_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "a2617a3b9c46606a8235d84c3772d3df4a1649c59f753a1c4781a78988bf1093"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}
