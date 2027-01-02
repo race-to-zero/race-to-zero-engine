@@ -19,6 +19,7 @@ import RaceToZero.Families.FusionRematDAG
 import RaceToZero.Families.CommunicationSchedule
 import RaceToZero.Families.BilinearTensor
 import RaceToZero.Families.BilinearLowerBound
+import RaceToZero.Families.BilinearOptimalCerts
 import RaceToZero.Families.CertifiedPolyApprox
 import RaceToZero.Families.PolyApproxLowerBound
 import RaceToZero.Families.QuantizedLinear
@@ -29,6 +30,7 @@ import RaceToZero.Families.PebblingLowerBound
 import RaceToZero.Families.CommCutLowerBound
 import RaceToZero.Families.ExactTilingLowerBound
 import RaceToZero.Families.FusionRematLowerBound
+import RaceToZero.Families.FusionOptimalCerts
 import RaceToZero.Families.BitwiseDegreeLowerBound
 import RaceToZero.Families.CommPortLowerBound
 import RaceToZero.Families.PolyDAGApprox
@@ -311,6 +313,22 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.BilinearLowerBound.rank_ge_of_termsCoeff
 #print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearMinorCert_sound
 #print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearMinorCert_no_lt_rank
+#print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearSubstitutionCert_sound
+#print axioms RaceToZero.Families.BilinearLowerBound.checkBilinearQuotientRankCert_sound
+#print axioms RaceToZero.Families.BilinearOptimalCerts.opt_ml001_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.opt_ml009_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.opt_ml012_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml001_2
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml001_3
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml002_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml002_2
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml003_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml004_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml014_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml015_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml078_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml102_1
+#print axioms RaceToZero.Families.BilinearOptimalCerts.lb_ml103_1
 #print axioms RaceToZero.Families.PebblingLowerBound.checkPebblingCutCert_sound
 #print axioms RaceToZero.Families.CommCutLowerBound.checkCommCutCert_sound
 
@@ -340,6 +358,27 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.ExactTilingLowerBound.bucketPacking_cost_ge_minHeightAligned
 #print axioms RaceToZero.Families.FusionRematLowerBound.fusionRemat_cost_ge_mandatoryIO
 #print axioms RaceToZero.Families.FusionRematLowerBound.checkMandatoryIOCert_sound
+#print axioms RaceToZero.Families.FusionRematLowerBound.checkFusionCapacitySpillCert_sound
+#print axioms RaceToZero.Families.FusionRematLowerBound.checkFusionMultiCutCert_sound
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml051_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml051_2
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml051_3
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml059_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml077_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml086_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml086_2
+#print axioms RaceToZero.Families.FusionOptimalCerts.opt_ml086_3
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml027_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml056_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml056_2
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml056_3
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml058_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml058_2
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml058_3
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml071_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml073_1
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml077_2
+#print axioms RaceToZero.Families.FusionOptimalCerts.lb_ml077_3
 #print axioms RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_anfDegree_sub_one
 #print axioms RaceToZero.Families.BitwiseDegreeLowerBound.bitwiseCircuit_nonlinear_ge_maxAnfDegree_sub_one
 #print axioms RaceToZero.Families.CommPortLowerBound.commSchedule_cost_ge_portLowerBound
