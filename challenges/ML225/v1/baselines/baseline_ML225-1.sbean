@@ -1,0 +1,17 @@
+#@sbean version=2
+#@kind alg
+#@race ML225
+#@spec_version 1
+#@case ML225-1
+#@parent none
+alg ml225_1_base {
+  direct_vocab_cover main(base_vocab: 6, docs: 6) {
+    selected [0, 1, 2, 3, 4, 5];
+    seg [11, 3, 11, 3, 0, 2, 3, 8, 10, 1, 9, 7];
+    seg [9, 7, 1, 7, 2, 1, 10, 2, 3, 0, 2, 3, 9];
+    seg [0, 2, 3, 8, 10, 1, 7, 2, 6, 9, 7, 1];
+    seg [11, 3, 7, 2, 1, 10, 2, 3, 7, 2, 6, 11];
+    seg [11, 3, 8, 10, 1, 8, 10, 1, 9, 7, 1];
+    seg [0, 5, 5, 2, 8, 10, 1, 9, 7, 10, 5, 11];
+  }
+}

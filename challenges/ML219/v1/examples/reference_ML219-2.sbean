@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race ML219
+#@spec_version 1
+#@case ML219-2
+#@parent none
+alg ml219_2_ref {
+  attn_flop_binpack main(docs: 24, bins: 24) {
+    bin_of [6, 6, 7, 0, 7, 4, 2, 3, 1, 4, 1, 3, 7, 8, 8, 2, 9, 5, 9, 5, 6, 9, 0, 8];
+    trunc [2, 0, 4, 5, 1, 2, 2, 5, 1, 2, 0, 2, 4, 1, 0, 3, 0, 3, 0, 2, 3, 0, 2, 1];
+  }
+}

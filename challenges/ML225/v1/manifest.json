@@ -1,0 +1,35 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML225",
+  "version": "v1",
+  "spec_version": 1,
+  "title": "Exact vocabulary selection and shortest-path corpus segmentation",
+  "checker_family": "DirectVocabCover",
+  "lean_module": "RaceToZero.Families.DirectVocabCover",
+  "lean_theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+  "alg_block": "direct_vocab_cover",
+  "alg_submode": "dag_vocab_cover",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact dictionary selection (|V| <= K) + symbol-exact multi-document corpus segmentation minimizing total token count (18/24/32 candidate tokens).",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "cases_file": "cases.json",
+  "baselines": [
+    "baselines/baseline_ML225-1.sbean",
+    "baselines/baseline_ML225-2.sbean",
+    "baselines/baseline_ML225-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML225-1.sbean",
+    "examples/reference_ML225-2.sbean",
+    "examples/reference_ML225-3.sbean"
+  ],
+  "workload_provenance": {
+    "source_benchmark": "ConvexTok / MinGram (2026)",
+    "ml_frontier_area": "exact_tokenization",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room exact Tokenisation DAG vocabulary cover benchmark grounded in ConvexTok (2026) and MinGram (2026)."
+  }
+}

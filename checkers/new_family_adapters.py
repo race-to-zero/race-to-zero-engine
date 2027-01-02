@@ -22,6 +22,8 @@ from fractions import Fraction
 import re
 from typing import Any, Mapping, Sequence
 
+from checkers import v2_stream4_data_serving as _s4
+
 # ---------------------------------------------------------------------------
 # Constants & safety ceilings
 # ---------------------------------------------------------------------------
@@ -33,7 +35,7 @@ NEW_FAMILY_ALG_BLOCKS: frozenset[str] = frozenset({
     "branch_recovery",
     "linear_code",
     "pipeline_schedule",
-})
+}) | _s4.STREAM4_ALG_BLOCKS
 
 FP4_E2M1_SCALED2: frozenset[int] = frozenset(
     {0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12}
@@ -156,6 +158,7 @@ NewFamilyAlgDecl = (
     | AlgBranchRecoveryDecl
     | AlgLinearCodeDecl
     | AlgPipelineScheduleDecl
+    | _s4.Stream4AlgDecl
 )
 
 
@@ -319,6 +322,8 @@ def parse_new_family_decl(
     seen_decl_names: set[str],
     err_cls: type[Exception],
 ) -> tuple[NewFamilyAlgDecl, int] | None:
+    if kw in _s4.STREAM4_ALG_BLOCKS:
+        return _s4.parse_stream4_decl(kw, cur, tok, seen_decl_names, err_cls)
     if kw not in NEW_FAMILY_ALG_BLOCKS:
         return None
 
@@ -825,7 +830,7 @@ def format_new_family_decl(d: Any) -> list[str] | None:
         lines.append("  }")
         return lines
 
-    return None
+    return _s4.format_stream4_decl(d)
 
 
 # ---------------------------------------------------------------------------
@@ -912,7 +917,7 @@ def lower_new_family_decl_to_ir(decl: Any) -> dict[str, Any] | None:
             "ops": [{"m": mv, "s": sv, "p": pv, "start": st_v} for mv, sv, pv, st_v in decl.ops],
         }
 
-    return None
+    return _s4.lower_stream4_decl_to_ir(decl)
 
 
 _BLOCK_TO_DECL_CLS: dict[str, type[Any]] = {
@@ -932,6 +937,8 @@ def lower_open_race_new_family(
     race: str,
     err_cls: type[Exception],
 ) -> dict[str, Any] | None:
+    if alg_block in _s4.STREAM4_ALG_BLOCKS:
+        return _s4.lower_open_race_stream4(alg_block, mod, case_id, race, err_cls)
     cls = _BLOCK_TO_DECL_CLS.get(alg_block)
     if cls is None:
         return None
@@ -1862,4 +1869,6 @@ def build_new_family_lean_snippet(
             ])
             return ok, cost, (None if ok else "Rejected by checkMultiPathPlan."), snippet, ["replay_check", thm], thm
 
-    return None
+    return _s4.build_stream4_lean_snippet(
+        family, alg_block, submode, rid, case_id, spec, plan, err_cls
+    )

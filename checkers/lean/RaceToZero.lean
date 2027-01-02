@@ -41,6 +41,12 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.HybridRadixCacheEviction
+import RaceToZero.Families.AttnFLOPBinPack
+import RaceToZero.Families.PrefixTreeBatchSchedule
+import RaceToZero.Families.DirectVocabCover
+import RaceToZero.Families.ExhaustiveMergeTable
+import RaceToZero.Families.SubmodularCoreset
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

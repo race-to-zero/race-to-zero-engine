@@ -48,6 +48,12 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.HybridRadixCacheEviction
+import RaceToZero.Families.AttnFLOPBinPack
+import RaceToZero.Families.PrefixTreeBatchSchedule
+import RaceToZero.Families.DirectVocabCover
+import RaceToZero.Families.ExhaustiveMergeTable
+import RaceToZero.Families.SubmodularCoreset
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -473,3 +479,35 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_zb_verified
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_memcap_rejected
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_badprec_rejected
+-- V2 Stream 4: Hybrid Serving, Pretraining Data, RLVR Batching & Exact Tokenization (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_base_verified
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_opt_verified
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_bad_restore_rejected
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_bad_cap_rejected
+#print axioms RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_base_verified
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_opt_verified
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_overcap_rejected
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_overtrunc_rejected
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_base_verified
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_opt_verified
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_bad_group_rejected
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_bad_mem_rejected
+#print axioms RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_base_verified
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_opt_verified
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_unselected_rejected
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_bad_concat_rejected
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.applyOneMerge_length_le
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_base_verified
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_opt_verified
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_fwdref_rejected
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_toolong_rejected
+#print axioms RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_base_verified
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_opt_verified
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_dup_rejected
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_quota_rejected

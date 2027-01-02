@@ -1,0 +1,20 @@
+#@sbean version=2
+#@kind alg
+#@race ML224
+#@spec_version 1
+#@case ML224-3
+#@parent none
+alg ml224_3_ref {
+  prefix_tree_batch main(rollouts: 33, prefixes: 10) {
+    batch(rollouts: [21, 0], retain: []);
+    batch(rollouts: [22, 23, 1], retain: [2]);
+    batch(rollouts: [2, 3, 4, 5], retain: [2]);
+    batch(rollouts: [24, 25], retain: []);
+    batch(rollouts: [6, 7, 26, 27], retain: []);
+    batch(rollouts: [8, 9, 28], retain: []);
+    batch(rollouts: [10, 11, 12, 13], retain: [5]);
+    batch(rollouts: [29, 30, 31, 32], retain: []);
+    batch(rollouts: [14, 15, 16], retain: []);
+    batch(rollouts: [17, 18, 19, 20], retain: []);
+  }
+}

@@ -188,6 +188,25 @@ WAVE_D_AND_LB_THEOREMS: dict[str, frozenset[str]] = {
         "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
         "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
     }),
+    "RaceToZero.Families.HybridRadixCacheEviction": frozenset({
+        "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+    }),
+    "RaceToZero.Families.AttnFLOPBinPack": frozenset({
+        "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+    }),
+    "RaceToZero.Families.PrefixTreeBatchSchedule": frozenset({
+        "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+    }),
+    "RaceToZero.Families.DirectVocabCover": frozenset({
+        "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+    }),
+    "RaceToZero.Families.ExhaustiveMergeTable": frozenset({
+        "RaceToZero.Families.ExhaustiveMergeTable.applyOneMerge_length_le",
+        "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+    }),
+    "RaceToZero.Families.SubmodularCoreset": frozenset({
+        "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+    }),
 }
 
 _DEPENDS_RE = re.compile(
