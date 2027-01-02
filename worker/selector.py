@@ -159,6 +159,8 @@ def build_task_index_from_snapshot(
         baseline_cost: int | None,
         work_unit: str | None,
         blockers: Sequence[str],
+        checker_family: str | None = None,
+        difficulty_tier: int | None = None,
     ) -> dict[str, Any]:
         exp_count = exploration_by_race.get(race_id, 0)
         out_verif = outstanding_verif_by_race.get(race_id, 0)
@@ -199,8 +201,10 @@ def build_task_index_from_snapshot(
             "task_id": f"{race_id}-v{spec_version}",
             "race_id": race_id,
             "spec_version": spec_version,
+            "checker_family": str(checker_family or family)[:128],
             "family": family[:128],
             "domain": domain[:64],
+            "difficulty_tier": difficulty_tier,
             "phase": phase[:64],
             "status": status if status in ("open", "timing_only", "in_review", "draft", "learn", "retired") else "draft",
             "record_enabled": bool(record_enabled),
@@ -209,6 +213,7 @@ def build_task_index_from_snapshot(
             "has_search_adapter": has_adapter,
             "headroom_score": _clamp01(base_headroom),
             "exploration_count": exp_count,
+            "unique_verified_discoveries": exp_count,
             "days_since_improvement": days_since,
             "outstanding_verifications": out_verif,
             "missing_reproductions": miss_repro,
@@ -218,10 +223,12 @@ def build_task_index_from_snapshot(
             "blockers": [str(b)[:256] for b in blockers[:20]],
             "revoked": status == "retired",
             "is_tutorial": is_tutorial,
-            "prior_unsuccessful_attempts": 0,
+            "prior_unsuccessful_attempts": None,
             "recent_activity_count": exp_count,
             "estimated_compute_units": 50 if hw_class == "gpu" else 10,
         }
+
+    from tools.assignment_diversity import build_diverse_recommendations, parse_difficulty_tier
 
     for race_id, race in sorted(open_by_id.items()):
         seen_race_ids.add(race_id)
@@ -230,7 +237,7 @@ def build_task_index_from_snapshot(
                 race_id=race_id,
                 spec_version=int(race.get("spec_version") or 1),
                 family=str(race.get("family") or "Unknown"),
-                domain="Machine learning",
+                domain=str(race.get("domain") or "Machine learning"),
                 phase="open",
                 status=str(race.get("status") or "open"),
                 record_enabled=bool(race.get("record_enabled", False)),
@@ -238,6 +245,8 @@ def build_task_index_from_snapshot(
                 baseline_cost=race.get("baseline_cost") if isinstance(race.get("baseline_cost"), int) else None,
                 work_unit=race.get("work_unit") if isinstance(race.get("work_unit"), str) else None,
                 blockers=[],
+                checker_family=str(race.get("checker_family") or race.get("family") or "Unknown"),
+                difficulty_tier=parse_difficulty_tier(race.get("difficulty_tier"), race.get("difficulty")),
             )
         )
 
@@ -273,6 +282,10 @@ def build_task_index_from_snapshot(
         "source_fixture_mode": fixture_mode,
         "intake_paused": bool(snapshot.get("intake_paused", True)),
         "tasks": tasks,
+        "diverse_recommendations": build_diverse_recommendations(
+            tasks,
+            generated_at=now_str,
+        ),
     }
 
 

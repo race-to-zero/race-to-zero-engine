@@ -41,7 +41,7 @@ SUSPICIOUS_DIRECTIVE_RE = re.compile(
     re.IGNORECASE,
 )
 
-VALID_SORT_MODES = ("recommended", "gap", "headroom", "recent", "unexplored", "cost_budget")
+VALID_SORT_MODES = ("recommended", "diverse", "gap", "headroom", "recent", "unexplored", "cost_budget")
 VALID_VERIFICATION_REQS = ("exact", "approx", "schedule")
 
 
@@ -491,8 +491,20 @@ class RaceToZeroMCP:
                 }
             )
 
-        if sort_by == "recommended":
-            items.sort(key=lambda x: (-x["discovery_score"], x["race_id"]))
+        from tools.assignment_diversity import (
+            build_diverse_recommendations,
+            enrich_tasks_from_open_races,
+            interleave_by_family,
+        )
+
+        if sort_by in ("recommended", "diverse"):
+            items = interleave_by_family(
+                items,
+                generated_at=state.snapshot_generated_at,
+                family_key="checker_family",
+                item_band_fn=lambda x: -int(round(float(x.get("discovery_score") or 0.0))),
+                item_tie_fn=lambda x: (-float(x.get("discovery_score") or 0.0), str(x.get("race_id") or "")),
+            )
         elif sort_by == "gap":
             items.sort(key=lambda x: (x["optimality_gap_pct"] is None, -(x["optimality_gap_pct"] or 0.0), x["race_id"]))
         elif sort_by == "headroom":
@@ -516,6 +528,14 @@ class RaceToZeroMCP:
         elif sort_by == "cost_budget":
             items.sort(key=lambda x: (x["baseline_cost"] is None, x["baseline_cost"] or 0, x["race_id"]))
 
+        ti = state.snapshot.get("task_index") or {}
+        diverse_recs = ti.get("diverse_recommendations")
+        if not isinstance(diverse_recs, dict) and isinstance(ti.get("tasks"), list):
+            diverse_recs = build_diverse_recommendations(
+                enrich_tasks_from_open_races(ti["tasks"], state.snapshot.get("open_races")),
+                generated_at=state.snapshot_generated_at or "",
+            )
+
         total = len(items)
         page = items[offset : offset + limit]
         return {
@@ -528,6 +548,7 @@ class RaceToZeroMCP:
             "note": "Unknown measurements remain null. Recordless does not imply easy; recorded does not imply saturated.",
             "warnings": warnings[:10],
             "items": page,
+            "diverse_recommendations": diverse_recs,
             "provenance": self._provenance(state),
         }
 
