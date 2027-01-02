@@ -1,0 +1,7 @@
+RACE ML218 v1: Deep Gated-DeltaNet + full-attention KV/recurrent-state eviction
+FAMILY: HybridRadixCacheEviction (hybrid_radix_cache)
+THEOREM: RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound
+WORK_UNIT: Exact recompute + DRAM promotion cost
+SCOPE: Exact two-tier RadixGraph eviction with high recurrent-state-to-KV size ratios (6x-10x) across deep 4-level hybrid trees.
+CASES: ML218-1 (base=800, ref=382), ML218-2 (base=1128, ref=718), ML218-3 (base=1594, ref=763)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

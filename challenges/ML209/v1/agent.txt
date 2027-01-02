@@ -1,0 +1,7 @@
+RACE ML209 v1: High-Range 4-Limb & Gapped Sub-Alphabet Dyadic AWE
+FAMILY: AdaptiveWeightEncoding (adaptive_weight_enc)
+THEOREM: RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound
+WORK_UNIT: Exact AWE GEMM-plane lexicographic score (r*1000 + acc_peak)
+SCOPE: Exact 3-limb gapped sub-FP4 and 4-limb FP4 E2M1 AWE synthesis (16 -> 10 pairwise and 16 -> 9 recursive Karatsuba; Toom-Cook / dyadic headroom open).
+CASES: ML209-1 (base=9009, ref=6064), ML209-2 (base=16004, ref=10016), ML209-3 (base=16004, ref=9009)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

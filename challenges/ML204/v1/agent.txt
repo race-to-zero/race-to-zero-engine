@@ -1,0 +1,7 @@
+RACE ML204 v1: FP4 E2M1 RNS-CRT Exact GEMM Moduli & Congruence Selection
+FAMILY: RNSAlphabetGEMM (rns_alphabet_gemm)
+THEOREM: RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+WORK_UNIT: Exact low-precision GEMM rank count
+SCOPE: Exact integer RNS-CRT coprime moduli selection and rank-r modular bilinear congruence synthesis over scaled FP4 E2M1 {0, +-1, +-2, +-3, +-4, +-6, +-8, +-12} (crt_bound 50K to 6.5M).
+CASES: ML204-1 (base=16, ref=7), ML204-2 (base=20, ref=8), ML204-3 (base=24, ref=11)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

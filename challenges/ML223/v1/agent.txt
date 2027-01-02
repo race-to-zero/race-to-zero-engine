@@ -1,0 +1,7 @@
+RACE ML223 v1: Variable-size ABA prefix caching for tool-use RLVR rollouts
+FAMILY: PrefixTreeBatchSchedule (prefix_tree_batch)
+THEOREM: RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+WORK_UNIT: Exact quadratic suffix-attention + prefix recompute cost
+SCOPE: Exact micro-batch partitioning and variable-size Adaptive Block Allocation (ABA) prefix caching under tight GPU memory caps where Belady's MIN is suboptimal.
+CASES: ML223-1 (base=3560, ref=2639), ML223-2 (base=5752, ref=4180), ML223-3 (base=7849, ref=6048)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

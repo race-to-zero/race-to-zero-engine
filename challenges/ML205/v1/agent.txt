@@ -1,0 +1,7 @@
+RACE ML205 v1: Accumulator-Capped Hopper/Blackwell FP4 RNS-CRT Partitioning
+FAMILY: RNSAlphabetGEMM (rns_alphabet_gemm)
+THEOREM: RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+WORK_UNIT: Exact low-precision GEMM rank count
+SCOPE: Exact accumulator-bounded RNS-CRT synthesis with tight per-group amplitude caps (acc_cap/K in {36, 16}) over scaled FP4 E2M1.
+CASES: ML205-1 (base=16, ref=8), ML205-2 (base=20, ref=10), ML205-3 (base=24, ref=13)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

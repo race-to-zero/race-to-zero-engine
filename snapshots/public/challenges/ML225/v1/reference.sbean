@@ -1,0 +1,17 @@
+#@sbean version=2
+#@kind alg
+#@race ML225
+#@spec_version 1
+#@case ML225-1
+#@parent none
+alg ml225_1_ref {
+  direct_vocab_cover main(base_vocab: 6, docs: 6) {
+    selected [9, 10, 11, 12, 13, 14];
+    seg [19, 19, 15, 18, 3, 4, 1, 5];
+    seg [17, 16, 15, 15, 3, 4];
+    seg [15, 18, 16, 17];
+    seg [19, 16, 15, 16, 5, 0];
+    seg [19, 18, 18, 17];
+    seg [20, 2, 18, 17, 20, 0];
+  }
+}

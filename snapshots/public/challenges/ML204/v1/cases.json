@@ -1,0 +1,167 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML204",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "RNSAlphabetGEMM",
+  "lean_module": "RaceToZero.Families.RNSAlphabetGEMM",
+  "lean_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+  "alg_block": "rns_alphabet_gemm",
+  "alg_submode": "coprime_crt_rank",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer RNS-CRT coprime moduli selection and rank-r modular bilinear congruence synthesis over scaled FP4 E2M1 {0, +-1, +-2, +-3, +-4, +-6, +-8, +-12} (crt_bound 50K to 6.5M).",
+  "scope_disclaimer": "Exact discrete integer modular arithmetic and per-group accumulator caps only; excludes CRT epilogue floating-point rounding and GPU kernel launch latency.",
+  "workload_provenance": {
+    "source_benchmark": "Ozaki-II / RNS-FP4 Tensor Core GEMM Emulation (arXiv:2609.37693v1, 2026)",
+    "ml_frontier_area": "low_precision_pretraining_numerics",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room RNS-CRT coprime subset and gapped-alphabet bilinear congruence formulation inspired by FP4/FP6 Blackwell RNS GEMM emulation (2026)."
+  },
+  "cases": [
+    {
+      "case_id": "ML204-1",
+      "baseline_cost": 16,
+      "reference_cost": 7,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 64,
+        "crt_bound": 50000,
+        "acc_cap": 16384,
+        "max_total_rank": 24
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 64,
+        "crt_bound": 50000,
+        "acc_cap": 16384
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (16 -> 7); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML204-2",
+      "baseline_cost": 20,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 128,
+        "crt_bound": 400000,
+        "acc_cap": 32768,
+        "max_total_rank": 28
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 128,
+        "crt_bound": 400000,
+        "acc_cap": 32768
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (20 -> 8); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML204-3",
+      "baseline_cost": 24,
+      "reference_cost": 11,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 128,
+        "crt_bound": 6500000,
+        "acc_cap": 32768,
+        "max_total_rank": 32
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 128,
+        "crt_bound": 6500000,
+        "acc_cap": 32768
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (24 -> 11); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML204-1",
+    "ML204-2",
+    "ML204-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

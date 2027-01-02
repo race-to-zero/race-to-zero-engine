@@ -1,0 +1,7 @@
+RACE ML206 v1: Gapped Sub-FP4 & FP6 RNS-CRT High-Dynamic-Range Emulation
+FAMILY: RNSAlphabetGEMM (rns_alphabet_gemm)
+THEOREM: RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+WORK_UNIT: Exact low-precision GEMM rank count
+SCOPE: Exact RNS-CRT moduli selection and rank-r bilinear congruence synthesis over gapped sub-FP4 (no +-12) and gapped FP6 alphabets (crt_bound 120K to 12M).
+CASES: ML206-1 (base=20, ref=6), ML206-2 (base=24, ref=9), ML206-3 (base=24, ref=10)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

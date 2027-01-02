@@ -1,0 +1,7 @@
+RACE ML217 v1: Queue-informed multi-tenant HBM/DRAM prefix-graph tiering
+FAMILY: HybridRadixCacheEviction (hybrid_radix_cache)
+THEOREM: RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound
+WORK_UNIT: Exact recompute + DRAM promotion cost
+SCOPE: Exact two-tier HBM/DRAM RadixGraph eviction across interleaved multi-tenant prompt/tool trees with asymmetric promotion costs.
+CASES: ML217-1 (base=826, ref=585), ML217-2 (base=1121, ref=923), ML217-3 (base=1325, ref=1058)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

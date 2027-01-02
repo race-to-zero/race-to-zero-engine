@@ -1,0 +1,7 @@
+RACE ML215 v1: ButterflyMoE / SWIFT Block-Scattered Monarch Mixers
+FAMILY: StructuredFactorCircuit (structured_factor)
+THEOREM: RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+WORK_UNIT: Exact total sparse factor nonzeros (nnz)
+SCOPE: Exact integer 2-stage and multi-stage Monarch/SWIFT sparse factorizations over 12x12, 16x16, and 20x20 structured mixers (up to 400->180 nnz).
+CASES: ML215-1 (base=144, ref=84), ML215-2 (base=256, ref=128), ML215-3 (base=400, ref=180)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

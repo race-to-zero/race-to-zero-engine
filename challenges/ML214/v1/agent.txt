@@ -1,0 +1,7 @@
+RACE ML214 v1: Circulant, Toeplitz & Causal Prefix-Scan Sparse Factorizations
+FAMILY: StructuredFactorCircuit (structured_factor)
+THEOREM: RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+WORK_UNIT: Exact total sparse factor nonzeros (nnz)
+SCOPE: Exact integer sparse-factor chains for 12x12 circulant, 16x16 causal prefix-sum (136->80 nnz), and 20x20 multi-scale Toeplitz/circulant operators.
+CASES: ML214-1 (base=96, ref=72), ML214-2 (base=136, ref=80), ML214-3 (base=320, ref=160)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

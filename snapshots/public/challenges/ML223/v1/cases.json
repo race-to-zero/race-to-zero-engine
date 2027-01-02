@@ -1,0 +1,727 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML223",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PrefixTreeBatchSchedule",
+  "lean_module": "RaceToZero.Families.PrefixTreeBatchSchedule",
+  "lean_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+  "alg_block": "prefix_tree_batch",
+  "alg_submode": "rlvr_prefix_dbc",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact micro-batch partitioning and variable-size Adaptive Block Allocation (ABA) prefix caching under tight GPU memory caps where Belady's MIN is suboptimal.",
+  "scope_disclaimer": "Exact discrete micro-batch semantic-group atomicity, prefix memory cap, and suffix+recompute cost model; excludes distributed rank sync jitter.",
+  "workload_provenance": {
+    "source_benchmark": "psRL ABA/DBC tool-use RLVR (2026)",
+    "ml_frontier_area": "rlvr_grpo_rollout_scheduling",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room variable-size ABA prefix caching benchmark modeling tool-use RLVR rollout trees with heterogeneous prefix block footprints."
+  },
+  "cases": [
+    {
+      "case_id": "ML223-1",
+      "baseline_cost": 3560,
+      "reference_cost": 2639,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 19,
+        "num_prefixes": 6,
+        "num_groups": 12,
+        "max_batch_tokens": 46,
+        "max_cache_mem": 12,
+        "prefix_size": [
+          2,
+          3,
+          7,
+          7,
+          7,
+          3
+        ],
+        "prefix_recompute_cost": [
+          82,
+          77,
+          165,
+          167,
+          168,
+          97
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 0,
+            "group_id": 0,
+            "total_len": 13,
+            "suffix_len": 9,
+            "suffix_cost": 140
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 1,
+            "total_len": 10,
+            "suffix_len": 4,
+            "suffix_cost": 53
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 2,
+            "total_len": 20,
+            "suffix_len": 6,
+            "suffix_cost": 137
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 2,
+            "total_len": 22,
+            "suffix_len": 8,
+            "suffix_cost": 197
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 3,
+            "total_len": 16,
+            "suffix_len": 2,
+            "suffix_cost": 41
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 4,
+            "total_len": 16,
+            "suffix_len": 2,
+            "suffix_cost": 41
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 4,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 8,
+            "suffix_len": 2,
+            "suffix_cost": 25
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 15,
+            "suffix_len": 9,
+            "suffix_cost": 158
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 6,
+            "total_len": 14,
+            "suffix_len": 10,
+            "suffix_cost": 165
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 6,
+            "total_len": 12,
+            "suffix_len": 8,
+            "suffix_cost": 117
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 7,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 110
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 7,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 8,
+            "total_len": 17,
+            "suffix_len": 3,
+            "suffix_cost": 62
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 8,
+            "total_len": 16,
+            "suffix_len": 2,
+            "suffix_cost": 41
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 9,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 10,
+            "total_len": 21,
+            "suffix_len": 7,
+            "suffix_cost": 166
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 10,
+            "total_len": 20,
+            "suffix_len": 6,
+            "suffix_cost": 137
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 11,
+            "total_len": 9,
+            "suffix_len": 3,
+            "suffix_cost": 38
+          }
+        ],
+        "max_cost": 4060
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "num_rollouts": 19,
+        "num_prefixes": 6,
+        "num_groups": 12,
+        "max_cache_mem": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (3560 -> 2639); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML223-2",
+      "baseline_cost": 5752,
+      "reference_cost": 4180,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 27,
+        "num_prefixes": 8,
+        "num_groups": 16,
+        "max_batch_tokens": 52,
+        "max_cache_mem": 14,
+        "prefix_size": [
+          7,
+          8,
+          2,
+          4,
+          6,
+          4,
+          7,
+          4
+        ],
+        "prefix_recompute_cost": [
+          183,
+          218,
+          72,
+          117,
+          169,
+          130,
+          198,
+          118
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 0,
+            "group_id": 0,
+            "total_len": 21,
+            "suffix_len": 7,
+            "suffix_cost": 166
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 0,
+            "total_len": 17,
+            "suffix_len": 3,
+            "suffix_cost": 62
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 1,
+            "total_len": 18,
+            "suffix_len": 2,
+            "suffix_cost": 45
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 2,
+            "total_len": 14,
+            "suffix_len": 10,
+            "suffix_cost": 165
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 2,
+            "total_len": 10,
+            "suffix_len": 6,
+            "suffix_cost": 77
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 3,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 149
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 4,
+            "total_len": 20,
+            "suffix_len": 8,
+            "suffix_cost": 181
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 10,
+            "suffix_len": 2,
+            "suffix_cost": 29
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 124
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 22,
+            "suffix_len": 8,
+            "suffix_cost": 197
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 16,
+            "suffix_len": 2,
+            "suffix_cost": 41
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 7,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 149
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 7,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 176
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 8,
+            "total_len": 20,
+            "suffix_len": 6,
+            "suffix_cost": 137
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 8,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 9,
+            "total_len": 18,
+            "suffix_len": 2,
+            "suffix_cost": 45
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 10,
+            "total_len": 9,
+            "suffix_len": 5,
+            "suffix_cost": 60
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 10,
+            "total_len": 9,
+            "suffix_len": 5,
+            "suffix_cost": 60
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 11,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 80
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 11,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 212
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 77
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 13,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 101
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 13,
+            "total_len": 21,
+            "suffix_len": 7,
+            "suffix_cost": 166
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 14,
+            "total_len": 22,
+            "suffix_len": 8,
+            "suffix_cost": 197
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 14,
+            "total_len": 16,
+            "suffix_len": 2,
+            "suffix_cost": 41
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 15,
+            "total_len": 10,
+            "suffix_len": 2,
+            "suffix_cost": 29
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 15,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 124
+          }
+        ],
+        "max_cost": 6252
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_rollouts": 27,
+        "num_prefixes": 8,
+        "num_groups": 16,
+        "max_cache_mem": 14
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (5752 -> 4180); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML223-3",
+      "baseline_cost": 7849,
+      "reference_cost": 6048,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 31,
+        "num_prefixes": 10,
+        "num_groups": 20,
+        "max_batch_tokens": 58,
+        "max_cache_mem": 16,
+        "prefix_size": [
+          7,
+          8,
+          3,
+          3,
+          4,
+          6,
+          9,
+          4,
+          5,
+          6
+        ],
+        "prefix_recompute_cost": [
+          187,
+          216,
+          94,
+          91,
+          115,
+          175,
+          261,
+          136,
+          150,
+          189
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 0,
+            "group_id": 0,
+            "total_len": 21,
+            "suffix_len": 7,
+            "suffix_cost": 166
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 0,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 1,
+            "total_len": 20,
+            "suffix_len": 4,
+            "suffix_cost": 93
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 1,
+            "total_len": 18,
+            "suffix_len": 2,
+            "suffix_cost": 45
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 2,
+            "total_len": 15,
+            "suffix_len": 9,
+            "suffix_cost": 158
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 3,
+            "total_len": 8,
+            "suffix_len": 2,
+            "suffix_cost": 25
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 4,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 61
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 22,
+            "suffix_len": 10,
+            "suffix_cost": 245
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 5,
+            "total_len": 18,
+            "suffix_len": 6,
+            "suffix_cost": 125
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 26,
+            "suffix_len": 8,
+            "suffix_cost": 229
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 28,
+            "suffix_len": 10,
+            "suffix_cost": 305
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 7,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 205
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 7,
+            "total_len": 10,
+            "suffix_len": 2,
+            "suffix_cost": 29
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 8,
+            "total_len": 17,
+            "suffix_len": 7,
+            "suffix_cost": 138
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 9,
+            "total_len": 18,
+            "suffix_len": 6,
+            "suffix_cost": 125
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 9,
+            "total_len": 24,
+            "suffix_len": 10,
+            "suffix_cost": 265
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 10,
+            "total_len": 18,
+            "suffix_len": 4,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 10,
+            "total_len": 20,
+            "suffix_len": 6,
+            "suffix_cost": 137
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 11,
+            "total_len": 23,
+            "suffix_len": 7,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 11,
+            "total_len": 24,
+            "suffix_len": 8,
+            "suffix_cost": 213
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 10,
+            "suffix_cost": 185
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 12,
+            "total_len": 9,
+            "suffix_len": 3,
+            "suffix_cost": 38
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 13,
+            "total_len": 14,
+            "suffix_len": 8,
+            "suffix_cost": 133
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 14,
+            "total_len": 10,
+            "suffix_len": 2,
+            "suffix_cost": 29
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 14,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 205
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 15,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 77
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 16,
+            "total_len": 23,
+            "suffix_len": 5,
+            "suffix_cost": 130
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 16,
+            "total_len": 27,
+            "suffix_len": 9,
+            "suffix_cost": 266
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 17,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 80
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 18,
+            "total_len": 18,
+            "suffix_len": 8,
+            "suffix_cost": 165
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 19,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 212
+          }
+        ],
+        "max_cost": 8349
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_rollouts": 31,
+        "num_prefixes": 10,
+        "num_groups": 20,
+        "max_cache_mem": 16
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (7849 -> 6048); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML223-1",
+    "ML223-2",
+    "ML223-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

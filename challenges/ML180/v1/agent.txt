@@ -1,0 +1,7 @@
+RACE ML180 v1: Hopper/Blackwell TMA + ldmatrix + tcgen05 simultaneous F2 SMEM swizzle
+FAMILY: BankFreeSwizzle (bank_free_swizzle)
+THEOREM: RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound
+WORK_UNIT: Exact swizzle score (max_conflict_way*10000 + pad_bytes*100 + xor_gates)
+SCOPE: General invertible F2^{m x m} shared-memory swizzle layouts (m=7/8/9, 4-5 simultaneous access patterns) with exact bijectivity, alignment, and bank-conflict verification.
+CASES: ML180-1 (base=40000, ref=20001), ML180-2 (base=80000, ref=20001), ML180-3 (base=160000, ref=40001)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

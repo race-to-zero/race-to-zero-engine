@@ -1,0 +1,707 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML183",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "WarpSpecModuloSchedule",
+  "lean_module": "RaceToZero.Families.WarpSpecModuloSchedule",
+  "lean_theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+  "alg_block": "warp_spec_modulo",
+  "alg_submode": "cyclic_ws_modulo",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Cyclic software pipelining and producer-consumer warp specialization (8-20 ops, 3-5 warps) enforcing loop-carried dependencies, residue-level unit & SMEM liveness caps, per-warp register caps, and variable-latency warp isolation.",
+  "scope_disclaimer": "Exact discrete modulo scheduling, cyclic SMEM liveness, and warp-isolation contract; excludes dynamic warp scheduler stalls and L2/HBM miss jitter.",
+  "workload_provenance": {
+    "source_benchmark": "FlashAttention-3 / Twill OSDI 2026",
+    "ml_frontier_area": "warp_specialized_kernel_scheduling",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room cyclic warp-specialized modulo scheduling benchmark derived from FlashAttention-3 (2024) and Twill (OSDI 2026)."
+  },
+  "cases": [
+    {
+      "case_id": "ML183-1",
+      "baseline_cost": 14014,
+      "reference_cost": 10012,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ops": 8,
+        "num_warps": 3,
+        "num_units": 4,
+        "unit_caps": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "smem_cap": 18,
+        "warp_reg_cap": [
+          64,
+          192,
+          192
+        ],
+        "ops": [
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 50,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 49,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 33,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 47,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 51,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 29,
+            "is_var_latency": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 0,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 1,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 2,
+            "dst": 3,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 4,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 5,
+            "dst": 6,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 6,
+            "dst": 7,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 2,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 7,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 1,
+            "buf_size": 0
+          }
+        ],
+        "max_cost": 15014
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "num_ops": 8,
+        "num_warps": 3,
+        "num_units": 4,
+        "num_edges": 9,
+        "smem_cap": 18
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (14014 -> 10012); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML183-2",
+      "baseline_cost": 21021,
+      "reference_cost": 17019,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ops": 12,
+        "num_warps": 4,
+        "num_units": 4,
+        "unit_caps": [
+          1,
+          2,
+          1,
+          1
+        ],
+        "smem_cap": 24,
+        "warp_reg_cap": [
+          64,
+          192,
+          192,
+          192
+        ],
+        "ops": [
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 49,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 33,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 34,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 44,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 50,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 31,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 39,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 51,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 28,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 33,
+            "is_var_latency": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 0,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 1,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 2,
+            "dst": 3,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 4,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 5,
+            "dst": 6,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 6,
+            "dst": 7,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 7,
+            "dst": 8,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 8,
+            "dst": 9,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 9,
+            "dst": 10,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 10,
+            "dst": 11,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 2,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 5,
+            "dst": 8,
+            "latency": 3,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 8,
+            "dst": 11,
+            "latency": 3,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 11,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 1,
+            "buf_size": 0
+          },
+          {
+            "src": 10,
+            "dst": 3,
+            "latency": 1,
+            "dist_delta": 1,
+            "buf_size": 0
+          }
+        ],
+        "max_cost": 22021
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_ops": 12,
+        "num_warps": 4,
+        "num_units": 4,
+        "num_edges": 16,
+        "smem_cap": 24
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (21021 -> 17019); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML183-3",
+      "baseline_cost": 28028,
+      "reference_cost": 24026,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ops": 16,
+        "num_warps": 4,
+        "num_units": 4,
+        "unit_caps": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "smem_cap": 30,
+        "warp_reg_cap": [
+          64,
+          224,
+          224,
+          224
+        ],
+        "ops": [
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 0,
+            "duration": 2,
+            "regs": 24,
+            "is_var_latency": true
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 46,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 29,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 34,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 45,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 28,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 37,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 43,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 43,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 34,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 33,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 48,
+            "is_var_latency": false
+          },
+          {
+            "unit": 2,
+            "duration": 2,
+            "regs": 51,
+            "is_var_latency": false
+          },
+          {
+            "unit": 3,
+            "duration": 1,
+            "regs": 35,
+            "is_var_latency": false
+          },
+          {
+            "unit": 1,
+            "duration": 2,
+            "regs": 45,
+            "is_var_latency": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 0,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 1,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 3
+          },
+          {
+            "src": 2,
+            "dst": 3,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 4,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 5,
+            "dst": 6,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 6,
+            "dst": 7,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 7,
+            "dst": 8,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 8,
+            "dst": 9,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 9,
+            "dst": 10,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 10,
+            "dst": 11,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 11,
+            "dst": 12,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 12,
+            "dst": 13,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 2
+          },
+          {
+            "src": 13,
+            "dst": 14,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 14,
+            "dst": 15,
+            "latency": 1,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 2,
+            "dst": 5,
+            "latency": 2,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 5,
+            "dst": 8,
+            "latency": 3,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 8,
+            "dst": 11,
+            "latency": 3,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 11,
+            "dst": 14,
+            "latency": 3,
+            "dist_delta": 0,
+            "buf_size": 1
+          },
+          {
+            "src": 15,
+            "dst": 2,
+            "latency": 2,
+            "dist_delta": 1,
+            "buf_size": 0
+          },
+          {
+            "src": 14,
+            "dst": 3,
+            "latency": 1,
+            "dist_delta": 1,
+            "buf_size": 0
+          }
+        ],
+        "max_cost": 29028
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_ops": 16,
+        "num_warps": 4,
+        "num_units": 4,
+        "num_edges": 21,
+        "smem_cap": 30
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (28028 -> 24026); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML183-1",
+    "ML183-2",
+    "ML183-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

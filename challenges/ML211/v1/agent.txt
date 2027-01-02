@@ -1,0 +1,7 @@
+RACE ML211 v1: SpinQuant Multi-Stage Signed Butterfly Coherence Minimization
+FAMILY: HadamardOrthogonalCircuit (hadamard_orthogonal)
+THEOREM: RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+WORK_UNIT: Exact worst-case squared outlier incoherence (x1000 ceiling)
+SCOPE: Exact integer depth-3 signed block-Hadamard coherence minimization across 16/32/48-dim adversarial dual-cluster activation ensembles.
+CASES: ML211-1 (base=5934, ref=3789), ML211-2 (base=11594, ref=5106), ML211-3 (base=29050, ref=5465)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

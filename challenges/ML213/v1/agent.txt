@@ -1,0 +1,7 @@
+RACE ML213 v1: Butterfly & Kronecker Exact Walsh-Hadamard Factorization
+FAMILY: StructuredFactorCircuit (structured_factor)
+THEOREM: RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+WORK_UNIT: Exact total sparse factor nonzeros (nnz)
+SCOPE: Exact integer sparse-factor matrix identity F_L ... F_1 = M over 8x8, 16x16 signed Hadamard and 24x24 Kronecker-Hadamard operators (64->48, 256->128, 576->216 nnz).
+CASES: ML213-1 (base=64, ref=48), ML213-2 (base=256, ref=128), ML213-3 (base=576, ref=216)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML220 v1: Cross-bin quadratic-load-balanced sequence packing
+FAMILY: AttnFLOPBinPack (attn_flop_binpack)
+THEOREM: RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+WORK_UNIT: Exact weighted quadratic attention FLOP + pad + trunc cost
+SCOPE: Exact sequence packing + truncation under strict per-bin quadratic attention load caps enforcing multi-rank step balance (18/24/30 docs).
+CASES: ML220-1 (base=5450, ref=4144), ML220-2 (base=9507, ref=7626), ML220-3 (base=16928, ref=14282)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,18 @@
+#@sbean version=2
+#@kind alg
+#@race ML226
+#@spec_version 1
+#@case ML226-1
+#@parent none
+alg ml226_1_ref {
+  exhaustive_merge_table main(base_vocab: 5, max_merges: 8) {
+    merge(0, 1);
+    merge(3, 4);
+    merge(5, 2);
+    merge(4, 0);
+    merge(2, 3);
+    merge(6, 6);
+    merge(7, 7);
+    merge(1, 9);
+  }
+}

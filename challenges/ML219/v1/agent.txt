@@ -1,0 +1,7 @@
+RACE ML219 v1: Document-boundary-aware pretraining sequence packing with truncation
+FAMILY: AttnFLOPBinPack (attn_flop_binpack)
+THEOREM: RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+WORK_UNIT: Exact weighted quadratic attention FLOP + pad + trunc cost
+SCOPE: Exact document-boundary-aware sequence bin packing + bounded truncation minimizing quadratic attention FLOPs, padding waste, truncation penalty, and active bins (18/24/32 docs).
+CASES: ML219-1 (base=4819, ref=3682), ML219-2 (base=12270, ref=9205), ML219-3 (base=19636, ref=14476)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML187 v1: Blackwell 4:8 NVFP4 SwiGLU coupled {W_up, W_gate} channel permutation
+FAMILY: NMChannelPermMask (nm_channel_perm)
+THEOREM: RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound
+WORK_UNIT: Exact pruned integer saliency loss
+SCOPE: Coupled multi-layer Transformer channel permutation and hardware N:M (2:4, 4:8, 2:8) block-sparse mask synthesis (d_in=16/24/32, 2-4 coupled layers) minimizing exact pruned saliency loss.
+CASES: ML187-1 (base=3497, ref=1346), ML187-2 (base=5933, ref=1586), ML187-3 (base=11216, ref=4337)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

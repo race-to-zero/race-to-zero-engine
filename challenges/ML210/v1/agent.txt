@@ -1,0 +1,7 @@
+RACE ML210 v1: Deterministic MXFP4 Block-Hadamard Outlier Flattening (H4/H8)
+FAMILY: HadamardOrthogonalCircuit (hadamard_orthogonal)
+THEOREM: RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+WORK_UNIT: Exact worst-case squared outlier incoherence (x1000 ceiling)
+SCOPE: Exact integer orthogonal rotation circuit verification (zero square roots) minimizing worst-case squared incoherence ceiling on 16/24/32-dim outlier clusters.
+CASES: ML210-1 (base=14448, ref=2336), ML210-2 (base=21334, ref=4102), ML210-3 (base=27960, ref=4500)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

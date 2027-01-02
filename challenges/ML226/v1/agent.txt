@@ -1,0 +1,7 @@
+RACE ML226 v1: Exact sequential bottom-up BPE merge-rule table synthesis
+FAMILY: ExhaustiveMergeTable (exhaustive_merge_table)
+THEOREM: RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound
+WORK_UNIT: Exact post-merge corpus token count
+SCOPE: Exact ordered BPE bottom-up merge-rule table synthesis (8/12/16 merges) with deterministic left-to-right non-overlapping rewrite semantics.
+CASES: ML226-1 (base=46, ref=44), ML226-2 (base=57, ref=55), ML226-3 (base=67, ref=63)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML212 v1: Cross-Block Permutation + Hadamard Rotation for Composite Hidden States
+FAMILY: HadamardOrthogonalCircuit (hadamard_orthogonal)
+THEOREM: RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+WORK_UNIT: Exact worst-case squared outlier incoherence (x1000 ceiling)
+SCOPE: Exact integer cross-block Hadamard rotation synthesis on composite/wide dimensions (dim in {24, 48, 64}, max_block <= 16) with strided multi-head outlier ensembles.
+CASES: ML212-1 (base=12094, ref=4194), ML212-2 (base=23935, ref=5272), ML212-3 (base=31303, ref=6136)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

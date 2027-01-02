@@ -1,0 +1,7 @@
+RACE ML188 v1: Cross-layer high-sparsity 2:8 & 2:4 conflicting-outlier channel permutation
+FAMILY: NMChannelPermMask (nm_channel_perm)
+THEOREM: RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound
+WORK_UNIT: Exact pruned integer saliency loss
+SCOPE: Coupled multi-layer Transformer channel permutation and hardware N:M (2:4, 4:8, 2:8) block-sparse mask synthesis (d_in=16/24/32, 2-4 coupled layers) minimizing exact pruned saliency loss.
+CASES: ML188-1 (base=6952, ref=4813), ML188-2 (base=7194, ref=2999), ML188-3 (base=15702, ref=12316)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,21 @@
+#@sbean version=2
+#@kind alg
+#@race ML187
+#@spec_version 1
+#@case ML187-1
+#@parent baseline
+alg ml187_1_ref {
+  nm_channel_perm main(n: 4, m: 8, d_in: 16, layers: 2) {
+    perm [0, 12, 14, 4, 15, 2, 10, 7, 8, 5, 13, 11, 1, 6, 9, 3];
+    mask(layer: 0, row: 0, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 0, row: 1, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 0, row: 2, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 0, row: 3, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 0, row: 4, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 1, row: 0, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1]);
+    mask(layer: 1, row: 1, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1]);
+    mask(layer: 1, row: 2, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 1, row: 3, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+    mask(layer: 1, row: 4, bits: [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1]);
+  }
+}

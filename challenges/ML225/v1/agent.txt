@@ -1,0 +1,7 @@
+RACE ML225 v1: Exact vocabulary selection and shortest-path corpus segmentation
+FAMILY: DirectVocabCover (direct_vocab_cover)
+THEOREM: RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound
+WORK_UNIT: Exact corpus token count
+SCOPE: Exact dictionary selection (|V| <= K) + symbol-exact multi-document corpus segmentation minimizing total token count (18/24/32 candidate tokens).
+CASES: ML225-1 (base=72, ref=34), ML225-2 (base=116, ref=64), ML225-3 (base=146, ref=75)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

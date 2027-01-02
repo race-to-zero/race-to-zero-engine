@@ -1,0 +1,7 @@
+RACE ML185 v1: DeepSeek MLA + fused GQA/RoPE multi-stage cyclic modulo schedule
+FAMILY: WarpSpecModuloSchedule (warp_spec_modulo)
+THEOREM: RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound
+WORK_UNIT: Exact modulo cost (II * 1000 + schedule_length)
+SCOPE: Cyclic software pipelining and producer-consumer warp specialization (8-20 ops, 3-5 warps) enforcing loop-carried dependencies, residue-level unit & SMEM liveness caps, per-warp register caps, and variable-latency warp isolation.
+CASES: ML185-1 (base=22022, ref=11022), ML185-2 (base=30030, ref=18034), ML185-3 (base=37037, ref=25037)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

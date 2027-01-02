@@ -1,0 +1,8 @@
+{
+  "schema_version": "rtz-negative-tests-v1",
+  "race_id": "ML181",
+  "spec_version": 1,
+  "checker_family": "BankFreeSwizzle",
+  "negative_test_suite": "tests/test_v2_stream1_kernels.py",
+  "verified_live_lean_negative_rejections": true
+}

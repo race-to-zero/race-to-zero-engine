@@ -1,0 +1,7 @@
+RACE ML189 v1: MLIR eqsat shared-subexpression tensor algebra DAG extraction
+FAMILY: EGraphIRRewrite (egraph_extract)
+THEOREM: RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound
+WORK_UNIT: Exact unique shared e-node cost
+SCOPE: Certified cyclic e-graph DAG extraction (10-27 e-classes, 24-78 e-nodes) with common-subexpression sharing, strict topological rank acyclicity, and universal peak tensor memory liveness bounds.
+CASES: ML189-1 (base=166, ref=116), ML189-2 (base=265, ref=163), ML189-3 (base=343, ref=247)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

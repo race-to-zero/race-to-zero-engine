@@ -1,0 +1,7 @@
+RACE ML216 v1: Hybrid Attention+SSM RadixGraph prefix eviction (agentic branching)
+FAMILY: HybridRadixCacheEviction (hybrid_radix_cache)
+THEOREM: RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound
+WORK_UNIT: Exact recompute + DRAM promotion cost
+SCOPE: Exact two-tier HBM/DRAM RadixGraph eviction for multi-turn agentic hybrid Attention+SSM serving traces (14/18/22 nodes).
+CASES: ML216-1 (base=585, ref=466), ML216-2 (base=664, ref=474), ML216-3 (base=1056, ref=793)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

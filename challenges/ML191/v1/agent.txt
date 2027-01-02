@@ -1,0 +1,7 @@
+RACE ML191 v1: Cyclic multi-branch MoE + LayerNorm/GeLU compiler IR extraction
+FAMILY: EGraphIRRewrite (egraph_extract)
+THEOREM: RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound
+WORK_UNIT: Exact unique shared e-node cost
+SCOPE: Certified cyclic e-graph DAG extraction (10-27 e-classes, 24-78 e-nodes) with common-subexpression sharing, strict topological rank acyclicity, and universal peak tensor memory liveness bounds.
+CASES: ML191-1 (base=217, ref=137), ML191-2 (base=321, ref=222), ML191-3 (base=448, ref=290)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

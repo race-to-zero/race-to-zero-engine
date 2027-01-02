@@ -1,0 +1,2083 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML216",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "HybridRadixCacheEviction",
+  "lean_module": "RaceToZero.Families.HybridRadixCacheEviction",
+  "lean_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+  "alg_block": "hybrid_radix_cache",
+  "alg_submode": "hbm_dram_hybrid",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact two-tier HBM/DRAM RadixGraph eviction for multi-turn agentic hybrid Attention+SSM serving traces (14/18/22 nodes).",
+  "scope_disclaimer": "Discrete RadixGraph HBM/DRAM eviction and recompute+promotion cost model only; excludes PCIe jitter and kernel launch latency.",
+  "workload_provenance": {
+    "source_benchmark": "Premix / PEEK (2026) hybrid LLM serving traces",
+    "ml_frontier_area": "hybrid_serving_radix_cache",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room dependency-aware HBM/DRAM RadixGraph eviction benchmark grounded in Premix (2026) hybrid Attention+SSM prefix caching."
+  },
+  "cases": [
+    {
+      "case_id": "ML216-1",
+      "baseline_cost": 585,
+      "reference_cost": 466,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 14,
+        "node_size": [
+          0,
+          1,
+          2,
+          7,
+          7,
+          2,
+          7,
+          7,
+          1,
+          7,
+          5,
+          1,
+          5,
+          7
+        ],
+        "node_load_cost": [
+          0,
+          1,
+          4,
+          8,
+          7,
+          3,
+          8,
+          9,
+          2,
+          7,
+          5,
+          3,
+          7,
+          8
+        ],
+        "requires": [
+          [],
+          [
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            5,
+            6
+          ],
+          [
+            1,
+            6,
+            7
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            1,
+            8,
+            9
+          ],
+          [
+            1,
+            9,
+            10
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            1,
+            11,
+            12
+          ],
+          [
+            1,
+            12,
+            13
+          ]
+        ],
+        "cap_hbm": 9,
+        "cap_dram": 14,
+        "requests": [
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                76
+              ],
+              [
+                1,
+                47
+              ],
+              [
+                2,
+                32
+              ],
+              [
+                3,
+                19
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                77
+              ],
+              [
+                1,
+                46
+              ],
+              [
+                8,
+                31
+              ],
+              [
+                9,
+                17
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                77
+              ],
+              [
+                1,
+                46
+              ],
+              [
+                5,
+                32
+              ],
+              [
+                6,
+                18
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                79
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                11,
+                30
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                75
+              ],
+              [
+                1,
+                44
+              ],
+              [
+                5,
+                31
+              ],
+              [
+                6,
+                18
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                74
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                2,
+                33
+              ],
+              [
+                3,
+                17
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                79
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                8,
+                32
+              ],
+              [
+                9,
+                16
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                11,
+                32
+              ],
+              [
+                12,
+                16
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                79
+              ],
+              [
+                1,
+                47
+              ],
+              [
+                8,
+                33
+              ],
+              [
+                9,
+                20
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 9,
+            "valid_restores": [
+              [
+                0,
+                61
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                9,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                78
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                5,
+                30
+              ],
+              [
+                6,
+                20
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                77
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                11,
+                30
+              ],
+              [
+                12,
+                16
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                74
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                2,
+                31
+              ],
+              [
+                3,
+                18
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                79
+              ],
+              [
+                1,
+                45
+              ],
+              [
+                2,
+                32
+              ],
+              [
+                3,
+                17
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "max_cost": 635
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "num_nodes": 14,
+        "num_requests": 14,
+        "cap_hbm": 9,
+        "cap_dram": 14
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (585 -> 466); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML216-2",
+      "baseline_cost": 664,
+      "reference_cost": 474,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 17,
+        "node_size": [
+          0,
+          2,
+          2,
+          6,
+          7,
+          1,
+          7,
+          7,
+          1,
+          6,
+          6,
+          1,
+          8,
+          8,
+          1,
+          5,
+          6
+        ],
+        "node_load_cost": [
+          0,
+          2,
+          3,
+          7,
+          9,
+          1,
+          8,
+          7,
+          2,
+          8,
+          8,
+          3,
+          10,
+          8,
+          3,
+          6,
+          6
+        ],
+        "requires": [
+          [],
+          [
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            5,
+            6
+          ],
+          [
+            1,
+            6,
+            7
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            1,
+            8,
+            9
+          ],
+          [
+            1,
+            9,
+            10
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            1,
+            11,
+            12
+          ],
+          [
+            1,
+            12,
+            13
+          ],
+          [
+            1,
+            14
+          ],
+          [
+            1,
+            14,
+            15
+          ],
+          [
+            1,
+            15,
+            16
+          ]
+        ],
+        "cap_hbm": 11,
+        "cap_dram": 18,
+        "requests": [
+          {
+            "target": 9,
+            "valid_restores": [
+              [
+                0,
+                69
+              ],
+              [
+                1,
+                36
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                9,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9
+            ]
+          },
+          {
+            "target": 9,
+            "valid_restores": [
+              [
+                0,
+                73
+              ],
+              [
+                1,
+                36
+              ],
+              [
+                8,
+                21
+              ],
+              [
+                9,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                51
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                22
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                54
+              ],
+              [
+                11,
+                37
+              ],
+              [
+                12,
+                20
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                89
+              ],
+              [
+                1,
+                54
+              ],
+              [
+                5,
+                35
+              ],
+              [
+                6,
+                21
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                86
+              ],
+              [
+                1,
+                53
+              ],
+              [
+                5,
+                37
+              ],
+              [
+                6,
+                22
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 16,
+            "valid_restores": [
+              [
+                0,
+                84
+              ],
+              [
+                1,
+                54
+              ],
+              [
+                14,
+                37
+              ],
+              [
+                15,
+                18
+              ],
+              [
+                16,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "target": 16,
+            "valid_restores": [
+              [
+                0,
+                85
+              ],
+              [
+                1,
+                53
+              ],
+              [
+                14,
+                34
+              ],
+              [
+                15,
+                21
+              ],
+              [
+                16,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "target": 3,
+            "valid_restores": [
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                38
+              ],
+              [
+                2,
+                20
+              ],
+              [
+                3,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "target": 12,
+            "valid_restores": [
+              [
+                0,
+                74
+              ],
+              [
+                1,
+                35
+              ],
+              [
+                11,
+                21
+              ],
+              [
+                12,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                87
+              ],
+              [
+                1,
+                53
+              ],
+              [
+                8,
+                38
+              ],
+              [
+                9,
+                21
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                84
+              ],
+              [
+                1,
+                53
+              ],
+              [
+                5,
+                38
+              ],
+              [
+                6,
+                22
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 15,
+            "valid_restores": [
+              [
+                0,
+                74
+              ],
+              [
+                1,
+                34
+              ],
+              [
+                14,
+                22
+              ],
+              [
+                15,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15
+            ]
+          },
+          {
+            "target": 16,
+            "valid_restores": [
+              [
+                0,
+                84
+              ],
+              [
+                1,
+                52
+              ],
+              [
+                14,
+                38
+              ],
+              [
+                15,
+                21
+              ],
+              [
+                16,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "target": 9,
+            "valid_restores": [
+              [
+                0,
+                71
+              ],
+              [
+                1,
+                34
+              ],
+              [
+                8,
+                18
+              ],
+              [
+                9,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9
+            ]
+          },
+          {
+            "target": 15,
+            "valid_restores": [
+              [
+                0,
+                74
+              ],
+              [
+                1,
+                35
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                15,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15
+            ]
+          },
+          {
+            "target": 16,
+            "valid_restores": [
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                50
+              ],
+              [
+                14,
+                36
+              ],
+              [
+                15,
+                19
+              ],
+              [
+                16,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                50
+              ],
+              [
+                2,
+                36
+              ],
+              [
+                3,
+                22
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "max_cost": 714
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_nodes": 17,
+        "num_requests": 18,
+        "cap_hbm": 11,
+        "cap_dram": 18
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (664 -> 474); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML216-3",
+      "baseline_cost": 1056,
+      "reference_cost": 793,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_nodes": 20,
+        "node_size": [
+          0,
+          2,
+          2,
+          9,
+          7,
+          2,
+          9,
+          7,
+          2,
+          6,
+          9,
+          1,
+          6,
+          9,
+          1,
+          8,
+          7,
+          1,
+          7,
+          6
+        ],
+        "node_load_cost": [
+          0,
+          2,
+          4,
+          11,
+          7,
+          3,
+          11,
+          8,
+          2,
+          8,
+          9,
+          2,
+          7,
+          10,
+          2,
+          10,
+          7,
+          2,
+          9,
+          6
+        ],
+        "requires": [
+          [],
+          [
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            5,
+            6
+          ],
+          [
+            1,
+            6,
+            7
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            1,
+            8,
+            9
+          ],
+          [
+            1,
+            9,
+            10
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            1,
+            11,
+            12
+          ],
+          [
+            1,
+            12,
+            13
+          ],
+          [
+            1,
+            14
+          ],
+          [
+            1,
+            14,
+            15
+          ],
+          [
+            1,
+            15,
+            16
+          ],
+          [
+            1,
+            17
+          ],
+          [
+            1,
+            17,
+            18
+          ],
+          [
+            1,
+            18,
+            19
+          ]
+        ],
+        "cap_hbm": 12,
+        "cap_dram": 22,
+        "requests": [
+          {
+            "target": 15,
+            "valid_restores": [
+              [
+                0,
+                77
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                14,
+                20
+              ],
+              [
+                15,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15
+            ]
+          },
+          {
+            "target": 15,
+            "valid_restores": [
+              [
+                0,
+                81
+              ],
+              [
+                1,
+                42
+              ],
+              [
+                14,
+                20
+              ],
+              [
+                15,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                100
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                5,
+                40
+              ],
+              [
+                6,
+                21
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                56
+              ],
+              [
+                5,
+                40
+              ],
+              [
+                6,
+                23
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 19,
+            "valid_restores": [
+              [
+                0,
+                98
+              ],
+              [
+                1,
+                57
+              ],
+              [
+                17,
+                41
+              ],
+              [
+                18,
+                24
+              ],
+              [
+                19,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                2,
+                42
+              ],
+              [
+                3,
+                23
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                98
+              ],
+              [
+                1,
+                57
+              ],
+              [
+                8,
+                41
+              ],
+              [
+                9,
+                22
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                98
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                8,
+                42
+              ],
+              [
+                9,
+                24
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                95
+              ],
+              [
+                1,
+                56
+              ],
+              [
+                11,
+                41
+              ],
+              [
+                12,
+                20
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                96
+              ],
+              [
+                1,
+                56
+              ],
+              [
+                2,
+                42
+              ],
+              [
+                3,
+                24
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 19,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                58
+              ],
+              [
+                17,
+                39
+              ],
+              [
+                18,
+                22
+              ],
+              [
+                19,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "target": 19,
+            "valid_restores": [
+              [
+                0,
+                99
+              ],
+              [
+                1,
+                58
+              ],
+              [
+                17,
+                39
+              ],
+              [
+                18,
+                20
+              ],
+              [
+                19,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                57
+              ],
+              [
+                11,
+                41
+              ],
+              [
+                12,
+                22
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 15,
+            "valid_restores": [
+              [
+                0,
+                78
+              ],
+              [
+                1,
+                41
+              ],
+              [
+                14,
+                24
+              ],
+              [
+                15,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15
+            ]
+          },
+          {
+            "target": 7,
+            "valid_restores": [
+              [
+                0,
+                99
+              ],
+              [
+                1,
+                56
+              ],
+              [
+                5,
+                38
+              ],
+              [
+                6,
+                22
+              ],
+              [
+                7,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "target": 10,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                58
+              ],
+              [
+                8,
+                39
+              ],
+              [
+                9,
+                21
+              ],
+              [
+                10,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              8,
+              9,
+              10
+            ]
+          },
+          {
+            "target": 4,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                57
+              ],
+              [
+                2,
+                42
+              ],
+              [
+                3,
+                21
+              ],
+              [
+                4,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "target": 16,
+            "valid_restores": [
+              [
+                0,
+                97
+              ],
+              [
+                1,
+                58
+              ],
+              [
+                14,
+                39
+              ],
+              [
+                15,
+                23
+              ],
+              [
+                16,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                100
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                11,
+                42
+              ],
+              [
+                12,
+                23
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 13,
+            "valid_restores": [
+              [
+                0,
+                95
+              ],
+              [
+                1,
+                56
+              ],
+              [
+                11,
+                40
+              ],
+              [
+                12,
+                22
+              ],
+              [
+                13,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              11,
+              12,
+              13
+            ]
+          },
+          {
+            "target": 19,
+            "valid_restores": [
+              [
+                0,
+                100
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                17,
+                41
+              ],
+              [
+                18,
+                23
+              ],
+              [
+                19,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "target": 19,
+            "valid_restores": [
+              [
+                0,
+                98
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                17,
+                40
+              ],
+              [
+                18,
+                22
+              ],
+              [
+                19,
+                0
+              ]
+            ],
+            "produced": [
+              1,
+              17,
+              18,
+              19
+            ]
+          }
+        ],
+        "max_cost": 1106
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_nodes": 20,
+        "num_requests": 22,
+        "cap_hbm": 12,
+        "cap_dram": 22
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (1056 -> 793); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML216-1",
+    "ML216-2",
+    "ML216-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

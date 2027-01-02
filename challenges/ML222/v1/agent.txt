@@ -1,0 +1,7 @@
+RACE ML222 v1: Agentic RLVR/GRPO shared-prefix micro-batching with Dynamic Block Caching
+FAMILY: PrefixTreeBatchSchedule (prefix_tree_batch)
+THEOREM: RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+WORK_UNIT: Exact quadratic suffix-attention + prefix recompute cost
+SCOPE: Exact semantic-group atomic micro-batching + Dynamic Block Caching for agentic RLVR/GRPO reasoning trees under token and prefix memory caps.
+CASES: ML222-1 (base=3633, ref=3015), ML222-2 (base=4053, ref=3029), ML222-3 (base=6434, ref=4829)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML221 v1: Heavy-tailed multimodal text+vision sequence packing
+FAMILY: AttnFLOPBinPack (attn_flop_binpack)
+THEOREM: RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+WORK_UNIT: Exact weighted quadratic attention FLOP + pad + trunc cost
+SCOPE: Exact bimodal multimodal (image-tile + text) sequence packing under strict per-bin quadratic load caps and heterogeneous truncation budgets (20/26/34 docs).
+CASES: ML221-1 (base=9015, ref=7037), ML221-2 (base=17533, ref=13678), ML221-3 (base=24995, ref=20077)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

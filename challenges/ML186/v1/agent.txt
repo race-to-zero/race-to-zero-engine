@@ -1,0 +1,7 @@
+RACE ML186 v1: Coupled Attention QKV 2:4 Sparse Tensor Core channel permutation
+FAMILY: NMChannelPermMask (nm_channel_perm)
+THEOREM: RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound
+WORK_UNIT: Exact pruned integer saliency loss
+SCOPE: Coupled multi-layer Transformer channel permutation and hardware N:M (2:4, 4:8, 2:8) block-sparse mask synthesis (d_in=16/24/32, 2-4 coupled layers) minimizing exact pruned saliency loss.
+CASES: ML186-1 (base=4493, ref=1556), ML186-2 (base=8172, ref=2877), ML186-3 (base=13408, ref=4566)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

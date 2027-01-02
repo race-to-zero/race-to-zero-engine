@@ -1,0 +1,7 @@
+RACE ML190 v1: DialEgg fused matmul/quantization rewrite extraction under memory cap
+FAMILY: EGraphIRRewrite (egraph_extract)
+THEOREM: RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound
+WORK_UNIT: Exact unique shared e-node cost
+SCOPE: Certified cyclic e-graph DAG extraction (10-27 e-classes, 24-78 e-nodes) with common-subexpression sharing, strict topological rank acyclicity, and universal peak tensor memory liveness bounds.
+CASES: ML190-1 (base=188, ref=117), ML190-2 (base=275, ref=191), ML190-3 (base=406, ref=258)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

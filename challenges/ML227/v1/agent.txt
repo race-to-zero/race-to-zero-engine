@@ -1,0 +1,7 @@
+RACE ML227 v1: Nonmonotone submodular graph-cut coreset selection with domain quotas
+FAMILY: SubmodularCoreset (submodular_coreset)
+THEOREM: RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound
+WORK_UNIT: Exact integer graph-cut regret
+SCOPE: Exact nonmonotone submodular graph-cut coreset selection (18/24/30 items, 3/4/5 domains) under cardinality and per-domain min/max quotas.
+CASES: ML227-1 (base=715, ref=350), ML227-2 (base=2311, ref=605), ML227-3 (base=3403, ref=740)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

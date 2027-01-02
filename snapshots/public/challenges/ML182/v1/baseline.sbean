@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML182
+#@spec_version 1
+#@case ML182-1
+#@parent none
+alg ml182_1_base {
+  bank_free_swizzle main(bits: 7, pad_words: 0) {
+    rows [1, 2, 4, 8, 16, 32, 64];
+  }
+}

@@ -1,0 +1,7 @@
+RACE ML224 v1: Deep multi-turn GRPO micro-batch scheduling with skewed group sizes
+FAMILY: PrefixTreeBatchSchedule (prefix_tree_batch)
+THEOREM: RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+WORK_UNIT: Exact quadratic suffix-attention + prefix recompute cost
+SCOPE: Exact atomic semantic-group micro-batching with heterogeneous group sizes (1-4 rollouts) and high prefix sharing across deep multi-turn GRPO rollouts.
+CASES: ML224-1 (base=3106, ref=2473), ML224-2 (base=6047, ref=4959), ML224-3 (base=6885, ref=5335)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

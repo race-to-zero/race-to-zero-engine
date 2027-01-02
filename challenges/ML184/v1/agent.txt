@@ -1,0 +1,7 @@
+RACE ML184 v1: FlashAttention-4 Blackwell 3-role (TMA + tcgen05 + correction) modulo schedule
+FAMILY: WarpSpecModuloSchedule (warp_spec_modulo)
+THEOREM: RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound
+WORK_UNIT: Exact modulo cost (II * 1000 + schedule_length)
+SCOPE: Cyclic software pipelining and producer-consumer warp specialization (8-20 ops, 3-5 warps) enforcing loop-carried dependencies, residue-level unit & SMEM liveness caps, per-warp register caps, and variable-latency warp isolation.
+CASES: ML184-1 (base=21021, ref=10012), ML184-2 (base=30030, ref=14020), ML184-3 (base=38038, ref=20024)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>
