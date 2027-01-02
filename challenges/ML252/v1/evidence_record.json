@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML252",
+  "version": "v1",
+  "checker_family": "BankFreeSwizzle",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.BankFreeSwizzle",
+  "lean_theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML252-1",
+    "sha256": "202b48954bd1d58476313f271a3cf28125c96927e15573bac073b494824b22bc",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 1.511,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML252-1",
+      "role": "baseline",
+      "cost": 160000,
+      "canonical_sbean_sha256": "126ce6e1fc1de2d525e16e82105b4eadc4ca4237752847dd678a8314600a0a26",
+      "lean_replayed": true,
+      "lean_replay_s": 9.09,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML252-1",
+      "role": "reference",
+      "cost": 40001,
+      "canonical_sbean_sha256": "670beaa76dbd3444055c3cc4a3dfe468353c2a2ace1f998feb27090d5dc72156",
+      "lean_replayed": true,
+      "lean_replay_s": 9.397,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML252-2",
+      "role": "baseline",
+      "cost": 320000,
+      "canonical_sbean_sha256": "46b77fddc6a5b7d65479e3638501883ec2aa31709d3ccaffc124d375cda07801",
+      "lean_replayed": true,
+      "lean_replay_s": 12.706,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML252-2",
+      "role": "reference",
+      "cost": 40003,
+      "canonical_sbean_sha256": "b84a84381adf2142b4a0e03f51c81a07e00fb3babf51daabe27bd9817b0f15e2",
+      "lean_replayed": true,
+      "lean_replay_s": 12.466,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML252-3",
+      "role": "baseline",
+      "cost": 160000,
+      "canonical_sbean_sha256": "bd8f6c7ee5c26d40a2868b55b620f5beed63954d3f161e433685a7b8b5546eae",
+      "lean_replayed": true,
+      "lean_replay_s": 12.894,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML252-3",
+      "role": "reference",
+      "cost": 40003,
+      "canonical_sbean_sha256": "e8167f0da67d2f70097c7f6198a15571f471ca0a1fdab5dd72cce017e0129198",
+      "lean_replayed": true,
+      "lean_replay_s": 12.823,
+      "theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

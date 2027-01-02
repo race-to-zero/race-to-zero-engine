@@ -1,0 +1,7 @@
+RACE ML254 v1: Coupled 4:8 and 2:8 wide-matrix channel-permutation structured sparsity
+FAMILY: NMChannelPermMask (nm_channel_perm)
+THEOREM: RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound
+WORK_UNIT: Exact pruned integer saliency loss
+SCOPE: Wide coupled 4-layer channel permutation and 4:8 / 2:8 block-sparse mask synthesis (d_in=40/40/48, 20/24/24 total rows) minimizing exact pruned Wanda saliency loss.
+CASES: ML254-1 (base=12487, ref=4620), ML254-2 (base=26195, ref=19084), ML254-3 (base=20960, ref=9078)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

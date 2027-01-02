@@ -1,0 +1,1072 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML256",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "MoEExpertPlacementRouting",
+  "lean_module": "RaceToZero.Families.MoEExpertPlacementRouting",
+  "lean_theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+  "alg_block": "moe_placement_routing",
+  "alg_submode": "wide_ep_placement_routing",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Wide-EP MoE placement + zero-drop integer flow routing (24/36/48 experts, 8/12/16 GPUs, 4 nodes, tight per-replica capacity caps and high inter-node penalty beta_inter=14..18).",
+  "scope_disclaimer": "Exact synchronized per-GPU compute + intra/inter-node transfer latency makespan with zero-drop flow conservation; excludes dynamic router jitter and PCIe contention.",
+  "workload_provenance": {
+    "source_benchmark": "DeepSeek-V3 / EPLB Wide-EP 24-48 Expert Zipfian Routing (2026)",
+    "ml_frontier_area": "distributed_moe_parallelism",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room high-expert-count (24-48 experts) Zipfian heavy-skew wide-EP MoE placement and routing benchmark scaling beyond ML192-ML194."
+  },
+  "cases": [
+    {
+      "case_id": "ML256-1",
+      "baseline_cost": 3216,
+      "reference_cost": 3144,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_experts": 24,
+        "num_gpus": 8,
+        "num_nodes": 4,
+        "gpu_node": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3
+        ],
+        "gpu_slot_cap": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "replica_budget": 30,
+        "rep_cap": 180,
+        "alpha": 2,
+        "beta_intra": 3,
+        "beta_inter": 14,
+        "demands": [
+          {
+            "u": 0,
+            "e": 0,
+            "tokens": 45
+          },
+          {
+            "u": 0,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 0,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 0,
+            "e": 3,
+            "tokens": 15
+          },
+          {
+            "u": 0,
+            "e": 11,
+            "tokens": 8
+          },
+          {
+            "u": 0,
+            "e": 19,
+            "tokens": 8
+          },
+          {
+            "u": 1,
+            "e": 0,
+            "tokens": 45
+          },
+          {
+            "u": 1,
+            "e": 1,
+            "tokens": 45
+          },
+          {
+            "u": 1,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 1,
+            "e": 8,
+            "tokens": 12
+          },
+          {
+            "u": 1,
+            "e": 16,
+            "tokens": 8
+          },
+          {
+            "u": 2,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 2,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 2,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 2,
+            "e": 5,
+            "tokens": 15
+          },
+          {
+            "u": 2,
+            "e": 13,
+            "tokens": 10
+          },
+          {
+            "u": 2,
+            "e": 21,
+            "tokens": 12
+          },
+          {
+            "u": 3,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 3,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 3,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 3,
+            "e": 10,
+            "tokens": 15
+          },
+          {
+            "u": 3,
+            "e": 18,
+            "tokens": 12
+          },
+          {
+            "u": 4,
+            "e": 0,
+            "tokens": 45
+          },
+          {
+            "u": 4,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 4,
+            "e": 2,
+            "tokens": 40
+          },
+          {
+            "u": 4,
+            "e": 7,
+            "tokens": 8
+          },
+          {
+            "u": 4,
+            "e": 15,
+            "tokens": 10
+          },
+          {
+            "u": 4,
+            "e": 23,
+            "tokens": 8
+          },
+          {
+            "u": 5,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 5,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 5,
+            "e": 2,
+            "tokens": 40
+          },
+          {
+            "u": 5,
+            "e": 4,
+            "tokens": 10
+          },
+          {
+            "u": 5,
+            "e": 12,
+            "tokens": 12
+          },
+          {
+            "u": 5,
+            "e": 20,
+            "tokens": 10
+          },
+          {
+            "u": 6,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 6,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 6,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 6,
+            "e": 9,
+            "tokens": 12
+          },
+          {
+            "u": 6,
+            "e": 17,
+            "tokens": 8
+          },
+          {
+            "u": 7,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 7,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 7,
+            "e": 2,
+            "tokens": 40
+          },
+          {
+            "u": 7,
+            "e": 6,
+            "tokens": 8
+          },
+          {
+            "u": 7,
+            "e": 14,
+            "tokens": 8
+          },
+          {
+            "u": 7,
+            "e": 22,
+            "tokens": 12
+          }
+        ],
+        "max_makespan": 3748
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_experts": 24,
+        "num_gpus": 8,
+        "num_nodes": 4,
+        "replica_budget": 30,
+        "rep_cap": 180,
+        "num_demands": 45
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (3216 -> 3144); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML256-2",
+      "baseline_cost": 3176,
+      "reference_cost": 1759,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_experts": 36,
+        "num_gpus": 12,
+        "num_nodes": 4,
+        "gpu_node": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3
+        ],
+        "gpu_slot_cap": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "replica_budget": 44,
+        "rep_cap": 210,
+        "alpha": 2,
+        "beta_intra": 3,
+        "beta_inter": 16,
+        "demands": [
+          {
+            "u": 0,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 0,
+            "e": 2,
+            "tokens": 40
+          },
+          {
+            "u": 0,
+            "e": 6,
+            "tokens": 15
+          },
+          {
+            "u": 0,
+            "e": 18,
+            "tokens": 8
+          },
+          {
+            "u": 0,
+            "e": 30,
+            "tokens": 12
+          },
+          {
+            "u": 1,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 1,
+            "e": 3,
+            "tokens": 30
+          },
+          {
+            "u": 1,
+            "e": 11,
+            "tokens": 12
+          },
+          {
+            "u": 1,
+            "e": 23,
+            "tokens": 15
+          },
+          {
+            "u": 1,
+            "e": 35,
+            "tokens": 12
+          },
+          {
+            "u": 2,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 2,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 2,
+            "e": 4,
+            "tokens": 12
+          },
+          {
+            "u": 2,
+            "e": 16,
+            "tokens": 12
+          },
+          {
+            "u": 2,
+            "e": 28,
+            "tokens": 10
+          },
+          {
+            "u": 3,
+            "e": 1,
+            "tokens": 45
+          },
+          {
+            "u": 3,
+            "e": 3,
+            "tokens": 50
+          },
+          {
+            "u": 3,
+            "e": 9,
+            "tokens": 8
+          },
+          {
+            "u": 3,
+            "e": 21,
+            "tokens": 12
+          },
+          {
+            "u": 3,
+            "e": 33,
+            "tokens": 15
+          },
+          {
+            "u": 4,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 4,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 4,
+            "e": 14,
+            "tokens": 10
+          },
+          {
+            "u": 4,
+            "e": 26,
+            "tokens": 12
+          },
+          {
+            "u": 5,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 5,
+            "e": 3,
+            "tokens": 30
+          },
+          {
+            "u": 5,
+            "e": 7,
+            "tokens": 8
+          },
+          {
+            "u": 5,
+            "e": 19,
+            "tokens": 8
+          },
+          {
+            "u": 5,
+            "e": 31,
+            "tokens": 8
+          },
+          {
+            "u": 6,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 6,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 6,
+            "e": 12,
+            "tokens": 10
+          },
+          {
+            "u": 6,
+            "e": 24,
+            "tokens": 12
+          },
+          {
+            "u": 7,
+            "e": 1,
+            "tokens": 45
+          },
+          {
+            "u": 7,
+            "e": 3,
+            "tokens": 40
+          },
+          {
+            "u": 7,
+            "e": 5,
+            "tokens": 8
+          },
+          {
+            "u": 7,
+            "e": 17,
+            "tokens": 10
+          },
+          {
+            "u": 7,
+            "e": 29,
+            "tokens": 12
+          },
+          {
+            "u": 8,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 8,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 8,
+            "e": 10,
+            "tokens": 12
+          },
+          {
+            "u": 8,
+            "e": 22,
+            "tokens": 8
+          },
+          {
+            "u": 8,
+            "e": 34,
+            "tokens": 15
+          },
+          {
+            "u": 9,
+            "e": 1,
+            "tokens": 65
+          },
+          {
+            "u": 9,
+            "e": 3,
+            "tokens": 40
+          },
+          {
+            "u": 9,
+            "e": 15,
+            "tokens": 10
+          },
+          {
+            "u": 9,
+            "e": 27,
+            "tokens": 10
+          },
+          {
+            "u": 10,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 10,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 10,
+            "e": 8,
+            "tokens": 10
+          },
+          {
+            "u": 10,
+            "e": 20,
+            "tokens": 12
+          },
+          {
+            "u": 10,
+            "e": 32,
+            "tokens": 12
+          },
+          {
+            "u": 11,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 11,
+            "e": 3,
+            "tokens": 30
+          },
+          {
+            "u": 11,
+            "e": 13,
+            "tokens": 10
+          },
+          {
+            "u": 11,
+            "e": 25,
+            "tokens": 8
+          }
+        ],
+        "max_makespan": 3702
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_experts": 36,
+        "num_gpus": 12,
+        "num_nodes": 4,
+        "replica_budget": 44,
+        "rep_cap": 210,
+        "num_demands": 56
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (3176 -> 1759); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML256-3",
+      "baseline_cost": 3990,
+      "reference_cost": 1580,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_experts": 48,
+        "num_gpus": 16,
+        "num_nodes": 4,
+        "gpu_node": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3
+        ],
+        "gpu_slot_cap": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "replica_budget": 58,
+        "rep_cap": 220,
+        "alpha": 2,
+        "beta_intra": 4,
+        "beta_inter": 18,
+        "demands": [
+          {
+            "u": 0,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 0,
+            "e": 3,
+            "tokens": 30
+          },
+          {
+            "u": 0,
+            "e": 9,
+            "tokens": 12
+          },
+          {
+            "u": 0,
+            "e": 25,
+            "tokens": 10
+          },
+          {
+            "u": 0,
+            "e": 41,
+            "tokens": 10
+          },
+          {
+            "u": 1,
+            "e": 1,
+            "tokens": 45
+          },
+          {
+            "u": 1,
+            "e": 6,
+            "tokens": 12
+          },
+          {
+            "u": 1,
+            "e": 22,
+            "tokens": 15
+          },
+          {
+            "u": 1,
+            "e": 38,
+            "tokens": 10
+          },
+          {
+            "u": 2,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 2,
+            "e": 19,
+            "tokens": 15
+          },
+          {
+            "u": 2,
+            "e": 35,
+            "tokens": 8
+          },
+          {
+            "u": 3,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 3,
+            "e": 3,
+            "tokens": 50
+          },
+          {
+            "u": 3,
+            "e": 16,
+            "tokens": 12
+          },
+          {
+            "u": 3,
+            "e": 32,
+            "tokens": 15
+          },
+          {
+            "u": 4,
+            "e": 1,
+            "tokens": 45
+          },
+          {
+            "u": 4,
+            "e": 13,
+            "tokens": 8
+          },
+          {
+            "u": 4,
+            "e": 29,
+            "tokens": 8
+          },
+          {
+            "u": 4,
+            "e": 45,
+            "tokens": 12
+          },
+          {
+            "u": 5,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 5,
+            "e": 10,
+            "tokens": 12
+          },
+          {
+            "u": 5,
+            "e": 26,
+            "tokens": 12
+          },
+          {
+            "u": 5,
+            "e": 42,
+            "tokens": 12
+          },
+          {
+            "u": 6,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 6,
+            "e": 3,
+            "tokens": 40
+          },
+          {
+            "u": 6,
+            "e": 7,
+            "tokens": 12
+          },
+          {
+            "u": 6,
+            "e": 23,
+            "tokens": 8
+          },
+          {
+            "u": 6,
+            "e": 39,
+            "tokens": 15
+          },
+          {
+            "u": 7,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 7,
+            "e": 4,
+            "tokens": 12
+          },
+          {
+            "u": 7,
+            "e": 20,
+            "tokens": 8
+          },
+          {
+            "u": 7,
+            "e": 36,
+            "tokens": 12
+          },
+          {
+            "u": 8,
+            "e": 2,
+            "tokens": 40
+          },
+          {
+            "u": 8,
+            "e": 17,
+            "tokens": 12
+          },
+          {
+            "u": 8,
+            "e": 33,
+            "tokens": 8
+          },
+          {
+            "u": 9,
+            "e": 0,
+            "tokens": 45
+          },
+          {
+            "u": 9,
+            "e": 3,
+            "tokens": 50
+          },
+          {
+            "u": 9,
+            "e": 14,
+            "tokens": 15
+          },
+          {
+            "u": 9,
+            "e": 30,
+            "tokens": 12
+          },
+          {
+            "u": 9,
+            "e": 46,
+            "tokens": 10
+          },
+          {
+            "u": 10,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 10,
+            "e": 11,
+            "tokens": 12
+          },
+          {
+            "u": 10,
+            "e": 27,
+            "tokens": 10
+          },
+          {
+            "u": 10,
+            "e": 43,
+            "tokens": 12
+          },
+          {
+            "u": 11,
+            "e": 2,
+            "tokens": 30
+          },
+          {
+            "u": 11,
+            "e": 8,
+            "tokens": 8
+          },
+          {
+            "u": 11,
+            "e": 24,
+            "tokens": 12
+          },
+          {
+            "u": 11,
+            "e": 40,
+            "tokens": 10
+          },
+          {
+            "u": 12,
+            "e": 0,
+            "tokens": 55
+          },
+          {
+            "u": 12,
+            "e": 3,
+            "tokens": 50
+          },
+          {
+            "u": 12,
+            "e": 5,
+            "tokens": 12
+          },
+          {
+            "u": 12,
+            "e": 21,
+            "tokens": 8
+          },
+          {
+            "u": 12,
+            "e": 37,
+            "tokens": 12
+          },
+          {
+            "u": 13,
+            "e": 1,
+            "tokens": 55
+          },
+          {
+            "u": 13,
+            "e": 4,
+            "tokens": 22
+          },
+          {
+            "u": 13,
+            "e": 18,
+            "tokens": 12
+          },
+          {
+            "u": 13,
+            "e": 34,
+            "tokens": 8
+          },
+          {
+            "u": 14,
+            "e": 2,
+            "tokens": 50
+          },
+          {
+            "u": 14,
+            "e": 15,
+            "tokens": 10
+          },
+          {
+            "u": 14,
+            "e": 31,
+            "tokens": 8
+          },
+          {
+            "u": 14,
+            "e": 47,
+            "tokens": 15
+          },
+          {
+            "u": 15,
+            "e": 0,
+            "tokens": 65
+          },
+          {
+            "u": 15,
+            "e": 3,
+            "tokens": 40
+          },
+          {
+            "u": 15,
+            "e": 8,
+            "tokens": 18
+          },
+          {
+            "u": 15,
+            "e": 12,
+            "tokens": 15
+          },
+          {
+            "u": 15,
+            "e": 28,
+            "tokens": 12
+          },
+          {
+            "u": 15,
+            "e": 44,
+            "tokens": 8
+          }
+        ],
+        "max_makespan": 4638
+      },
+      "difficulty": "OPEN_RESEARCH",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "num_experts": 48,
+        "num_gpus": 16,
+        "num_nodes": 4,
+        "replica_budget": 58,
+        "rep_cap": 220,
+        "num_demands": 68
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (3990 -> 1580); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML256-1",
+    "ML256-2",
+    "ML256-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

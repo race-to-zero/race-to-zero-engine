@@ -1,0 +1,28 @@
+#@sbean version=2
+#@kind alg
+#@race ML248
+#@spec_version 1
+#@case ML248-1
+#@parent baseline
+alg ml248_1_ref {
+  exhaustive_merge_table main(base_vocab: 8, max_merges: 18) {
+    merge(1, 2);
+    merge(4, 5);
+    merge(2, 3);
+    merge(6, 7);
+    merge(1, 8);
+    merge(4, 9);
+    merge(6, 5);
+    merge(2, 10);
+    merge(0, 1);
+    merge(7, 0);
+    merge(0, 8);
+    merge(5, 14);
+    merge(6, 11);
+    merge(7, 17);
+    merge(8, 3);
+    merge(10, 4);
+    merge(12, 12);
+    merge(13, 13);
+  }
+}

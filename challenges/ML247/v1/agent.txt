@@ -1,0 +1,7 @@
+RACE ML247 v1: High-overlap scientific and mathematical formula tokenizer vocabulary cover
+FAMILY: DirectVocabCover (direct_vocab_cover)
+THEOREM: RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound
+WORK_UNIT: Exact corpus token count
+SCOPE: Exact dictionary selection (|V| <= K) + symbol-exact multi-document corpus segmentation minimizing total token count (44/56/68 overlapping candidate tokens).
+CASES: ML247-1 (base=238, ref=130), ML247-2 (base=305, ref=181), ML247-3 (base=368, ref=245)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

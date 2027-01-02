@@ -1,0 +1,7 @@
+RACE ML246 v1: Hard multilingual + code corpus overlapping byte/subword direct vocabulary cover
+FAMILY: DirectVocabCover (direct_vocab_cover)
+THEOREM: RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound
+WORK_UNIT: Exact corpus token count
+SCOPE: Exact dictionary selection (|V| <= K) + symbol-exact multi-document corpus segmentation minimizing total token count (40/52/64 overlapping candidate tokens).
+CASES: ML246-1 (base=211, ref=135), ML246-2 (base=272, ref=190), ML246-3 (base=329, ref=195)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

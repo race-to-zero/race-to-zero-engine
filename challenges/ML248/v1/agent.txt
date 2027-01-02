@@ -1,0 +1,7 @@
+RACE ML248 v1: Deep-DAG BPE exhaustive merge-table synthesis with conflicting merge priorities
+FAMILY: ExhaustiveMergeTable (exhaustive_merge_table)
+THEOREM: RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound
+WORK_UNIT: Exact post-merge corpus token count
+SCOPE: Exact ordered BPE bottom-up merge-rule table synthesis (18/22/26 merges) with deterministic left-to-right non-overlapping rewrite semantics.
+CASES: ML248-1 (base=113, ref=111), ML248-2 (base=141, ref=140), ML248-3 (base=170, ref=165)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

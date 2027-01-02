@@ -1,0 +1,7 @@
+RACE ML259 v1: Heavy-tailed multi-document causal ring-attention buddy pairing (32-128 GPUs)
+FAMILY: BuddyRingAttentionBalance (buddy_ring_balance)
+THEOREM: RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound
+WORK_UNIT: Exact scaled Ring-Attention KV communication proxy
+SCOPE: Heavy-tailed multi-document causal ring-attention buddy pairing (32/64/128 GPUs, 56/72/88 sequences with 32x-128x length skew, tight 7-8% dual linear and quadratic causal tolerances).
+CASES: ML259-1 (base=1736704, ref=1351680), ML259-2 (base=7487488, ref=7036928), ML259-3 (base=31260672, ref=30375936)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

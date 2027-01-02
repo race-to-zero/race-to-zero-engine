@@ -1,0 +1,33 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML252",
+  "version": "v1",
+  "checker_family": "BankFreeSwizzle",
+  "lean_module": "RaceToZero.Families.BankFreeSwizzle",
+  "lean_theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+  "baselines": [
+    "baselines/baseline_ML252-1.sbean",
+    "baselines/baseline_ML252-2.sbean",
+    "baselines/baseline_ML252-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML252-1.sbean",
+    "examples/reference_ML252-2.sbean",
+    "examples/reference_ML252-3.sbean"
+  ],
+  "positive": [
+    "examples/reference_ML252-1.sbean",
+    "examples/reference_ML252-2.sbean",
+    "examples/reference_ML252-3.sbean"
+  ],
+  "negative": [
+    "tests/invalid_case1.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Singular F2 swizzle matrix (duplicate row causes address aliasing)"
+    }
+  ]
+}

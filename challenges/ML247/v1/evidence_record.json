@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML247",
+  "version": "v1",
+  "checker_family": "DirectVocabCover",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.DirectVocabCover",
+  "lean_theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML247-1",
+    "sha256": "337ed100106c925b7894ed457439d23bc44e67681daf03dc6d40eaaa92d4e606",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 2.614,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML247-1",
+      "role": "baseline",
+      "cost": 238,
+      "canonical_sbean_sha256": "51873a63c1b2e3cdade06e34e73d11304cc7209debec64b35bf832ed2c0db753",
+      "lean_replayed": true,
+      "lean_replay_s": 3.196,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML247-1",
+      "role": "reference",
+      "cost": 130,
+      "canonical_sbean_sha256": "09fe0996dec52e1c10327287f8b743eb77116063460e2b7b4a7fcd6efcde6a02",
+      "lean_replayed": true,
+      "lean_replay_s": 3.192,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML247-2",
+      "role": "baseline",
+      "cost": 305,
+      "canonical_sbean_sha256": "ad3fa8ea7574052d49940472a9f2dc0b5681d86296d186ffb0c77f27eae2a35b",
+      "lean_replayed": true,
+      "lean_replay_s": 3.361,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML247-2",
+      "role": "reference",
+      "cost": 181,
+      "canonical_sbean_sha256": "263289334992579a1891b856ac5dbea4cda02ecd81e55aa61eb924acf0b1d484",
+      "lean_replayed": true,
+      "lean_replay_s": 3.116,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML247-3",
+      "role": "baseline",
+      "cost": 368,
+      "canonical_sbean_sha256": "7f7451155cbde881860ffb7d6422efe922af1a2625a5b3704331f7e9551a29b2",
+      "lean_replayed": true,
+      "lean_replay_s": 3.211,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML247-3",
+      "role": "reference",
+      "cost": 245,
+      "canonical_sbean_sha256": "e2119251ae71f0c9936d0bd62cc0b8244f6b5081b7d0f7f7dabfd6d42949f9b8",
+      "lean_replayed": true,
+      "lean_replay_s": 3.524,
+      "theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

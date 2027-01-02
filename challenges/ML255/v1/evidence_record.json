@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML255",
+  "version": "v1",
+  "checker_family": "EGraphIRRewrite",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.EGraphIRRewrite",
+  "lean_theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML255-1",
+    "sha256": "5f87b918c32424ce3b1e58092dfb0217050eedf8b87e8f99cee265813d2fbbf5",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 19.803,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML255-1",
+      "role": "baseline",
+      "cost": 247,
+      "canonical_sbean_sha256": "eefcedf61d3d7de91e6160dfaa8ee6677b61d76681ac03340a05e065ed23e82d",
+      "lean_replayed": true,
+      "lean_replay_s": 19.71,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML255-1",
+      "role": "reference",
+      "cost": 183,
+      "canonical_sbean_sha256": "e6a95f7ddc4d709e82760a99cd9a7abe6c52a9152cde9451dc048405cb9e5481",
+      "lean_replayed": true,
+      "lean_replay_s": 20.073,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML255-2",
+      "role": "baseline",
+      "cost": 290,
+      "canonical_sbean_sha256": "899dcccc0a123786884a7d9df1e544adf156e6c8e087b5ed7e50a21c10fb599b",
+      "lean_replayed": true,
+      "lean_replay_s": 32.133,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML255-2",
+      "role": "reference",
+      "cost": 183,
+      "canonical_sbean_sha256": "1d211f95a97b8c94463efaf1b8d12a59d7e6350c7d3934e13aa48a5b5a5a5461",
+      "lean_replayed": true,
+      "lean_replay_s": 32.038,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML255-3",
+      "role": "baseline",
+      "cost": 323,
+      "canonical_sbean_sha256": "649d956b90e5901b5be9022a9a4826b45aed6cc0d333fc69d8ce75751cadc3aa",
+      "lean_replayed": true,
+      "lean_replay_s": 76.717,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML255-3",
+      "role": "reference",
+      "cost": 207,
+      "canonical_sbean_sha256": "43bc4ba495e69c40b605484a56017c25248f94e0902819ed8d07616942b4baa9",
+      "lean_replayed": true,
+      "lean_replay_s": 76.819,
+      "theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

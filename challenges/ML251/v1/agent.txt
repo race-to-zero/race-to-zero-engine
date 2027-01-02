@@ -1,0 +1,7 @@
+RACE ML251 v1: Multimodal diversity-weighted RLVR curriculum coreset selection
+FAMILY: SubmodularCoreset (submodular_coreset)
+THEOREM: RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound
+WORK_UNIT: Exact integer graph-cut regret
+SCOPE: Exact nonmonotone submodular graph-cut coreset selection (36/42/48 items, 6/7/8 domains) under cardinality and per-domain min/max quotas.
+CASES: ML251-1 (base=3752, ref=1675), ML251-2 (base=4725, ref=2307), ML251-3 (base=6918, ref=2842)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

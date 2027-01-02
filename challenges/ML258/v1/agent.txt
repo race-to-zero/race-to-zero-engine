@@ -1,0 +1,7 @@
+RACE ML258 v1: Non-power-of-2 (n=24,30,36) Pareto Mamba-2/DeltaNet parallel prefix circuits
+FAMILY: NonCommPrefixCircuit (noncomm_prefix)
+THEOREM: RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound
+WORK_UNIT: Exact weighted gate + cross-rank communication cost
+SCOPE: Non-power-of-2 (n=24/30/36) non-commutative associative parallel prefix circuits (1-rank full prefix + 6-rank distributed zigzag Mamba-2/DeltaNet scan) with exact abutment, depth, fanout, and live-buffer verification.
+CASES: ML258-1 (base=52, ref=41), ML258-2 (base=315, ref=301), ML258-3 (base=88, ref=64)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

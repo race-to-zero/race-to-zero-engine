@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML257
+#@spec_version 1
+#@case ML257-2
+#@parent baseline
+alg ml257_2_ref {
+  mesh_sharding main(nodes: 26, mesh: [2, 4, 4, 2]) {
+    assign [8, 8, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8];
+  }
+}
