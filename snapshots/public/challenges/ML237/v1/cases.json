@@ -1,0 +1,2158 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML237",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "FusionRematDAG",
+  "lean_module": "RaceToZero.Families.FusionRematDAG",
+  "lean_theorem": "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound",
+  "alg_block": "fusion_remat_dag",
+  "alg_submode": "default",
+  "requires_backward": false,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Symbolic weighted-SRAM scheduling for MoE router + dual-expert SwiGLU fwd+bwd chunks with global auxiliary load-balance barrier and dual expert weight-gradient accumulators across 4, 5, and 6 chunks (50, 61, 72 nodes; tight SRAM caps 16, 17, 18).",
+  "scope_disclaimer": "Discrete symbolic SRAM capacity, dependency residency, and weighted IO/recompute scheduling abstraction only; does not prove floating-point autodiff or GPU kernel timing.",
+  "workload_provenance": {
+    "source_benchmark": "DeepSeek-V3 / Mixtral MoE Dual-Expert SwiGLU Checkpointing & Fusion (2025-2026)",
+    "ml_frontier_area": "cheaper_transformer_training",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Apache-2.0 anti-saturation Stream A specification grounded in DeepSeek-V3 / Mixtral MoE Dual-Expert SwiGLU Checkpointing & Fusion (2025-2026)."
+  },
+  "ml_frontier": {
+    "ml_id": "ML237",
+    "generation": "antisat_stream_a",
+    "priority": "A",
+    "wave": "ANTISAT-A",
+    "domain_key": "training_megakernels",
+    "impact_area": "cheaper_transformer_training",
+    "source_benchmark": "DeepSeek-V3 / Mixtral MoE Dual-Expert SwiGLU Checkpointing & Fusion (2025-2026)",
+    "generator_digest": "9f348734ecb90073e16057170c527300b88e523206704ea18882aebd3ac34798"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML237-1",
+    "ML237-2",
+    "ML237-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML237-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 582,
+      "reference_cost": 426,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "FusionRematDAG",
+        "alg_block": "fusion_remat_dag",
+        "num_nodes": 50,
+        "capacity": 16,
+        "allow_recompute": true,
+        "max_instrs": 348,
+        "load_unit_cost": 2,
+        "store_unit_cost": 2,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 1,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 10,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 11,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 12,
+            "deps": [
+              0,
+              4
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 13,
+            "deps": [
+              1,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 14,
+            "deps": [
+              4,
+              13
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 15,
+            "deps": [
+              2,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 16,
+            "deps": [
+              4,
+              15
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 17,
+            "deps": [
+              12,
+              14,
+              16
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 18,
+            "deps": [
+              0,
+              5
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 19,
+            "deps": [
+              1,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 20,
+            "deps": [
+              5,
+              19
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 21,
+            "deps": [
+              2,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 22,
+            "deps": [
+              5,
+              21
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 23,
+            "deps": [
+              18,
+              20,
+              22
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 24,
+            "deps": [
+              0,
+              6
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 25,
+            "deps": [
+              1,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 26,
+            "deps": [
+              6,
+              25
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 27,
+            "deps": [
+              2,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 28,
+            "deps": [
+              6,
+              27
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 29,
+            "deps": [
+              24,
+              26,
+              28
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 30,
+            "deps": [
+              0,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 31,
+            "deps": [
+              1,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 32,
+            "deps": [
+              7,
+              31
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 33,
+            "deps": [
+              2,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 34,
+            "deps": [
+              7,
+              33
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 35,
+            "deps": [
+              30,
+              32,
+              34
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 36,
+            "deps": [
+              3,
+              12,
+              18,
+              24,
+              30
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 37,
+            "deps": [
+              0,
+              36
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 38,
+            "deps": [
+              11,
+              30,
+              31,
+              33,
+              37
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 39,
+            "deps": [
+              11,
+              30,
+              32
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 40,
+            "deps": [
+              11,
+              30,
+              34
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 41,
+            "deps": [
+              10,
+              24,
+              25,
+              27,
+              37
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 42,
+            "deps": [
+              10,
+              24,
+              26,
+              39
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 43,
+            "deps": [
+              10,
+              24,
+              28,
+              40
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 44,
+            "deps": [
+              9,
+              18,
+              19,
+              21,
+              37
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 45,
+            "deps": [
+              9,
+              18,
+              20,
+              42
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 46,
+            "deps": [
+              9,
+              18,
+              22,
+              43
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 47,
+            "deps": [
+              8,
+              12,
+              13,
+              15,
+              37
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 48,
+            "deps": [
+              8,
+              12,
+              14,
+              45
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 49,
+            "deps": [
+              8,
+              12,
+              16,
+              46
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 50,
+        "capacity": 16,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "4-chunk MoE router + dual-expert SwiGLU fwd+bwd (50 nodes, cap=16, trivial IO floor=126). Eager-spill baseline=582; Belady+remat reference=426 (gap_vs_floor=300, remat_sum=0).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML237-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 726,
+      "reference_cost": 538,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "FusionRematDAG",
+        "alg_block": "fusion_remat_dag",
+        "num_nodes": 61,
+        "capacity": 17,
+        "allow_recompute": true,
+        "max_instrs": 411,
+        "load_unit_cost": 2,
+        "store_unit_cost": 2,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 1,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 10,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 11,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 12,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 13,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 14,
+            "deps": [
+              0,
+              4
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 15,
+            "deps": [
+              1,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 16,
+            "deps": [
+              4,
+              15
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 17,
+            "deps": [
+              2,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 18,
+            "deps": [
+              4,
+              17
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 19,
+            "deps": [
+              14,
+              16,
+              18
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 20,
+            "deps": [
+              0,
+              5
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 21,
+            "deps": [
+              1,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 22,
+            "deps": [
+              5,
+              21
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 23,
+            "deps": [
+              2,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 24,
+            "deps": [
+              5,
+              23
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 25,
+            "deps": [
+              20,
+              22,
+              24
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 26,
+            "deps": [
+              0,
+              6
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 27,
+            "deps": [
+              1,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 28,
+            "deps": [
+              6,
+              27
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 29,
+            "deps": [
+              2,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 30,
+            "deps": [
+              6,
+              29
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 31,
+            "deps": [
+              26,
+              28,
+              30
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 32,
+            "deps": [
+              0,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 33,
+            "deps": [
+              1,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 34,
+            "deps": [
+              7,
+              33
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 35,
+            "deps": [
+              2,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 36,
+            "deps": [
+              7,
+              35
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 37,
+            "deps": [
+              32,
+              34,
+              36
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 38,
+            "deps": [
+              0,
+              8
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 39,
+            "deps": [
+              1,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 40,
+            "deps": [
+              8,
+              39
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 41,
+            "deps": [
+              2,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 42,
+            "deps": [
+              8,
+              41
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 43,
+            "deps": [
+              38,
+              40,
+              42
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 44,
+            "deps": [
+              3,
+              14,
+              20,
+              26,
+              32,
+              38
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 45,
+            "deps": [
+              0,
+              44
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 46,
+            "deps": [
+              13,
+              38,
+              39,
+              41,
+              45
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 47,
+            "deps": [
+              13,
+              38,
+              40
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 48,
+            "deps": [
+              13,
+              38,
+              42
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 49,
+            "deps": [
+              12,
+              32,
+              33,
+              35,
+              45
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 50,
+            "deps": [
+              12,
+              32,
+              34,
+              47
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 51,
+            "deps": [
+              12,
+              32,
+              36,
+              48
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 52,
+            "deps": [
+              11,
+              26,
+              27,
+              29,
+              45
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 53,
+            "deps": [
+              11,
+              26,
+              28,
+              50
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 54,
+            "deps": [
+              11,
+              26,
+              30,
+              51
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 55,
+            "deps": [
+              10,
+              20,
+              21,
+              23,
+              45
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 56,
+            "deps": [
+              10,
+              20,
+              22,
+              53
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 57,
+            "deps": [
+              10,
+              20,
+              24,
+              54
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 58,
+            "deps": [
+              9,
+              14,
+              15,
+              17,
+              45
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 59,
+            "deps": [
+              9,
+              14,
+              16,
+              56
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 60,
+            "deps": [
+              9,
+              14,
+              18,
+              57
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 61,
+        "capacity": 17,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "5-chunk MoE router + dual-expert SwiGLU fwd+bwd (61 nodes, cap=17, trivial IO floor=150). Eager-spill baseline=726; Belady+remat reference=538 (gap_vs_floor=388, remat_sum=0).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML237-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 870,
+      "reference_cost": 602,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "FusionRematDAG",
+        "alg_block": "fusion_remat_dag",
+        "num_nodes": 72,
+        "capacity": 18,
+        "allow_recompute": true,
+        "max_instrs": 473,
+        "load_unit_cost": 2,
+        "store_unit_cost": 2,
+        "nodes": [
+          {
+            "id": 0,
+            "deps": [],
+            "size": 2,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 1,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 2,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 3,
+            "deps": [],
+            "size": 1,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 4,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 5,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 6,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 7,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 8,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 9,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 10,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 11,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 12,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 13,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 14,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 15,
+            "deps": [],
+            "size": 3,
+            "recompute_cost": 0,
+            "is_input": true,
+            "is_output": false
+          },
+          {
+            "id": 16,
+            "deps": [
+              0,
+              4
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 17,
+            "deps": [
+              1,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 18,
+            "deps": [
+              4,
+              17
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 19,
+            "deps": [
+              2,
+              4
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 20,
+            "deps": [
+              4,
+              19
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 21,
+            "deps": [
+              16,
+              18,
+              20
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 22,
+            "deps": [
+              0,
+              5
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 23,
+            "deps": [
+              1,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 24,
+            "deps": [
+              5,
+              23
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 25,
+            "deps": [
+              2,
+              5
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 26,
+            "deps": [
+              5,
+              25
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 27,
+            "deps": [
+              22,
+              24,
+              26
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 28,
+            "deps": [
+              0,
+              6
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 29,
+            "deps": [
+              1,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 30,
+            "deps": [
+              6,
+              29
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 31,
+            "deps": [
+              2,
+              6
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 32,
+            "deps": [
+              6,
+              31
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 33,
+            "deps": [
+              28,
+              30,
+              32
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 34,
+            "deps": [
+              0,
+              7
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 35,
+            "deps": [
+              1,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 36,
+            "deps": [
+              7,
+              35
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 37,
+            "deps": [
+              2,
+              7
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 38,
+            "deps": [
+              7,
+              37
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 39,
+            "deps": [
+              34,
+              36,
+              38
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 40,
+            "deps": [
+              0,
+              8
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 41,
+            "deps": [
+              1,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 42,
+            "deps": [
+              8,
+              41
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 43,
+            "deps": [
+              2,
+              8
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 44,
+            "deps": [
+              8,
+              43
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 45,
+            "deps": [
+              40,
+              42,
+              44
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 46,
+            "deps": [
+              0,
+              9
+            ],
+            "size": 2,
+            "recompute_cost": 2,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 47,
+            "deps": [
+              1,
+              9
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 48,
+            "deps": [
+              9,
+              47
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 49,
+            "deps": [
+              2,
+              9
+            ],
+            "size": 3,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 50,
+            "deps": [
+              9,
+              49
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 51,
+            "deps": [
+              46,
+              48,
+              50
+            ],
+            "size": 3,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 52,
+            "deps": [
+              3,
+              16,
+              22,
+              28,
+              34,
+              40,
+              46
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 53,
+            "deps": [
+              0,
+              52
+            ],
+            "size": 2,
+            "recompute_cost": 3,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 54,
+            "deps": [
+              15,
+              46,
+              47,
+              49,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 55,
+            "deps": [
+              15,
+              46,
+              48
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 56,
+            "deps": [
+              15,
+              46,
+              50
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 57,
+            "deps": [
+              14,
+              40,
+              41,
+              43,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 58,
+            "deps": [
+              14,
+              40,
+              42,
+              55
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 59,
+            "deps": [
+              14,
+              40,
+              44,
+              56
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 60,
+            "deps": [
+              13,
+              34,
+              35,
+              37,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 61,
+            "deps": [
+              13,
+              34,
+              36,
+              58
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 62,
+            "deps": [
+              13,
+              34,
+              38,
+              59
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 63,
+            "deps": [
+              12,
+              28,
+              29,
+              31,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 64,
+            "deps": [
+              12,
+              28,
+              30,
+              61
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 65,
+            "deps": [
+              12,
+              28,
+              32,
+              62
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 66,
+            "deps": [
+              11,
+              22,
+              23,
+              25,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 67,
+            "deps": [
+              11,
+              22,
+              24,
+              64
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 68,
+            "deps": [
+              11,
+              22,
+              26,
+              65
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": false
+          },
+          {
+            "id": 69,
+            "deps": [
+              10,
+              16,
+              17,
+              19,
+              53
+            ],
+            "size": 3,
+            "recompute_cost": 5,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 70,
+            "deps": [
+              10,
+              16,
+              18,
+              67
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          },
+          {
+            "id": 71,
+            "deps": [
+              10,
+              16,
+              20,
+              68
+            ],
+            "size": 2,
+            "recompute_cost": 4,
+            "is_input": false,
+            "is_output": true
+          }
+        ]
+      },
+      "shape": {
+        "num_nodes": 72,
+        "capacity": 18,
+        "allow_recompute": "true"
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "6-chunk MoE router + dual-expert SwiGLU fwd+bwd (72 nodes, cap=18, trivial IO floor=174). Eager-spill baseline=870; Belady+remat reference=602 (gap_vs_floor=428, remat_sum=0).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

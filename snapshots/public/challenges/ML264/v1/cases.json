@@ -1,0 +1,1378 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML264",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PrefixTreeBatchSchedule",
+  "lean_module": "RaceToZero.Families.PrefixTreeBatchSchedule",
+  "lean_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+  "alg_block": "prefix_tree_batch",
+  "alg_submode": "rlvr_prefix_dbc",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact atomic semantic-group micro-batch partitioning and dynamic prefix block caching over 42/54/68 agentic RLVR rollouts, 12/15/18 uneven-depth shared prefixes, and 20/26/32 groups.",
+  "scope_disclaimer": "Exact discrete group-atomicity, token-budget, cache-memory, and prefix-recompute cost model; excludes asynchronous rollout generation latency and distributed KV transfer overlap.",
+  "workload_provenance": {
+    "source_benchmark": "Deep Branching Agentic RLVR / GRPO Rollout Scheduling (clean-room frontier extension)",
+    "ml_frontier_area": "post_training_rlvr_scheduling",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Tier 4-5 anti-saturation Stream D specification for ML264 (PrefixTreeBatchSchedule)."
+  },
+  "cases": [
+    {
+      "case_id": "ML264-1",
+      "baseline_cost": 7980,
+      "reference_cost": 6613,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 42,
+        "num_prefixes": 12,
+        "num_groups": 20,
+        "max_batch_tokens": 84,
+        "max_cache_mem": 18,
+        "prefix_size": [
+          6,
+          5,
+          6,
+          4,
+          4,
+          4,
+          4,
+          3,
+          4,
+          4,
+          6,
+          3
+        ],
+        "prefix_recompute_cost": [
+          222,
+          155,
+          144,
+          104,
+          144,
+          152,
+          96,
+          102,
+          116,
+          128,
+          162,
+          75
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 2,
+            "group_id": 0,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 1,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 91
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 2,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 3,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 4,
+            "total_len": 19,
+            "suffix_len": 13,
+            "suffix_cost": 247
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 5,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 6,
+            "total_len": 20,
+            "suffix_len": 8,
+            "suffix_cost": 160
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 7,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 8,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 9,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 10,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 11,
+            "total_len": 24,
+            "suffix_len": 12,
+            "suffix_cost": 288
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 12,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 13,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 14,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 15,
+            "total_len": 17,
+            "suffix_len": 11,
+            "suffix_cost": 187
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 17,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 18,
+            "total_len": 17,
+            "suffix_len": 5,
+            "suffix_cost": 85
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 19,
+            "total_len": 20,
+            "suffix_len": 10,
+            "suffix_cost": 200
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 13,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 10,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 7,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 0,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 10,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 17,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 2,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 5,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 2,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 7,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 17,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 8,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 3,
+            "total_len": 19,
+            "suffix_len": 11,
+            "suffix_cost": 209
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 4,
+            "total_len": 17,
+            "suffix_len": 11,
+            "suffix_cost": 187
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 8,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 12,
+            "total_len": 21,
+            "suffix_len": 13,
+            "suffix_cost": 273
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 18,
+            "total_len": 19,
+            "suffix_len": 7,
+            "suffix_cost": 133
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 0,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 9,
+            "total_len": 21,
+            "suffix_len": 11,
+            "suffix_cost": 231
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 15,
+            "total_len": 21,
+            "suffix_len": 13,
+            "suffix_cost": 273
+          }
+        ],
+        "max_cost": 8480
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_rollouts": 42,
+        "num_prefixes": 12,
+        "num_groups": 20,
+        "max_batch_tokens": 84
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (7980 -> 6613); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML264-2",
+      "baseline_cost": 9837,
+      "reference_cost": 7952,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 54,
+        "num_prefixes": 15,
+        "num_groups": 26,
+        "max_batch_tokens": 96,
+        "max_cache_mem": 21,
+        "prefix_size": [
+          4,
+          3,
+          3,
+          4,
+          3,
+          4,
+          4,
+          3,
+          6,
+          5,
+          6,
+          4,
+          4,
+          4,
+          3
+        ],
+        "prefix_recompute_cost": [
+          152,
+          105,
+          90,
+          100,
+          72,
+          152,
+          152,
+          90,
+          150,
+          135,
+          204,
+          152,
+          136,
+          148,
+          78
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 8,
+            "group_id": 0,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 1,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 2,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 3,
+            "total_len": 21,
+            "suffix_len": 13,
+            "suffix_cost": 273
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 4,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 91
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 5,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 21,
+            "suffix_len": 13,
+            "suffix_cost": 273
+          },
+          {
+            "prefix_id": 14,
+            "group_id": 7,
+            "total_len": 15,
+            "suffix_len": 9,
+            "suffix_cost": 135
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 8,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 9,
+            "total_len": 14,
+            "suffix_len": 8,
+            "suffix_cost": 112
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 10,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 189
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 11,
+            "total_len": 18,
+            "suffix_len": 12,
+            "suffix_cost": 216
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 13,
+            "total_len": 22,
+            "suffix_len": 14,
+            "suffix_cost": 308
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 14,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 15,
+            "total_len": 17,
+            "suffix_len": 11,
+            "suffix_cost": 187
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 91
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 17,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 18,
+            "total_len": 15,
+            "suffix_len": 5,
+            "suffix_cost": 75
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 19,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 20,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 21,
+            "total_len": 24,
+            "suffix_len": 12,
+            "suffix_cost": 288
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 22,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 23,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 24,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 25,
+            "total_len": 20,
+            "suffix_len": 12,
+            "suffix_cost": 240
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 18,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 17,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 17,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 8,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 20,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 0,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 23,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 14,
+            "total_len": 14,
+            "suffix_len": 8,
+            "suffix_cost": 112
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 0,
+            "total_len": 15,
+            "suffix_len": 5,
+            "suffix_cost": 75
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 2,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 15,
+            "total_len": 18,
+            "suffix_len": 6,
+            "suffix_cost": 108
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 13,
+            "total_len": 21,
+            "suffix_len": 13,
+            "suffix_cost": 273
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 8,
+            "total_len": 10,
+            "suffix_len": 4,
+            "suffix_cost": 40
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 6,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 4,
+            "total_len": 14,
+            "suffix_len": 8,
+            "suffix_cost": 112
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 21,
+            "total_len": 19,
+            "suffix_len": 7,
+            "suffix_cost": 133
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 18,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 1,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 16,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 20,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 14,
+            "total_len": 10,
+            "suffix_len": 4,
+            "suffix_cost": 40
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 24,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 10,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 14,
+            "group_id": 7,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 91
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 24,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          }
+        ],
+        "max_cost": 10337
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_rollouts": 54,
+        "num_prefixes": 15,
+        "num_groups": 26,
+        "max_batch_tokens": 96
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (9837 -> 7952); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML264-3",
+      "baseline_cost": 14254,
+      "reference_cost": 11928,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_rollouts": 68,
+        "num_prefixes": 18,
+        "num_groups": 32,
+        "max_batch_tokens": 112,
+        "max_cache_mem": 24,
+        "prefix_size": [
+          5,
+          6,
+          3,
+          4,
+          5,
+          5,
+          3,
+          4,
+          5,
+          4,
+          4,
+          3,
+          6,
+          4,
+          4,
+          5,
+          6,
+          6
+        ],
+        "prefix_recompute_cost": [
+          150,
+          150,
+          96,
+          108,
+          135,
+          145,
+          81,
+          124,
+          145,
+          104,
+          116,
+          84,
+          222,
+          128,
+          120,
+          120,
+          180,
+          144
+        ],
+        "rollouts": [
+          {
+            "prefix_id": 16,
+            "group_id": 0,
+            "total_len": 19,
+            "suffix_len": 7,
+            "suffix_cost": 133
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 1,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 2,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 3,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 4,
+            "total_len": 23,
+            "suffix_len": 11,
+            "suffix_cost": 253
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 5,
+            "total_len": 20,
+            "suffix_len": 14,
+            "suffix_cost": 280
+          },
+          {
+            "prefix_id": 17,
+            "group_id": 6,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 189
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 7,
+            "total_len": 17,
+            "suffix_len": 11,
+            "suffix_cost": 187
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 8,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 15,
+            "group_id": 9,
+            "total_len": 20,
+            "suffix_len": 10,
+            "suffix_cost": 200
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 10,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 11,
+            "total_len": 12,
+            "suffix_len": 4,
+            "suffix_cost": 48
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 13,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 14,
+            "total_len": 18,
+            "suffix_len": 8,
+            "suffix_cost": 144
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 15,
+            "total_len": 17,
+            "suffix_len": 11,
+            "suffix_cost": 187
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 16,
+            "total_len": 22,
+            "suffix_len": 14,
+            "suffix_cost": 308
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 17,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 18,
+            "total_len": 23,
+            "suffix_len": 11,
+            "suffix_cost": 253
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 19,
+            "total_len": 15,
+            "suffix_len": 5,
+            "suffix_cost": 75
+          },
+          {
+            "prefix_id": 14,
+            "group_id": 20,
+            "total_len": 20,
+            "suffix_len": 12,
+            "suffix_cost": 240
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 21,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 22,
+            "total_len": 17,
+            "suffix_len": 7,
+            "suffix_cost": 119
+          },
+          {
+            "prefix_id": 6,
+            "group_id": 23,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 24,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 25,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 26,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 189
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 27,
+            "total_len": 14,
+            "suffix_len": 8,
+            "suffix_cost": 112
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 28,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 29,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 189
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 30,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 31,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 24,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 31,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 13,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 30,
+            "total_len": 18,
+            "suffix_len": 12,
+            "suffix_cost": 216
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 30,
+            "total_len": 16,
+            "suffix_len": 4,
+            "suffix_cost": 64
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 28,
+            "total_len": 18,
+            "suffix_len": 8,
+            "suffix_cost": 144
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 2,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 1,
+            "total_len": 15,
+            "suffix_len": 7,
+            "suffix_cost": 105
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 8,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 15,
+            "group_id": 9,
+            "total_len": 21,
+            "suffix_len": 11,
+            "suffix_cost": 231
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 3,
+            "total_len": 18,
+            "suffix_len": 8,
+            "suffix_cost": 144
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 7,
+            "total_len": 18,
+            "suffix_len": 12,
+            "suffix_cost": 216
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 14,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 31,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 7,
+            "total_len": 13,
+            "suffix_len": 7,
+            "suffix_cost": 91
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 2,
+            "total_len": 13,
+            "suffix_len": 5,
+            "suffix_cost": 65
+          },
+          {
+            "prefix_id": 9,
+            "group_id": 8,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 17,
+            "group_id": 6,
+            "total_len": 21,
+            "suffix_len": 9,
+            "suffix_cost": 189
+          },
+          {
+            "prefix_id": 13,
+            "group_id": 16,
+            "total_len": 19,
+            "suffix_len": 11,
+            "suffix_cost": 209
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 5,
+            "total_len": 16,
+            "suffix_len": 8,
+            "suffix_cost": 128
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 27,
+            "total_len": 12,
+            "suffix_len": 6,
+            "suffix_cost": 72
+          },
+          {
+            "prefix_id": 10,
+            "group_id": 25,
+            "total_len": 17,
+            "suffix_len": 9,
+            "suffix_cost": 153
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 15,
+            "total_len": 22,
+            "suffix_len": 14,
+            "suffix_cost": 308
+          },
+          {
+            "prefix_id": 7,
+            "group_id": 1,
+            "total_len": 18,
+            "suffix_len": 10,
+            "suffix_cost": 180
+          },
+          {
+            "prefix_id": 1,
+            "group_id": 4,
+            "total_len": 18,
+            "suffix_len": 6,
+            "suffix_cost": 108
+          },
+          {
+            "prefix_id": 11,
+            "group_id": 25,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          },
+          {
+            "prefix_id": 8,
+            "group_id": 19,
+            "total_len": 24,
+            "suffix_len": 14,
+            "suffix_cost": 336
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 28,
+            "total_len": 14,
+            "suffix_len": 4,
+            "suffix_cost": 56
+          },
+          {
+            "prefix_id": 4,
+            "group_id": 13,
+            "total_len": 15,
+            "suffix_len": 5,
+            "suffix_cost": 75
+          },
+          {
+            "prefix_id": 3,
+            "group_id": 17,
+            "total_len": 14,
+            "suffix_len": 6,
+            "suffix_cost": 84
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 3,
+            "total_len": 17,
+            "suffix_len": 7,
+            "suffix_cost": 119
+          },
+          {
+            "prefix_id": 0,
+            "group_id": 12,
+            "total_len": 15,
+            "suffix_len": 5,
+            "suffix_cost": 75
+          },
+          {
+            "prefix_id": 5,
+            "group_id": 14,
+            "total_len": 16,
+            "suffix_len": 6,
+            "suffix_cost": 96
+          },
+          {
+            "prefix_id": 2,
+            "group_id": 27,
+            "total_len": 11,
+            "suffix_len": 5,
+            "suffix_cost": 55
+          },
+          {
+            "prefix_id": 12,
+            "group_id": 18,
+            "total_len": 26,
+            "suffix_len": 14,
+            "suffix_cost": 364
+          }
+        ],
+        "max_cost": 14754
+      },
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "num_rollouts": 68,
+        "num_prefixes": 18,
+        "num_groups": 32,
+        "max_batch_tokens": 112
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (14254 -> 11928); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML264-1",
+    "ML264-2",
+    "ML264-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

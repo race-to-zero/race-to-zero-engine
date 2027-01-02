@@ -45,7 +45,7 @@ class TestFusionRematScalability(unittest.TestCase):
         reg = replay._load_open_race_registry()
         for rid, rel in (
             ("ML083", "challenges/ML083/v1/reference.sbean"),
-            ("ML084", "challenges/ML084/v1/reference.sbean"),
+            ("ML084", "challenges/ML084/v2/reference.sbean"),
             ("AD01", "challenges/AD01/v1/reference.sbean"),
             ("SP01", "challenges/SP01/v1/reference.sbean"),
             ("ML038", "challenges/ML038/v1/reference.sbean"),

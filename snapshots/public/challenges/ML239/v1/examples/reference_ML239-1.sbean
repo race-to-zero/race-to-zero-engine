@@ -1,0 +1,24 @@
+#@sbean version=2
+#@kind alg
+#@race ML239
+#@spec_version 1
+#@case ML239-1
+#@parent baseline
+alg ml239_1_ref {
+  network topk_net(width: 12, top_k: 4) {
+    cmp(0, 1); cmp(1, 2); cmp(0, 1); cmp(3, 4); cmp(4, 5); cmp(3, 4); cmp(0, 3); cmp(2, 5);
+    cmp(2, 3); cmp(1, 4); cmp(1, 2); cmp(3, 4); cmp(6, 7); cmp(7, 8); cmp(6, 7); cmp(9, 10);
+    cmp(10, 11); cmp(9, 10); cmp(6, 9); cmp(8, 11); cmp(8, 9); cmp(7, 10); cmp(7, 8); cmp(9, 10);
+    cmp(0, 6); cmp(2, 8); cmp(2, 6); cmp(1, 7); cmp(3, 9); cmp(3, 7); cmp(1, 2); cmp(3, 6);
+  }
+  cert topk_cert {
+    leaf l0(width: 3, top_k: 3) { cmp(0, 1); cmp(1, 2); cmp(0, 1); };
+    leaf l1(width: 3, top_k: 3) { cmp(0, 1); cmp(1, 2); cmp(0, 1); };
+    merge m0(left: l0, right: l1, top_k: 4) { cmp(0, 3); cmp(2, 5); cmp(2, 3); cmp(1, 4); cmp(1, 2); cmp(3, 4); };
+    leaf l2(width: 3, top_k: 3) { cmp(0, 1); cmp(1, 2); cmp(0, 1); };
+    leaf l3(width: 3, top_k: 3) { cmp(0, 1); cmp(1, 2); cmp(0, 1); };
+    merge m1(left: l2, right: l3, top_k: 4) { cmp(0, 3); cmp(2, 5); cmp(2, 3); cmp(1, 4); cmp(1, 2); cmp(3, 4); };
+    merge r0(left: m0, right: m1, top_k: 4) { cmp(0, 4); cmp(2, 6); cmp(2, 4); cmp(1, 5); cmp(3, 7); cmp(3, 5); cmp(1, 2); cmp(3, 4); };
+    root r0;
+  }
+}

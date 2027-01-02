@@ -279,6 +279,50 @@
     "ML225",
     "ML226",
     "ML227",
+    "ML228",
+    "ML229",
+    "ML230",
+    "ML231",
+    "ML232",
+    "ML233",
+    "ML234",
+    "ML235",
+    "ML236",
+    "ML237",
+    "ML238",
+    "ML239",
+    "ML240",
+    "ML241",
+    "ML242",
+    "ML243",
+    "ML244",
+    "ML245",
+    "ML246",
+    "ML247",
+    "ML248",
+    "ML249",
+    "ML250",
+    "ML251",
+    "ML252",
+    "ML253",
+    "ML254",
+    "ML255",
+    "ML256",
+    "ML257",
+    "ML258",
+    "ML259",
+    "ML260",
+    "ML261",
+    "ML262",
+    "ML263",
+    "ML264",
+    "ML265",
+    "ML266",
+    "ML267",
+    "ML268",
+    "ML269",
+    "ML270",
+    "ML271",
     "N01",
     "N02",
     "N03",
@@ -339,7 +383,7 @@
     "V07",
     "V08"
   ],
-  "updated_utc": "2027-01-02T14:41:20Z",
+  "updated_utc": "2027-01-02T20:39:35Z",
   "issues": [
     {
       "repository_id": 1515721584,
@@ -18018,6 +18062,2598 @@
       "issue_node_id": "I_kwDOWlgTcM8AAAABvBNxTg",
       "issue_number": 2291,
       "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2291",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "C05",
+      "spec_version": 2,
+      "case_id": "C05-v2-1",
+      "title": "[C05-v2-1 v2] High-fanin coupled GF(2) S-box and quantization Boolean synthesis (v2) -- C05-v2-1",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSPtQ",
+      "issue_number": 2413,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2413",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "C05",
+      "spec_version": 2,
+      "case_id": "C05-v2-2",
+      "title": "[C05-v2-2 v2] High-fanin coupled GF(2) S-box and quantization Boolean synthesis (v2) -- C05-v2-2",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSRRg",
+      "issue_number": 2414,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2414",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "C05",
+      "spec_version": 2,
+      "case_id": "C05-v2-3",
+      "title": "[C05-v2-3 v2] High-fanin coupled GF(2) S-box and quantization Boolean synthesis (v2) -- C05-v2-3",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSTRw",
+      "issue_number": 2415,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2415",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML063",
+      "spec_version": 2,
+      "case_id": "ML063-v2-1",
+      "title": "[ML063-v2-1 v2] Composite reciprocal-sqrt, smooth-clip, and spectral-filter polynomial DAGs (v2) -- ML063-v2-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSU4A",
+      "issue_number": 2416,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2416",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML063",
+      "spec_version": 2,
+      "case_id": "ML063-v2-2",
+      "title": "[ML063-v2-2 v2] Composite reciprocal-sqrt, smooth-clip, and spectral-filter polynomial DAGs (v2) -- ML063-v2-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSWlw",
+      "issue_number": 2417,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2417",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML063",
+      "spec_version": 2,
+      "case_id": "ML063-v2-3",
+      "title": "[ML063-v2-3 v2] Composite reciprocal-sqrt, smooth-clip, and spectral-filter polynomial DAGs (v2) -- ML063-v2-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSYYg",
+      "issue_number": 2418,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2418",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML084",
+      "spec_version": 2,
+      "case_id": "ML084-v2-1",
+      "title": "[ML084-v2-1 v2] Multi-source non-star MoE dispatch, expert compute, and combine overlap (v2) -- ML084-v2-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSaDQ",
+      "issue_number": 2419,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2419",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML084",
+      "spec_version": 2,
+      "case_id": "ML084-v2-2",
+      "title": "[ML084-v2-2 v2] Multi-source non-star MoE dispatch, expert compute, and combine overlap (v2) -- ML084-v2-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSb1A",
+      "issue_number": 2420,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2420",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML084",
+      "spec_version": 2,
+      "case_id": "ML084-v2-3",
+      "title": "[ML084-v2-3 v2] Multi-source non-star MoE dispatch, expert compute, and combine overlap (v2) -- ML084-v2-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSdkg",
+      "issue_number": 2421,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2421",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML086",
+      "spec_version": 2,
+      "case_id": "ML086-v2-1",
+      "title": "[ML086-v2-1 v2] Deep checkpointed GQA, RMSNorm, and SwiGLU activation-rematerialization DAG (v2) -- ML086-v2-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSfUQ",
+      "issue_number": 2422,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2422",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML086",
+      "spec_version": 2,
+      "case_id": "ML086-v2-2",
+      "title": "[ML086-v2-2 v2] Deep checkpointed GQA, RMSNorm, and SwiGLU activation-rematerialization DAG (v2) -- ML086-v2-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGShag",
+      "issue_number": 2423,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2423",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML086",
+      "spec_version": 2,
+      "case_id": "ML086-v2-3",
+      "title": "[ML086-v2-3 v2] Deep checkpointed GQA, RMSNorm, and SwiGLU activation-rematerialization DAG (v2) -- ML086-v2-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSjGw",
+      "issue_number": 2424,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2424",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML087",
+      "spec_version": 2,
+      "case_id": "ML087-v2-1",
+      "title": "[ML087-v2-1 v2] Pipelined FSDP gradient-bucket overlap with asymmetric rank latencies (v2) -- ML087-v2-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSk9Q",
+      "issue_number": 2425,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2425",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML087",
+      "spec_version": 2,
+      "case_id": "ML087-v2-2",
+      "title": "[ML087-v2-2 v2] Pipelined FSDP gradient-bucket overlap with asymmetric rank latencies (v2) -- ML087-v2-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSmzA",
+      "issue_number": 2426,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2426",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML087",
+      "spec_version": 2,
+      "case_id": "ML087-v2-3",
+      "title": "[ML087-v2-3 v2] Pipelined FSDP gradient-bucket overlap with asymmetric rank latencies (v2) -- ML087-v2-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSoiA",
+      "issue_number": 2427,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2427",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML097",
+      "spec_version": 2,
+      "case_id": "ML097-v2-1",
+      "title": "[ML097-v2-1 v2] Hierarchical NVLink and InfiniBand dual-source TP+EP overlap (v2) -- ML097-v2-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSqnw",
+      "issue_number": 2428,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2428",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML097",
+      "spec_version": 2,
+      "case_id": "ML097-v2-2",
+      "title": "[ML097-v2-2 v2] Hierarchical NVLink and InfiniBand dual-source TP+EP overlap (v2) -- ML097-v2-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSsZA",
+      "issue_number": 2429,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2429",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML097",
+      "spec_version": 2,
+      "case_id": "ML097-v2-3",
+      "title": "[ML097-v2-3 v2] Hierarchical NVLink and InfiniBand dual-source TP+EP overlap (v2) -- ML097-v2-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSuKw",
+      "issue_number": 2430,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2430",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P02",
+      "spec_version": 2,
+      "case_id": "P02-v2-1",
+      "title": "[P02-v2-1 v2] Hierarchical multi-island ring and tree AllReduce schedules (v2) -- P02-v2-1",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSwCg",
+      "issue_number": 2431,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2431",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P02",
+      "spec_version": 2,
+      "case_id": "P02-v2-2",
+      "title": "[P02-v2-2 v2] Hierarchical multi-island ring and tree AllReduce schedules (v2) -- P02-v2-2",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSyQA",
+      "issue_number": 2432,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2432",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P02",
+      "spec_version": 2,
+      "case_id": "P02-v2-3",
+      "title": "[P02-v2-3 v2] Hierarchical multi-island ring and tree AllReduce schedules (v2) -- P02-v2-3",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGSz2A",
+      "issue_number": 2433,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2433",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P03",
+      "spec_version": 2,
+      "case_id": "P03-v2-1",
+      "title": "[P03-v2-1 v2] Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2) -- P03-v2-1",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS1qw",
+      "issue_number": 2434,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2434",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P03",
+      "spec_version": 2,
+      "case_id": "P03-v2-2",
+      "title": "[P03-v2-2 v2] Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2) -- P03-v2-2",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS3lA",
+      "issue_number": 2435,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2435",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P03",
+      "spec_version": 2,
+      "case_id": "P03-v2-3",
+      "title": "[P03-v2-3 v2] Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2) -- P03-v2-3",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS5dw",
+      "issue_number": 2436,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2436",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P04",
+      "spec_version": 2,
+      "case_id": "P04-v2-1",
+      "title": "[P04-v2-1 v2] Multi-phase overlapped ReduceScatter and AllGather collective schedules (v2) -- P04-v2-1",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS74Q",
+      "issue_number": 2437,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2437",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P04",
+      "spec_version": 2,
+      "case_id": "P04-v2-2",
+      "title": "[P04-v2-2 v2] Multi-phase overlapped ReduceScatter and AllGather collective schedules (v2) -- P04-v2-2",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS9qg",
+      "issue_number": 2438,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2438",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "P04",
+      "spec_version": 2,
+      "case_id": "P04-v2-3",
+      "title": "[P04-v2-3 v2] Multi-phase overlapped ReduceScatter and AllGather collective schedules (v2) -- P04-v2-3",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGS_Yg",
+      "issue_number": 2439,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2439",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "Q05",
+      "spec_version": 2,
+      "case_id": "Q05-v2-1",
+      "title": "[Q05-v2-1 v2] Bit-sliced LUT, masked popcount, and SIMD-swizzle Boolean circuits (v2) -- Q05-v2-1",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTBGQ",
+      "issue_number": 2440,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2440",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "Q05",
+      "spec_version": 2,
+      "case_id": "Q05-v2-2",
+      "title": "[Q05-v2-2 v2] Bit-sliced LUT, masked popcount, and SIMD-swizzle Boolean circuits (v2) -- Q05-v2-2",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTCtQ",
+      "issue_number": 2441,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2441",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "Q05",
+      "spec_version": 2,
+      "case_id": "Q05-v2-3",
+      "title": "[Q05-v2-3 v2] Bit-sliced LUT, masked popcount, and SIMD-swizzle Boolean circuits (v2) -- Q05-v2-3",
+      "labels": [
+        "domain:general",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTEmg",
+      "issue_number": 2442,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2442",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML228",
+      "spec_version": 1,
+      "case_id": "ML228-1",
+      "title": "[ML228-1 v1] Open-research rectangular GEMM bilinear rank (<2,4,5>, <3,3,5>, <3,4,4>) -- ML228-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTG6Q",
+      "issue_number": 2443,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2443",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML228",
+      "spec_version": 1,
+      "case_id": "ML228-2",
+      "title": "[ML228-2 v1] Open-research rectangular GEMM bilinear rank (<2,4,5>, <3,3,5>, <3,4,4>) -- ML228-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTIxA",
+      "issue_number": 2444,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2444",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML228",
+      "spec_version": 1,
+      "case_id": "ML228-3",
+      "title": "[ML228-3 v1] Open-research rectangular GEMM bilinear rank (<2,4,5>, <3,3,5>, <3,4,4>) -- ML228-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTKog",
+      "issue_number": 2445,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2445",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML229",
+      "spec_version": 1,
+      "case_id": "ML229-1",
+      "title": "[ML229-1 v1] Complex and quaternion block-algebra matrix multiplication tensors -- ML229-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTMTA",
+      "issue_number": 2446,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2446",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML229",
+      "spec_version": 1,
+      "case_id": "ML229-2",
+      "title": "[ML229-2 v1] Complex and quaternion block-algebra matrix multiplication tensors -- ML229-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTOJQ",
+      "issue_number": 2447,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2447",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML229",
+      "spec_version": 1,
+      "case_id": "ML229-3",
+      "title": "[ML229-3 v1] Complex and quaternion block-algebra matrix multiplication tensors -- ML229-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTQIg",
+      "issue_number": 2448,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2448",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML230",
+      "spec_version": 1,
+      "case_id": "ML230-1",
+      "title": "[ML230-1 v1] Large fused SwiGLU dual-projection and QKV shared-operand bilinear tensors -- ML230-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTSFA",
+      "issue_number": 2449,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2449",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML230",
+      "spec_version": 1,
+      "case_id": "ML230-2",
+      "title": "[ML230-2 v1] Large fused SwiGLU dual-projection and QKV shared-operand bilinear tensors -- ML230-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTT-A",
+      "issue_number": 2450,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2450",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML230",
+      "spec_version": 1,
+      "case_id": "ML230-3",
+      "title": "[ML230-3 v1] Large fused SwiGLU dual-projection and QKV shared-operand bilinear tensors -- ML230-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTV9g",
+      "issue_number": 2451,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2451",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML231",
+      "spec_version": 1,
+      "case_id": "ML231-1",
+      "title": "[ML231-1 v1] Causal block-triangular attention and Kronecker mixed-dimension contractions -- ML231-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTYCA",
+      "issue_number": 2452,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2452",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML231",
+      "spec_version": 1,
+      "case_id": "ML231-2",
+      "title": "[ML231-2 v1] Causal block-triangular attention and Kronecker mixed-dimension contractions -- ML231-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTaAA",
+      "issue_number": 2453,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2453",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML231",
+      "spec_version": 1,
+      "case_id": "ML231-3",
+      "title": "[ML231-3 v1] Causal block-triangular attention and Kronecker mixed-dimension contractions -- ML231-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTb7A",
+      "issue_number": 2454,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2454",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML232",
+      "spec_version": 1,
+      "case_id": "ML232-1",
+      "title": "[ML232-1 v1] Composite non-power-of-2 Monarch, DCT-II and 4-stage butterfly factorizations -- ML232-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTdqQ",
+      "issue_number": 2455,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2455",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML232",
+      "spec_version": 1,
+      "case_id": "ML232-2",
+      "title": "[ML232-2 v1] Composite non-power-of-2 Monarch, DCT-II and 4-stage butterfly factorizations -- ML232-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTflA",
+      "issue_number": 2456,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2456",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML232",
+      "spec_version": 1,
+      "case_id": "ML232-3",
+      "title": "[ML232-3 v1] Composite non-power-of-2 Monarch, DCT-II and 4-stage butterfly factorizations -- ML232-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTh3Q",
+      "issue_number": 2457,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2457",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML233",
+      "spec_version": 1,
+      "case_id": "ML233-1",
+      "title": "[ML233-1 v1] HiPPO-LegS, S4 DPLR and Mamba-2 SSD structured transition factorizations -- ML233-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTj6w",
+      "issue_number": 2458,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2458",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML233",
+      "spec_version": 1,
+      "case_id": "ML233-2",
+      "title": "[ML233-2 v1] HiPPO-LegS, S4 DPLR and Mamba-2 SSD structured transition factorizations -- ML233-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTl8w",
+      "issue_number": 2459,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2459",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML233",
+      "spec_version": 1,
+      "case_id": "ML233-3",
+      "title": "[ML233-3 v1] HiPPO-LegS, S4 DPLR and Mamba-2 SSD structured transition factorizations -- ML233-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGToGA",
+      "issue_number": 2460,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2460",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML234",
+      "spec_version": 1,
+      "case_id": "ML234-1",
+      "title": "[ML234-1 v1] Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits -- ML234-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTp-Q",
+      "issue_number": 2461,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2461",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML234",
+      "spec_version": 1,
+      "case_id": "ML234-2",
+      "title": "[ML234-2 v1] Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits -- ML234-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTr5w",
+      "issue_number": 2462,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2462",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML234",
+      "spec_version": 1,
+      "case_id": "ML234-3",
+      "title": "[ML234-3 v1] Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits -- ML234-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTuIg",
+      "issue_number": 2463,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2463",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML235",
+      "spec_version": 1,
+      "case_id": "ML235-1",
+      "title": "[ML235-1 v1] Block-coupled MXFP4 asymmetric outlier smoothing circuits (H4/H8 ceiling) -- ML235-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTwLw",
+      "issue_number": 2464,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2464",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML235",
+      "spec_version": 1,
+      "case_id": "ML235-2",
+      "title": "[ML235-2 v1] Block-coupled MXFP4 asymmetric outlier smoothing circuits (H4/H8 ceiling) -- ML235-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTx7A",
+      "issue_number": 2465,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2465",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML235",
+      "spec_version": 1,
+      "case_id": "ML235-3",
+      "title": "[ML235-3 v1] Block-coupled MXFP4 asymmetric outlier smoothing circuits (H4/H8 ceiling) -- ML235-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGTzoA",
+      "issue_number": 2466,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2466",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML236",
+      "spec_version": 1,
+      "case_id": "ML236-1",
+      "title": "[ML236-1 v1] Tight-SRAM Transformer+Mamba-hybrid fwd+bwd rematerialization DAGs -- ML236-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT1jA",
+      "issue_number": 2467,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2467",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML236",
+      "spec_version": 1,
+      "case_id": "ML236-2",
+      "title": "[ML236-2 v1] Tight-SRAM Transformer+Mamba-hybrid fwd+bwd rematerialization DAGs -- ML236-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT3dg",
+      "issue_number": 2468,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2468",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML236",
+      "spec_version": 1,
+      "case_id": "ML236-3",
+      "title": "[ML236-3 v1] Tight-SRAM Transformer+Mamba-hybrid fwd+bwd rematerialization DAGs -- ML236-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT5VA",
+      "issue_number": 2469,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2469",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML237",
+      "spec_version": 1,
+      "case_id": "ML237-1",
+      "title": "[ML237-1 v1] Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs -- ML237-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT7Fw",
+      "issue_number": 2470,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2470",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML237",
+      "spec_version": 1,
+      "case_id": "ML237-2",
+      "title": "[ML237-2 v1] Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs -- ML237-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT9Rw",
+      "issue_number": 2471,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2471",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML237",
+      "spec_version": 1,
+      "case_id": "ML237-3",
+      "title": "[ML237-3 v1] Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs -- ML237-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGT_Vw",
+      "issue_number": 2472,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2472",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML238",
+      "spec_version": 1,
+      "case_id": "ML238-1",
+      "title": "[ML238-1 v1] High-width 2D Winograd F(4x2,3x3) and 2D Toom-Cook linear transform DAGs -- ML238-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUBIw",
+      "issue_number": 2473,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2473",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML238",
+      "spec_version": 1,
+      "case_id": "ML238-2",
+      "title": "[ML238-2 v1] High-width 2D Winograd F(4x2,3x3) and 2D Toom-Cook linear transform DAGs -- ML238-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUC8A",
+      "issue_number": 2474,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2474",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML238",
+      "spec_version": 1,
+      "case_id": "ML238-3",
+      "title": "[ML238-3 v1] High-width 2D Winograd F(4x2,3x3) and 2D Toom-Cook linear transform DAGs -- ML238-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUEcg",
+      "issue_number": 2475,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2475",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML239",
+      "spec_version": 1,
+      "case_id": "ML239-1",
+      "title": "[ML239-1 v1] Compositional MoE top-k-of-N partial-selection networks (12/4, 14/5, 16/6) -- ML239-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUGNA",
+      "issue_number": 2476,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2476",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML239",
+      "spec_version": 1,
+      "case_id": "ML239-2",
+      "title": "[ML239-2 v1] Compositional MoE top-k-of-N partial-selection networks (12/4, 14/5, 16/6) -- ML239-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUH5A",
+      "issue_number": 2477,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2477",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML239",
+      "spec_version": 1,
+      "case_id": "ML239-3",
+      "title": "[ML239-3 v1] Compositional MoE top-k-of-N partial-selection networks (12/4, 14/5, 16/6) -- ML239-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUJ3g",
+      "issue_number": 2478,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2478",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML240",
+      "spec_version": 1,
+      "case_id": "ML240-1",
+      "title": "[ML240-1 v1] High-rank Viterbi and beam-search dynamic programming min-plus circuits -- ML240-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUL4g",
+      "issue_number": 2479,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2479",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML240",
+      "spec_version": 1,
+      "case_id": "ML240-2",
+      "title": "[ML240-2 v1] High-rank Viterbi and beam-search dynamic programming min-plus circuits -- ML240-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUN0g",
+      "issue_number": 2480,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2480",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML240",
+      "spec_version": 1,
+      "case_id": "ML240-3",
+      "title": "[ML240-3 v1] High-rank Viterbi and beam-search dynamic programming min-plus circuits -- ML240-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUP4A",
+      "issue_number": 2481,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2481",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML241",
+      "spec_version": 1,
+      "case_id": "ML241-1",
+      "title": "[ML241-1 v1] Multi-source longest-path and attention-max-pool tropical max-plus circuits -- ML241-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGURpg",
+      "issue_number": 2482,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2482",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML241",
+      "spec_version": 1,
+      "case_id": "ML241-2",
+      "title": "[ML241-2 v1] Multi-source longest-path and attention-max-pool tropical max-plus circuits -- ML241-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUTZA",
+      "issue_number": 2483,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2483",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML241",
+      "spec_version": 1,
+      "case_id": "ML241-3",
+      "title": "[ML241-3 v1] Multi-source longest-path and attention-max-pool tropical max-plus circuits -- ML241-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUVkg",
+      "issue_number": 2484,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2484",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML242",
+      "spec_version": 1,
+      "case_id": "ML242-1",
+      "title": "[ML242-1 v1] Long-context GQA and Multi-Head Latent Attention 3-tier hierarchy scheduling -- ML242-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUXhQ",
+      "issue_number": 2485,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2485",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML242",
+      "spec_version": 1,
+      "case_id": "ML242-2",
+      "title": "[ML242-2 v1] Long-context GQA and Multi-Head Latent Attention 3-tier hierarchy scheduling -- ML242-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUZhg",
+      "issue_number": 2486,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2486",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML242",
+      "spec_version": 1,
+      "case_id": "ML242-3",
+      "title": "[ML242-3 v1] Long-context GQA and Multi-Head Latent Attention 3-tier hierarchy scheduling -- ML242-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUbXA",
+      "issue_number": 2487,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2487",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML243",
+      "spec_version": 1,
+      "case_id": "ML243-1",
+      "title": "[ML243-1 v1] High-width BitNet-b1.58 ternary multi-block shift-add linear operators -- ML243-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUdJA",
+      "issue_number": 2488,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2488",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML243",
+      "spec_version": 1,
+      "case_id": "ML243-2",
+      "title": "[ML243-2 v1] High-width BitNet-b1.58 ternary multi-block shift-add linear operators -- ML243-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUfCA",
+      "issue_number": 2489,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2489",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML243",
+      "spec_version": 1,
+      "case_id": "ML243-3",
+      "title": "[ML243-3 v1] High-width BitNet-b1.58 ternary multi-block shift-add linear operators -- ML243-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUg0Q",
+      "issue_number": 2490,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2490",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML244",
+      "spec_version": 1,
+      "case_id": "ML244-1",
+      "title": "[ML244-1 v1] High-width INT2/INT4 group-quantized weight-sharing projection operators -- ML244-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUiqQ",
+      "issue_number": 2491,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2491",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML244",
+      "spec_version": 1,
+      "case_id": "ML244-2",
+      "title": "[ML244-2 v1] High-width INT2/INT4 group-quantized weight-sharing projection operators -- ML244-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUklg",
+      "issue_number": 2492,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2492",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML244",
+      "spec_version": 1,
+      "case_id": "ML244-3",
+      "title": "[ML244-3 v1] High-width INT2/INT4 group-quantized weight-sharing projection operators -- ML244-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUmsA",
+      "issue_number": 2493,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2493",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML245",
+      "spec_version": 1,
+      "case_id": "ML245-1",
+      "title": "[ML245-1 v1] High-locality sparse SpMV and MoE token-bucket permutation cache ordering -- ML245-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUojQ",
+      "issue_number": 2494,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2494",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML245",
+      "spec_version": 1,
+      "case_id": "ML245-2",
+      "title": "[ML245-2 v1] High-locality sparse SpMV and MoE token-bucket permutation cache ordering -- ML245-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUqfQ",
+      "issue_number": 2495,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2495",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML245",
+      "spec_version": 1,
+      "case_id": "ML245-3",
+      "title": "[ML245-3 v1] High-locality sparse SpMV and MoE token-bucket permutation cache ordering -- ML245-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUsjQ",
+      "issue_number": 2496,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2496",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML246",
+      "spec_version": 1,
+      "case_id": "ML246-1",
+      "title": "[ML246-1 v1] Hard multilingual + code corpus overlapping byte/subword direct vocabulary cover -- ML246-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUufQ",
+      "issue_number": 2497,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2497",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML246",
+      "spec_version": 1,
+      "case_id": "ML246-2",
+      "title": "[ML246-2 v1] Hard multilingual + code corpus overlapping byte/subword direct vocabulary cover -- ML246-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUwQw",
+      "issue_number": 2498,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2498",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML246",
+      "spec_version": 1,
+      "case_id": "ML246-3",
+      "title": "[ML246-3 v1] Hard multilingual + code corpus overlapping byte/subword direct vocabulary cover -- ML246-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGUyKA",
+      "issue_number": 2499,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2499",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML247",
+      "spec_version": 1,
+      "case_id": "ML247-1",
+      "title": "[ML247-1 v1] High-overlap scientific and mathematical formula tokenizer vocabulary cover -- ML247-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU0QA",
+      "issue_number": 2500,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2500",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML247",
+      "spec_version": 1,
+      "case_id": "ML247-2",
+      "title": "[ML247-2 v1] High-overlap scientific and mathematical formula tokenizer vocabulary cover -- ML247-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU2Ww",
+      "issue_number": 2501,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2501",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML247",
+      "spec_version": 1,
+      "case_id": "ML247-3",
+      "title": "[ML247-3 v1] High-overlap scientific and mathematical formula tokenizer vocabulary cover -- ML247-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU4Ew",
+      "issue_number": 2502,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2502",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML248",
+      "spec_version": 1,
+      "case_id": "ML248-1",
+      "title": "[ML248-1 v1] Deep-DAG BPE exhaustive merge-table synthesis with conflicting merge priorities -- ML248-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU6Ig",
+      "issue_number": 2503,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2503",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML248",
+      "spec_version": 1,
+      "case_id": "ML248-2",
+      "title": "[ML248-2 v1] Deep-DAG BPE exhaustive merge-table synthesis with conflicting merge priorities -- ML248-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU8AQ",
+      "issue_number": 2504,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2504",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML248",
+      "spec_version": 1,
+      "case_id": "ML248-3",
+      "title": "[ML248-3 v1] Deep-DAG BPE exhaustive merge-table synthesis with conflicting merge priorities -- ML248-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU9zw",
+      "issue_number": 2505,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2505",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML249",
+      "spec_version": 1,
+      "case_id": "ML249-1",
+      "title": "[ML249-1 v1] Multi-script lossless subword merge-table optimization with coupled frequency weights -- ML249-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGU_1Q",
+      "issue_number": 2506,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2506",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML249",
+      "spec_version": 1,
+      "case_id": "ML249-2",
+      "title": "[ML249-2 v1] Multi-script lossless subword merge-table optimization with coupled frequency weights -- ML249-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVCGA",
+      "issue_number": 2507,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2507",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML249",
+      "spec_version": 1,
+      "case_id": "ML249-3",
+      "title": "[ML249-3 v1] Multi-script lossless subword merge-table optimization with coupled frequency weights -- ML249-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVEAA",
+      "issue_number": 2508,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2508",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML250",
+      "spec_version": 1,
+      "case_id": "ML250-1",
+      "title": "[ML250-1 v1] High-cardinality LLM pretraining deduplication submodular coreset selection -- ML250-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVF8Q",
+      "issue_number": 2509,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2509",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML250",
+      "spec_version": 1,
+      "case_id": "ML250-2",
+      "title": "[ML250-2 v1] High-cardinality LLM pretraining deduplication submodular coreset selection -- ML250-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVIFw",
+      "issue_number": 2510,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2510",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML250",
+      "spec_version": 1,
+      "case_id": "ML250-3",
+      "title": "[ML250-3 v1] High-cardinality LLM pretraining deduplication submodular coreset selection -- ML250-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVKdA",
+      "issue_number": 2511,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2511",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML251",
+      "spec_version": 1,
+      "case_id": "ML251-1",
+      "title": "[ML251-1 v1] Multimodal diversity-weighted RLVR curriculum coreset selection -- ML251-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVMnQ",
+      "issue_number": 2512,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2512",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML251",
+      "spec_version": 1,
+      "case_id": "ML251-2",
+      "title": "[ML251-2 v1] Multimodal diversity-weighted RLVR curriculum coreset selection -- ML251-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVPEg",
+      "issue_number": 2513,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2513",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML251",
+      "spec_version": 1,
+      "case_id": "ML251-3",
+      "title": "[ML251-3 v1] Multimodal diversity-weighted RLVR curriculum coreset selection -- ML251-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVQ8w",
+      "issue_number": 2514,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2514",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML252",
+      "spec_version": 1,
+      "case_id": "ML252-1",
+      "title": "[ML252-1 v1] Multi-pattern wide-bank Hopper/Blackwell WGMMA + transpose F2 SMEM swizzle -- ML252-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVS_g",
+      "issue_number": 2515,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2515",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML252",
+      "spec_version": 1,
+      "case_id": "ML252-2",
+      "title": "[ML252-2 v1] Multi-pattern wide-bank Hopper/Blackwell WGMMA + transpose F2 SMEM swizzle -- ML252-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVUow",
+      "issue_number": 2516,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2516",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML252",
+      "spec_version": 1,
+      "case_id": "ML252-3",
+      "title": "[ML252-3 v1] Multi-pattern wide-bank Hopper/Blackwell WGMMA + transpose F2 SMEM swizzle -- ML252-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVWiQ",
+      "issue_number": 2517,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2517",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML253",
+      "spec_version": 1,
+      "case_id": "ML253-1",
+      "title": "[ML253-1 v1] Deep FA-4 backward and MLA warp-specialized cyclic modulo schedule -- ML253-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVYhA",
+      "issue_number": 2518,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2518",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML253",
+      "spec_version": 1,
+      "case_id": "ML253-2",
+      "title": "[ML253-2 v1] Deep FA-4 backward and MLA warp-specialized cyclic modulo schedule -- ML253-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVaaA",
+      "issue_number": 2519,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2519",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML253",
+      "spec_version": 1,
+      "case_id": "ML253-3",
+      "title": "[ML253-3 v1] Deep FA-4 backward and MLA warp-specialized cyclic modulo schedule -- ML253-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVcTA",
+      "issue_number": 2520,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2520",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML254",
+      "spec_version": 1,
+      "case_id": "ML254-1",
+      "title": "[ML254-1 v1] Coupled 4:8 and 2:8 wide-matrix channel-permutation structured sparsity -- ML254-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVeHQ",
+      "issue_number": 2521,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2521",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML254",
+      "spec_version": 1,
+      "case_id": "ML254-2",
+      "title": "[ML254-2 v1] Coupled 4:8 and 2:8 wide-matrix channel-permutation structured sparsity -- ML254-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVf9g",
+      "issue_number": 2522,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2522",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML254",
+      "spec_version": 1,
+      "case_id": "ML254-3",
+      "title": "[ML254-3 v1] Coupled 4:8 and 2:8 wide-matrix channel-permutation structured sparsity -- ML254-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVoTA",
+      "issue_number": 2523,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2523",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML255",
+      "spec_version": 1,
+      "case_id": "ML255-1",
+      "title": "[ML255-1 v1] Dense cyclic e-graph fused-attention + RoPE + RMSNorm rewrite extraction -- ML255-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVqFA",
+      "issue_number": 2524,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2524",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML255",
+      "spec_version": 1,
+      "case_id": "ML255-2",
+      "title": "[ML255-2 v1] Dense cyclic e-graph fused-attention + RoPE + RMSNorm rewrite extraction -- ML255-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVsfw",
+      "issue_number": 2525,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2525",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML255",
+      "spec_version": 1,
+      "case_id": "ML255-3",
+      "title": "[ML255-3 v1] Dense cyclic e-graph fused-attention + RoPE + RMSNorm rewrite extraction -- ML255-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVuhw",
+      "issue_number": 2526,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2526",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML256",
+      "spec_version": 1,
+      "case_id": "ML256-1",
+      "title": "[ML256-1 v1] High-expert-count (24-48) Zipfian heavy-skew wide-EP MoE placement and routing -- ML256-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVwNQ",
+      "issue_number": 2527,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2527",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML256",
+      "spec_version": 1,
+      "case_id": "ML256-2",
+      "title": "[ML256-2 v1] High-expert-count (24-48) Zipfian heavy-skew wide-EP MoE placement and routing -- ML256-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVyLg",
+      "issue_number": 2528,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2528",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML256",
+      "spec_version": 1,
+      "case_id": "ML256-3",
+      "title": "[ML256-3 v1] High-expert-count (24-48) Zipfian heavy-skew wide-EP MoE placement and routing -- ML256-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGVz9g",
+      "issue_number": 2529,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2529",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML257",
+      "spec_version": 1,
+      "case_id": "ML257-1",
+      "title": "[ML257-1 v1] Tight-memory 3D/4D TPxCPxPPxFSDP collective sharding synthesis -- ML257-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV15Q",
+      "issue_number": 2530,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2530",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML257",
+      "spec_version": 1,
+      "case_id": "ML257-2",
+      "title": "[ML257-2 v1] Tight-memory 3D/4D TPxCPxPPxFSDP collective sharding synthesis -- ML257-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV4Ag",
+      "issue_number": 2531,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2531",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML257",
+      "spec_version": 1,
+      "case_id": "ML257-3",
+      "title": "[ML257-3 v1] Tight-memory 3D/4D TPxCPxPPxFSDP collective sharding synthesis -- ML257-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV6Sw",
+      "issue_number": 2532,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2532",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML258",
+      "spec_version": 1,
+      "case_id": "ML258-1",
+      "title": "[ML258-1 v1] Non-power-of-2 (n=24,30,36) Pareto Mamba-2/DeltaNet parallel prefix circuits -- ML258-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV8OA",
+      "issue_number": 2533,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2533",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML258",
+      "spec_version": 1,
+      "case_id": "ML258-2",
+      "title": "[ML258-2 v1] Non-power-of-2 (n=24,30,36) Pareto Mamba-2/DeltaNet parallel prefix circuits -- ML258-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV-JA",
+      "issue_number": 2534,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2534",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML258",
+      "spec_version": 1,
+      "case_id": "ML258-3",
+      "title": "[ML258-3 v1] Non-power-of-2 (n=24,30,36) Pareto Mamba-2/DeltaNet parallel prefix circuits -- ML258-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGV_nQ",
+      "issue_number": 2535,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2535",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML259",
+      "spec_version": 1,
+      "case_id": "ML259-1",
+      "title": "[ML259-1 v1] Heavy-tailed multi-document causal ring-attention buddy pairing (32-128 GPUs) -- ML259-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWBMw",
+      "issue_number": 2536,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2536",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML259",
+      "spec_version": 1,
+      "case_id": "ML259-2",
+      "title": "[ML259-2 v1] Heavy-tailed multi-document causal ring-attention buddy pairing (32-128 GPUs) -- ML259-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWCyw",
+      "issue_number": 2537,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2537",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML259",
+      "spec_version": 1,
+      "case_id": "ML259-3",
+      "title": "[ML259-3 v1] Heavy-tailed multi-document causal ring-attention buddy pairing (32-128 GPUs) -- ML259-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWEcw",
+      "issue_number": 2538,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2538",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML260",
+      "spec_version": 1,
+      "case_id": "ML260-1",
+      "title": "[ML260-1 v1] High-dynamic-range coprime FP4/FP6 RNS modular GEMM with asymmetric residue channels -- ML260-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWGeA",
+      "issue_number": 2539,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2539",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML260",
+      "spec_version": 1,
+      "case_id": "ML260-2",
+      "title": "[ML260-2 v1] High-dynamic-range coprime FP4/FP6 RNS modular GEMM with asymmetric residue channels -- ML260-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWILA",
+      "issue_number": 2540,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2540",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML260",
+      "spec_version": 1,
+      "case_id": "ML260-3",
+      "title": "[ML260-3 v1] High-dynamic-range coprime FP4/FP6 RNS modular GEMM with asymmetric residue channels -- ML260-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWKVw",
+      "issue_number": 2541,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2541",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML261",
+      "spec_version": 1,
+      "case_id": "ML261-1",
+      "title": "[ML261-1 v1] Multi-limb (4-5 limb) mixed FP4/INT8/INT16 adaptive weight codec with heavy-tailed outliers -- ML261-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWMPA",
+      "issue_number": 2542,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2542",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML261",
+      "spec_version": 1,
+      "case_id": "ML261-2",
+      "title": "[ML261-2 v1] Multi-limb (4-5 limb) mixed FP4/INT8/INT16 adaptive weight codec with heavy-tailed outliers -- ML261-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWO8w",
+      "issue_number": 2543,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2543",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML261",
+      "spec_version": 1,
+      "case_id": "ML261-3",
+      "title": "[ML261-3 v1] Multi-limb (4-5 limb) mixed FP4/INT8/INT16 adaptive weight codec with heavy-tailed outliers -- ML261-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWSGg",
+      "issue_number": 2544,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2544",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML262",
+      "spec_version": 1,
+      "case_id": "ML262-1",
+      "title": "[ML262-1 v1] Deep multi-turn agentic prefix-tree + sliding-window + Mamba-state hybrid KV cache eviction -- ML262-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWUBQ",
+      "issue_number": 2545,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2545",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML262",
+      "spec_version": 1,
+      "case_id": "ML262-2",
+      "title": "[ML262-2 v1] Deep multi-turn agentic prefix-tree + sliding-window + Mamba-state hybrid KV cache eviction -- ML262-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWWAA",
+      "issue_number": 2546,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2546",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML262",
+      "spec_version": 1,
+      "case_id": "ML262-3",
+      "title": "[ML262-3 v1] Deep multi-turn agentic prefix-tree + sliding-window + Mamba-state hybrid KV cache eviction -- ML262-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWX3w",
+      "issue_number": 2547,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2547",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML263",
+      "spec_version": 1,
+      "case_id": "ML263-1",
+      "title": "[ML263-1 v1] Heavy-tailed multimodal variable-length sequence FLOP bin-packing across microbatch slots -- ML263-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWaIA",
+      "issue_number": 2548,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2548",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML263",
+      "spec_version": 1,
+      "case_id": "ML263-2",
+      "title": "[ML263-2 v1] Heavy-tailed multimodal variable-length sequence FLOP bin-packing across microbatch slots -- ML263-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWcLg",
+      "issue_number": 2549,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2549",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML263",
+      "spec_version": 1,
+      "case_id": "ML263-3",
+      "title": "[ML263-3 v1] Heavy-tailed multimodal variable-length sequence FLOP bin-packing across microbatch slots -- ML263-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWeZQ",
+      "issue_number": 2550,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2550",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML264",
+      "spec_version": 1,
+      "case_id": "ML264-1",
+      "title": "[ML264-1 v1] Deep branching agentic RLVR rollout tree batch scheduling with uneven depth and branch sharing -- ML264-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWgFA",
+      "issue_number": 2551,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2551",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML264",
+      "spec_version": 1,
+      "case_id": "ML264-2",
+      "title": "[ML264-2 v1] Deep branching agentic RLVR rollout tree batch scheduling with uneven depth and branch sharing -- ML264-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWh9Q",
+      "issue_number": 2552,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2552",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML264",
+      "spec_version": 1,
+      "case_id": "ML264-3",
+      "title": "[ML264-3 v1] Deep branching agentic RLVR rollout tree batch scheduling with uneven depth and branch sharing -- ML264-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWjxg",
+      "issue_number": 2553,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2553",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML265",
+      "spec_version": 1,
+      "case_id": "ML265-1",
+      "title": "[ML265-1 v1] Large sparse reverse/mixed-mode AD Jacobian-accumulation vertex elimination DAGs (N=38, 54, 70) -- ML265-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWlxg",
+      "issue_number": 2554,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2554",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML265",
+      "spec_version": 1,
+      "case_id": "ML265-2",
+      "title": "[ML265-2 v1] Large sparse reverse/mixed-mode AD Jacobian-accumulation vertex elimination DAGs (N=38, 54, 70) -- ML265-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWnzw",
+      "issue_number": 2555,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2555",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML265",
+      "spec_version": 1,
+      "case_id": "ML265-3",
+      "title": "[ML265-3 v1] Large sparse reverse/mixed-mode AD Jacobian-accumulation vertex elimination DAGs (N=38, 54, 70) -- ML265-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWpug",
+      "issue_number": 2556,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2556",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML266",
+      "spec_version": 1,
+      "case_id": "ML266-1",
+      "title": "[ML266-1 v1] High-rate structured Reed-Muller & syndrome-decoding GF(2) XOR circuits (14x20, 16x24, 20x32) -- ML266-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWrlg",
+      "issue_number": 2557,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2557",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML266",
+      "spec_version": 1,
+      "case_id": "ML266-2",
+      "title": "[ML266-2 v1] High-rate structured Reed-Muller & syndrome-decoding GF(2) XOR circuits (14x20, 16x24, 20x32) -- ML266-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWt1A",
+      "issue_number": 2558,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2558",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML266",
+      "spec_version": 1,
+      "case_id": "ML266-3",
+      "title": "[ML266-3 v1] High-rate structured Reed-Muller & syndrome-decoding GF(2) XOR circuits (14x20, 16x24, 20x32) -- ML266-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWvlQ",
+      "issue_number": 2559,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2559",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML267",
+      "spec_version": 1,
+      "case_id": "ML267-1",
+      "title": "[ML267-1 v1] Deep non-uniform tree-structured online-softmax / FlashDecoding partial-LSE merge (14/18/24 shards) -- ML267-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWxmQ",
+      "issue_number": 2560,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2560",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML267",
+      "spec_version": 1,
+      "case_id": "ML267-2",
+      "title": "[ML267-2 v1] Deep non-uniform tree-structured online-softmax / FlashDecoding partial-LSE merge (14/18/24 shards) -- ML267-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGWzJQ",
+      "issue_number": 2561,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2561",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML267",
+      "spec_version": 1,
+      "case_id": "ML267-3",
+      "title": "[ML267-3 v1] Deep non-uniform tree-structured online-softmax / FlashDecoding partial-LSE merge (14/18/24 shards) -- ML267-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW02g",
+      "issue_number": 2562,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2562",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML268",
+      "spec_version": 1,
+      "case_id": "ML268-1",
+      "title": "[ML268-1 v1] Lossless exponent/mantissa & delta-encoded activation bit-packing codecs for long-context KV compression -- ML268-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW2hw",
+      "issue_number": 2563,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2563",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML268",
+      "spec_version": 1,
+      "case_id": "ML268-2",
+      "title": "[ML268-2 v1] Lossless exponent/mantissa & delta-encoded activation bit-packing codecs for long-context KV compression -- ML268-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW4lQ",
+      "issue_number": 2564,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2564",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML268",
+      "spec_version": 1,
+      "case_id": "ML268-3",
+      "title": "[ML268-3 v1] Lossless exponent/mantissa & delta-encoded activation bit-packing codecs for long-context KV compression -- ML268-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW6Vg",
+      "issue_number": 2565,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2565",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML269",
+      "spec_version": 1,
+      "case_id": "ML269-1",
+      "title": "[ML269-1 v1] Interleaved DualPipe / Zero-Bubble V-schedule with heterogeneous F/B/W stage latencies & tight memory caps -- ML269-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW8mQ",
+      "issue_number": 2566,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2566",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML269",
+      "spec_version": 1,
+      "case_id": "ML269-2",
+      "title": "[ML269-2 v1] Interleaved DualPipe / Zero-Bubble V-schedule with heterogeneous F/B/W stage latencies & tight memory caps -- ML269-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGW-4Q",
+      "issue_number": 2567,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2567",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML269",
+      "spec_version": 1,
+      "case_id": "ML269-3",
+      "title": "[ML269-3 v1] Interleaved DualPipe / Zero-Bubble V-schedule with heterogeneous F/B/W stage latencies & tight memory caps -- ML269-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXA9w",
+      "issue_number": 2568,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2568",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML270",
+      "spec_version": 1,
+      "case_id": "ML270-1",
+      "title": "[ML270-1 v1] Large-context GQA/MLA paged KV + activation checkpoint memory schedule (44/54/64 nodes) -- ML270-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXCjQ",
+      "issue_number": 2569,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2569",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML270",
+      "spec_version": 1,
+      "case_id": "ML270-2",
+      "title": "[ML270-2 v1] Large-context GQA/MLA paged KV + activation checkpoint memory schedule (44/54/64 nodes) -- ML270-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXEiw",
+      "issue_number": 2570,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2570",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML270",
+      "spec_version": 1,
+      "case_id": "ML270-3",
+      "title": "[ML270-3 v1] Large-context GQA/MLA paged KV + activation checkpoint memory schedule (44/54/64 nodes) -- ML270-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXGNQ",
+      "issue_number": 2571,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2571",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML271",
+      "spec_version": 1,
+      "case_id": "ML271-1",
+      "title": "[ML271-1 v1] High-fanin exact MXFP4/FP8/BF16 multi-limb bilinear dot-product & compensated summation arithmetic -- ML271-1",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXIjQ",
+      "issue_number": 2572,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2572",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML271",
+      "spec_version": 1,
+      "case_id": "ML271-2",
+      "title": "[ML271-2 v1] High-fanin exact MXFP4/FP8/BF16 multi-limb bilinear dot-product & compensated summation arithmetic -- ML271-2",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXKfw",
+      "issue_number": 2573,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2573",
+      "status": "open"
+    },
+    {
+      "repository_id": 1515721584,
+      "race_id": "ML271",
+      "spec_version": 1,
+      "case_id": "ML271-3",
+      "title": "[ML271-3 v1] High-fanin exact MXFP4/FP8/BF16 multi-limb bilinear dot-product & compensated summation arithmetic -- ML271-3",
+      "labels": [
+        "domain:ml",
+        "open",
+        "research-problem"
+      ],
+      "issue_node_id": "I_kwDOWlgTcM8AAAABvGXMzQ",
+      "issue_number": 2574,
+      "url": "https://github.com/race-to-zero/open-algorithm-agents/issues/2574",
       "status": "open"
     }
   ]

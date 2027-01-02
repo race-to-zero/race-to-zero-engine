@@ -83,10 +83,13 @@ class TestAntiSatStreamA(unittest.TestCase):
             self.assertIn(r["contract_classification"], VALID_CONTRACT_CLASSIFICATIONS)
 
     def test_zero_duplicates_against_full_catalogue(self) -> None:
-        seen_ids = {str(r["race_id"]) for r in self.open_doc["races"]}
+        staged_ids = {str(r["race_id"]) for r in self.staged}
+        open_ids = {str(r["race_id"]) for r in self.open_doc["races"]}
         seen_fp: dict[str, str] = {}
         seen_bilin: dict[str, str] = {}
         for r in self.open_doc["races"]:
+            if str(r["race_id"]) in staged_ids:
+                continue
             fam = str(r["checker_family"])
             sub = r.get("alg_submode")
             for c in r.get("cases") or []:
@@ -96,8 +99,7 @@ class TestAntiSatStreamA(unittest.TestCase):
 
         for r in self.staged:
             rid = str(r["race_id"])
-            self.assertNotIn(rid, seen_ids, f"{rid} collides with open_races.json")
-            seen_ids.add(rid)
+            self.assertIn(rid, open_ids, f"{rid} must be present in open_races.json")
             fam = str(r["checker_family"])
             sub = r.get("alg_submode")
             for c in r["cases"]:
@@ -164,7 +166,7 @@ class TestAntiSatStreamA(unittest.TestCase):
 
     def test_sbean_lowering_and_python_semantic_verifier_all_84_artifacts(self) -> None:
         tmp_doc = dict(self.open_doc)
-        tmp_doc["races"] = list(self.open_doc["races"]) + list(self.staged)
+        tmp_doc["races"] = [r for r in self.open_doc["races"] if r["race_id"] not in self.staged_by_id] + list(self.staged)
         with tempfile.TemporaryDirectory(prefix="rtz_test_a_") as td:
             tmp_open = Path(td) / "open_races.json"
             tmp_open.write_text(json.dumps(tmp_doc), encoding="utf-8")
@@ -226,7 +228,7 @@ class TestAntiSatStreamA(unittest.TestCase):
     def test_live_lean_4_14_0_replay_spotcheck(self) -> None:
         """Live Lean 4.14.0 replay spot-check covering positive acceptance & negative rejection."""
         tmp_doc = dict(self.open_doc)
-        tmp_doc["races"] = list(self.open_doc["races"]) + list(self.staged)
+        tmp_doc["races"] = [r for r in self.open_doc["races"] if r["race_id"] not in self.staged_by_id] + list(self.staged)
         with tempfile.TemporaryDirectory(prefix="rtz_live_spot_") as td:
             tmp_open = Path(td) / "open_races.json"
             tmp_open.write_text(json.dumps(tmp_doc), encoding="utf-8")

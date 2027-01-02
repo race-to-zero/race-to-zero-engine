@@ -1,0 +1,69 @@
+#@sbean version=2
+#@kind alg
+#@race ML266
+#@spec_version 1
+#@case ML266-2
+#@parent baseline
+alg ml266_2_ref {
+  linear_code main(inputs: 24, outputs: 16) {
+    xor(5, 9);
+    xor(7, 11);
+    xor(17, 19);
+    xor(0, 6);
+    xor(1, 27);
+    xor(3, 23);
+    xor(4, 15);
+    xor(13, 24);
+    xor(1, 21);
+    xor(10, 30);
+    xor(11, 31);
+    xor(13, 26);
+    xor(24, 25);
+    xor(2, 3);
+    xor(2, 28);
+    xor(12, 18);
+    xor(14, 15);
+    xor(16, 21);
+    xor(20, 32);
+    xor(22, 29);
+    xor(25, 29);
+    xor(26, 41);
+    xor(33, 34);
+    xor(35, 39);
+    xor(28, 36);
+    xor(25, 26);
+    xor(49, 37);
+    xor(50, 40);
+    xor(5, 15);
+    xor(52, 28);
+    xor(53, 44);
+    xor(54, 47);
+    xor(8, 9);
+    xor(56, 35);
+    xor(57, 40);
+    xor(4, 31);
+    xor(59, 45);
+    xor(21, 23);
+    xor(61, 47);
+    xor(4, 38);
+    xor(16, 17);
+    xor(64, 32);
+    xor(65, 43);
+    xor(6, 9);
+    xor(67, 18);
+    xor(68, 19);
+    xor(69, 44);
+    xor(5, 7);
+    xor(71, 37);
+    xor(72, 42);
+    xor(33, 36);
+    xor(74, 43);
+    xor(75, 45);
+    xor(27, 36);
+    xor(8, 34);
+    xor(78, 42);
+    xor(14, 46);
+    xor(30, 38);
+    outputs [48, 51, 46, 55, 58, 60, 62, 63, 66, 70, 73, 76, 77, 79, 80, 81];
+  }
+}

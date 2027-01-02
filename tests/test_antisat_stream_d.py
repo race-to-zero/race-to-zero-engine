@@ -218,11 +218,14 @@ class TestAntiSatStreamD(unittest.TestCase):
         self.assertEqual(total_cases, 36)
 
     def test_03_zero_deduplication_collisions_across_entire_catalogue(self) -> None:
+        staged_ids = {str(r["race_id"]) for r in self.staged}
         seen_raw: dict[str, str] = {}
         seen_perm: dict[str, str] = {}
         seen_full: dict[str, str] = {}
 
         for r in self.existing_races:
+            if str(r.get("race_id") or "") in staged_ids:
+                continue
             cf = str(r.get("checker_family") or "")
             for c in r.get("cases") or []:
                 cid = str(c.get("case_id") or "")

@@ -278,6 +278,10 @@ jobs:
               "tests/test_v2_stream2_distributed.py",
               "tests/test_v2_stream3_numerics.py",
               "tests/test_v2_stream4_data_serving.py",
+              "tests/test_antisat_stream_a.py",
+              "tests/test_antisat_stream_b.py",
+              "tests/test_antisat_stream_c.py",
+              "tests/test_antisat_stream_d.py",
           ]
 
           def run_mod(mod: str) -> tuple[str, int, float, str, str]:

@@ -913,7 +913,7 @@ class TestSecurityReleaseGates(unittest.TestCase):
         # Live snapshot is Stage 2 open (N03 v2, O02 v1); website sync runs after eng snapshot export.
         self.assertEqual(audit["snapshot"]["fixture_mode"], "production")
         self.assertFalse(audit["snapshot"]["intake_paused"])
-        self.assertEqual(audit["snapshot"]["open_races_count"], 347)
+        self.assertEqual(audit["snapshot"]["open_races_count"], 391)
         self.assertTrue(
             f"{expected_bwd_n} training backward races match" in obs["contract_drift_zero"]
             or "website src/data/snapshot.json SHA-256 differs" in obs["contract_drift_zero"]

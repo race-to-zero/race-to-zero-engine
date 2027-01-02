@@ -1,0 +1,116 @@
+#@sbean version=2
+#@kind alg
+#@race ML256
+#@spec_version 1
+#@case ML256-2
+#@parent baseline
+alg ml256_2_ref {
+  moe_placement_routing main(experts: 36, gpus: 12, nodes: 4) {
+    place(e: 0, g: 1);
+    place(e: 0, g: 6);
+    place(e: 1, g: 3);
+    place(e: 1, g: 6);
+    place(e: 1, g: 9);
+    place(e: 2, g: 2);
+    place(e: 2, g: 7);
+    place(e: 3, g: 3);
+    place(e: 3, g: 11);
+    place(e: 4, g: 2);
+    place(e: 5, g: 7);
+    place(e: 6, g: 0);
+    place(e: 7, g: 5);
+    place(e: 8, g: 10);
+    place(e: 9, g: 4);
+    place(e: 10, g: 8);
+    place(e: 11, g: 2);
+    place(e: 12, g: 7);
+    place(e: 13, g: 11);
+    place(e: 14, g: 4);
+    place(e: 15, g: 10);
+    place(e: 16, g: 0);
+    place(e: 17, g: 7);
+    place(e: 18, g: 1);
+    place(e: 19, g: 5);
+    place(e: 20, g: 10);
+    place(e: 21, g: 5);
+    place(e: 22, g: 6);
+    place(e: 23, g: 1);
+    place(e: 24, g: 8);
+    place(e: 25, g: 10);
+    place(e: 26, g: 5);
+    place(e: 27, g: 11);
+    place(e: 28, g: 0);
+    place(e: 29, g: 8);
+    place(e: 30, g: 1);
+    place(e: 31, g: 4);
+    place(e: 32, g: 11);
+    place(e: 33, g: 4);
+    place(e: 34, g: 8);
+    place(e: 35, g: 2);
+    route(u: 0, g: 0, e: 6, tokens: 15);
+    route(u: 0, g: 1, e: 0, tokens: 54);
+    route(u: 0, g: 1, e: 18, tokens: 8);
+    route(u: 0, g: 1, e: 30, tokens: 12);
+    route(u: 0, g: 2, e: 2, tokens: 40);
+    route(u: 0, g: 6, e: 0, tokens: 1);
+    route(u: 1, g: 1, e: 23, tokens: 15);
+    route(u: 1, g: 2, e: 11, tokens: 12);
+    route(u: 1, g: 2, e: 35, tokens: 12);
+    route(u: 1, g: 3, e: 1, tokens: 1);
+    route(u: 1, g: 9, e: 1, tokens: 64);
+    route(u: 1, g: 11, e: 3, tokens: 30);
+    route(u: 2, g: 0, e: 16, tokens: 12);
+    route(u: 2, g: 0, e: 28, tokens: 10);
+    route(u: 2, g: 1, e: 0, tokens: 64);
+    route(u: 2, g: 2, e: 2, tokens: 30);
+    route(u: 2, g: 2, e: 4, tokens: 12);
+    route(u: 2, g: 6, e: 0, tokens: 1);
+    route(u: 3, g: 3, e: 1, tokens: 45);
+    route(u: 3, g: 3, e: 3, tokens: 50);
+    route(u: 3, g: 4, e: 9, tokens: 8);
+    route(u: 3, g: 4, e: 33, tokens: 15);
+    route(u: 3, g: 5, e: 21, tokens: 12);
+    route(u: 4, g: 1, e: 0, tokens: 27);
+    route(u: 4, g: 2, e: 2, tokens: 25);
+    route(u: 4, g: 4, e: 14, tokens: 10);
+    route(u: 4, g: 5, e: 26, tokens: 12);
+    route(u: 4, g: 6, e: 0, tokens: 28);
+    route(u: 4, g: 7, e: 2, tokens: 25);
+    route(u: 5, g: 3, e: 1, tokens: 64);
+    route(u: 5, g: 3, e: 3, tokens: 30);
+    route(u: 5, g: 4, e: 31, tokens: 8);
+    route(u: 5, g: 5, e: 7, tokens: 8);
+    route(u: 5, g: 5, e: 19, tokens: 8);
+    route(u: 5, g: 9, e: 1, tokens: 1);
+    route(u: 6, g: 6, e: 0, tokens: 65);
+    route(u: 6, g: 7, e: 2, tokens: 50);
+    route(u: 6, g: 7, e: 12, tokens: 10);
+    route(u: 6, g: 8, e: 24, tokens: 12);
+    route(u: 7, g: 3, e: 3, tokens: 40);
+    route(u: 7, g: 6, e: 1, tokens: 45);
+    route(u: 7, g: 7, e: 5, tokens: 8);
+    route(u: 7, g: 7, e: 17, tokens: 10);
+    route(u: 7, g: 8, e: 29, tokens: 12);
+    route(u: 8, g: 1, e: 0, tokens: 1);
+    route(u: 8, g: 6, e: 0, tokens: 64);
+    route(u: 8, g: 6, e: 22, tokens: 8);
+    route(u: 8, g: 7, e: 2, tokens: 50);
+    route(u: 8, g: 8, e: 10, tokens: 12);
+    route(u: 8, g: 8, e: 34, tokens: 15);
+    route(u: 9, g: 9, e: 1, tokens: 65);
+    route(u: 9, g: 10, e: 15, tokens: 10);
+    route(u: 9, g: 11, e: 3, tokens: 40);
+    route(u: 9, g: 11, e: 27, tokens: 10);
+    route(u: 10, g: 1, e: 0, tokens: 27);
+    route(u: 10, g: 2, e: 2, tokens: 30);
+    route(u: 10, g: 6, e: 0, tokens: 28);
+    route(u: 10, g: 10, e: 8, tokens: 10);
+    route(u: 10, g: 10, e: 20, tokens: 12);
+    route(u: 10, g: 11, e: 32, tokens: 12);
+    route(u: 11, g: 3, e: 1, tokens: 1);
+    route(u: 11, g: 9, e: 1, tokens: 54);
+    route(u: 11, g: 10, e: 25, tokens: 8);
+    route(u: 11, g: 11, e: 3, tokens: 30);
+    route(u: 11, g: 11, e: 13, tokens: 10);
+  }
+}

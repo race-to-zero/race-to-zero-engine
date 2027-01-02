@@ -8,7 +8,7 @@
     "checkers/families/*.py",
     "checkers/lean/RaceToZero/Families/*.lean"
   ],
-  "note_on_external_c01_c20_catalog": "An external Wave C §5 C01-C20 table is not stored in this repository. All 15 live pure-core Lean 4.14.0 verifier modules (13 active in open_races.json + BitwiseCodec + GraphDP), the ArithmeticLowerBound helper module, all 32 remaining roadmap ML* families, and 13 planned capability gaps derived directly from roadmap.json and repo audits are inventoried honestly.",
+  "note_on_external_c01_c20_catalog": "An external Wave C \u00a75 C01-C20 table is not stored in this repository. All 15 live pure-core Lean 4.14.0 verifier modules (13 active in open_races.json + BitwiseCodec + GraphDP), the ArithmeticLowerBound helper module, all 32 remaining roadmap ML* families, and 13 planned capability gaps derived directly from roadmap.json and repo audits are inventoried honestly.",
   "summary": {
     "live_lean_verifier_family_count": 19,
     "active_in_open_races_family_count": 17,
@@ -48,7 +48,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -81,7 +81,7 @@
         "MAX_ALG_DAG_NODES": 4096,
         "MAX_ALG_SCALE_ABS": 1000000
       },
-      "current_open_race_count": 44,
+      "current_open_race_count": 45,
       "wave_c_staged_race_count": 4
     },
     {
@@ -103,7 +103,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -125,7 +125,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -156,7 +156,7 @@
         "MAX_ALG_BILIN_DENOM": 1000000,
         "MAX_ALG_BILIN_COEFF_ABS": 1000000
       },
-      "current_open_race_count": 14,
+      "current_open_race_count": 18,
       "wave_c_staged_race_count": 5
     },
     {
@@ -213,7 +213,7 @@
         "MAX_ALG_CODEC_WORD_MAX": 18446744073709551615,
         "MAX_ALG_CODEC_INT_ABS": 1000000000000
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 0
     },
     {
@@ -258,7 +258,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -353,7 +353,7 @@
         "MAX_ALG_LEAF_WIRES": 64,
         "MAX_ALG_MERGE_WIRES": 128
       },
-      "current_open_race_count": 7,
+      "current_open_race_count": 8,
       "wave_c_staged_race_count": 0
     },
     {
@@ -381,7 +381,7 @@
         "MAX_ALG_HIER_INSTRS": 1024,
         "MAX_ALG_HIER_ID": 511
       },
-      "current_open_race_count": 12,
+      "current_open_race_count": 13,
       "wave_c_staged_race_count": 0
     },
     {
@@ -403,7 +403,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 1,
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -454,7 +454,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -478,7 +478,7 @@
         "MAX_LINEAR_OUTPUTS": 64,
         "MAX_LINEAR_GATES": 512
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 0
     },
     {
@@ -503,7 +503,7 @@
         "MAX_LOWPREC_DOM_LEN": 256,
         "MAX_LOWPREC_SCALE_ABS": 1000000
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 0
     },
     {
@@ -556,7 +556,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 1,
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -584,7 +584,7 @@
         "MAX_ALG_FUSION_INSTRS": 512,
         "MAX_ALG_FUSION_ID": 255
       },
-      "current_open_race_count": 25,
+      "current_open_race_count": 27,
       "wave_c_staged_race_count": 15
     },
     {
@@ -646,7 +646,7 @@
       "resource_bounds": {
         "MAX_ALG_GRAPH_ELIM_LEN": 256
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -668,7 +668,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 5,
       "wave_c_staged_race_count": 0
     },
     {
@@ -692,7 +692,7 @@
         "MAX_MERGE_SHARDS": 64,
         "MAX_MERGE_DEPTH": 32
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 0
     },
     {
@@ -714,7 +714,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -771,7 +771,7 @@
         "MAX_ALG_MEMSCHED_INSTRS": 512,
         "MAX_ALG_MEMSCHED_ID": 255
       },
-      "current_open_race_count": 43,
+      "current_open_race_count": 44,
       "wave_c_staged_race_count": 0
     },
     {
@@ -793,7 +793,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -815,7 +815,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -837,7 +837,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -859,7 +859,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -883,7 +883,7 @@
       "resource_bounds": {
         "MAX_ALG_PERM_LEN": 4096
       },
-      "current_open_race_count": 21,
+      "current_open_race_count": 22,
       "wave_c_staged_race_count": 2
     },
     {
@@ -907,7 +907,7 @@
         "MAX_PIPELINE_MICROBATCHES": 32,
         "MAX_PIPELINE_START": 100000
       },
-      "current_open_race_count": 6,
+      "current_open_race_count": 7,
       "wave_c_staged_race_count": 0
     },
     {
@@ -958,7 +958,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -986,7 +986,7 @@
         "MAX_ALG_QUANT_OPS": 1024,
         "MAX_ALG_QUANT_SHIFT": 12
       },
-      "current_open_race_count": 10,
+      "current_open_race_count": 12,
       "wave_c_staged_race_count": 2
     },
     {
@@ -1008,7 +1008,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     },
     {
@@ -1030,7 +1030,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 5,
       "wave_c_staged_race_count": 0
     },
     {
@@ -1052,7 +1052,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 1,
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -1082,7 +1082,7 @@
         "MAX_ALG_TROPDAG_OPS": 256,
         "MAX_ALG_TROPDAG_CONST_ABS": 10000
       },
-      "current_open_race_count": 16,
+      "current_open_race_count": 18,
       "wave_c_staged_race_count": 0
     },
     {
@@ -1128,7 +1128,7 @@
       "resource_bounds": {
         "enforced_in_adapter": true
       },
-      "current_open_race_count": 3,
+      "current_open_race_count": 4,
       "wave_c_staged_race_count": 0
     }
   ],

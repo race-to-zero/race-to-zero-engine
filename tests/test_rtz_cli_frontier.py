@@ -27,7 +27,7 @@ class TestRtzCliFrontier(unittest.TestCase):
         self.assertIsNone(data["case_depth_buckets"]["multi_improvement"])
         self.assertIsNone(data["ml_vs_classical"]["ml_frontier"]["unbeaten"])
         self.assertIsNone(data["estimated_runway_days"])
-        self.assertEqual(data["proven_optimal_cases_count"], 76)
+        self.assertEqual(data["proven_optimal_cases_count"], 46)
         self.assertEqual(data["release_ready_cases"], 0)
         self.assertIn("ML132", data["proof_verified_awaiting_review"])
 

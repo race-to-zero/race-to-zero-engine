@@ -1,0 +1,611 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML258",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "NonCommPrefixCircuit",
+  "lean_module": "RaceToZero.Families.NonCommPrefixCircuit",
+  "lean_theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+  "alg_block": "noncomm_prefix",
+  "alg_submode": "mamba_deltanet_prefix",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Non-power-of-2 (n=24/30/36) non-commutative associative parallel prefix circuits (1-rank full prefix + 6-rank distributed zigzag Mamba-2/DeltaNet scan) with exact abutment, depth, fanout, and live-buffer verification.",
+  "scope_disclaimer": "Exact free-semigroup associative interval abutment, depth, fanout, live-buffer count, and weighted gate+transfer cost; excludes matrix-size-specific GEMM kernel overheads.",
+  "workload_provenance": {
+    "source_benchmark": "Mamba-2 / DeltaNet / BFPS Non-Power-of-2 Prefix Synthesis (2026)",
+    "ml_frontier_area": "ssm_parallel_prefix_circuits",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room non-power-of-2 (n=24, 30, 36) non-commutative parallel prefix circuit benchmark scaling beyond ML198-ML200."
+  },
+  "cases": [
+    {
+      "case_id": "ML258-1",
+      "baseline_cost": 52,
+      "reference_cost": 41,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 24,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 1,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 9,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 10,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 12,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 13,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 14,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 15,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 16,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 17,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 18,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 19,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 20,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 21,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 22,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 23,
+            "req_rank": null
+          }
+        ],
+        "max_depth": 7,
+        "max_fanout": 12,
+        "max_live_buffers": 26,
+        "num_ranks": 1,
+        "leaf_ranks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 0,
+        "max_cost": 57
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_leaves": 24,
+        "num_targets": 24,
+        "num_ranks": 1,
+        "max_depth": 7,
+        "max_fanout": 12,
+        "max_live_buffers": 26
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (52 -> 41); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML258-2",
+      "baseline_cost": 315,
+      "reference_cost": 301,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 30,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": 5
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 10,
+            "req_rank": 0
+          },
+          {
+            "lo": 0,
+            "hi": 12,
+            "req_rank": 1
+          },
+          {
+            "lo": 0,
+            "hi": 14,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 16,
+            "req_rank": 5
+          },
+          {
+            "lo": 0,
+            "hi": 18,
+            "req_rank": 4
+          },
+          {
+            "lo": 0,
+            "hi": 20,
+            "req_rank": 2
+          },
+          {
+            "lo": 0,
+            "hi": 22,
+            "req_rank": 0
+          },
+          {
+            "lo": 0,
+            "hi": 24,
+            "req_rank": 1
+          },
+          {
+            "lo": 0,
+            "hi": 26,
+            "req_rank": 3
+          },
+          {
+            "lo": 0,
+            "hi": 28,
+            "req_rank": 5
+          }
+        ],
+        "max_depth": 7,
+        "max_fanout": 14,
+        "max_live_buffers": 23,
+        "num_ranks": 6,
+        "leaf_ranks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "gate_weight": 1,
+        "comm_weight": 4,
+        "max_cost": 325
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_leaves": 30,
+        "num_targets": 15,
+        "num_ranks": 6,
+        "max_depth": 7,
+        "max_fanout": 14,
+        "max_live_buffers": 23
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (315 -> 301); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML258-3",
+      "baseline_cost": 88,
+      "reference_cost": 64,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_leaves": 36,
+        "targets": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 1,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 2,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 3,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 4,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 5,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 6,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 7,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 8,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 9,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 10,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 11,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 12,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 13,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 14,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 15,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 16,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 17,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 18,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 19,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 20,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 21,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 22,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 23,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 24,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 25,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 26,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 27,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 28,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 29,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 30,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 31,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 32,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 33,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 34,
+            "req_rank": null
+          },
+          {
+            "lo": 0,
+            "hi": 35,
+            "req_rank": null
+          }
+        ],
+        "max_depth": 8,
+        "max_fanout": 18,
+        "max_live_buffers": 38,
+        "num_ranks": 1,
+        "leaf_ranks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate_weight": 1,
+        "comm_weight": 0,
+        "max_cost": 93
+      },
+      "difficulty": "OPEN_RESEARCH",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "num_leaves": 36,
+        "num_targets": 36,
+        "num_ranks": 1,
+        "max_depth": 8,
+        "max_fanout": 18,
+        "max_live_buffers": 38
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (88 -> 64); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML258-1",
+    "ML258-2",
+    "ML258-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

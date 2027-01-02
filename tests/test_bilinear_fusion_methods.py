@@ -247,8 +247,13 @@ theorem strassen_7_ok :
         self.assertTrue(ok_sim, msg)
         self.assertEqual(vcost, 17)
 
-        # ML086-1: baseline=108, certified LB=36 -> solver must hit 36!
-        c86 = self.fusion_cases["ML086-1"]
+        # ML086-1 (frozen v1 historical optimal benchmark): baseline=108, certified LB=36 -> solver must hit 36!
+        if "ML086-1" in self.fusion_cases:
+            c86 = self.fusion_cases["ML086-1"]
+        else:
+            ml86_v1 = json.loads((REPO_ROOT / "challenges" / "ML086" / "v1" / "cases.json").read_text(encoding="utf-8"))
+            c86_raw = next(c for c in ml86_v1["cases"] if c["case_id"] == "ML086-1")
+            c86 = {"baseline_cost": c86_raw["baseline_cost"], "spec": c86_raw["spec_data"]}
         sp86 = c86["spec"]
         cert86 = fs.synthesize_fusion_lower_bound(sp86)
         self.assertEqual(cert86["certified_lb"], 36)

@@ -1507,6 +1507,10 @@ def _check_open_races_license_clearance(open_races: Any, blockers: list[str]) ->
         "v2_stream2_distributed_entries.json",
         "v2_stream3_numerics_entries.json",
         "v2_stream4_data_serving_entries.json",
+        "staged_antisat_stream_a.json",
+        "staged_antisat_stream_b.json",
+        "staged_antisat_stream_c.json",
+        "staged_antisat_stream_d.json",
     ):
         _ml_exp_path = _Path(__file__).resolve().parent.parent / "challenges" / _wave_fname
         if _ml_exp_path.is_file():

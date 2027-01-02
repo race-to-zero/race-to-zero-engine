@@ -176,9 +176,12 @@ class TestAntisatStreamB(unittest.TestCase):
             self.assertTrue((v1_dir / "challenge.toml").is_file())
 
     def test_zero_spec_fingerprint_collisions_across_entire_catalogue(self) -> None:
+        staged_ids = {str(e["race_id"]) for e in self.staged_entries}
         seen: dict[str, str] = {}
         seen_nosub: dict[str, str] = {}
         for r in self.open_doc["races"]:
+            if str(r["race_id"]) in staged_ids:
+                continue
             for c in r.get("cases") or []:
                 fp = _fingerprint(str(r["checker_family"]), r.get("alg_submode"), c["spec_data"])
                 fp2 = _fingerprint_nosub(str(r["checker_family"]), c["spec_data"])

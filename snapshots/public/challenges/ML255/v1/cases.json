@@ -1,0 +1,2311 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML255",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "EGraphIRRewrite",
+  "lean_module": "RaceToZero.Families.EGraphIRRewrite",
+  "lean_theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+  "alg_block": "egraph_extract",
+  "alg_submode": "cyclic_cse_memcap",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Dense multi-tier cyclic e-graph extraction (17/18/20 e-classes, 83-103 competing e-nodes, ~5.1 rules/class) enforcing strict acyclicity, CSE sharing, and tight peak tensor memory bounds.",
+  "scope_disclaimer": "Exact e-graph DAG extraction, acyclicity, and peak tensor liveness; algebraic equivalence of e-graph rewrite rules is assumed certified at e-graph construction time.",
+  "workload_provenance": {
+    "source_benchmark": "MLIR eqsat / DialEgg Fused Attention+RoPE+RMSNorm (2026)",
+    "ml_frontier_area": "compiler_ir_equality_saturation",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room high-density multi-tier cyclic e-graph benchmark with 4-6 competing rewrite rules per class, nested norm/RoPE CSE diamonds, and tight memory caps."
+  },
+  "cases": [
+    {
+      "case_id": "ML255-1",
+      "baseline_cost": 247,
+      "reference_cost": 183,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_classes": 17,
+        "root_class": 16,
+        "mem_cap": 46,
+        "max_cost": 297,
+        "nodes": [
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 8,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 5,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 4,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 6,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 14,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              3
+            ],
+            "cost": 16,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 14,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 7,
+            "children": [
+              4,
+              2
+            ],
+            "cost": 13,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 8,
+            "children": [
+              5,
+              3
+            ],
+            "cost": 15,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 9,
+            "children": [
+              6,
+              0
+            ],
+            "cost": 15,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7,
+              5
+            ],
+            "cost": 10,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 10,
+            "children": [
+              0
+            ],
+            "cost": 33,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              6
+            ],
+            "cost": 7,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 11,
+            "children": [
+              1
+            ],
+            "cost": 31,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              4
+            ],
+            "cost": 9,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 12,
+            "children": [
+              2
+            ],
+            "cost": 32,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7,
+              5
+            ],
+            "cost": 11,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 13,
+            "children": [
+              3
+            ],
+            "cost": 41,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              6
+            ],
+            "cost": 11,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 14,
+            "children": [
+              0
+            ],
+            "cost": 41,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              4
+            ],
+            "cost": 12,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 15,
+            "children": [
+              1
+            ],
+            "cost": 33,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 16,
+            "children": [
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cost": 13,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 21,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              3
+            ],
+            "cost": 9,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 4,
+            "children": [
+              4
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 4,
+            "children": [
+              5
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2
+            ],
+            "cost": 16,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              0
+            ],
+            "cost": 14,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 5,
+            "children": [
+              5
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              6
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 10,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 6,
+            "children": [
+              6
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              4
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 7,
+            "children": [
+              4,
+              5
+            ],
+            "cost": 10,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 7,
+            "children": [
+              0
+            ],
+            "cost": 27,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 7,
+            "children": [
+              8
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 8,
+            "children": [
+              5,
+              6
+            ],
+            "cost": 9,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 8,
+            "children": [
+              1
+            ],
+            "cost": 22,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 8,
+            "children": [
+              9
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 9,
+            "children": [
+              6,
+              4
+            ],
+            "cost": 13,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 9,
+            "children": [
+              2
+            ],
+            "cost": 20,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 9,
+            "children": [
+              7
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7,
+              8
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 10,
+            "children": [
+              4,
+              0
+            ],
+            "cost": 21,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7
+            ],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 10,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 10,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 8,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 11,
+            "children": [
+              5,
+              1
+            ],
+            "cost": 16,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 11,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 11,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              7
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 12,
+            "children": [
+              6,
+              2
+            ],
+            "cost": 17,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9
+            ],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 12,
+            "children": [
+              2
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 12,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7,
+              8
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 13,
+            "children": [
+              4,
+              3
+            ],
+            "cost": 22,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 13,
+            "children": [
+              3
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 13,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 5,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 14,
+            "children": [
+              5,
+              0
+            ],
+            "cost": 17,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8
+            ],
+            "cost": 16,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 14,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 14,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              7
+            ],
+            "cost": 6,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 15,
+            "children": [
+              6,
+              1
+            ],
+            "cost": 20,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 15,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 15,
+            "children": [
+              16
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 16,
+            "children": [
+              10,
+              11,
+              12,
+              13,
+              14,
+              7
+            ],
+            "cost": 33,
+            "mem_footprint": 5
+          }
+        ]
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_classes": 17,
+        "num_nodes": 79,
+        "mem_cap": 46
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (247 -> 183); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML255-2",
+      "baseline_cost": 290,
+      "reference_cost": 183,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_classes": 18,
+        "root_class": 17,
+        "mem_cap": 49,
+        "max_cost": 340,
+        "nodes": [
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 4,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 8,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 6,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 4,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 15,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              3
+            ],
+            "cost": 18,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 13,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 7,
+            "children": [
+              4,
+              2
+            ],
+            "cost": 12,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 8,
+            "children": [
+              5,
+              3
+            ],
+            "cost": 13,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 9,
+            "children": [
+              6,
+              0
+            ],
+            "cost": 14,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7,
+              5
+            ],
+            "cost": 7,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 10,
+            "children": [
+              0
+            ],
+            "cost": 42,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              6
+            ],
+            "cost": 11,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 11,
+            "children": [
+              1
+            ],
+            "cost": 35,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              4
+            ],
+            "cost": 7,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 12,
+            "children": [
+              2
+            ],
+            "cost": 38,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7,
+              5
+            ],
+            "cost": 9,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 13,
+            "children": [
+              3
+            ],
+            "cost": 38,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              6
+            ],
+            "cost": 9,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 14,
+            "children": [
+              0
+            ],
+            "cost": 32,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              4
+            ],
+            "cost": 12,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 15,
+            "children": [
+              1
+            ],
+            "cost": 35,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 16,
+            "children": [
+              7,
+              5
+            ],
+            "cost": 9,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 16,
+            "children": [
+              2
+            ],
+            "cost": 36,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 17,
+            "children": [
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "cost": 12,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 16,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 16,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              3
+            ],
+            "cost": 12,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 4,
+            "children": [
+              4
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 4,
+            "children": [
+              5
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2
+            ],
+            "cost": 21,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              0
+            ],
+            "cost": 12,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 5,
+            "children": [
+              5
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              6
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 12,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 6,
+            "children": [
+              6
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              4
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 7,
+            "children": [
+              4,
+              5
+            ],
+            "cost": 8,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 7,
+            "children": [
+              0
+            ],
+            "cost": 21,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 7,
+            "children": [
+              8
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 8,
+            "children": [
+              5,
+              6
+            ],
+            "cost": 10,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 8,
+            "children": [
+              1
+            ],
+            "cost": 21,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 8,
+            "children": [
+              9
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 9,
+            "children": [
+              6,
+              4
+            ],
+            "cost": 11,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 9,
+            "children": [
+              2
+            ],
+            "cost": 22,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 9,
+            "children": [
+              7
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7,
+              8
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 10,
+            "children": [
+              4,
+              0
+            ],
+            "cost": 23,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 10,
+            "children": [
+              7
+            ],
+            "cost": 21,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 10,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 10,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 11,
+            "children": [
+              5,
+              1
+            ],
+            "cost": 21,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8
+            ],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 11,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 11,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              7
+            ],
+            "cost": 8,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 12,
+            "children": [
+              6,
+              2
+            ],
+            "cost": 20,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9
+            ],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 12,
+            "children": [
+              2
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 12,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7,
+              8
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 13,
+            "children": [
+              4,
+              3
+            ],
+            "cost": 16,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 13,
+            "children": [
+              7
+            ],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 13,
+            "children": [
+              3
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 13,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 14,
+            "children": [
+              5,
+              0
+            ],
+            "cost": 19,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8
+            ],
+            "cost": 15,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 14,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 14,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              7
+            ],
+            "cost": 8,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 15,
+            "children": [
+              6,
+              1
+            ],
+            "cost": 19,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9
+            ],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 15,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 15,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 16,
+            "children": [
+              7,
+              8
+            ],
+            "cost": 9,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 16,
+            "children": [
+              4,
+              2
+            ],
+            "cost": 20,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 16,
+            "children": [
+              7
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 16,
+            "children": [
+              2
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 16,
+            "children": [
+              17
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 17,
+            "children": [
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              7
+            ],
+            "cost": 33,
+            "mem_footprint": 5
+          }
+        ]
+      },
+      "difficulty": "FRONTIER",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_classes": 18,
+        "num_nodes": 86,
+        "mem_cap": 49
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (290 -> 183); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML255-3",
+      "baseline_cost": 323,
+      "reference_cost": 207,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_classes": 20,
+        "root_class": 19,
+        "mem_cap": 57,
+        "max_cost": 373,
+        "nodes": [
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 5,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 5,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 4,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 6,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 13,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              3
+            ],
+            "cost": 18,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 16,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 7,
+            "children": [
+              2,
+              3
+            ],
+            "cost": 16,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 8,
+            "children": [
+              4,
+              2
+            ],
+            "cost": 15,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 9,
+            "children": [
+              5,
+              3
+            ],
+            "cost": 16,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 10,
+            "children": [
+              6,
+              0
+            ],
+            "cost": 14,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              5
+            ],
+            "cost": 7,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 11,
+            "children": [
+              0
+            ],
+            "cost": 41,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              6
+            ],
+            "cost": 7,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 12,
+            "children": [
+              1
+            ],
+            "cost": 36,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 13,
+            "children": [
+              10,
+              7
+            ],
+            "cost": 7,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 13,
+            "children": [
+              2
+            ],
+            "cost": 39,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              4
+            ],
+            "cost": 8,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 14,
+            "children": [
+              3
+            ],
+            "cost": 32,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              5
+            ],
+            "cost": 11,
+            "mem_footprint": 5
+          },
+          {
+            "eclass": 15,
+            "children": [
+              0
+            ],
+            "cost": 34,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 16,
+            "children": [
+              10,
+              6
+            ],
+            "cost": 9,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 16,
+            "children": [
+              1
+            ],
+            "cost": 36,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 17,
+            "children": [
+              8,
+              7
+            ],
+            "cost": 9,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 17,
+            "children": [
+              2
+            ],
+            "cost": 40,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 18,
+            "children": [
+              9,
+              4
+            ],
+            "cost": 9,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 18,
+            "children": [
+              3
+            ],
+            "cost": 33,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 19,
+            "children": [
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "cost": 12,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 0,
+            "children": [],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 1,
+            "children": [],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 2,
+            "children": [],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 3,
+            "children": [],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0
+            ],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 4,
+            "children": [
+              0,
+              3
+            ],
+            "cost": 12,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 4,
+            "children": [
+              4
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 4,
+            "children": [
+              5
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 5,
+            "children": [
+              2,
+              0
+            ],
+            "cost": 12,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 5,
+            "children": [
+              5
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 5,
+            "children": [
+              6
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0
+            ],
+            "cost": 19,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 6,
+            "children": [
+              0,
+              1
+            ],
+            "cost": 15,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 6,
+            "children": [
+              6
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 6,
+            "children": [
+              7
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 7,
+            "children": [
+              2
+            ],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 7,
+            "children": [
+              2
+            ],
+            "cost": 14,
+            "mem_footprint": 6
+          },
+          {
+            "eclass": 7,
+            "children": [
+              7
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 7,
+            "children": [
+              4
+            ],
+            "cost": 2,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 8,
+            "children": [
+              4,
+              5
+            ],
+            "cost": 13,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 8,
+            "children": [
+              0
+            ],
+            "cost": 25,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 8,
+            "children": [
+              9
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 9,
+            "children": [
+              5,
+              6
+            ],
+            "cost": 12,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 9,
+            "children": [
+              1
+            ],
+            "cost": 25,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 9,
+            "children": [
+              10
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 10,
+            "children": [
+              6,
+              7
+            ],
+            "cost": 11,
+            "mem_footprint": 7
+          },
+          {
+            "eclass": 10,
+            "children": [
+              2
+            ],
+            "cost": 26,
+            "mem_footprint": 3
+          },
+          {
+            "eclass": 10,
+            "children": [
+              8
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 6,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 11,
+            "children": [
+              4,
+              0
+            ],
+            "cost": 16,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 11,
+            "children": [
+              8
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 11,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 11,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9,
+              10
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 12,
+            "children": [
+              5,
+              1
+            ],
+            "cost": 19,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 12,
+            "children": [
+              9
+            ],
+            "cost": 16,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 12,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 12,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 13,
+            "children": [
+              10,
+              8
+            ],
+            "cost": 8,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 13,
+            "children": [
+              6,
+              2
+            ],
+            "cost": 17,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 13,
+            "children": [
+              10
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 13,
+            "children": [
+              2
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 13,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 4,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 14,
+            "children": [
+              7,
+              3
+            ],
+            "cost": 17,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 14,
+            "children": [
+              8
+            ],
+            "cost": 17,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 14,
+            "children": [
+              3
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 14,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9,
+              10
+            ],
+            "cost": 4,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 15,
+            "children": [
+              4,
+              0
+            ],
+            "cost": 21,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 15,
+            "children": [
+              9
+            ],
+            "cost": 20,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 15,
+            "children": [
+              0
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 15,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 16,
+            "children": [
+              10,
+              8
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 16,
+            "children": [
+              5,
+              1
+            ],
+            "cost": 16,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 16,
+            "children": [
+              10
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 16,
+            "children": [
+              1
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 16,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 17,
+            "children": [
+              8,
+              9
+            ],
+            "cost": 7,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 17,
+            "children": [
+              6,
+              2
+            ],
+            "cost": 19,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 17,
+            "children": [
+              8
+            ],
+            "cost": 18,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 17,
+            "children": [
+              2
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 17,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 18,
+            "children": [
+              9,
+              10
+            ],
+            "cost": 8,
+            "mem_footprint": 8
+          },
+          {
+            "eclass": 18,
+            "children": [
+              7,
+              3
+            ],
+            "cost": 21,
+            "mem_footprint": 4
+          },
+          {
+            "eclass": 18,
+            "children": [
+              9
+            ],
+            "cost": 22,
+            "mem_footprint": 2
+          },
+          {
+            "eclass": 18,
+            "children": [
+              3
+            ],
+            "cost": 2,
+            "mem_footprint": 85
+          },
+          {
+            "eclass": 18,
+            "children": [
+              19
+            ],
+            "cost": 1,
+            "mem_footprint": 1
+          },
+          {
+            "eclass": 19,
+            "children": [
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              8
+            ],
+            "cost": 35,
+            "mem_footprint": 5
+          }
+        ]
+      },
+      "difficulty": "OPEN_RESEARCH",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "num_classes": 20,
+        "num_nodes": 98,
+        "mem_cap": 57
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (323 -> 207); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML255-1",
+    "ML255-2",
+    "ML255-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

@@ -1,0 +1,124 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML239",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ComparatorNetwork",
+  "lean_module": "RaceToZero.Families.ComparatorNetwork",
+  "lean_theorem": "RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound",
+  "alg_block": "network",
+  "alg_submode": "topk",
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact stable descending top-k partial-selection comparator networks for (N=12,k=4), (N=14,k=5), and (N=16,k=6) verified universally via Knuth 0-1 principle and TopKCert (checkTopKCert_sound). Distinct from ML095 (k=3 on N=10/12/14) and O02 (16/3, 32/5, 64/8).",
+  "scope_disclaimer": "Oblivious compare-exchange count only; excludes data-dependent branching selection, hardware circuit depth, and GPU latency.",
+  "workload_provenance": {
+    "source_benchmark": "MoE Top-k Expert Routing & Knuth Partial-Selection Networks",
+    "ml_frontier_area": "lower_cost_llm_inference",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Apache-2.0 anti-saturation Stream A specification grounded in MoE Top-k Expert Routing & Knuth Partial-Selection Networks."
+  },
+  "ml_frontier": {
+    "ml_id": "ML239",
+    "generation": "antisat_stream_a",
+    "priority": "A",
+    "wave": "ANTISAT-A",
+    "domain_key": "high_impact_inference",
+    "impact_area": "lower_cost_llm_inference",
+    "source_benchmark": "MoE Top-k Expert Routing & Knuth Partial-Selection Networks",
+    "generator_digest": "1054226b4782011bce40521d5cb67d22ba6a8bba484131bdb64ebbc28f8fb2a4"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML239-1",
+    "ML239-2",
+    "ML239-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML239-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 38,
+      "reference_cost": 32,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 12,
+        "top_k": 4,
+        "max_comparators": 128
+      },
+      "shape": {
+        "width": 12,
+        "top_k": 4,
+        "max_comparators": 128
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "MoE top-4-of-12 partial-selection network: extract_max baseline=38 comparators; balanced split_merge compositional reference=32 comparators. Open for tighter asymmetric partition_merge / leaf-6 / unrestricted Hamming-le-k network discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML239-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 55,
+      "reference_cost": 40,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 14,
+        "top_k": 5,
+        "max_comparators": 192
+      },
+      "shape": {
+        "width": 14,
+        "top_k": 5,
+        "max_comparators": 192
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "MoE top-5-of-14 partial-selection network: extract_max baseline=55 comparators; balanced split_merge compositional reference=40 comparators. Open for tighter asymmetric partition_merge / leaf-6 / unrestricted Hamming-le-k network discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML239-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 75,
+      "reference_cost": 52,
+      "search_space_status": "open",
+      "spec_data": {
+        "width": 16,
+        "top_k": 6,
+        "max_comparators": 256
+      },
+      "shape": {
+        "width": 16,
+        "top_k": 6,
+        "max_comparators": 256
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "MoE top-6-of-16 partial-selection network: extract_max baseline=75 comparators; balanced split_merge compositional reference=52 comparators. Open for tighter asymmetric partition_merge / leaf-6 / unrestricted Hamming-le-k network discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

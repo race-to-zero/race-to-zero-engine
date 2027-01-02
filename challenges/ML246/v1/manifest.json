@@ -1,1 +1,78 @@
-{"schema_version":"rtz-challenge-artifacts-v1","race_id":"ML246","spec_version":1,"version":"v1","files":[{"path":"README.md","bytes":993,"sha256":"a152918e826bd591c0cc7efe091b9eee6ac151319469d58438c5b4292912f4bc"},{"path":"agent.txt","bytes":624,"sha256":"c5dbf6314e815d33ce435e3063f94f0b53965a4bc3f01f9a6ef305701d98a29f"},{"path":"baseline.sbean","bytes":1050,"sha256":"e621fe4f90d1c45b4c081d0c73390da3d5d4c59f40c514cd155cc982e11c5355"},{"path":"baselines/baseline_ML246-1.sbean","bytes":1050,"sha256":"e621fe4f90d1c45b4c081d0c73390da3d5d4c59f40c514cd155cc982e11c5355"},{"path":"baselines/baseline_ML246-2.sbean","bytes":1307,"sha256":"6b962d9d7261aab1910e09bdd071e44f30dc5380a0a907d2bbe82217a3a6a2de"},{"path":"baselines/baseline_ML246-3.sbean","bytes":1575,"sha256":"30e02df57a14ca265530d79e7882f597e03b6d4fbc43fa9317a20a8fb0a65339"},{"path":"cases.json","bytes":33785,"sha256":"33262f04e0d281d2e25828c267eec5cfe6fd1908d4d6b1a8b508c534000520ca"},{"path":"challenge.toml","bytes":2724,"sha256":"92c62b1e69550cda6059e41ea2805a545be013057e07ab8743c88115effef22c"},{"path":"evidence_record.json","bytes":3114,"sha256":"e82d82d5c0f8e3a6c7553929ee9b1ff118277bd3f264826ebf49cadc80827d55"},{"path":"examples/reference_ML246-1.sbean","bytes":803,"sha256":"d1bf02d51f4f58c5f7731cd02f754968669253bdc00e053a09eee12fdceef488"},{"path":"examples/reference_ML246-2.sbean","bytes":1019,"sha256":"f3f3b951f65b1e3ad9eef402ae2f0528d1346a68b7273e6e99b05a8011b485e9"},{"path":"examples/reference_ML246-3.sbean","bytes":1098,"sha256":"cd0ed4c4ce8a57e766a03d8c388d9e89699c6a893198ac452b527134c24c7574"},{"path":"reference.sbean","bytes":803,"sha256":"d1bf02d51f4f58c5f7731cd02f754968669253bdc00e053a09eee12fdceef488"},{"path":"tests/invalid_case1.sbean","bytes":803,"sha256":"0fce86421345d5d0bc8600c314283e8c1447367974b973dcfe79621a2f6ffb8a"}]}
+{
+  "schema_version": "rtz-challenge-artifacts-v1",
+  "race_id": "ML246",
+  "spec_version": 1,
+  "version": "v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 993,
+      "sha256": "a152918e826bd591c0cc7efe091b9eee6ac151319469d58438c5b4292912f4bc"
+    },
+    {
+      "path": "agent.txt",
+      "bytes": 624,
+      "sha256": "c5dbf6314e815d33ce435e3063f94f0b53965a4bc3f01f9a6ef305701d98a29f"
+    },
+    {
+      "path": "baseline.sbean",
+      "bytes": 1050,
+      "sha256": "e621fe4f90d1c45b4c081d0c73390da3d5d4c59f40c514cd155cc982e11c5355"
+    },
+    {
+      "path": "baselines/baseline_ML246-1.sbean",
+      "bytes": 1050,
+      "sha256": "e621fe4f90d1c45b4c081d0c73390da3d5d4c59f40c514cd155cc982e11c5355"
+    },
+    {
+      "path": "baselines/baseline_ML246-2.sbean",
+      "bytes": 1307,
+      "sha256": "6b962d9d7261aab1910e09bdd071e44f30dc5380a0a907d2bbe82217a3a6a2de"
+    },
+    {
+      "path": "baselines/baseline_ML246-3.sbean",
+      "bytes": 1575,
+      "sha256": "30e02df57a14ca265530d79e7882f597e03b6d4fbc43fa9317a20a8fb0a65339"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 33785,
+      "sha256": "33262f04e0d281d2e25828c267eec5cfe6fd1908d4d6b1a8b508c534000520ca"
+    },
+    {
+      "path": "challenge.toml",
+      "bytes": 2724,
+      "sha256": "92c62b1e69550cda6059e41ea2805a545be013057e07ab8743c88115effef22c"
+    },
+    {
+      "path": "evidence_record.json",
+      "bytes": 3145,
+      "sha256": "deeffe05c3c1e3158347e4f084ce7571c0b5022b3d7a41b7efb561979b3ab3ff"
+    },
+    {
+      "path": "examples/reference_ML246-1.sbean",
+      "bytes": 803,
+      "sha256": "d1bf02d51f4f58c5f7731cd02f754968669253bdc00e053a09eee12fdceef488"
+    },
+    {
+      "path": "examples/reference_ML246-2.sbean",
+      "bytes": 1019,
+      "sha256": "f3f3b951f65b1e3ad9eef402ae2f0528d1346a68b7273e6e99b05a8011b485e9"
+    },
+    {
+      "path": "examples/reference_ML246-3.sbean",
+      "bytes": 1098,
+      "sha256": "cd0ed4c4ce8a57e766a03d8c388d9e89699c6a893198ac452b527134c24c7574"
+    },
+    {
+      "path": "reference.sbean",
+      "bytes": 803,
+      "sha256": "d1bf02d51f4f58c5f7731cd02f754968669253bdc00e053a09eee12fdceef488"
+    },
+    {
+      "path": "tests/invalid_case1.sbean",
+      "bytes": 803,
+      "sha256": "0fce86421345d5d0bc8600c314283e8c1447367974b973dcfe79621a2f6ffb8a"
+    }
+  ]
+}

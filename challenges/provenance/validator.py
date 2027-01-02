@@ -253,6 +253,10 @@ def validate_provenance(
         "v2_stream2_distributed_entries.json",
         "v2_stream3_numerics_entries.json",
         "v2_stream4_data_serving_entries.json",
+        "staged_antisat_stream_a.json",
+        "staged_antisat_stream_b.json",
+        "staged_antisat_stream_c.json",
+        "staged_antisat_stream_d.json",
     ):
         frontier_wave_path = DEFAULT_PROBLEMS_PATH.parent.parent / _wave_fname
         if frontier_wave_path.is_file():
