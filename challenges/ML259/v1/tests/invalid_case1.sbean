@@ -1,0 +1,66 @@
+#@sbean version=2
+#@kind alg
+#@race ML259
+#@spec_version 1
+#@case ML259-1
+#@parent none
+alg ml259_1_invalid {
+  buddy_ring_balance main(gpus: 32, seqs: 56) {
+    group(seq: 0, start: 0, size: 1);
+    group(seq: 1, start: 0, size: 1);
+    group(seq: 2, start: 0, size: 1);
+    group(seq: 3, start: 0, size: 1);
+    group(seq: 4, start: 0, size: 1);
+    group(seq: 5, start: 0, size: 1);
+    group(seq: 6, start: 0, size: 1);
+    group(seq: 7, start: 0, size: 1);
+    group(seq: 8, start: 0, size: 1);
+    group(seq: 9, start: 0, size: 1);
+    group(seq: 10, start: 0, size: 1);
+    group(seq: 11, start: 0, size: 1);
+    group(seq: 12, start: 0, size: 1);
+    group(seq: 13, start: 0, size: 1);
+    group(seq: 14, start: 0, size: 1);
+    group(seq: 15, start: 0, size: 1);
+    group(seq: 16, start: 0, size: 1);
+    group(seq: 17, start: 0, size: 1);
+    group(seq: 18, start: 0, size: 1);
+    group(seq: 19, start: 0, size: 1);
+    group(seq: 20, start: 0, size: 1);
+    group(seq: 21, start: 0, size: 1);
+    group(seq: 22, start: 0, size: 1);
+    group(seq: 23, start: 0, size: 1);
+    group(seq: 24, start: 0, size: 1);
+    group(seq: 25, start: 0, size: 1);
+    group(seq: 26, start: 0, size: 1);
+    group(seq: 27, start: 0, size: 1);
+    group(seq: 28, start: 0, size: 1);
+    group(seq: 29, start: 0, size: 1);
+    group(seq: 30, start: 0, size: 1);
+    group(seq: 31, start: 0, size: 1);
+    group(seq: 32, start: 0, size: 1);
+    group(seq: 33, start: 0, size: 1);
+    group(seq: 34, start: 0, size: 1);
+    group(seq: 35, start: 0, size: 1);
+    group(seq: 36, start: 0, size: 1);
+    group(seq: 37, start: 0, size: 1);
+    group(seq: 38, start: 0, size: 1);
+    group(seq: 39, start: 0, size: 1);
+    group(seq: 40, start: 0, size: 1);
+    group(seq: 41, start: 0, size: 1);
+    group(seq: 42, start: 0, size: 1);
+    group(seq: 43, start: 0, size: 1);
+    group(seq: 44, start: 0, size: 1);
+    group(seq: 45, start: 0, size: 1);
+    group(seq: 46, start: 0, size: 1);
+    group(seq: 47, start: 0, size: 1);
+    group(seq: 48, start: 0, size: 1);
+    group(seq: 49, start: 0, size: 1);
+    group(seq: 50, start: 0, size: 1);
+    group(seq: 51, start: 0, size: 1);
+    group(seq: 52, start: 0, size: 1);
+    group(seq: 53, start: 0, size: 1);
+    group(seq: 54, start: 0, size: 1);
+    group(seq: 55, start: 0, size: 1);
+  }
+}

@@ -1,0 +1,42 @@
+#@sbean version=2
+#@kind alg
+#@race ML253
+#@spec_version 1
+#@case ML253-3
+#@parent none
+alg ml253_3_base {
+  warp_spec_modulo main(ii: 64, ops: 32, warps: 7) {
+    op(v: 0, start: 0, warp: 0);
+    op(v: 1, start: 2, warp: 0);
+    op(v: 2, start: 4, warp: 1);
+    op(v: 3, start: 6, warp: 1);
+    op(v: 4, start: 21, warp: 2);
+    op(v: 5, start: 22, warp: 6);
+    op(v: 6, start: 26, warp: 6);
+    op(v: 7, start: 28, warp: 5);
+    op(v: 8, start: 27, warp: 3);
+    op(v: 9, start: 30, warp: 5);
+    op(v: 10, start: 32, warp: 2);
+    op(v: 11, start: 7, warp: 2);
+    op(v: 12, start: 33, warp: 5);
+    op(v: 13, start: 34, warp: 6);
+    op(v: 14, start: 10, warp: 4);
+    op(v: 15, start: 37, warp: 4);
+    op(v: 16, start: 40, warp: 5);
+    op(v: 17, start: 12, warp: 4);
+    op(v: 18, start: 42, warp: 4);
+    op(v: 19, start: 44, warp: 2);
+    op(v: 20, start: 14, warp: 3);
+    op(v: 21, start: 46, warp: 4);
+    op(v: 22, start: 48, warp: 5);
+    op(v: 23, start: 24, warp: 6);
+    op(v: 24, start: 50, warp: 4);
+    op(v: 25, start: 52, warp: 3);
+    op(v: 26, start: 16, warp: 2);
+    op(v: 27, start: 54, warp: 3);
+    op(v: 28, start: 56, warp: 3);
+    op(v: 29, start: 19, warp: 5);
+    op(v: 30, start: 59, warp: 6);
+    op(v: 31, start: 62, warp: 3);
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML253",
+  "version": "v1",
+  "checker_family": "WarpSpecModuloSchedule",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.WarpSpecModuloSchedule",
+  "lean_theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML253-1",
+    "sha256": "a1ae6a8b977ae5584c95ce5d2f3f8eed6a4745c367606b08e453eccfe43ee3c4",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 1.289,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML253-1",
+      "role": "baseline",
+      "cost": 46046,
+      "canonical_sbean_sha256": "7c7809b616334dcf7535e70f2c55d4db692f051283626df1e4408546d90218f6",
+      "lean_replayed": true,
+      "lean_replay_s": 3.668,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML253-1",
+      "role": "reference",
+      "cost": 26028,
+      "canonical_sbean_sha256": "fca602ba8143c51263479437b90269de86e4d690e0a25e406ac67063bce03f1b",
+      "lean_replayed": true,
+      "lean_replay_s": 2.797,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML253-2",
+      "role": "baseline",
+      "cost": 49049,
+      "canonical_sbean_sha256": "b0dce989ce08b82365f70c94fa98246d4dd3088876d24b50b2ac9ecd6caf22c6",
+      "lean_replayed": true,
+      "lean_replay_s": 4.382,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML253-2",
+      "role": "reference",
+      "cost": 28030,
+      "canonical_sbean_sha256": "640f1b581f2c8896b74659c771aec07ba3099af520281a13bb73a529cf6a4906",
+      "lean_replayed": true,
+      "lean_replay_s": 4.188,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML253-3",
+      "role": "baseline",
+      "cost": 64064,
+      "canonical_sbean_sha256": "9d6725b4e1d82657c022c352a94cb1196c1e46cd5bce679a4f372b4567e3dd51",
+      "lean_replayed": true,
+      "lean_replay_s": 7.137,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML253-3",
+      "role": "reference",
+      "cost": 40040,
+      "canonical_sbean_sha256": "40a13ba6e3ca41f7ae9b43db6de2a8c19f75837cdd95ceabe1c1b0df4723b286",
+      "lean_replayed": true,
+      "lean_replay_s": 5.194,
+      "theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

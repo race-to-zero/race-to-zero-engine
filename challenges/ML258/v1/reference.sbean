@@ -1,0 +1,52 @@
+#@sbean version=2
+#@kind alg
+#@race ML258
+#@spec_version 1
+#@case ML258-1
+#@parent baseline
+alg ml258_1_ref {
+  noncomm_prefix main(leaves: 24, ranks: 1) {
+    combine(l: 0, r: 1, rank: 0);
+    combine(l: 2, r: 3, rank: 0);
+    combine(l: 4, r: 5, rank: 0);
+    combine(l: 6, r: 7, rank: 0);
+    combine(l: 8, r: 9, rank: 0);
+    combine(l: 10, r: 11, rank: 0);
+    combine(l: 12, r: 13, rank: 0);
+    combine(l: 14, r: 15, rank: 0);
+    combine(l: 16, r: 17, rank: 0);
+    combine(l: 18, r: 19, rank: 0);
+    combine(l: 20, r: 21, rank: 0);
+    combine(l: 22, r: 23, rank: 0);
+    combine(l: 24, r: 25, rank: 0);
+    combine(l: 26, r: 27, rank: 0);
+    combine(l: 28, r: 29, rank: 0);
+    combine(l: 30, r: 31, rank: 0);
+    combine(l: 32, r: 33, rank: 0);
+    combine(l: 34, r: 35, rank: 0);
+    combine(l: 36, r: 37, rank: 0);
+    combine(l: 38, r: 39, rank: 0);
+    combine(l: 40, r: 41, rank: 0);
+    combine(l: 42, r: 43, rank: 0);
+    combine(l: 24, r: 2, rank: 0);
+    combine(l: 36, r: 4, rank: 0);
+    combine(l: 36, r: 26, rank: 0);
+    combine(l: 48, r: 6, rank: 0);
+    combine(l: 42, r: 8, rank: 0);
+    combine(l: 42, r: 28, rank: 0);
+    combine(l: 51, r: 10, rank: 0);
+    combine(l: 42, r: 38, rank: 0);
+    combine(l: 53, r: 12, rank: 0);
+    combine(l: 53, r: 30, rank: 0);
+    combine(l: 55, r: 14, rank: 0);
+    combine(l: 45, r: 16, rank: 0);
+    combine(l: 45, r: 32, rank: 0);
+    combine(l: 58, r: 18, rank: 0);
+    combine(l: 45, r: 40, rank: 0);
+    combine(l: 60, r: 20, rank: 0);
+    combine(l: 60, r: 34, rank: 0);
+    combine(l: 62, r: 22, rank: 0);
+    combine(l: 45, r: 44, rank: 0);
+    outputs [0, 24, 46, 36, 47, 48, 49, 42, 50, 51, 52, 53, 54, 55, 56, 45, 57, 58, 59, 60, 61, 62, 63, 64];
+  }
+}

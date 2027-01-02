@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML251",
+  "version": "v1",
+  "checker_family": "SubmodularCoreset",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.SubmodularCoreset",
+  "lean_theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML251-1",
+    "sha256": "bdc1ac37ded6573de561694799a2ccf73c10e034bd37ba96e54c66a8c0b1aca3",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 12.271,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML251-1",
+      "role": "baseline",
+      "cost": 3752,
+      "canonical_sbean_sha256": "6338cb8dae2912c226edcab2933946a016afca69aa791c7cc01cb550700660a3",
+      "lean_replayed": true,
+      "lean_replay_s": 12.905,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML251-1",
+      "role": "reference",
+      "cost": 1675,
+      "canonical_sbean_sha256": "38aeccef252f296e45a0933813fd78d00d06974b6f1b97b619af25f9b26b6fc7",
+      "lean_replayed": true,
+      "lean_replay_s": 12.564,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML251-2",
+      "role": "baseline",
+      "cost": 4725,
+      "canonical_sbean_sha256": "e16ed32b04ee2faca01c9572d6067e59651e610076172e6ed04c003d096014b3",
+      "lean_replayed": true,
+      "lean_replay_s": 21.645,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML251-2",
+      "role": "reference",
+      "cost": 2307,
+      "canonical_sbean_sha256": "87bc132f0a4ee06399e295c0d1a609aae2ad755ec5e2d3ecab4b564e1e1eb75d",
+      "lean_replayed": true,
+      "lean_replay_s": 19.526,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML251-3",
+      "role": "baseline",
+      "cost": 6918,
+      "canonical_sbean_sha256": "2f0c4f7c50cb76c8e80b38a8909d192118444091e17f32cce5e9869bd4139a81",
+      "lean_replayed": true,
+      "lean_replay_s": 32.015,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML251-3",
+      "role": "reference",
+      "cost": 2842,
+      "canonical_sbean_sha256": "c624e7324b18ff7a318cb2fb6f788d6108615c5495da3b38af22702e15c0c696",
+      "lean_replayed": true,
+      "lean_replay_s": 31.314,
+      "theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

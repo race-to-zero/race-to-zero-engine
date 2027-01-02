@@ -1,0 +1,7 @@
+RACE ML255 v1: Dense cyclic e-graph fused-attention + RoPE + RMSNorm rewrite extraction
+FAMILY: EGraphIRRewrite (egraph_extract)
+THEOREM: RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound
+WORK_UNIT: Exact unique shared e-node cost
+SCOPE: Dense multi-tier cyclic e-graph extraction (17/18/20 e-classes, 83-103 competing e-nodes, ~5.1 rules/class) enforcing strict acyclicity, CSE sharing, and tight peak tensor memory bounds.
+CASES: ML255-1 (base=247, ref=183), ML255-2 (base=290, ref=183), ML255-3 (base=323, ref=207)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

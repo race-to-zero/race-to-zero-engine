@@ -1,0 +1,114 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML258",
+  "version": "v1",
+  "checker_family": "NonCommPrefixCircuit",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.NonCommPrefixCircuit",
+  "lean_theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML258-1",
+    "sha256": "57e0fe581ba52d5a5bda5c865525ce5be550cc07d9ab38f9dbd09fa8ed4f8e43",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 1.017,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML258-1",
+      "role": "baseline",
+      "cost": 52,
+      "canonical_sbean_sha256": "79d437e6db6db3181d05423703b0accdec31c1cb173da5011e89ec5f4bdde79b",
+      "lean_replayed": true,
+      "lean_replay_s": 8.776,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML258-1",
+      "role": "reference",
+      "cost": 41,
+      "canonical_sbean_sha256": "a1bc89580f6ba647ce4c5bcb25f0e2446747eb15337c5cb6dd8b0b050df60cc8",
+      "lean_replayed": true,
+      "lean_replay_s": 6.402,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML258-2",
+      "role": "baseline",
+      "cost": 315,
+      "canonical_sbean_sha256": "79059a47e8b1b4962d946576244b470ff17f40d724ec858164cc991251316221",
+      "lean_replayed": true,
+      "lean_replay_s": 18.925,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML258-2",
+      "role": "reference",
+      "cost": 301,
+      "canonical_sbean_sha256": "a4a0e3c6e0b11dc4ca5274bf671c4be8459aa795f9866b524f75f2ea770dbffb",
+      "lean_replayed": true,
+      "lean_replay_s": 8.606,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML258-3",
+      "role": "baseline",
+      "cost": 88,
+      "canonical_sbean_sha256": "05e2fefcd8b4ad5799765793c54bcae9de1836fc0b72a30a676ecae3beb6f1f6",
+      "lean_replayed": true,
+      "lean_replay_s": 54.233,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML258-3",
+      "role": "reference",
+      "cost": 64,
+      "canonical_sbean_sha256": "c94379481a21683a5e54b95b0f720251cd326dc7e22db1d69a78d0e9563d1cdd",
+      "lean_replayed": true,
+      "lean_replay_s": 18.025,
+      "theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

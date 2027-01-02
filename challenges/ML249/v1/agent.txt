@@ -1,0 +1,7 @@
+RACE ML249 v1: Multi-script lossless subword merge-table optimization with coupled frequency weights
+FAMILY: ExhaustiveMergeTable (exhaustive_merge_table)
+THEOREM: RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound
+WORK_UNIT: Exact post-merge corpus token count
+SCOPE: Exact ordered BPE bottom-up merge-rule table synthesis (20/24/28 merges) with deterministic left-to-right non-overlapping rewrite semantics.
+CASES: ML249-1 (base=124, ref=122), ML249-2 (base=166, ref=165), ML249-3 (base=210, ref=209)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

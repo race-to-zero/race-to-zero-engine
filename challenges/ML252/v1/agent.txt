@@ -1,0 +1,7 @@
+RACE ML252 v1: Multi-pattern wide-bank Hopper/Blackwell WGMMA + transpose F2 SMEM swizzle
+FAMILY: BankFreeSwizzle (bank_free_swizzle)
+THEOREM: RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound
+WORK_UNIT: Exact swizzle score (max_conflict_way*10000 + pad_bytes*100 + xor_gates)
+SCOPE: Wide invertible F2^{m x m} shared-memory swizzle layouts (m=9/10, 512-1024 words, 5-6 simultaneous 32/64-bank patterns, align_bits=2, zero padding on cases 2-3).
+CASES: ML252-1 (base=160000, ref=40001), ML252-2 (base=320000, ref=40003), ML252-3 (base=160000, ref=40003)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

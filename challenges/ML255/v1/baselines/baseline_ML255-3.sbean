@@ -1,0 +1,23 @@
+#@sbean version=2
+#@kind alg
+#@race ML255
+#@spec_version 1
+#@case ML255-3
+#@parent none
+alg ml255_3_base {
+  egraph_extract main(classes: 20, root: 19) {
+    pick(eclass: 0, enode: 0, rank: 0);
+    pick(eclass: 1, enode: 1, rank: 1);
+    pick(eclass: 2, enode: 2, rank: 2);
+    pick(eclass: 3, enode: 3, rank: 3);
+    pick(eclass: 11, enode: 12, rank: 4);
+    pick(eclass: 12, enode: 14, rank: 5);
+    pick(eclass: 13, enode: 16, rank: 6);
+    pick(eclass: 14, enode: 18, rank: 7);
+    pick(eclass: 15, enode: 20, rank: 8);
+    pick(eclass: 16, enode: 22, rank: 9);
+    pick(eclass: 17, enode: 24, rank: 10);
+    pick(eclass: 18, enode: 26, rank: 11);
+    pick(eclass: 19, enode: 27, rank: 12);
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML256",
+  "version": "v1",
+  "checker_family": "MoEExpertPlacementRouting",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.MoEExpertPlacementRouting",
+  "lean_theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML256-1",
+    "sha256": "c1b80226572078874bf04c7b486f2f79b2d80a37786eed869f982fdeff729f2b",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 3.695,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML256-1",
+      "role": "baseline",
+      "cost": 3216,
+      "canonical_sbean_sha256": "501fb8abba8a80a309a67cd2fbe4016de9f787da1eeb180b45089222fe5047d5",
+      "lean_replayed": true,
+      "lean_replay_s": 4.594,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML256-1",
+      "role": "reference",
+      "cost": 3144,
+      "canonical_sbean_sha256": "5c5ff8d61d560fb1b6a0c31a6fda2656ea36a3ff5be07fd95099cf2cf195e14a",
+      "lean_replayed": true,
+      "lean_replay_s": 6.189,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML256-2",
+      "role": "baseline",
+      "cost": 3176,
+      "canonical_sbean_sha256": "a3aec1d422579541f34403347e37c2761d0d97ddf4ab9a6f19e21102e3646db5",
+      "lean_replayed": true,
+      "lean_replay_s": 7.427,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML256-2",
+      "role": "reference",
+      "cost": 1759,
+      "canonical_sbean_sha256": "516720c7dac51311ec85be7647cf30d250bdd852ca70b83247d72f7bce3d92c9",
+      "lean_replayed": true,
+      "lean_replay_s": 11.652,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML256-3",
+      "role": "baseline",
+      "cost": 3990,
+      "canonical_sbean_sha256": "4518554f45e225670ed1c8ff8bde23c02ff5e4d41cfe1f6a0398d8f596a55d02",
+      "lean_replayed": true,
+      "lean_replay_s": 24.197,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML256-3",
+      "role": "reference",
+      "cost": 1580,
+      "canonical_sbean_sha256": "b1e5c0e3bc54eca2068d92e73f238478af77fd577572bee17d263a84da75e45a",
+      "lean_replayed": true,
+      "lean_replay_s": 32.706,
+      "theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

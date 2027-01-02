@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML254",
+  "version": "v1",
+  "checker_family": "NMChannelPermMask",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.NMChannelPermMask",
+  "lean_theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML254-1",
+    "sha256": "ef3e34257484ed4f79af5ee4daf0e1da9a236a4c51190bb72cf51b3c180a61ee",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 2.128,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML254-1",
+      "role": "baseline",
+      "cost": 12487,
+      "canonical_sbean_sha256": "1494adc97dcfdba81aa86ea3188280078f30d35ae4993f8f7b511a6d32e8de52",
+      "lean_replayed": true,
+      "lean_replay_s": 15.992,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML254-1",
+      "role": "reference",
+      "cost": 4620,
+      "canonical_sbean_sha256": "e835758ac7254062edc2784b5554773497e48f78a6444c04d1a215c2cfd6b4bb",
+      "lean_replayed": true,
+      "lean_replay_s": 15.945,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML254-2",
+      "role": "baseline",
+      "cost": 26195,
+      "canonical_sbean_sha256": "27719d426a7e2313eec99ba7aceb344d989f4efdd77e76cbe3248915427c9248",
+      "lean_replayed": true,
+      "lean_replay_s": 18.905,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML254-2",
+      "role": "reference",
+      "cost": 19084,
+      "canonical_sbean_sha256": "a4a98fc434abd55667de326878b79805137b357064cd1745cac388c0aac7172a",
+      "lean_replayed": true,
+      "lean_replay_s": 19.771,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML254-3",
+      "role": "baseline",
+      "cost": 20960,
+      "canonical_sbean_sha256": "da77c045fb67f103e8bc0eb96e5eccf8cc6376de12e9231f24638242d6677b6e",
+      "lean_replayed": true,
+      "lean_replay_s": 24.541,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML254-3",
+      "role": "reference",
+      "cost": 9078,
+      "canonical_sbean_sha256": "337baae44d91fe5eae2772834b00a63de7617cbd8aa7c6147668a2bbe107f20f",
+      "lean_replayed": true,
+      "lean_replay_s": 24.635,
+      "theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

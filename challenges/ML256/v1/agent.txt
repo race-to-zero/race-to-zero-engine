@@ -1,0 +1,7 @@
+RACE ML256 v1: High-expert-count (24-48) Zipfian heavy-skew wide-EP MoE placement and routing
+FAMILY: MoEExpertPlacementRouting (moe_placement_routing)
+THEOREM: RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound
+WORK_UNIT: Exact synchronized GPU tail-latency makespan
+SCOPE: Wide-EP MoE placement + zero-drop integer flow routing (24/36/48 experts, 8/12/16 GPUs, 4 nodes, tight per-replica capacity caps and high inter-node penalty beta_inter=14..18).
+CASES: ML256-1 (base=3216, ref=3144), ML256-2 (base=3176, ref=1759), ML256-3 (base=3990, ref=1580)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML257",
+  "version": "v1",
+  "checker_family": "MeshShardingSynthesis",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.MeshShardingSynthesis",
+  "lean_theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML257-1",
+    "sha256": "531a9edb0ef4f131fab240f95925bd1b70143d568dd9a6a9cf2f191645587c9d",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 5.448,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML257-1",
+      "role": "baseline",
+      "cost": 1359,
+      "canonical_sbean_sha256": "0bb2bf5f18ae87d2934402cd528962d90ad2f9192bcd29af802fdf284d3d1051",
+      "lean_replayed": true,
+      "lean_replay_s": 6.431,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML257-1",
+      "role": "reference",
+      "cost": 879,
+      "canonical_sbean_sha256": "d1563d099a36acb0068298df0097bcf7c3a39bb6ec6bcdd931cb61d2783a962d",
+      "lean_replayed": true,
+      "lean_replay_s": 6.611,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML257-2",
+      "role": "baseline",
+      "cost": 1563,
+      "canonical_sbean_sha256": "29e63c7cd837668f06fd5bda75760725d9131694088b568c53003b1168230be3",
+      "lean_replayed": true,
+      "lean_replay_s": 10.182,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML257-2",
+      "role": "reference",
+      "cost": 1034,
+      "canonical_sbean_sha256": "66a63fe8505b4ce62c863c1cc7249482de42967a7c7e19e1199a4535d3a851c6",
+      "lean_replayed": true,
+      "lean_replay_s": 10.041,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML257-3",
+      "role": "baseline",
+      "cost": 1808,
+      "canonical_sbean_sha256": "2e4e736d93c41c94a1b9be66059f834a145dfa5eba11cef70a5ea15e8c650a0f",
+      "lean_replayed": true,
+      "lean_replay_s": 16.464,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML257-3",
+      "role": "reference",
+      "cost": 1547,
+      "canonical_sbean_sha256": "b1baa7315d714bd3e15f4fd77ed44688eafce3ca24dbd4e24dd65c67a6c31472",
+      "lean_replayed": true,
+      "lean_replay_s": 16.101,
+      "theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML249",
+  "version": "v1",
+  "checker_family": "ExhaustiveMergeTable",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.ExhaustiveMergeTable",
+  "lean_theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML249-1",
+    "sha256": "c5f86b379ef3110ff0fbc20b560e3ca67d8ce09957cc6ad48a8431e88c1e36d1",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 1.969,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML249-1",
+      "role": "baseline",
+      "cost": 124,
+      "canonical_sbean_sha256": "a32a010c6824b8cbc41fd93d748c37d3d36e70b7b20e7b03e00c0969b8939772",
+      "lean_replayed": true,
+      "lean_replay_s": 3.128,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML249-1",
+      "role": "reference",
+      "cost": 122,
+      "canonical_sbean_sha256": "c091b65461e073b196a90813a6040a5802563b25a40c6b3f4136edf9ee88db84",
+      "lean_replayed": true,
+      "lean_replay_s": 2.731,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML249-2",
+      "role": "baseline",
+      "cost": 166,
+      "canonical_sbean_sha256": "802259e19768273a1b64d18a5524f82dbbb8141bf85fc16b13ab580ec585d0ca",
+      "lean_replayed": true,
+      "lean_replay_s": 3.057,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML249-2",
+      "role": "reference",
+      "cost": 165,
+      "canonical_sbean_sha256": "b11adb5b50f614bc5cbb330350058d8d127c1df17a9e49051d9dce52d17b6111",
+      "lean_replayed": true,
+      "lean_replay_s": 2.817,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML249-3",
+      "role": "baseline",
+      "cost": 210,
+      "canonical_sbean_sha256": "9ea8fdf4548111ad2c01d8e74b8ac9a7c546e1082926605b72eda15c52f76bec",
+      "lean_replayed": true,
+      "lean_replay_s": 3.465,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML249-3",
+      "role": "reference",
+      "cost": 209,
+      "canonical_sbean_sha256": "1ce6af4a4df07dd25b8fe71bc7117a4fcb0e1bb93a78ea546b8f73ddfe00c4ea",
+      "lean_replayed": true,
+      "lean_replay_s": 3.987,
+      "theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}

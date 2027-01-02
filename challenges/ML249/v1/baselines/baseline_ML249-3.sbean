@@ -1,0 +1,38 @@
+#@sbean version=2
+#@kind alg
+#@race ML249
+#@spec_version 1
+#@case ML249-3
+#@parent none
+alg ml249_3_base {
+  exhaustive_merge_table main(base_vocab: 13, max_merges: 28) {
+    merge(4, 5);
+    merge(0, 1);
+    merge(7, 8);
+    merge(5, 6);
+    merge(13, 13);
+    merge(1, 0);
+    merge(9, 10);
+    merge(1, 1);
+    merge(3, 17);
+    merge(11, 12);
+    merge(12, 15);
+    merge(21, 0);
+    merge(0, 16);
+    merge(3, 4);
+    merge(8, 9);
+    merge(5, 14);
+    merge(6, 2);
+    merge(10, 11);
+    merge(10, 14);
+    merge(28, 31);
+    merge(8, 19);
+    merge(14, 3);
+    merge(15, 1);
+    merge(23, 35);
+    merge(25, 16);
+    merge(0, 0);
+    merge(0, 17);
+    merge(1, 24);
+  }
+}

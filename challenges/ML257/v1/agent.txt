@@ -1,0 +1,7 @@
+RACE ML257 v1: Tight-memory 3D/4D TPxCPxPPxFSDP collective sharding synthesis
+FAMILY: MeshShardingSynthesis (mesh_sharding)
+THEOREM: RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound
+WORK_UNIT: Exact compute + collective redistribution cost
+SCOPE: 3D/4D TPxCPxPPxFSDP sharding synthesis (22/26/30 fwd+bwd graph operators, 8/9/10 strategies/node, 6-8 activation cuts, forbidden transitions, 20-26% memory slack over fully-sharded floor).
+CASES: ML257-1 (base=1359, ref=879), ML257-2 (base=1563, ref=1034), ML257-3 (base=1808, ref=1547)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

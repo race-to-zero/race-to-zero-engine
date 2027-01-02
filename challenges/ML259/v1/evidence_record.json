@@ -1,0 +1,106 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML259",
+  "version": "v1",
+  "checker_family": "BuddyRingAttentionBalance",
+  "lean_version": "4.14.0",
+  "lean_module": "RaceToZero.Families.BuddyRingAttentionBalance",
+  "lean_theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "negative_fixture": {
+    "path": "tests/invalid_case1.sbean",
+    "case_id": "ML259-1",
+    "sha256": "9c2e910086634c0d5e180c19ceff110dd7feb6b60ccf2b09b61675cce1342a2e",
+    "rejected": true,
+    "rejection_category": "mathematically_incorrect",
+    "lean_replay_s": 1.097,
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ML259-1",
+      "role": "baseline",
+      "cost": 1736704,
+      "canonical_sbean_sha256": "1df5141433e1fae5bd8c0e13b8b706d6dba0c8b6edb837e801bddd07e1296804",
+      "lean_replayed": true,
+      "lean_replay_s": 2.481,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML259-1",
+      "role": "reference",
+      "cost": 1351680,
+      "canonical_sbean_sha256": "19b0c9cb70638ba0b217feddc1d8a42d3e5067b71440bd3cfb3b7b1590a7edc9",
+      "lean_replayed": true,
+      "lean_replay_s": 2.555,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML259-2",
+      "role": "baseline",
+      "cost": 7487488,
+      "canonical_sbean_sha256": "4e1f51f1ae808106c5e9dfbb986ad152e15ce0b12340b420f02e5de0ca5bea4e",
+      "lean_replayed": true,
+      "lean_replay_s": 4.365,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML259-2",
+      "role": "reference",
+      "cost": 7036928,
+      "canonical_sbean_sha256": "0ca3c9b880797b00c8f052e15da70d5860bcc14c072f6fab67d9417a44a68193",
+      "lean_replayed": true,
+      "lean_replay_s": 5.19,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML259-3",
+      "role": "baseline",
+      "cost": 31260672,
+      "canonical_sbean_sha256": "ec1f0fa8ffddfb70ade5ccc2638c3e3ba1b7bad5723f99cd57a856ce1fde777f",
+      "lean_replayed": true,
+      "lean_replay_s": 9.436,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    {
+      "case_id": "ML259-3",
+      "role": "reference",
+      "cost": 30375936,
+      "canonical_sbean_sha256": "e77f5503a72acfbb3a4fe6bd596c948d30785c2855dafe65aeed976359fdd6d1",
+      "lean_replayed": true,
+      "lean_replay_s": 10.044,
+      "theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  ]
+}
