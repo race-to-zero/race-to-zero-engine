@@ -1,0 +1,146 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML172",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLinearCode",
+  "lean_module": "RaceToZero.Families.ExactLinearCode",
+  "lean_theorem": "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound",
+  "alg_block": "linear_code",
+  "alg_submode": "gf2_xor",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact straight-line XOR circuit synthesis over GF(2) for dense high-branch-number MDS cryptographic diffusion matrices (8x8, 10x10, 12x12).",
+  "scope_disclaimer": "Exact algebraic GF(2) XOR-gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA routing delay.",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "architecture_computational_redundancy",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room MDS/AES-style GF(2) diffusion matrix synthesis derived from KernelBench dense binary mixing-layer benchmarks."
+  },
+  "cases": [
+    {
+      "case_id": "ML172-1",
+      "baseline_cost": 33,
+      "reference_cost": 17,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 8,
+        "num_outputs": 8,
+        "target_masks": [
+          51,
+          102,
+          235,
+          214,
+          139,
+          63,
+          111,
+          207
+        ],
+        "max_gates": 41
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 8,
+        "num_outputs": 8,
+        "max_gates": 41
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (33 -> 17); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML172-2",
+      "baseline_cost": 39,
+      "reference_cost": 25,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 10,
+        "num_outputs": 10,
+        "target_masks": [
+          307,
+          614,
+          204,
+          408,
+          791,
+          558,
+          123,
+          209,
+          418,
+          867
+        ],
+        "max_gates": 47
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 10,
+        "num_outputs": 10,
+        "max_gates": 47
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (39 -> 25); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML172-3",
+      "baseline_cost": 58,
+      "reference_cost": 32,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 12,
+        "num_outputs": 12,
+        "target_masks": [
+          307,
+          614,
+          1228,
+          2456,
+          816,
+          1632,
+          3303,
+          2510,
+          955,
+          1873,
+          3746,
+          3427
+        ],
+        "max_gates": 66
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 12,
+        "num_outputs": 12,
+        "max_gates": 66
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (58 -> 32); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML172-1",
+    "ML172-2",
+    "ML172-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

@@ -1,0 +1,35 @@
+#@sbean version=2
+#@kind alg
+#@race ML169
+#@spec_version 1
+#@case ML169-1
+#@parent none
+alg ml169_1_base {
+  linear_code main(inputs: 8, outputs: 8) {
+    xor(0, 3);
+    xor(8, 5);
+    xor(9, 7);
+    xor(0, 2);
+    xor(11, 4);
+    xor(12, 5);
+    xor(13, 7);
+    xor(1, 2);
+    xor(15, 3);
+    xor(2, 3);
+    xor(17, 5);
+    xor(18, 7);
+    xor(0, 1);
+    xor(20, 2);
+    xor(21, 5);
+    xor(22, 7);
+    xor(0, 1);
+    xor(24, 4);
+    xor(25, 5);
+    xor(26, 7);
+    xor(2, 3);
+    xor(28, 6);
+    xor(2, 3);
+    xor(30, 4);
+    outputs [10, 14, 16, 19, 23, 27, 29, 31];
+  }
+}

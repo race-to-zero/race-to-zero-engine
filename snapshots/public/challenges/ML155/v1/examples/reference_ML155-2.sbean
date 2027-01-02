@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML155
+#@spec_version 1
+#@case ML155-2
+#@parent baseline
+alg ml155_2_ref {
+  witness main(kind: route_plan) {
+    path = [0, 2, 5, 8, 12, 13];
+  }
+}

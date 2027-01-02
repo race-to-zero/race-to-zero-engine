@@ -1,0 +1,16 @@
+#@sbean version=2
+#@kind alg
+#@race ML142
+#@spec_version 1
+#@case ML142-2
+#@parent baseline
+alg ml142_2_ref {
+  unbiased_estimator main(mode: exact_rational) {
+    control ["15", "-13", "8", "-9", "5", "-4", "10", "-8"];
+    prob_overhead "8";
+    outcome p="1/4" mask=[true, false, true, false, false, false, false, false] weights=["19", "-13", "12", "-9", "5", "-4", "10", "-8"] sel="2" read="24";
+    outcome p="1/4" mask=[false, true, false, true, false, false, false, false] weights=["15", "-17", "8", "-13", "5", "-4", "10", "-8"] sel="2" read="24";
+    outcome p="1/4" mask=[false, false, false, false, true, false, true, false] weights=["15", "-13", "8", "-9", "9", "-4", "14", "-8"] sel="2" read="24";
+    outcome p="1/4" mask=[false, false, false, false, false, true, false, true] weights=["15", "-13", "8", "-9", "5", "-8", "10", "-12"] sel="2" read="24";
+  }
+}

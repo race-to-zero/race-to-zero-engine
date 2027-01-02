@@ -3902,9 +3902,27 @@
                   "HEADROOM_UNKNOWN",
                   null
                 ]
+              },
+              "checker_family": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "difficulty_tier": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 10
               }
             }
           }
+        },
+        "diverse_recommendations": {
+          "type": "object"
         }
       }
     },

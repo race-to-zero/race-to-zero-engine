@@ -1,0 +1,194 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML177",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "PipelineMicrobatchSchedule",
+  "lean_module": "RaceToZero.Families.PipelineMicrobatchSchedule",
+  "lean_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+  "alg_block": "pipeline_schedule",
+  "alg_submode": "fbw_memcap",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact asymmetric F/B/W pipeline scheduling (B > F > W) maximizing bubble-free overlap under tight stage activation budgets (4/5/6 stages).",
+  "scope_disclaimer": "Discrete F/B/W pipeline scheduling and activation-slot occupancy only; excludes point-to-point P2P comm jitter and kernel launch overhead.",
+  "workload_provenance": {
+    "source_benchmark": "MLCommons Chakra",
+    "ml_frontier_area": "distributed_training_collectives",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room DualPipe-style asymmetric F/B/W overlap pipeline derived from MLCommons Chakra bidirectional overlap training traces."
+  },
+  "cases": [
+    {
+      "case_id": "ML177-1",
+      "baseline_cost": 81,
+      "reference_cost": 50,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_stages": 4,
+        "num_microbatches": 6,
+        "stage_forward_dur": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "stage_backward_dur": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "stage_weight_dur": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "stage_mem_cap": [
+          4,
+          3,
+          3,
+          2
+        ],
+        "max_makespan": 91
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_stages": 4,
+        "num_microbatches": 6,
+        "total_ops": 72
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (81 -> 50); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML177-2",
+      "baseline_cost": 120,
+      "reference_cost": 72,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_stages": 5,
+        "num_microbatches": 6,
+        "stage_forward_dur": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "stage_backward_dur": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "stage_weight_dur": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "stage_mem_cap": [
+          5,
+          4,
+          3,
+          3,
+          2
+        ],
+        "max_makespan": 130
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_stages": 5,
+        "num_microbatches": 6,
+        "total_ops": 90
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (120 -> 72); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML177-3",
+      "baseline_cost": 142,
+      "reference_cost": 69,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_stages": 6,
+        "num_microbatches": 7,
+        "stage_forward_dur": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "stage_backward_dur": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "stage_weight_dur": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "stage_mem_cap": [
+          5,
+          5,
+          4,
+          3,
+          3,
+          2
+        ],
+        "max_makespan": 152
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_stages": 6,
+        "num_microbatches": 7,
+        "total_ops": 126
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (142 -> 69); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML177-1",
+    "ML177-2",
+    "ML177-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

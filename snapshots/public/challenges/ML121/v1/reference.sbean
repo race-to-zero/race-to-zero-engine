@@ -1,0 +1,46 @@
+#@sbean version=2
+#@kind alg
+#@race ML121
+#@spec_version 1
+#@case ML121-1
+#@parent baseline
+alg ml121_1_ref {
+  pipeline_schedule main(stages: 3, microbatches: 4) {
+    op(m: 0, s: 0, p: F, start: 0);
+    op(m: 0, s: 0, p: B, start: 10);
+    op(m: 0, s: 0, p: W, start: 12);
+    op(m: 0, s: 1, p: F, start: 2);
+    op(m: 0, s: 1, p: B, start: 8);
+    op(m: 0, s: 1, p: W, start: 10);
+    op(m: 0, s: 2, p: F, start: 4);
+    op(m: 0, s: 2, p: B, start: 6);
+    op(m: 0, s: 2, p: W, start: 12);
+    op(m: 1, s: 0, p: F, start: 2);
+    op(m: 1, s: 0, p: B, start: 14);
+    op(m: 1, s: 0, p: W, start: 18);
+    op(m: 1, s: 1, p: F, start: 4);
+    op(m: 1, s: 1, p: B, start: 12);
+    op(m: 1, s: 1, p: W, start: 16);
+    op(m: 1, s: 2, p: F, start: 8);
+    op(m: 1, s: 2, p: B, start: 10);
+    op(m: 1, s: 2, p: W, start: 14);
+    op(m: 2, s: 0, p: F, start: 4);
+    op(m: 2, s: 0, p: B, start: 22);
+    op(m: 2, s: 0, p: W, start: 24);
+    op(m: 2, s: 1, p: F, start: 14);
+    op(m: 2, s: 1, p: B, start: 20);
+    op(m: 2, s: 1, p: W, start: 22);
+    op(m: 2, s: 2, p: F, start: 16);
+    op(m: 2, s: 2, p: B, start: 18);
+    op(m: 2, s: 2, p: W, start: 24);
+    op(m: 3, s: 0, p: F, start: 16);
+    op(m: 3, s: 0, p: B, start: 26);
+    op(m: 3, s: 0, p: W, start: 28);
+    op(m: 3, s: 1, p: F, start: 18);
+    op(m: 3, s: 1, p: B, start: 24);
+    op(m: 3, s: 1, p: W, start: 26);
+    op(m: 3, s: 2, p: F, start: 20);
+    op(m: 3, s: 2, p: B, start: 22);
+    op(m: 3, s: 2, p: W, start: 26);
+  }
+}

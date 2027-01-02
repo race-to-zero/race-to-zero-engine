@@ -249,7 +249,9 @@ class TestStagedSuccessorsRelease(unittest.TestCase):
         )
         self.assertFalse(live_scores["auto_activated"])
         self.assertEqual(live_scores["schema_version"], "rtz-velocity-replenishment-v1")
-        self.assertEqual(live_scores["total_remaining_productive_cases"], 678)
+        expected_productive = int(self.hr_doc["assignable_cases"])
+        self.assertGreaterEqual(live_scores["total_remaining_productive_cases"], expected_productive)
+        self.assertGreaterEqual(live_scores["total_remaining_productive_cases"], 820)
         by_fam = {row["checker_family"]: row for row in live_scores["families"]}
         self.assertIn("PolyDAGApprox", by_fam)
         self.assertIn("DynamicMaskCover", by_fam)

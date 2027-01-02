@@ -1501,6 +1501,14 @@ def _check_open_races_license_clearance(open_races: Any, blockers: list[str]) ->
             for f in _ml_gen3_doc.get("families", ())
             if isinstance(f, Mapping) and str(f.get("status") or "").startswith("open")
         }
+    _ml_exp_path = _Path(__file__).resolve().parent.parent / "challenges" / "frontier_expansion_wave_entries.json"
+    if _ml_exp_path.is_file():
+        _ml_exp_doc = _json.loads(_ml_exp_path.read_text(encoding="utf-8"))
+        ml_frontier_open_ids |= {
+            str(f["race_id"])
+            for f in _ml_exp_doc.get("races", ())
+            if isinstance(f, Mapping) and str(f.get("activation_status") or "") == "open"
+        }
     wave_d_p1_ids: set[str] = set()
     _wd_path = _Path(__file__).resolve().parent.parent / "challenges" / "wave_d" / "manifest.json"
     if _wd_path.is_file():

@@ -1,0 +1,15 @@
+#@sbean version=2
+#@kind alg
+#@race ML163
+#@spec_version 1
+#@case ML163-1
+#@parent baseline
+alg ml163_1_ref {
+  codec main(mode: rle, length: 32) {
+    run(2, 4);
+    run(0, 10);
+    run(2, 5);
+    run(-1, 5);
+    run(0, 8);
+  }
+}

@@ -1,0 +1,592 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML144",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "HierarchicalMerge",
+  "lean_module": "RaceToZero.Families.HierarchicalMerge",
+  "lean_theorem": "RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound",
+  "alg_block": "merge_tree",
+  "alg_submode": "dyadic_base2",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact dyadic online-softmax merge trees over ring-topology multi-rank attention shards (6/8/10 ranks) with hop-distance transfer penalties.",
+  "scope_disclaimer": "Exact dyadic algebraic (m,l,o) online-softmax merge equivalence and discrete cost accounting; excludes FP16 exp rounding and GPU warp latency.",
+  "workload_provenance": {
+    "source_benchmark": "FlashInfer Trace",
+    "ml_frontier_area": "long_context_attention_gqa_mla_kv",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room ring-attention multi-rank LSE merge derived from FlashInfer Trace distributed long-context context-parallel traces."
+  },
+  "cases": [
+    {
+      "case_id": "ML144-1",
+      "baseline_cost": 1004,
+      "reference_cost": 860,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_shards": 6,
+        "base": 2,
+        "shards": [
+          {
+            "shard_id": 0,
+            "weight": 16,
+            "device_id": 0,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 6,
+            "o": -1
+          },
+          {
+            "shard_id": 1,
+            "weight": 5,
+            "device_id": 1,
+            "max_logit": 2,
+            "scale_exp": 0,
+            "l": 5,
+            "o": 14
+          },
+          {
+            "shard_id": 2,
+            "weight": 18,
+            "device_id": 2,
+            "max_logit": 3,
+            "scale_exp": 0,
+            "l": 8,
+            "o": -10
+          },
+          {
+            "shard_id": 3,
+            "weight": 15,
+            "device_id": 3,
+            "max_logit": -2,
+            "scale_exp": 0,
+            "l": 9,
+            "o": 23
+          },
+          {
+            "shard_id": 4,
+            "weight": 17,
+            "device_id": 4,
+            "max_logit": 6,
+            "scale_exp": 0,
+            "l": 6,
+            "o": -6
+          },
+          {
+            "shard_id": 5,
+            "weight": 20,
+            "device_id": 5,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 5,
+            "o": -13
+          }
+        ],
+        "penalty_matrix": [
+          [
+            0,
+            1,
+            2,
+            3,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            3,
+            2,
+            1,
+            0,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            3,
+            2,
+            1,
+            0
+          ]
+        ],
+        "merge_base_cost": 2,
+        "rescale_cost_per_unit": 2,
+        "weight_cost_factor": 3
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_shards": 6,
+        "num_devices": 6,
+        "base": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (1004 -> 860); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML144-2",
+      "baseline_cost": 1646,
+      "reference_cost": 1184,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_shards": 8,
+        "base": 2,
+        "shards": [
+          {
+            "shard_id": 0,
+            "weight": 14,
+            "device_id": 0,
+            "max_logit": -1,
+            "scale_exp": 0,
+            "l": 2,
+            "o": 9
+          },
+          {
+            "shard_id": 1,
+            "weight": 13,
+            "device_id": 1,
+            "max_logit": 0,
+            "scale_exp": 0,
+            "l": 6,
+            "o": -5
+          },
+          {
+            "shard_id": 2,
+            "weight": 17,
+            "device_id": 2,
+            "max_logit": 1,
+            "scale_exp": 0,
+            "l": 5,
+            "o": -15
+          },
+          {
+            "shard_id": 3,
+            "weight": 10,
+            "device_id": 3,
+            "max_logit": -2,
+            "scale_exp": 0,
+            "l": 8,
+            "o": 23
+          },
+          {
+            "shard_id": 4,
+            "weight": 11,
+            "device_id": 4,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 6,
+            "o": -2
+          },
+          {
+            "shard_id": 5,
+            "weight": 14,
+            "device_id": 5,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 8,
+            "o": 19
+          },
+          {
+            "shard_id": 6,
+            "weight": 16,
+            "device_id": 6,
+            "max_logit": 2,
+            "scale_exp": 0,
+            "l": 7,
+            "o": 13
+          },
+          {
+            "shard_id": 7,
+            "weight": 10,
+            "device_id": 7,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 4,
+            "o": 22
+          }
+        ],
+        "penalty_matrix": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3
+          ],
+          [
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            3,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            3,
+            2,
+            1,
+            0
+          ]
+        ],
+        "merge_base_cost": 2,
+        "rescale_cost_per_unit": 2,
+        "weight_cost_factor": 3
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_shards": 8,
+        "num_devices": 8,
+        "base": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (1646 -> 1184); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML144-3",
+      "baseline_cost": 2364,
+      "reference_cost": 1706,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_shards": 10,
+        "base": 2,
+        "shards": [
+          {
+            "shard_id": 0,
+            "weight": 14,
+            "device_id": 0,
+            "max_logit": 5,
+            "scale_exp": 0,
+            "l": 5,
+            "o": 7
+          },
+          {
+            "shard_id": 1,
+            "weight": 13,
+            "device_id": 1,
+            "max_logit": 1,
+            "scale_exp": 0,
+            "l": 4,
+            "o": 5
+          },
+          {
+            "shard_id": 2,
+            "weight": 9,
+            "device_id": 2,
+            "max_logit": 6,
+            "scale_exp": 0,
+            "l": 8,
+            "o": -3
+          },
+          {
+            "shard_id": 3,
+            "weight": 10,
+            "device_id": 3,
+            "max_logit": 3,
+            "scale_exp": 0,
+            "l": 7,
+            "o": 12
+          },
+          {
+            "shard_id": 4,
+            "weight": 11,
+            "device_id": 4,
+            "max_logit": 2,
+            "scale_exp": 0,
+            "l": 5,
+            "o": 2
+          },
+          {
+            "shard_id": 5,
+            "weight": 11,
+            "device_id": 5,
+            "max_logit": 2,
+            "scale_exp": 0,
+            "l": 8,
+            "o": 14
+          },
+          {
+            "shard_id": 6,
+            "weight": 12,
+            "device_id": 6,
+            "max_logit": 1,
+            "scale_exp": 0,
+            "l": 9,
+            "o": 24
+          },
+          {
+            "shard_id": 7,
+            "weight": 17,
+            "device_id": 7,
+            "max_logit": -2,
+            "scale_exp": 0,
+            "l": 6,
+            "o": 15
+          },
+          {
+            "shard_id": 8,
+            "weight": 17,
+            "device_id": 8,
+            "max_logit": 4,
+            "scale_exp": 0,
+            "l": 3,
+            "o": -10
+          },
+          {
+            "shard_id": 9,
+            "weight": 15,
+            "device_id": 9,
+            "max_logit": -1,
+            "scale_exp": 0,
+            "l": 6,
+            "o": -7
+          }
+        ],
+        "penalty_matrix": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            4,
+            3,
+            2
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            4,
+            3
+          ],
+          [
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            4
+          ],
+          [
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          [
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            4,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            3,
+            4,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            4,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0
+          ]
+        ],
+        "merge_base_cost": 2,
+        "rescale_cost_per_unit": 2,
+        "weight_cost_factor": 3
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_shards": 10,
+        "num_devices": 10,
+        "base": 2
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (2364 -> 1706); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML144-1",
+    "ML144-2",
+    "ML144-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}
