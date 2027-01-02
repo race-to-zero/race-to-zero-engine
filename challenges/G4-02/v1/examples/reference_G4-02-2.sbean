@@ -1,0 +1,14 @@
+#@sbean version=2
+#@kind alg
+#@race G4-02
+#@spec_version 1
+#@case G4-02-2
+#@parent baseline
+alg g4_02_2_ref {
+  unbiased_estimator main(mode: exact_rational) {
+    control ["9", "11", "1", "2"];
+    prob_overhead "4";
+    outcome p="1/2" mask=[true, false, false, false] weights=["11", "11", "1", "2"] sel="2" read="10";
+    outcome p="1/2" mask=[false, true, false, false] weights=["9", "13", "1", "2"] sel="2" read="10";
+  }
+}

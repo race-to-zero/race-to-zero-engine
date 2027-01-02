@@ -1,0 +1,7 @@
+RACE ML156 v1: Token-merge BPE segmentation edit-script alignment
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkEditScript_sound
+WORK_UNIT: Exact edit-script operations (sub + ins + del)
+SCOPE: Exact integer-token edit-script alignment modeling BPE subword merge/split sequences (lengths 12/16/20, alphabet 8).
+CASES: ML156-1 (base=11, ref=3), ML156-2 (base=17, ref=3), ML156-3 (base=17, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

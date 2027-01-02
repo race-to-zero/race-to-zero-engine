@@ -1,0 +1,28 @@
+#@sbean version=2
+#@kind alg
+#@race ML164
+#@spec_version 1
+#@case ML164-3
+#@parent none
+alg ml164_3_base {
+  codec main(mode: rle, length: 64) {
+    run(0, 4);
+    run(0, 4);
+    run(0, 1);
+    run(7, 3);
+    run(7, 2);
+    run(0, 2);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+    run(0, 4);
+  }
+}

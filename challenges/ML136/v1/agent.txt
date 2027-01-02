@@ -1,0 +1,7 @@
+RACE ML136 v1: FP8-E4M3 x INT4 mixed-precision accumulate decomposition
+FAMILY: ExactLowPrecArith (exact_lowprec)
+THEOREM: RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+WORK_UNIT: Exact FP4 E2M1 scalar products per integer multiplication
+SCOPE: Exact FP4 E2M1 mixed-width decompositions for wide-weight x narrow-activation LLM GEMV/GEMM inner products ([-20,19]x[-6,5], [-24,23]x[-6,5], [-28,27]x[-5,4]).
+CASES: ML136-1 (base=6, ref=5), ML136-2 (base=6, ref=5), ML136-3 (base=6, ref=5)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

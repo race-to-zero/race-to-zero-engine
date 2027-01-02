@@ -1,0 +1,7 @@
+RACE ML177 v1: DualPipe-style asymmetric F/B/W overlap scheduling
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact asymmetric F/B/W pipeline scheduling (B > F > W) maximizing bubble-free overlap under tight stage activation budgets (4/5/6 stages).
+CASES: ML177-1 (base=81, ref=50), ML177-2 (base=120, ref=72), ML177-3 (base=142, ref=69)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

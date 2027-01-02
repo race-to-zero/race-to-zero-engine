@@ -266,6 +266,7 @@ jobs:
           tests/test_wave_c_frontier.py
           tests/test_poly_optimality_lean.py
           tests/test_poly_optimality_adversarial.py
+          tests/test_new_math_structures_expansion.py
           -v
 
   security-audit:

@@ -1,0 +1,7 @@
+RACE ML158 v1: Sequence alignment Levenshtein edit-script synthesis
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkEditScript_sound
+WORK_UNIT: Exact edit-script operations (sub + ins + del)
+SCOPE: Exact sequence-alignment edit-script synthesis over shifted/indel token streams (lengths 14/18/22, alphabet 6).
+CASES: ML158-1 (base=15, ref=3), ML158-2 (base=17, ref=4), ML158-3 (base=19, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

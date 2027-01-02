@@ -1,0 +1,7 @@
+RACE ML135 v1: MXFP4 block-scaled inner product exact integer decomposition
+FAMILY: ExactLowPrecArith (exact_lowprec)
+THEOREM: RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+WORK_UNIT: Exact FP4 E2M1 scalar products per integer multiplication
+SCOPE: Exact FP4 E2M1 3-way Karatsuba and hybrid decompositions for microscaling MXFP4 block-scaled integer domains ([-10,9]x[-10,9], [-12,11]x[-10,9], [-16,15]x[-8,7]).
+CASES: ML135-1 (base=9, ref=6), ML135-2 (base=9, ref=6), ML135-3 (base=6, ref=5)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

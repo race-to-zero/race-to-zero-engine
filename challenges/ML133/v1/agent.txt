@@ -1,0 +1,7 @@
+RACE ML133 v1: FP4-E2M1 exact dot product over asymmetric 5-level signed domains
+FAMILY: ExactLowPrecArith (exact_lowprec)
+THEOREM: RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+WORK_UNIT: Exact FP4 E2M1 scalar products per integer multiplication
+SCOPE: Exact FP4 E2M1 bilinear decompositions for narrow symmetric and asymmetric low-bit quantized dot products ([-7,6]x[-9,8], [-9,8]x[-9,8], [-10,9]x[-8,7]).
+CASES: ML133-1 (base=4, ref=3), ML133-2 (base=4, ref=3), ML133-3 (base=4, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

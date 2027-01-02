@@ -1,0 +1,82 @@
+#@sbean version=2
+#@kind alg
+#@race ML179
+#@spec_version 1
+#@case ML179-1
+#@parent none
+alg ml179_1_base {
+  pipeline_schedule main(stages: 4, microbatches: 6) {
+    op(m: 0, s: 0, p: F, start: 0);
+    op(m: 0, s: 0, p: B, start: 26);
+    op(m: 0, s: 0, p: W, start: 28);
+    op(m: 0, s: 1, p: F, start: 2);
+    op(m: 0, s: 1, p: B, start: 22);
+    op(m: 0, s: 1, p: W, start: 26);
+    op(m: 0, s: 2, p: F, start: 6);
+    op(m: 0, s: 2, p: B, start: 20);
+    op(m: 0, s: 2, p: W, start: 22);
+    op(m: 0, s: 3, p: F, start: 8);
+    op(m: 0, s: 3, p: B, start: 16);
+    op(m: 0, s: 3, p: W, start: 20);
+    op(m: 1, s: 0, p: F, start: 2);
+    op(m: 1, s: 0, p: B, start: 32);
+    op(m: 1, s: 0, p: W, start: 34);
+    op(m: 1, s: 1, p: F, start: 6);
+    op(m: 1, s: 1, p: B, start: 28);
+    op(m: 1, s: 1, p: W, start: 32);
+    op(m: 1, s: 2, p: F, start: 10);
+    op(m: 1, s: 2, p: B, start: 26);
+    op(m: 1, s: 2, p: W, start: 28);
+    op(m: 1, s: 3, p: F, start: 12);
+    op(m: 1, s: 3, p: B, start: 22);
+    op(m: 1, s: 3, p: W, start: 26);
+    op(m: 2, s: 0, p: F, start: 35);
+    op(m: 2, s: 0, p: B, start: 61);
+    op(m: 2, s: 0, p: W, start: 63);
+    op(m: 2, s: 1, p: F, start: 37);
+    op(m: 2, s: 1, p: B, start: 57);
+    op(m: 2, s: 1, p: W, start: 61);
+    op(m: 2, s: 2, p: F, start: 41);
+    op(m: 2, s: 2, p: B, start: 55);
+    op(m: 2, s: 2, p: W, start: 57);
+    op(m: 2, s: 3, p: F, start: 43);
+    op(m: 2, s: 3, p: B, start: 51);
+    op(m: 2, s: 3, p: W, start: 55);
+    op(m: 3, s: 0, p: F, start: 37);
+    op(m: 3, s: 0, p: B, start: 67);
+    op(m: 3, s: 0, p: W, start: 69);
+    op(m: 3, s: 1, p: F, start: 41);
+    op(m: 3, s: 1, p: B, start: 63);
+    op(m: 3, s: 1, p: W, start: 67);
+    op(m: 3, s: 2, p: F, start: 45);
+    op(m: 3, s: 2, p: B, start: 61);
+    op(m: 3, s: 2, p: W, start: 63);
+    op(m: 3, s: 3, p: F, start: 47);
+    op(m: 3, s: 3, p: B, start: 57);
+    op(m: 3, s: 3, p: W, start: 61);
+    op(m: 4, s: 0, p: F, start: 70);
+    op(m: 4, s: 0, p: B, start: 96);
+    op(m: 4, s: 0, p: W, start: 98);
+    op(m: 4, s: 1, p: F, start: 72);
+    op(m: 4, s: 1, p: B, start: 92);
+    op(m: 4, s: 1, p: W, start: 96);
+    op(m: 4, s: 2, p: F, start: 76);
+    op(m: 4, s: 2, p: B, start: 90);
+    op(m: 4, s: 2, p: W, start: 92);
+    op(m: 4, s: 3, p: F, start: 78);
+    op(m: 4, s: 3, p: B, start: 86);
+    op(m: 4, s: 3, p: W, start: 90);
+    op(m: 5, s: 0, p: F, start: 72);
+    op(m: 5, s: 0, p: B, start: 102);
+    op(m: 5, s: 0, p: W, start: 104);
+    op(m: 5, s: 1, p: F, start: 76);
+    op(m: 5, s: 1, p: B, start: 98);
+    op(m: 5, s: 1, p: W, start: 102);
+    op(m: 5, s: 2, p: F, start: 80);
+    op(m: 5, s: 2, p: B, start: 96);
+    op(m: 5, s: 2, p: W, start: 98);
+    op(m: 5, s: 3, p: F, start: 82);
+    op(m: 5, s: 3, p: B, start: 92);
+    op(m: 5, s: 3, p: W, start: 96);
+  }
+}

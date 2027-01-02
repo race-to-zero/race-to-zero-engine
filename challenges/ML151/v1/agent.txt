@@ -1,0 +1,7 @@
+RACE ML151 v1: Eagle lookahead tree-attention state recovery
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact branching state recovery over deep shared-prefix Eagle lookahead draft trees (11/14/16 nodes).
+CASES: ML151-1 (base=19, ref=15), ML151-2 (base=29, ref=20), ML151-3 (base=31, ref=23)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

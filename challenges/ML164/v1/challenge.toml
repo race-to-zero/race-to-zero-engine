@@ -1,0 +1,77 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML164"
+version = "v1"
+title = "Sparse SwiGLU activation RLE lossless codec"
+domain = "ml"
+family = "bitwise_stream_codecs"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 4
+maturity_label = "Open Competitive (Lean 4.14.0 Verified)"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Sparse SwiGLU activation RLE lossless codec minimizing exact lossless RLE run count verified in BitwiseCodec.lean."
+required_result = "Exact Lean 4.14.0 verified BitwiseCodec artifact."
+contract_ref = "RaceToZero.Families.BitwiseCodec.checkRleCodec_sound"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact lossless RLE encoding of sparse neural activation streams with long zero runs (32/48/64 lanes)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Exact lossless discrete stream decode and run-count cost only; excludes SIMD/GPU warp scan throughput."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1500
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, block=codec) verified in Lean 4.14.0."
+
+[cost_metric]
+unit = "Exact RLE run count"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact RLE run count verified by RaceToZero.Families.BitwiseCodec.checkRleCodec_sound."
+
+[verification]
+semantic_verifier_status = "lean_4_14_0_verified"
+lean_checker_module = "RaceToZero.Families.BitwiseCodec"
+unproved_obligations = "Exact lossless discrete stream decode and run-count cost only; excludes SIMD/GPU warp scan throughput."
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

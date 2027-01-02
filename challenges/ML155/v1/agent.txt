@@ -1,0 +1,7 @@
+RACE ML155 v1: Viterbi / CTC alignment shortest-path trellis
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkRoutePlan_sound
+WORK_UNIT: Exact directed path weight
+SCOPE: Exact directed-trellis Viterbi/CTC alignment routing over layered graphs (11/14/18 states) minimizing total negative-log-likelihood edge weight.
+CASES: ML155-1 (base=18, ref=17), ML155-2 (base=24, ref=15), ML155-3 (base=23, ref=17)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

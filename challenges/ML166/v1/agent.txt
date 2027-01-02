@@ -1,0 +1,7 @@
+RACE ML166 v1: Gradient delta-stream lossless RLE compression
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkRleCodec_sound
+WORK_UNIT: Exact RLE run count
+SCOPE: Exact lossless RLE encoding of quantized gradient-delta streams across microbatch chunks (36/48/60 elements).
+CASES: ML166-1 (base=7, ref=3), ML166-2 (base=13, ref=7), ML166-3 (base=11, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

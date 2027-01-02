@@ -1,0 +1,7 @@
+RACE ML146 v1: GQA shared-KV hierarchical reduction tree
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax merge trees for grouped-query attention shared-KV memory-bank hierarchies (6/8/10 shards).
+CASES: ML146-1 (base=628, ref=548), ML146-2 (base=855, ref=611), ML146-3 (base=1598, ref=1293)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML165 v1: Quantized weight residual bit-packing codec
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkBitPack_sound
+WORK_UNIT: Exact packed word transfers
+SCOPE: Exact lossless unsigned integer bit-packing of quantized weight residuals (24x4b/32b, 36x5b/32b, 48x6b/64b) minimizing packed word count.
+CASES: ML165-1 (base=6, ref=3), ML165-2 (base=10, ref=6), ML165-3 (base=8, ref=5)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

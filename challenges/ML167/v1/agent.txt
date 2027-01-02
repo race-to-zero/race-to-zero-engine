@@ -1,0 +1,7 @@
+RACE ML167 v1: Block-causal attention-mask lossless RLE codec
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkRleCodec_sound
+WORK_UNIT: Exact RLE run count
+SCOPE: Exact lossless RLE encoding of flattened block-causal/sliding-window binary attention masks (32/48/64 bits).
+CASES: ML167-1 (base=11, ref=4), ML167-2 (base=15, ref=6), ML167-3 (base=21, ref=8)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,134 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML133",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLowPrecArith",
+  "lean_module": "RaceToZero.Families.ExactLowPrecArith",
+  "lean_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+  "alg_block": "exact_lowprec",
+  "alg_submode": "fp4_e2m1_scaled2",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact FP4 E2M1 bilinear decompositions for narrow symmetric and asymmetric low-bit quantized dot products ([-7,6]x[-9,8], [-9,8]x[-9,8], [-10,9]x[-8,7]).",
+  "scope_disclaimer": "Exact integer FP4 E2M1 bilinear decomposition with signed partial-accumulator overflow verification; excludes hardware kernel scheduling.",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "quantised_mixed_precision",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room FP4 E2M1 asymmetric quantized dot product derived from KernelBench quantized inner-product kernels."
+  },
+  "cases": [
+    {
+      "case_id": "ML133-1",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -7,
+          6
+        ],
+        "dom_b": [
+          -9,
+          8
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 11,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 14,
+        "dom_b_size": 18,
+        "max_acc_bits": 11
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (4 -> 3); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML133-2",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -9,
+          8
+        ],
+        "dom_b": [
+          -9,
+          8
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 12,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 18,
+        "dom_b_size": 18,
+        "max_acc_bits": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (4 -> 3); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML133-3",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -10,
+          9
+        ],
+        "dom_b": [
+          -8,
+          7
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 12,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 20,
+        "dom_b_size": 16,
+        "max_acc_bits": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (4 -> 3); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML133-1",
+    "ML133-2",
+    "ML133-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

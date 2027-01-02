@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML162
+#@spec_version 1
+#@case ML162-1
+#@parent baseline
+alg ml162_1_ref {
+  witness main(kind: edit_script) {
+    script = [ins(3), ins(1), match, match, match, match, match, match, del, match, sub(1), match, match, match, match, match, match, match];
+  }
+}

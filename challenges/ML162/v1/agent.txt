@@ -1,0 +1,7 @@
+RACE ML162 v1: Banded biological DNA/protein sequence edit-script alignment
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkEditScript_sound
+WORK_UNIT: Exact edit-script operations (sub + ins + del)
+SCOPE: Exact banded biological sequence edit-script alignment over 4-symbol nucleotide sequences with indels (lengths 16/20/24).
+CASES: ML162-1 (base=13, ref=4), ML162-2 (base=20, ref=3), ML162-3 (base=19, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

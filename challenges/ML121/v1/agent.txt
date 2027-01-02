@@ -1,0 +1,7 @@
+RACE ML121 v1: Zero-Bubble F/B/W pipeline microbatch scheduling (ZB-1P / ZB-2P)
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact Zero-Bubble F/B/W pipeline microbatch scheduling over 3/4 stages and 4/6/8 microbatches under hard per-stage activation memory caps.
+CASES: ML121-1 (base=40, ref=30), ML121-2 (base=72, ref=46), ML121-3 (base=136, ref=80)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

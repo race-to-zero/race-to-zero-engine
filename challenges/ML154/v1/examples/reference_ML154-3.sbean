@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race ML154
+#@spec_version 1
+#@case ML154-3
+#@parent baseline
+alg ml154_3_ref {
+  branch_recovery main(nodes: 15, max_slots: 3) {
+    trace [apply(1), apply(2), apply(3), apply(4), checkpoint(4), apply(5), apply(6), rollback(6), restore(4), apply(7), apply(8), rollback(8), rollback(7), apply(9), apply(10), apply(11), rollback(11), rollback(10), rollback(9), apply(12), apply(13), apply(14), evict(4)];
+    claimed_states [0: 91, 1: 86, 2: 40, 3: 55, 4: 28, 5: 86, 6: 40, 7: 96, 8: 33, 9: 96, 10: 94, 11: 1, 12: 96, 13: 33, 14: 46];
+    final_state 46;
+  }
+}

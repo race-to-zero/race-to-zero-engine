@@ -1,0 +1,7 @@
+RACE ML159 v1: Weighted DAG critical-path minimum-latency routing
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkRoutePlan_sound
+WORK_UNIT: Exact directed path weight
+SCOPE: Exact weighted DAG minimum-latency execution path routing over multi-stage operator graphs (14/18/22 nodes).
+CASES: ML159-1 (base=21, ref=11), ML159-2 (base=21, ref=14), ML159-3 (base=22, ref=16)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML138 v1: Certified zero-bias sparse backpropagation estimator
+FAMILY: UnbiasedEstimator (unbiased_estimator)
+THEOREM: RaceToZero.Families.UnbiasedEstimator.checkHorvitzThompson_sound
+WORK_UNIT: Exact charged expected work (selection + overhead + active reads)
+SCOPE: Finite exact-rational Horvitz-Thompson coordinate-block sparse backprop estimators over 4/6/8 coordinates.
+CASES: ML138-1 (base=44, ref=24), ML138-2 (base=58, ref=22), ML138-3 (base=100, ref=28)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

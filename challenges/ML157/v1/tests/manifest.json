@@ -1,0 +1,15 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML157",
+  "version": "v1",
+  "baselines": [
+    "baselines/baseline_ML157-1.sbean",
+    "baselines/baseline_ML157-2.sbean",
+    "baselines/baseline_ML157-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML157-1.sbean",
+    "examples/reference_ML157-2.sbean",
+    "examples/reference_ML157-3.sbean"
+  ]
+}

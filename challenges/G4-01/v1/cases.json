@@ -15,7 +15,23 @@
   "alg_block": "exact_lowprec",
   "contract_classification": "mathematical_subproblem",
   "executable_scope_note": "Exact bilinear decomposition of integer domains into pure fixed-set FP4 E2M1 (15 distinct numerical values, scaled by 2) with exact integer reconstruction and verified signed partial-accumulator bounds. Tracks BOTH fp4_product_count and total_charged_ops (encoding + reconstruction shifts/adds). Scalar verification lifts algebraically to GEMM via lift_scalar_to_gemm; excludes hardware tensor-core latency, shared-exponent MXFP4 block scaling, and Safe Bean runtime lowering.",
-  "fp4_scaled2": [0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12],
+  "fp4_scaled2": [
+    0,
+    1,
+    -1,
+    2,
+    -2,
+    3,
+    -3,
+    4,
+    -4,
+    6,
+    -6,
+    8,
+    -8,
+    12,
+    -12
+  ],
   "fp4_cardinality": 15,
   "cases": [
     {
@@ -30,18 +46,35 @@
       "reference_total_charged_ops": 13,
       "reference_acc_bits": 10,
       "reference_recon_den": 4,
-      "reference_scales": [2, -1, 2],
+      "reference_scales": [
+        2,
+        -1,
+        2
+      ],
       "pairs_verified": 256,
-      "asymmetric_endpoints": {"dom_a_lo": -8, "dom_b_lo": -8, "verified": true},
+      "asymmetric_endpoints": {
+        "dom_a_lo": -8,
+        "dom_b_lo": -8,
+        "verified": true
+      },
       "lean_kernel_verified": true,
       "lean_kernel_theorem": "RaceToZero.Families.ExactLowPrecArith.int4xInt4_3prod_verified",
       "spec_data": {
-        "dom_a": [-8, 7],
-        "dom_b": [-8, 7],
+        "dom_a": [
+          -8,
+          7
+        ],
+        "dom_b": [
+          -8,
+          7
+        ],
         "recon_den": 4,
         "format": "FP4_E2M1_scaled2"
       },
-      "shape": {"dom_a_size": 16, "dom_b_size": 16},
+      "shape": {
+        "dom_a_size": 16,
+        "dom_b_size": 16
+      },
       "lifecycle_state": "draft",
       "headroom_status": "PROVEN_OPTIMAL",
       "headroom_note": "Rank-1 + pigeonhole bound proves p >= 3 over pure fixed-set FP4 E2M1 (|FP4|=15 < 16). Shipped Karatsuba reference earns 0 pts and covers -8 exactly.",
@@ -62,17 +95,36 @@
       "reference_total_charged_ops": 25,
       "reference_acc_bits": 14,
       "reference_recon_den": 4,
-      "reference_scales": [-3, 12, 4, 32, 128],
+      "reference_scales": [
+        -3,
+        12,
+        4,
+        32,
+        128
+      ],
       "pairs_verified": 4096,
-      "asymmetric_endpoints": {"dom_a_lo": -8, "dom_b_lo": -128, "verified": true},
+      "asymmetric_endpoints": {
+        "dom_a_lo": -8,
+        "dom_b_lo": -128,
+        "verified": true
+      },
       "lean_kernel_verified": false,
       "spec_data": {
-        "dom_a": [-8, 7],
-        "dom_b": [-128, 127],
+        "dom_a": [
+          -8,
+          7
+        ],
+        "dom_b": [
+          -128,
+          127
+        ],
         "recon_den": 4,
         "format": "FP4_E2M1_scaled2"
       },
-      "shape": {"dom_a_size": 16, "dom_b_size": 256},
+      "shape": {
+        "dom_a_size": 16,
+        "dom_b_size": 256
+      },
       "lifecycle_state": "draft",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "Verified 5-product hybrid Karatsuba reference (power-of-2 radix c=(1,4,32), all 4,096 pairs exact incl. -8 and -128). Note scalar total_charged_ops increases 21 -> 25 due to encoding/reconstruction overhead. Exact 4-product FP4 E2M1 remains open; uniform-k deg1xdeg2 rational interpolation search (k=2..19) reached 252/256 (missing [-101,-65,65,101] at k=9).",
@@ -94,19 +146,43 @@
       "reference_acc_bits": 18,
       "reference_symmetric_acc_bits": 17,
       "reference_recon_den": 4,
-      "reference_radix": [1, 29, 37],
-      "reference_scales": [-65, -261, 259, 29, 37, 1073],
+      "reference_radix": [
+        1,
+        29,
+        37
+      ],
+      "reference_scales": [
+        -65,
+        -261,
+        259,
+        29,
+        37,
+        1073
+      ],
       "pairs_verified": 65536,
       "symmetric_pairs_verified": 65025,
-      "asymmetric_endpoints": {"dom_a_lo": -128, "dom_b_lo": -128, "verified": true},
+      "asymmetric_endpoints": {
+        "dom_a_lo": -128,
+        "dom_b_lo": -128,
+        "verified": true
+      },
       "lean_kernel_verified": false,
       "spec_data": {
-        "dom_a": [-128, 127],
-        "dom_b": [-128, 127],
+        "dom_a": [
+          -128,
+          127
+        ],
+        "dom_b": [
+          -128,
+          127
+        ],
         "recon_den": 4,
         "format": "FP4_E2M1_scaled2"
       },
-      "shape": {"dom_a_size": 256, "dom_b_size": 256},
+      "shape": {
+        "dom_a_size": 256,
+        "dom_b_size": 256
+      },
       "lifecycle_state": "draft",
       "headroom_status": "HEADROOM_UNKNOWN",
       "headroom_note": "Verified 6-product 3-way Karatsuba reference (radix c=(1,29,37), alt verified c=(1,7,56)) exact on all 65,536/65,536 pairs incl. -128. Asymmetric -128 requires 18-bit signed acc (max 65,536) vs 17-bit for symmetric [-127,127] (max 64,516). Pure power-of-2 Karatsuba c=(1,4,32) misses [-117,117] (254/256). Scalar total_charged_ops is 77 vs baseline 31 due to non-power-of-2 shift-add reconstruction weights (amortized by 1/K in GEMM).",
@@ -128,18 +204,35 @@
       "reference_acc_bits": 11,
       "reference_symmetric_acc_bits": 10,
       "reference_recon_den": 4,
-      "reference_scales": [1, 4, 32],
+      "reference_scales": [
+        1,
+        4,
+        32
+      ],
       "pairs_verified": 768,
       "symmetric_pairs_verified": 765,
-      "asymmetric_endpoints": {"dom_a_lo": -1, "dom_b_lo": -128, "verified": true},
+      "asymmetric_endpoints": {
+        "dom_a_lo": -1,
+        "dom_b_lo": -128,
+        "verified": true
+      },
       "lean_kernel_verified": false,
       "spec_data": {
-        "dom_a": [-1, 1],
-        "dom_b": [-128, 127],
+        "dom_a": [
+          -1,
+          1
+        ],
+        "dom_b": [
+          -128,
+          127
+        ],
         "recon_den": 4,
         "format": "FP4_E2M1_scaled2"
       },
-      "shape": {"dom_a_size": 3, "dom_b_size": 256},
+      "shape": {
+        "dom_a_size": 3,
+        "dom_b_size": 256
+      },
       "lifecycle_state": "draft",
       "headroom_status": "PROVEN_OPTIMAL",
       "headroom_note": "2-product pure FP4 E2M1 is impossible by pigeonhole: FP4 E2M1 has 15 distinct numerical values (+0 == -0), so 15^2 = 225 < 255 (symmetric) < 256 (asymmetric). Verified 3-product power-of-2 reference c=(1,4,32) is exact on all 768/768 pairs (11-bit signed acc vs 10-bit symmetric). Shipped reference earns 0 pts.",
@@ -153,5 +246,13 @@
   "bot_eligible": false,
   "assignable_case_ids": [],
   "lower_bound": 3,
-  "lower_bound_status": "pigeonhole"
+  "lower_bound_status": "pigeonhole",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "quantised_mixed_precision",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room FP4 E2M1 integer bilinear GEMM decomposition derived from KernelBench low-precision matmul workloads."
+  }
 }

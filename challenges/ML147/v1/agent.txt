@@ -1,0 +1,7 @@
+RACE ML147 v1: Heterogeneous NVLink/PCIe/RDMA latency-weighted softmax tree
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax merge trees over three-tier NVLink/PCIe/RDMA interconnect penalty matrices (6/8/10 shards).
+CASES: ML147-1 (base=909, ref=766), ML147-2 (base=1499, ref=1131), ML147-3 (base=2723, ref=2163)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

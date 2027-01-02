@@ -1,0 +1,7 @@
+RACE ML143 v1: FlashAttention split-K online-softmax merge tree
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax (m,l,o) split-K merge trees across 6/8/10 heterogeneous SM-cluster KV shards.
+CASES: ML143-1 (base=644, ref=552), ML143-2 (base=1115, ref=907), ML143-3 (base=1296, ref=1056)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,7 @@
+RACE ML140 v1: Stochastic-depth layer-drop control-variate estimator
+FAMILY: UnbiasedEstimator (unbiased_estimator)
+THEOREM: RaceToZero.Families.UnbiasedEstimator.checkUnbiasedEstimator_sound
+WORK_UNIT: Exact charged expected work (selection + overhead + active reads)
+SCOPE: Finite exact-rational control-variate layer-drop residual gradient estimators with explicitly charged anchor overhead (4/6/8 layers).
+CASES: ML140-1 (base=54, ref=18), ML140-2 (base=80, ref=32), ML140-3 (base=122, ref=38)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

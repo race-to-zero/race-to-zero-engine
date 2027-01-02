@@ -1,0 +1,7 @@
+RACE ML161 v1: Instruction-selection DAG DP covering path
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkRoutePlan_sound
+WORK_UNIT: Exact directed path weight
+SCOPE: Exact instruction-selection DAG DP minimum-cycle lowering path across multi-pattern fused/unfused IR graphs (14/17/22 nodes).
+CASES: ML161-1 (base=21, ref=18), ML161-2 (base=23, ref=22), ML161-3 (base=27, ref=16)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

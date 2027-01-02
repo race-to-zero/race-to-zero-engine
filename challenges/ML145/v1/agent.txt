@@ -1,0 +1,7 @@
+RACE ML145 v1: Skewed prefix+suffix attention online-softmax merge
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax merge trees combining heavy shared-prefix KV shards with light suffix shards (6/8/10 shards).
+CASES: ML145-1 (base=730, ref=463), ML145-2 (base=1164, ref=929), ML145-3 (base=1523, ref=1154)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

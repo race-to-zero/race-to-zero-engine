@@ -1,0 +1,77 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML171"
+version = "v1"
+title = "LDPC quasi-cyclic syndrome-check XOR sharing"
+domain = "ml"
+family = "gf2_linear_synthesis"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 4
+maturity_label = "Open Competitive (Lean 4.14.0 Verified)"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "LDPC quasi-cyclic syndrome-check XOR sharing minimizing exact 2-input XOR gate count with universal GF(2) algebraic soundness."
+required_result = "Exact Lean 4.14.0 verified ExactLinearCode artifact."
+contract_ref = "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "complete_problem"
+executable_scope_note = "Exact straight-line XOR circuit synthesis over GF(2) for quasi-cyclic LDPC syndrome parity-check matrices (8x10, 10x12, 12x16)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Exact algebraic GF(2) XOR-gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA routing delay."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 1500
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, block=linear_code) verified in Lean 4.14.0."
+
+[cost_metric]
+unit = "Exact 2-input XOR gates over GF(2)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact 2-input XOR gates over GF(2) verified by RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound."
+
+[verification]
+semantic_verifier_status = "lean_4_14_0_verified"
+lean_checker_module = "RaceToZero.Families.ExactLinearCode"
+unproved_obligations = "Exact algebraic GF(2) XOR-gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA routing delay."
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

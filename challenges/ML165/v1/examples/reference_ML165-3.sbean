@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML165
+#@spec_version 1
+#@case ML165-3
+#@parent baseline
+alg ml165_3_ref {
+  codec main(mode: bitpack, length: 48, bit_width: 6) {
+    words [38340739112125427, 1037027283757654258, 196062906064060326, 259401406933432458, 167720423010662];
+  }
+}

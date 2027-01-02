@@ -1,0 +1,77 @@
+#@sbean version=2
+#@kind alg
+#@race ML169
+#@spec_version 1
+#@case ML169-3
+#@parent none
+alg ml169_3_base {
+  linear_code main(inputs: 12, outputs: 12) {
+    xor(1, 2);
+    xor(12, 3);
+    xor(13, 4);
+    xor(14, 5);
+    xor(15, 6);
+    xor(16, 11);
+    xor(0, 1);
+    xor(18, 2);
+    xor(19, 3);
+    xor(20, 5);
+    xor(21, 7);
+    xor(22, 9);
+    xor(23, 10);
+    xor(24, 11);
+    xor(0, 1);
+    xor(26, 2);
+    xor(27, 3);
+    xor(28, 5);
+    xor(29, 9);
+    xor(30, 10);
+    xor(0, 2);
+    xor(32, 5);
+    xor(33, 9);
+    xor(34, 10);
+    xor(0, 2);
+    xor(36, 8);
+    xor(37, 9);
+    xor(0, 1);
+    xor(39, 7);
+    xor(40, 10);
+    xor(41, 11);
+    xor(1, 4);
+    xor(43, 7);
+    xor(44, 10);
+    xor(45, 11);
+    xor(0, 1);
+    xor(47, 2);
+    xor(48, 3);
+    xor(49, 5);
+    xor(50, 6);
+    xor(51, 7);
+    xor(52, 9);
+    xor(53, 10);
+    xor(0, 1);
+    xor(55, 7);
+    xor(56, 8);
+    xor(57, 9);
+    xor(58, 11);
+    xor(0, 2);
+    xor(60, 3);
+    xor(61, 9);
+    xor(62, 10);
+    xor(0, 1);
+    xor(64, 2);
+    xor(65, 3);
+    xor(66, 5);
+    xor(67, 6);
+    xor(68, 7);
+    xor(69, 10);
+    xor(70, 11);
+    xor(0, 2);
+    xor(72, 3);
+    xor(73, 5);
+    xor(74, 6);
+    xor(75, 9);
+    xor(76, 10);
+    outputs [17, 25, 31, 35, 38, 42, 46, 54, 59, 63, 71, 77];
+  }
+}

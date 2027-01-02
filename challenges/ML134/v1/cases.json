@@ -1,0 +1,134 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML134",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLowPrecArith",
+  "lean_module": "RaceToZero.Families.ExactLowPrecArith",
+  "lean_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+  "alg_block": "exact_lowprec",
+  "alg_submode": "fp4_e2m1_scaled2",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact FP4 E2M1 bilinear decompositions for asymmetric INT4xINT5 and INT5xINT4 activation-weight matmul slices ([-8,7]x[-12,11], [-12,11]x[-8,7], [-11,10]x[-9,8]).",
+  "scope_disclaimer": "Exact integer FP4 E2M1 bilinear decomposition with signed partial-accumulator overflow verification; excludes hardware kernel scheduling.",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "quantised_mixed_precision",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room asymmetric INT4xINT5 slice matmul derived from KernelBench mixed-width weight-activation GEMM kernels."
+  },
+  "cases": [
+    {
+      "case_id": "ML134-1",
+      "baseline_cost": 6,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -8,
+          7
+        ],
+        "dom_b": [
+          -12,
+          11
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 12,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 16,
+        "dom_b_size": 24,
+        "max_acc_bits": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (6 -> 5); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML134-2",
+      "baseline_cost": 6,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -12,
+          11
+        ],
+        "dom_b": [
+          -8,
+          7
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 12,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 24,
+        "dom_b_size": 16,
+        "max_acc_bits": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (6 -> 5); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML134-3",
+      "baseline_cost": 4,
+      "reference_cost": 3,
+      "search_space_status": "open",
+      "spec_data": {
+        "dom_a": [
+          -11,
+          10
+        ],
+        "dom_b": [
+          -9,
+          8
+        ],
+        "recon_den": 4,
+        "max_acc_bits": 12,
+        "format": "FP4_E2M1_scaled2"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "dom_a_size": 22,
+        "dom_b_size": 18,
+        "max_acc_bits": 12
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (4 -> 3); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML134-1",
+    "ML134-2",
+    "ML134-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

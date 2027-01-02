@@ -1,0 +1,7 @@
+RACE ML152 v1: Beam-search prefix checkpointing with non-invertible gates
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact branching state recovery mixing invertible transitions with non-invertible reset gates requiring LCA checkpoints (9/11/13 nodes, max_slots=3).
+CASES: ML152-1 (base=15, ref=14), ML152-2 (base=19, ref=16), ML152-3 (base=25, ref=21)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

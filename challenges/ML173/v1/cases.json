@@ -1,0 +1,145 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML173",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLinearCode",
+  "lean_module": "RaceToZero.Families.ExactLinearCode",
+  "lean_theorem": "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound",
+  "alg_block": "linear_code",
+  "alg_submode": "gf2_xor",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact straight-line XOR circuit synthesis over GF(2) for Arikan Kronecker polar-code generator matrices (7x8, 10x12, 12x16).",
+  "scope_disclaimer": "Exact algebraic GF(2) XOR-gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA routing delay.",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "architecture_computational_redundancy",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Arikan polar-code butterfly factorisation derived from KernelBench Kronecker-factored linear transforms."
+  },
+  "cases": [
+    {
+      "case_id": "ML173-1",
+      "baseline_cost": 27,
+      "reference_cost": 16,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 8,
+        "num_outputs": 7,
+        "target_masks": [
+          255,
+          15,
+          51,
+          85,
+          175,
+          54,
+          153
+        ],
+        "max_gates": 35
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 8,
+        "num_outputs": 7,
+        "max_gates": 35
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (27 -> 16); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML173-2",
+      "baseline_cost": 50,
+      "reference_cost": 21,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 12,
+        "num_outputs": 10,
+        "target_masks": [
+          4095,
+          255,
+          3855,
+          819,
+          1365,
+          15,
+          51,
+          85,
+          771,
+          1285
+        ],
+        "max_gates": 58
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 12,
+        "num_outputs": 10,
+        "max_gates": 58
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (50 -> 21); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML173-3",
+      "baseline_cost": 71,
+      "reference_cost": 35,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 16,
+        "num_outputs": 12,
+        "target_masks": [
+          65535,
+          255,
+          3855,
+          13107,
+          21845,
+          15,
+          51,
+          85,
+          771,
+          1285,
+          4369,
+          65234
+        ],
+        "max_gates": 79
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 16,
+        "num_outputs": 12,
+        "max_gates": 79
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (71 -> 35); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML173-1",
+    "ML173-2",
+    "ML173-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

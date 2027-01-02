@@ -1,0 +1,7 @@
+RACE ML179 v1: Asymmetric MoE-stage interleaved pipeline scheduling
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact pipeline scheduling with alternating dense and heavy MoE transformer stages under per-stage activation limits (4/5/6 stages).
+CASES: ML179-1 (base=105, ref=73), ML179-2 (base=117, ref=72), ML179-3 (base=162, ref=87)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

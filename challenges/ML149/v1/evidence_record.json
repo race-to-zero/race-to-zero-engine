@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML149",
+  "version": "v1",
+  "checker_family": "BranchingStateRecovery",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "ML149-1",
+      "role": "baseline",
+      "cost": 15,
+      "canonical_sbean_sha256": "0590948269002a5aa0901d0301d944b1e67a06fc553d72e7efafde42d8131ec1",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML149-1",
+      "role": "reference",
+      "cost": 12,
+      "canonical_sbean_sha256": "879d9a434d52381401a3d04cbbeea4ede5c436872d42407236d5e260d5ae2b85",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML149-2",
+      "role": "baseline",
+      "cost": 24,
+      "canonical_sbean_sha256": "d5fdb146e50b887bae37da6869ddc029cb1c0f34bbffedef3430956872cc6e01",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML149-2",
+      "role": "reference",
+      "cost": 17,
+      "canonical_sbean_sha256": "34adf61c29c800b377160f13114ff1214502e6d49b527f00b976ae41f45be203",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML149-3",
+      "role": "baseline",
+      "cost": 26,
+      "canonical_sbean_sha256": "475e3fd40c3b519ae7ba9def5818f20498d251d4b0712516850a8c6ab1bed7c0",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML149-3",
+      "role": "reference",
+      "cost": 20,
+      "canonical_sbean_sha256": "11f5d05e853f2fd4e7114e987de8e82eddf0bf27ae41b67c300bbf01a366aa4d",
+      "lean_replayed": true
+    }
+  ]
+}

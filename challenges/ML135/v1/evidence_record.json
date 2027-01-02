@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML135",
+  "version": "v1",
+  "checker_family": "ExactLowPrecArith",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "ML135-1",
+      "role": "baseline",
+      "cost": 9,
+      "canonical_sbean_sha256": "59b8805f237af84d7fcc38380fe9e747248434dc9abc4f4c1bfea02933be358f",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML135-1",
+      "role": "reference",
+      "cost": 6,
+      "canonical_sbean_sha256": "b984a958e1454f1849b67983fee2ffce84a695581636a80c4d2d6c086b3ff11e",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML135-2",
+      "role": "baseline",
+      "cost": 9,
+      "canonical_sbean_sha256": "e02c9f84ebfa2b3659500f9077f55a0fa8927e5cd0037fc72872ed663ee86136",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML135-2",
+      "role": "reference",
+      "cost": 6,
+      "canonical_sbean_sha256": "2135bd5947c682c835a912434c22c8f3316b24cb94eadf53851ee4fa3322f5f5",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML135-3",
+      "role": "baseline",
+      "cost": 6,
+      "canonical_sbean_sha256": "e03a3209ffc8da89344404ef692bf4feb8d86058641db4e436caab5da68a7f88",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML135-3",
+      "role": "reference",
+      "cost": 5,
+      "canonical_sbean_sha256": "b5def6186d44b0b2a0d4d74e331aa050c4280dd5c953e1b4842ebcd76c8706b6",
+      "lean_replayed": true
+    }
+  ]
+}

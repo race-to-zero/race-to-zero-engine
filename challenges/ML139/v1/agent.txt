@@ -1,0 +1,7 @@
+RACE ML139 v1: MoE expert-drop unbiased routing gradient estimator
+FAMILY: UnbiasedEstimator (unbiased_estimator)
+THEOREM: RaceToZero.Families.UnbiasedEstimator.checkHorvitzThompson_sound
+WORK_UNIT: Exact charged expected work (selection + overhead + active reads)
+SCOPE: Finite exact-rational Horvitz-Thompson expert-subset routing gradient estimators over 6/8/10 expert channels.
+CASES: ML139-1 (base=77, ref=41), ML139-2 (base=84, ref=24), ML139-3 (base=105, ref=25)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

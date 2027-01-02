@@ -1,0 +1,7 @@
+RACE ML171 v1: LDPC quasi-cyclic syndrome-check XOR sharing
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for quasi-cyclic LDPC syndrome parity-check matrices (8x10, 10x12, 12x16).
+CASES: ML171-1 (base=32, ref=23), ML171-2 (base=50, ref=35), ML171-3 (base=84, ref=52)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "G4-02",
+  "version": "v1",
+  "checker_family": "UnbiasedEstimator",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "G4-02-1",
+      "role": "baseline",
+      "cost": 40,
+      "canonical_sbean_sha256": "8d459acb82db61cad75529407072ce7bad13b842e144f29a4ee78a831e56c1fa",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "G4-02-1",
+      "role": "reference",
+      "cost": 24,
+      "canonical_sbean_sha256": "847bd4fcbbef11c6538535e994464a5cbb45bd8c2a17f3ed890ef560b936159c",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "G4-02-2",
+      "role": "baseline",
+      "cost": 40,
+      "canonical_sbean_sha256": "09ac2d7b8610f5e7b54856465e3fad27815bf8b59dad3a2c864f5e786ab563af",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "G4-02-2",
+      "role": "reference",
+      "cost": 16,
+      "canonical_sbean_sha256": "bed294393e705375ded784694ac0b3b1d39a8c3c4b4ae768f9a9eb48061eea52",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "G4-02-3",
+      "role": "baseline",
+      "cost": 60,
+      "canonical_sbean_sha256": "7562ffa4aeac37e5872eedd74de0abbbf37833308276ed517edf3a102d80a5c3",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "G4-02-3",
+      "role": "reference",
+      "cost": 37,
+      "canonical_sbean_sha256": "2b12f111221f5192b4d67aaedb9c756216b34f9770767a569526ad78242b1bc9",
+      "lean_replayed": true
+    }
+  ]
+}

@@ -1,0 +1,387 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML149",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "BranchingStateRecovery",
+  "lean_module": "RaceToZero.Families.BranchingStateRecovery",
+  "lean_theorem": "RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound",
+  "alg_block": "branch_recovery",
+  "alg_submode": "affine_mod",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Exact affine-modular branching recurrent-state recovery over speculative draft trees (9/12/14 nodes, max_slots=2).",
+  "scope_disclaimer": "Exact affine-modular recurrent-state tree recovery and live-slot accounting; excludes floating-point SSM/RNN kernels.",
+  "workload_provenance": {
+    "source_benchmark": "FlashInfer Trace",
+    "ml_frontier_area": "speculative_decoding_continuous_batching",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room speculative decoding draft-tree state recovery derived from FlashInfer Trace tree-attention speculative serving traces."
+  },
+  "cases": [
+    {
+      "case_id": "ML149-1",
+      "baseline_cost": 15,
+      "reference_cost": 12,
+      "search_space_status": "open",
+      "spec_data": {
+        "modulus": 97,
+        "init_state": 41,
+        "max_state_slots": 2,
+        "max_trace_len": 31,
+        "ops": [
+          {
+            "a": 86,
+            "b": 64,
+            "a_inv": 44
+          },
+          {
+            "a": 35,
+            "b": 75,
+            "a_inv": 61
+          },
+          {
+            "a": 47,
+            "b": 6,
+            "a_inv": 64
+          },
+          {
+            "a": 15,
+            "b": 24,
+            "a_inv": 13
+          }
+        ],
+        "nodes": [
+          {
+            "node_id": 0,
+            "parent_id": null,
+            "op_token": 0
+          },
+          {
+            "node_id": 1,
+            "parent_id": 0,
+            "op_token": 2
+          },
+          {
+            "node_id": 2,
+            "parent_id": 1,
+            "op_token": 1
+          },
+          {
+            "node_id": 3,
+            "parent_id": 2,
+            "op_token": 3
+          },
+          {
+            "node_id": 4,
+            "parent_id": 3,
+            "op_token": 3
+          },
+          {
+            "node_id": 5,
+            "parent_id": 2,
+            "op_token": 0
+          },
+          {
+            "node_id": 6,
+            "parent_id": 5,
+            "op_token": 1
+          },
+          {
+            "node_id": 7,
+            "parent_id": 2,
+            "op_token": 0
+          },
+          {
+            "node_id": 8,
+            "parent_id": 7,
+            "op_token": 0
+          }
+        ],
+        "accepted_path": [
+          0,
+          1,
+          2,
+          7,
+          8
+        ],
+        "commit_node": 8
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_nodes": 9,
+        "max_state_slots": 2,
+        "num_leaves": 3
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (15 -> 12); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML149-2",
+      "baseline_cost": 24,
+      "reference_cost": 17,
+      "search_space_status": "open",
+      "spec_data": {
+        "modulus": 97,
+        "init_state": 22,
+        "max_state_slots": 2,
+        "max_trace_len": 40,
+        "ops": [
+          {
+            "a": 86,
+            "b": 64,
+            "a_inv": 44
+          },
+          {
+            "a": 35,
+            "b": 75,
+            "a_inv": 61
+          },
+          {
+            "a": 47,
+            "b": 6,
+            "a_inv": 64
+          },
+          {
+            "a": 15,
+            "b": 24,
+            "a_inv": 13
+          }
+        ],
+        "nodes": [
+          {
+            "node_id": 0,
+            "parent_id": null,
+            "op_token": 0
+          },
+          {
+            "node_id": 1,
+            "parent_id": 0,
+            "op_token": 1
+          },
+          {
+            "node_id": 2,
+            "parent_id": 1,
+            "op_token": 2
+          },
+          {
+            "node_id": 3,
+            "parent_id": 2,
+            "op_token": 0
+          },
+          {
+            "node_id": 4,
+            "parent_id": 3,
+            "op_token": 3
+          },
+          {
+            "node_id": 5,
+            "parent_id": 4,
+            "op_token": 2
+          },
+          {
+            "node_id": 6,
+            "parent_id": 3,
+            "op_token": 2
+          },
+          {
+            "node_id": 7,
+            "parent_id": 6,
+            "op_token": 0
+          },
+          {
+            "node_id": 8,
+            "parent_id": 3,
+            "op_token": 1
+          },
+          {
+            "node_id": 9,
+            "parent_id": 8,
+            "op_token": 1
+          },
+          {
+            "node_id": 10,
+            "parent_id": 3,
+            "op_token": 1
+          },
+          {
+            "node_id": 11,
+            "parent_id": 10,
+            "op_token": 2
+          }
+        ],
+        "accepted_path": [
+          0,
+          1,
+          2,
+          3,
+          10,
+          11
+        ],
+        "commit_node": 11
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_nodes": 12,
+        "max_state_slots": 2,
+        "num_leaves": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (24 -> 17); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML149-3",
+      "baseline_cost": 26,
+      "reference_cost": 20,
+      "search_space_status": "open",
+      "spec_data": {
+        "modulus": 97,
+        "init_state": 80,
+        "max_state_slots": 2,
+        "max_trace_len": 42,
+        "ops": [
+          {
+            "a": 86,
+            "b": 64,
+            "a_inv": 44
+          },
+          {
+            "a": 35,
+            "b": 75,
+            "a_inv": 61
+          },
+          {
+            "a": 47,
+            "b": 6,
+            "a_inv": 64
+          },
+          {
+            "a": 15,
+            "b": 24,
+            "a_inv": 13
+          }
+        ],
+        "nodes": [
+          {
+            "node_id": 0,
+            "parent_id": null,
+            "op_token": 0
+          },
+          {
+            "node_id": 1,
+            "parent_id": 0,
+            "op_token": 3
+          },
+          {
+            "node_id": 2,
+            "parent_id": 1,
+            "op_token": 1
+          },
+          {
+            "node_id": 3,
+            "parent_id": 2,
+            "op_token": 1
+          },
+          {
+            "node_id": 4,
+            "parent_id": 3,
+            "op_token": 2
+          },
+          {
+            "node_id": 5,
+            "parent_id": 4,
+            "op_token": 2
+          },
+          {
+            "node_id": 6,
+            "parent_id": 5,
+            "op_token": 1
+          },
+          {
+            "node_id": 7,
+            "parent_id": 3,
+            "op_token": 3
+          },
+          {
+            "node_id": 8,
+            "parent_id": 7,
+            "op_token": 3
+          },
+          {
+            "node_id": 9,
+            "parent_id": 3,
+            "op_token": 0
+          },
+          {
+            "node_id": 10,
+            "parent_id": 9,
+            "op_token": 0
+          },
+          {
+            "node_id": 11,
+            "parent_id": 3,
+            "op_token": 3
+          },
+          {
+            "node_id": 12,
+            "parent_id": 11,
+            "op_token": 1
+          },
+          {
+            "node_id": 13,
+            "parent_id": 12,
+            "op_token": 0
+          }
+        ],
+        "accepted_path": [
+          0,
+          1,
+          2,
+          3,
+          11,
+          12,
+          13
+        ],
+        "commit_node": 13
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_nodes": 14,
+        "max_state_slots": 2,
+        "num_leaves": 4
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (26 -> 20); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML149-1",
+    "ML149-2",
+    "ML149-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}
