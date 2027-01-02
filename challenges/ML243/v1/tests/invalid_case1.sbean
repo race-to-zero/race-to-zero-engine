@@ -1,0 +1,105 @@
+#@sbean version=2
+#@kind alg
+#@race ML243
+#@spec_version 1
+#@case ML243-1
+#@parent baseline
+alg ml243_ml243_1_bad {
+  quant_linear bitnet_ternary_24x18(inputs: 24, outputs: 18) {
+    t0 = add(x21, x23);
+    t1 = sub(x9, x11);
+    t2 = sub(x12, x14);
+    t3 = sub(x16, x17);
+    t4 = sub(x15, t2);
+    t5 = add(x4, x5);
+    t6 = sub(x19, t3);
+    t7 = sub(x22, t0);
+    t8 = add(x1, x2);
+    t9 = add(x3, t8);
+    t10 = add(x13, x15);
+    t11 = sub(x8, t1);
+    t12 = add(x22, t0);
+    t13 = add(x10, t1);
+    t14 = sub(x0, x2);
+    t15 = add(x3, t14);
+    t16 = sub(x7, t5);
+    t17 = sub(x9, x10);
+    t18 = add(x11, t17);
+    t19 = sub(x18, t3);
+    t20 = sub(t6, t16);
+    t21 = sub(x14, t10);
+    t22 = sub(x18, t4);
+    t23 = sub(x16, x19);
+    t24 = add(t9, t11);
+    t25 = add(x6, t5);
+    t26 = add(t2, t10);
+    t27 = add(x20, x22);
+    t28 = add(x23, t27);
+    t29 = sub(x6, t13);
+    t30 = add(t4, t15);
+    t31 = add(t30, t19);
+    t32 = add(x10, t15);
+    t33 = sub(t32, t20);
+    t34 = add(t7, t18);
+    t35 = add(t34, t21);
+    t36 = neg(t35);
+    t37 = add(t6, t22);
+    t38 = sub(t18, t37);
+    t39 = add(x9, t7);
+    t40 = add(t22, t23);
+    t41 = add(t39, t40);
+    t42 = neg(t41);
+    t43 = add(x5, t12);
+    t44 = add(t43, t24);
+    t45 = add(t12, t25);
+    t46 = sub(t45, t26);
+    t47 = add(t7, t11);
+    t48 = add(t47, t15);
+    t49 = sub(x20, t48);
+    t50 = add(t9, t20);
+    t51 = sub(x11, t50);
+    t52 = add(t7, t24);
+    t53 = neg(t52);
+    t54 = add(t4, t11);
+    t55 = add(t54, t12);
+    t56 = sub(x6, t55);
+    t57 = add(x18, t18);
+    t58 = add(t57, t23);
+    t59 = sub(t58, t28);
+    t60 = add(t4, t6);
+    t61 = sub(t60, t13);
+    t62 = add(x7, t29);
+    t63 = add(x4, x18);
+    t64 = add(t63, t6);
+    t65 = sub(t62, t64);
+    t66 = add(x18, t13);
+    t67 = add(t16, t21);
+    t68 = add(t66, t67);
+    t69 = add(x0, t9);
+    t70 = add(t69, t28);
+    t71 = sub(t70, t25);
+    t72 = add(t7, t19);
+    t73 = add(t72, t29);
+    t74 = neg(t73);
+    t75 = add(t12, t26);
+    t76 = sub(t9, t75);
+    out[0] = t33;
+    out[1] = t31;
+    out[2] = t36;
+    out[3] = t38;
+    out[4] = t42;
+    out[5] = t44;
+    out[6] = t46;
+    out[7] = t49;
+    out[8] = t51;
+    out[9] = t53;
+    out[10] = t56;
+    out[11] = t59;
+    out[12] = t61;
+    out[13] = t65;
+    out[14] = t68;
+    out[15] = t71;
+    out[16] = t74;
+    out[17] = t76;
+  }
+}

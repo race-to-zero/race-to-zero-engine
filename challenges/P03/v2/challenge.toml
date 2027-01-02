@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "P03"
+version = "v2"
+title = "Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2)"
+domain = "ml"
+family = "distributed_training"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Staged by Anti-Saturation Stream B for atomic merge and activation."]
+
+[spec]
+task = "Schedule asymmetric MoE token-dispatch broadcasts and sparse expert-combine reductions over heterogeneous 2D torus + express-link fabrics (P=8, 10, 12)."
+required_result = "Exact Lean 4.14.0 verified CommunicationSchedule artifact for Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2)."
+contract_ref = "challenges/P03/v1/challenge.toml"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Harder v2 successor to archived PROVEN_OPTIMAL P03 v1 (v1 archived untouched; v1 duplicated uniform AllGather). Combines asymmetric personalized multi-target dispatch (send) and sparse 3-source expert combine (reduce) over asymmetric directional link costs (1..4) on 2x4, 2x5, and 3x4 torus+express topologies; verified universally by checkCommSchedule_sound."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 v2 successor specification verified in RaceToZero.Families.CommunicationSchedule."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 2, block=commsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.CommunicationSchedule)."
+
+[cost_metric]
+unit = "Modelled collective communication cost (alpha * rounds + directed link bytes)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modelled collective communication cost (alpha * rounds + directed link bytes) verified by RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound."
+
+[verification]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.CommunicationSchedule"
+unproved_obligations = ["Floating-point MoE routing weights and hardware AllToAll latency are outside this exact-integer BSP contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

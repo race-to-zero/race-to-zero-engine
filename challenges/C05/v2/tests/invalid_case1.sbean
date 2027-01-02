@@ -1,0 +1,56 @@
+#@sbean version=2
+#@kind alg
+#@race C05
+#@spec_version 2
+#@case C05-v2-1
+#@parent baseline
+alg main {
+  bitdag main(inputs: 6, outputs: 6, cost_mode: nonlinear) {
+    t0 = and(x0, x3);
+    t1 = and(x1, x4);
+    t2 = and(x2, x5);
+    t3 = xor(x0, x1);
+    t4 = xor(x3, x4);
+    t5 = and(t3, t4);
+    t6 = xor(x1, x2);
+    t7 = xor(x4, x5);
+    t8 = and(t6, t7);
+    t9 = xor(x0, x2);
+    t10 = xor(x3, x5);
+    t11 = and(t9, t10);
+    t12 = xor(t1, t2);
+    t13 = xor(t8, t12);
+    t14 = xor(t0, t13);
+    t15 = xor(t5, t0);
+    t16 = xor(t8, t1);
+    t17 = xor(t15, t16);
+    t18 = xor(t11, t0);
+    t19 = xor(t1, t2);
+    t20 = xor(t18, t19);
+    t21 = and(t14, t17);
+    t22 = and(t17, t20);
+    t23 = and(t20, t14);
+    t24 = and(x2, x3);
+    t25 = or(t21, t24);
+    t26 = and(x0, x5);
+    t27 = or(t22, t26);
+    t28 = and(x1, x4);
+    t29 = or(t23, t28);
+    t30 = xor(t14, t22);
+    t31 = xor(t17, t23);
+    t32 = xor(t20, t21);
+    t33 = and(t31, x5);
+    t34 = xor(t25, t33);
+    t35 = and(t32, x0);
+    t36 = xor(t27, t35);
+    t37 = and(t30, x4);
+    t38 = xor(t29, t37);
+    t39 = not(t30);
+    out[0] = t39;
+    out[1] = t31;
+    out[2] = t32;
+    out[3] = t34;
+    out[4] = t36;
+    out[5] = t38;
+  }
+}

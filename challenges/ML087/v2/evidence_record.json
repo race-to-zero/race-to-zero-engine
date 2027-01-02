@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML087",
+  "version": "v2",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.JointCommComputeSchedule",
+    "theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 12.558,
+    "negative_fixture_reason": "Target task 27 not completed by makespan 46.",
+    "negative_sbean_sha256": "dd34523f8c4abd7538172560f8021158989d778cc0be6863b4b91b4d362efd7a",
+    "verified_cases": [
+      {
+        "case_id": "ML087-v2-1",
+        "baseline_cost": 315,
+        "baseline_replay_s": 13.582,
+        "baseline_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "d9b6662bd981713cee5a220374969f4dd80b11d1b2698a358f8fc59c3f341328",
+        "reference_cost": 46,
+        "reference_replay_s": 13.57,
+        "reference_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "cc184d6ec57478792de97c37688f9bbe449ff6e592fe25c0936bb0ebe995d351"
+      },
+      {
+        "case_id": "ML087-v2-2",
+        "baseline_cost": 519,
+        "baseline_replay_s": 48.932,
+        "baseline_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "a9415096bc0631ea90cdff557d483d63a24d62b21c55935f5ad17f776455c380",
+        "reference_cost": 55,
+        "reference_replay_s": 50.316,
+        "reference_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "945123180a75419529666f78a37f48f78be562d962f08b4df73672d8b93e0518"
+      },
+      {
+        "case_id": "ML087-v2-3",
+        "baseline_cost": 415,
+        "baseline_replay_s": 43.071,
+        "baseline_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "c8a57ed980ebcbeb9aa617ba371b317bf06568484e6a811abcbf19ece3ec9314",
+        "reference_cost": 37,
+        "reference_replay_s": 43.119,
+        "reference_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "30d38297ec32cee4293068c1eefd85ab68ba47c1c0f9d0431483d0e3dbb65853"
+      }
+    ]
+  }
+}

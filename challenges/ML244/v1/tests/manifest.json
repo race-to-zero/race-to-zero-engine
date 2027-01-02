@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML244",
+  "version": "v1",
+  "positive_cases": [
+    "baselines/baseline_ML244-1.sbean",
+    "baselines/baseline_ML244-2.sbean",
+    "baselines/baseline_ML244-3.sbean",
+    "examples/reference_ML244-1.sbean",
+    "examples/reference_ML244-2.sbean",
+    "examples/reference_ML244-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Swapped output rows 0 and 1 violate exact universal INT4 linear-operator equivalence; must be rejected by Lean."
+    }
+  ]
+}

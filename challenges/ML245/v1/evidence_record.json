@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML245",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.PermutationCache",
+    "theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.25,
+    "negative_fixture_reason": "line 8:8: perm row_order[48] contains duplicate entries (not a bijection of 0..47)",
+    "negative_sbean_sha256": "250d199fb96566759fee0fcbb99950b66914c2f5cc0693033030eeef89f60248",
+    "verified_cases": [
+      {
+        "case_id": "ML245-1",
+        "baseline_cost": 188,
+        "baseline_replay_s": 3.324,
+        "baseline_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "78b4b394b7031208c54c571838b0d8317a00ebfde487b4d11fb4cbf214144ec1",
+        "reference_cost": 39,
+        "reference_replay_s": 2.655,
+        "reference_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "124f5f6b554c6a305ae6c66225cd4216e614815eed27952e1ead1cda70ac95c2"
+      },
+      {
+        "case_id": "ML245-2",
+        "baseline_cost": 315,
+        "baseline_replay_s": 5.013,
+        "baseline_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f1a8353f6bfe3983aa496d9dabf16931128a5865c6533dfa7c276d02b8ae4dee",
+        "reference_cost": 61,
+        "reference_replay_s": 3.813,
+        "reference_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "399ff439fef049036389b9de27432f886b23a326df141ed574337aa5eb8832a4"
+      },
+      {
+        "case_id": "ML245-3",
+        "baseline_cost": 431,
+        "baseline_replay_s": 4.961,
+        "baseline_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "d7c339498fe2fbcf538732b3928ca4e94c6f6d2442811a650df3d633a36115d0",
+        "reference_cost": 72,
+        "reference_replay_s": 4.734,
+        "reference_theorem": "RaceToZero.Families.PermutationCache.checkPermCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "dec9ce329f15acbed35f60f1dd4eaebe296c64a906c343cb1d9565f12fa0197f"
+      }
+    ]
+  }
+}

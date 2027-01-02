@@ -1,0 +1,318 @@
+#@sbean version=2
+#@kind alg
+#@race P04
+#@spec_version 2
+#@case P04-v2-3
+#@parent none
+alg main {
+  commsched plan(ranks: 12, chunks: 24) {
+    round {
+      reduce 0 -> 1 chunk 11;
+      reduce 1 -> 2 chunk 0;
+      reduce 2 -> 3 chunk 1;
+      reduce 3 -> 4 chunk 2;
+      reduce 4 -> 5 chunk 3;
+      reduce 5 -> 6 chunk 4;
+      reduce 6 -> 7 chunk 5;
+      reduce 7 -> 8 chunk 6;
+      reduce 8 -> 9 chunk 7;
+      reduce 9 -> 10 chunk 8;
+      reduce 10 -> 11 chunk 9;
+      reduce 11 -> 0 chunk 10;
+    }
+    round {
+      reduce 0 -> 1 chunk 10;
+      reduce 1 -> 2 chunk 11;
+      reduce 2 -> 3 chunk 0;
+      reduce 3 -> 4 chunk 1;
+      reduce 4 -> 5 chunk 2;
+      reduce 5 -> 6 chunk 3;
+      reduce 6 -> 7 chunk 4;
+      reduce 7 -> 8 chunk 5;
+      reduce 8 -> 9 chunk 6;
+      reduce 9 -> 10 chunk 7;
+      reduce 10 -> 11 chunk 8;
+      reduce 11 -> 0 chunk 9;
+    }
+    round {
+      reduce 0 -> 1 chunk 9;
+      reduce 1 -> 2 chunk 10;
+      reduce 2 -> 3 chunk 11;
+      reduce 3 -> 4 chunk 0;
+      reduce 4 -> 5 chunk 1;
+      reduce 5 -> 6 chunk 2;
+      reduce 6 -> 7 chunk 3;
+      reduce 7 -> 8 chunk 4;
+      reduce 8 -> 9 chunk 5;
+      reduce 9 -> 10 chunk 6;
+      reduce 10 -> 11 chunk 7;
+      reduce 11 -> 0 chunk 8;
+    }
+    round {
+      reduce 0 -> 1 chunk 8;
+      reduce 1 -> 2 chunk 9;
+      reduce 2 -> 3 chunk 10;
+      reduce 3 -> 4 chunk 11;
+      reduce 4 -> 5 chunk 0;
+      reduce 5 -> 6 chunk 1;
+      reduce 6 -> 7 chunk 2;
+      reduce 7 -> 8 chunk 3;
+      reduce 8 -> 9 chunk 4;
+      reduce 9 -> 10 chunk 5;
+      reduce 10 -> 11 chunk 6;
+      reduce 11 -> 0 chunk 7;
+    }
+    round {
+      reduce 0 -> 1 chunk 7;
+      reduce 1 -> 2 chunk 8;
+      reduce 2 -> 3 chunk 9;
+      reduce 3 -> 4 chunk 10;
+      reduce 4 -> 5 chunk 11;
+      reduce 5 -> 6 chunk 0;
+      reduce 6 -> 7 chunk 1;
+      reduce 7 -> 8 chunk 2;
+      reduce 8 -> 9 chunk 3;
+      reduce 9 -> 10 chunk 4;
+      reduce 10 -> 11 chunk 5;
+      reduce 11 -> 0 chunk 6;
+    }
+    round {
+      reduce 0 -> 1 chunk 6;
+      reduce 1 -> 2 chunk 7;
+      reduce 2 -> 3 chunk 8;
+      reduce 3 -> 4 chunk 9;
+      reduce 4 -> 5 chunk 10;
+      reduce 5 -> 6 chunk 11;
+      reduce 6 -> 7 chunk 0;
+      reduce 7 -> 8 chunk 1;
+      reduce 8 -> 9 chunk 2;
+      reduce 9 -> 10 chunk 3;
+      reduce 10 -> 11 chunk 4;
+      reduce 11 -> 0 chunk 5;
+    }
+    round {
+      reduce 0 -> 1 chunk 5;
+      reduce 1 -> 2 chunk 6;
+      reduce 2 -> 3 chunk 7;
+      reduce 3 -> 4 chunk 8;
+      reduce 4 -> 5 chunk 9;
+      reduce 5 -> 6 chunk 10;
+      reduce 6 -> 7 chunk 11;
+      reduce 7 -> 8 chunk 0;
+      reduce 8 -> 9 chunk 1;
+      reduce 9 -> 10 chunk 2;
+      reduce 10 -> 11 chunk 3;
+      reduce 11 -> 0 chunk 4;
+    }
+    round {
+      reduce 0 -> 1 chunk 4;
+      reduce 1 -> 2 chunk 5;
+      reduce 2 -> 3 chunk 6;
+      reduce 3 -> 4 chunk 7;
+      reduce 4 -> 5 chunk 8;
+      reduce 5 -> 6 chunk 9;
+      reduce 6 -> 7 chunk 10;
+      reduce 7 -> 8 chunk 11;
+      reduce 8 -> 9 chunk 0;
+      reduce 9 -> 10 chunk 1;
+      reduce 10 -> 11 chunk 2;
+      reduce 11 -> 0 chunk 3;
+    }
+    round {
+      reduce 0 -> 1 chunk 3;
+      reduce 1 -> 2 chunk 4;
+      reduce 2 -> 3 chunk 5;
+      reduce 3 -> 4 chunk 6;
+      reduce 4 -> 5 chunk 7;
+      reduce 5 -> 6 chunk 8;
+      reduce 6 -> 7 chunk 9;
+      reduce 7 -> 8 chunk 10;
+      reduce 8 -> 9 chunk 11;
+      reduce 9 -> 10 chunk 0;
+      reduce 10 -> 11 chunk 1;
+      reduce 11 -> 0 chunk 2;
+    }
+    round {
+      reduce 0 -> 1 chunk 2;
+      reduce 1 -> 2 chunk 3;
+      reduce 2 -> 3 chunk 4;
+      reduce 3 -> 4 chunk 5;
+      reduce 4 -> 5 chunk 6;
+      reduce 5 -> 6 chunk 7;
+      reduce 6 -> 7 chunk 8;
+      reduce 7 -> 8 chunk 9;
+      reduce 8 -> 9 chunk 10;
+      reduce 9 -> 10 chunk 11;
+      reduce 10 -> 11 chunk 0;
+      reduce 11 -> 0 chunk 1;
+    }
+    round {
+      reduce 0 -> 1 chunk 1;
+      reduce 1 -> 2 chunk 2;
+      reduce 2 -> 3 chunk 3;
+      reduce 3 -> 4 chunk 4;
+      reduce 4 -> 5 chunk 5;
+      reduce 5 -> 6 chunk 6;
+      reduce 6 -> 7 chunk 7;
+      reduce 7 -> 8 chunk 8;
+      reduce 8 -> 9 chunk 9;
+      reduce 9 -> 10 chunk 10;
+      reduce 10 -> 11 chunk 11;
+      reduce 11 -> 0 chunk 0;
+    }
+    round {
+      send 0 -> 1 chunk 12;
+      send 1 -> 2 chunk 13;
+      send 2 -> 3 chunk 14;
+      send 3 -> 4 chunk 15;
+      send 4 -> 5 chunk 16;
+      send 5 -> 6 chunk 17;
+      send 6 -> 7 chunk 18;
+      send 7 -> 8 chunk 19;
+      send 8 -> 9 chunk 20;
+      send 9 -> 10 chunk 21;
+      send 10 -> 11 chunk 22;
+      send 11 -> 0 chunk 23;
+    }
+    round {
+      send 0 -> 1 chunk 23;
+      send 1 -> 2 chunk 12;
+      send 2 -> 3 chunk 13;
+      send 3 -> 4 chunk 14;
+      send 4 -> 5 chunk 15;
+      send 5 -> 6 chunk 16;
+      send 6 -> 7 chunk 17;
+      send 7 -> 8 chunk 18;
+      send 8 -> 9 chunk 19;
+      send 9 -> 10 chunk 20;
+      send 10 -> 11 chunk 21;
+      send 11 -> 0 chunk 22;
+    }
+    round {
+      send 0 -> 1 chunk 22;
+      send 1 -> 2 chunk 23;
+      send 2 -> 3 chunk 12;
+      send 3 -> 4 chunk 13;
+      send 4 -> 5 chunk 14;
+      send 5 -> 6 chunk 15;
+      send 6 -> 7 chunk 16;
+      send 7 -> 8 chunk 17;
+      send 8 -> 9 chunk 18;
+      send 9 -> 10 chunk 19;
+      send 10 -> 11 chunk 20;
+      send 11 -> 0 chunk 21;
+    }
+    round {
+      send 0 -> 1 chunk 21;
+      send 1 -> 2 chunk 22;
+      send 2 -> 3 chunk 23;
+      send 3 -> 4 chunk 12;
+      send 4 -> 5 chunk 13;
+      send 5 -> 6 chunk 14;
+      send 6 -> 7 chunk 15;
+      send 7 -> 8 chunk 16;
+      send 8 -> 9 chunk 17;
+      send 9 -> 10 chunk 18;
+      send 10 -> 11 chunk 19;
+      send 11 -> 0 chunk 20;
+    }
+    round {
+      send 0 -> 1 chunk 20;
+      send 1 -> 2 chunk 21;
+      send 2 -> 3 chunk 22;
+      send 3 -> 4 chunk 23;
+      send 4 -> 5 chunk 12;
+      send 5 -> 6 chunk 13;
+      send 6 -> 7 chunk 14;
+      send 7 -> 8 chunk 15;
+      send 8 -> 9 chunk 16;
+      send 9 -> 10 chunk 17;
+      send 10 -> 11 chunk 18;
+      send 11 -> 0 chunk 19;
+    }
+    round {
+      send 0 -> 1 chunk 19;
+      send 1 -> 2 chunk 20;
+      send 2 -> 3 chunk 21;
+      send 3 -> 4 chunk 22;
+      send 4 -> 5 chunk 23;
+      send 5 -> 6 chunk 12;
+      send 6 -> 7 chunk 13;
+      send 7 -> 8 chunk 14;
+      send 8 -> 9 chunk 15;
+      send 9 -> 10 chunk 16;
+      send 10 -> 11 chunk 17;
+      send 11 -> 0 chunk 18;
+    }
+    round {
+      send 0 -> 1 chunk 18;
+      send 1 -> 2 chunk 19;
+      send 2 -> 3 chunk 20;
+      send 3 -> 4 chunk 21;
+      send 4 -> 5 chunk 22;
+      send 5 -> 6 chunk 23;
+      send 6 -> 7 chunk 12;
+      send 7 -> 8 chunk 13;
+      send 8 -> 9 chunk 14;
+      send 9 -> 10 chunk 15;
+      send 10 -> 11 chunk 16;
+      send 11 -> 0 chunk 17;
+    }
+    round {
+      send 0 -> 1 chunk 17;
+      send 1 -> 2 chunk 18;
+      send 2 -> 3 chunk 19;
+      send 3 -> 4 chunk 20;
+      send 4 -> 5 chunk 21;
+      send 5 -> 6 chunk 22;
+      send 6 -> 7 chunk 23;
+      send 7 -> 8 chunk 12;
+      send 8 -> 9 chunk 13;
+      send 9 -> 10 chunk 14;
+      send 10 -> 11 chunk 15;
+      send 11 -> 0 chunk 16;
+    }
+    round {
+      send 0 -> 1 chunk 16;
+      send 1 -> 2 chunk 17;
+      send 2 -> 3 chunk 18;
+      send 3 -> 4 chunk 19;
+      send 4 -> 5 chunk 20;
+      send 5 -> 6 chunk 21;
+      send 6 -> 7 chunk 22;
+      send 7 -> 8 chunk 23;
+      send 8 -> 9 chunk 12;
+      send 9 -> 10 chunk 13;
+      send 10 -> 11 chunk 14;
+      send 11 -> 0 chunk 15;
+    }
+    round {
+      send 0 -> 1 chunk 15;
+      send 1 -> 2 chunk 16;
+      send 2 -> 3 chunk 17;
+      send 3 -> 4 chunk 18;
+      send 4 -> 5 chunk 19;
+      send 5 -> 6 chunk 20;
+      send 6 -> 7 chunk 21;
+      send 7 -> 8 chunk 22;
+      send 8 -> 9 chunk 23;
+      send 9 -> 10 chunk 12;
+      send 10 -> 11 chunk 13;
+      send 11 -> 0 chunk 14;
+    }
+    round {
+      send 0 -> 1 chunk 14;
+      send 1 -> 2 chunk 15;
+      send 2 -> 3 chunk 16;
+      send 3 -> 4 chunk 17;
+      send 4 -> 5 chunk 18;
+      send 5 -> 6 chunk 19;
+      send 6 -> 7 chunk 20;
+      send 7 -> 8 chunk 21;
+      send 8 -> 9 chunk 22;
+      send 9 -> 10 chunk 23;
+      send 10 -> 11 chunk 12;
+      send 11 -> 0 chunk 13;
+    }
+  }
+}

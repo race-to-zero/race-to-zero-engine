@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML241",
+  "version": "v1",
+  "positive_cases": [
+    "baselines/baseline_ML241-1.sbean",
+    "baselines/baseline_ML241-2.sbean",
+    "baselines/baseline_ML241-3.sbean",
+    "examples/reference_ML241-1.sbean",
+    "examples/reference_ML241-2.sbean",
+    "examples/reference_ML241-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Shifting output 0 by +1 violates exact universal (max, +) impulse-matrix equivalence; must be rejected by Lean."
+    }
+  ]
+}

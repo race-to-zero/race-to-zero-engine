@@ -1,0 +1,93 @@
+#@sbean version=2
+#@kind alg
+#@race Q05
+#@spec_version 2
+#@case Q05-v2-3
+#@parent baseline
+alg main {
+  bitdag main(inputs: 8, outputs: 10, cost_mode: total) {
+    t0 = not(x6);
+    t1 = not(x7);
+    t2 = and(t0, t1);
+    t3 = and(x6, t1);
+    t4 = and(t0, x7);
+    t5 = and(x6, x7);
+    t6 = or(x6, t1);
+    t7 = and(x0, t6);
+    t8 = or(t0, x7);
+    t9 = and(x1, t8);
+    t10 = not(t2);
+    t11 = and(x2, t10);
+    t12 = not(t3);
+    t13 = and(x3, t12);
+    t14 = not(t4);
+    t15 = and(x4, t14);
+    t16 = not(t5);
+    t17 = and(x5, t16);
+    t18 = xor(t7, t9);
+    t19 = xor(t18, t11);
+    t20 = and(t7, t9);
+    t21 = and(t18, t11);
+    t22 = or(t20, t21);
+    t23 = xor(t13, t15);
+    t24 = xor(t23, t17);
+    t25 = and(t13, t15);
+    t26 = and(t23, t17);
+    t27 = or(t25, t26);
+    t28 = xor(t19, t24);
+    t29 = and(t19, t24);
+    t30 = xor(t22, t27);
+    t31 = xor(t30, t29);
+    t32 = and(t22, t27);
+    t33 = and(t30, t29);
+    t34 = or(t32, t33);
+    t35 = and(t2, x0);
+    t36 = and(t3, x1);
+    t37 = or(t35, t36);
+    t38 = and(t4, x2);
+    t39 = and(t5, x3);
+    t40 = or(t38, t39);
+    t41 = or(t37, t40);
+    t42 = and(t2, x1);
+    t43 = and(t3, x2);
+    t44 = or(t42, t43);
+    t45 = and(t4, x3);
+    t46 = and(t5, x0);
+    t47 = or(t45, t46);
+    t48 = or(t44, t47);
+    t49 = and(t2, x2);
+    t50 = and(t3, x3);
+    t51 = or(t49, t50);
+    t52 = and(t4, x4);
+    t53 = and(t5, x5);
+    t54 = or(t52, t53);
+    t55 = or(t51, t54);
+    t56 = and(t2, x3);
+    t57 = and(t3, x4);
+    t58 = or(t56, t57);
+    t59 = and(t4, x5);
+    t60 = and(t5, x0);
+    t61 = or(t59, t60);
+    t62 = or(t58, t61);
+    t63 = and(t31, t28);
+    t64 = or(t34, t63);
+    t65 = and(t41, t55);
+    t66 = and(t48, t62);
+    t67 = xor(t65, t66);
+    t68 = or(t41, t48);
+    t69 = xor(t55, t62);
+    t70 = xor(t68, t69);
+    t71 = and(t64, t70);
+    t72 = xor(t69, t71);
+    out[0] = t28;
+    out[1] = t31;
+    out[2] = t34;
+    out[3] = t41;
+    out[4] = t48;
+    out[5] = t55;
+    out[6] = t62;
+    out[7] = t64;
+    out[8] = t67;
+    out[9] = t72;
+  }
+}

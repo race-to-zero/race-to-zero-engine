@@ -1,0 +1,14 @@
+race_id: ML087
+spec_version: 2
+title: Pipelined FSDP gradient-bucket overlap with asymmetric rank latencies (v2)
+status: review (staged v2 successor)
+checker_family: JointCommComputeSchedule
+lean_theorem: RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
+alg_block: comm_comp_schedule
+work_unit: Discrete-event schedule makespan (slots)
+direction: minimize
+cases:
+  - ML087-v2-1: baseline=315 reference=46 tier=Tier 3
+  - ML087-v2-2: baseline=519 reference=55 tier=Tier 4
+  - ML087-v2-3: baseline=415 reference=37 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML087 #@spec_version 2 strictly beating reference_cost.

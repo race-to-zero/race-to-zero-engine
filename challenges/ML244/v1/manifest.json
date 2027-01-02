@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML244",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "QuantizedLinear",
+  "lean_module": "RaceToZero.Families.QuantizedLinear",
+  "lean_theorem": "RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound",
+  "alg_block": "quant_linear",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact universal integer shift-add linear DAG synthesis for 20x16, 28x18, and 36x20 signed INT2/INT4 group-quantized projections (coefficients in [-14..14] with shared 4-element group scales) under bounded depth and L1 overflow norms; verified universally by checkQuantLinearDAG_sound.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML244-1.sbean",
+    "baselines/baseline_ML244-2.sbean",
+    "baselines/baseline_ML244-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML244-1.sbean",
+    "examples/reference_ML244-2.sbean",
+    "examples/reference_ML244-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

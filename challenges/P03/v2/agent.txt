@@ -1,0 +1,14 @@
+race_id: P03
+spec_version: 2
+title: Asymmetric MoE all-to-all dispatch and combine on heterogeneous links (v2)
+status: review (staged v2 successor)
+checker_family: CommunicationSchedule
+lean_theorem: RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
+alg_block: commsched
+work_unit: Modelled collective communication cost (alpha * rounds + directed link bytes)
+direction: minimize
+cases:
+  - P03-v2-1: baseline=217 reference=119 tier=Tier 3
+  - P03-v2-2: baseline=296 reference=137 tier=Tier 4
+  - P03-v2-3: baseline=396 reference=177 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race P03 #@spec_version 2 strictly beating reference_cost.

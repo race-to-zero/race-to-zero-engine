@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "P02",
+  "version": "v2",
+  "spec_version": 2,
+  "checker_family": "CommunicationSchedule",
+  "lean_module": "RaceToZero.Families.CommunicationSchedule",
+  "lean_theorem": "RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound",
+  "alg_block": "commsched",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Harder v2 successor to archived PROVEN_OPTIMAL P02 v1 (v1 archived untouched; v1 was flat 6/8/10-rank AllGather). Full multi-chunk AllReduce (reduce + send) across 8, 12, and 16 ranks grouped into 4-rank NVLink islands (intra-island cost 1, inter-island rail cost 3, cross-rail bypass cost 4, port_limit=2); verified universally for exact algebraic sum conservation by checkCommSchedule_sound.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_P02-v2-1.sbean",
+    "baselines/baseline_P02-v2-2.sbean",
+    "baselines/baseline_P02-v2-3.sbean"
+  ],
+  "references": [
+    "examples/reference_P02-v2-1.sbean",
+    "examples/reference_P02-v2-2.sbean",
+    "examples/reference_P02-v2-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

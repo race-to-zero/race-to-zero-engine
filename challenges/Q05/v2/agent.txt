@@ -1,0 +1,14 @@
+race_id: Q05
+spec_version: 2
+title: Bit-sliced LUT, masked popcount, and SIMD-swizzle Boolean circuits (v2)
+status: review (staged v2 successor)
+checker_family: BitwiseCircuit
+lean_theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+alg_block: bitdag
+work_unit: Total Boolean gates (AND/OR/XOR/NOT/CONST)
+direction: minimize
+cases:
+  - Q05-v2-1: baseline=108 reference=42 tier=Tier 3
+  - Q05-v2-2: baseline=198 reference=56 tier=Tier 4
+  - Q05-v2-3: baseline=178 reference=73 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race Q05 #@spec_version 2 strictly beating reference_cost.

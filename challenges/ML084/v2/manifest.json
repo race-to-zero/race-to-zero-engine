@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML084",
+  "version": "v2",
+  "spec_version": 2,
+  "checker_family": "JointCommComputeSchedule",
+  "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+  "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+  "alg_block": "comm_comp_schedule",
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Harder v2 successor to archived PROVEN_OPTIMAL ML084 v1 (v1 archived untouched; v1 had compute_slots=1 and hit rank-compute LB). Multi-source non-star 2D torus+diagonal topology across 4, 6, and 8 ranks with port_limit=2, compute_slots=2, mixed 1-slot/2-slot expert tasks, and 2-hop dispatch/combine paths; reference makespan strictly exceeds compute-area and critical-path lower bounds. Verified universally by checkCommCompSchedule_sound.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML084-v2-1.sbean",
+    "baselines/baseline_ML084-v2-2.sbean",
+    "baselines/baseline_ML084-v2-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML084-v2-1.sbean",
+    "examples/reference_ML084-v2-2.sbean",
+    "examples/reference_ML084-v2-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

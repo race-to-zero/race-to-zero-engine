@@ -1,0 +1,14 @@
+race_id: C05
+spec_version: 2
+title: High-fanin coupled GF(2) S-box and quantization Boolean synthesis (v2)
+status: review (staged v2 successor)
+checker_family: BitwiseCircuit
+lean_theorem: RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound
+alg_block: bitdag
+work_unit: Nonlinear Boolean gates (AND/OR)
+direction: minimize
+cases:
+  - C05-v2-1: baseline=54 reference=18 tier=Tier 3
+  - C05-v2-2: baseline=64 reference=22 tier=Tier 4
+  - C05-v2-3: baseline=48 reference=21 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race C05 #@spec_version 2 strictly beating reference_cost.

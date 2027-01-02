@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "C05",
+  "version": "v2",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.BitwiseCircuit",
+    "theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.985,
+    "negative_fixture_reason": "Output 0 truth table does not match target specification.",
+    "negative_sbean_sha256": "923dc74604b662d8beca4984f828dbec7824dc35aa913e94c3066db0df5e6f14",
+    "verified_cases": [
+      {
+        "case_id": "C05-v2-1",
+        "baseline_cost": 54,
+        "baseline_replay_s": 15.415,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "fac10c4492be243eb5721e8cc2c483b8e774d7e7fc2c4b6b5084fea7659a9718",
+        "reference_cost": 18,
+        "reference_replay_s": 3.781,
+        "reference_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "b64464382c32059a2369852a9625d237979a6c7c722a7a5cbf0d47c6fadc5637"
+      },
+      {
+        "case_id": "C05-v2-2",
+        "baseline_cost": 64,
+        "baseline_replay_s": 13.896,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "158e664eed199d0b16bf81fb76ab8ab3411fcb009637d1d807b99a499ea12125",
+        "reference_cost": 22,
+        "reference_replay_s": 6.163,
+        "reference_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "a4082e22ed5664c04d3637caf210e2663ddd5cd3f203757a01b50bcf9d0c93d0"
+      },
+      {
+        "case_id": "C05-v2-3",
+        "baseline_cost": 48,
+        "baseline_replay_s": 19.105,
+        "baseline_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "e43822d0438a1bf53df496fd90d7375155dfb8de36cb080f06c9db25e92f88f7",
+        "reference_cost": 21,
+        "reference_replay_s": 12.841,
+        "reference_theorem": "RaceToZero.Families.BitwiseCircuit.checkBitDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "ff3bc2bc51bd71a5ed84442e7a4e47d084fe1918217b9b54675af082c1567154"
+      }
+    ]
+  }
+}
