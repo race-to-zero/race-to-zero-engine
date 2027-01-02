@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race ML210
+#@spec_version 1
+#@case ML210-1
+#@parent none
+alg ml210_1_ref {
+  hadamard_orthogonal main(dim: 16) {
+    stage(block: 8, perm: [0, 8, 2, 9, 1, 10, 3, 11, 4, 13, 5, 12, 6, 14, 7, 15], signs: [1, 1, -1, 1, -1, -1, -1, 1, -1, 1, -1, -1, -1, -1, 1, -1]);
+    stage(block: 8, perm: [9, 7, 15, 0, 11, 3, 13, 2, 8, 6, 1, 10, 4, 5, 12, 14], signs: [1, -1, -1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, 1, 1, 1]);
+  }
+}

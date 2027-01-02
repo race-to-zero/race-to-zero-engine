@@ -1,0 +1,167 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML205",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "RNSAlphabetGEMM",
+  "lean_module": "RaceToZero.Families.RNSAlphabetGEMM",
+  "lean_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+  "alg_block": "rns_alphabet_gemm",
+  "alg_submode": "coprime_crt_rank",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact accumulator-bounded RNS-CRT synthesis with tight per-group amplitude caps (acc_cap/K in {36, 16}) over scaled FP4 E2M1.",
+  "scope_disclaimer": "Exact integer modular congruence and per-group accumulator caps only; excludes FP32/FP22 rounding jitter and Tensor Core warp scheduling.",
+  "workload_provenance": {
+    "source_benchmark": "Hopper/Blackwell Accumulator-Bounded RNS-FP4 GEMM (arXiv:2609.37693v1, 2026)",
+    "ml_frontier_area": "low_precision_pretraining_numerics",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room tight-accumulator RNS-CRT partitioning capturing Hopper 13-14-bit vs Blackwell 24-bit Tensor Core accumulator constraints."
+  },
+  "cases": [
+    {
+      "case_id": "ML205-1",
+      "baseline_cost": 16,
+      "reference_cost": 8,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 256,
+        "crt_bound": 35000,
+        "acc_cap": 9216,
+        "max_total_rank": 24
+      },
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 2",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 256,
+        "crt_bound": 35000,
+        "acc_cap": 9216
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (16 -> 8); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML205-2",
+      "baseline_cost": 20,
+      "reference_cost": 10,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 512,
+        "crt_bound": 60000,
+        "acc_cap": 8192,
+        "max_total_rank": 28
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 512,
+        "crt_bound": 60000,
+        "acc_cap": 8192
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (20 -> 10); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML205-3",
+      "baseline_cost": 24,
+      "reference_cost": 13,
+      "search_space_status": "open",
+      "spec_data": {
+        "alphabet": [
+          0,
+          1,
+          -1,
+          2,
+          -2,
+          3,
+          -3,
+          4,
+          -4,
+          6,
+          -6,
+          8,
+          -8,
+          12,
+          -12
+        ],
+        "inner_k": 512,
+        "crt_bound": 500000,
+        "acc_cap": 8192,
+        "max_total_rank": 32
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "alphabet_size": 15,
+        "inner_k": 512,
+        "crt_bound": 500000,
+        "acc_cap": 8192
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (24 -> 13); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML205-1",
+    "ML205-2",
+    "ML205-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

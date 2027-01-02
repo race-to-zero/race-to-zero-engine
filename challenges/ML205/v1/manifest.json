@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML205",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "RNSAlphabetGEMM",
+  "lean_module": "RaceToZero.Families.RNSAlphabetGEMM",
+  "lean_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+  "alg_block": "rns_alphabet_gemm",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact accumulator-bounded RNS-CRT synthesis with tight per-group amplitude caps (acc_cap/K in {36, 16}) over scaled FP4 E2M1.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML205-1.sbean",
+    "baselines/baseline_ML205-2.sbean",
+    "baselines/baseline_ML205-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML205-1.sbean",
+    "examples/reference_ML205-2.sbean",
+    "examples/reference_ML205-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}
