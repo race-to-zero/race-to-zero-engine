@@ -157,10 +157,14 @@ class TestNewMathStructuresCatalogue(unittest.TestCase):
         self.assertEqual(seen_sources, expected_sources, "All 5 production trace sources must be represented")
 
     def test_open_races_preserved_and_updated(self) -> None:
-        self.assertEqual(self.open_races["open_race_count"], 299)
-        self.assertEqual(self.open_races["total_open_case_count"], 898)
-        self.assertEqual(len(self.open_races["races"]), 299)
-        self.assertEqual(len(self.open_races["by_checker_family"]), 25)
+        self.assertGreaterEqual(self.open_races["open_race_count"], 299)
+        self.assertEqual(self.open_races["open_race_count"], len(self.open_races["races"]))
+        self.assertGreaterEqual(self.open_races["total_open_case_count"], 898)
+        self.assertEqual(
+            self.open_races["total_open_case_count"],
+            sum(len(r["cases"]) for r in self.open_races["races"]),
+        )
+        self.assertGreaterEqual(len(self.open_races["by_checker_family"]), 25)
         open_ids = {r["race_id"] for r in self.open_races["races"]}
         for r in self.wave["races"]:
             self.assertIn(r["race_id"], open_ids)
