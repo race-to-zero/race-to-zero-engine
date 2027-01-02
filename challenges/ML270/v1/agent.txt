@@ -1,0 +1,7 @@
+RACE ML270 v1: Large-context GQA/MLA paged KV + activation checkpoint memory schedule (44/54/64 nodes)
+FAMILY: MemorySchedule (memsched)
+THEOREM: RaceToZero.Families.MemorySchedule.checkMemSchedule_sound
+WORK_UNIT: Fast-memory transfer and recomputation cost
+SCOPE: Exact SRAM/HBM pebbling and selective rematerialization over 4/5/6-layer GQA/MLA paged-KV and residual activation-checkpoint DAGs (44/54/64 nodes, capacity 6/6/7).
+CASES: ML270-1 (base=302, ref=163), ML270-2 (base=420, ref=238), ML270-3 (base=455, ref=251)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

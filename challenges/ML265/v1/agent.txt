@@ -1,0 +1,7 @@
+RACE ML265 v1: Large sparse reverse/mixed-mode AD Jacobian-accumulation vertex elimination DAGs (N=38, 54, 70)
+FAMILY: GraphElimination (graph_elim)
+THEOREM: RaceToZero.Families.GraphElimination.checkJacobianElim_sound
+WORK_UNIT: Structural Markowitz multiplications
+SCOPE: Exact mixed-mode AD vertex-elimination Jacobian accumulation over large sparse dual-pathway Transformer+SSM+MoE DAGs with 38/54/70 intermediates (48/64/80 total nodes).
+CASES: ML265-1 (base=353, ref=186), ML265-2 (base=503, ref=235), ML265-3 (base=653, ref=284)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

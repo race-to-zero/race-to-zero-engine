@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML269",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.PipelineMicrobatchSchedule",
+    "theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.167,
+    "negative_fixture_reason": "Forward precedence violation at m=0, s=0.",
+    "negative_sbean_sha256": "8b439e2fbeffaa8154a0fee04af25d2b7fca77e81f6a53f97e9e16a4a5566c06",
+    "verified_cases": [
+      {
+        "case_id": "ML269-1",
+        "baseline_cost": 335,
+        "baseline_replay_s": 19.786,
+        "baseline_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "b06657d4a276b97b0032a0c4748a7bf5b031c0e864a8fecb8f049a2b5c1ddfc6",
+        "reference_cost": 153,
+        "reference_replay_s": 19.445,
+        "reference_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "a8894444746c3718e8d6c94e10890172c73e0529406902770c2018f9308e6053"
+      },
+      {
+        "case_id": "ML269-2",
+        "baseline_cost": 504,
+        "baseline_replay_s": 28.147,
+        "baseline_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "94b790349ffcd358f96bb8fc42e152c122e943b8668631f79b3d4662997da186",
+        "reference_cost": 228,
+        "reference_replay_s": 27.246,
+        "reference_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "7e601303ced257503b7db46ff3629483d589a1129663e5545fba2542b58b64a0"
+      },
+      {
+        "case_id": "ML269-3",
+        "baseline_cost": 504,
+        "baseline_replay_s": 41.943,
+        "baseline_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f3eec4f48f027e45ecf91e4c23677eb4841e422cc6199209bfdbf973ac95b46d",
+        "reference_cost": 205,
+        "reference_replay_s": 43.32,
+        "reference_theorem": "RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "9fea8c2e1251614aa6c8d8a59240fc61ebc383bb13e87fe8132d369465185b74"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

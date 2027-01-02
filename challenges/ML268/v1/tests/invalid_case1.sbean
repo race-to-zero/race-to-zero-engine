@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML268
+#@spec_version 1
+#@case ML268-1
+#@parent baseline
+alg ml268_1_invalid {
+  codec main(mode: bitpack, length: 72, bit_width: 5) {
+    words [151015970252759371, 74454669076727907, 223146238394213642, 1152882914184338597, 968165989296202452, 557900356561658648, 0, 0, 0];
+  }
+}

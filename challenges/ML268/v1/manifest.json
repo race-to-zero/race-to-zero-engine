@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML268",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "BitwiseCodec",
+  "lean_module": "RaceToZero.Families.BitwiseCodec",
+  "lean_theorem": "RaceToZero.Families.BitwiseCodec.checkBitPack_sound",
+  "alg_block": "codec",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact lossless 64-bit word bit-packing of long-context KV exponent/mantissa and zigzag-delta activation streams (72x5b, 84x6b, 96x7b into 64-bit words).",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML268-1.sbean",
+    "baselines/baseline_ML268-2.sbean",
+    "baselines/baseline_ML268-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML268-1.sbean",
+    "examples/reference_ML268-2.sbean",
+    "examples/reference_ML268-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

@@ -1,0 +1,22 @@
+#@sbean version=2
+#@kind alg
+#@race ML264
+#@spec_version 1
+#@case ML264-3
+#@parent baseline
+alg ml264_3_ref {
+  prefix_tree_batch main(rollouts: 68, prefixes: 18) {
+    batch(rollouts: [12, 39, 64, 21, 4, 57], retain: [1]);
+    batch(rollouts: [29, 15, 55, 27, 53, 66], retain: [3]);
+    batch(rollouts: [31, 33, 46, 17, 62], retain: []);
+    batch(rollouts: [28, 37, 60, 13, 34, 61], retain: []);
+    batch(rollouts: [3, 43, 63, 14, 45, 65], retain: []);
+    batch(rollouts: [5, 52, 23, 1, 40, 56, 11], retain: []);
+    batch(rollouts: [19, 59, 22, 8, 41, 49], retain: [9]);
+    batch(rollouts: [10, 25, 54, 58, 24, 32], retain: [11]);
+    batch(rollouts: [7, 44, 47, 30, 35, 36], retain: [12]);
+    batch(rollouts: [18, 67, 26], retain: []);
+    batch(rollouts: [2, 38, 48, 16, 51, 20], retain: []);
+    batch(rollouts: [9, 42, 0, 6, 50], retain: []);
+  }
+}

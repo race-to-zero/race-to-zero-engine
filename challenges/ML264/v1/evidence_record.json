@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML264",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.PrefixTreeBatchSchedule",
+    "theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.233,
+    "negative_fixture_reason": "Micro-batches do not form an exact partition of 0..R-1.",
+    "negative_sbean_sha256": "b61872a6371a426cf6ab7a16054ca67db73df8110be0e2e6cc0887ab91627ddf",
+    "verified_cases": [
+      {
+        "case_id": "ML264-1",
+        "baseline_cost": 7980,
+        "baseline_replay_s": 3.231,
+        "baseline_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "ae2f1894cb34265f1ed3331c05f428b2e5e099fcc29fa8c581c9c76cac582746",
+        "reference_cost": 6613,
+        "reference_replay_s": 3.402,
+        "reference_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "5cf3f137461c234c4168cdd23afa9bb6e97d2fa1fc82b99a68d569ac4287ce53"
+      },
+      {
+        "case_id": "ML264-2",
+        "baseline_cost": 9837,
+        "baseline_replay_s": 4.867,
+        "baseline_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "e43bb849aa29ef27ff5dedbd5dab84833bf2d7bad56546ddf76bad5fc9e44f17",
+        "reference_cost": 7952,
+        "reference_replay_s": 4.696,
+        "reference_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "a6f51ef7167b2613ecb7bab156a80efc354a182bc4bec56855ff239c10567b5a"
+      },
+      {
+        "case_id": "ML264-3",
+        "baseline_cost": 14254,
+        "baseline_replay_s": 13.147,
+        "baseline_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "5eabe32e6a7401a8fd81a14b69d9915114c1da277ab399a2db31042676e2e3cf",
+        "reference_cost": 11928,
+        "reference_replay_s": 15.708,
+        "reference_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "e2fa41ccd9353ee063e1626f295f24d9dad3652b9d9a12b32a136387ac944716"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

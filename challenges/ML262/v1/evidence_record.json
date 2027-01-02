@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML262",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.HybridRadixCacheEviction",
+    "theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.142,
+    "negative_fixture_reason": "Step 0: missing required node for restore 14.",
+    "negative_sbean_sha256": "cab670074920853d008d09ab1bff23ca03306efd5f40dd339c7a0699348ebc9a",
+    "verified_cases": [
+      {
+        "case_id": "ML262-1",
+        "baseline_cost": 1335,
+        "baseline_replay_s": 1.61,
+        "baseline_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "50b5233d6ee3490c5b8bed983d49be2541c7e2370ec4ebeec67226253f384a62",
+        "reference_cost": 918,
+        "reference_replay_s": 1.992,
+        "reference_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "7b024daa67622b1f27bc8eac71b2eabcf4914b448bed7aee447a22a227050cb3"
+      },
+      {
+        "case_id": "ML262-2",
+        "baseline_cost": 4217,
+        "baseline_replay_s": 1.875,
+        "baseline_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "066fc0f0538742036fb2bc91a1c62fa5f2f0f0354d0cafc14c068e6b60ada423",
+        "reference_cost": 1565,
+        "reference_replay_s": 2.666,
+        "reference_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "9f5720e6769edcdc2afa3dc239d53c348adcb90461f3b28004037b0c72c01a74"
+      },
+      {
+        "case_id": "ML262-3",
+        "baseline_cost": 2664,
+        "baseline_replay_s": 2.182,
+        "baseline_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "0da28b721b56d7388026c4c0f827c7477c41df4f37bfb64d316e293d8a86fb2b",
+        "reference_cost": 1565,
+        "reference_replay_s": 2.711,
+        "reference_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "8df9a153eb346d29d14f2bffe57c8f4a8c6a64dd223e5a0fec6b9d6db4175b5b"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}

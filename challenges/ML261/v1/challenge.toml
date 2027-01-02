@@ -1,0 +1,77 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML261"
+version = "v1"
+title = "Multi-limb (4-5 limb) mixed FP4/INT8/INT16 adaptive weight codec with heavy-tailed outliers"
+domain = "ml"
+family = "adaptiveweightencoding"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_DEMONSTRATED"
+maturity_level = 4
+maturity_label = "Open Competitive (Lean 4.14.0 Verified)"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Multi-limb (4-5 limb) mixed FP4/INT8/INT16 adaptive weight codec with heavy-tailed outliers"
+required_result = "Exact Lean 4.14.0 verified AdaptiveWeightEncoding artifact."
+contract_ref = "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact 4x4, 4x5, and 5x5 multi-limb free-basis adaptive weight encoding over scaled FP4 E2M1 and gapped FP6 covering heavy-tailed symmetric/asymmetric outlier ranges up to [-175, 175]."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Exact integer rank-1 plane reconstruction, alphabet closure, and peak partial-product score only; excludes offline weight-packing runtime and GPU kernel scheduling."
+
+[resource_budgets]
+max_sbean_bytes = 131072
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, block=adaptive_weight_enc) verified in Lean 4.14.0."
+
+[cost_metric]
+unit = "Exact AWE GEMM-plane lexicographic score (r*1000 + acc_peak)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact AWE GEMM-plane lexicographic score (r*1000 + acc_peak) verified by RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound."
+
+[verification]
+semantic_verifier_status = "lean_4_14_0_verified"
+lean_checker_module = "RaceToZero.Families.AdaptiveWeightEncoding"
+unproved_obligations = "Exact integer rank-1 plane reconstruction, alphabet closure, and peak partial-product score only; excludes offline weight-packing runtime and GPU kernel scheduling."
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

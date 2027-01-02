@@ -1,0 +1,166 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML266",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLinearCode",
+  "lean_module": "RaceToZero.Families.ExactLinearCode",
+  "lean_theorem": "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound",
+  "alg_block": "linear_code",
+  "alg_submode": "gf2_xor",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact straight-line 2-input XOR circuit synthesis over GF(2) for frontier high-rate Reed-Muller, Golay/BCH syndrome, and activation-compression matrices (14x20, 16x24, 20x32).",
+  "scope_disclaimer": "Exact algebraic GF(2) 2-input XOR gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA physical routing delay.",
+  "workload_provenance": {
+    "source_benchmark": "High-Rate Reed-Muller & Golay/BCH GF(2) Weight/Activation Compression Circuits (clean-room frontier extension)",
+    "ml_frontier_area": "algebraic_coding_compression",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Tier 4-5 anti-saturation Stream D specification for ML266 (ExactLinearCode)."
+  },
+  "cases": [
+    {
+      "case_id": "ML266-1",
+      "baseline_cost": 121,
+      "reference_cost": 64,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 20,
+        "num_outputs": 14,
+        "target_masks": [
+          748989,
+          418340,
+          117752,
+          300353,
+          746367,
+          157190,
+          1035171,
+          296213,
+          973417,
+          418854,
+          791491,
+          548244,
+          435801,
+          394790
+        ],
+        "max_gates": 137
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_inputs": 20,
+        "num_outputs": 14,
+        "max_gates": 137
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (121 -> 64); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML266-2",
+      "baseline_cost": 111,
+      "reference_cost": 58,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 24,
+        "num_outputs": 16,
+        "target_masks": [
+          2787,
+          706700,
+          44592,
+          9353451,
+          713472,
+          2826800,
+          11415552,
+          87,
+          14876682,
+          9177800,
+          3145902,
+          15437496,
+          2785,
+          3156770,
+          60976,
+          32855
+        ],
+        "max_gates": 127
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "shape": {
+        "num_inputs": 24,
+        "num_outputs": 16,
+        "max_gates": 127
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (111 -> 58); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML266-3",
+      "baseline_cost": 276,
+      "reference_cost": 126,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 32,
+        "num_outputs": 20,
+        "target_masks": [
+          1145324612,
+          1347440720,
+          1426085120,
+          1431633920,
+          1069563840,
+          872401920,
+          1718004394,
+          1521113770,
+          1010617548,
+          267448560,
+          1785358954,
+          1020017868,
+          1437269760,
+          2004322440,
+          3537031890,
+          2941300560,
+          4116646560,
+          2863398910,
+          752037075,
+          1633087256
+        ],
+        "max_gates": 292
+      },
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Tier 5",
+      "shape": {
+        "num_inputs": 32,
+        "num_outputs": 20,
+        "max_gates": 292
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_DEMONSTRATED",
+      "headroom_note": "Lean 4.14.0 verified reference (276 -> 126); Tier 4-5 frontier case open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_DEMONSTRATED",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML266-1",
+    "ML266-2",
+    "ML266-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

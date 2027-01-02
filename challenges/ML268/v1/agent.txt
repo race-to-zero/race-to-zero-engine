@@ -1,0 +1,7 @@
+RACE ML268 v1: Lossless exponent/mantissa & delta-encoded activation bit-packing codecs for long-context KV compression
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkBitPack_sound
+WORK_UNIT: Exact packed word transfers
+SCOPE: Exact lossless 64-bit word bit-packing of long-context KV exponent/mantissa and zigzag-delta activation streams (72x5b, 84x6b, 96x7b into 64-bit words).
+CASES: ML268-1 (base=12, ref=9), ML268-2 (base=16, ref=12), ML268-3 (base=20, ref=15)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

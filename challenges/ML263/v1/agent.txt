@@ -1,0 +1,7 @@
+RACE ML263 v1: Heavy-tailed multimodal variable-length sequence FLOP bin-packing across microbatch slots
+FAMILY: AttnFLOPBinPack (attn_flop_binpack)
+THEOREM: RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+WORK_UNIT: Exact weighted quadratic attention FLOP + pad + trunc cost
+SCOPE: Exact document-boundary-aware quadratic attention FLOP bin-packing with bounded truncation and per-bin quadratic load ceilings over 40/52/64 heavy-tailed multimodal sequences.
+CASES: ML263-1 (base=32626, ref=22734), ML263-2 (base=54458, ref=36366), ML263-3 (base=79715, ref=57574)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

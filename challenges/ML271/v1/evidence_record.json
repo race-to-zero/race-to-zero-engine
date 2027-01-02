@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML271",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.ExactLowPrecArith",
+    "theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 4.563,
+    "negative_fixture_reason": "Reconstruction mismatch at (-19,-15): got 1144, expected 1140.",
+    "negative_sbean_sha256": "2717ced73da22c5b622156cde1bb5ce0d5e7255588d3927fa90dbc3cf0be7dea",
+    "verified_cases": [
+      {
+        "case_id": "ML271-1",
+        "baseline_cost": 9,
+        "baseline_replay_s": 25.513,
+        "baseline_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "9341b7420726e7bb91fd6110fff88e95761702588987cc1b59bc212abfb2dfaf",
+        "reference_cost": 6,
+        "reference_replay_s": 15.879,
+        "reference_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "b652694e9fe5f81fe0007ec4c4eb7e116ca16027d901b3abec6880f0a3e5df0e"
+      },
+      {
+        "case_id": "ML271-2",
+        "baseline_cost": 12,
+        "baseline_replay_s": 46.673,
+        "baseline_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "a70745f306c00716ff9a8b68cfa9ed109cd47aaf47868814b588db530641aa83",
+        "reference_cost": 9,
+        "reference_replay_s": 32.069,
+        "reference_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "762186af426d67a14fe2c82e2dfdcb3df9defb99f2ae2da00ec7b8b64f799b6d"
+      },
+      {
+        "case_id": "ML271-3",
+        "baseline_cost": 16,
+        "baseline_replay_s": 84.609,
+        "baseline_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "4364d5e3a71b5192741b595edfcfb77a4e274437ec2debbe0db16cecc7744627",
+        "reference_cost": 10,
+        "reference_replay_s": 53.255,
+        "reference_theorem": "RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "6706a1bc2689d1f5b68a5fcd80bd02a442d4d8ec7b512f2cbecc9acd935c67c8"
+      }
+    ]
+  },
+  "generated_utc": "2027-01-02T20:05:54Z"
+}
