@@ -6,7 +6,7 @@
   "active": false,
   "auto_activate": false,
   "note": "All entries are strictly staged v2 successor proposals. No frozen v1 challenge, open_races.json, registry/problems.json, or wave_c/manifest.json has been modified or activated. Promotion requires founder review, completed Lean 4.14.0 proofs, independent baseline checks, and explicit versioned release.",
-  "reference_open_race_count": 299,
+  "reference_open_race_count": 347,
   "reference_wave_c_family_count": 36,
   "proposal_count": 9,
   "total_proposed_case_count": 29,

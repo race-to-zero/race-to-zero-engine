@@ -48,6 +48,20 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.MoEExpertPlacementRouting
+import RaceToZero.Families.MeshShardingSynthesis
+import RaceToZero.Families.NonCommPrefixCircuit
+import RaceToZero.Families.BuddyRingAttentionBalance
+import RaceToZero.Families.RNSAlphabetGEMM
+import RaceToZero.Families.AdaptiveWeightEncoding
+import RaceToZero.Families.HadamardOrthogonalCircuit
+import RaceToZero.Families.StructuredFactorCircuit
+import RaceToZero.Families.HybridRadixCacheEviction
+import RaceToZero.Families.AttnFLOPBinPack
+import RaceToZero.Families.PrefixTreeBatchSchedule
+import RaceToZero.Families.DirectVocabCover
+import RaceToZero.Families.ExhaustiveMergeTable
+import RaceToZero.Families.SubmodularCoreset
 import RaceToZero.Families.BankFreeSwizzle
 import RaceToZero.Families.WarpSpecModuloSchedule
 import RaceToZero.Families.NMChannelPermMask
@@ -500,3 +514,83 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_opt_verified
 #print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_cyclic_rejected
 #print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_missing_rejected
+-- V2 Stream 2: Distributed Pretraining Parallelism & Non-Commutative Scans (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound
+#print axioms RaceToZero.Families.MoEExpertPlacementRouting.ex_moe_baseline_verified
+#print axioms RaceToZero.Families.MoEExpertPlacementRouting.ex_moe_ref_verified
+#print axioms RaceToZero.Families.MoEExpertPlacementRouting.ex_moe_drop_rejected
+#print axioms RaceToZero.Families.MoEExpertPlacementRouting.ex_moe_unplaced_rejected
+#print axioms RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound
+#print axioms RaceToZero.Families.MeshShardingSynthesis.ex_mesh_baseline_verified
+#print axioms RaceToZero.Families.MeshShardingSynthesis.ex_mesh_opt_verified
+#print axioms RaceToZero.Families.MeshShardingSynthesis.ex_mesh_oom_rejected
+#print axioms RaceToZero.Families.MeshShardingSynthesis.ex_mesh_forbidden_edge_rejected
+#print axioms RaceToZero.Families.MeshShardingSynthesis.ex_mesh_fixed_rejected
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.rangeProd_append
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.ex_prefix_baseline_verified
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.ex_prefix_opt_verified
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.ex_prefix_swapped_rejected
+#print axioms RaceToZero.Families.NonCommPrefixCircuit.ex_prefix_toodeep_rejected
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.isPow2_exists_pow
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.pow2_dvd_of_le
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.scaledCommTerm_exact
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.ex_buddy_baseline_verified
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.ex_buddy_ref_verified
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.ex_buddy_misaligned_rejected
+#print axioms RaceToZero.Families.BuddyRingAttentionBalance.ex_buddy_unbalanced_rejected
+-- V2 Stream 3: Pretraining Numerics, Orthogonal Rotations & Structured Factorizations (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.checkPairwiseCoprime_sound
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_valid
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_noncoprime_rejected
+#print axioms RaceToZero.Families.RNSAlphabetGEMM.ex_rns_badalpha_rejected
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.isPowerOfTwo_sound
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_valid
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_badmat_rejected
+#print axioms RaceToZero.Families.AdaptiveWeightEncoding.ex_awe_badcover_rejected
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.applySylvester_norm_sq
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.applySigns_norm_sq
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_baseline
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_opt
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_badperm_rejected
+#print axioms RaceToZero.Families.HadamardOrthogonalCircuit.ex_had_badsign_rejected
+#print axioms RaceToZero.Families.StructuredFactorCircuit.dotInt_basisVec
+#print axioms RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+#print axioms RaceToZero.Families.StructuredFactorCircuit.ex_sf_opt
+#print axioms RaceToZero.Families.StructuredFactorCircuit.ex_sf_wrong_rejected
+-- V2 Stream 4: Hybrid Serving, Pretraining Data, RLVR Batching & Exact Tokenization (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_base_verified
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_opt_verified
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_bad_restore_rejected
+#print axioms RaceToZero.Families.HybridRadixCacheEviction.ex_hybrid_bad_cap_rejected
+#print axioms RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_base_verified
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_opt_verified
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_overcap_rejected
+#print axioms RaceToZero.Families.AttnFLOPBinPack.ex_pack_overtrunc_rejected
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_base_verified
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_opt_verified
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_bad_group_rejected
+#print axioms RaceToZero.Families.PrefixTreeBatchSchedule.ex_prefix_bad_mem_rejected
+#print axioms RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_base_verified
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_opt_verified
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_unselected_rejected
+#print axioms RaceToZero.Families.DirectVocabCover.ex_vocab_bad_concat_rejected
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.applyOneMerge_length_le
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_base_verified
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_opt_verified
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_fwdref_rejected
+#print axioms RaceToZero.Families.ExhaustiveMergeTable.ex_merge_toolong_rejected
+#print axioms RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_base_verified
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_opt_verified
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_dup_rejected
+#print axioms RaceToZero.Families.SubmodularCoreset.ex_coreset_quota_rejected

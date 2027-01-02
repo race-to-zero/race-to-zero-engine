@@ -6,7 +6,7 @@
   "legacy_fallback_origins": [
     "https://race-to-zero.github.io/"
   ],
-  "updated_utc": "2027-01-02T13:47:43Z",
+  "updated_utc": "2027-01-02T14:42:01Z",
   "approved_repositories": [
     {
       "repo_slug": "race-to-zero/race-to-zero-engine",
@@ -104,7 +104,7 @@
     },
     "snapshot_manifest": {
       "path": "snapshots/public/manifest.sha256",
-      "sha256": "0103b228368ee59b12871a3df11c2dc2a36fb9e2f99c09d115871f81a7f5e609"
+      "sha256": "283b20888c3b5cb6d01ba74d0586fa95e6aefa16343962710328f55dd8d87514"
     },
     "expansion_catalogue": {
       "path": "snapshots/public/expansion-catalogue.json",

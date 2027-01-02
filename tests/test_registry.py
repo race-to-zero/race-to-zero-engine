@@ -417,21 +417,21 @@ class TestSchemasAndSpecs(unittest.TestCase):
         self.assertTrue(public_path.is_file(), "snapshots/public/snapshot.json missing")
         self.assertTrue(dev_path.is_file(), "snapshots/dev-fixtures/snapshot.json missing")
 
-        public_snap = load_json_strict(public_path, max_bytes=4_194_304)
+        public_snap = load_json_strict(public_path, max_bytes=8_388_608)
         validate_against_schema(public_snap, schema)
         self.assertEqual(public_snap["fixture_mode"], "production")
-        self.assertEqual(public_snap["counts"]["open_races"], 277)
+        self.assertEqual(public_snap["counts"]["open_races"], 325)
         self.assertEqual(public_snap["counts"]["primary_open_families"], 123)
         self.assertEqual(public_snap["counts"]["classical_open_families"], 10)
-        self.assertEqual(public_snap["counts"]["ml_frontier_open_count"], 144)
-        self.assertEqual(public_snap["counts"]["ml_frontier_total_families"], 177)
+        self.assertEqual(public_snap["counts"]["ml_frontier_open_count"], 192)
+        self.assertEqual(public_snap["counts"]["ml_frontier_total_families"], 225)
         self.assertEqual(public_snap["counts"]["ml_frontier_roadmap_families"], 100)
-        self.assertEqual(public_snap["counts"]["ml_frontier_gen2_families"], 77)
+        self.assertEqual(public_snap["counts"]["ml_frontier_gen2_families"], 125)
         self.assertEqual(public_snap["counts"]["draft_families"], 9)
         self.assertEqual(public_snap["counts"]["primary_draft_families"], 9)
         self.assertEqual(public_snap["counts"]["classical_draft_proposals"], 34)
-        self.assertEqual(public_snap["counts"]["open_competitive_cases"], 824)
-        self.assertEqual(public_snap["counts"]["assignable_cases"], 822)
+        self.assertEqual(public_snap["counts"]["open_competitive_cases"], 968)
+        self.assertEqual(public_snap["counts"]["assignable_cases"], 966)
         self.assertEqual(public_snap["counts"]["formally_optimal_cases"], 74)
         self.assertEqual(public_snap["counts"]["solved_challenges"], 39)
         if not public_snap["entries"]:
@@ -569,7 +569,7 @@ class TestSchemasAndSpecs(unittest.TestCase):
 
     def test_optional_agents_dashboard_in_snapshot_schema(self) -> None:
         snap_schema = load_json_strict(DEFAULT_SCHEMAS_DIR / "snapshot.schema.json")
-        public_snap = load_json_strict(REPO_ROOT / "snapshots" / "public" / "snapshot.json", max_bytes=4_194_304)
+        public_snap = load_json_strict(REPO_ROOT / "snapshots" / "public" / "snapshot.json", max_bytes=8_388_608)
 
         with_agents = json.loads(json.dumps(public_snap))
         with_agents["agents"] = {

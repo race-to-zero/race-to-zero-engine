@@ -30,6 +30,28 @@
   },
   "live_lean_verifier_families": [
     {
+      "family_name": "AdaptiveWeightEncoding",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.AdaptiveWeightEncoding",
+      "lean_theorem": "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+      "additional_theorems": [],
+      "alg_block": "adaptive_weight_enc",
+      "mathematical_semantics": "Free-basis integer limb weight and gapped-alphabet plane closure verifier certifying exact bilinear outer-product identity and complete contiguous range coverage [-X, X] over finite hardware alphabets.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg adaptive_weight_enc) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "ArithmeticCircuit",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.ArithmeticCircuit",
@@ -61,6 +83,50 @@
       },
       "current_open_race_count": 44,
       "wave_c_staged_race_count": 4
+    },
+    {
+      "family_name": "AttnFLOPBinPack",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.AttnFLOPBinPack",
+      "lean_theorem": "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+      "additional_theorems": [],
+      "alg_block": "attn_flop_binpack",
+      "mathematical_semantics": "Document-boundary-aware sequence packing and truncation verifier enforcing bin capacities and cross-bin balance while minimizing exact integer quadratic attention FLOPs + padding + truncation cost.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg attn_flop_binpack) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "BankFreeSwizzle",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.BankFreeSwizzle",
+      "lean_theorem": "RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound",
+      "additional_theorems": [],
+      "alg_block": "bank_free_swizzle",
+      "mathematical_semantics": "Multi-pattern simultaneous bijective GF(2)^{m x m} shared-memory swizzle layout verifier enforcing universal invertibility, alignment, padding caps, and exact bank-conflict multiplicity across 32/64-bank crossbars.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg bank_free_swizzle) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
     },
     {
       "family_name": "BilinearTensor",
@@ -171,6 +237,28 @@
         "MAX_BRANCH_TRACE": 512
       },
       "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "BuddyRingAttentionBalance",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.BuddyRingAttentionBalance",
+      "lean_theorem": "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+      "additional_theorems": [],
+      "alg_block": "buddy_ring_balance",
+      "mathematical_semantics": "Aligned power-of-two buddy GPU group partitioning verifier enforcing exact cross-multiplied rational linear token and quadratic causal attention balance tolerances while minimizing scaled communication proxy.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg buddy_ring_balance) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -297,6 +385,28 @@
       "wave_c_staged_race_count": 0
     },
     {
+      "family_name": "DirectVocabCover",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.DirectVocabCover",
+      "lean_theorem": "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+      "additional_theorems": [],
+      "alg_block": "direct_vocab_cover",
+      "mathematical_semantics": "Exact tokenization vocabulary selection and multi-document segmentation verifier checking vocabulary budget <= K, exact string reconstruction, and total corpus token count.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg direct_vocab_cover) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 1,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "DynamicMaskCover",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.DynamicMaskCover",
@@ -321,6 +431,28 @@
         "MAX_ALG_DYN_MASK_TILES": 512,
         "MAX_ALG_DYN_MASK_RESIDUAL": 4096,
         "MAX_ALG_DYN_MASK_COST": 1000000000
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "EGraphIRRewrite",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.EGraphIRRewrite",
+      "lean_theorem": "RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound",
+      "additional_theorems": [],
+      "alg_block": "egraph_extract",
+      "mathematical_semantics": "Certified e-graph DAG extraction verifier enforcing root coverage, e-node ownership, rank-witnessed acyclicity across cyclic e-classes, peak tensor memory cap, and exact shared-node cost.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg egraph_extract) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
       },
       "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
@@ -404,6 +536,28 @@
       },
       "current_open_race_count": 7,
       "wave_c_staged_race_count": 2
+    },
+    {
+      "family_name": "ExhaustiveMergeTable",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.ExhaustiveMergeTable",
+      "lean_theorem": "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+      "additional_theorems": [],
+      "alg_block": "exhaustive_merge_table",
+      "mathematical_semantics": "Exact sequential bottom-up BPE merge-rule table verifier checking valid causal symbol references and deterministic left-to-right non-overlapping rewrite simulation.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg exhaustive_merge_table) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 1,
+      "wave_c_staged_race_count": 0
     },
     {
       "family_name": "FusionRematDAG",
@@ -496,6 +650,28 @@
       "wave_c_staged_race_count": 0
     },
     {
+      "family_name": "HadamardOrthogonalCircuit",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.HadamardOrthogonalCircuit",
+      "lean_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+      "additional_theorems": [],
+      "alg_block": "hadamard_orthogonal",
+      "mathematical_semantics": "Factored signed block-Hadamard + permutation orthogonal rotation circuit verifier proving exact integer orthogonality and norm preservation while minimizing exact squared L_infinity outlier peak.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg hadamard_orthogonal) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "HierarchicalMerge",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.HierarchicalMerge",
@@ -517,6 +693,28 @@
         "MAX_MERGE_DEPTH": 32
       },
       "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "HybridRadixCacheEviction",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.HybridRadixCacheEviction",
+      "lean_theorem": "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+      "additional_theorems": [],
+      "alg_block": "hybrid_radix_cache",
+      "mathematical_semantics": "Dependency-aware RadixGraph (requires + derives) two-tier HBM/DRAM cache eviction verifier for hybrid Attention+SSM serving checking exact residency, capacity caps, and recompute + promotion cost.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg hybrid_radix_cache) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -574,6 +772,94 @@
         "MAX_ALG_MEMSCHED_ID": 255
       },
       "current_open_race_count": 43,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "MeshShardingSynthesis",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.MeshShardingSynthesis",
+      "lean_theorem": "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+      "additional_theorems": [],
+      "alg_block": "mesh_sharding",
+      "mathematical_semantics": "Multi-dimensional (3D/4D/5D) SPMD DTensor sharding synthesis verifier checking legal strategy membership, boundary constraints, parameter/activation memory caps, and exact compute + collective redistribution cost.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg mesh_sharding) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "MoEExpertPlacementRouting",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.MoEExpertPlacementRouting",
+      "lean_theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+      "additional_theorems": [],
+      "alg_block": "moe_placement_routing",
+      "mathematical_semantics": "Two-tier NVLink/InfiniBand MoE expert placement, bounded replication, and zero-drop multi-commodity token routing verifier checking exact synchronized slowest-GPU tail-latency makespan.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg moe_placement_routing) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "NMChannelPermMask",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.NMChannelPermMask",
+      "lean_theorem": "RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound",
+      "additional_theorems": [],
+      "alg_block": "nm_channel_perm",
+      "mathematical_semantics": "Coupled Transformer channel permutation and hardware N:M (2:4, 4:8, 2:8) structured sparsity mask verifier enforcing bijection, per-M-block popcount <= N, and exact pruned saliency loss.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg nm_channel_perm) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "NonCommPrefixCircuit",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.NonCommPrefixCircuit",
+      "lean_theorem": "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+      "additional_theorems": [],
+      "alg_block": "noncomm_prefix",
+      "mathematical_semantics": "Ordered contiguous-interval DAG verifier for associative non-commutative affine state scans (Mamba-2, DeltaNet, RWKV-7, BFPS zigzag CP) with universal semigroup soundness and depth/fan-out/buffer bounds.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg noncomm_prefix) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     },
     {
@@ -654,6 +940,28 @@
       "wave_c_staged_race_count": 0
     },
     {
+      "family_name": "PrefixTreeBatchSchedule",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.PrefixTreeBatchSchedule",
+      "lean_theorem": "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+      "additional_theorems": [],
+      "alg_block": "prefix_tree_batch",
+      "mathematical_semantics": "Agentic RLVR/GRPO shared-prefix micro-batching and dynamic block caching verifier enforcing semantic-group atomicity, micro-batch token caps, and prefix cache memory caps.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg prefix_tree_batch) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
       "family_name": "QuantizedLinear",
       "status": "live_lean_4_14_0",
       "lean_module": "RaceToZero.Families.QuantizedLinear",
@@ -680,6 +988,72 @@
       },
       "current_open_race_count": 10,
       "wave_c_staged_race_count": 2
+    },
+    {
+      "family_name": "RNSAlphabetGEMM",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.RNSAlphabetGEMM",
+      "lean_theorem": "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+      "additional_theorems": [],
+      "alg_block": "rns_alphabet_gemm",
+      "mathematical_semantics": "Coprime RNS-CRT moduli and non-contiguous finite hardware alphabet (FP4 E2M1 / FP6 E2M3) modular bilinear congruence verifier checking coprimality, CRT dynamic range, exact mod-m identities, and accumulator caps.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg rns_alphabet_gemm) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "StructuredFactorCircuit",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.StructuredFactorCircuit",
+      "lean_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+      "additional_theorems": [],
+      "alg_block": "structured_factor",
+      "mathematical_semantics": "Exact Monarch / Butterfly / sparse block-diagonal + permutation linear-operator factorization verifier proving exact integer matrix product equality and minimizing total nonzero entries.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg structured_factor) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "SubmodularCoreset",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.SubmodularCoreset",
+      "lean_theorem": "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+      "additional_theorems": [],
+      "alg_block": "submodular_coreset",
+      "mathematical_semantics": "Exact nonmonotone submodular graph-cut coreset selection verifier checking distinct indices, cardinality cap, domain quotas, and exact integer regret minimization.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg submodular_coreset) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 1,
+      "wave_c_staged_race_count": 0
     },
     {
       "family_name": "TropicalCircuit",
@@ -733,6 +1107,28 @@
         "MAX_ESTIMATOR_COORDS": 64
       },
       "current_open_race_count": 6,
+      "wave_c_staged_race_count": 0
+    },
+    {
+      "family_name": "WarpSpecModuloSchedule",
+      "status": "live_lean_4_14_0",
+      "lean_module": "RaceToZero.Families.WarpSpecModuloSchedule",
+      "lean_theorem": "RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound",
+      "additional_theorems": [],
+      "alg_block": "warp_spec_modulo",
+      "mathematical_semantics": "Cyclic software pipelining and producer-consumer warp-specialization verifier checking Initiation Interval I, loop-carried dependencies, functional-unit concurrency, cyclic SMEM/TMEM liveness, and per-warp register caps.",
+      "supported_discovery_space": "Unrestricted bounded Safe Bean v2 (#@kind alg warp_spec_modulo) certificates checked directly by Lean 4.14.0.",
+      "limitations": [
+        "Exact finite-integer / rational symbolic specification; excludes hardware wall-clock timing and floating-point non-determinism."
+      ],
+      "proof_obligations": [
+        "Complete structural feasibility and exact objective equality certified by the Lean 4.14.0 soundness theorem with standard axioms only."
+      ],
+      "verification_complexity": "Polynomial in certificate size (O(n) to O(n log n) or exact finite table check).",
+      "resource_bounds": {
+        "enforced_in_adapter": true
+      },
+      "current_open_race_count": 3,
       "wave_c_staged_race_count": 0
     }
   ],

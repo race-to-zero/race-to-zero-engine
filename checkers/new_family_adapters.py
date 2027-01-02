@@ -23,6 +23,44 @@ import re
 from typing import Any, Mapping, Sequence
 
 from checkers import v2_stream1_kernels as _v2s1
+from checkers import v2_stream2_distributed as _v2s2
+from checkers import v2_stream3_numerics as _v2s3
+from checkers import v2_stream4_data_serving as _v2s4
+
+_V2_STREAMS = (
+    (
+        _v2s1.STREAM1_ALG_BLOCKS,
+        _v2s1.parse_stream1_decl,
+        _v2s1.format_stream1_decl,
+        _v2s1.lower_stream1_decl_to_ir,
+        _v2s1.lower_open_race_stream1,
+        _v2s1.build_stream1_lean_snippet,
+    ),
+    (
+        _v2s2.STREAM2_ALG_BLOCKS,
+        _v2s2.parse_stream2_decl,
+        _v2s2.format_stream2_decl,
+        _v2s2.lower_stream2_decl_to_ir,
+        _v2s2.lower_open_race_stream2,
+        _v2s2.build_stream2_lean_snippet,
+    ),
+    (
+        _v2s3.STREAM3_ALG_BLOCKS,
+        _v2s3.parse_stream3_decl,
+        _v2s3.format_stream3_decl,
+        _v2s3.lower_stream3_decl_to_ir,
+        _v2s3.lower_open_race_stream3,
+        _v2s3.build_stream3_lean_snippet,
+    ),
+    (
+        _v2s4.STREAM4_ALG_BLOCKS,
+        _v2s4.parse_stream4_decl,
+        _v2s4.format_stream4_decl,
+        _v2s4.lower_stream4_decl_to_ir,
+        _v2s4.lower_open_race_stream4,
+        _v2s4.build_stream4_lean_snippet,
+    ),
+)
 
 # ---------------------------------------------------------------------------
 # Constants & safety ceilings
@@ -35,7 +73,7 @@ NEW_FAMILY_ALG_BLOCKS: frozenset[str] = frozenset({
     "branch_recovery",
     "linear_code",
     "pipeline_schedule",
-}) | _v2s1.STREAM1_ALG_BLOCKS
+}) | _v2s1.STREAM1_ALG_BLOCKS | _v2s2.STREAM2_ALG_BLOCKS | _v2s3.STREAM3_ALG_BLOCKS | _v2s4.STREAM4_ALG_BLOCKS
 
 FP4_E2M1_SCALED2: frozenset[int] = frozenset(
     {0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12}
@@ -159,6 +197,9 @@ NewFamilyAlgDecl = (
     | AlgLinearCodeDecl
     | AlgPipelineScheduleDecl
     | _v2s1.Stream1AlgDecl
+    | _v2s2.Stream2AlgDecl
+    | _v2s3.Stream3AlgDecl
+    | _v2s4.Stream4AlgDecl
 )
 
 
@@ -322,8 +363,9 @@ def parse_new_family_decl(
     seen_decl_names: set[str],
     err_cls: type[Exception],
 ) -> tuple[NewFamilyAlgDecl, int] | None:
-    if kw in _v2s1.STREAM1_ALG_BLOCKS:
-        return _v2s1.parse_stream1_decl(kw, cur, tok, seen_decl_names, err_cls)
+    for _blocks, _parse_fn, _, _, _, _ in _V2_STREAMS:
+        if kw in _blocks:
+            return _parse_fn(kw, cur, tok, seen_decl_names, err_cls)
     if kw not in NEW_FAMILY_ALG_BLOCKS:
         return None
 
@@ -833,7 +875,11 @@ def format_new_family_decl(d: Any) -> list[str] | None:
         lines.append("  }")
         return lines
 
-    return _v2s1.format_stream1_decl(d)
+    for _, _, _fmt_fn, _, _, _ in _V2_STREAMS:
+        _res = _fmt_fn(d)
+        if _res is not None:
+            return _res
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -923,7 +969,11 @@ def lower_new_family_decl_to_ir(decl: Any) -> dict[str, Any] | None:
             "ops": [{"m": mv, "s": sv, "p": pv, "start": st_v} for mv, sv, pv, st_v in decl.ops],
         }
 
-    return _v2s1.lower_stream1_decl_to_ir(decl)
+    for _, _, _, _lower_ir_fn, _, _ in _V2_STREAMS:
+        _res = _lower_ir_fn(decl)
+        if _res is not None:
+            return _res
+    return None
 
 
 _BLOCK_TO_DECL_CLS: dict[str, type[Any]] = {
@@ -943,8 +993,9 @@ def lower_open_race_new_family(
     race: str,
     err_cls: type[Exception],
 ) -> dict[str, Any] | None:
-    if alg_block in _v2s1.STREAM1_ALG_BLOCKS:
-        return _v2s1.lower_open_race_stream1(alg_block, mod, case_id, race, err_cls)
+    for _blocks, _, _, _, _lower_or_fn, _ in _V2_STREAMS:
+        if alg_block in _blocks:
+            return _lower_or_fn(alg_block, mod, case_id, race, err_cls)
     cls = _BLOCK_TO_DECL_CLS.get(alg_block)
     if cls is None:
         return None
@@ -1880,6 +1931,10 @@ def build_new_family_lean_snippet(
             ])
             return ok, cost, (None if ok else "Rejected by checkMultiPathPlan."), snippet, ["replay_check", thm], thm
 
-    return _v2s1.build_stream1_lean_snippet(
-        family, alg_block, submode, rid, case_id, spec, plan, err_cls
-    )
+    for _, _, _, _, _, _build_fn in _V2_STREAMS:
+        _res = _build_fn(
+            family, alg_block, submode, rid, case_id, spec, plan, err_cls
+        )
+        if _res is not None:
+            return _res
+    return None

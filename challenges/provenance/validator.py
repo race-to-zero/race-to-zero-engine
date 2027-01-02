@@ -247,14 +247,22 @@ def validate_provenance(
             for f in ml_gen3_doc.get("families", [])
             if isinstance(f, Mapping) and str(f.get("status") or "").startswith("open")
         }
-    frontier_wave_path = DEFAULT_PROBLEMS_PATH.parent.parent / "frontier_expansion_wave_entries.json"
-    if frontier_wave_path.is_file():
-        fw_doc = load_json_strict(frontier_wave_path)
-        ml_frontier_open_ids |= {
-            str(r["race_id"])
-            for r in fw_doc.get("races", [])
-            if isinstance(r, Mapping) and r.get("activation_status") == "open"
-        }
+    for _wave_fname in (
+        "frontier_expansion_wave_entries.json",
+        "v2_stream1_kernels_entries.json",
+        "v2_stream2_distributed_entries.json",
+        "v2_stream3_numerics_entries.json",
+        "v2_stream4_data_serving_entries.json",
+    ):
+        frontier_wave_path = DEFAULT_PROBLEMS_PATH.parent.parent / _wave_fname
+        if frontier_wave_path.is_file():
+            fw_doc = load_json_strict(frontier_wave_path)
+            _fw_items = fw_doc if isinstance(fw_doc, list) else (fw_doc.get("races") or fw_doc.get("entries") or [])
+            ml_frontier_open_ids |= {
+                str(r["race_id"])
+                for r in _fw_items
+                if isinstance(r, Mapping) and str(r.get("activation_status") or "open") == "open"
+            }
     wave_d_p1_ids: set[str] = set()
     wave_d_manifest_path = DEFAULT_PROBLEMS_PATH.parent.parent / "wave_d" / "manifest.json"
     if wave_d_manifest_path.is_file():

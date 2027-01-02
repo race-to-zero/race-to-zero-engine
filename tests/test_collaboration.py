@@ -872,24 +872,24 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         optimal_primary_count = sum(
             1 for r in open_doc["races"] if r.get("source", "primary") == "primary" and r.get("lifecycle_state") == "optimal"
         )
-        self.assertEqual(len(open_all_ids), 299)
+        self.assertEqual(len(open_all_ids), 347)
         self.assertEqual(len(open_primary_ids), 135)
         self.assertEqual(active_primary_count, 123)
         self.assertEqual(optimal_primary_count, 12)
         self.assertEqual(prod["counts"], {
-            "open_races": 277,
+            "open_races": 325,
             "primary_families_total": 144,
             "primary_open_families": 123,
             "primary_draft_families": 9,
             "classical_proposals_total": 42,
             "classical_open_families": 10,
             "classical_draft_proposals": 34,
-            "ml_frontier_open_count": 144,
-            "ml_frontier_total_families": 177,
+            "ml_frontier_open_count": 192,
+            "ml_frontier_total_families": 225,
             "ml_frontier_roadmap_families": 100,
-            "ml_frontier_gen2_families": 77,
-            "open_competitive_cases": 824,
-            "assignable_cases": 822,
+            "ml_frontier_gen2_families": 125,
+            "open_competitive_cases": 968,
+            "assignable_cases": 966,
             "formally_optimal_cases": 74,
             "solved_challenges": 39,
             "verifier_limited_cases": 1,
@@ -902,9 +902,9 @@ class ScoringAndSnapshotTests(unittest.TestCase):
             "collections": 20,
             "total_cases": 433,
             "tutorials": 3,
-            "raw_catalogue_entries": 299,
-            "total_historical_races": 316,
-            "total_historical_cases": 898,
+            "raw_catalogue_entries": 347,
+            "total_historical_races": 364,
+            "total_historical_cases": 1042,
             "archived_optimal_races": 39,
             "open_cases_with_verified_record": 0,
             "open_cases_pending_only": None,
@@ -1006,7 +1006,7 @@ class ScoringAndSnapshotTests(unittest.TestCase):
         )
         self.assertNotIn("practice", prod["intake_status_message"].lower())
         self.assertEqual(prod["task_index"]["schema_version"], "rtz-task-index-v1")
-        self.assertEqual(len(prod["task_index"]["tasks"]), 822)
+        self.assertEqual(len(prod["task_index"]["tasks"]), 966)
         for task in prod["task_index"]["tasks"]:
             self.assertEqual(task["status"], "open")
             self.assertTrue(task["bot_eligible"])

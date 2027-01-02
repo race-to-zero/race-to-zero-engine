@@ -1,0 +1,34 @@
+#@sbean version=2
+#@kind alg
+#@race ML201
+#@spec_version 1
+#@case ML201-2
+#@parent none
+alg ml201_2_ref {
+  buddy_ring_balance main(gpus: 16, seqs: 24) {
+    group(seq: 0, start: 0, size: 16);
+    group(seq: 1, start: 0, size: 16);
+    group(seq: 2, start: 8, size: 8);
+    group(seq: 3, start: 0, size: 16);
+    group(seq: 4, start: 0, size: 16);
+    group(seq: 5, start: 0, size: 4);
+    group(seq: 6, start: 4, size: 2);
+    group(seq: 7, start: 14, size: 2);
+    group(seq: 8, start: 6, size: 2);
+    group(seq: 9, start: 12, size: 2);
+    group(seq: 10, start: 4, size: 4);
+    group(seq: 11, start: 8, size: 2);
+    group(seq: 12, start: 10, size: 1);
+    group(seq: 13, start: 0, size: 1);
+    group(seq: 14, start: 11, size: 1);
+    group(seq: 15, start: 2, size: 1);
+    group(seq: 16, start: 1, size: 1);
+    group(seq: 17, start: 3, size: 1);
+    group(seq: 18, start: 13, size: 1);
+    group(seq: 19, start: 10, size: 1);
+    group(seq: 20, start: 4, size: 1);
+    group(seq: 21, start: 12, size: 1);
+    group(seq: 22, start: 8, size: 1);
+    group(seq: 23, start: 9, size: 1);
+  }
+}

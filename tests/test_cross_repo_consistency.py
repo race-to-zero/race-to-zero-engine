@@ -101,7 +101,7 @@ class TestCrossRepoConsistency(unittest.TestCase):
         cls.act_doc = load_json_strict(ACTIVATION_MATRIX_PATH, max_bytes=4_194_304, max_depth=16)
         cls.cov_doc = load_json_strict(COVERAGE_MATRIX_PATH, max_bytes=2_097_152, max_depth=16)
         cls.lic_doc = load_json_strict(LICENCE_PROVENANCE_PATH, max_bytes=2_097_152, max_depth=16)
-        cls.snap = load_json_strict(PUBLIC_SNAPSHOT_PATH, max_bytes=4_194_304, max_depth=24)
+        cls.snap = load_json_strict(PUBLIC_SNAPSHOT_PATH, max_bytes=8_388_608, max_depth=24)
         cls.snap_schema = load_json_strict(SNAPSHOT_SCHEMA_PATH, max_bytes=2_097_152, max_depth=24)
 
     def test_single_source_of_truth_counts_and_ids(self) -> None:

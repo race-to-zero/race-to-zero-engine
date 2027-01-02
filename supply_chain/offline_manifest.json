@@ -72,8 +72,8 @@
     },
     {
       "path": "checkers/lean/check_axioms.py",
-      "sha256": "4659a4ffb2571f96f9c389e16a8e59ad065c5d71b26cc333d9148acad42a63cb",
-      "bytes": 16798,
+      "sha256": "9cbc00048f5cdb3b0332a036da5867e14271a25442ed7f84ee8bd20e8544b5e5",
+      "bytes": 20425,
       "role": "Independent Lean theorem & axiom checker",
       "required": true
     },

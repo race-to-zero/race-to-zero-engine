@@ -188,6 +188,58 @@ WAVE_D_AND_LB_THEOREMS: dict[str, frozenset[str]] = {
         "RaceToZero.Families.GraphElimination.checkJacobianElim_sound",
         "RaceToZero.Families.GraphElimination.checkFillInElim_sound",
     }),
+    "RaceToZero.Families.MoEExpertPlacementRouting": frozenset({
+        "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+    }),
+    "RaceToZero.Families.MeshShardingSynthesis": frozenset({
+        "RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound",
+    }),
+    "RaceToZero.Families.NonCommPrefixCircuit": frozenset({
+        "RaceToZero.Families.NonCommPrefixCircuit.rangeProd_append",
+        "RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound",
+    }),
+    "RaceToZero.Families.BuddyRingAttentionBalance": frozenset({
+        "RaceToZero.Families.BuddyRingAttentionBalance.isPow2_exists_pow",
+        "RaceToZero.Families.BuddyRingAttentionBalance.pow2_dvd_of_le",
+        "RaceToZero.Families.BuddyRingAttentionBalance.scaledCommTerm_exact",
+        "RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound",
+    }),
+    "RaceToZero.Families.RNSAlphabetGEMM": frozenset({
+        "RaceToZero.Families.RNSAlphabetGEMM.checkPairwiseCoprime_sound",
+        "RaceToZero.Families.RNSAlphabetGEMM.checkRNSAlphabetGEMM_sound",
+    }),
+    "RaceToZero.Families.AdaptiveWeightEncoding": frozenset({
+        "RaceToZero.Families.AdaptiveWeightEncoding.isPowerOfTwo_sound",
+        "RaceToZero.Families.AdaptiveWeightEncoding.checkAdaptiveWeightEncoding_sound",
+    }),
+    "RaceToZero.Families.HadamardOrthogonalCircuit": frozenset({
+        "RaceToZero.Families.HadamardOrthogonalCircuit.applySylvester_norm_sq",
+        "RaceToZero.Families.HadamardOrthogonalCircuit.applySigns_norm_sq",
+        "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+    }),
+    "RaceToZero.Families.StructuredFactorCircuit": frozenset({
+        "RaceToZero.Families.StructuredFactorCircuit.dotInt_basisVec",
+        "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+    }),
+    "RaceToZero.Families.HybridRadixCacheEviction": frozenset({
+        "RaceToZero.Families.HybridRadixCacheEviction.checkHybridRadixCache_sound",
+    }),
+    "RaceToZero.Families.AttnFLOPBinPack": frozenset({
+        "RaceToZero.Families.AttnFLOPBinPack.checkAttnFLOPBinPack_sound",
+    }),
+    "RaceToZero.Families.PrefixTreeBatchSchedule": frozenset({
+        "RaceToZero.Families.PrefixTreeBatchSchedule.checkPrefixTreeBatch_sound",
+    }),
+    "RaceToZero.Families.DirectVocabCover": frozenset({
+        "RaceToZero.Families.DirectVocabCover.checkDirectVocabCover_sound",
+    }),
+    "RaceToZero.Families.ExhaustiveMergeTable": frozenset({
+        "RaceToZero.Families.ExhaustiveMergeTable.applyOneMerge_length_le",
+        "RaceToZero.Families.ExhaustiveMergeTable.checkExhaustiveMergeTable_sound",
+    }),
+    "RaceToZero.Families.SubmodularCoreset": frozenset({
+        "RaceToZero.Families.SubmodularCoreset.checkSubmodularCoreset_sound",
+    }),
     "RaceToZero.Families.BankFreeSwizzle": frozenset({
         "RaceToZero.Families.BankFreeSwizzle.applyF2Matrix_left_inv",
         "RaceToZero.Families.BankFreeSwizzle.padMap_injective",

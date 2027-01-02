@@ -175,7 +175,7 @@ jobs:
   lean-verification:
     name: Lean 4.14.0 formal verification
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -274,6 +274,10 @@ jobs:
               "tests/test_staged_successors_release.py",
               "tests/test_bilinear_fusion_methods.py",
               "tests/test_new_math_structures_expansion.py",
+              "tests/test_v2_stream1_kernels.py",
+              "tests/test_v2_stream2_distributed.py",
+              "tests/test_v2_stream3_numerics.py",
+              "tests/test_v2_stream4_data_serving.py",
           ]
 
           def run_mod(mod: str) -> tuple[str, int, float, str, str]:

@@ -1,0 +1,19 @@
+#@sbean version=2
+#@kind alg
+#@race ML199
+#@spec_version 1
+#@case ML199-1
+#@parent none
+alg ml199_1_ref {
+  noncomm_prefix main(leaves: 8, ranks: 4) {
+    combine(l: 0, r: 1, rank: 2);
+    combine(l: 2, r: 3, rank: 3);
+    combine(l: 4, r: 5, rank: 2);
+    combine(l: 8, r: 9, rank: 3);
+    combine(l: 8, r: 2, rank: 3);
+    combine(l: 11, r: 10, rank: 1);
+    combine(l: 13, r: 6, rank: 0);
+    combine(l: 11, r: 4, rank: 2);
+    outputs [0, 8, 12, 14, 13, 15, 11];
+  }
+}
