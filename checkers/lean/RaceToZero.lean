@@ -41,6 +41,10 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.BankFreeSwizzle
+import RaceToZero.Families.WarpSpecModuloSchedule
+import RaceToZero.Families.NMChannelPermMask
+import RaceToZero.Families.EGraphIRRewrite
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

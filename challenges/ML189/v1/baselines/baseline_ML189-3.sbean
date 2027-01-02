@@ -1,0 +1,26 @@
+#@sbean version=2
+#@kind alg
+#@race ML189
+#@spec_version 1
+#@case ML189-3
+#@parent none
+alg ml189_3_base {
+  egraph_extract main(classes: 22, root: 21) {
+    pick(eclass: 0, enode: 0, rank: 0);
+    pick(eclass: 1, enode: 2, rank: 1);
+    pick(eclass: 2, enode: 4, rank: 2);
+    pick(eclass: 3, enode: 6, rank: 3);
+    pick(eclass: 4, enode: 8, rank: 4);
+    pick(eclass: 11, enode: 34, rank: 5);
+    pick(eclass: 12, enode: 38, rank: 6);
+    pick(eclass: 13, enode: 42, rank: 7);
+    pick(eclass: 14, enode: 46, rank: 8);
+    pick(eclass: 15, enode: 50, rank: 9);
+    pick(eclass: 16, enode: 54, rank: 10);
+    pick(eclass: 17, enode: 58, rank: 11);
+    pick(eclass: 18, enode: 62, rank: 12);
+    pick(eclass: 19, enode: 66, rank: 13);
+    pick(eclass: 20, enode: 70, rank: 14);
+    pick(eclass: 21, enode: 74, rank: 15);
+  }
+}

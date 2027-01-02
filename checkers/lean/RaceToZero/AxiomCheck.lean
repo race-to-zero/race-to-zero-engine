@@ -48,6 +48,10 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.BankFreeSwizzle
+import RaceToZero.Families.WarpSpecModuloSchedule
+import RaceToZero.Families.NMChannelPermMask
+import RaceToZero.Families.EGraphIRRewrite
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -473,3 +477,26 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_zb_verified
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_memcap_rejected
 #print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_badprec_rejected
+-- V2 Stream 1: Hardware Kernels & Compiler IR (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.BankFreeSwizzle.applyF2Matrix_left_inv
+#print axioms RaceToZero.Families.BankFreeSwizzle.padMap_injective
+#print axioms RaceToZero.Families.BankFreeSwizzle.checkBankFreeSwizzle_sound
+#print axioms RaceToZero.Families.BankFreeSwizzle.ex_swiz_base_verified
+#print axioms RaceToZero.Families.BankFreeSwizzle.ex_swiz_opt_verified
+#print axioms RaceToZero.Families.BankFreeSwizzle.ex_swiz_singular_rejected
+#print axioms RaceToZero.Families.WarpSpecModuloSchedule.checkWarpSpecModulo_sound
+#print axioms RaceToZero.Families.WarpSpecModuloSchedule.ex_mod_base_verified
+#print axioms RaceToZero.Families.WarpSpecModuloSchedule.ex_mod_opt_verified
+#print axioms RaceToZero.Families.WarpSpecModuloSchedule.ex_mod_badiso_rejected
+#print axioms RaceToZero.Families.WarpSpecModuloSchedule.ex_mod_baddep_rejected
+#print axioms RaceToZero.Families.NMChannelPermMask.checkNMChannelPermMask_sound
+#print axioms RaceToZero.Families.NMChannelPermMask.ex_nm_base_verified
+#print axioms RaceToZero.Families.NMChannelPermMask.ex_nm_opt_verified
+#print axioms RaceToZero.Families.NMChannelPermMask.ex_nm_badperm_rejected
+#print axioms RaceToZero.Families.NMChannelPermMask.ex_nm_badmask_rejected
+#print axioms RaceToZero.Families.EGraphIRRewrite.liveTensorMemAt_le_of_birth_events
+#print axioms RaceToZero.Families.EGraphIRRewrite.checkEGraphIRRewrite_sound
+#print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_base_verified
+#print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_opt_verified
+#print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_cyclic_rejected
+#print axioms RaceToZero.Families.EGraphIRRewrite.ex_eg_missing_rejected
