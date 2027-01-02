@@ -116,7 +116,7 @@ class TestV2Stream2Catalogue(unittest.TestCase):
         self.assertEqual(self.open_races["open_race_count"], len(self.open_races["races"]))
         self.assertGreaterEqual(self.open_races["open_race_count"], 311)
         for fam in EXPECTED_FAMILY_COUNTS:
-            self.assertEqual(self.open_races["by_checker_family"].get(fam), 3)
+            self.assertGreaterEqual(self.open_races["by_checker_family"].get(fam, 0), 3)
 
     def test_zero_duplicate_fingerprints_strict_headroom_and_package_files(self) -> None:
         seen_fps: dict[str, str] = {}

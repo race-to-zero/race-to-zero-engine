@@ -241,7 +241,8 @@ class TestAntisatStreamCLiveLeanReplay(unittest.TestCase):
                 rec = verify_sbean_bytes(p.read_bytes(), timeout_seconds=120, open_races_path=tmp_open)
                 return rid, cid, role, exp_cost, rec
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            inner_workers = max(1, int(os.environ.get("RTZ_TEST_INNER_WORKERS", "4")))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=inner_workers) as ex:
                 results = list(ex.map(_run, jobs))
 
             self.assertEqual(len(results), 98 if verify_all else 42)

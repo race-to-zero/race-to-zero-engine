@@ -276,7 +276,7 @@ class TestAntiSatStreamD(unittest.TestCase):
                 c0_id = entry["cases"][0]["case_id"]
                 jobs.append((rid, c0_id, "invalid", str(pkg_dir / "tests" / "invalid_case1.sbean"), str(tmp_open)))
 
-            workers = min(8, max(1, os.cpu_count() or 4))
+            workers = max(1, int(os.environ.get("RTZ_TEST_INNER_WORKERS", str(min(8, max(1, os.cpu_count() or 4))))))
             with ProcessPoolExecutor(max_workers=workers) as pool:
                 results = list(pool.map(_live_replay_job, jobs))
 

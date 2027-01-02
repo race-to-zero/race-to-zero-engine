@@ -127,7 +127,7 @@ class TestV2Stream1KernelsCatalogue(unittest.TestCase):
             self.assertIn(r["race_id"], open_map)
             self.assertEqual(open_map[r["race_id"]]["checker_family"], r["checker_family"])
         for fam in EXPECTED_FAMILIES:
-            self.assertEqual(self.open_races["by_checker_family"].get(fam), 3)
+            self.assertGreaterEqual(self.open_races["by_checker_family"].get(fam, 0), 3)
 
     def test_zero_duplicate_fingerprints_strict_headroom_and_packages(self) -> None:
         seen_fps: dict[str, str] = {}

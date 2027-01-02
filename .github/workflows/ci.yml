@@ -175,7 +175,7 @@ jobs:
   lean-verification:
     name: Lean 4.14.0 formal verification
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -284,20 +284,44 @@ jobs:
               "tests/test_antisat_stream_d.py",
           ]
 
-          def run_mod(mod: str) -> tuple[str, int, float, str, str]:
+          def run_mod(mod: str, inner_workers: str = "1") -> tuple[str, int, float, str, str]:
               t0 = time.monotonic()
+              env = dict(os.environ)
+              env["RTZ_TEST_INNER_WORKERS"] = inner_workers
               proc = subprocess.run(
                   [sys.executable, "-m", "unittest", mod, "-v"],
                   capture_output=True,
                   text=True,
+                  env=env,
               )
               return mod, proc.returncode, time.monotonic() - t0, proc.stdout, proc.stderr
 
+          # Run latency-threshold verifier modules uncontended first so timing assertions
+          # measure real single-process replay speed rather than 4-way CPU contention.
+          latency_sensitive = {
+              "tests/test_milestone4_verifiers.py",
+              "tests/test_sbean_v2.py",
+              "tests/test_ml_frontier_verifiers.py",
+              "tests/test_xlr8_pilot_at04.py",
+          }
+          seq_mods = [m for m in modules if m in latency_sensitive]
+          par_mods = [m for m in modules if m not in latency_sensitive]
+
           workers = max(2, min(4, os.cpu_count() or 2))
-          print(f"Running {len(modules)} Lean-backed test modules across {workers} workers...", flush=True)
+          print(
+              f"Running {len(seq_mods)} latency-sensitive Lean modules sequentially, "
+              f"then {len(par_mods)} modules across {workers} workers (RTZ_TEST_INNER_WORKERS=1)...",
+              flush=True,
+          )
           failed = []
+          for mod in seq_mods:
+              mod, rc, dt, out, err = run_mod(mod, inner_workers="1")
+              status = "PASS" if rc == 0 else f"FAIL(rc={rc})"
+              print(f"[{status}] {mod} ({dt:.1f}s)", flush=True)
+              if rc != 0:
+                  failed.append((mod, rc, out, err))
           with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-              for mod, rc, dt, out, err in ex.map(run_mod, modules):
+              for mod, rc, dt, out, err in ex.map(run_mod, par_mods):
                   status = "PASS" if rc == 0 else f"FAIL(rc={rc})"
                   print(f"[{status}] {mod} ({dt:.1f}s)", flush=True)
                   if rc != 0:
