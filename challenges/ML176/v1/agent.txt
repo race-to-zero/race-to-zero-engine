@@ -1,0 +1,7 @@
+RACE ML176 v1: Heterogeneous stage-cost LLM pipeline scheduling
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact pipeline scheduling with heavy embedding/LM-head boundary stages and lighter middle transformer blocks (4/5/6 stages).
+CASES: ML176-1 (base=82, ref=52), ML176-2 (base=120, ref=78), ML176-3 (base=126, ref=70)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

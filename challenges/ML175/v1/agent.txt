@@ -1,0 +1,7 @@
+RACE ML175 v1: 6-stage memory-capped 1F1B-interleaved pipeline scheduling
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact 6-stage pipeline scheduling (4/6/8 microbatches) under tapered per-stage activation memory caps modeling 1F1B vs ZB-1P.
+CASES: ML175-1 (base=60, ref=42), ML175-2 (base=96, ref=56), ML175-3 (base=156, ref=80)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

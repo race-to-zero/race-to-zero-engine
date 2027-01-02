@@ -1,0 +1,7 @@
+RACE ML170 v1: Walsh-Hadamard & Reed-Muller linear transform over GF(2)
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for structured Walsh-Hadamard / Reed-Muller parity transforms (8x8, 10x10, 12x12).
+CASES: ML170-1 (base=35, ref=17), ML170-2 (base=54, ref=30), ML170-3 (base=82, ref=40)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

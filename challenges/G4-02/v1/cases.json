@@ -28,15 +28,34 @@
       "search_space_status": "draft",
       "spec_data": {
         "mode": "stratified_wor_scalar_sum",
-        "values": ["10", "12", "1", "2"],
-        "target_grad": ["25"],
+        "values": [
+          "10",
+          "12",
+          "1",
+          "2"
+        ],
+        "target_grad": [
+          "25"
+        ],
         "eps_sq": "6",
         "prob_overhead": "2",
         "min_sel_cost": "2",
         "min_read_per_active": "1",
         "read_cost_per_unit": "10",
-        "reference_strata": [[0, 1], [2, 3]],
-        "reference_per_stratum_k": [1, 1],
+        "reference_strata": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "reference_per_stratum_k": [
+          1,
+          1
+        ],
         "reference_variance": "5",
         "naive_uniform_k": 2,
         "naive_uniform_variance": "371/3"
@@ -64,8 +83,18 @@
       "search_space_status": "draft",
       "spec_data": {
         "mode": "control_variate_residual",
-        "target_grad": ["10", "12", "1", "2"],
-        "control_anchor": ["9", "11", "1", "2"],
+        "target_grad": [
+          "10",
+          "12",
+          "1",
+          "2"
+        ],
+        "control_anchor": [
+          "9",
+          "11",
+          "1",
+          "2"
+        ],
         "eps_sq": "2",
         "prob_overhead": "4",
         "min_sel_cost": "2",
@@ -97,15 +126,41 @@
       "search_space_status": "draft",
       "spec_data": {
         "mode": "stratified_wor_scalar_sum",
-        "values": ["10", "12", "4", "6", "1", "3"],
-        "target_grad": ["36"],
+        "values": [
+          "10",
+          "12",
+          "4",
+          "6",
+          "1",
+          "3"
+        ],
+        "target_grad": [
+          "36"
+        ],
         "eps_sq": "12",
         "prob_overhead": "4",
         "min_sel_cost": "3",
         "min_read_per_active": "1",
         "read_cost_per_unit": "10",
-        "reference_strata": [[0, 1], [2, 3], [4, 5]],
-        "reference_per_stratum_k": [1, 1, 1],
+        "reference_strata": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "reference_per_stratum_k": [
+          1,
+          1,
+          1
+        ],
         "reference_variance": "12",
         "naive_uniform_k": 3
       },
@@ -127,5 +182,13 @@
   "bot_eligible": false,
   "assignable_case_ids": [],
   "lower_bound": null,
-  "lower_bound_status": "unknown"
+  "lower_bound_status": "unknown",
+  "workload_provenance": {
+    "source_benchmark": "Liger Kernel",
+    "ml_frontier_area": "backward_checkpointing_remat",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room exact-rational unbiased gradient estimator derived from Liger Kernel fused training backward passes."
+  }
 }

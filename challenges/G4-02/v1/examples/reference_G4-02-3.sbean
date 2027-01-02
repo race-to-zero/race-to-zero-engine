@@ -1,0 +1,20 @@
+#@sbean version=2
+#@kind alg
+#@race G4-02
+#@spec_version 1
+#@case G4-02-3
+#@parent baseline
+alg g4_02_3_ref {
+  unbiased_estimator main(mode: exact_rational) {
+    strategy stratified_wor;
+    prob_overhead "4";
+    outcome p="1/8" mask=[true] weights=["30"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["34"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["34"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["38"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["34"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["38"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["38"] sel="3" read="30";
+    outcome p="1/8" mask=[true] weights=["42"] sel="3" read="30";
+  }
+}

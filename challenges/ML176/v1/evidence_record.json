@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML176",
+  "version": "v1",
+  "checker_family": "PipelineMicrobatchSchedule",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "ML176-1",
+      "role": "baseline",
+      "cost": 82,
+      "canonical_sbean_sha256": "014ccce05a66bd4638f39075e4d076b060424176fe8c7e5468c5369ef07c1dc6",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML176-1",
+      "role": "reference",
+      "cost": 52,
+      "canonical_sbean_sha256": "47793cd1b0246777a9f298d080772acc1fbd1160ef82fd0d6c4467209c96017c",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML176-2",
+      "role": "baseline",
+      "cost": 120,
+      "canonical_sbean_sha256": "488bb74ad7e21998512599475bd28faa054b9e629b2e35fc80b12b5c4df0e5bd",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML176-2",
+      "role": "reference",
+      "cost": 78,
+      "canonical_sbean_sha256": "ece2280a7cd06921a9474a5b8c7231c873df8e49ddc23bb378a67d4fceeb6a8c",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML176-3",
+      "role": "baseline",
+      "cost": 126,
+      "canonical_sbean_sha256": "2d925c1fe773d149956562e6138fdbe292fd960b2844eb2dc664b6736dbd5605",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML176-3",
+      "role": "reference",
+      "cost": 70,
+      "canonical_sbean_sha256": "d270747551366eb3311edb93b98ed0fae37a358af82d0f3f805eda4a8f71a887",
+      "lean_replayed": true
+    }
+  ]
+}

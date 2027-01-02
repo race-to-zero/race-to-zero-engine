@@ -1761,4 +1761,101 @@ theorem checkOptimalEditDistanceCert_sound
     (Nat.zero_le _) (Nat.zero_le _) (by simpa using hother)
   omega
 
+-- ============================================================================
+-- Part K: Primal Feasible Route & Multi-Pair Routing Plans
+-- ============================================================================
+
+/-- Executable checker for a feasible directed `s -> t` route of exact weight `claimedCost`
+    (allows genuine baseline vs improved/optimal comparison without forcing dual optimality). -/
+def checkRoutePlan
+    (edges : List Edge) (s t : Nat) (path : List Nat) (claimedCost : Nat) : Bool :=
+  (path.head? == some s) && (checkPathWeight edges t path == some claimedCost)
+
+/-- Soundness theorem for `checkRoutePlan`: proves `ValidPath edges s t path claimedCost`. -/
+theorem checkRoutePlan_sound
+    (edges : List Edge) (s t : Nat) (path : List Nat) (claimedCost : Nat)
+    (h : checkRoutePlan edges s t path claimedCost = true) :
+    ValidPath edges s t path claimedCost := by
+  unfold checkRoutePlan at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact checkPathWeight_sound edges t path claimedCost s h.1 h.2
+
+/-- Sum of exact path weights across a list of `(s, t)` query pairs and corresponding routes. -/
+def checkMultiPathWeights (edges : List Edge) :
+    List (Nat × Nat) → List (List Nat) → Option Nat
+  | [], [] => some 0
+  | (s, t) :: ps, path :: paths =>
+    if path.head? == some s then
+      match checkPathWeight edges t path, checkMultiPathWeights edges ps paths with
+      | some w, some rw => some (w + rw)
+      | _, _ => none
+    else none
+  | _, _ => none
+
+/-- Propositional validity of a multi-pair routing plan with exact total weight `totalCost`. -/
+inductive ValidMultiPath (edges : List Edge) :
+    List (Nat × Nat) → List (List Nat) → Nat → Prop where
+  | nil : ValidMultiPath edges [] [] 0
+  | cons {s t w rw : Nat} {path : List Nat} {ps : List (Nat × Nat)} {paths : List (List Nat)} :
+      ValidPath edges s t path w →
+      ValidMultiPath edges ps paths rw →
+      ValidMultiPath edges ((s, t) :: ps) (path :: paths) (w + rw)
+
+theorem checkMultiPathWeights_sound (edges : List Edge) :
+    ∀ (pairs : List (Nat × Nat)) (paths : List (List Nat)) (tot : Nat),
+      checkMultiPathWeights edges pairs paths = some tot →
+      ValidMultiPath edges pairs paths tot := by
+  intro pairs
+  induction pairs with
+  | nil =>
+    intro paths tot h
+    cases paths with
+    | nil =>
+      simp only [checkMultiPathWeights, Option.some.injEq] at h
+      subst h
+      exact ValidMultiPath.nil
+    | cons _ _ => simp [checkMultiPathWeights] at h
+  | cons pair ps ih =>
+    rcases pair with ⟨s, t⟩
+    intro paths tot h
+    cases paths with
+    | nil => simp [checkMultiPathWeights] at h
+    | cons path rest =>
+      simp only [checkMultiPathWeights] at h
+      cases hhd : (path.head? == some s) with
+      | false => simp [hhd] at h
+      | true =>
+        simp only [hhd, ↓reduceIte] at h
+        cases hw : checkPathWeight edges t path with
+        | none => simp [hw] at h
+        | some w =>
+          cases hrw : checkMultiPathWeights edges ps rest with
+          | none => simp [hw, hrw] at h
+          | some rw =>
+            simp only [hw, hrw, Option.some.injEq] at h
+            subst h
+            exact ValidMultiPath.cons
+              (checkPathWeight_sound edges t path w s (beq_iff_eq.mp hhd) hw)
+              (ih rest rw hrw)
+
+/-- Executable checker for a multi-pair routing plan (APSP / multi-query RAG / MoE load routing). -/
+def checkMultiPathPlan
+    (edges : List Edge) (pairs : List (Nat × Nat))
+    (paths : List (List Nat)) (claimedCost : Nat) : Bool :=
+  (!pairs.isEmpty) &&
+  (checkMultiPathWeights edges pairs paths == some claimedCost)
+
+/-- Soundness theorem for `checkMultiPathPlan`. -/
+theorem checkMultiPathPlan_sound
+    (edges : List Edge) (pairs : List (Nat × Nat))
+    (paths : List (List Nat)) (claimedCost : Nat)
+    (h : checkMultiPathPlan edges pairs paths claimedCost = true) :
+    pairs ≠ [] ∧ ValidMultiPath edges pairs paths claimedCost := by
+  unfold checkMultiPathPlan at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  refine ⟨?_, checkMultiPathWeights_sound edges pairs paths claimedCost h.2⟩
+  intro hemp
+  subst hemp
+  simp at h
+
 end RaceToZero.Families.GraphDP

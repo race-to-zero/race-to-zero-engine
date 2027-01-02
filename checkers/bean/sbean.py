@@ -51,6 +51,7 @@ from .adapter import (
     probe_host_toolchain,
     sha256_hex,
 )
+from checkers import new_family_adapters as _nfa
 
 SBEAN_VERSION = 1
 SBEAN_V2_VERSION = 2
@@ -199,6 +200,9 @@ ALLOWED_ALG_WITNESS_KINDS: frozenset[str] = frozenset(
         "mst",
         "stable_sort",
         "edit_distance",
+        "edit_script",
+        "route_plan",
+        "multi_path",
     }
 )
 _WITNESS_CANONICAL_FIELD_ORDER: dict[str, tuple[str, ...]] = {
@@ -212,6 +216,9 @@ _WITNESS_CANONICAL_FIELD_ORDER: dict[str, tuple[str, ...]] = {
     "mst": ("treeEdgeIndices", "depth", "parentEdge", "cyclePaths"),
     "stable_sort": ("perm",),
     "edit_distance": ("script", "dp"),
+    "edit_script": ("script",),
+    "route_plan": ("path",),
+    "multi_path": ("paths",),
 }
 _OPEN_RACES_PATH = (
     Path(__file__).resolve().parent.parent.parent / "challenges" / "open_races.json"
@@ -421,7 +428,7 @@ _CBEAN_ALLOWED_METADATA_KEYS: frozenset[str] = frozenset(
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 _HEADER_LINE_RE = re.compile(r"^#@([a-z_]+)\s+(.+?)\s*$")
-_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
+_RACE_ID_RE = re.compile(r"^(?:[A-Z][0-9]{2}|(?:CL|AD|SP)[0-9]{2}|ML[0-9]{3}|G4-[0-9]{2}|XLR8-[A-Z]{2}[0-9]{2}|demo-(?:spmv|causal|ternary))$")
 _OPT_RACE_ID_RE = re.compile(r"^OPT-(?:[0-9]{2}|[A-Z0-9][A-Z0-9-]{0,15})$")
 MAX_SBEAN_OPT_BYTES = 16_384
 MAX_SBEAN_OPT_LINES = 256
@@ -1221,6 +1228,7 @@ AlgDecl = (
     | AlgHierScheduleDecl
     | AlgCommCompScheduleDecl
     | AlgGraphElimDecl
+    | _nfa.NewFamilyAlgDecl
 )
 
 
@@ -2828,7 +2836,7 @@ def _format_witness_val(val: Any) -> str:
 
 
 def _format_witness_field(field_name: str, val: Any) -> str:
-    if field_name in ("dist", "parent", "compWalks", "cyclePaths", "dp") and isinstance(val, tuple) and (not val or isinstance(val[0], tuple)):
+    if field_name in ("dist", "parent", "compWalks", "cyclePaths", "dp", "paths") and isinstance(val, tuple) and (not val or isinstance(val[0], tuple)):
         rows = ["[" + ", ".join("none" if x is None else str(x) for x in r) + "]" for r in val]
         return "[" + ", ".join(rows) + "]"
     if field_name in ("matching", "triangles") and isinstance(val, tuple):
@@ -3939,6 +3947,23 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
                             line=f_tok.line,
                             col=f_tok.col,
                         )
+                elif wkind == "edit_script":
+                    fval = _parse_edit_list(cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS)
+                elif wkind == "route_plan":
+                    fval = _parse_int_list(
+                        cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS, allow_empty=False, max_val=MAX_ALG_WITNESS_ITEMS
+                    )
+                elif wkind == "multi_path":
+                    fval = _parse_int_matrix(
+                        cur,
+                        ctx_f,
+                        max_rows=MAX_ALG_WITNESS_ITEMS,
+                        max_cols=MAX_ALG_WITNESS_ITEMS,
+                        allow_empty_matrix=False,
+                        allow_empty_row=False,
+                        rectangular=False,
+                        max_abs=MAX_ALG_WITNESS_ITEMS,
+                    )
                 else:  # edit_distance
                     if fname == "script":
                         fval = _parse_edit_list(cur, ctx_f, max_len=MAX_ALG_WITNESS_ITEMS)
@@ -5428,6 +5453,14 @@ def parse_sbean_alg(doc_or_raw: SBeanDocument | str | bytes) -> AlgModule:
             decls.append(ge_decl)
             ast_nodes += 1 + len(ord_vals)
 
+        elif kw in _nfa.NEW_FAMILY_ALG_BLOCKS:
+            parsed_nf = _nfa.parse_new_family_decl(kw, cur, tok, seen_decl_names, SBeanError)
+            assert parsed_nf is not None
+            nf_decl, nf_nodes = parsed_nf
+            seen_decl_names.add(nf_decl.name)
+            decls.append(nf_decl)
+            ast_nodes += nf_nodes
+
         else:
             raise SBeanError(
                 f"Unsupported Safe Bean v2 alg construct {kw!r}",
@@ -6227,6 +6260,8 @@ def _format_alg_module(mod: AlgModule) -> str:
             lines.append(f"  graph_elim {d.name}(mode: {d.mode}) {{")
             lines.append(f"    order [{ord_s}];")
             lines.append("  }")
+        elif (nf_lines := _nfa.format_new_family_decl(d)) is not None:
+            lines.extend(nf_lines)
         elif isinstance(d, AlgCertDecl):
             lines.append(f"  cert {d.name} {{")
             for cn in d.nodes:
@@ -6760,6 +6795,9 @@ def lower_alg_decl_to_ir(decl: AlgDecl) -> dict[str, Any]:
             "mode": decl.mode,
             "order": list(decl.order),
         }
+    nf_ir = _nfa.lower_new_family_decl_to_ir(decl)
+    if nf_ir is not None:
+        return nf_ir
     return {
         "decl": "witness",
         "name": decl.name,
@@ -7118,6 +7156,8 @@ def _lower_open_race_alg(
         ge_ir.pop("decl", None)
         ge_ir.pop("name", None)
         plan = {"case_id": case_id, **ge_ir}
+    elif (nf_plan := _nfa.lower_open_race_new_family(alg_block, mod, case_id, doc.header.race, SBeanError)) is not None:
+        plan = nf_plan
     else:
         raise SBeanError(
             f"Unsupported open_races alg_block {alg_block!r} for {doc.header.race}",

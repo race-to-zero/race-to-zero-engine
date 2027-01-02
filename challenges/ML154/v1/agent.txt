@@ -1,0 +1,7 @@
+RACE ML154 v1: Deep asymmetric draft-tree hybrid rollback and checkpoint recovery
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact asymmetric draft-tree state recovery combining invertible rollback and bounded-slot checkpointing (10/13/15 nodes, max_slots=3).
+CASES: ML154-1 (base=18, ref=14), ML154-2 (base=28, ref=20), ML154-3 (base=30, ref=23)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

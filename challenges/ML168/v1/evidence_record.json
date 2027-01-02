@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML168",
+  "version": "v1",
+  "checker_family": "BitwiseCodec",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "ML168-1",
+      "role": "baseline",
+      "cost": 6,
+      "canonical_sbean_sha256": "247c215e8ac175c3d7584d72fe607d1cc3df3a116dd9c86a55290ef06af01dfe",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML168-1",
+      "role": "reference",
+      "cost": 3,
+      "canonical_sbean_sha256": "f80c515dd065eefd90491befe3827f25c9ae6c638fc039ef27b7ca6e4c9d1018",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML168-2",
+      "role": "baseline",
+      "cost": 6,
+      "canonical_sbean_sha256": "89c0f287a0037b6e9cf681d11c9341c211c6faccef9a2b9304f40c68fbf4b246",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML168-2",
+      "role": "reference",
+      "cost": 3,
+      "canonical_sbean_sha256": "4b856afe7b1e1071bda5415df36fd0772b2093e5e84b6e8d8a1ba0f3c937fd64",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML168-3",
+      "role": "baseline",
+      "cost": 9,
+      "canonical_sbean_sha256": "4faedf2e83e6218d8f0b7c25a8b0d4c41b94eaf35e6a8d433c4735fc4f56ba83",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML168-3",
+      "role": "reference",
+      "cost": 5,
+      "canonical_sbean_sha256": "4eecfa7e74cfcfaf014d81c967eed5c8dda895f9335fad652b72885559bd915c",
+      "lean_replayed": true
+    }
+  ]
+}

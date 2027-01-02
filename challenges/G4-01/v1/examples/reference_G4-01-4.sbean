@@ -1,0 +1,15 @@
+#@sbean version=2
+#@kind alg
+#@race G4-01
+#@spec_version 1
+#@case G4-01-4
+#@parent baseline
+alg g4_01_4_ref {
+  exact_lowprec main(format: fp4_e2m1_scaled2, recon_den: 4, acc_bits: 11) {
+    dom_a [-1, 1];
+    dom_b [-128, 127];
+    products 3;
+    scales [1, 4, 32];
+    scheme "ternary_int8_3prod";
+  }
+}

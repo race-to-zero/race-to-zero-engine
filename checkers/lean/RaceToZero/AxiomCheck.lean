@@ -46,6 +46,8 @@ import RaceToZero.Families.ExactLowPrecArith
 import RaceToZero.Families.UnbiasedEstimator
 import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
+import RaceToZero.Families.ExactLinearCode
+import RaceToZero.Families.PipelineMicrobatchSchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo
@@ -157,6 +159,8 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.GraphDP.checkMSTCert_sound
 #print axioms RaceToZero.Families.GraphDP.checkStableSortCert_sound
 #print axioms RaceToZero.Families.GraphDP.checkOptimalEditDistanceCert_sound
+#print axioms RaceToZero.Families.GraphDP.checkRoutePlan_sound
+#print axioms RaceToZero.Families.GraphDP.checkMultiPathPlan_sound
 
 #print axioms RaceToZero.Families.ExactTilingSchedule.checkExactMaskCover_sound
 #print axioms RaceToZero.Families.ExactTilingSchedule.checkGroupedPacking_sound
@@ -455,3 +459,17 @@ import RaceToZero.LowerBoundCerts
 #print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_p04_3
 #print axioms RaceToZero.Families.CommWeightedCutLowerBound.checkFullAllReduceLB_sound
 #print axioms RaceToZero.Families.CommWeightedCutLowerBound.opt_ml048_1
+-- Frontier Expansion Wave: ExactLinearCode & PipelineMicrobatchSchedule (pure core Lean 4.14.0)
+#print axioms RaceToZero.Families.ExactLinearCode.parityDot_xor
+#print axioms RaceToZero.Families.ExactLinearCode.parityDot_two_pow
+#print axioms RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+#print axioms RaceToZero.Families.ExactLinearCode.ex_baseline_verified
+#print axioms RaceToZero.Families.ExactLinearCode.ex_optimized_verified
+#print axioms RaceToZero.Families.ExactLinearCode.ex_wrong_rejected
+#print axioms RaceToZero.Families.ExactLinearCode.ex_cyclic_rejected
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.liveMemAt_le_of_start_events
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_baseline_verified
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_zb_verified
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_memcap_rejected
+#print axioms RaceToZero.Families.PipelineMicrobatchSchedule.ex_pipe_badprec_rejected

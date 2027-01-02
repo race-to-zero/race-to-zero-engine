@@ -1,0 +1,7 @@
+RACE ML144 v1: Ring-attention multi-rank LSE hierarchical merge
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax merge trees over ring-topology multi-rank attention shards (6/8/10 ranks) with hop-distance transfer penalties.
+CASES: ML144-1 (base=1004, ref=860), ML144-2 (base=1646, ref=1184), ML144-3 (base=2364, ref=1706)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

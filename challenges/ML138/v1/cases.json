@@ -1,0 +1,170 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML138",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "UnbiasedEstimator",
+  "lean_module": "RaceToZero.Families.UnbiasedEstimator",
+  "lean_theorem": "RaceToZero.Families.UnbiasedEstimator.checkHorvitzThompson_sound",
+  "alg_block": "unbiased_estimator",
+  "alg_submode": "horvitz_thompson",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Finite exact-rational Horvitz-Thompson coordinate-block sparse backprop estimators over 4/6/8 coordinates.",
+  "scope_disclaimer": "Finite exact rational unbiasedness, variance, and charged work only; excludes floating-point rounding and training convergence.",
+  "workload_provenance": {
+    "source_benchmark": "Liger Kernel",
+    "ml_frontier_area": "backward_checkpointing_remat",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room zero-bias sparse backprop estimator derived from Liger Kernel fused linear backward workloads."
+  },
+  "cases": [
+    {
+      "case_id": "ML138-1",
+      "baseline_cost": 44,
+      "reference_cost": 24,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_coords": 4,
+        "target_grad": [
+          "6",
+          "-4",
+          "5",
+          "-3"
+        ],
+        "control_anchor": [
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "eps_sq": "108",
+        "max_expected_work": "54",
+        "prob_overhead": "2",
+        "min_sel_cost": "2",
+        "min_read_per_active": "10",
+        "min_control_per_coord": "1"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_coords": 4,
+        "num_outcomes": 2,
+        "eps_sq": 108
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (44 -> 24); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML138-2",
+      "baseline_cost": 58,
+      "reference_cost": 22,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_coords": 6,
+        "target_grad": [
+          "4",
+          "-6",
+          "3",
+          "-5",
+          "7",
+          "-2"
+        ],
+        "control_anchor": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "eps_sq": "348",
+        "max_expected_work": "68",
+        "prob_overhead": "2",
+        "min_sel_cost": "2",
+        "min_read_per_active": "9",
+        "min_control_per_coord": "1"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_coords": 6,
+        "num_outcomes": 3,
+        "eps_sq": 348
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (58 -> 22); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML138-3",
+      "baseline_cost": 100,
+      "reference_cost": 28,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_coords": 8,
+        "target_grad": [
+          "5",
+          "-3",
+          "4",
+          "-6",
+          "2",
+          "-5",
+          "6",
+          "-4"
+        ],
+        "control_anchor": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "eps_sq": "627",
+        "max_expected_work": "110",
+        "prob_overhead": "2",
+        "min_sel_cost": "2",
+        "min_read_per_active": "12",
+        "min_control_per_coord": "1"
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_coords": 8,
+        "num_outcomes": 4,
+        "eps_sq": 627
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (100 -> 28); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML138-1",
+    "ML138-2",
+    "ML138-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

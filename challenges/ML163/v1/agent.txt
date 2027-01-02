@@ -1,0 +1,7 @@
+RACE ML163 v1: Lossless KV-cache exponent-delta RLE codec
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkRleCodec_sound
+WORK_UNIT: Exact RLE run count
+SCOPE: Exact lossless RLE encoding of clustered KV-cache exponent-delta streams (32/48/64 tokens) minimizing emitted run count.
+CASES: ML163-1 (base=10, ref=5), ML163-2 (base=16, ref=6), ML163-3 (base=26, ref=12)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

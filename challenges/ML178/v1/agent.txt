@@ -1,0 +1,7 @@
+RACE ML178 v1: Activation-constrained checkpoint-split pipeline scheduling
+FAMILY: PipelineMicrobatchSchedule (pipeline_schedule)
+THEOREM: RaceToZero.Families.PipelineMicrobatchSchedule.checkPipelineSchedule_sound
+WORK_UNIT: Exact pipeline makespan ticks
+SCOPE: Exact activation-checkpointed pipeline scheduling where B = 2*F (recompute cost) under tight activation caps (4/5/6 stages).
+CASES: ML178-1 (base=102, ref=74), ML178-2 (base=152, ref=104), ML178-3 (base=184, ref=110)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

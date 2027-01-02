@@ -1,0 +1,7 @@
+RACE ML174 v1: Error-correcting KV-cache SEC-DED parity encoder
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for systematic KV-cache SEC-DED error-correcting parity encoders (6x10, 8x12, 10x16).
+CASES: ML174-1 (base=32, ref=20), ML174-2 (base=54, ref=31), ML174-3 (base=98, ref=46)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

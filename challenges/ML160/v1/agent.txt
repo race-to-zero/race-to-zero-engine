@@ -1,0 +1,7 @@
+RACE ML160 v1: Multi-hop RAG knowledge-graph multi-query routing
+FAMILY: GraphDP (witness)
+THEOREM: RaceToZero.Families.GraphDP.checkMultiPathPlan_sound
+WORK_UNIT: Exact total multi-pair directed path weight
+SCOPE: Exact multi-pair directed shortest-hop routing over weighted multi-hop RAG retrieval graphs (12/15/18 nodes, 5/6/7 query pairs).
+CASES: ML160-1 (base=83, ref=51), ML160-2 (base=126, ref=75), ML160-3 (base=162, ref=105)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

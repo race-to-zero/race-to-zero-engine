@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML157
+#@spec_version 1
+#@case ML157-1
+#@parent baseline
+alg ml157_1_ref {
+  witness main(kind: multi_path) {
+    paths = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 11], [1, 2, 3, 4, 5, 6, 7, 8, 10], [2, 3, 4, 5, 6, 7, 8, 11], [3, 4, 5, 6, 7, 8, 10]];
+  }
+}

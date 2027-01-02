@@ -1,0 +1,7 @@
+RACE ML169 v1: Binary neural network XNOR-parity linear layer over GF(2)
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for correlated binary neural net XNOR-parity linear layers (8x8, 10x10, 12x12).
+CASES: ML169-1 (base=24, ref=13), ML169-2 (base=42, ref=19), ML169-3 (base=66, ref=27)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

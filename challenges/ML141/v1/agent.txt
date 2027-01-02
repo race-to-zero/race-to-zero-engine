@@ -1,0 +1,7 @@
+RACE ML141 v1: Importance-weighted non-uniform gradient estimator
+FAMILY: UnbiasedEstimator (unbiased_estimator)
+THEOREM: RaceToZero.Families.UnbiasedEstimator.checkHorvitzThompson_sound
+WORK_UNIT: Exact charged expected work (selection + overhead + active reads)
+SCOPE: Finite exact-rational non-uniform importance-weighted Horvitz-Thompson estimators allocating higher inclusion probability to heavy gradient blocks (4/6/8 coords).
+CASES: ML141-1 (base=68, ref=28), ML141-2 (base=76, ref=28), ML141-3 (base=132, ref=44)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

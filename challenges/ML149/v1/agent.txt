@@ -1,0 +1,7 @@
+RACE ML149 v1: Speculative decoding draft-tree state recovery
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact affine-modular branching recurrent-state recovery over speculative draft trees (9/12/14 nodes, max_slots=2).
+CASES: ML149-1 (base=15, ref=12), ML149-2 (base=24, ref=17), ML149-3 (base=26, ref=20)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

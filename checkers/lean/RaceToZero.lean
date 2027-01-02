@@ -39,6 +39,8 @@ import RaceToZero.Families.ExactLowPrecArith
 import RaceToZero.Families.UnbiasedEstimator
 import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
+import RaceToZero.Families.ExactLinearCode
+import RaceToZero.Families.PipelineMicrobatchSchedule
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

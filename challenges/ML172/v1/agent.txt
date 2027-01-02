@@ -1,0 +1,7 @@
+RACE ML172 v1: MDS / AES-style GF(2) diffusion matrix synthesis
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for dense high-branch-number MDS cryptographic diffusion matrices (8x8, 10x10, 12x12).
+CASES: ML172-1 (base=33, ref=17), ML172-2 (base=39, ref=25), ML172-3 (base=58, ref=32)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

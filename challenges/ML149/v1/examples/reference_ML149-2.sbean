@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race ML149
+#@spec_version 1
+#@case ML149-2
+#@parent baseline
+alg ml149_2_ref {
+  branch_recovery main(nodes: 12, max_slots: 2) {
+    trace [apply(1), apply(2), apply(3), apply(4), apply(5), rollback(5), rollback(4), apply(6), apply(7), rollback(7), rollback(6), apply(8), apply(9), rollback(9), rollback(8), apply(10), apply(11)];
+    claimed_states [0: 22, 1: 69, 2: 48, 3: 21, 4: 48, 5: 31, 6: 23, 7: 5, 8: 34, 9: 4, 10: 34, 11: 52];
+    final_state 52;
+  }
+}

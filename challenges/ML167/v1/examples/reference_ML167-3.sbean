@@ -1,0 +1,18 @@
+#@sbean version=2
+#@kind alg
+#@race ML167
+#@spec_version 1
+#@case ML167-3
+#@parent baseline
+alg ml167_3_ref {
+  codec main(mode: rle, length: 64) {
+    run(1, 8);
+    run(0, 8);
+    run(1, 11);
+    run(0, 8);
+    run(1, 6);
+    run(0, 9);
+    run(1, 12);
+    run(0, 2);
+  }
+}

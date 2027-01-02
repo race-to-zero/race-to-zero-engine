@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML148
+#@spec_version 1
+#@case ML148-1
+#@parent baseline
+alg ml148_1_ref {
+  merge_tree main(shards: 6, base: 2) {
+    tree node(dev: 0, node(dev: 1, leaf(5), node(dev: 1, leaf(1), leaf(3))), node(dev: 0, leaf(2), node(dev: 0, leaf(0), leaf(4))));
+  }
+}

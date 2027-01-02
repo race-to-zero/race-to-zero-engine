@@ -1,0 +1,7 @@
+RACE ML150 v1: Medusa multi-head KV-state rollback tree
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact branching recurrent-state rollback trees modeling multi-head Medusa candidate verification (10/13/14 nodes).
+CASES: ML150-1 (base=19, ref=14), ML150-2 (base=25, ref=20), ML150-3 (base=30, ref=21)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -1,0 +1,14 @@
+#@sbean version=2
+#@kind alg
+#@race G4-02
+#@spec_version 1
+#@case G4-02-2
+#@parent none
+alg g4_02_2_base {
+  unbiased_estimator main(mode: exact_rational) {
+    strategy full_deterministic;
+    control ["0", "0", "0", "0"];
+    prob_overhead "0";
+    outcome p="1" mask=[true, true, true, true] weights=["10", "12", "1", "2"] sel="0" read="40";
+  }
+}

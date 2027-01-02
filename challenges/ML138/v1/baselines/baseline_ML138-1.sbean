@@ -1,0 +1,12 @@
+#@sbean version=2
+#@kind alg
+#@race ML138
+#@spec_version 1
+#@case ML138-1
+#@parent none
+alg ml138_1_base {
+  unbiased_estimator main(mode: horvitz_thompson) {
+    prob_overhead "2";
+    outcome p="1" mask=[true, true, true, true] weights=["6", "-4", "5", "-3"] sel="2" read="40";
+  }
+}

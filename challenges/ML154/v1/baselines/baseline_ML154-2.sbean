@@ -1,0 +1,13 @@
+#@sbean version=2
+#@kind alg
+#@race ML154
+#@spec_version 1
+#@case ML154-2
+#@parent none
+alg ml154_2_base {
+  branch_recovery main(nodes: 13, max_slots: 3) {
+    trace [checkpoint(0), apply(1), apply(2), apply(3), apply(4), apply(5), restore(0), apply(1), apply(2), apply(3), apply(4), apply(6), apply(7), restore(0), apply(1), apply(2), apply(3), apply(4), apply(8), apply(9), apply(10), restore(0), apply(1), apply(2), apply(3), apply(4), apply(11), apply(12)];
+    claimed_states [0: 51, 1: 23, 2: 33, 3: 102, 4: 79, 5: 86, 6: 101, 7: 17, 8: 55, 9: 106, 10: 4, 11: 30, 12: 21];
+    final_state 21;
+  }
+}

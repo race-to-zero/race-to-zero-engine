@@ -1,0 +1,7 @@
+RACE ML134 v1: INT4 asymmetric slice matmul exact FP4 decomposition
+FAMILY: ExactLowPrecArith (exact_lowprec)
+THEOREM: RaceToZero.Families.ExactLowPrecArith.checkExactLowPrec_sound
+WORK_UNIT: Exact FP4 E2M1 scalar products per integer multiplication
+SCOPE: Exact FP4 E2M1 bilinear decompositions for asymmetric INT4xINT5 and INT5xINT4 activation-weight matmul slices ([-8,7]x[-12,11], [-12,11]x[-8,7], [-11,10]x[-9,8]).
+CASES: ML134-1 (base=6, ref=5), ML134-2 (base=6, ref=5), ML134-3 (base=4, ref=3)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

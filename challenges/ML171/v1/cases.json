@@ -1,0 +1,146 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML171",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "ExactLinearCode",
+  "lean_module": "RaceToZero.Families.ExactLinearCode",
+  "lean_theorem": "RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound",
+  "alg_block": "linear_code",
+  "alg_submode": "gf2_xor",
+  "contract_classification": "complete_problem",
+  "executable_scope_note": "Exact straight-line XOR circuit synthesis over GF(2) for quasi-cyclic LDPC syndrome parity-check matrices (8x10, 10x12, 12x16).",
+  "scope_disclaimer": "Exact algebraic GF(2) XOR-gate count only; excludes circuit depth, wire fanout, and ASIC/FPGA routing delay.",
+  "workload_provenance": {
+    "source_benchmark": "KernelBench",
+    "ml_frontier_area": "architecture_computational_redundancy",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room LDPC quasi-cyclic syndrome-check XOR sharing derived from KernelBench structured sparse-parity linear kernels."
+  },
+  "cases": [
+    {
+      "case_id": "ML171-1",
+      "baseline_cost": 32,
+      "reference_cost": 23,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 10,
+        "num_outputs": 8,
+        "target_masks": [
+          179,
+          358,
+          716,
+          409,
+          818,
+          613,
+          203,
+          406
+        ],
+        "max_gates": 40
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 10,
+        "num_outputs": 8,
+        "max_gates": 40
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (32 -> 23); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML171-2",
+      "baseline_cost": 50,
+      "reference_cost": 35,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 12,
+        "num_outputs": 10,
+        "target_masks": [
+          888,
+          1776,
+          3552,
+          3009,
+          1923,
+          3846,
+          3597,
+          3099,
+          2103,
+          111
+        ],
+        "max_gates": 58
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 12,
+        "num_outputs": 10,
+        "max_gates": 58
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (50 -> 35); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML171-3",
+      "baseline_cost": 84,
+      "reference_cost": 52,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_inputs": 16,
+        "num_outputs": 12,
+        "target_masks": [
+          13018,
+          26036,
+          52072,
+          38609,
+          11683,
+          23366,
+          46732,
+          27929,
+          55858,
+          46181,
+          26827,
+          53654
+        ],
+        "max_gates": 92
+      },
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 3",
+      "shape": {
+        "num_inputs": 16,
+        "num_outputs": 12,
+        "max_gates": 92
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Lean 4.14.0 verified reference (84 -> 52); open for strict algorithmic discovery.",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML171-1",
+    "ML171-2",
+    "ML171-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown"
+}

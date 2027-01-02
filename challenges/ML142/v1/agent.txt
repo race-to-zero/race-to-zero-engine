@@ -1,0 +1,7 @@
+RACE ML142 v1: Block-sparse attention unbiased sampling estimator
+FAMILY: UnbiasedEstimator (unbiased_estimator)
+THEOREM: RaceToZero.Families.UnbiasedEstimator.checkUnbiasedEstimator_sound
+WORK_UNIT: Exact charged expected work (selection + overhead + active reads)
+SCOPE: Finite exact-rational control-variate block-sparse attention gradient estimators over 6/8/10 attention blocks.
+CASES: ML142-1 (base=99, ref=39), ML142-2 (base=106, ref=34), ML142-3 (base=162, ref=42)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

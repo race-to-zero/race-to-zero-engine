@@ -1,0 +1,7 @@
+RACE ML168 v1: LoRA adapter quantized delta bit-packing codec
+FAMILY: BitwiseCodec (codec)
+THEOREM: RaceToZero.Families.BitwiseCodec.checkBitPack_sound
+WORK_UNIT: Exact packed word transfers
+SCOPE: Exact lossless unsigned integer bit-packing of quantized LoRA adapter deltas (28x3b/32b, 40x4b/64b, 52x5b/64b) minimizing packed word count.
+CASES: ML168-1 (base=6, ref=3), ML168-2 (base=6, ref=3), ML168-3 (base=9, ref=5)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

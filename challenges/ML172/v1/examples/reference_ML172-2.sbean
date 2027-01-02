@@ -1,0 +1,36 @@
+#@sbean version=2
+#@kind alg
+#@race ML172
+#@spec_version 1
+#@case ML172-2
+#@parent baseline
+alg ml172_2_ref {
+  linear_code main(inputs: 10, outputs: 10) {
+    xor(1, 5);
+    xor(0, 4);
+    xor(2, 9);
+    xor(6, 10);
+    xor(3, 7);
+    xor(8, 10);
+    xor(11, 15);
+    xor(12, 13);
+    xor(2, 6);
+    xor(18, 14);
+    xor(4, 8);
+    xor(20, 14);
+    xor(1, 8);
+    xor(22, 11);
+    xor(23, 12);
+    xor(3, 10);
+    xor(25, 12);
+    xor(3, 11);
+    xor(27, 13);
+    xor(6, 7);
+    xor(29, 11);
+    xor(7, 15);
+    xor(0, 8);
+    xor(32, 9);
+    xor(33, 13);
+    outputs [16, 17, 19, 21, 24, 26, 28, 30, 31, 34];
+  }
+}

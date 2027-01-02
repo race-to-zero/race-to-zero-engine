@@ -1,0 +1,7 @@
+RACE ML153 v1: Multi-turn prompt-branching recurrent state reuse
+FAMILY: BranchingStateRecovery (branch_recovery)
+THEOREM: RaceToZero.Families.BranchingStateRecovery.checkBranchingState_sound
+WORK_UNIT: Exact recovery trace actions (apply/rollback/checkpoint/evict/restore)
+SCOPE: Exact branching recurrent-state recovery with long shared multi-turn prompt prefixes and diverging completions (10/12/14 nodes).
+CASES: ML153-1 (base=20, ref=12), ML153-2 (base=24, ref=15), ML153-3 (base=32, ref=19)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

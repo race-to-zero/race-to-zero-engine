@@ -1,0 +1,7 @@
+RACE ML148 v1: Multi-level streaming norm & high-dynamic-range logit merge
+FAMILY: HierarchicalMerge (merge_tree)
+THEOREM: RaceToZero.Families.HierarchicalMerge.checkHierarchicalMerge_sound
+WORK_UNIT: Exact transfer + logit-rescale + weighted-merge cost
+SCOPE: Exact dyadic online-softmax merge trees dominated by high-dynamic-range logit rescaling shifts across 6/8/10 streaming shards.
+CASES: ML148-1 (base=459, ref=337), ML148-2 (base=634, ref=491), ML148-3 (base=900, ref=654)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

@@ -5272,6 +5272,13 @@ def _build_open_race_snippet(
 
         raise ValidationError(f"Unsupported GraphElimination mode {mode!r}.")
 
+    from checkers import new_family_adapters as _nfa
+    nf_res = _nfa.build_new_family_lean_snippet(
+        family, alg_block, submode, rid, case_id, spec, plan, ValidationError
+    )
+    if nf_res is not None:
+        return nf_res
+
     raise ValidationError(f"No Lean replay handler for ({rid}, family={family!r}, alg_block={alg_block!r}, submode={submode!r}).")
 
 

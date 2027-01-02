@@ -1,0 +1,7 @@
+RACE ML173 v1: Polar-code Arikan butterfly factorisation over GF(2)
+FAMILY: ExactLinearCode (linear_code)
+THEOREM: RaceToZero.Families.ExactLinearCode.checkExactLinearCode_sound
+WORK_UNIT: Exact 2-input XOR gates over GF(2)
+SCOPE: Exact straight-line XOR circuit synthesis over GF(2) for Arikan Kronecker polar-code generator matrices (7x8, 10x12, 12x16).
+CASES: ML173-1 (base=27, ref=16), ML173-2 (base=50, ref=21), ML173-3 (base=71, ref=35)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

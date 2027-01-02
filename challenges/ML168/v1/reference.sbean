@@ -1,0 +1,11 @@
+#@sbean version=2
+#@kind alg
+#@race ML168
+#@spec_version 1
+#@case ML168-1
+#@parent baseline
+alg ml168_1_ref {
+  codec main(mode: bitpack, length: 28, bit_width: 3) {
+    words [321158630, 340989205, 4460987];
+  }
+}

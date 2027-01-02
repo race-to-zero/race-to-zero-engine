@@ -247,6 +247,14 @@ def validate_provenance(
             for f in ml_gen3_doc.get("families", [])
             if isinstance(f, Mapping) and str(f.get("status") or "").startswith("open")
         }
+    frontier_wave_path = DEFAULT_PROBLEMS_PATH.parent.parent / "frontier_expansion_wave_entries.json"
+    if frontier_wave_path.is_file():
+        fw_doc = load_json_strict(frontier_wave_path)
+        ml_frontier_open_ids |= {
+            str(r["race_id"])
+            for r in fw_doc.get("races", [])
+            if isinstance(r, Mapping) and r.get("activation_status") == "open"
+        }
     wave_d_p1_ids: set[str] = set()
     wave_d_manifest_path = DEFAULT_PROBLEMS_PATH.parent.parent / "wave_d" / "manifest.json"
     if wave_d_manifest_path.is_file():
