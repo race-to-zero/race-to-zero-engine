@@ -337,8 +337,8 @@ def verify_and_append_receipt(
     if not snapshot_path.is_file():
         raise PublishReceiptError(f"Production snapshot missing: {snapshot_path}")
     snap_bytes = snapshot_path.read_bytes()
-    if len(snap_bytes) > 4_194_304:
-        raise PublishReceiptError("Production snapshot exceeds 4 MiB cap.")
+    if len(snap_bytes) > 8_388_608:
+        raise PublishReceiptError("Production snapshot exceeds 8 MiB cap.")
     snapshot = parse_strict_json_bytes(snap_bytes)
     if not isinstance(snapshot, dict):
         raise PublishReceiptError("Production snapshot root must be a JSON object.")

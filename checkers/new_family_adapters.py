@@ -788,9 +788,6 @@ def parse_new_family_decl(
 # ---------------------------------------------------------------------------
 
 def format_new_family_decl(d: Any) -> list[str] | None:
-    s2_lines = _s2.format_stream2_decl(d)
-    if s2_lines is not None:
-        return s2_lines
     if isinstance(d, AlgExactLowPrecDecl):
         lines = [
             f"  exact_lowprec {d.name}(format: {d.fmt}, recon_den: {d.recon_den}, acc_bits: {d.acc_bits}) {{",
@@ -887,9 +884,6 @@ def format_new_family_decl(d: Any) -> list[str] | None:
 # ---------------------------------------------------------------------------
 
 def lower_new_family_decl_to_ir(decl: Any) -> dict[str, Any] | None:
-    s2_ir = _s2.lower_stream2_decl_to_ir(decl)
-    if s2_ir is not None:
-        return s2_ir
     if isinstance(decl, AlgExactLowPrecDecl):
         return {
             "decl": "exact_lowprec",
@@ -1274,11 +1268,6 @@ def build_new_family_lean_snippet(
     err_cls: type[Exception],
 ) -> tuple[bool, int, str | None, str, list[str], str] | None:
     """Verify a plan in Python and build a self-contained Lean 4.14.0 replay snippet."""
-    s2_res = _s2.build_stream2_lean_snippet(
-        family, alg_block, submode, rid, case_id, spec, plan, err_cls
-    )
-    if s2_res is not None:
-        return s2_res
 
     # 1. ExactLowPrecArith
     if family == "ExactLowPrecArith" and alg_block == "exact_lowprec":
