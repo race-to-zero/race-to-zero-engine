@@ -1,0 +1,14 @@
+race_id: ML238
+spec_version: 1
+title: High-width 2D Winograd F(4x2,3x3) and 2D Toom-Cook linear transform DAGs
+checker_family: ArithmeticCircuit
+lean_module: RaceToZero.Families.ArithmeticCircuit
+lean_theorem: RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound
+alg_block: dag
+work_unit: Pure add/sub operations
+direction: minimize
+cases:
+  - ML238-1: baseline=87 reference=54 tier=Tier 3
+  - ML238-2: baseline=67 reference=48 tier=Tier 4
+  - ML238-3: baseline=328 reference=107 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML238 #@spec_version 1 strictly beating reference_cost.

@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML231",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.BilinearTensor",
+    "theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.338,
+    "negative_fixture_reason": "Tensor mismatch at (a=9, b=10, c=8): residual=-1 != 0.",
+    "negative_sbean_sha256": "2375ae369a8f949efa7cfafdb26a4da28528da481b2b8d83e281ca3c0af4e4d7",
+    "verified_cases": [
+      {
+        "case_id": "ML231-1",
+        "baseline_cost": 32,
+        "baseline_replay_s": 2.923,
+        "baseline_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "baa6eb1a33b3098c8fc032df1b9824b59f28f4c4d9d4f73afc883b0aa00c19a0",
+        "reference_cost": 28,
+        "reference_replay_s": 3.27,
+        "reference_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "21694030edced043989d6603044460842a504af93a10d84b0e742d684eed14ea"
+      },
+      {
+        "case_id": "ML231-2",
+        "baseline_cost": 80,
+        "baseline_replay_s": 8.759,
+        "baseline_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "e65afbab61bfc61cc6a84dafcc2132976cc2daced301900d11da5526fc540718",
+        "reference_cost": 70,
+        "reference_replay_s": 11.291,
+        "reference_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "726185361218e0799825584cf46d09b391fb369aba559cf413a597a13804062c"
+      },
+      {
+        "case_id": "ML231-3",
+        "baseline_cost": 96,
+        "baseline_replay_s": 8.341,
+        "baseline_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "60b54ce5c0a5062589f5acd00535b3b7c37ecf0e46ad8d80072f083cbf356657",
+        "reference_cost": 77,
+        "reference_replay_s": 12.925,
+        "reference_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "1dc6a636745cb2f0d63557eb60f63c180aae0f5851344f147e898e5e95b319ed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML231",
+  "version": "v1",
+  "positive_cases": [
+    "baselines/baseline_ML231-1.sbean",
+    "baselines/baseline_ML231-2.sbean",
+    "baselines/baseline_ML231-3.sbean",
+    "examples/reference_ML231-1.sbean",
+    "examples/reference_ML231-2.sbean",
+    "examples/reference_ML231-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Dropped final rank-1 term (rank 27); exact tensor equality fails and must be rejected by Lean."
+    }
+  ]
+}

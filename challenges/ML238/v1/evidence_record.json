@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML238",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.ArithmeticCircuit",
+    "theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 3.529,
+    "negative_fixture_reason": "Rejected by ArithmeticCircuit linear DAG checker.",
+    "negative_sbean_sha256": "00355e8a58cb0e02678bcb943a396cf7ba8d5276cc77e4f50e41b71b5c493bb3",
+    "verified_cases": [
+      {
+        "case_id": "ML238-1",
+        "baseline_cost": 87,
+        "baseline_replay_s": 7.012,
+        "baseline_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "19b87a1c25a71eb6b5624ef82bb808c6e6ebff007e2920ff068a47b6b5e41154",
+        "reference_cost": 54,
+        "reference_replay_s": 3.686,
+        "reference_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "867a34399fdee49902fcbe0a1aaacc023e2c518157b848d8099f80d706e90aa5"
+      },
+      {
+        "case_id": "ML238-2",
+        "baseline_cost": 67,
+        "baseline_replay_s": 3.468,
+        "baseline_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "2d63d67f94d4242af5290e2046c5330a41d09c8f9f0be26b8841c80b3a79d2a3",
+        "reference_cost": 48,
+        "reference_replay_s": 2.281,
+        "reference_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAG_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "4b0810bd2455d25f826cd03e14af2935a1f1e09ca305ad2787641563bd726ca4"
+      },
+      {
+        "case_id": "ML238-3",
+        "baseline_cost": 328,
+        "baseline_replay_s": 40.756,
+        "baseline_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "74e8febd3948dc12000dae083caa5b4db28a11d3c7bd3e84b775d23855ba1f3d",
+        "reference_cost": 107,
+        "reference_replay_s": 9.06,
+        "reference_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "6bfc8e122574a9be8c75e04b9372ec3b5c4844274339842f3fce7da93b0c05b4"
+      }
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML234"
+version = "v1"
+title = "Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits"
+domain = "ml"
+family = "hadamard_orthogonal"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Synthesize depth-3 signed permutation + block-Hadamard orthogonal circuits (up to H32) minimizing worst-case squared incoherence across adversarial multi-spike activation ensembles."
+required_result = "Exact Lean 4.14.0 verified HadamardOrthogonalCircuit artifact for Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits."
+contract_ref = "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "mathematical_subproblem"
+executable_scope_note = "Exact integer orthogonal rotation coherence minimization over large dimensions (n=32, 48, 64; allowed_blocks up to 32; depth 3) on multi-scale 3-outlier + harmonic ensembles; distinct from ML210-ML212."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 anti-saturation Stream A specification verified in RaceToZero.Families.HadamardOrthogonalCircuit."
+
+[resource_budgets]
+max_sbean_bytes = 131072
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=hadamard_orthogonal) verified in pure core Lean 4.14.0 (RaceToZero.Families.HadamardOrthogonalCircuit)."
+
+[cost_metric]
+unit = "Exact worst-case squared outlier incoherence (x1000 ceiling)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Exact worst-case squared outlier incoherence (x1000 ceiling) verified by RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.HadamardOrthogonalCircuit"
+unproved_obligations = ["Floating-point FP4 quantization noise and GPU warp-shuffle latency are outside this exact orthogonal incoherence contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

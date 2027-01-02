@@ -1,0 +1,14 @@
+race_id: ML232
+spec_version: 1
+title: Composite non-power-of-2 Monarch, DCT-II and 4-stage butterfly factorizations
+checker_family: StructuredFactorCircuit
+lean_module: RaceToZero.Families.StructuredFactorCircuit
+lean_theorem: RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+alg_block: structured_factor
+work_unit: Exact total sparse factor nonzeros (nnz)
+direction: minimize
+cases:
+  - ML232-1: baseline=225 reference=120 tier=Tier 3
+  - ML232-2: baseline=256 reference=128 tier=Tier 4
+  - ML232-3: baseline=208 reference=200 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML232 #@spec_version 1 strictly beating reference_cost.

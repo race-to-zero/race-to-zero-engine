@@ -1,0 +1,14 @@
+race_id: ML237
+spec_version: 1
+title: Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs
+checker_family: FusionRematDAG
+lean_module: RaceToZero.Families.FusionRematDAG
+lean_theorem: RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
+alg_block: fusion_remat_dag
+work_unit: Weighted HBM IO + rematerialization cost
+direction: minimize
+cases:
+  - ML237-1: baseline=582 reference=426 tier=Tier 3
+  - ML237-2: baseline=726 reference=538 tier=Tier 4
+  - ML237-3: baseline=870 reference=602 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML237 #@spec_version 1 strictly beating reference_cost.

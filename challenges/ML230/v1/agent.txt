@@ -1,0 +1,14 @@
+race_id: ML230
+spec_version: 1
+title: Large fused SwiGLU dual-projection and QKV shared-operand bilinear tensors
+checker_family: BilinearTensor
+lean_module: RaceToZero.Families.BilinearTensor
+lean_theorem: RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound
+alg_block: bilin_tensor
+work_unit: Bilinear multiplications (tensor rank R)
+direction: minimize
+cases:
+  - ML230-1: baseline=64 reference=56 tier=Tier 4
+  - ML230-2: baseline=72 reference=63 tier=Tier 5
+  - ML230-3: baseline=81 reference=69 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML230 #@spec_version 1 strictly beating reference_cost.

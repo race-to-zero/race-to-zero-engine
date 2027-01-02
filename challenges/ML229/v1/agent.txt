@@ -1,0 +1,14 @@
+race_id: ML229
+spec_version: 1
+title: Complex and quaternion block-algebra matrix multiplication tensors
+checker_family: BilinearTensor
+lean_module: RaceToZero.Families.BilinearTensor
+lean_theorem: RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound
+alg_block: bilin_tensor
+work_unit: Bilinear multiplications (tensor rank R)
+direction: minimize
+cases:
+  - ML229-1: baseline=48 reference=33 tier=Tier 4
+  - ML229-2: baseline=72 reference=45 tier=Tier 5
+  - ML229-3: baseline=128 reference=56 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML229 #@spec_version 1 strictly beating reference_cost.

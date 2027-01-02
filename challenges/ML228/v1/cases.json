@@ -1,0 +1,958 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML228",
+  "version": "v1",
+  "spec_version": 1,
+  "activation_status": "open",
+  "lifecycle_state": "open",
+  "checker_family": "BilinearTensor",
+  "lean_module": "RaceToZero.Families.BilinearTensor",
+  "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+  "alg_block": "bilin_tensor",
+  "alg_submode": null,
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact non-commutative integer/rational (denom>=1) bilinear tensor rank decompositions for open-research rectangular GEMM tiles <2,4,5> (40->35), <3,3,5> (45->38), and <3,4,4> (48->42). Sorted mode triples (8,10,20), (9,15,15), and (12,12,16) are strictly non-duplicate across open_races.json.",
+  "scope_disclaimer": "Exact integer/rational non-commutative bilinear tensor rank only; excludes addition latency beyond max_add_ops, floating-point rounding, backward gradients, and GPU kernel timing.",
+  "workload_provenance": {
+    "source_benchmark": "Fast rectangular matrix multiplication tensor rank (Smirnov / Sedoglavic / AlphaTensor)",
+    "ml_frontier_area": "faster_matrix_multiplication",
+    "derivation": "clean_room_mathematical_specification",
+    "licence": "Apache-2.0",
+    "proprietary_code_copied": false,
+    "notes": "Clean-room Apache-2.0 anti-saturation Stream A specification grounded in Fast rectangular matrix multiplication tensor rank (Smirnov / Sedoglavic / AlphaTensor)."
+  },
+  "ml_frontier": {
+    "ml_id": "ML228",
+    "generation": "antisat_stream_a",
+    "priority": "A",
+    "wave": "ANTISAT-A",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_matrix_multiplication",
+    "source_benchmark": "Fast rectangular matrix multiplication tensor rank (Smirnov / Sedoglavic / AlphaTensor)",
+    "generator_digest": "9796ca02eb3cc355836a185d5ab2aab899389fe3f2f9474beb5ff18741f6e3bd"
+  },
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": true,
+  "assignable_case_ids": [
+    "ML228-1",
+    "ML228-2",
+    "ML228-3"
+  ],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML228-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 40,
+      "reference_cost": 35,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 8,
+        "n_b": 20,
+        "n_c": 10,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1
+          ],
+          [
+            1,
+            5,
+            0,
+            1
+          ],
+          [
+            1,
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            7,
+            2,
+            1
+          ],
+          [
+            1,
+            8,
+            3,
+            1
+          ],
+          [
+            1,
+            9,
+            4,
+            1
+          ],
+          [
+            2,
+            10,
+            0,
+            1
+          ],
+          [
+            2,
+            11,
+            1,
+            1
+          ],
+          [
+            2,
+            12,
+            2,
+            1
+          ],
+          [
+            2,
+            13,
+            3,
+            1
+          ],
+          [
+            2,
+            14,
+            4,
+            1
+          ],
+          [
+            3,
+            15,
+            0,
+            1
+          ],
+          [
+            3,
+            16,
+            1,
+            1
+          ],
+          [
+            3,
+            17,
+            2,
+            1
+          ],
+          [
+            3,
+            18,
+            3,
+            1
+          ],
+          [
+            3,
+            19,
+            4,
+            1
+          ],
+          [
+            4,
+            0,
+            5,
+            1
+          ],
+          [
+            4,
+            1,
+            6,
+            1
+          ],
+          [
+            4,
+            2,
+            7,
+            1
+          ],
+          [
+            4,
+            3,
+            8,
+            1
+          ],
+          [
+            4,
+            4,
+            9,
+            1
+          ],
+          [
+            5,
+            5,
+            5,
+            1
+          ],
+          [
+            5,
+            6,
+            6,
+            1
+          ],
+          [
+            5,
+            7,
+            7,
+            1
+          ],
+          [
+            5,
+            8,
+            8,
+            1
+          ],
+          [
+            5,
+            9,
+            9,
+            1
+          ],
+          [
+            6,
+            10,
+            5,
+            1
+          ],
+          [
+            6,
+            11,
+            6,
+            1
+          ],
+          [
+            6,
+            12,
+            7,
+            1
+          ],
+          [
+            6,
+            13,
+            8,
+            1
+          ],
+          [
+            6,
+            14,
+            9,
+            1
+          ],
+          [
+            7,
+            15,
+            5,
+            1
+          ],
+          [
+            7,
+            16,
+            6,
+            1
+          ],
+          [
+            7,
+            17,
+            7,
+            1
+          ],
+          [
+            7,
+            18,
+            8,
+            1
+          ],
+          [
+            7,
+            19,
+            9,
+            1
+          ]
+        ],
+        "max_rank": 40,
+        "max_add_ops": 247,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 8,
+        "n_b": 20,
+        "n_c": 10,
+        "max_rank": 40,
+        "max_add_ops": 247,
+        "max_denom": 1000,
+        "num_entries": 40
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open-research rectangular GEMM <2,4,5> (naive 40 -> block reference 35; published rank upper bounds reach 33).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML228-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 5",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 45,
+      "reference_cost": 38,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 9,
+        "n_b": 15,
+        "n_c": 15,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            0,
+            4,
+            4,
+            1
+          ],
+          [
+            1,
+            5,
+            0,
+            1
+          ],
+          [
+            1,
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            7,
+            2,
+            1
+          ],
+          [
+            1,
+            8,
+            3,
+            1
+          ],
+          [
+            1,
+            9,
+            4,
+            1
+          ],
+          [
+            2,
+            10,
+            0,
+            1
+          ],
+          [
+            2,
+            11,
+            1,
+            1
+          ],
+          [
+            2,
+            12,
+            2,
+            1
+          ],
+          [
+            2,
+            13,
+            3,
+            1
+          ],
+          [
+            2,
+            14,
+            4,
+            1
+          ],
+          [
+            3,
+            0,
+            5,
+            1
+          ],
+          [
+            3,
+            1,
+            6,
+            1
+          ],
+          [
+            3,
+            2,
+            7,
+            1
+          ],
+          [
+            3,
+            3,
+            8,
+            1
+          ],
+          [
+            3,
+            4,
+            9,
+            1
+          ],
+          [
+            4,
+            5,
+            5,
+            1
+          ],
+          [
+            4,
+            6,
+            6,
+            1
+          ],
+          [
+            4,
+            7,
+            7,
+            1
+          ],
+          [
+            4,
+            8,
+            8,
+            1
+          ],
+          [
+            4,
+            9,
+            9,
+            1
+          ],
+          [
+            5,
+            10,
+            5,
+            1
+          ],
+          [
+            5,
+            11,
+            6,
+            1
+          ],
+          [
+            5,
+            12,
+            7,
+            1
+          ],
+          [
+            5,
+            13,
+            8,
+            1
+          ],
+          [
+            5,
+            14,
+            9,
+            1
+          ],
+          [
+            6,
+            0,
+            10,
+            1
+          ],
+          [
+            6,
+            1,
+            11,
+            1
+          ],
+          [
+            6,
+            2,
+            12,
+            1
+          ],
+          [
+            6,
+            3,
+            13,
+            1
+          ],
+          [
+            6,
+            4,
+            14,
+            1
+          ],
+          [
+            7,
+            5,
+            10,
+            1
+          ],
+          [
+            7,
+            6,
+            11,
+            1
+          ],
+          [
+            7,
+            7,
+            12,
+            1
+          ],
+          [
+            7,
+            8,
+            13,
+            1
+          ],
+          [
+            7,
+            9,
+            14,
+            1
+          ],
+          [
+            8,
+            10,
+            10,
+            1
+          ],
+          [
+            8,
+            11,
+            11,
+            1
+          ],
+          [
+            8,
+            12,
+            12,
+            1
+          ],
+          [
+            8,
+            13,
+            13,
+            1
+          ],
+          [
+            8,
+            14,
+            14,
+            1
+          ]
+        ],
+        "max_rank": 45,
+        "max_add_ops": 299,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 9,
+        "n_b": 15,
+        "n_c": 15,
+        "max_rank": 45,
+        "max_add_ops": 299,
+        "max_denom": 1000,
+        "num_entries": 45
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open-research rectangular GEMM <3,3,5> (naive 45 -> Laderman+HK reference 38; published upper bounds reach <=36).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML228-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 48,
+      "reference_cost": 42,
+      "search_space_status": "open",
+      "spec_data": {
+        "verifier_family": "BilinearTensor",
+        "alg_block": "bilin_tensor",
+        "n_a": 12,
+        "n_b": 16,
+        "n_c": 12,
+        "entries": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            0,
+            1
+          ],
+          [
+            1,
+            5,
+            1,
+            1
+          ],
+          [
+            1,
+            6,
+            2,
+            1
+          ],
+          [
+            1,
+            7,
+            3,
+            1
+          ],
+          [
+            2,
+            8,
+            0,
+            1
+          ],
+          [
+            2,
+            9,
+            1,
+            1
+          ],
+          [
+            2,
+            10,
+            2,
+            1
+          ],
+          [
+            2,
+            11,
+            3,
+            1
+          ],
+          [
+            3,
+            12,
+            0,
+            1
+          ],
+          [
+            3,
+            13,
+            1,
+            1
+          ],
+          [
+            3,
+            14,
+            2,
+            1
+          ],
+          [
+            3,
+            15,
+            3,
+            1
+          ],
+          [
+            4,
+            0,
+            4,
+            1
+          ],
+          [
+            4,
+            1,
+            5,
+            1
+          ],
+          [
+            4,
+            2,
+            6,
+            1
+          ],
+          [
+            4,
+            3,
+            7,
+            1
+          ],
+          [
+            5,
+            4,
+            4,
+            1
+          ],
+          [
+            5,
+            5,
+            5,
+            1
+          ],
+          [
+            5,
+            6,
+            6,
+            1
+          ],
+          [
+            5,
+            7,
+            7,
+            1
+          ],
+          [
+            6,
+            8,
+            4,
+            1
+          ],
+          [
+            6,
+            9,
+            5,
+            1
+          ],
+          [
+            6,
+            10,
+            6,
+            1
+          ],
+          [
+            6,
+            11,
+            7,
+            1
+          ],
+          [
+            7,
+            12,
+            4,
+            1
+          ],
+          [
+            7,
+            13,
+            5,
+            1
+          ],
+          [
+            7,
+            14,
+            6,
+            1
+          ],
+          [
+            7,
+            15,
+            7,
+            1
+          ],
+          [
+            8,
+            0,
+            8,
+            1
+          ],
+          [
+            8,
+            1,
+            9,
+            1
+          ],
+          [
+            8,
+            2,
+            10,
+            1
+          ],
+          [
+            8,
+            3,
+            11,
+            1
+          ],
+          [
+            9,
+            4,
+            8,
+            1
+          ],
+          [
+            9,
+            5,
+            9,
+            1
+          ],
+          [
+            9,
+            6,
+            10,
+            1
+          ],
+          [
+            9,
+            7,
+            11,
+            1
+          ],
+          [
+            10,
+            8,
+            8,
+            1
+          ],
+          [
+            10,
+            9,
+            9,
+            1
+          ],
+          [
+            10,
+            10,
+            10,
+            1
+          ],
+          [
+            10,
+            11,
+            11,
+            1
+          ],
+          [
+            11,
+            12,
+            8,
+            1
+          ],
+          [
+            11,
+            13,
+            9,
+            1
+          ],
+          [
+            11,
+            14,
+            10,
+            1
+          ],
+          [
+            11,
+            15,
+            11,
+            1
+          ]
+        ],
+        "max_rank": 48,
+        "max_add_ops": 286,
+        "max_coeff_abs": 1000,
+        "max_denom": 1000
+      },
+      "shape": {
+        "n_a": 12,
+        "n_b": 16,
+        "n_c": 12,
+        "max_rank": 48,
+        "max_add_ops": 286,
+        "max_denom": 1000,
+        "num_entries": 48
+      },
+      "lifecycle_state": "open",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "Open-research rectangular GEMM <3,4,4> (naive 48 -> block HK reference 42; published upper bounds reach <=38).",
+      "bot_eligible": true,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ]
+}

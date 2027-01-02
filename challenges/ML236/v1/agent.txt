@@ -1,0 +1,14 @@
+race_id: ML236
+spec_version: 1
+title: Tight-SRAM Transformer+Mamba-hybrid fwd+bwd rematerialization DAGs
+checker_family: FusionRematDAG
+lean_module: RaceToZero.Families.FusionRematDAG
+lean_theorem: RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
+alg_block: fusion_remat_dag
+work_unit: Weighted HBM IO + rematerialization cost
+direction: minimize
+cases:
+  - ML236-1: baseline=612 reference=406 tier=Tier 3
+  - ML236-2: baseline=766 reference=456 tier=Tier 4
+  - ML236-3: baseline=920 reference=546 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML236 #@spec_version 1 strictly beating reference_cost.

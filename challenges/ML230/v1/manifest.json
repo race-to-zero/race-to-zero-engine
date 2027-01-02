@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML230",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "BilinearTensor",
+  "lean_module": "RaceToZero.Families.BilinearTensor",
+  "lean_theorem": "RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound",
+  "alg_block": "bilin_tensor",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact non-commutative integer/rational bilinear tensor rank for large Transformer shared-operand projections strictly exceeding ML118: fused SwiGLU <2,4,8> (64->56), QKV <2,4,9> (72->63), and QKV <3,3,9> (81->69). Sorted mode triples (8,16,32), (8,18,36), and (9,27,27) are unique across the entire catalogue.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML230-1.sbean",
+    "baselines/baseline_ML230-2.sbean",
+    "baselines/baseline_ML230-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML230-1.sbean",
+    "examples/reference_ML230-2.sbean",
+    "examples/reference_ML230-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML238",
+  "version": "v1",
+  "positive_cases": [
+    "baselines/baseline_ML238-1.sbean",
+    "baselines/baseline_ML238-2.sbean",
+    "baselines/baseline_ML238-3.sbean",
+    "examples/reference_ML238-1.sbean",
+    "examples/reference_ML238-2.sbean",
+    "examples/reference_ML238-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Swapped first two output wire bindings violates exact linear transform matrix W; must be rejected by Lean."
+    }
+  ]
+}

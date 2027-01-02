@@ -1,0 +1,14 @@
+race_id: ML235
+spec_version: 1
+title: Block-coupled MXFP4 asymmetric outlier smoothing circuits (H4/H8 ceiling)
+checker_family: HadamardOrthogonalCircuit
+lean_module: RaceToZero.Families.HadamardOrthogonalCircuit
+lean_theorem: RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+alg_block: hadamard_orthogonal
+work_unit: Exact worst-case squared outlier incoherence (x1000 ceiling)
+direction: minimize
+cases:
+  - ML235-1: baseline=18578 reference=4106 tier=Tier 3
+  - ML235-2: baseline=27746 reference=5276 tier=Tier 4
+  - ML235-3: baseline=36841 reference=5252 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML235 #@spec_version 1 strictly beating reference_cost.

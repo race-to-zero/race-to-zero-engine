@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "ML237"
+version = "v1"
+title = "Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs"
+domain = "ml"
+family = "training_megakernels"
+activation_status = "open"
+lifecycle_state = "open"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = []
+
+[spec]
+task = "Schedule MoE top-2 router, dual-expert SwiGLU forward/backward chunks, and global load-balance loss (50, 61, 72 nodes) under tight weighted SRAM caps."
+required_result = "Exact Lean 4.14.0 verified FusionRematDAG artifact for Tight-SRAM MoE router and dual-expert SwiGLU checkpointing DAGs."
+contract_ref = "RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Symbolic weighted-SRAM scheduling for MoE router + dual-expert SwiGLU fwd+bwd chunks with global auxiliary load-balance barrier and dual expert weight-gradient accumulators across 4, 5, and 6 chunks (50, 61, 72 nodes; tight SRAM caps 16, 17, 18)."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 anti-saturation Stream A specification verified in RaceToZero.Families.FusionRematDAG."
+
+[resource_budgets]
+max_sbean_bytes = 131072
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 1, block=fusion_remat_dag) verified in pure core Lean 4.14.0 (RaceToZero.Families.FusionRematDAG)."
+
+[cost_metric]
+unit = "Weighted HBM IO + rematerialization cost"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Weighted HBM IO + rematerialization cost verified by RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound."
+
+[verification]
+semantic_verifier_status = "implemented"
+lean_checker_module = "RaceToZero.Families.FusionRematDAG"
+unproved_obligations = ["Floating-point autodiff numerics and GPU kernel latency are outside this discrete weighted-SRAM scheduling contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

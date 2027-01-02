@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML233",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "StructuredFactorCircuit",
+  "lean_module": "RaceToZero.Families.StructuredFactorCircuit",
+  "lean_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+  "alg_block": "structured_factor",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer rectangular-intermediate sparse factorizations (F_L ... F_1 = M) for HiPPO-LegS 16x16 (136->92 nnz), S4 tridiagonal+rank-2 DPLR 16x16 (227->126 nnz), and Mamba-2 SSD causal rank-2 semiseparable 20x20 (198->170 nnz).",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML233-1.sbean",
+    "baselines/baseline_ML233-2.sbean",
+    "baselines/baseline_ML233-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML233-1.sbean",
+    "examples/reference_ML233-2.sbean",
+    "examples/reference_ML233-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

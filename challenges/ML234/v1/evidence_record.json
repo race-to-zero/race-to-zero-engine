@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML234",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.HadamardOrthogonalCircuit",
+    "theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.877,
+    "negative_fixture_reason": "Stage 0 perm is not a bijection on 0..31.",
+    "negative_sbean_sha256": "0cce86dc315ac054e9b82ff712c9897f620fb155daed57b17b6990972c8ef338",
+    "verified_cases": [
+      {
+        "case_id": "ML234-1",
+        "baseline_cost": 11160,
+        "baseline_replay_s": 5.053,
+        "baseline_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "a318dceab44e82924d882fa915d512832e3ecf4eb21b6246d45243644137c461",
+        "reference_cost": 4793,
+        "reference_replay_s": 12.794,
+        "reference_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "d82b42b68ae674c217a180d80cf435ee81669ae7251e5cbcdaac67c00b5f1432"
+      },
+      {
+        "case_id": "ML234-2",
+        "baseline_cost": 16425,
+        "baseline_replay_s": 7.823,
+        "baseline_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "6666fff712d4f95c6416f932fc04f3de974b10b590d392805737b633b4247289",
+        "reference_cost": 5203,
+        "reference_replay_s": 20.551,
+        "reference_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "6a295d270ec798e481e917f7f75edc2ba8130dde26c46264c604a7098b2e6e95"
+      },
+      {
+        "case_id": "ML234-3",
+        "baseline_cost": 23220,
+        "baseline_replay_s": 10.086,
+        "baseline_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "73887989d6c5c6972896b4ed4a5d53047cad2e095bb6fa844906b5afadef7beb",
+        "reference_cost": 5286,
+        "reference_replay_s": 25.066,
+        "reference_theorem": "RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "3f4bea9e6786bdc0a7a4fb2cac7b2df29d517cc0e38599dd8b1a518d0885bc23"
+      }
+    ]
+  }
+}

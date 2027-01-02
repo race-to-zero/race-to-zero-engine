@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML233",
+  "version": "v1",
+  "activation_status": "open",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.StructuredFactorCircuit",
+    "theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 1.948,
+    "negative_fixture_reason": "Matrix product mismatch on column 0.",
+    "negative_sbean_sha256": "70d489e71c13f80ebc7940702c6d51ce4e9052035d60bba61493505de0c4faa1",
+    "verified_cases": [
+      {
+        "case_id": "ML233-1",
+        "baseline_cost": 136,
+        "baseline_replay_s": 7.672,
+        "baseline_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "802f66f978ded2c995a20a6961309685a5aa2d089bf2eb2d1050f6d85792e492",
+        "reference_cost": 92,
+        "reference_replay_s": 6.104,
+        "reference_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "fe10b1025ba32ae3f91bd20e3876345ced4b1564755b21433bdfc98e39b79964"
+      },
+      {
+        "case_id": "ML233-2",
+        "baseline_cost": 227,
+        "baseline_replay_s": 10.484,
+        "baseline_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "7a6b4a84ba1dc286464b10f934d9a5782b4baf709d58068e79d5eefee72939f4",
+        "reference_cost": 126,
+        "reference_replay_s": 7.381,
+        "reference_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "8eb0d0f1406e91b368fb67a2b333acaa2901dfa39fc940527006a02de6ad04f7"
+      },
+      {
+        "case_id": "ML233-3",
+        "baseline_cost": 198,
+        "baseline_replay_s": 14.572,
+        "baseline_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "25af2133ceec85482971fec329bb845b12cf65a68b9ab2ce4ad64593a5402635",
+        "reference_cost": 170,
+        "reference_replay_s": 15.191,
+        "reference_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "35bfd7578be14f4356ee8ffa4b95e1172c94b56f127aea04ba488e23342692db"
+      }
+    ]
+  }
+}

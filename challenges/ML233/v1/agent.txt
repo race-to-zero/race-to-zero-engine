@@ -1,0 +1,14 @@
+race_id: ML233
+spec_version: 1
+title: HiPPO-LegS, S4 DPLR and Mamba-2 SSD structured transition factorizations
+checker_family: StructuredFactorCircuit
+lean_module: RaceToZero.Families.StructuredFactorCircuit
+lean_theorem: RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound
+alg_block: structured_factor
+work_unit: Exact total sparse factor nonzeros (nnz)
+direction: minimize
+cases:
+  - ML233-1: baseline=136 reference=92 tier=Tier 3
+  - ML233-2: baseline=227 reference=126 tier=Tier 4
+  - ML233-3: baseline=198 reference=170 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML233 #@spec_version 1 strictly beating reference_cost.

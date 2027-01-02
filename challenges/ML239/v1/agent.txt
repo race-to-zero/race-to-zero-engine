@@ -1,0 +1,14 @@
+race_id: ML239
+spec_version: 1
+title: Compositional MoE top-k-of-N partial-selection networks (12/4, 14/5, 16/6)
+checker_family: ComparatorNetwork
+lean_module: RaceToZero.Families.ComparatorNetwork
+lean_theorem: RaceToZero.Families.ComparatorNetwork.checkTopKCert_sound
+alg_block: network
+work_unit: Compare-exchange operations
+direction: minimize
+cases:
+  - ML239-1: baseline=38 reference=32 tier=Tier 3
+  - ML239-2: baseline=55 reference=40 tier=Tier 4
+  - ML239-3: baseline=75 reference=52 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML239 #@spec_version 1 strictly beating reference_cost.

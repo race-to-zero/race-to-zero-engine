@@ -1,0 +1,14 @@
+race_id: ML234
+spec_version: 1
+title: Large-scale n=32/48/64 SpinQuant and QuaRot multi-outlier rotation circuits
+checker_family: HadamardOrthogonalCircuit
+lean_module: RaceToZero.Families.HadamardOrthogonalCircuit
+lean_theorem: RaceToZero.Families.HadamardOrthogonalCircuit.checkHadamardOrthogonal_sound
+alg_block: hadamard_orthogonal
+work_unit: Exact worst-case squared outlier incoherence (x1000 ceiling)
+direction: minimize
+cases:
+  - ML234-1: baseline=11160 reference=4793 tier=Tier 3
+  - ML234-2: baseline=16425 reference=5203 tier=Tier 4
+  - ML234-3: baseline=23220 reference=5286 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML234 #@spec_version 1 strictly beating reference_cost.

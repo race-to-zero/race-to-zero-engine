@@ -1,0 +1,14 @@
+race_id: ML231
+spec_version: 1
+title: Causal block-triangular attention and Kronecker mixed-dimension contractions
+checker_family: BilinearTensor
+lean_module: RaceToZero.Families.BilinearTensor
+lean_theorem: RaceToZero.Families.BilinearTensor.checkBilinearTensor_sound
+alg_block: bilin_tensor
+work_unit: Bilinear multiplications (tensor rank R)
+direction: minimize
+cases:
+  - ML231-1: baseline=32 reference=28 tier=Tier 4
+  - ML231-2: baseline=80 reference=70 tier=Tier 5
+  - ML231-3: baseline=96 reference=77 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML231 #@spec_version 1 strictly beating reference_cost.

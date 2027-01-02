@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML232",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "StructuredFactorCircuit",
+  "lean_module": "RaceToZero.Families.StructuredFactorCircuit",
+  "lean_theorem": "RaceToZero.Families.StructuredFactorCircuit.checkStructuredFactor_sound",
+  "alg_block": "structured_factor",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact integer sparse-factor matrix identity F_L ... F_1 = M over 15x15 (3x5) Monarch (225->120 nnz), 16x16 integer DCT-II C8 kron H2 (256->128 nnz), and 24x24 mixed-radix (2x3x2x2) butterfly-Monarch (208->200 nnz). Strictly non-duplicate against ML213-ML215.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML232-1.sbean",
+    "baselines/baseline_ML232-2.sbean",
+    "baselines/baseline_ML232-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML232-1.sbean",
+    "examples/reference_ML232-2.sbean",
+    "examples/reference_ML232-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML238",
+  "version": "v1",
+  "spec_version": 1,
+  "checker_family": "ArithmeticCircuit",
+  "lean_module": "RaceToZero.Families.ArithmeticCircuit",
+  "lean_theorem": "RaceToZero.Families.ArithmeticCircuit.checkLinearDAGWitness_sound",
+  "alg_block": "dag",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Exact straight-line integer add/sub linear DAG synthesis over Z for high-width 2D transforms strictly beyond ML117: Winograd F(4x2,3x3) output A^T_4 kron A^T_2 (8x24), 2D Toom-3 evaluation E_5 kron E_5 (25x9), and Winograd F(4x2,3x3) data B^T_4 kron B^T_2 (24x24). Constant scalings charged explicitly.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML238-1.sbean",
+    "baselines/baseline_ML238-2.sbean",
+    "baselines/baseline_ML238-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML238-1.sbean",
+    "examples/reference_ML238-2.sbean",
+    "examples/reference_ML238-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}
