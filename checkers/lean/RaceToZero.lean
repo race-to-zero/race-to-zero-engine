@@ -41,6 +41,10 @@ import RaceToZero.Families.BranchingStateRecovery
 import RaceToZero.Families.HierarchicalMerge
 import RaceToZero.Families.ExactLinearCode
 import RaceToZero.Families.PipelineMicrobatchSchedule
+import RaceToZero.Families.MoEExpertPlacementRouting
+import RaceToZero.Families.MeshShardingSynthesis
+import RaceToZero.Families.NonCommPrefixCircuit
+import RaceToZero.Families.BuddyRingAttentionBalance
 import RaceToZero.N03Competitive
 import RaceToZero.O02TopK
 import RaceToZero.OptimalityDemo

@@ -1,0 +1,18 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "ML194",
+  "version": "v1",
+  "checker_family": "MoEExpertPlacementRouting",
+  "lean_module": "RaceToZero.Families.MoEExpertPlacementRouting",
+  "lean_theorem": "RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound",
+  "baselines": [
+    "baselines/baseline_ML194-1.sbean",
+    "baselines/baseline_ML194-2.sbean",
+    "baselines/baseline_ML194-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML194-1.sbean",
+    "examples/reference_ML194-2.sbean",
+    "examples/reference_ML194-3.sbean"
+  ]
+}

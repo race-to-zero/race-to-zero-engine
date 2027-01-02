@@ -1,0 +1,7 @@
+RACE ML198 v1: Bounded-depth bounded-fanout non-commutative full prefix circuits (Mamba-2 / DeltaNet)
+FAMILY: NonCommPrefixCircuit (noncomm_prefix)
+THEOREM: RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound
+WORK_UNIT: Exact internal non-commutative combine gates
+SCOPE: Exact non-commutative full prefix circuits for n=12, 16, 20 chunks under strict depth, fan-out, and peak live-buffer constraints.
+CASES: ML198-1 (base=33, ref=18), ML198-2 (base=49, ref=26), ML198-3 (base=69, ref=33)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

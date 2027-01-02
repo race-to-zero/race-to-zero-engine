@@ -1,0 +1,7 @@
+RACE ML192 v1: Hierarchical 2-tier MoE expert placement and bounded Zipfian replication
+FAMILY: MoEExpertPlacementRouting (moe_placement_routing)
+THEOREM: RaceToZero.Families.MoEExpertPlacementRouting.checkMoEPlacementRouting_sound
+WORK_UNIT: Exact synchronized tail-latency units
+SCOPE: Exact 2-tier MoE expert placement + bounded replication + zero-drop token routing across 4-8 GPUs, 2-4 nodes, 8-16 experts.
+CASES: ML192-1 (base=518, ref=259), ML192-2 (base=919, ref=489), ML192-3 (base=1485, ref=719)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

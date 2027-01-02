@@ -1,0 +1,56 @@
+{
+  "schema_version": "rtz-evidence-record-v1",
+  "race_id": "ML194",
+  "version": "v1",
+  "checker_family": "MoEExpertPlacementRouting",
+  "lean_version": "4.14.0",
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified": 7,
+  "cases": [
+    {
+      "case_id": "ML194-1",
+      "role": "baseline",
+      "cost": 2018,
+      "canonical_sbean_sha256": "57a522bb6304670fa3b983937d30ecfb1479253d57dcf785b242c9f9ac100cae",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML194-1",
+      "role": "reference",
+      "cost": 925,
+      "canonical_sbean_sha256": "763f1e90cd2f03de16edd8da8772932d893f2a16d82163c08ba54ff0c3eeca69",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML194-2",
+      "role": "baseline",
+      "cost": 3025,
+      "canonical_sbean_sha256": "11732b4b8f4966e7bf11efcedbd0fb134029e5861b0c3d7612b4253277fc9d04",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML194-2",
+      "role": "reference",
+      "cost": 1443,
+      "canonical_sbean_sha256": "06033dd30fa0013e88e97099002613b2eea903553e513c03878b20c002d861a3",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML194-3",
+      "role": "baseline",
+      "cost": 4755,
+      "canonical_sbean_sha256": "b7ad8a61bfa434639ad3a676e32a2933a7024372e706678328da04dc2d83f4e1",
+      "lean_replayed": true
+    },
+    {
+      "case_id": "ML194-3",
+      "role": "reference",
+      "cost": 1451,
+      "canonical_sbean_sha256": "08cfdaaae5ef313d90e33f097cf76f131c90c7a46186ef7792d02962611d9220",
+      "lean_replayed": true
+    }
+  ]
+}

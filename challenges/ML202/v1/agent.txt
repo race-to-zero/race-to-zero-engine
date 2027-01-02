@@ -1,0 +1,7 @@
+RACE ML202 v1: Tight-tolerance heavy-tail long-context buddy CP balancing (GitHub repo skew)
+FAMILY: BuddyRingAttentionBalance (buddy_ring_balance)
+THEOREM: RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound
+WORK_UNIT: Exact scaled ring-attention communication proxy
+SCOPE: Exact tight-tolerance (5-6%) buddy CP partitioning across N=8, 16, 32 GPUs (18-36 skewed sequences up to 16K tokens, chunk_align=256).
+CASES: ML202-1 (base=122880, ref=106496), ML202-2 (base=565248, ref=495616), ML202-3 (base=2539520, ref=2441216)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

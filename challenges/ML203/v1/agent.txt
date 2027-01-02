@@ -1,0 +1,7 @@
+RACE ML203 v1: Large-cluster mixed-alignment multi-scale buddy ring-attention partitioning (16-64 GPUs)
+FAMILY: BuddyRingAttentionBalance (buddy_ring_balance)
+THEOREM: RaceToZero.Families.BuddyRingAttentionBalance.checkBuddyRingBalance_sound
+WORK_UNIT: Exact scaled ring-attention communication proxy
+SCOPE: Exact large-cluster buddy CP partitioning across N=16, 32, 64 GPUs (28-48 mixed-alignment sequences) enforcing exact chunk divisibility and dual balance.
+CASES: ML203-1 (base=483328, ref=403456), ML203-2 (base=2326528, ref=2060288), ML203-3 (base=11681792, ref=11026432)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

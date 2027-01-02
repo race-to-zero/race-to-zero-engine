@@ -22,6 +22,8 @@ from fractions import Fraction
 import re
 from typing import Any, Mapping, Sequence
 
+from checkers import v2_stream2_distributed as _s2
+
 # ---------------------------------------------------------------------------
 # Constants & safety ceilings
 # ---------------------------------------------------------------------------
@@ -33,7 +35,7 @@ NEW_FAMILY_ALG_BLOCKS: frozenset[str] = frozenset({
     "branch_recovery",
     "linear_code",
     "pipeline_schedule",
-})
+}) | _s2.STREAM2_ALG_BLOCKS
 
 FP4_E2M1_SCALED2: frozenset[int] = frozenset(
     {0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12}
@@ -156,6 +158,7 @@ NewFamilyAlgDecl = (
     | AlgBranchRecoveryDecl
     | AlgLinearCodeDecl
     | AlgPipelineScheduleDecl
+    | _s2.Stream2AlgDecl
 )
 
 
@@ -319,6 +322,8 @@ def parse_new_family_decl(
     seen_decl_names: set[str],
     err_cls: type[Exception],
 ) -> tuple[NewFamilyAlgDecl, int] | None:
+    if kw in _s2.STREAM2_ALG_BLOCKS:
+        return _s2.parse_stream2_decl(kw, cur, tok, seen_decl_names, err_cls)
     if kw not in NEW_FAMILY_ALG_BLOCKS:
         return None
 
@@ -741,6 +746,9 @@ def parse_new_family_decl(
 # ---------------------------------------------------------------------------
 
 def format_new_family_decl(d: Any) -> list[str] | None:
+    s2_lines = _s2.format_stream2_decl(d)
+    if s2_lines is not None:
+        return s2_lines
     if isinstance(d, AlgExactLowPrecDecl):
         lines = [
             f"  exact_lowprec {d.name}(format: {d.fmt}, recon_den: {d.recon_den}, acc_bits: {d.acc_bits}) {{",
@@ -833,6 +841,9 @@ def format_new_family_decl(d: Any) -> list[str] | None:
 # ---------------------------------------------------------------------------
 
 def lower_new_family_decl_to_ir(decl: Any) -> dict[str, Any] | None:
+    s2_ir = _s2.lower_stream2_decl_to_ir(decl)
+    if s2_ir is not None:
+        return s2_ir
     if isinstance(decl, AlgExactLowPrecDecl):
         return {
             "decl": "exact_lowprec",
@@ -932,6 +943,9 @@ def lower_open_race_new_family(
     race: str,
     err_cls: type[Exception],
 ) -> dict[str, Any] | None:
+    s2_plan = _s2.lower_open_race_stream2(alg_block, mod, case_id, race, err_cls)
+    if s2_plan is not None:
+        return s2_plan
     cls = _BLOCK_TO_DECL_CLS.get(alg_block)
     if cls is None:
         return None
@@ -1210,6 +1224,11 @@ def build_new_family_lean_snippet(
     err_cls: type[Exception],
 ) -> tuple[bool, int, str | None, str, list[str], str] | None:
     """Verify a plan in Python and build a self-contained Lean 4.14.0 replay snippet."""
+    s2_res = _s2.build_stream2_lean_snippet(
+        family, alg_block, submode, rid, case_id, spec, plan, err_cls
+    )
+    if s2_res is not None:
+        return s2_res
 
     # 1. ExactLowPrecArith
     if family == "ExactLowPrecArith" and alg_block == "exact_lowprec":

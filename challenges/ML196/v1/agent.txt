@@ -1,0 +1,7 @@
+RACE ML196 v1: 4D device-mesh (DP x TP x CP x PP) long-context AutoParallel sharding synthesis
+FAMILY: MeshShardingSynthesis (mesh_sharding)
+THEOREM: RaceToZero.Families.MeshShardingSynthesis.checkMeshSharding_sound
+WORK_UNIT: Exact total step cost units (compute + redistribution)
+SCOPE: Exact 4D mesh ([2,2,2,2] to [4,4,2,2]) sharding over 12-20 nodes, 7 strategies/node, modeling tight activation-memory budgets across sequence-length shifts.
+CASES: ML196-1 (base=640, ref=598), ML196-2 (base=876, ref=625), ML196-3 (base=1081, ref=732)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>

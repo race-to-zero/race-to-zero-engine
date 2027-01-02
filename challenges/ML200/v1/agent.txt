@@ -1,0 +1,7 @@
+RACE ML200 v1: Hybrid sliding-window and global-anchor non-commutative scan circuits
+FAMILY: NonCommPrefixCircuit (noncomm_prefix)
+THEOREM: RaceToZero.Families.NonCommPrefixCircuit.checkNonCommPrefix_sound
+WORK_UNIT: Exact internal non-commutative combine gates
+SCOPE: Exact non-commutative hybrid sliding-window + global-anchor scan circuits for (n=12,W=4), (n=16,W=4), and (n=20,W=5).
+CASES: ML200-1 (base=53, ref=25), ML200-2 (base=94, ref=35), ML200-3 (base=119, ref=47)
+SUBMIT: Safe Bean v2 (#@sbean version=2, #@kind alg) verified via python3 -m checkers.replay --input <file.sbean>
