@@ -1,0 +1,78 @@
+# Copyright 2026 Race to Zero contributors
+# SPDX-License-Identifier: Apache-2.0
+# Note: Empty string "" encodes null for nullable TOML fields.
+
+schema_version = "rtz-challenge-package-v1"
+race_id = "P02"
+version = "v2"
+title = "Hierarchical multi-island ring and tree AllReduce schedules (v2)"
+domain = "ml"
+family = "distributed_training"
+activation_status = "review"
+lifecycle_state = "draft"
+headroom_status = "HEADROOM_UNKNOWN"
+maturity_level = 3
+maturity_label = "FORMALISED"
+target_maturity_level = 4
+blockers = ["Staged by Anti-Saturation Stream B for atomic merge and activation."]
+
+[spec]
+task = "Schedule multi-chunk AllReduce collectives across hierarchical 2-, 3-, and 4-island GPU fabrics (P=8, 12, 16) with fast intra-island links and expensive inter-island bridges."
+required_result = "Exact Lean 4.14.0 verified CommunicationSchedule artifact for Hierarchical multi-island ring and tree AllReduce schedules (v2)."
+contract_ref = "challenges/P02/v1/challenge.toml"
+cases_file = "cases.json"
+agent_brief_file = "agent.txt"
+contract_classification = "scheduling_abstraction"
+executable_scope_note = "Harder v2 successor to archived PROVEN_OPTIMAL P02 v1 (v1 archived untouched; v1 was flat 6/8/10-rank AllGather). Full multi-chunk AllReduce (reduce + send) across 8, 12, and 16 ranks grouped into 4-rank NVLink islands (intra-island cost 1, inter-island rail cost 3, cross-rail bypass cost 4, port_limit=2); verified universally for exact algebraic sum conservation by checkCommSchedule_sound."
+
+[numerical_contract]
+model = "exact_discrete_clean_room_v1"
+exact_arithmetic = true
+error_bound = "0 (exact Lean 4.14.0 formal verification)"
+requires_backward = false
+required_gradients = []
+notes = "Clean-room Apache-2.0 v2 successor specification verified in RaceToZero.Families.CommunicationSchedule."
+
+[resource_budgets]
+max_sbean_bytes = 65536
+max_sbean_lines = 2400
+max_nesting_depth = 16
+max_ast_nodes = 8192
+max_capsule_stages = 16
+max_expanded_ops = 1000000
+max_tensor_elements = 67108864
+max_intermediate_bytes = 268435456
+max_loop_trip_count = 65536
+max_emitted_code_bytes = 262144
+max_exec_seconds = 60
+
+[submission]
+accepted_kinds = ["alg"]
+rationale = "Native Safe Bean v2 (#@kind alg, #@spec_version 2, block=commsched) verified in pure core Lean 4.14.0 (RaceToZero.Families.CommunicationSchedule)."
+
+[cost_metric]
+unit = "Modelled collective communication cost (alpha * rounds + directed link bytes)"
+direction = "minimize"
+timing_only = false
+description = "Exact proved work cost in Modelled collective communication cost (alpha * rounds + directed link bytes) verified by RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound."
+
+[verification]
+semantic_verifier_status = "tile_plan_only"
+lean_checker_module = "RaceToZero.Families.CommunicationSchedule"
+unproved_obligations = ["Floating-point reduction non-associativity and hardware NCCL/NVSHMEM latency are outside this exact-integer BSP contract."]
+
+[benchmark]
+required_for_record = false
+required_for_reproduced_gain = true
+timing_only = false
+protocol = "paired-v1"
+requires_fresh_confirmation = true
+requires_independent_replication = true
+
+[artifacts]
+reference_spec = "reference.sbean"
+baseline_spec = "baseline.sbean"
+incumbent_ref = "reference.sbean"
+contract_lean = ""
+checker_lean = ""
+tests_manifest = "tests/manifest.json"

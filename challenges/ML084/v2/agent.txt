@@ -1,0 +1,14 @@
+race_id: ML084
+spec_version: 2
+title: Multi-source non-star MoE dispatch, expert compute, and combine overlap (v2)
+status: review (staged v2 successor)
+checker_family: JointCommComputeSchedule
+lean_theorem: RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
+alg_block: comm_comp_schedule
+work_unit: Discrete-event schedule makespan (slots)
+direction: minimize
+cases:
+  - ML084-v2-1: baseline=165 reference=29 tier=Tier 3
+  - ML084-v2-2: baseline=257 reference=32 tier=Tier 4
+  - ML084-v2-3: baseline=343 reference=31 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML084 #@spec_version 2 strictly beating reference_cost.

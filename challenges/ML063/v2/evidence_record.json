@@ -1,0 +1,93 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML063",
+  "version": "v2",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.PolyDAGApprox",
+    "theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 0.709,
+    "negative_fixture_reason": "PolyDAGApprox failed error bound at grid point 3000/10000.",
+    "negative_sbean_sha256": "bbe527d1cc74cb081845dd0166dcae61527b8b18afb1aed852a25203a5cb2f85",
+    "verified_cases": [
+      {
+        "case_id": "ML063-v2-1",
+        "baseline_cost": 8,
+        "baseline_replay_s": 16.806,
+        "baseline_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "9d44914e85f0b5f522763cf82f805f5d0de3e6974c14d181cd131f3afa26bf47",
+        "reference_cost": 5,
+        "reference_replay_s": 21.3,
+        "reference_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "459ea0835a141f844bed3bfdabfae3566f52f92d67a2d6dad0b325989330bb7a"
+      },
+      {
+        "case_id": "ML063-v2-2",
+        "baseline_cost": 15,
+        "baseline_replay_s": 30.727,
+        "baseline_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "a75fbf438b455cd389a435ce81f54d68b8a7da8552e9e190ef7a2d6f85da10c2",
+        "reference_cost": 9,
+        "reference_replay_s": 49.435,
+        "reference_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "0ffab94082987199c4596d5fa9e8250fda2304be4612b0552860eb1225d23b16"
+      },
+      {
+        "case_id": "ML063-v2-3",
+        "baseline_cost": 20,
+        "baseline_replay_s": 35.565,
+        "baseline_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "baseline_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "844243119d51369b38088173157e534610652a4dc3ac3f9c05df4de34ffc1588",
+        "reference_cost": 12,
+        "reference_replay_s": 55.005,
+        "reference_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+        "reference_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "64095da0c82406bb1ae26e318598da24135718e608d555bea20c744b6dc3ef84"
+      }
+    ]
+  }
+}

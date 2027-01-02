@@ -1,0 +1,87 @@
+{
+  "schema_version": "rtz-challenge-evidence-v1",
+  "race_id": "ML242",
+  "version": "v1",
+  "activation_status": "review",
+  "recorded_checks": {
+    "reference_executed_ok": true,
+    "baseline_executed_ok": true,
+    "proof_replayed_ok": true,
+    "axioms_clean": true,
+    "independent_readiness_reviewed": false,
+    "reproduction_receipts_verified": false
+  },
+  "lean_verification": {
+    "lean_version": "4.14.0",
+    "module": "RaceToZero.Families.CoupledHierarchySchedule",
+    "theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "negative_fixture_rejected": true,
+    "negative_fixture_replay_s": 2.442,
+    "negative_fixture_reason": "Missing HBM output store(s): [17].",
+    "negative_sbean_sha256": "600584d3ec040abc86a303fb293b00b9970f7fe54bc4dee9b1f33d8d0d2f4b9a",
+    "verified_cases": [
+      {
+        "case_id": "ML242-1",
+        "baseline_cost": 1275,
+        "baseline_replay_s": 2.524,
+        "baseline_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "0d80269c8b902e473abe685b3d027f435ecdff2f1d44424fef3e7594519da1b3",
+        "reference_cost": 434,
+        "reference_replay_s": 1.821,
+        "reference_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "2eda8f9990342326911e3035f9a1f1470f2510f389dd4f441e1895e75f64ef0c"
+      },
+      {
+        "case_id": "ML242-2",
+        "baseline_cost": 1710,
+        "baseline_replay_s": 2.317,
+        "baseline_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "f86771c4eff69b53e987df99437431503137759234b4dcf5a403a00709d26660",
+        "reference_cost": 492,
+        "reference_replay_s": 2.525,
+        "reference_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "015ebff5e434c1277b0d914c0e7c32c795244ec029c0b060a68b80b58eb5be1a"
+      },
+      {
+        "case_id": "ML242-3",
+        "baseline_cost": 2185,
+        "baseline_replay_s": 2.509,
+        "baseline_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "baseline_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "baseline_sbean_sha256": "2e638bd43a093df0d447bc77b185f4d9bc1d6b05a2fea666b2c5729815de21ad",
+        "reference_cost": 594,
+        "reference_replay_s": 1.935,
+        "reference_theorem": "RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound",
+        "reference_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "reference_sbean_sha256": "e8ddf4bc087aa8eaa4b75f3bc03230d72a4abba683d98a93182f76ba42beea40"
+      }
+    ]
+  }
+}

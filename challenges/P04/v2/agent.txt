@@ -1,0 +1,14 @@
+race_id: P04
+spec_version: 2
+title: Multi-phase overlapped ReduceScatter and AllGather collective schedules (v2)
+status: review (staged v2 successor)
+checker_family: CommunicationSchedule
+lean_theorem: RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
+alg_block: commsched
+work_unit: Modelled collective communication cost (alpha * rounds + directed link bytes)
+direction: minimize
+cases:
+  - P04-v2-1: baseline=252 reference=210 tier=Tier 3
+  - P04-v2-2: baseline=378 reference=315 tier=Tier 4
+  - P04-v2-3: baseline=572 reference=484 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race P04 #@spec_version 2 strictly beating reference_cost.

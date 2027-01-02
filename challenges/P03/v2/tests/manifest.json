@@ -1,0 +1,20 @@
+{
+  "schema_version": "rtz-challenge-tests-v1",
+  "race_id": "P03",
+  "version": "v2",
+  "positive_cases": [
+    "baselines/baseline_P03-v2-1.sbean",
+    "baselines/baseline_P03-v2-2.sbean",
+    "baselines/baseline_P03-v2-3.sbean",
+    "examples/reference_P03-v2-1.sbean",
+    "examples/reference_P03-v2-2.sbean",
+    "examples/reference_P03-v2-3.sbean"
+  ],
+  "negative_cases": [
+    {
+      "file": "tests/invalid_case1.sbean",
+      "expected": "reject",
+      "reason": "Dropped final combine/dispatch round leaves target expert chunks undelivered; must be rejected by Lean."
+    }
+  ]
+}

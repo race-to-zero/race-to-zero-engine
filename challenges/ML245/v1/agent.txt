@@ -1,0 +1,14 @@
+race_id: ML245
+spec_version: 1
+title: High-locality sparse SpMV and MoE token-bucket permutation cache ordering
+status: review (staged new race)
+checker_family: PermutationCache
+lean_theorem: RaceToZero.Families.PermutationCache.checkPermCache_sound
+alg_block: perm_schedule
+work_unit: Total modeled block transfers (LRU misses + permutation table + output restoration)
+direction: minimize
+cases:
+  - ML245-1: baseline=188 reference=39 tier=Tier 3
+  - ML245-2: baseline=315 reference=61 tier=Tier 4
+  - ML245-3: baseline=431 reference=72 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML245 #@spec_version 1 strictly beating reference_cost.

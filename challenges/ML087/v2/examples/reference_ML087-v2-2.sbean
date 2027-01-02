@@ -1,0 +1,118 @@
+#@sbean version=2
+#@kind alg
+#@race ML087
+#@spec_version 2
+#@case ML087-v2-2
+#@parent baseline
+alg ml087_ml087_v2_2_ref {
+  comm_comp_schedule main(ranks: 6, chunks: 36, tasks: 42) {
+    send(0 -> 4, chunk: 0, start: 0, dur: 6);
+    send(0 -> 5, chunk: 0, start: 0, dur: 5);
+    send(1 -> 0, chunk: 1, start: 0, dur: 4);
+    send(1 -> 5, chunk: 1, start: 0, dur: 5);
+    send(2 -> 0, chunk: 2, start: 0, dur: 5);
+    send(2 -> 1, chunk: 2, start: 0, dur: 4);
+    send(3 -> 1, chunk: 3, start: 0, dur: 6);
+    send(3 -> 2, chunk: 3, start: 0, dur: 5);
+    send(4 -> 2, chunk: 4, start: 0, dur: 5);
+    send(4 -> 3, chunk: 4, start: 0, dur: 4);
+    send(5 -> 3, chunk: 5, start: 0, dur: 5);
+    send(5 -> 4, chunk: 5, start: 0, dur: 4);
+    exec(rank: 0, task: 0, start: 5, dur: 3);
+    exec(rank: 1, task: 1, start: 6, dur: 4);
+    exec(rank: 2, task: 2, start: 5, dur: 5);
+    exec(rank: 3, task: 3, start: 5, dur: 3);
+    exec(rank: 4, task: 4, start: 6, dur: 4);
+    exec(rank: 5, task: 5, start: 5, dur: 5);
+    send(0 -> 1, chunk: 6, start: 5, dur: 4);
+    send(0 -> 4, chunk: 6, start: 6, dur: 6);
+    send(1 -> 2, chunk: 7, start: 5, dur: 3);
+    send(1 -> 5, chunk: 7, start: 5, dur: 5);
+    send(2 -> 0, chunk: 8, start: 4, dur: 5);
+    send(2 -> 3, chunk: 8, start: 5, dur: 3);
+    send(3 -> 1, chunk: 9, start: 6, dur: 6);
+    send(3 -> 4, chunk: 9, start: 5, dur: 4);
+    send(4 -> 2, chunk: 10, start: 5, dur: 5);
+    send(4 -> 5, chunk: 10, start: 5, dur: 3);
+    send(5 -> 0, chunk: 11, start: 5, dur: 3);
+    send(5 -> 3, chunk: 11, start: 4, dur: 5);
+    exec(rank: 0, task: 6, start: 8, dur: 5);
+    exec(rank: 1, task: 7, start: 10, dur: 7);
+    exec(rank: 2, task: 8, start: 10, dur: 6);
+    exec(rank: 3, task: 9, start: 8, dur: 5);
+    exec(rank: 4, task: 10, start: 10, dur: 7);
+    exec(rank: 5, task: 11, start: 10, dur: 6);
+    send(0 -> 1, chunk: 18, start: 13, dur: 4);
+    send(1 -> 2, chunk: 19, start: 17, dur: 3);
+    send(2 -> 3, chunk: 20, start: 16, dur: 3);
+    send(3 -> 4, chunk: 21, start: 13, dur: 4);
+    send(4 -> 5, chunk: 22, start: 17, dur: 3);
+    send(5 -> 0, chunk: 23, start: 16, dur: 3);
+    exec(rank: 0, task: 12, start: 13, dur: 4);
+    exec(rank: 1, task: 13, start: 17, dur: 5);
+    exec(rank: 2, task: 14, start: 16, dur: 3);
+    exec(rank: 3, task: 15, start: 13, dur: 4);
+    exec(rank: 4, task: 16, start: 17, dur: 5);
+    exec(rank: 5, task: 17, start: 16, dur: 3);
+    send(0 -> 5, chunk: 12, start: 9, dur: 5);
+    send(5 -> 3, chunk: 12, start: 14, dur: 6);
+    send(0 -> 4, chunk: 12, start: 14, dur: 6);
+    send(1 -> 2, chunk: 13, start: 8, dur: 3);
+    send(2 -> 4, chunk: 13, start: 17, dur: 6);
+    send(1 -> 5, chunk: 13, start: 10, dur: 5);
+    send(2 -> 0, chunk: 14, start: 8, dur: 5);
+    send(2 -> 3, chunk: 14, start: 9, dur: 3);
+    send(3 -> 5, chunk: 14, start: 14, dur: 6);
+    send(3 -> 2, chunk: 15, start: 17, dur: 5);
+    send(2 -> 0, chunk: 15, start: 22, dur: 6);
+    send(3 -> 1, chunk: 15, start: 20, dur: 6);
+    send(4 -> 5, chunk: 16, start: 20, dur: 3);
+    send(5 -> 1, chunk: 16, start: 23, dur: 6);
+    send(4 -> 2, chunk: 16, start: 10, dur: 5);
+    send(5 -> 0, chunk: 17, start: 9, dur: 3);
+    send(0 -> 2, chunk: 17, start: 20, dur: 6);
+    send(5 -> 3, chunk: 17, start: 8, dur: 5);
+    exec(rank: 0, task: 18, start: 17, dur: 6);
+    exec(rank: 1, task: 19, start: 22, dur: 5);
+    exec(rank: 2, task: 20, start: 19, dur: 7);
+    exec(rank: 3, task: 21, start: 17, dur: 6);
+    exec(rank: 4, task: 22, start: 22, dur: 5);
+    exec(rank: 5, task: 23, start: 19, dur: 7);
+    send(0 -> 2, chunk: 24, start: 23, dur: 8);
+    send(1 -> 3, chunk: 25, start: 27, dur: 6);
+    send(2 -> 4, chunk: 26, start: 26, dur: 6);
+    send(3 -> 5, chunk: 27, start: 23, dur: 8);
+    send(4 -> 0, chunk: 28, start: 27, dur: 6);
+    send(5 -> 1, chunk: 29, start: 26, dur: 6);
+    exec(rank: 0, task: 24, start: 28, dur: 5);
+    exec(rank: 1, task: 25, start: 29, dur: 3);
+    exec(rank: 2, task: 26, start: 26, dur: 4);
+    exec(rank: 3, task: 27, start: 23, dur: 5);
+    exec(rank: 4, task: 28, start: 27, dur: 3);
+    exec(rank: 5, task: 29, start: 26, dur: 4);
+    exec(rank: 0, task: 30, start: 33, dur: 7);
+    exec(rank: 1, task: 31, start: 32, dur: 6);
+    exec(rank: 2, task: 32, start: 30, dur: 5);
+    exec(rank: 3, task: 33, start: 28, dur: 7);
+    exec(rank: 4, task: 34, start: 30, dur: 6);
+    exec(rank: 5, task: 35, start: 30, dur: 5);
+    send(0 -> 5, chunk: 30, start: 40, dur: 5);
+    send(5 -> 3, chunk: 30, start: 45, dur: 6);
+    send(1 -> 2, chunk: 31, start: 38, dur: 3);
+    send(2 -> 4, chunk: 31, start: 41, dur: 6);
+    send(2 -> 3, chunk: 32, start: 35, dur: 3);
+    send(3 -> 5, chunk: 32, start: 38, dur: 6);
+    send(3 -> 2, chunk: 33, start: 35, dur: 5);
+    send(2 -> 0, chunk: 33, start: 40, dur: 6);
+    send(4 -> 5, chunk: 34, start: 36, dur: 3);
+    send(5 -> 1, chunk: 34, start: 39, dur: 6);
+    send(5 -> 0, chunk: 35, start: 35, dur: 3);
+    send(0 -> 2, chunk: 35, start: 40, dur: 6);
+    exec(rank: 0, task: 36, start: 46, dur: 3);
+    exec(rank: 1, task: 37, start: 45, dur: 4);
+    exec(rank: 2, task: 38, start: 46, dur: 3);
+    exec(rank: 3, task: 39, start: 51, dur: 4);
+    exec(rank: 4, task: 40, start: 47, dur: 3);
+    exec(rank: 5, task: 41, start: 44, dur: 4);
+  }
+}

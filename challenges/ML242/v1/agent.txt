@@ -1,0 +1,14 @@
+race_id: ML242
+spec_version: 1
+title: Long-context GQA and Multi-Head Latent Attention 3-tier hierarchy scheduling
+status: review (staged new race)
+checker_family: CoupledHierarchySchedule
+lean_theorem: RaceToZero.Families.CoupledHierarchySchedule.checkHierSchedule_sound
+alg_block: hier_schedule
+work_unit: Weighted HBM + SRAM + recompute hierarchy cost
+direction: minimize
+cases:
+  - ML242-1: baseline=1275 reference=434 tier=Tier 3
+  - ML242-2: baseline=1710 reference=492 tier=Tier 4
+  - ML242-3: baseline=2185 reference=594 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML242 #@spec_version 1 strictly beating reference_cost.

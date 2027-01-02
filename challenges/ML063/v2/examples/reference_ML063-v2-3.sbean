@@ -1,0 +1,70 @@
+#@sbean version=2
+#@kind alg
+#@race ML063
+#@spec_version 2
+#@case ML063-v2-3
+#@parent baseline
+alg ml063_ml063_v2_3_ref {
+  poly_dag_approx main(outputs: 4) {
+    n0 = var();
+    n1 = const(-61, 100);
+    n2 = lincomb([(n0, 100, 39), (n1, 100, 39)]);
+    n3 = mul(n2, n2);
+    n4 = const(47, 1000);
+    n5 = lincomb([(n4, 1, 1)]);
+    n6 = const(19, 500);
+    n7 = lincomb([(n2, -7, 100), (n6, 1, 1)]);
+    n8 = mul(n5, n3);
+    n9 = lincomb([(n7, 1, 1), (n8, 1, 1)]);
+    n10 = const(201, 1000);
+    n11 = lincomb([(n2, -83, 1000), (n10, 1, 1)]);
+    n12 = mul(n9, n3);
+    n13 = lincomb([(n11, 1, 1), (n12, 1, 1)]);
+    n14 = const(32, 25);
+    n15 = lincomb([(n2, -103, 250), (n14, 1, 1)]);
+    n16 = mul(n13, n3);
+    n17 = lincomb([(n15, 1, 1), (n16, 1, 1)]);
+    n18 = const(-1, 500);
+    n19 = lincomb([(n2, 1, 1000), (n18, 1, 1)]);
+    n20 = const(-9, 250);
+    n21 = lincomb([(n2, 9, 1000), (n20, 1, 1)]);
+    n22 = mul(n19, n3);
+    n23 = lincomb([(n21, 1, 1), (n22, 1, 1)]);
+    n24 = const(379, 1000);
+    n25 = lincomb([(n2, 3, 20), (n24, 1, 1)]);
+    n26 = mul(n23, n3);
+    n27 = lincomb([(n25, 1, 1), (n26, 1, 1)]);
+    n28 = const(1, 100);
+    n29 = lincomb([(n28, 1, 1)]);
+    n30 = const(-23, 500);
+    n31 = lincomb([(n2, -1, 200), (n30, 1, 1)]);
+    n32 = mul(n29, n3);
+    n33 = lincomb([(n31, 1, 1), (n32, 1, 1)]);
+    n34 = const(-83, 500);
+    n35 = lincomb([(n2, 123, 1000), (n34, 1, 1)]);
+    n36 = mul(n33, n3);
+    n37 = lincomb([(n35, 1, 1), (n36, 1, 1)]);
+    n38 = const(173, 200);
+    n39 = lincomb([(n2, -31, 1000), (n38, 1, 1)]);
+    n40 = mul(n37, n3);
+    n41 = lincomb([(n39, 1, 1), (n40, 1, 1)]);
+    n42 = const(7, 1000);
+    n43 = lincomb([(n42, 1, 1)]);
+    n44 = const(-51, 500);
+    n45 = lincomb([(n2, 23, 1000), (n44, 1, 1)]);
+    n46 = mul(n43, n3);
+    n47 = lincomb([(n45, 1, 1), (n46, 1, 1)]);
+    n48 = const(-111, 1000);
+    n49 = lincomb([(n2, 157, 1000), (n48, 1, 1)]);
+    n50 = mul(n47, n3);
+    n51 = lincomb([(n49, 1, 1), (n50, 1, 1)]);
+    n52 = const(533, 500);
+    n53 = lincomb([(n2, -103, 500), (n52, 1, 1)]);
+    n54 = mul(n51, n3);
+    n55 = lincomb([(n53, 1, 1), (n54, 1, 1)]);
+    out[0] = n17;
+    out[1] = n27;
+    out[2] = n41;
+    out[3] = n55;
+  }
+}

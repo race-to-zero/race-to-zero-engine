@@ -1,0 +1,2592 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML087",
+  "version": "v2",
+  "spec_version": 2,
+  "activation_status": "review",
+  "lifecycle_state": "draft",
+  "checker_family": "JointCommComputeSchedule",
+  "lean_module": "RaceToZero.Families.JointCommComputeSchedule",
+  "lean_theorem": "RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound",
+  "alg_block": "comm_comp_schedule",
+  "alg_submode": "fsdp_grad_bucket_overlap",
+  "requires_backward": false,
+  "contract_classification": "scheduling_abstraction",
+  "executable_scope_note": "Harder v2 successor to archived PROVEN_OPTIMAL ML087 v1 (v1 archived untouched; v1 hit compute_slots=1 rank-compute LB). 3-layer FSDP weight-gather + fwd(1-slot) + bwd(2-slot) + grad-bucket scatter + optimizer step across 4, 6, and 8 ranks with multi-owner shards, asymmetric link latencies, and straggler rank compute skew; reference makespan strictly exceeds compute-area and critical-path lower bounds. Verified universally by checkCommCompSchedule_sound.",
+  "scope_disclaimer": "Discrete-event overlapped send/exec makespan model only; excludes floating-point FSDP numerics and hardware NCCL timing.",
+  "equivalence_audit_note": "Strictly distinct from ML087 v1 (compute_slots=1 ring), ML084 v2 (MoE 2D torus), and ML097 v2 (hierarchical NVLink+IB): ML087 v2 models 3-layer pipelined FSDP with straggler compute skew.",
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML087-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 315,
+      "reference_cost": 46,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 4,
+        "num_chunks": 24,
+        "num_tasks": 28,
+        "port_limit": 2,
+        "compute_slots": 2,
+        "max_events": 128,
+        "max_makespan": 415,
+        "chunk_sizes": [
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            3,
+            2,
+            2
+          ],
+          [
+            2,
+            0,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1,
+            1
+          ],
+          [
+            3,
+            0,
+            1,
+            1
+          ],
+          [
+            3,
+            1,
+            2,
+            2
+          ],
+          [
+            3,
+            2,
+            2,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0,
+              1,
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              1,
+              2,
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              0,
+              2,
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 3,
+            "deps_chunks": [
+              0,
+              1,
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              12
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 5,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              13
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 6,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              14
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 7,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              15
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 8,
+            "rank": 0,
+            "deps_chunks": [
+              4,
+              6,
+              7
+            ],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 9,
+            "rank": 1,
+            "deps_chunks": [
+              4,
+              5,
+              7
+            ],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 10,
+            "rank": 2,
+            "deps_chunks": [
+              4,
+              5,
+              6
+            ],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 11,
+            "rank": 3,
+            "deps_chunks": [
+              5,
+              6,
+              7
+            ],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 12,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              8,
+              4
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              16
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 13,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              9,
+              5
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              17
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 14,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              10,
+              6
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              18
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 15,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              11,
+              7
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              19
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 16,
+            "rank": 0,
+            "deps_chunks": [
+              8,
+              10,
+              11
+            ],
+            "deps_tasks": [
+              8
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 17,
+            "rank": 1,
+            "deps_chunks": [
+              8,
+              9,
+              11
+            ],
+            "deps_tasks": [
+              9
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 18,
+            "rank": 2,
+            "deps_chunks": [
+              8,
+              9,
+              10
+            ],
+            "deps_tasks": [
+              10
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 19,
+            "rank": 3,
+            "deps_chunks": [
+              9,
+              10,
+              11
+            ],
+            "deps_tasks": [
+              11
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 20,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              16,
+              12
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              20
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 21,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              17,
+              13
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              21
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 22,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              18,
+              14
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              22
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 23,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              19,
+              15
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              23
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 24,
+            "rank": 0,
+            "deps_chunks": [
+              15,
+              18,
+              21
+            ],
+            "deps_tasks": [
+              20
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 25,
+            "rank": 1,
+            "deps_chunks": [
+              12,
+              19,
+              22
+            ],
+            "deps_tasks": [
+              21
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 26,
+            "rank": 2,
+            "deps_chunks": [
+              13,
+              16,
+              23
+            ],
+            "deps_tasks": [
+              22
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 27,
+            "rank": 3,
+            "deps_chunks": [
+              14,
+              17,
+              20
+            ],
+            "deps_tasks": [
+              23
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            11
+          ]
+        ],
+        "target_chunks": [
+          [
+            0,
+            15
+          ],
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            21
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            1,
+            19
+          ],
+          [
+            1,
+            22
+          ],
+          [
+            2,
+            13
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            2,
+            23
+          ],
+          [
+            3,
+            14
+          ],
+          [
+            3,
+            17
+          ],
+          [
+            3,
+            20
+          ]
+        ],
+        "target_tasks": [
+          24,
+          25,
+          26,
+          27
+        ]
+      },
+      "shape": {
+        "num_ranks": 4,
+        "num_chunks": 24,
+        "port_limit": 2,
+        "num_edges": 12
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "4-rank 3-layer FSDP multi-owner shard & grad-bucket overlap (slots=2, ports=2). Non-overlapped FSDP baseline makespan=315; 1-layer prefetch overlapped reference makespan=46 (strictly above compute_area_lb=26 and critical_path_lb=39). Open for multi-layer prefetch, chordal multi-path routing, and straggler-aware co-scheduling.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML087-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 519,
+      "reference_cost": 55,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 6,
+        "num_chunks": 36,
+        "num_tasks": 42,
+        "port_limit": 2,
+        "compute_slots": 2,
+        "max_events": 172,
+        "max_makespan": 619,
+        "chunk_sizes": [
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            2
+          ],
+          [
+            0,
+            4,
+            3,
+            1
+          ],
+          [
+            0,
+            5,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            3,
+            2,
+            2
+          ],
+          [
+            1,
+            5,
+            3,
+            1
+          ],
+          [
+            2,
+            0,
+            3,
+            1
+          ],
+          [
+            2,
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1,
+            1
+          ],
+          [
+            2,
+            4,
+            2,
+            2
+          ],
+          [
+            3,
+            1,
+            3,
+            1
+          ],
+          [
+            3,
+            2,
+            2,
+            1
+          ],
+          [
+            3,
+            4,
+            1,
+            1
+          ],
+          [
+            3,
+            5,
+            2,
+            2
+          ],
+          [
+            4,
+            0,
+            2,
+            2
+          ],
+          [
+            4,
+            2,
+            3,
+            1
+          ],
+          [
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            4,
+            5,
+            1,
+            1
+          ],
+          [
+            5,
+            0,
+            1,
+            1
+          ],
+          [
+            5,
+            1,
+            2,
+            2
+          ],
+          [
+            5,
+            3,
+            3,
+            1
+          ],
+          [
+            5,
+            4,
+            2,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0,
+              1,
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              1,
+              2,
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              2,
+              3,
+              4
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 3,
+            "deps_chunks": [
+              3,
+              4,
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 4,
+            "deps_chunks": [
+              0,
+              4,
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 5,
+            "rank": 5,
+            "deps_chunks": [
+              0,
+              1,
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 6,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              18
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 7,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              19
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 8,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              20
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 9,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              21
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 10,
+            "rank": 4,
+            "deps_chunks": [],
+            "deps_tasks": [
+              4
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              22
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 11,
+            "rank": 5,
+            "deps_chunks": [],
+            "deps_tasks": [
+              5
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              23
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 12,
+            "rank": 0,
+            "deps_chunks": [
+              6,
+              8,
+              11
+            ],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 13,
+            "rank": 1,
+            "deps_chunks": [
+              6,
+              7,
+              9
+            ],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 14,
+            "rank": 2,
+            "deps_chunks": [
+              7,
+              8,
+              10
+            ],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 15,
+            "rank": 3,
+            "deps_chunks": [
+              8,
+              9,
+              11
+            ],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 16,
+            "rank": 4,
+            "deps_chunks": [
+              6,
+              9,
+              10
+            ],
+            "deps_tasks": [
+              4
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 17,
+            "rank": 5,
+            "deps_chunks": [
+              7,
+              10,
+              11
+            ],
+            "deps_tasks": [
+              5
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 18,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              12,
+              6
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              24
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 19,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              13,
+              7
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              25
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 20,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              14,
+              8
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              26
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 21,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              15,
+              9
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              27
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 22,
+            "rank": 4,
+            "deps_chunks": [],
+            "deps_tasks": [
+              16,
+              10
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              28
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 23,
+            "rank": 5,
+            "deps_chunks": [],
+            "deps_tasks": [
+              17,
+              11
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              29
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 24,
+            "rank": 0,
+            "deps_chunks": [
+              12,
+              14,
+              15
+            ],
+            "deps_tasks": [
+              12
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 25,
+            "rank": 1,
+            "deps_chunks": [
+              13,
+              15,
+              16
+            ],
+            "deps_tasks": [
+              13
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 26,
+            "rank": 2,
+            "deps_chunks": [
+              14,
+              16,
+              17
+            ],
+            "deps_tasks": [
+              14
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 27,
+            "rank": 3,
+            "deps_chunks": [
+              12,
+              15,
+              17
+            ],
+            "deps_tasks": [
+              15
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 28,
+            "rank": 4,
+            "deps_chunks": [
+              12,
+              13,
+              16
+            ],
+            "deps_tasks": [
+              16
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 29,
+            "rank": 5,
+            "deps_chunks": [
+              13,
+              14,
+              17
+            ],
+            "deps_tasks": [
+              17
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 30,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              24,
+              18
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              30
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 31,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              25,
+              19
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              31
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 32,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              26,
+              20
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              32
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 33,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              27,
+              21
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              33
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 34,
+            "rank": 4,
+            "deps_chunks": [],
+            "deps_tasks": [
+              28,
+              22
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              34
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 35,
+            "rank": 5,
+            "deps_chunks": [],
+            "deps_tasks": [
+              29,
+              23
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              35
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 36,
+            "rank": 0,
+            "deps_chunks": [
+              23,
+              28,
+              33
+            ],
+            "deps_tasks": [
+              30
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 37,
+            "rank": 1,
+            "deps_chunks": [
+              18,
+              29,
+              34
+            ],
+            "deps_tasks": [
+              31
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 38,
+            "rank": 2,
+            "deps_chunks": [
+              19,
+              24,
+              35
+            ],
+            "deps_tasks": [
+              32
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 39,
+            "rank": 3,
+            "deps_chunks": [
+              20,
+              25,
+              30
+            ],
+            "deps_tasks": [
+              33
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 40,
+            "rank": 4,
+            "deps_chunks": [
+              21,
+              26,
+              31
+            ],
+            "deps_tasks": [
+              34
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 41,
+            "rank": 5,
+            "deps_chunks": [
+              22,
+              27,
+              32
+            ],
+            "deps_tasks": [
+              35
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            0,
+            12
+          ],
+          [
+            1,
+            13
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            4,
+            16
+          ],
+          [
+            5,
+            17
+          ]
+        ],
+        "target_chunks": [
+          [
+            0,
+            23
+          ],
+          [
+            0,
+            28
+          ],
+          [
+            0,
+            33
+          ],
+          [
+            1,
+            18
+          ],
+          [
+            1,
+            29
+          ],
+          [
+            1,
+            34
+          ],
+          [
+            2,
+            19
+          ],
+          [
+            2,
+            24
+          ],
+          [
+            2,
+            35
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            3,
+            25
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            4,
+            21
+          ],
+          [
+            4,
+            26
+          ],
+          [
+            4,
+            31
+          ],
+          [
+            5,
+            22
+          ],
+          [
+            5,
+            27
+          ],
+          [
+            5,
+            32
+          ]
+        ],
+        "target_tasks": [
+          36,
+          37,
+          38,
+          39,
+          40,
+          41
+        ]
+      },
+      "shape": {
+        "num_ranks": 6,
+        "num_chunks": 36,
+        "port_limit": 2,
+        "num_edges": 24
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "6-rank 3-layer FSDP multi-owner shard & grad-bucket overlap (slots=2, ports=2). Non-overlapped FSDP baseline makespan=519; 1-layer prefetch overlapped reference makespan=55 (strictly above compute_area_lb=26 and critical_path_lb=41). Open for multi-layer prefetch, chordal multi-path routing, and straggler-aware co-scheduling.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML087-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 415,
+      "reference_cost": 37,
+      "search_space_status": "open",
+      "spec_data": {
+        "num_ranks": 8,
+        "num_chunks": 32,
+        "num_tasks": 40,
+        "port_limit": 2,
+        "compute_slots": 2,
+        "max_events": 152,
+        "max_makespan": 515,
+        "chunk_sizes": [
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2,
+          2,
+          3,
+          2
+        ],
+        "edges": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            2,
+            2
+          ],
+          [
+            0,
+            6,
+            3,
+            1
+          ],
+          [
+            0,
+            7,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            3,
+            2,
+            2
+          ],
+          [
+            1,
+            7,
+            3,
+            1
+          ],
+          [
+            2,
+            0,
+            3,
+            1
+          ],
+          [
+            2,
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1,
+            1
+          ],
+          [
+            2,
+            4,
+            2,
+            2
+          ],
+          [
+            3,
+            1,
+            3,
+            1
+          ],
+          [
+            3,
+            2,
+            2,
+            1
+          ],
+          [
+            3,
+            4,
+            1,
+            1
+          ],
+          [
+            3,
+            5,
+            2,
+            2
+          ],
+          [
+            4,
+            2,
+            3,
+            1
+          ],
+          [
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            4,
+            5,
+            1,
+            1
+          ],
+          [
+            4,
+            6,
+            2,
+            2
+          ],
+          [
+            5,
+            3,
+            3,
+            1
+          ],
+          [
+            5,
+            4,
+            2,
+            1
+          ],
+          [
+            5,
+            6,
+            1,
+            1
+          ],
+          [
+            5,
+            7,
+            2,
+            2
+          ],
+          [
+            6,
+            0,
+            2,
+            2
+          ],
+          [
+            6,
+            4,
+            3,
+            1
+          ],
+          [
+            6,
+            5,
+            2,
+            1
+          ],
+          [
+            6,
+            7,
+            1,
+            1
+          ],
+          [
+            7,
+            0,
+            1,
+            1
+          ],
+          [
+            7,
+            1,
+            2,
+            2
+          ],
+          [
+            7,
+            5,
+            3,
+            1
+          ],
+          [
+            7,
+            6,
+            2,
+            1
+          ]
+        ],
+        "tasks": [
+          {
+            "id": 0,
+            "rank": 0,
+            "deps_chunks": [
+              0,
+              1,
+              2
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 1,
+            "rank": 1,
+            "deps_chunks": [
+              1,
+              2,
+              3
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 2,
+            "rank": 2,
+            "deps_chunks": [
+              2,
+              3,
+              4
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 3,
+            "rank": 3,
+            "deps_chunks": [
+              3,
+              4,
+              5
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 4,
+            "rank": 4,
+            "deps_chunks": [
+              4,
+              5,
+              6
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 5,
+            "rank": 5,
+            "deps_chunks": [
+              5,
+              6,
+              7
+            ],
+            "deps_tasks": [],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 6,
+            "rank": 6,
+            "deps_chunks": [
+              0,
+              6,
+              7
+            ],
+            "deps_tasks": [],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 7,
+            "rank": 7,
+            "deps_chunks": [
+              0,
+              1,
+              7
+            ],
+            "deps_tasks": [],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 8,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              16
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 9,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              17
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 10,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              18
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 11,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              19
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 12,
+            "rank": 4,
+            "deps_chunks": [],
+            "deps_tasks": [
+              4
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              20
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 13,
+            "rank": 5,
+            "deps_chunks": [],
+            "deps_tasks": [
+              5
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              21
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 14,
+            "rank": 6,
+            "deps_chunks": [],
+            "deps_tasks": [
+              6
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              22
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 15,
+            "rank": 7,
+            "deps_chunks": [],
+            "deps_tasks": [
+              7
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              23
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 16,
+            "rank": 0,
+            "deps_chunks": [
+              8,
+              10,
+              15
+            ],
+            "deps_tasks": [
+              0
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 17,
+            "rank": 1,
+            "deps_chunks": [
+              8,
+              9,
+              11
+            ],
+            "deps_tasks": [
+              1
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 18,
+            "rank": 2,
+            "deps_chunks": [
+              9,
+              10,
+              12
+            ],
+            "deps_tasks": [
+              2
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 19,
+            "rank": 3,
+            "deps_chunks": [
+              10,
+              11,
+              13
+            ],
+            "deps_tasks": [
+              3
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 20,
+            "rank": 4,
+            "deps_chunks": [
+              11,
+              12,
+              14
+            ],
+            "deps_tasks": [
+              4
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 21,
+            "rank": 5,
+            "deps_chunks": [
+              12,
+              13,
+              15
+            ],
+            "deps_tasks": [
+              5
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 22,
+            "rank": 6,
+            "deps_chunks": [
+              8,
+              13,
+              14
+            ],
+            "deps_tasks": [
+              6
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 23,
+            "rank": 7,
+            "deps_chunks": [
+              9,
+              14,
+              15
+            ],
+            "deps_tasks": [
+              7
+            ],
+            "min_dur": 5,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 24,
+            "rank": 0,
+            "deps_chunks": [],
+            "deps_tasks": [
+              16,
+              8
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              24
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 25,
+            "rank": 1,
+            "deps_chunks": [],
+            "deps_tasks": [
+              17,
+              9
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              25
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 26,
+            "rank": 2,
+            "deps_chunks": [],
+            "deps_tasks": [
+              18,
+              10
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              26
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 27,
+            "rank": 3,
+            "deps_chunks": [],
+            "deps_tasks": [
+              19,
+              11
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              27
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 28,
+            "rank": 4,
+            "deps_chunks": [],
+            "deps_tasks": [
+              20,
+              12
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              28
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 29,
+            "rank": 5,
+            "deps_chunks": [],
+            "deps_tasks": [
+              21,
+              13
+            ],
+            "min_dur": 7,
+            "out_chunks": [
+              29
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 30,
+            "rank": 6,
+            "deps_chunks": [],
+            "deps_tasks": [
+              22,
+              14
+            ],
+            "min_dur": 6,
+            "out_chunks": [
+              30
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 31,
+            "rank": 7,
+            "deps_chunks": [],
+            "deps_tasks": [
+              23,
+              15
+            ],
+            "min_dur": 5,
+            "out_chunks": [
+              31
+            ],
+            "compute_slots": 2
+          },
+          {
+            "id": 32,
+            "rank": 0,
+            "deps_chunks": [
+              23,
+              30
+            ],
+            "deps_tasks": [
+              24
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 33,
+            "rank": 1,
+            "deps_chunks": [
+              16,
+              31
+            ],
+            "deps_tasks": [
+              25
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 34,
+            "rank": 2,
+            "deps_chunks": [
+              17,
+              24
+            ],
+            "deps_tasks": [
+              26
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 35,
+            "rank": 3,
+            "deps_chunks": [
+              18,
+              25
+            ],
+            "deps_tasks": [
+              27
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 36,
+            "rank": 4,
+            "deps_chunks": [
+              19,
+              26
+            ],
+            "deps_tasks": [
+              28
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 37,
+            "rank": 5,
+            "deps_chunks": [
+              20,
+              27
+            ],
+            "deps_tasks": [
+              29
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 38,
+            "rank": 6,
+            "deps_chunks": [
+              21,
+              28
+            ],
+            "deps_tasks": [
+              30
+            ],
+            "min_dur": 3,
+            "out_chunks": [],
+            "compute_slots": 1
+          },
+          {
+            "id": 39,
+            "rank": 7,
+            "deps_chunks": [
+              22,
+              29
+            ],
+            "deps_tasks": [
+              31
+            ],
+            "min_dur": 4,
+            "out_chunks": [],
+            "compute_slots": 1
+          }
+        ],
+        "init_chunks": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            7,
+            15
+          ]
+        ],
+        "target_chunks": [
+          [
+            0,
+            23
+          ],
+          [
+            0,
+            30
+          ],
+          [
+            1,
+            16
+          ],
+          [
+            1,
+            31
+          ],
+          [
+            2,
+            17
+          ],
+          [
+            2,
+            24
+          ],
+          [
+            3,
+            18
+          ],
+          [
+            3,
+            25
+          ],
+          [
+            4,
+            19
+          ],
+          [
+            4,
+            26
+          ],
+          [
+            5,
+            20
+          ],
+          [
+            5,
+            27
+          ],
+          [
+            6,
+            21
+          ],
+          [
+            6,
+            28
+          ],
+          [
+            7,
+            22
+          ],
+          [
+            7,
+            29
+          ]
+        ],
+        "target_tasks": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ]
+      },
+      "shape": {
+        "num_ranks": 8,
+        "num_chunks": 32,
+        "port_limit": 2,
+        "num_edges": 32
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "8-rank 2-layer FSDP multi-owner shard & grad-bucket overlap (slots=2, ports=2). Non-overlapped FSDP baseline makespan=415; 1-layer prefetch overlapped reference makespan=37 (strictly above compute_area_lb=19 and critical_path_lb=33). Open for multi-layer prefetch, chordal multi-path routing, and straggler-aware co-scheduling.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "supersedes_version": 1,
+  "ml_frontier": {
+    "ml_id": "ML087",
+    "generation": "antisat_stream_b",
+    "priority": "A",
+    "wave": "AS-B",
+    "domain_key": "distributed_training",
+    "impact_area": "faster_fsdp_grad_bucket_overlap",
+    "generator_digest": "c6c16b28f2ca25d942512eef45152839701f5dfc427869aed5fe485a886b63d9"
+  }
+}

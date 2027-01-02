@@ -1,0 +1,14 @@
+race_id: ML086
+spec_version: 2
+title: Deep checkpointed GQA, RMSNorm, and SwiGLU activation-rematerialization DAG (v2)
+status: review (staged v2 successor)
+checker_family: FusionRematDAG
+lean_theorem: RaceToZero.Families.FusionRematDAG.checkFusionRematDAG_sound
+alg_block: fusion_remat_dag
+work_unit: Weighted HBM IO + rematerialization cost
+direction: minimize
+cases:
+  - ML086-v2-1: baseline=688 reference=418 tier=Tier 3
+  - ML086-v2-2: baseline=866 reference=492 tier=Tier 4
+  - ML086-v2-3: baseline=1044 reference=581 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML086 #@spec_version 2 strictly beating reference_cost.

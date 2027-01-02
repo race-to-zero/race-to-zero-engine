@@ -1,0 +1,14 @@
+race_id: ML244
+spec_version: 1
+title: High-width INT2/INT4 group-quantized weight-sharing projection operators
+status: review (staged new race)
+checker_family: QuantizedLinear
+lean_theorem: RaceToZero.Families.QuantizedLinear.checkQuantLinearDAG_sound
+alg_block: quant_linear
+work_unit: Shift-add operations
+direction: minimize
+cases:
+  - ML244-1: baseline=491 reference=240 tier=Tier 3
+  - ML244-2: baseline=513 reference=277 tier=Tier 4
+  - ML244-3: baseline=577 reference=307 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML244 #@spec_version 1 strictly beating reference_cost.

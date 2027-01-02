@@ -1,0 +1,14 @@
+race_id: P02
+spec_version: 2
+title: Hierarchical multi-island ring and tree AllReduce schedules (v2)
+status: review (staged v2 successor)
+checker_family: CommunicationSchedule
+lean_theorem: RaceToZero.Families.CommunicationSchedule.checkCommSchedule_sound
+alg_block: commsched
+work_unit: Modelled collective communication cost (alpha * rounds + directed link bytes)
+direction: minimize
+cases:
+  - P02-v2-1: baseline=266 reference=132 tier=Tier 3
+  - P02-v2-2: baseline=506 reference=216 tier=Tier 4
+  - P02-v2-3: baseline=810 reference=308 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race P02 #@spec_version 2 strictly beating reference_cost.

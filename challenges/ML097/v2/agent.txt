@@ -1,0 +1,14 @@
+race_id: ML097
+spec_version: 2
+title: Hierarchical NVLink and InfiniBand dual-source TP+EP overlap (v2)
+status: review (staged v2 successor)
+checker_family: JointCommComputeSchedule
+lean_theorem: RaceToZero.Families.JointCommComputeSchedule.checkCommCompSchedule_sound
+alg_block: comm_comp_schedule
+work_unit: Discrete-event schedule makespan (slots)
+direction: minimize
+cases:
+  - ML097-v2-1: baseline=287 reference=37 tier=Tier 3
+  - ML097-v2-2: baseline=382 reference=37 tier=Tier 4
+  - ML097-v2-3: baseline=574 reference=38 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML097 #@spec_version 2 strictly beating reference_cost.

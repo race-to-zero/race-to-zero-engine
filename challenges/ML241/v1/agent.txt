@@ -1,0 +1,14 @@
+race_id: ML241
+spec_version: 1
+title: Multi-source longest-path and attention-max-pool tropical max-plus circuits
+status: review (staged new race)
+checker_family: TropicalCircuit
+lean_theorem: RaceToZero.Families.TropicalCircuit.checkMaxPlusDAG_sound
+alg_block: tropdag
+work_unit: Tropical semiring operations
+direction: minimize
+cases:
+  - ML241-1: baseline=121 reference=96 tier=Tier 3
+  - ML241-2: baseline=141 reference=112 tier=Tier 4
+  - ML241-3: baseline=164 reference=128 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML241 #@spec_version 1 strictly beating reference_cost.

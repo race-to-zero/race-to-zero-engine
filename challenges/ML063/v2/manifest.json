@@ -1,0 +1,26 @@
+{
+  "schema_version": "rtz-challenge-manifest-v1",
+  "race_id": "ML063",
+  "version": "v2",
+  "spec_version": 2,
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Harder v2 successor to archived PROVEN_OPTIMAL ML063 v1 (v1 archived untouched; v1 was loose single-output sign_one). Multi-output exact-rational PolyDAGApprox coupling inv_sqrt + smooth_clip + spectral_filter(1/3, 1/5) over [0.30, 1] (eps=0.022), [0.25, 1] (eps=0.024), and [0.22, 1] (eps=0.026); verified universally by checkPolyDAGApprox_sound.",
+  "baseline": "baseline.sbean",
+  "reference": "reference.sbean",
+  "baselines": [
+    "baselines/baseline_ML063-v2-1.sbean",
+    "baselines/baseline_ML063-v2-2.sbean",
+    "baselines/baseline_ML063-v2-3.sbean"
+  ],
+  "references": [
+    "examples/reference_ML063-v2-1.sbean",
+    "examples/reference_ML063-v2-2.sbean",
+    "examples/reference_ML063-v2-3.sbean"
+  ],
+  "cases_file": "cases.json",
+  "licence": "Apache-2.0"
+}

@@ -1,0 +1,14 @@
+race_id: ML240
+spec_version: 1
+title: High-rank Viterbi and beam-search dynamic programming min-plus circuits
+status: review (staged new race)
+checker_family: TropicalCircuit
+lean_theorem: RaceToZero.Families.TropicalCircuit.checkMinPlusDAG_sound
+alg_block: tropdag
+work_unit: Tropical semiring operations
+direction: minimize
+cases:
+  - ML240-1: baseline=108 reference=90 tier=Tier 3
+  - ML240-2: baseline=126 reference=105 tier=Tier 4
+  - ML240-3: baseline=144 reference=120 tier=Frontier
+note: Submit #@sbean version=2 #@kind alg #@race ML240 #@spec_version 1 strictly beating reference_cost.

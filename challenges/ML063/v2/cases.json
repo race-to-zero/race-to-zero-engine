@@ -1,0 +1,179 @@
+{
+  "schema_version": "rtz-challenge-cases-v1",
+  "race_id": "ML063",
+  "version": "v2",
+  "spec_version": 2,
+  "activation_status": "review",
+  "lifecycle_state": "draft",
+  "checker_family": "PolyDAGApprox",
+  "lean_module": "RaceToZero.Families.PolyDAGApprox",
+  "lean_theorem": "RaceToZero.Families.PolyDAGApprox.checkPolyDAGApprox_sound",
+  "alg_block": "poly_dag_approx",
+  "alg_submode": "composite_multi_output",
+  "requires_backward": false,
+  "contract_classification": "mathematical_subproblem",
+  "executable_scope_note": "Harder v2 successor to archived PROVEN_OPTIMAL ML063 v1 (v1 archived untouched; v1 was loose single-output sign_one). Multi-output exact-rational PolyDAGApprox coupling inv_sqrt + smooth_clip + spectral_filter(1/3, 1/5) over [0.30, 1] (eps=0.022), [0.25, 1] (eps=0.024), and [0.22, 1] (eps=0.026); verified universally by checkPolyDAGApprox_sound.",
+  "scope_disclaimer": "Exact rational scalar polynomial DAG supremum approximation; excludes floating-point rounding and GPU kernel runtime.",
+  "equivalence_audit_note": "Strictly distinct from ML013 v2 (pure spectral banks on [0,1]), ML029 v2 (symmetric odd [-1,1]), and ML064 v2 (single-output inv_sqrt): ML063 v2 couples heterogeneous inv_sqrt + smooth_clip + spectral filters in one shared DAG.",
+  "headroom_status": "HEADROOM_UNKNOWN",
+  "bot_eligible": false,
+  "assignable_case_ids": [],
+  "lower_bound": null,
+  "lower_bound_status": "unknown",
+  "cases": [
+    {
+      "case_id": "ML063-v2-1",
+      "difficulty": "INTERMEDIATE",
+      "difficulty_tier": "Tier 3",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 8,
+      "reference_cost": 5,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 30,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt",
+          "smooth_clip"
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 30,
+        "domain_hi": 100,
+        "eps_num": 22,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "2-output coupled inv_sqrt + smooth_clip on [0.30, 1.00] (eps=0.022). Unshared monomial baseline uses 8 muls (74 intervals); shared Paterson-Stockmeyer reference uses 5 muls (69 intervals). Open for multi-output polynomial DAG sharing and composition discovery.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML063-v2-2",
+      "difficulty": "ADVANCED",
+      "difficulty_tier": "Tier 4",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 15,
+      "reference_cost": 9,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 25,
+        "domain_hi": 100,
+        "eps_num": 24,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt",
+          "smooth_clip",
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 3
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 25,
+        "domain_hi": 100,
+        "eps_num": 24,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "3-output coupled inv_sqrt + smooth_clip + spectral_filter(1/3) on [0.25, 1.00] (eps=0.024). Unshared monomial baseline uses 15 muls (83 intervals); shared Paterson-Stockmeyer reference uses 9 muls (79 intervals). Open for multi-output polynomial DAG sharing and composition discovery.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    },
+    {
+      "case_id": "ML063-v2-3",
+      "difficulty": "EXPERT",
+      "difficulty_tier": "Frontier",
+      "incumbent_provenance": "project_reference",
+      "baseline_cost": 20,
+      "reference_cost": 12,
+      "search_space_status": "open",
+      "spec_data": {
+        "domain_scale": 100,
+        "domain_lo": 22,
+        "domain_hi": 100,
+        "eps_num": 26,
+        "eps_den": 1000,
+        "targets": [
+          "inv_sqrt",
+          "smooth_clip",
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 3
+          },
+          {
+            "kind": "spectral_filter",
+            "param_num": 1,
+            "param_den": 5
+          }
+        ],
+        "max_nodes": 64,
+        "max_muls": 48,
+        "max_terms": 24,
+        "max_coeff_abs": 100000000000,
+        "max_denom": 100000000000,
+        "work_scale": 10000,
+        "max_intervals": 256
+      },
+      "shape": {
+        "max_muls": 48,
+        "max_denom": 100000000000,
+        "domain_scale": 100,
+        "domain_lo": 22,
+        "domain_hi": 100,
+        "eps_num": 26,
+        "eps_den": 1000
+      },
+      "lifecycle_state": "draft",
+      "headroom_status": "HEADROOM_UNKNOWN",
+      "headroom_note": "4-output coupled inv_sqrt + smooth_clip + spectral_filter(1/3, 1/5) on [0.22, 1.00] (eps=0.026). Unshared monomial baseline uses 20 muls (90 intervals); shared Paterson-Stockmeyer reference uses 12 muls (85 intervals). Open for multi-output polynomial DAG sharing and composition discovery.",
+      "bot_eligible": false,
+      "lower_bound": null,
+      "lower_bound_status": "unknown",
+      "lower_bound_theorem": null
+    }
+  ],
+  "supersedes_version": 1,
+  "ml_frontier": {
+    "ml_id": "ML063",
+    "generation": "antisat_stream_b",
+    "priority": "A",
+    "wave": "AS-B",
+    "domain_key": "matrix_mult_linalg",
+    "impact_area": "faster_composite_spectral_activations",
+    "generator_digest": "9bb70aa7ca03b758cd825f12abd5feed61ea11ffee59abc96abe4ce1763dd73d"
+  }
+}

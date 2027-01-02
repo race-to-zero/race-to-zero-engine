@@ -1,0 +1,41 @@
+#@sbean version=2
+#@kind alg
+#@race ML084
+#@spec_version 2
+#@case ML084-v2-1
+#@parent baseline
+alg ml084_ml084_v2_1_bad {
+  comm_comp_schedule main(ranks: 4, chunks: 16, tasks: 16) {
+    exec(rank: 0, task: 0, start: 0, dur: 3);
+    exec(rank: 1, task: 1, start: 0, dur: 4);
+    exec(rank: 2, task: 2, start: 0, dur: 3);
+    exec(rank: 3, task: 3, start: 0, dur: 4);
+    send(0 -> 1, chunk: 0, start: 0, dur: 3);
+    send(0 -> 3, chunk: 1, start: 0, dur: 8);
+    send(1 -> 2, chunk: 2, start: 0, dur: 6);
+    send(1 -> 0, chunk: 3, start: 0, dur: 4);
+    send(2 -> 3, chunk: 4, start: 0, dur: 3);
+    send(2 -> 1, chunk: 5, start: 0, dur: 8);
+    send(3 -> 0, chunk: 6, start: 0, dur: 6);
+    send(3 -> 2, chunk: 7, start: 0, dur: 4);
+    exec(rank: 0, task: 4, start: 6, dur: 5);
+    exec(rank: 1, task: 5, start: 4, dur: 6);
+    exec(rank: 2, task: 6, start: 6, dur: 7);
+    exec(rank: 3, task: 7, start: 4, dur: 5);
+    exec(rank: 0, task: 8, start: 11, dur: 6);
+    exec(rank: 1, task: 9, start: 10, dur: 7);
+    exec(rank: 2, task: 10, start: 13, dur: 6);
+    exec(rank: 3, task: 11, start: 9, dur: 7);
+    send(1 -> 0, chunk: 10, start: 10, dur: 3);
+    send(3 -> 0, chunk: 15, start: 16, dur: 8);
+    send(2 -> 1, chunk: 12, start: 13, dur: 6);
+    send(0 -> 1, chunk: 9, start: 17, dur: 4);
+    send(3 -> 2, chunk: 14, start: 9, dur: 3);
+    send(1 -> 2, chunk: 11, start: 17, dur: 8);
+    send(0 -> 3, chunk: 8, start: 11, dur: 6);
+    send(2 -> 3, chunk: 13, start: 19, dur: 4);
+    exec(rank: 0, task: 12, start: 24, dur: 4);
+    exec(rank: 1, task: 13, start: 21, dur: 5);
+    exec(rank: 2, task: 14, start: 25, dur: 4);
+  }
+}
